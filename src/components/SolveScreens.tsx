@@ -29,12 +29,16 @@ import { buttonClass, CARD, LABEL } from './ui';
  * The room at the top of every screen, the same on each: the scramble (or a
  * case's setup) and its controls, or the timer's digits at its foot, so the
  * cube below starts at the same height on every screen and the result's time
- * takes the timer's place.
+ * takes the timer's place. It is 26% of the window (12.5rem at least), and
+ * where the cube has reached its largest and room is left over, half of
+ * what is left (the other half stays under the cube): so the cube keeps the
+ * place it had when centred in that room, and the scramble, centred in the
+ * room below its controls, sits midway between them and the cube.
  */
-const HEAD_ROOM = 'min-h-[max(26vh,12.5rem)]';
+const HEAD_ROOM = 'min-h-[calc(max(26vh,12.5rem)_+_max(0px,100dvh_-_32rem_-_max(26vh,12.5rem))/2)] sm:min-h-[calc(max(26vh,12.5rem)_+_max(0px,100dvh_-_37rem_-_max(26vh,12.5rem))/2)]';
 
-// The cube's place and size. Large: centred in the room left between the
-// top and the line kept at the foot (the DNF button, a practice's
+// The cube's place and size. Large: at the top of the room left between the
+// top room and the line kept at the foot (the DNF button, a practice's
 // recognition), as big as the window's height leaves room for, 16rem at
 // most (20rem on a wider screen) and 9rem at least. The size comes from the
 // window alone (its height less the header, the frame's padding, the room at
@@ -44,7 +48,7 @@ const HEAD_ROOM = 'min-h-[max(26vh,12.5rem)]';
 // and DNF stay in the window. Medium: where the case appears as a practice's
 // timer starts, without a cube.
 const CUBE_PLACE = {
-  large: 'flex w-full flex-1 items-center justify-center',
+  large: 'flex w-full flex-1 items-start justify-center',
   medium: 'flex justify-center',
   hidden: 'hidden',
 } as const;
@@ -201,7 +205,7 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
 }) {
   const { t } = useT();
   return (
-    <div data-ui="ScrambleHead" className="flex w-full flex-col gap-3">
+    <div data-ui="ScrambleHead" className="flex w-full flex-1 flex-col">
       <div className="flex min-h-8 items-start justify-between gap-3">
         {rerouted && scramble ? (
           <h2 className={`${LABEL} flex min-w-0 items-center gap-1 pt-1.5`}>
@@ -214,20 +218,29 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
         ) : lead ?? <span />}
         {toolbar}
       </div>
+      {/*
+        The scramble midway between the controls and the cube: the room above
+        it and the room below it share what is left, and the one below counts
+        from the status line's top (the line keeps its place without taking
+        part in the centring) and includes the gap down to the cube (1rem):
+        hence its -3.5rem, and its 3.5rem at least so the line stays inside.
+      */}
+      <div className="min-h-3 flex-1" />
       {scramble !== undefined && (
-        <p aria-live="polite" className={`relative w-full text-center font-mono text-xl font-semibold leading-relaxed tracking-wide break-words text-zinc-900 sm:min-h-[3.25em] sm:text-2xl dark:text-zinc-50 ${lines === 3 ? 'min-h-[4.875em]' : 'min-h-[3.25em]'}`}>
+        <p aria-live="polite" className={`flex w-full flex-col justify-center text-center font-mono text-xl font-semibold leading-relaxed tracking-wide break-words text-zinc-900 sm:min-h-[3.25em] sm:text-2xl dark:text-zinc-50 ${lines === 3 ? 'min-h-[4.875em]' : 'min-h-[3.25em]'}`}>
           {scramble ? (
-            <>
+            <span className="relative">
               {/* The tokens as written hold the height; what is shown goes over them. */}
               <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
               <span className="absolute inset-0"><Tokens tokens={tokens} done={done} undo={undo} /></span>
-            </>
+            </span>
           ) : (
             <span className="text-base font-normal text-zinc-500 dark:text-zinc-400">{t(failed ? 'solve.scramble.failed' : 'solve.scramble.making')}</span>
           )}
         </p>
       )}
       <StatusLine>{status}</StatusLine>
+      <div className="-mt-14 min-h-14 flex-1" />
     </div>
   );
 }
