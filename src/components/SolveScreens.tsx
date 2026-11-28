@@ -44,6 +44,15 @@ const CUBE_SIZE = {
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
 const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('button, a, input, select, textarea, label, [data-own-press]');
 
+/**
+ * A press on the screen itself, not one that only passes through it: React
+ * hands the screen the presses inside a dialog opened from it (the settings,
+ * the smart cube), drawn elsewhere in the page (a portal), and none counts
+ * while a dialog is open, the press on its backdrop that closes it included.
+ */
+const screenPress = (event: ReactPointerEvent<HTMLElement>) =>
+  event.currentTarget.contains(event.target as Node) && !ownPress(event.target) && !document.querySelector('[data-app-overlay]');
+
 /** Redraws every frame while `on`; returns performance.now(). */
 export function useNow(on: boolean): number {
   const [now, setNow] = useState(0);
@@ -77,7 +86,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
   return (
     <section data-ui="SolveFrame"
       aria-label={label}
-      onPointerDown={onPress ? (event) => { if (!ownPress(event.target)) onPress(event); } : undefined}
+      onPointerDown={onPress ? (event) => { if (screenPress(event)) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
       className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${onPress
         ? 'min-h-[calc(100dvh-9rem)] cursor-pointer select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]'

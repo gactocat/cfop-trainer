@@ -363,16 +363,23 @@ export function PracticeScreens(props: PracticeScreensProps) {
         onPress={withCube || !mounted ? undefined : hold.pressProps.onPointerDown}
         cube={cube}
         cubeSize="large"
+        // Shaped as the standard screen's head (its controls in a box first),
+        // so the controls and a dialog open from them stay as they are when a
+        // setting (the mode, a cube connecting) switches between the two.
         head={(
-          <ScrambleHead
-            toolbar={toolbar}
-            lead={progressLead}
-            scramble={scramble}
-            tokens={guided ? guided.plan.tokens : scramble?.split(' ') ?? []}
-            done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
-            undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''}
-            status={setupStatus && t(setupStatus)}
-          />
+          <>
+            <div className="contents">
+              <ScrambleHead
+                toolbar={toolbar}
+                lead={progressLead}
+                scramble={scramble}
+                tokens={guided ? guided.plan.tokens : scramble?.split(' ') ?? []}
+                done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
+                undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''}
+                status={setupStatus && t(setupStatus)}
+              />
+            </div>
+          </>
         )}
         // Its place is kept from the start, so the cube does not move when the count comes.
         tail={<div className="flex h-12 items-center">{ready !== null && <RecognitionCount key={ready} since={ready} />}</div>}

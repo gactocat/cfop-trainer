@@ -87,6 +87,9 @@ export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAb
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (!isSpace(event) || typing(event.target)) return;
+      // In a dialog, Space presses its buttons (the switch, Close) on the way
+      // up; no hold can have begun under it.
+      if (document.querySelector('[data-app-overlay]') && !['pressed', 'armed'].includes(phaseRef.current)) return;
       event.preventDefault();
       input('release');
     };
