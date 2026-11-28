@@ -10,7 +10,7 @@ import type { CubeColour } from '@/lib/smart-cube/holding';
 import { inspectionCall, inspectionShown } from '@/lib/solve/inspection';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
-import { formatRecordTime, formatSolveTime } from '@/lib/solve/solve-stats';
+import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure } from './Figure';
 import { InfoTip } from './InfoTip';
@@ -253,16 +253,15 @@ export function TimerHead({ face, inspectionSince }: { face: TimerFace; inspecti
   const now = useNow(face.kind !== 'zero' || inspectionSince !== null);
   const inspection = inspectionSince === null ? null : inspectionShown(Math.max(0, now - inspectionSince));
   const inspectionText = inspection === null ? '' : 'seconds' in inspection ? String(inspection.seconds) : inspection.penalty === 'plus2' ? '+2' : 'DNF';
-  const digits = face.kind === 'running' ? formatSolveTime(Math.max(0, now - face.since))
-    : face.kind === 'inspection' ? inspectionText
-      : formatSolveTime(0);
   const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since)) : null;
   const under = face.kind === 'inspection'
     ? call !== null && <span className="text-amber-700 dark:text-amber-300">{t('solve.inspection.call', { seconds: call })}</span>
     : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
   return (
     <DigitsArea under={under}>
-      <TimerDigits tone={face.kind === 'zero' ? face.tone : 'plain'}>{digits}</TimerDigits>
+      {face.kind === 'inspection'
+        ? <TimerDigits text={inspectionText} stopwatch={false} />
+        : <TimerDigits ms={face.kind === 'running' ? Math.max(0, now - face.since) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
     </DigitsArea>
   );
 }
@@ -332,7 +331,8 @@ export function ResultHead({ record, moves, tps, crossColour, onRetry, onNext, o
       <DigitsArea under={record.penalty === 'dnf' && (
         <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)})</span>
       )}>
-        <TimerDigits>{formatRecordTime(record)}</TimerDigits>
+        {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
+          : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
       </DigitsArea>
       <SolveFigures record={record} moves={moves} tps={tps} crossColour={crossColour} />
       <p className="max-w-xl text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>

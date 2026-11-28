@@ -71,6 +71,24 @@ export function formatSolveTime(ms: number | null, { average = false }: { averag
   return minutes > 0 ? `${minutes}:${seconds.padStart(5, '0')}` : seconds;
 }
 
+/**
+ * A time as the big timer shows it, in two parts so the thousandths can be
+ * drawn smaller: seconds (minutes when longer, "1:02") and the thousandths
+ * (".345"), cut rather than rounded as a timer is. The time is the
+ * milliseconds kept (a solve's, or a practice's seconds times 1000), with a
+ * hair added so a sum like 1.23 s (1229.9999…) still shows as .230.
+ */
+export function timerParts(ms: number): { whole: string; fraction: string } {
+  const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
+  const minutes = Math.floor(total / 60000);
+  const rest = total - minutes * 60000;
+  const seconds = Math.floor(rest / 1000);
+  return {
+    whole: minutes > 0 ? `${minutes}:${String(seconds).padStart(2, '0')}` : String(seconds),
+    fraction: `.${String(rest % 1000).padStart(3, '0')}`,
+  };
+}
+
 /** A solve's time with its penalty: "8.90+" for a +2 (two seconds added), "DNF" for a DNF. */
 export function formatRecordTime(record: { ms: number; penalty?: Penalty }): string {
   if (record.penalty === 'dnf') return 'DNF';

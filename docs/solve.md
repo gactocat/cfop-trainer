@@ -39,20 +39,28 @@ screen is on and what the timer shows are worked out in
   screen): so the scramble and the timer show it alike in any window
   (`SolveFrame`). With a
   smart cube it comes by itself once the cube is in the scrambled state: the
-  inspection counts up (when on), or 0.00 waits; the first turn starts the
+  inspection counts up (when on), or 0.000 waits; the first turn starts the
   timer and solving the cube stops it, on the cube's clock. The cube stays
   under the timer at the size and in the place it had on the scramble
   screen, the cube as it is with each turn played, above a quiet DNF button that ends the solve as a DNF (before the first turn with
   no time). A press on the screen or Space stops it by hand (recorded as an
   on-screen time); Escape abandons it. Without a cube, a press held on the
-  scramble screen brings it up: 0.00 red while held too briefly, green once
+  scramble screen brings it up: 0.000 red while held too briefly, green once
   letting go starts the solve (0.3 s, `useHoldTimer`), the timer running in
   the plain colour after; let go too soon and it is the scramble screen
   again. A press anywhere or Space stops it; Escape abandons it. With
   inspection on, a tap (or Space) on the scramble screen starts the
   inspection on the timer screen first, as a WCA judge starts it when the
-  cube is uncovered; the press is held from there, 0.00 showing its colour
+  cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection.
+- The timer, on the timer screen and in the result's place alike, is one
+  part (`TimerDigits`): a faint stopwatch, then the time to the thousandth
+  ("12.345", "1:02.345"), cut as a timer is, the thousandths a size smaller
+  on the same baseline, in figures of one width. The stopwatch takes the
+  digits' colour (red, green, plain). The inspection's count is not the
+  timer and shows alone, as before. Solves keep their time in milliseconds,
+  so the thousandths shown are the time kept; the records, averages and the
+  stages keep showing hundredths.
 - Result: the time where the timer was (with its penalty), under it moves,
   TPS, inspection and the cross colour read (a dash where there is none),
   the scramble in small type, Retry and Next. Retry is the same scramble

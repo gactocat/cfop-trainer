@@ -36,7 +36,7 @@ import {
 } from '@/lib/solve/solve-library';
 import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, recordMoveCount, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
-import { averageOf, bestAverageOf, countedMs, DNF, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
+import { averageOf, bestAverageOf, countedMs, DNF, formatRecordTime, formatSolveTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
 
 let checks = 0;
@@ -128,6 +128,16 @@ eq(formatSolveTime(12_345), '12.34', 'a single is cut to the hundredth');
 eq(formatSolveTime(12_345, { average: true }), '12.35', 'an average is rounded');
 eq(formatSolveTime(65_320), '1:05.32', 'a minute and more');
 eq(formatSolveTime(null), '-', 'no time is a dash');
+// The big timer: to the thousandth, cut, in two parts (the thousandths drawn smaller).
+const timer = (ms: number) => { const p = timerParts(ms); return `${p.whole}|${p.fraction}`; };
+eq(timer(0), '0|.000', 'the timer before it starts');
+eq(timer(12_345), '12|.345', 'seconds and thousandths');
+eq(timer(12_345.9), '12|.345', 'thousandths are cut, not rounded');
+eq(timer(1.23 * 1000), '1|.230', "a practice's seconds times 1000 (1229.999…) shows as .230");
+eq(timer(62_345), '1:02|.345', 'a minute and more, the seconds in two digits');
+eq(timer(599_999), '9:59|.999', 'just under ten minutes');
+eq(timer(3_600_000), '60:00|.000', 'an hour shows as minutes');
+eq(timer(-5), '0|.000', 'never below zero');
 
 // --- +2 and DNF
 eq(countedMs({ ms: 6_900, penalty: 'plus2' }), 8_900, '+2 adds two seconds');

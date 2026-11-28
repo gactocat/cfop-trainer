@@ -33,7 +33,6 @@ import { TimerDigits } from './TimerDigits';
 import { buttonClass, Icon, iconButtonClass } from './ui';
 import { VirtualCube } from './VirtualCube';
 
-const seconds = (value: number) => formatSolveTime(value * 1000);
 
 /** What a practice runs on, as its (i) says: with or without setup, a smart cube, one case or the selection. */
 function hintOf(practice: TrainerPractice, flavor: TrainerFlavor, scope: PracticeScope): MessageKey {
@@ -96,7 +95,7 @@ function PracticeResultHead({ result, elapsed, solution, caseStats, onRetry, onN
       <DigitsArea under={undone
         ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
         : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
-        <TimerDigits className={undone ? 'line-through opacity-50' : ''}>{seconds(result?.seconds ?? elapsed)}</TimerDigits>
+        <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
       </DigitsArea>
       <dl className="flex flex-wrap justify-center gap-x-7 gap-y-2 sm:gap-x-10">
         {result?.recognitionMs != null && (
@@ -311,7 +310,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
                 <ScrambleHead toolbar={toolbar} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
               </div>
               <DigitsArea under={null}>
-                <TimerDigits tone={toneOf(hold.phase)}>{seconds(state === 'running' ? elapsed : 0)}</TimerDigits>
+                <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={toneOf(hold.phase)} />
               </DigitsArea>
             </>
           )}
@@ -336,7 +335,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
             <DigitsArea under={withCube && recognitionMs !== null && (
               <span className="font-mono text-zinc-500 tabular-nums dark:text-zinc-400">{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>
             )}>
-              <TimerDigits tone={withCube ? 'plain' : toneOf(hold.phase)}>{seconds(state === 'running' ? elapsed : 0)}</TimerDigits>
+              <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={withCube ? 'plain' : toneOf(hold.phase)} />
             </DigitsArea>
           )}
           tail={flavor === 'no-scramble' && state === 'running' && (
