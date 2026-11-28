@@ -47,7 +47,8 @@ With setup and a cube connected (`smart-setup` in `lib/practice-mode.ts`),
 the practice runs on the three screens every practice has
 (`PracticeScreens`, built from the solve's parts): the case screen with the
 guide over a 3D cube and the recognition under it once the case is ready,
-the timer screen from the first turn with the cube small, and the result,
+the timer screen from the first turn with the cube as it was (the same
+size, in the same place), and the result,
 recorded as the goal stops it, with Undo, the same case again, Next and the
 automatic next case as below (`useSmartSetupPractice`). Space still starts
 and stops the timer by hand. Without a connected cube, with setup shows the
@@ -154,8 +155,8 @@ holding's last layer.
 
 The practice runs from the cube alone on the same three screens: the virtual
 cube large on the case screen, with the recognition counting under it (the
-case is only on the screen, so it stays large until the first turn); small
-under the timer once it runs, with "Back to the case"; kept mounted (one
+case is only on the screen, so it stays large until the first turn); as
+large under the timer once it runs, with "Back to the case"; kept mounted (one
 WebGL context) on the result. This session's figures are a page under the
 practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from an
 icon in the header; the practice is the route's layout (`KeptScreen`), which

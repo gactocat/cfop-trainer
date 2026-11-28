@@ -187,8 +187,8 @@ export interface PracticeScreensProps {
 //   case coming below it once it starts. With a cube and recognition
 //   timed, it counts under the cube once the case is ready.
 // - Timer: the digits (red, then green while a press is held, as on the
-//   solve), with a cube the cube small (and the recognition under the
-//   digits when it is timed);
+//   solve), with a cube the cube as it was on the case screen (same size,
+//   same place; the recognition under the digits when it is timed);
 //   without a setup or cube, the case to solve below them.
 // - Result: see PracticeResultHead.
 //
@@ -331,7 +331,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
           // press held starts it and a press anywhere stops it (useHoldTimer).
           onPress={withCube ? (state === 'running' ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
           cube={cube}
-          cubeSize={withCube ? 'small' : 'hidden'}
+          cubeSize={withCube ? 'large' : 'hidden'}
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
               <span className="font-mono text-zinc-500 tabular-nums dark:text-zinc-400">{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>

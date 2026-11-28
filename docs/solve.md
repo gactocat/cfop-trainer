@@ -32,12 +32,17 @@ screen is on and what the timer shows are worked out in
   export has the page; `lib/solve/solve-pages.ts`). The solve is the route's
   layout (`KeptScreen`), so it stays mounted behind those pages: back in the
   header finds the scramble, the result and the cube as they were left.
-- Timer: the timer alone, the app header and footer stepped aside. With a
+- Timer: the timer alone, the app header and footer stepped aside. Every
+  screen keeps the same room at the top (the scramble there, the timer's
+  digits at its foot) and a line at the foot (the DNF button), and a large
+  cube takes what is left between them, up to 16rem (20rem on a wider
+  screen): so the scramble and the timer show it alike in any window
+  (`SolveFrame`). With a
   smart cube it comes by itself once the cube is in the scrambled state: the
   inspection counts up (when on), or 0.00 waits; the first turn starts the
-  timer and solving the cube stops it, on the cube's clock. The cube shows
-  small under the timer, the cube as it is with each turn played, beside a
-  quiet DNF button that ends the solve as a DNF (before the first turn with
+  timer and solving the cube stops it, on the cube's clock. The cube stays
+  under the timer at the size and in the place it had on the scramble
+  screen, the cube as it is with each turn played, above a quiet DNF button that ends the solve as a DNF (before the first turn with
   no time). A press on the screen or Space stops it by hand (recorded as an
   on-screen time); Escape abandons it. Without a cube, a press held on the
   scramble screen brings it up: 0.00 red while held too briefly, green once

@@ -25,19 +25,32 @@ import { buttonClass, CARD, LABEL } from './ui';
 // from the same parts (PracticeScreens).
 
 
-// The cube's place and size: large in the room left on the scramble screen,
-// small under the timer (medium where it is the thing to solve: a practice
-// case shown as the timer starts).
+/**
+ * The room at the top of every screen, the same on each: the scramble (or a
+ * case's setup) and its controls, or the timer's digits at its foot, so the
+ * cube below starts at the same height on every screen and the result's time
+ * takes the timer's place.
+ */
+const HEAD_ROOM = 'min-h-[max(26vh,12.5rem)]';
+
+// The cube's place and size. Large: centred in the room left between the
+// top and the line kept at the foot (the DNF button, a practice's
+// recognition), as big as the window's height leaves room for, 16rem at
+// most (20rem on a wider screen) and 9rem at least. The size comes from the
+// window alone (its height less the header, the frame's padding, the room at
+// the top, the line at the foot and the gaps: 16rem, 17rem with the wider
+// padding), so the scramble and the timer screens, which keep the same top
+// and foot, show the cube the same size in the same place, and the timer
+// and DNF stay in the window. Medium: where the case appears as a practice's
+// timer starts, without a cube.
 const CUBE_PLACE = {
   large: 'flex w-full flex-1 items-center justify-center',
   medium: 'flex justify-center',
-  small: 'flex justify-center',
   hidden: 'hidden',
 } as const;
 const CUBE_SIZE = {
-  large: 'size-64 sm:size-80',
+  large: 'size-[max(9rem,min(16rem,calc(100dvh_-_16rem_-_max(26vh,12.5rem))))] sm:size-[max(9rem,min(20rem,calc(100dvh_-_17rem_-_max(26vh,12.5rem))))]',
   medium: 'size-56 sm:size-64',
-  small: 'size-36 sm:size-44',
   hidden: '',
 } as const;
 
@@ -70,10 +83,11 @@ export function useNow(on: boolean): number {
 }
 
 /**
- * One screen of a solve: what is on it (`head`), the 3D cube in the same
- * place on every screen so one player (one WebGL context) stays mounted
- * (large while scrambling, small while timing, hidden on the result), and
- * what goes below it. Pressing the screen outside its buttons calls `onPress`.
+ * One screen of a solve: what is on it (`head`, in the room kept at the top),
+ * the 3D cube in the same place on every screen so one player (one WebGL
+ * context) stays mounted (large while scrambling and timing, hidden on the
+ * result), and what goes below it (with a large cube, in a line kept for it).
+ * Pressing the screen outside its buttons calls `onPress`.
  */
 export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
   label: string;
@@ -92,11 +106,11 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
         ? 'min-h-[calc(100dvh-9rem)] cursor-pointer select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]'
         : 'min-h-[calc(100dvh-9rem)]'}`}
     >
-      {head}
+      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM}`}>{head}</div>
       <div className={CUBE_PLACE[cubeSize]}>
         <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]}`}>{cube}</div>
       </div>
-      {tail}
+      {cubeSize === 'large' ? <div className="flex h-12 w-full shrink-0 items-center justify-center">{tail}</div> : tail}
     </section>
   );
 }
@@ -221,7 +235,7 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
 /** Where the timer's digits sit, on the timer screen and the result alike, so the result's time takes the timer's place. */
 export function DigitsArea({ children, under }: { children: ReactNode; under: ReactNode }) {
   return (
-    <div data-ui="DigitsArea" className="flex min-h-[26vh] w-full flex-col items-center justify-end gap-2">
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${HEAD_ROOM}`}>
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
     </div>

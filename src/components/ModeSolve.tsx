@@ -46,8 +46,8 @@ import { VirtualCube } from './VirtualCube';
 // - Timer: with a smart cube, it comes by itself once the cube is scrambled:
 //   the inspection counts up (when on) until the first turn starts the
 //   timer, and the cube reaching the mode's goal stops it (solved, a cross
-//   of any colour, the first two layers); the cube shows small, with a quiet
-//   DNF. Without one, a press held on the scramble screen brings it up: red
+//   of any colour, the first two layers); the cube stays as it was on the
+//   scramble screen (same size, same place), with a quiet DNF. Without one, a press held on the scramble screen brings it up: red
 //   0.00, green once letting go starts, then the timer runs until a press
 //   anywhere (or Space). With inspection on, a tap starts the inspection
 //   first and the press is held from there. Starting after 15 s of
@@ -284,7 +284,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
           label={label}
           onPress={press}
           cube={cubeView}
-          cubeSize={withCube ? 'small' : 'hidden'}
+          cubeSize={withCube ? 'large' : 'hidden'}
           head={<TimerHead face={face} inspectionSince={flow.inspectionSince} />}
           tail={withCube && <DnfButton onDnf={dnf} />}
         />
