@@ -67,7 +67,7 @@ export function ListHeaderActions<Id extends string>({
               aria-label={selectLabel}
               title={selectLabel}
               onClick={() => onSelectionModeChange(!selectionMode)}
-              className={`${iconButtonClass('outline', selectionMode)} text-lg`}
+              className={iconButtonClass('outline', selectionMode)}
             >
               <SelectIcon />
               {leftOut && !selectionMode && (
