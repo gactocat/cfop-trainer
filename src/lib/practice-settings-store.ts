@@ -60,10 +60,16 @@ export interface SolveSettings extends ColourHolding {
 /** As the WCA scrambles: white top, green front. */
 export const DEFAULT_SOLVE_SETTINGS: SolveSettings = { top: 'white', front: 'green', inspection: true };
 
+/**
+ * Before anything is saved: practice with setup, each case turned by its
+ * algorithm's AUF already (randomAuf off for versions before alignAuf,
+ * which read that as the AUF in the algorithm).
+ */
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   aufDisplay: 'cube',
-  trainerMode: 'standard',
-  randomAuf: true,
+  trainerMode: 'inverse',
+  randomAuf: false,
+  alignAuf: true,
 };
 
 const PRACTICES: readonly Practice[] = ['f2l', 'oll', 'pll'];
@@ -111,6 +117,16 @@ function validSettings(raw: unknown): Partial<PracticeSettings> {
   };
 }
 
+/**
+ * Saved settings over the defaults. A save always holds the AUF choice
+ * (randomAuf, and alignAuf since it came); one from before alignAuf meant the
+ * AUF random or in the algorithm, so it does not take the default's
+ * pre-applied AUF. The defaults are for those who never saved any.
+ */
+function withDefaults(saved: Partial<PracticeSettings>): PracticeSettings {
+  return { ...DEFAULT_PRACTICE_SETTINGS, ...('randomAuf' in saved ? { alignAuf: false } : {}), ...saved };
+}
+
 // Merge explicit legacy preferences field by field, preferring F2L, then OLL,
 // then PLL. Old keys are left intact; future edits use only the shared key.
 function readLegacySettings(): PracticeSettings {
@@ -127,18 +143,17 @@ function readLegacySettings(): PracticeSettings {
       trainerMode: read('pll-app:f2l-trainer-mode:v1'),
     }),
   };
-  return {
-    ...DEFAULT_PRACTICE_SETTINGS,
+  return withDefaults({
     ...validSettings(readJSON('pll-app:pll-trainer-settings:v1')),
     ...validSettings(readJSON('pll-app:oll-trainer-settings:v1')),
     ...f2l,
-  };
+  });
 }
 
 const store = createLocalStore<PracticeSettings>(
   'pll-app:practice-settings:v1',
   DEFAULT_PRACTICE_SETTINGS,
-  (raw) => ({ ...DEFAULT_PRACTICE_SETTINGS, ...validSettings(raw) }),
+  (raw) => withDefaults(validSettings(raw)),
   { missing: readLegacySettings },
 );
 

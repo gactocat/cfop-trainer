@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import type { PracticeSettings } from '@/lib/practice-settings-store';
 
 const sharedKey = 'pll-app:practice-settings:v1';
-const defaults: PracticeSettings = { aufDisplay: 'cube', trainerMode: 'standard', randomAuf: true };
+// Before anything is saved: with setup, each case's AUF pre-applied.
+const defaults: PracticeSettings = { aufDisplay: 'cube', trainerMode: 'inverse', randomAuf: false, alignAuf: true };
+// What versions with the earlier defaults (no setup, a random AUF) saved.
+const earlier: PracticeSettings = { aufDisplay: 'cube', trainerMode: 'standard', randomAuf: true };
 const enabled: PracticeSettings = { aufDisplay: 'prefix', trainerMode: 'inverse', randomAuf: false };
 const scenarios: { name: string; stored: Record<string, string>; expected: PracticeSettings }[] = [
   { name: 'new user', stored: {}, expected: defaults },
@@ -16,7 +19,7 @@ const scenarios: { name: string; stored: Record<string, string>; expected: Pract
       'pll-app:f2l-scramble-settings:v1': '{"randomAuf":false}',
       'pll-app:oll-trainer-settings:v1': JSON.stringify(enabled),
     },
-    expected: { ...defaults, randomAuf: false },
+    expected: { aufDisplay: 'cube', trainerMode: 'standard', randomAuf: false, alignAuf: false },
   },
   {
     name: 'OLL fallback merges missing fields from PLL',
@@ -24,7 +27,7 @@ const scenarios: { name: string; stored: Record<string, string>; expected: Pract
       'pll-app:oll-trainer-settings:v1': '{"aufDisplay":"prefix"}',
       'pll-app:pll-trainer-settings:v1': '{"trainerMode":"inverse","randomAuf":false}',
     },
-    expected: enabled,
+    expected: { ...enabled, alignAuf: false },
   },
   {
     name: 'invalid legacy values do not hide PLL preferences',
@@ -34,12 +37,18 @@ const scenarios: { name: string; stored: Record<string, string>; expected: Pract
       'pll-app:oll-trainer-settings:v1': '{',
       'pll-app:pll-trainer-settings:v1': JSON.stringify(enabled),
     },
-    expected: enabled,
+    expected: { ...enabled, alignAuf: false },
   },
   {
     name: 'shared settings override all legacy settings',
     stored: { [sharedKey]: JSON.stringify(defaults), 'pll-app:oll-trainer-settings:v1': JSON.stringify(enabled) },
     expected: defaults,
+  },
+  { name: 'a save with the earlier defaults keeps them (no setup, a random AUF)', stored: { [sharedKey]: JSON.stringify(earlier) }, expected: { ...earlier, alignAuf: false } },
+  {
+    name: 'a save from before alignAuf keeps the AUF in the algorithm',
+    stored: { [sharedKey]: '{"aufDisplay":"cube","trainerMode":"standard","randomAuf":false}' },
+    expected: { aufDisplay: 'cube', trainerMode: 'standard', randomAuf: false, alignAuf: false },
   },
   { name: 'invalid shared fields use defaults', stored: { [sharedKey]: '{"aufDisplay":7,"randomAuf":"false"}' }, expected: defaults },
   { name: 'explicit dark theme survives practice edits', stored: { [sharedKey]: '{"colorTheme":"dark"}' }, expected: { ...defaults, colorTheme: 'dark' } },
@@ -151,7 +160,7 @@ console.log(`Verified ${scenarios.length} shared-settings migration, persistence
   store.setAufDisplay('pll', 'cube');
   store.setAufDisplay('oll', 'prefix');
   assert.deepEqual(displays(await freshStore()), { f2l: 'prefix', oll: 'prefix', pll: 'cube' }, 'list choices survive a reload');
-  store.update({ trainerMode: 'inverse' });
+  store.update({ trainerMode: 'standard' });
   assert.deepEqual(JSON.parse(values.get(sharedKey)!).aufDisplays, { oll: 'prefix', pll: 'cube' }, 'other edits keep the list choices');
   unsubscribe();
 
@@ -195,7 +204,7 @@ console.log('Verified per-list AUF display: inheritance, list changes, persisten
   store.setMeasureRecognition(true);
   assert.deepEqual(JSON.parse(values.get(sharedKey)!), { ...defaults, colorTheme: 'dark', measureRecognition: true }, 'on is saved in the synced settings, the rest kept');
   assert.equal((await freshStore()).getSnapshot().measureRecognition, true, 'on survives a reload');
-  store.update({ trainerMode: 'inverse' });
+  store.update({ trainerMode: 'standard' });
   assert.equal(JSON.parse(values.get(sharedKey)!).measureRecognition, true, 'other edits keep it');
   store.setMeasureRecognition(false);
   assert.equal('measureRecognition' in JSON.parse(values.get(sharedKey)!), false, 'off takes the field away');
@@ -205,11 +214,56 @@ console.log('Verified per-list AUF display: inheritance, list changes, persisten
   values.set(sharedKey, JSON.stringify(older));
   const reread = (await freshStore()).getSnapshot();
   assert.equal(reread.measureRecognition, undefined, 'after an older version saves, recognition is off again');
-  assert.equal(reread.trainerMode, 'inverse', 'and the settings it knows are as it left them');
+  assert.equal(reread.trainerMode, 'standard', 'and the settings it knows are as it left them');
 }
 if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
 else Reflect.deleteProperty(globalThis, 'window');
 console.log('Verified measuring recognition: default, saving, reload and older versions.');
+
+// The defaults, for those who never saved the settings: with setup and the
+// AUF pre-applied, in random and in a case's practice alike (they share
+// them). What is chosen then is saved and read back; saves from before keep
+// what they hold; each list's AUF display is a setting apart.
+{
+  const { aufStartOf, aufStartPatch } = await import('@/lib/auf-start');
+  const { practiceModeFrom: modeOf, storedTrainerMode: modeStored } = await import('@/lib/practice-mode');
+  const values = new Map<string, string>();
+  let writes = 0;
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    localStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { writes++; values.set(key, value); },
+    },
+  } });
+  const read = (settings: PracticeSettings) => ({ mode: modeOf(settings.trainerMode, false), auf: aufStartOf(settings) });
+  const store = await freshStore();
+  assert.deepEqual(read(store.getSnapshot()), { mode: 'setup', auf: 'pre-applied' }, 'nothing saved: with setup, the AUF pre-applied');
+  assert.deepEqual(read(store.getServerSnapshot()), { mode: 'setup', auf: 'pre-applied' }, 'the server renders the same defaults');
+  assert.equal(writes, 0, 'the defaults are not written until something is chosen');
+  store.update({ trainerMode: modeStored('no-setup') });
+  store.update(aufStartPatch('random'));
+  assert.deepEqual(read((await freshStore()).getSnapshot()), { mode: 'no-setup', auf: 'random' }, 'choices survive a reload');
+  store.update(aufStartPatch('in-algorithm'));
+  assert.deepEqual(read((await freshStore()).getSnapshot()), { mode: 'no-setup', auf: 'in-algorithm' }, 'the AUF in the algorithm survives a reload');
+  store.update({ trainerMode: modeStored('setup') });
+  store.update(aufStartPatch('pre-applied'));
+  assert.deepEqual(read((await freshStore()).getSnapshot()), { mode: 'setup', auf: 'pre-applied' }, 'choosing the defaults again survives too');
+  const saves: [object, object][] = [
+    [earlier, { mode: 'no-setup', auf: 'random' }],
+    [{ ...earlier, randomAuf: false }, { mode: 'no-setup', auf: 'in-algorithm' }],
+    [{ ...earlier, colorTheme: 'dark', aufDisplays: { pll: 'prefix' } }, { mode: 'no-setup', auf: 'random' }],
+  ];
+  for (const [save, expected] of saves) {
+    values.set(sharedKey, JSON.stringify(save));
+    assert.deepEqual(read((await freshStore()).getSnapshot()), expected, `a save from before keeps its choice: ${JSON.stringify(save)}`);
+  }
+  values.clear();
+  const fresh = await freshStore();
+  assert.deepEqual(['f2l', 'oll', 'pll'].map((list) => fresh.aufDisplayOf(fresh.getSnapshot(), list as 'pll')), ['cube', 'cube', 'cube'], 'the lists\' AUF display keeps its own default');
+}
+if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+else Reflect.deleteProperty(globalThis, 'window');
+console.log('Verified the practice defaults: with setup and the AUF pre-applied, choices saved, earlier saves kept.');
 
 // Practice mode: no setup or with setup, read from the synced trainer mode
 // and the device-local no-scramble flag of the three-mode version.
