@@ -21,9 +21,8 @@ const moves1 = (value: number | null) => (value === null ? '-' : value.toFixed(1
 // recognition and solving (mean, with the best below), moves and TPS, always
 // in sight (the session's page, the end of a round). `heading` is left out
 // where the page's title says it.
-export function SessionStats({ results, note, heading = true, className = '' }: {
+export function SessionStats({ results, heading = true, className = '' }: {
   results: readonly PracticeResult[];
-  note?: string;
   heading?: boolean;
   className?: string;
 }) {
@@ -84,7 +83,6 @@ export function SessionStats({ results, note, heading = true, className = '' }: 
           </div>
         </>
       )}
-      {note && <p className="mt-3 text-[11px] text-zinc-400 dark:text-zinc-500">{note}</p>}
     </section>
   );
 }

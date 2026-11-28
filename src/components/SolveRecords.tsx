@@ -125,7 +125,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         {stats.count > 0 && <span className="text-xs text-zinc-500 dark:text-zinc-400">{tn('common.solves', stats.count)}</span>}
       </h2>
       <dl className="mt-3 grid grid-cols-3 gap-2">
-        <Figure label={t('common.best')} value={formatSolveTime(stats.best)} />
+        <Figure label={t('solve.records.best')} value={formatSolveTime(stats.best)} />
         <Figure label="ao5" value={average(stats.ao5)} />
         <Figure label="ao12" value={average(stats.ao12)} />
       </dl>
