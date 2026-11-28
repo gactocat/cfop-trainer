@@ -52,18 +52,17 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
   );
 }
 
-// Every entry is the same tile: one row per group, the group's entries
-// sharing it equally (three algorithms, four solves), the same height, its
-// cube above its name, both centred, CFOP too. Only the cube and the name:
-// no counts, text or arrows. On the section's panel the tile's own border
-// is faint, so the panel's outline is the one that reads.
-const TILE = 'flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-1 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
-const COLUMNS: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4' };
+// Every entry is the same tile, three across at every width, the same
+// height, its cube above its name, both centred; CFOP, the solve, takes the
+// whole row of its group, in the same colours as the others. Only the cube
+// and the name: no counts, text or arrows. On the section's panel the tile's
+// own border is faint, so the panel's outline is the one that reads.
+const TILE = 'flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
 
 function Entry({ entry }: { entry: HomeEntry }) {
-  const { href, name, art } = entry;
+  const { href, name, art, wide } = entry;
   return (
-    <Link data-ui="LandingPage.entry" href={href} className={TILE}>
+    <Link data-ui="LandingPage.entry" href={href} className={wide ? `${TILE} col-span-full` : TILE}>
       <span className="size-14 sm:size-18"><Cube stage={art} /></span>
       <span className="text-lg font-semibold tracking-tight sm:text-2xl">{name}</span>
     </Link>
@@ -75,7 +74,7 @@ function Group({ group }: { group: HomeGroup }) {
   const { t } = useT();
   return (
     <HomeSection id={group.id} title={t(group.title)} icon={SECTION_ICON[group.id]} as="nav">
-      <div className={`grid gap-2 sm:gap-3 ${COLUMNS[group.entries.length]}`}>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {group.entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
       </div>
     </HomeSection>
