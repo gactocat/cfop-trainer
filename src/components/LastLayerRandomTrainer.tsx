@@ -24,7 +24,7 @@ import { movesPerSecond, solutionMoves } from '@/lib/move-count';
 import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
 import { timesRecognition } from '@/lib/practice-mode';
 import type { LastLayerPractice } from '@/types/practice';
-import { aufDisplayOf, type PracticeSettings } from '@/lib/practice-settings-store';
+import type { PracticeSettings } from '@/lib/practice-settings-store';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
 import { deleteSmartSolve } from '@/lib/smart-solve-store';
@@ -268,14 +268,6 @@ export function LastLayerRandomTrainer<Id extends string>({
 
   const showingKept = state === 'stopped' && !!latest && !latest.undone;
   const position = round.position(showingKept);
-  const shown = current && (
-    aufDisplayOf(current.settings, practice) === 'prefix' ? current.setup.solution : <>
-      <span className="inline-block min-w-[2.5em] mr-2 px-1.5 py-0.5 text-[10px] rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 align-middle">
-        {current.setup.effectiveAuf}
-      </span>
-      {current.setup.body}
-    </>
-  );
 
   return (
     <PracticeScreens
@@ -290,7 +282,6 @@ export function LastLayerRandomTrainer<Id extends string>({
       virtual={virtual.view}
       guided={guided.view}
       results={results}
-      solution={shown}
       caseStats={caseTimes && caseTimes.count > 0
         ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
         : undefined}

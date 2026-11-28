@@ -223,7 +223,6 @@ const en = {
   "trainer.pll.hidden": "When you start, a random PLL appears and the timer begins. The case name appears when you stop.",
   "trainer.f2l.hidden": "When you start, a random F2L case appears and the timer begins. The case name appears when you stop.",
   'trainer.pll.noStar': 'No star algorithm saved for this PLL',
-  'trainer.f2l.noAlgorithm': 'No algorithm saved for this case',
 
   // Settings
   'settings.title': 'Settings',
@@ -710,7 +709,6 @@ const ja: Messages = {
   "trainer.pll.hidden": "スタートすると、ランダムな PLL を表示し、同時に計測を始めます。ケース名はストップ後に表示します。",
   "trainer.f2l.hidden": "スタートすると、ランダムな F2L ケースを表示し、同時に計測を始めます。ケース名はストップ後に表示します。",
   'trainer.pll.noStar': 'この PLL にはスター付きの手順がありません',
-  'trainer.f2l.noAlgorithm': 'このケースには手順が登録されていません',
 
   'settings.title': '設定',
   'settings.closeAria': '設定を閉じる',

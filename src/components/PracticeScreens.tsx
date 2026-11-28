@@ -69,13 +69,13 @@ function PracticeToolbar({ scope }: { scope: PracticeScope }) {
 
 /**
  * The result, laid out as a solve's: the time where the timer was, then
- * small the recognition (with a cube), moves, TPS, the case and the
- * algorithm; the same case again or Next (Space), Undo (Esc) in the corner.
+ * small the recognition (with a cube), moves, TPS and the case (not the
+ * algorithm, which the case's page shows); the same case again or Next
+ * (Space), Undo (Esc) in the corner.
  */
-function PracticeResultHead({ result, elapsed, solution, caseStats, onRetry, onNext, onUndo }: {
+function PracticeResultHead({ result, elapsed, caseStats, onRetry, onNext, onUndo }: {
   result: PracticeResult | undefined;
   elapsed: number;
-  solution: ReactNode;
   caseStats?: string;
   onRetry: () => void;
   onNext: () => void;
@@ -105,7 +105,6 @@ function PracticeResultHead({ result, elapsed, solution, caseStats, onRetry, onN
         <Figure size="sm" label="TPS" value={result?.tps == null ? '-' : result.tps.toFixed(2)} />
         <Figure size="sm" label={t('trainer.session.case')} value={result?.name ?? '-'} />
       </dl>
-      {solution && <div className="max-w-xl text-center font-mono text-sm leading-6 break-words text-zinc-700 dark:text-zinc-300">{solution}</div>}
       <div className="flex items-center gap-2">
         <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
         <button type="button" onClick={onNext} className={buttonClass('primary')}>
@@ -156,8 +155,6 @@ export interface PracticeScreensProps {
   /** With setup and a cube: the setup guided on the cube. */
   guided: SmartTrainerView | null;
   results: readonly PracticeResult[];
-  /** The algorithm practised, as the result shows it. */
-  solution: ReactNode;
   /** Case practice: the algorithm's best and ao5, under the result's time. */
   caseStats?: string;
   /** Which case of a round is on screen, e.g. 3/21. */
@@ -196,7 +193,7 @@ export interface PracticeScreensProps {
 export function PracticeScreens(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseLook, virtual, guided, results,
-    solution, caseStats, progress, recognition, empty, roundDone, onNext, onUndo, onRetry, onStopByHand, onReset,
+    caseStats, progress, recognition, empty, roundDone, onNext, onUndo, onRetry, onStopByHand, onReset,
   } = props;
   const { t } = useT();
   const mounted = useMounted();
@@ -283,7 +280,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
         {header}
         <SolveFrame label={t('practice.screen.result')} cube={cube} cubeSize="hidden"
           head={(
-            <PracticeResultHead result={results[0]} elapsed={elapsed} solution={solution} caseStats={caseStats}
+            <PracticeResultHead result={results[0]} elapsed={elapsed} caseStats={caseStats}
               onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
           )} />
       </>

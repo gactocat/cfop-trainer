@@ -25,7 +25,6 @@ import { aufStartOf } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
 import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
 import { timesRecognition } from '@/lib/practice-mode';
-import { aufDisplayOf } from '@/lib/practice-settings-store';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
 import { deleteSmartSolve } from '@/lib/smart-solve-store';
@@ -82,7 +81,6 @@ export function F2LCaseTrainer({ record }: { record: F2LAlgorithmRecord }) {
 export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTrainerProps) {
   const { t, tn } = useT();
   const { settings: scrambleSettings } = usePracticeSettings();
-  const aufMode = aufDisplayOf(scrambleSettings, 'f2l');
   const single = caseTimes !== undefined;
   const [state, setState] = useState<TrainerState>('idle');
   // As the settings and the cube say between cases, kept through an attempt
@@ -220,7 +218,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     const setup = buildF2LSetup(current, { auf, body }, aufStartOf(scrambleSettings), seededRandom(setupSeed));
     // The U turn needed from the shown orientation before the body.
     const effectiveAuf = combineAuf(invertAuf(setup.uOffset), auf);
-    return { def, star, auf, body, setup, effectiveAuf };
+    return { def, auf, body, setup, effectiveAuf };
   }, [current, algorithmFor, scrambleSettings, setupSeed]);
   const nameOf = (id: F2LId) => {
     const def = getF2LDefinition(id);
@@ -310,21 +308,6 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
 
   const showingKept = state === 'stopped' && !!latest && !latest.undone;
   const position = round.position(showingKept);
-  // The speedcubedb primary stands in (greyed) when no algorithm is saved.
-  const solution = shown && (shown.body ? (
-    aufMode === 'cube' ? (
-      <span className={shown.star ? '' : 'text-zinc-500'}>
-        <span className="inline-block min-w-[2.5em] mr-2 px-1.5 py-0.5 text-[10px] rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 align-middle">
-          {shown.effectiveAuf}
-        </span>
-        {shown.body}
-      </span>
-    ) : (
-      <span className={shown.star ? '' : 'text-zinc-500'}>{prefixAuf(shown.effectiveAuf, shown.body)}</span>
-    )
-  ) : (
-    <span className="italic text-zinc-500">{t('trainer.f2l.noAlgorithm')}</span>
-  ));
 
   return (
     <PracticeScreens
@@ -348,7 +331,6 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       virtual={virtual.view}
       guided={guided.view}
       results={results}
-      solution={solution}
       caseStats={caseTimes && caseTimes.count > 0
         ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
         : undefined}
