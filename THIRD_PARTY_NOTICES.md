@@ -2,7 +2,7 @@
 
 ## Mona Sans
 
-The word TRAINER in the app's name (`src/components/BrandName.tsx`) is drawn
+The word Trainer in the app's name (`src/components/BrandName.tsx`) is drawn
 from the outlines of Mona Sans (width 125, weight 600), shaped with HarfBuzz
 and kept as SVG paths. The font itself is not shipped.
 

@@ -1,4 +1,4 @@
-# Outlines "TRAINER" from Mona Sans at width 125 and weight 600, shaped by
+# Outlines "Trainer" from Mona Sans at width 125 and weight 600, shaped by
 # HarfBuzz (kerning included), for src/components/BrandName.tsx: prints the
 # units per em, the cap height and, per glyph, its pen position, advance,
 # ink bounds and SVG path (baseline at y = cap height).
@@ -16,7 +16,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
 src = sys.argv[1]
-text = 'TRAINER'
+text = 'Trainer'
 loc = {'wdth': 125, 'wght': 600}
 
 blob = hb.Blob.from_file_path(src)
