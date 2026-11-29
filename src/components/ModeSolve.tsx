@@ -53,10 +53,10 @@ import { VirtualCube } from './VirtualCube';
 //   first and the press is held from there. Starting after 15 s of
 //   inspection adds +2, after 17 s DNF.
 // - Result: the solve as its page in the records shows it (SolveResult):
-//   the time where the timer was, its moves, TPS, inspection and cross
-//   colour (not for the last layer, whose cross was there before), the
-//   scramble and, with a cube, the mode's stages, each opening its page
-//   under this one; then Retry (the same scramble) and Next. +2, DNF and
+//   the time, its moves, TPS, inspection and cross colour (not for the last
+//   layer, whose cross was there before), Retry (the same scramble) and
+//   Next, then the scramble, the cube through the solve and, with a cube,
+//   the mode's stages, each taking the cube to where it began. +2, DNF and
 //   Undo stay in reach.
 //
 // Each kind keeps its own settings and records (its `event`). Solves are
@@ -252,7 +252,6 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
         <SolveResult
           record={result}
           label={t('solve.result.title')}
-          from="result"
           cube={cubeView}
           corner={(
             <>

@@ -38,12 +38,11 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 
 // The page's title and the page one level up: a case and random practice
 // lead to their list, a case's practice to the case, a practice's session
-// to the practice, a solve's records to the solve, one solve of them to
-// the records and a stage of a solve to the result or the solve's page it
-// was opened from, everything else to the top page. A page under a
-// practice or a solve (its session, its records, one solve of them, a
-// stage) has no title of its own: it keeps the title of the page it is
-// under. Null on the top page itself (and on /account, which shows it).
+// to the practice, a solve's records to the solve and one solve of them to
+// the records, everything else to the top page. A page under a practice or
+// a solve (its session, its records, one solve of them) has no title of its
+// own: it keeps the title of the page it is under. Null on the top page
+// itself (and on /account, which shows it).
 function pageFor(pathname: string, t: Translate): Page | null {
   const [first, id] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
@@ -53,13 +52,6 @@ function pageFor(pathname: string, t: Translate): Page | null {
     return { title: label, up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
   }
   const solve = solvePageOf(pathname);
-  if (solve?.kind === 'stage') {
-    // A stage of a solve keeps the title of the page it is under (the solve, or the solve's page).
-    const href = solve.from === 'result' ? SOLVE_MODE[solve.mode].href : `${solveRecordsPath(solve.mode)}/detail`;
-    const parent = pageFor(href, t);
-    const label = solve.from === 'result' ? SOLVE_MODE[solve.mode].label : t('solve.detail.name');
-    return parent && { title: parent.title, up: { href, label, keepQuery: solve.from === 'record' } };
-  }
   if (solve?.kind === 'records') return { title: SOLVE_MODE[solve.mode].label, up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
   if (solve?.kind === 'record') return { title: SOLVE_MODE[solve.mode].label, up: { href: solveRecordsPath(solve.mode), label: t('solve.records.title') } };
   if (practice?.kind === 'random') {

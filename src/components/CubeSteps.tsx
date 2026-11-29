@@ -23,13 +23,12 @@ function ownKeys(element: Element | null): boolean {
 /**
  * A cube stepped through moves, a move at a time: the step shown (0, the
  * cube before the first move, to the number of moves) and the guide for
- * the 3D cube (VirtualCube). Each step is played to its end, forward or
- * back. With `hint`, the next move turns part of the way over and over, as
- * a guided scramble shows it; without, the cube rests between steps.
- * `points` are the cube before the first move and after each; each move is
- * in the notation of how the cube was held before it.
+ * the 3D cube (VirtualCube). A step to the next or the one before is played
+ * to its end, forward or back; any other is gone to at once. The cube rests
+ * between steps. `points` are the cube before the first move and after
+ * each; each move is in the notation of how the cube was held before it.
  */
-export function useCubeSteps(points: readonly StagePoint[], moves: readonly string[], { hint = true } = {}) {
+export function useCubeSteps(points: readonly StagePoint[], moves: readonly string[]) {
   const [step, setStep] = useState(0);
   // The move just played, from the state shown before (a slice, a rotation or a step back is not read from the states).
   const [made, setMade] = useState<{ from: CubeState; alg: string } | undefined>(undefined);
@@ -40,7 +39,7 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
     setStep(to);
   };
   const point = points[step];
-  const guide: CubeGuide = { state: point.state, move: { frame: point.frame, alg: hint ? moves[step] ?? '' : '' }, made };
+  const guide: CubeGuide = { state: point.state, move: { frame: point.frame, alg: '' }, made };
   return { step, last: moves.length, go, guide };
 }
 

@@ -28,7 +28,6 @@ function RecordView({ mode, record }: { mode: SolveMode; record: SolveRecord }) 
     <SolveResult
       record={record}
       label={t('solve.detail.name')}
-      from="record"
       lead={(
         <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="tabular-nums">{when}</span>

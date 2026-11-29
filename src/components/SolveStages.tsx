@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
@@ -9,7 +8,7 @@ import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { ChevronIcon, Chip, Icon, Panel } from './ui';
+import { Chip, Icon, Panel } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -60,7 +59,7 @@ function StageBar({ stages }: { stages: readonly StageResult[] }) {
  * and more; a table wider still (long times in three columns) scrolls
  * rather than squeezing the names.
  */
-const TABLE = 'grid min-w-max grid-cols-[minmax(2.5rem,1fr)_repeat(5,auto)_0.75rem] items-center gap-x-2';
+const TABLE = 'grid min-w-max grid-cols-[minmax(2.5rem,1fr)_repeat(5,auto)] items-center gap-x-2';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-[11px] font-medium text-right';
 const CELL = 'font-mono tabular-nums text-right';
@@ -78,14 +77,16 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 // colour and bold, the rest muted), moves, recognition (from the stage
 // before to its first turn), execution and TPS, the times in seconds to the
 // tenth ("4.4s", cut as the timer is). Each stage is
-// marked in its colour, as in the bar. Each row opens the stage's page
-// (`href`), with its moves and the cube turning through them; stages that
-// ended on the same turn as the one before show a SKIP chip in place of
-// their figures and open nothing. The same on a result and on the solve's
-// page in the records; nothing without a cube.
-export function SolveStages({ record, href, className = '' }: {
+// marked in its colour, as in the bar; stages that ended on the same turn as
+// the one before show a SKIP chip in place of their figures. With `onPick`
+// (a cube to step through above), each row, a skipped one too, takes the
+// cube to where its stage began, and `current`, the stage the cube is in,
+// has its row marked. The same on a result and on the solve's page in the
+// records; nothing without a cube.
+export function SolveStages({ record, current = null, onPick, className = '' }: {
   record: SolveRecord;
-  href: (stage: CfopStage) => string;
+  current?: CfopStage | null;
+  onPick?: (stage: CfopStage) => void;
   className?: string;
 }) {
   const { t } = useT();
@@ -104,7 +105,6 @@ export function SolveStages({ record, href, className = '' }: {
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
-            <span aria-hidden />
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
@@ -132,18 +132,16 @@ export function SolveStages({ record, href, className = '' }: {
                   )}
                 </>
               );
-              const row = `${ROW} relative -mx-2 min-h-10 px-2 py-1.5`;
-              return stage.skipped ? (
-                <div key={stage.stage} role="row" className={`${row} text-zinc-400 dark:text-zinc-500`}>
+              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
+              const row = `${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone}`;
+              if (!onPick) return <div key={stage.stage} role="row" className={row}>{cells}</div>;
+              // The stage the cube is in has the fill a row has under the pointer.
+              const marked = stage.stage === current;
+              return (
+                <button key={stage.stage} type="button" role="row" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
+                  className={`${row} transition-colors hover:bg-white active:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60 ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {cells}
-                  <span aria-hidden />
-                </div>
-              ) : (
-                <Link key={stage.stage} role="row" href={href(stage.stage)}
-                  className={`${row} text-zinc-800 transition-colors hover:bg-white active:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:text-zinc-100 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60`}>
-                  {cells}
-                  <ChevronIcon className="size-3 text-zinc-400 dark:text-zinc-500" />
-                </Link>
+                </button>
               );
             })}
           </div>

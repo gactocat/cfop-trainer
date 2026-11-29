@@ -151,19 +151,6 @@ export interface StagePoint {
   frame: Frame;
 }
 
-/** One stage of a recorded cube solve, move by move. */
-export interface StageReplay {
-  stage: StageResult;
-  /** Its moves as read (a slice one move), in the frame the cube was held in. */
-  moves: string[];
-  /**
-   * The cube as the stage began, then after each move (one more than the
-   * moves); null when the solve's turns do not replay to its stages (the
-   * cube resynced mid-solve).
-   */
-  points: StagePoint[] | null;
-}
-
 interface StageMoves {
   stage: CfopStage;
   moves: string[];
@@ -176,7 +163,7 @@ interface StageMoves {
  * began and after each of its moves (null when the turns do not replay to
  * the stages). Null for a solve timed by hand.
  */
-function stageMoves(record: ReadableRecord): { reading: RecordReading; turns: readonly TimedTurn[]; stages: StageMoves[] } | null {
+function stageMoves(record: ReadableRecord): StageMoves[] | null {
   const reading = readModeRecord(record);
   const turns = record.turns;
   if (!reading || !turns) return null;
@@ -186,7 +173,7 @@ function stageMoves(record: ReadableRecord): { reading: RecordReading; turns: re
   const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
   // The frame each stage began in: the solve's, turned by the slices before it.
   let frame = reading.frame;
-  const stages = split.ends.map((end, i): StageMoves => {
+  return split.ends.map((end, i): StageMoves => {
     const from = i === 0 ? -1 : split.ends[i - 1];
     const read = readTurns(turns.slice(from + 1, end + 1), frame);
     let last = from;
@@ -200,21 +187,6 @@ function stageMoves(record: ReadableRecord): { reading: RecordReading; turns: re
     frame = read.frame;
     return { stage: CFOP_STAGES[i], moves: read.moves.map((move) => move.move), points };
   });
-  return { reading, turns, stages };
-}
-
-/**
- * One stage of a recorded cube solve of any kind, to step through: its
- * figures (as modeStages reads them), its moves, and the cube as it began
- * and after each move. Null for a solve timed by hand or a stage the solve
- * does not have.
- */
-export function recordStageReplay(record: ReadableRecord, stage: CfopStage): StageReplay | null {
-  const read = stageMoves(record);
-  if (!read) return null;
-  const result = modeStages(record.event, read.turns, read.reading).find((s) => s.stage === stage);
-  const moves = read.stages.find((s) => s.stage === stage);
-  return result && moves ? { stage: result, moves: moves.moves, points: moves.points } : null;
 }
 
 /**
@@ -242,6 +214,13 @@ export interface SolveReplay {
    * turned it over after the scramble.
    */
   moves: { move: string; stage: CfopStage }[];
+  /**
+   * Each of the kind's stages and the steps it runs between: `from`, the
+   * cube as it began (where the stage before ended; the scrambled cube for
+   * the first), and `to`, as it ended. A skipped stage begins and ends on
+   * the same step.
+   */
+  stages: { stage: CfopStage; from: number; to: number }[];
 }
 
 /**
@@ -255,12 +234,14 @@ export function recordReplay(record: ReadableRecord): SolveReplay | null {
   const read = stageMoves(record);
   const scrambled = recordScrambled(record, holdingFrame('white-green'));
   if (!read || !scrambled) return null;
-  const stages = read.stages.filter((s) => SOLVE_MODE[record.event].stages.includes(s.stage));
+  const stages = read.filter((s) => SOLVE_MODE[record.event].stages.includes(s.stage));
   if (stages.length === 0 || stages.some((s) => !s.points)) return null;
   const first = stages[0].points![0];
   if (!stateEquals(first.state, scrambled.state)) return null;
   const rotation = rotationBetween(scrambled.frame, first.frame);
   const moves = stages.flatMap((s) => s.moves.map((move) => ({ move, stage: s.stage })));
   if (rotation && moves.length) moves[0] = { ...moves[0], move: `${rotation} ${moves[0].move}` };
-  return { points: [scrambled, ...stages.flatMap((s) => s.points!.slice(1))], moves };
+  let step = 0;
+  const spans = stages.map((s) => ({ stage: s.stage, from: step, to: (step += s.moves.length) }));
+  return { points: [scrambled, ...stages.flatMap((s) => s.points!.slice(1))], moves, stages: spans };
 }

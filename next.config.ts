@@ -32,6 +32,18 @@ export default function nextConfig(phase: string): NextConfig {
       output: 'export',
       trailingSlash: true,
       images: { unoptimized: true },
-    } : {}),
+    } : {
+      // A solve's stages had pages of their own, under the result and under
+      // the solve's page in the records; the solve's page now takes the cube
+      // to each stage itself. The query (the solve's id) is passed on. The
+      // static export cannot redirect, and the app opens no web links.
+      async redirects() {
+        return ['/solve/:mode/stage', '/solve/:mode/records/detail/stage'].map((source) => ({
+          source,
+          destination: '/solve/:mode/records/detail',
+          permanent: true,
+        }));
+      },
+    }),
   };
 }

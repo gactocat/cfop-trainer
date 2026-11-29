@@ -29,9 +29,9 @@ screen is on and what the timer shows are worked out in
   list pages keep their controls there; `SolveRecordsButton`):
   /solve/cfop/records, and each solve of them a page of its own,
   /solve/cfop/records/detail?id=<record id> (the id in the query, so the iOS
-  export has the page; `lib/solve/solve-pages.ts`). A cube solve's stages
-  each have a page under the result (/solve/cfop/stage?id=…&stage=f2l1) and
-  under the solve's page (/solve/cfop/records/detail/stage?id=…&stage=…).
+  export has the page; `lib/solve/solve-pages.ts`). The stages had pages
+  of their own once (/solve/cfop/stage, /solve/cfop/records/detail/stage);
+  they redirect to the solve's page now (`next.config.ts`, the web only).
   The solve is the route's layout (`KeptScreen`), so it stays mounted
   behind those pages: back in the header finds the scramble, the result and
   the cube as they were left.
@@ -77,35 +77,40 @@ screen is on and what the timer shows are worked out in
   same way); the inspection is in whole seconds with its unit ("7s"); the
   records, averages and the session keep showing hundredths.
 - Result (`SolveResult`, the same on the solve's page in the records, for
-  every kind of solve), from the top: the scramble, the time, the figures,
-  Retry and Next, then the stages. The scramble is in a panel of its own,
-  as the stages are (`Panel`, named Scramble in both languages): the
-  scramble in a readable size, its lines balanced, and under it a 3D cube
-  (smaller than the scramble screen's, 10rem on a phone and 12rem wider, so
-  the time stays in view on a phone) showing the scrambled cube, held as
-  for the scramble, as the scramble screen showed it. With a cube, buttons
-  under it (and the arrow keys) step through the solve a move at a time,
-  each move played as the 3D cube plays a turn, the cube resting between
-  them; between the buttons, the moves made out of all of them and the
-  stage of the last one made, with its colour (`12 / 47 F2L1`). The first
-  step turns the cube over to how it was held to solve (x2 for a white
-  cross scrambled white on top) with the first move, and the last step
-  leaves it as the solve did (solved, for CFOP). The moves are the ones the
-  stages count (`recordReplay` in `lib/solve/mode-record.ts`), so a solve
-  whose turns do not replay to its stages (the cube resynced) shows the
-  scrambled cube without them, as a solve timed by hand does; one timed by
-  hand keeps no scramble orientation, so it is shown held as the kind's
-  setting has it. The buttons and the stepping are the stage page's
-  (`CubeSteps`), which also turns the next move part of the way there.
-  Under the scramble, the time (with its penalty), then moves, TPS,
-  inspection and the cross colour read (a dash where there is none) as a
-  row of figures (`Figures`, as practice's result and the records show
-  theirs: the labels, a rule, the values, with no fill or frame) spread
-  over the column the stages below take, then Retry and Next. Retry is the same scramble again
-  (back to the scramble screen; with a cube, guided from where the cube is);
-  Next, or Space, is a new one. +2, DNF and Undo sit quietly in the corner;
-  Undo takes the solve back and keeps the scramble, as Retry does. With a
-  cube, each stage follows (see Stages), each row opening the stage's page.
+  every kind of solve), from the top: the time (with its penalty), then
+  moves, TPS, inspection and the cross colour read (a dash where there is
+  none) as a row of figures (`Figures`, as practice's result and the
+  records show theirs: the labels, a rule, the values, with no fill or
+  frame) spread over the column the stages below take, then Retry and
+  Next, so the time and the figures are in view at once. Retry is the same
+  scramble again (back to the scramble screen; with a cube, guided from
+  where the cube is); Next, or Space, is a new one. +2, DNF and Undo sit
+  quietly in the corner; Undo takes the solve back and keeps the scramble,
+  as Retry does. Then the scramble, in a panel of its own as the stages are
+  (`Panel`, named Scramble in both languages), the scramble alone in a
+  readable size, its lines balanced; under the panel, outside it, a 3D cube
+  (smaller than the scramble screen's, 10rem on a phone and 12rem wider)
+  showing the scrambled cube, held as for the scramble, as the scramble
+  screen showed it. With a cube, buttons under it (and the arrow keys) step
+  through the solve a move at a time, each move played as the 3D cube plays
+  a turn, the cube resting between them; between the buttons, the moves
+  made out of all of them and the stage the cube is in, with its colour
+  (`12 / 47 F2L1`). The first step turns the cube over to how it was held
+  to solve (x2 for a white cross scrambled white on top) with the first
+  move, and the last step leaves it as the solve did (solved, for CFOP).
+  The moves are the ones the stages count (`recordReplay` in
+  `lib/solve/mode-record.ts`), so a solve whose turns do not replay to its
+  stages (the cube resynced) shows the scrambled cube without them, as a
+  solve timed by hand does; one timed by hand keeps no scramble
+  orientation, so it is shown held as the kind's setting has it. The
+  stepping and its buttons are `CubeSteps`. With a cube, the stages follow
+  (see Stages); pressing a row (a skipped one too) takes the cube to where
+  that stage began, the cross to the scrambled cube and the others to where
+  the stage before ended, and scrolls the cube into view if it is out of
+  it (smoothly, unless motion is reduced). That stage is the one the cube
+  is in, its row marked with the fill a row has under the pointer, until
+  the cube is stepped; then it is the stage of the last move made, and the
+  mark follows it.
   The smart cube is idle here: turning it starts nothing.
 
 - Scramble orientation: each kind of solve has its own (CFOP now; F2L and
@@ -155,16 +160,16 @@ show the stages in a panel of their own, as the top page shows its groups
 then each stage's time, moves, recognition, execution and TPS, a row each
 (`SolveStages`); the time is the main figure (in the row's colour, bold and
 a size over the rest, which are muted), and the times are in seconds to the
-tenth ("4.4s"); the moves themselves are on the stage's page. Each stage
-has a colour from the app icon's cube, in the order of a solve: the cross
-blue, the pairs green, OLL yellow, PLL red, in the bar, in a mark beside
-its row and on its page. The table's number columns are as wide as their
+tenth ("4.4s"); the moves themselves are stepped through on the cube above
+it. Each stage has a colour from the app icon's cube, in the order of a
+solve: the cross blue, the pairs green, OLL yellow, PLL red, in the bar, in
+a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart
 and the names whole on a phone. Stages finished on the same
 turn (an X-cross, an OLL or PLL skip) take no time and no moves; their rows
 show a SKIP chip (`Chip`, a thin frame with no fill, so it does not read as a
 button; SKIP in both languages, as the figures' names are) where the figures
-start, in place of them, and open nothing. Every turn between two stage ends
+start, in place of them. Every turn between two stage ends
 counts for the later one, so turns that break and remake a pair count where they happen; rotations of the
 whole cube are not turns. Each stage's turns are read as moves the way
 practice reads them (slices included, see Recorded solves in
@@ -253,16 +258,12 @@ two read alike; only what can be done differs: when it was recorded and how
 it was timed sit at the top left, +2, DNF and Delete at the top right, and
 there is no Retry or Next.
 
-A stage's page (`SolveStagePage`) names the stage and shows its figures
-(time, moves, recognition, execution, TPS), its moves, and the 3D cube as
-the stage began, held as it was (`recordStageReplay` in
-`lib/solve/mode-record.ts` replays the turns from the scrambled state, each
-move read as on the result, a slice turning the frame). The cube turns the
-next move part of the way over and over, as the guide shows a scramble's;
-the arrows (and the arrow keys) play a move to its end, forward or back, to
-where the stage ended. A record whose turns do not replay to its stages
-shows the moves without the cube. The page is a card of its own, so more
-can go beside it.
+A stage's figures and moves are on the solve's own page: pressing its row
+takes the cube under the scramble to where the stage began, and the arrows
+(and the arrow keys) play its moves to their end, forward or back
+(`recordReplay` in `lib/solve/mode-record.ts` replays the turns from the
+scrambled state, each move read as made, a slice turning the frame, and
+gives the steps each stage runs between).
 
 Where they are kept (`lib/solve/solve-library.ts`, wired in
 `lib/solve-store.ts`):

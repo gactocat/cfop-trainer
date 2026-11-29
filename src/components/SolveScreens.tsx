@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -8,10 +8,9 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
-import { solveTps } from '@/lib/solve/cfop-split';
+import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown } from '@/lib/solve/inspection';
 import { modeMoveCount, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
-import { solveStagePath, type StageFrom } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
@@ -332,7 +331,7 @@ const SCRAMBLE_ICON = (
   </Icon>
 );
 
-/** The result's 3D cube: smaller than the scramble screen's, so the time under it stays in view on a phone. */
+/** The result's 3D cube: smaller than the scramble screen's, so the stages under it come into view sooner on a phone. */
 function ResultCube({ guide }: { guide: CubeGuide }) {
   return (
     <div className="size-40 shrink-0 overflow-hidden rounded-xl sm:size-48">
@@ -341,76 +340,121 @@ function ResultCube({ guide }: { guide: CubeGuide }) {
   );
 }
 
-/**
- * A cube solve from its scramble to its end, a move at a time (the
- * buttons, or the arrow keys): the scrambled cube first, then each move
- * played, the first after the rotation that turned the cube over to solve
- * (recordReplay). The cube rests between steps. Between the buttons, where
- * the steps stand (moves made / moves) and the stage of the last move made.
- */
-function ReplayCube({ replay }: { replay: SolveReplay }) {
-  const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
-  const { step, last, go, guide } = useCubeSteps(replay.points, moves, { hint: false });
-  const stage = step > 0 ? replay.moves[step - 1].stage : null;
+/** A solve's scramble, in a panel of its own as its stages are (Panel, its name Scramble). */
+function ScramblePanel({ scramble }: { scramble: string }) {
   const { t } = useT();
   return (
-    <>
-      <ResultCube guide={guide} />
-      <StepButtons step={step} last={last} go={go}>
-        {/* As wide as its longest, so the buttons stay where they are. */}
-        <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-          <span className="font-mono">{step} / {last}</span>
-          {stage && (
-            <span className="flex items-center gap-1.5">
-              <StageMark stage={stage} className="h-3" />
-              {t(STAGE_LABEL[stage])}
-            </span>
-          )}
-        </p>
-      </StepButtons>
-    </>
-  );
-}
-
-/**
- * A solve's scramble, in a panel of its own as its stages are (Panel, its
- * name Scramble): the scramble, and under it the 3D cube as it was
- * scrambled, held as for the scramble. A cube solve then steps through its
- * moves to the end (ReplayCube); a solve timed by hand has no moves, so its
- * cube stays scrambled, with no buttons. It is held in `fallback` (the
- * scramble orientation set), as a solve timed by hand does not keep its own.
- */
-function ScramblePanel({ record, fallback, className = '' }: { record: SolveRecord; fallback: Frame; className?: string }) {
-  const { t } = useT();
-  const replay = useMemo(() => recordReplay(record), [record]);
-  const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
-  return (
-    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} className={`w-full ${className}`}>
-      <div data-ui="ScramblePanel" className="flex flex-col items-center gap-3">
-        <p className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{record.scramble}</p>
-        {replay ? <ReplayCube key={record.id} replay={replay} />
-          : scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
-      </div>
+    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} className="w-full max-w-md">
+      <p data-ui="ScramblePanel" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{scramble}</p>
     </Panel>
   );
 }
 
 /**
- * A solve's result, the same on the result screen and on the solve's page
- * in the records: its scramble (ScramblePanel: the scramble and the cube
- * through the solve), the time under it, larger than anything else (with
- * its penalty: 8.90+, or DNF and the time measured), its figures
- * (SolveFigures), and with a cube its stages (SolveStages), each opening
- * its own page under this one (`from`). Only what can be done with it
- * differs: `corner` sits quietly at the top right (+2, DNF, and Undo or
- * Delete), `lead` at the top left (when the solve was recorded), `actions`
- * under the figures (Retry and Next). `cube` is the player kept mounted
- * behind the result.
+ * Scrolls the page so the whole of `element` is in view, below the app
+ * header (it stays at the top) and a little in from the edges: smoothly,
+ * unless motion is reduced, and only as far as it takes.
  */
-export function SolveResult({ record, label, from, cube = null, lead, corner, actions }: {
+function bringIntoView(element: HTMLElement) {
+  const { top, bottom } = element.getBoundingClientRect();
+  const from = Math.max(0, document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0) + 16;
+  const to = window.innerHeight - 16;
+  const by = top < from ? top - from : bottom > to ? Math.min(bottom - to, top - from) : 0;
+  if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/**
+ * A cube solve from its scramble to its end, a move at a time, under the
+ * scramble: the scrambled cube first, then each move played, the first
+ * after the rotation that turned the cube over to solve (recordReplay). The
+ * buttons (and the arrow keys) step it, the cube resting between steps;
+ * between them, where the steps stand (moves made / moves) and the stage
+ * the cube is in. The stages under it (SolveStages) take the cube to where
+ * the stage pressed began (the scrambled cube for the first, where the one
+ * before ended for the others, a skipped one too), bringing the cube into
+ * view when it is out of it; that stage is then the one the cube is in
+ * until it is stepped, and the stage of the last move made after.
+ */
+function ReplaySteps({ record, replay }: { record: SolveRecord; replay: SolveReplay }) {
+  const { t } = useT();
+  const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
+  const { step, last, go, guide } = useCubeSteps(replay.points, moves);
+  // The stage pressed, while the cube stays where it took it.
+  const [picked, setPicked] = useState<CfopStage | null>(null);
+  const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const stepTo = (to: number) => {
+    if (to < 0 || to > last) return;
+    setPicked(null);
+    go(to);
+  };
+  const pick = (name: CfopStage) => {
+    const span = replay.stages.find((s) => s.stage === name);
+    if (!span) return;
+    setPicked(name);
+    go(span.from);
+    if (box.current) bringIntoView(box.current);
+  };
+  return (
+    <>
+      <div data-ui="ReplayCube" ref={box} className="flex flex-col items-center gap-3">
+        <ResultCube guide={guide} />
+        <StepButtons step={step} last={last} go={stepTo}>
+          {/* As wide as its longest, so the buttons stay where they are. */}
+          <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="font-mono">{step} / {last}</span>
+            {stage && (
+              <span className="flex items-center gap-1.5">
+                <StageMark stage={stage} className="h-3" />
+                {t(STAGE_LABEL[stage])}
+              </span>
+            )}
+          </p>
+        </StepButtons>
+      </div>
+      <SolveStages record={record} current={stage} onPick={pick} className="max-w-md" />
+    </>
+  );
+}
+
+/**
+ * Under a solve's figures: its scramble (ScramblePanel), the 3D cube under
+ * it, and with a cube its stages (SolveStages). A cube solve's cube steps
+ * through its moves to the end, its stages taking it to where each began
+ * (ReplaySteps). One with no moves to step through (timed by hand, or whose
+ * turns do not replay to its stages) shows the cube as it was scrambled,
+ * with no buttons, held as for the scramble; a solve timed by hand does not
+ * keep its own, so it is held in `fallback` (the scramble orientation set).
+ */
+function ResultScramble({ record, fallback }: { record: SolveRecord; fallback: Frame }) {
+  const replay = useMemo(() => recordReplay(record), [record]);
+  const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
+  return (
+    <>
+      <ScramblePanel scramble={record.scramble} />
+      {replay ? <ReplaySteps key={record.id} record={record} replay={replay} /> : (
+        <>
+          {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
+          <SolveStages record={record} className="max-w-md" />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * A solve's result, the same on the result screen and on the solve's page
+ * in the records: the time, larger than anything else (with its penalty:
+ * 8.90+, or DNF and the time measured), its figures (SolveFigures), then
+ * its scramble, the cube through the solve and with a cube its stages
+ * (ResultScramble). Only what can be done with it differs: `corner` sits
+ * quietly at the top right (+2, DNF, and Undo or Delete), `lead` at the top
+ * left (when the solve was recorded), `actions` under the figures (Retry
+ * and Next). `cube` is the player kept mounted behind the result.
+ */
+export function SolveResult({ record, label, cube = null, lead, corner, actions }: {
   record: SolveRecord;
   label: string;
-  from: StageFrom;
   cube?: ReactNode;
   lead?: ReactNode;
   corner: ReactNode;
@@ -424,24 +468,25 @@ export function SolveResult({ record, label, from, cube = null, lead, corner, ac
       cube={cube}
       cubeSize="hidden"
       head={(
-        <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
-          {/* The corner and the lead at the top, in a row of their own over the scramble. */}
-          <div className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
-            {lead ?? <span />}
-            <div className="flex items-center gap-1.5">{corner}</div>
+        <div className="flex w-full flex-col items-center gap-5">
+          <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
+            {/* The corner and the lead at the top, in a row of their own over the time. */}
+            <div className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
+              {lead ?? <span />}
+              <div className="flex items-center gap-1.5">{corner}</div>
+            </div>
+            <DigitsArea room={false} under={record.penalty === 'dnf' && (
+              <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
+            )}>
+              {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
+                : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
+            </DigitsArea>
+            <SolveFigures record={record} />
+            {actions && <div className="flex items-center gap-2">{actions}</div>}
           </div>
-          <ScramblePanel record={record} fallback={frame} className="max-w-md" />
-          <DigitsArea room={false} under={record.penalty === 'dnf' && (
-            <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
-          )}>
-            {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
-              : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
-          </DigitsArea>
-          <SolveFigures record={record} />
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          <ResultScramble record={record} fallback={frame} />
         </div>
       )}
-      tail={<SolveStages record={record} href={(stage) => solveStagePath(record.event, record.id, stage, from)} className="max-w-md" />}
     />
   );
 }

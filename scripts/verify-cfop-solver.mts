@@ -15,7 +15,7 @@ import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, turnedDown, type Co
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { cfopLevel, crossFace, OPPOSITE, splitOnFace } from '@/lib/solve/cfop-split';
-import { modeCubeSolve, modeRecordStages, recordStageReplay } from '@/lib/solve/mode-record';
+import { modeCubeSolve, modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
 import { generateModeScramble, randomModeState, scrambleCrossFace } from '@/lib/solve/mode-scramble';
 import { scrambleState } from '@/lib/solve/scramble';
 import { modeGoal } from '@/lib/solve/solve-goal';
@@ -188,12 +188,17 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
     ok(stages.length > 0 && stages[0].recognitionMs === 0, `${name}: the first stage has no recognition`);
     ok(stages.slice(1).every((s) => s.recognitionMs >= pauseMs && s.recognitionMs <= Math.max(pauseMs, 1000 / tps) + 5), `${name}: each later stage's recognition is the pause: ${stages.map((s) => s.recognitionMs)}`);
     ok(stages.filter((s) => s.moves >= 3).every((s) => Math.abs(s.tps! - tps) < tps * 0.08), `${name}: TPS as set: ${stages.map((s) => s.tps)}`);
-    // The moves read back as made: each stage's moves, made from its frame, take its start to its end.
+    // The moves read back as made: each stage's steps, made from its frame, take its start to its end
+    // (the solve's first led by the turn over to its holding).
+    const replay = recordReplay(record);
+    ok(!!replay, `${name}: can be stepped through, move by move`);
     for (const stage of stages) {
-      const points = recordStageReplay(record, stage.stage)?.points;
-      ok(!!points && points.length === stage.moves + 1, `${name}: ${stage.stage} can be stepped through, move by move`);
-      const [first, last] = [points![0], points![points!.length - 1]];
-      const plan = planSetup(stage.notation, first.frame)!;
+      const span = replay!.stages.find((s) => s.stage === stage.stage)!;
+      ok(span.to - span.from === stage.moves, `${name}: ${stage.stage} a step for each move`);
+      const [first, last] = [replay!.points[span.from], replay!.points[span.to]];
+      const alg = replay!.moves.slice(span.from, span.to).map((m) => m.move).join(' ');
+      ok(alg === stage.notation || (span.from === 0 && alg.endsWith(` ${stage.notation}`)), `${name}: ${stage.stage}'s steps are its moves (${stage.notation})`);
+      const plan = planSetup(alg, first.frame)!;
       const reached = plan.steps.reduce((s, step) => Object.entries(step.turns).reduce((x, [f, n]) => applyTurn(x, f as Face, n!), s), first.state);
       ok(stateEquals(reached, last.state), `${name}: ${stage.stage}'s moves (${stage.notation}) read back as made`);
     }
