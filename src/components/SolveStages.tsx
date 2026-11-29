@@ -102,7 +102,8 @@ export function SolveStages({ record, href, className = '' }: {
             <span role="columnheader" className={`${HEAD} text-right`}>TPS</span>
             <span aria-hidden />
           </div>
-          <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200/70 dark:divide-zinc-800`}>
+          {/* Straight rules between the rows, as long and in the same colour as the head's. */}
+          <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
             {stages.map((stage) => {
               const cells = (
                 <>
@@ -127,7 +128,7 @@ export function SolveStages({ record, href, className = '' }: {
                 </div>
               ) : (
                 <Link key={stage.stage} role="row" href={href(stage.stage)}
-                  className={`${row} rounded-lg text-zinc-800 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-zinc-100 dark:hover:bg-zinc-800/60`}>
+                  className={`${row} text-zinc-800 transition-colors hover:bg-white active:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:text-zinc-100 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60`}>
                   {cells}
                   <ChevronIcon className="size-3 text-zinc-400 dark:text-zinc-500" />
                 </Link>
