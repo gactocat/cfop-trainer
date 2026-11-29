@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { InfoTip } from './InfoTip';
 
@@ -138,6 +139,17 @@ export function Chip({ children, className = '' }: { children: ReactNode; classN
       {children}
     </span>
   );
+}
+
+/**
+ * A short name on a quiet fill (a case met in a solve's stages), unlike
+ * `Chip`, which is a word in an outline. With `href` it leads there.
+ */
+export function Badge({ children, href, className = '' }: { children: ReactNode; href?: string; className?: string }) {
+  const look = `inline-flex h-[18px] items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium leading-none bg-zinc-200/80 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200 ${className}`;
+  return href
+    ? <Link data-ui="Badge" href={href} className={`${look} transition-colors hover:bg-zinc-300/80 dark:hover:bg-zinc-600/70`}>{children}</Link>
+    : <span data-ui="Badge" className={look}>{children}</span>;
 }
 
 export function GearIcon() {

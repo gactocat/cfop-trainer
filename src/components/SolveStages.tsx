@@ -5,15 +5,13 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
-import Link from 'next/link';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { InfoTip } from './InfoTip';
-import { Chip, Icon, Panel } from './ui';
+import { Badge, Chip, Icon, Panel } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -82,21 +80,17 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
- * The OLL or PLL case the solve met, in an (i) beside the stage's name: its
+ * The OLL or PLL case the solve met, as a badge beside the stage's name: its
  * name as the app's lists give it, leading to its page, or the skip.
  */
-function CaseTip({ met }: { met: LastLayerCase }) {
+function CaseBadge({ met }: { met: LastLayerCase }) {
   const { t } = useT();
-  const label = met.stage === 'oll' ? 'OLL' : 'PLL';
-  return (
-    <InfoTip className="relative z-[1]">
-      <span data-ui="SolveStages.case" className="font-medium">
-        {'skip' in met ? t('solve.stage.caseSkip', { stage: label })
-          : met.stage === 'oll' ? <Link href={`/oll/${met.id}`} className="underline underline-offset-2">{getOLLDefinition(met.id)?.name}</Link>
-            : <Link href={`/pll/${met.id}`} className="underline underline-offset-2">{PLL_DEFINITIONS[met.id].name}</Link>}
-      </span>
-    </InfoTip>
-  );
+  // Over the name's press, which is stretched over the row.
+  const place = 'relative z-[1] ml-1';
+  if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
+  return met.stage === 'oll'
+    ? <Badge href={`/oll/${met.id}`} className={place}>{getOLLDefinition(met.id)?.name}</Badge>
+    : <Badge href={`/pll/${met.id}`} className={place}>{PLL_DEFINITIONS[met.id].name}</Badge>;
 }
 
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
@@ -112,7 +106,7 @@ function CaseTip({ met }: { met: LastLayerCase }) {
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
-// row). OLL and PLL have an (i) beside their names with the case the solve
+// row). OLL and PLL have a badge beside their names with the case the solve
 // met (last-layer-case.ts). The same on a result and on the solve's page in
 // the records; nothing without a cube.
 export function SolveStages({ record, current = null, onPick, className = '' }: {
@@ -156,13 +150,14 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
                       <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
                     </span>
                     {onPick ? (
-                      // The name takes the press for the whole row (stretched over it), so the (i) beside it can be pressed on its own.
+                      // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                       <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
                         className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
                         {name}
                       </button>
                     ) : name}
-                    {met && <CaseTip met={met} />}
+                    {/* A stage skipped in the table has its SKIP chip already. */}
+                    {met && !stage.skipped && <CaseBadge met={met} />}
                   </span>
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.

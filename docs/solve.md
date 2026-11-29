@@ -178,13 +178,14 @@ a size over the rest, which are muted), and the times are in seconds to the
 tenth ("4.4s"); under each stage's figures, a second line gives the moves
 it was solved with (quiet, in the moves' monospaced face, wrapping within
 the table so a long F2L does not widen it; none for a skipped stage), and
-they are stepped through on the cube above it. OLL and PLL have an (i)
-beside their names with the case the solve met, named as the app's lists
-name it and leading to its page, or OLL / PLL skip
+they are stepped through on the cube above it. OLL and PLL have a badge
+(a short name on a quiet fill) beside their names with the case the solve
+met, named as the app's lists name it and leading to its page, or Skip (not
+on a row skipped in the table, whose SKIP chip says it already)
 (`lib/solve/last-layer-case.ts`: the cube as the stage began, matched
 against every case's algorithms after an AUF, the case most of whose
 algorithms fit, so one listed under the wrong case does not decide it). The
-stage's name takes the row's press, stretched over the row, so the (i)
+stage's name takes the row's press, stretched over the row, so the badge
 beside it is pressed on its own. F2L pairs have no case: a pair in a real
 solve is often not one of the 41 (other slots open, pieces in other
 slots). Each stage has a colour from the app icon's cube, in the order of a
