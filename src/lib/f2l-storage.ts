@@ -1,8 +1,9 @@
 import { readStoredValue } from '@/lib/persistence';
+import { listPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
-import { ALL_F2LS } from '@/data/f2l-definitions';
+import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
-import type { F2LAlgorithmRecord, F2LId } from '@/types/f2l';
+import { F2L_IDS, type F2LAlgorithmRecord, type F2LId } from '@/types/f2l';
 import type { Auf } from '@/types/pll';
 
 const VALID_AUFS: Auf[] = ['U0', 'U', 'U2', "U'"];
@@ -45,6 +46,7 @@ function normalizeRecord(raw: unknown): F2LAlgorithmRecord | null {
     isStarred: typeof r.isStarred === 'boolean' ? r.isStarred : false,
     createdAt: r.createdAt ?? new Date(0).toISOString(),
     updatedAt: r.updatedAt ?? new Date(0).toISOString(),
+    ...(typeof r.v === 'number' ? { v: r.v } : {}),
   };
 }
 
@@ -94,25 +96,20 @@ export function enforceStarInvariant(
   return changed ? next : records;
 }
 
-// On first visit (storage key never written), seed every F2L case with its
-// primary algorithm marked as starred. An explicit `[]` is treated as an
-// intentional clear and left alone.
-export function seedDefaultsIfMissing(): void {
+// Lists every F2L case's preset algorithms: all of them on a first visit
+// (storage key never written), and once the ones a list from before lacks
+// (see lib/algorithm-presets.ts). A leading U turn goes to the AUF field. An
+// explicit `[]` is treated as an intentional clear and left alone.
+export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
-  if (readStoredValue(STORAGE_KEY) !== null) return;
   const now = nowIso();
-  const seeded: F2LAlgorithmRecord[] = ALL_F2LS.map((def) => {
-    const { auf, rest } = splitF2LAuf(def.primaryAlg);
-    return {
-      id: newId(),
-      f2lId: def.id,
-      auf,
-      algorithm: rest,
-      times: [],
-      isStarred: true,
-      createdAt: now,
-      updatedAt: now,
-    };
+  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ids: F2L_IDS,
+    caseOf: (r) => r.f2lId,
+    presets: (id) => F2L_PRESET_ALGORITHMS[id].map((alg) => splitF2LAuf(alg)),
+    create: (f2lId, { auf, rest }) => ({
+      id: newId(), f2lId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+    }),
   });
-  mutate(() => seeded);
+  if (next) mutate(() => next);
 }

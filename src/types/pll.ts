@@ -59,6 +59,8 @@ export interface AlgorithmRecord {
   isStarred: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Set once the list holds every preset (PRESETS_LISTED in lib/algorithm-presets.ts). */
+  v?: number;
 }
 
 // One solve from the Random PLL trainer. Not associated with any algorithm

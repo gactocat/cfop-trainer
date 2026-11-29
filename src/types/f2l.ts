@@ -44,6 +44,8 @@ export interface F2LAlgorithmRecord {
   isStarred: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Set once the list holds every preset (PRESETS_LISTED in lib/algorithm-presets.ts). */
+  v?: number;
 }
 
 export interface F2LRandomSolve {

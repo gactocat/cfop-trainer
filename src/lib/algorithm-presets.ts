@@ -1,0 +1,80 @@
+// Every case's algorithms start as its preset algorithms (the lists in
+// src/data), the first of them starred. Shared by the PLL, OLL and F2L
+// algorithm stores. Pure, see scripts/verify-algorithm-presets.mts.
+
+import { prefixAuf } from '@/lib/f2l-auf';
+import { normalizeAlg } from '@/lib/normalize-alg';
+import type { Auf, TimeRecord } from '@/types/pll';
+
+/**
+ * The version of an algorithm list that holds every preset. Lists made
+ * before it held the first preset of each case only. Each record of a list
+ * at this version carries it (`v`), so a list keeps saying so whatever is
+ * deleted from it.
+ */
+export const PRESETS_LISTED = 2;
+
+/** What the PLL, OLL and F2L algorithm records have in common. */
+export interface CaseAlgorithm {
+  id: string;
+  auf: Auf;
+  algorithm: string;
+  times: TimeRecord[];
+  isStarred: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** PRESETS_LISTED once the list holds every preset; missing before. */
+  v?: number;
+}
+
+/** A preset, as its AUF and its moves. */
+export interface PresetAlgorithm {
+  auf: Auf;
+  rest: string;
+}
+
+const isListed = (records: readonly CaseAlgorithm[]) => records.some((r) => (r.v ?? 1) >= PRESETS_LISTED);
+
+/** A record added to `records` by hand, marked as they are (so the mark outlives the presets deleted). */
+export function addedTo<R extends CaseAlgorithm>(records: readonly R[], record: R): R {
+  return isListed(records) ? { ...record, v: PRESETS_LISTED } : record;
+}
+
+/** Two algorithms are the same when their AUF and moves are: spaced alike, brackets aside. */
+export function algorithmKey(auf: Auf, algorithm: string): string {
+  return normalizeAlg(prefixAuf(auf, algorithm.replace(/[()]/g, ' ')));
+}
+
+/**
+ * The list with every case's presets, or null when there is nothing to
+ * change. With nothing stored yet (`records` null), every preset of every
+ * case. A list from before PRESETS_LISTED gets the presets it lacks, after
+ * its own records, once: what it has stays as it was (algorithms added or
+ * edited, the star, times), so a preset edited is listed again beside the
+ * edit. After that a preset deleted stays deleted, and an empty list (all
+ * deleted) stays empty. Each case's first record is starred by the store
+ * when it has none (enforceStarInvariant), the first preset for a new one.
+ */
+export function listPresets<R extends CaseAlgorithm, Id extends string>(
+  records: readonly R[] | null,
+  { ids, caseOf, presets, create }: {
+    ids: readonly Id[];
+    caseOf: (record: R) => Id;
+    presets: (id: Id) => readonly PresetAlgorithm[];
+    /** A new, unstarred record of the preset. */
+    create: (id: Id, preset: PresetAlgorithm) => R;
+  },
+): R[] | null {
+  if (records !== null && (records.length === 0 || isListed(records))) return null;
+  const known = new Set((records ?? []).map((r) => `${caseOf(r)} ${algorithmKey(r.auf, r.algorithm)}`));
+  const added: R[] = [];
+  for (const id of ids) {
+    for (const preset of presets(id)) {
+      const key = `${id} ${algorithmKey(preset.auf, preset.rest)}`;
+      if (known.has(key)) continue;
+      known.add(key);
+      added.push({ ...create(id, preset), v: PRESETS_LISTED });
+    }
+  }
+  return [...(records ?? []).map((r) => ({ ...r, v: PRESETS_LISTED })), ...added];
+}

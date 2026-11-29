@@ -49,6 +49,8 @@ export interface OLLAlgorithmRecord {
   isStarred: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Set once the list holds every preset (PRESETS_LISTED in lib/algorithm-presets.ts). */
+  v?: number;
 }
 
 export interface OLLRandomSolve extends TimeRecord {

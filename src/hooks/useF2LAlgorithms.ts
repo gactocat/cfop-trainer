@@ -5,11 +5,12 @@ import {
   getServerSnapshot,
   getSnapshot,
   mutate,
-  seedDefaultsIfMissing,
+  listPresetAlgorithms,
   subscribe,
 } from '@/lib/f2l-storage';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { addedTo } from '@/lib/algorithm-presets';
 import { canWriteData } from '@/lib/persistence';
 import type {
   F2LAlgorithmRecord,
@@ -54,7 +55,7 @@ export function useF2LAlgorithms(): UseF2LAlgorithmsResult {
   const persistence = usePersistence();
   const writable = persistence.mode === 'guest' || (persistence.mode === 'account' && persistence.online && !persistence.error);
   useEffect(() => {
-    if (canWriteData()) seedDefaultsIfMissing();
+    if (canWriteData()) listPresetAlgorithms();
   }, [writable]);
 
   const forF2L = useCallback(
@@ -79,7 +80,7 @@ export function useF2LAlgorithms(): UseF2LAlgorithmsResult {
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    mutate((prev) => [...prev, created]);
+    mutate((prev) => [...prev, addedTo(prev, created)]);
     return created;
   }, []);
 

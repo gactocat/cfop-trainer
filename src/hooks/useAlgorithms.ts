@@ -5,11 +5,12 @@ import {
   getServerSnapshot,
   getSnapshot,
   mutate,
-  seedDefaultsIfMissing,
+  listPresetAlgorithms,
   subscribe,
 } from '@/lib/storage';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { addedTo } from '@/lib/algorithm-presets';
 import { canWriteData } from '@/lib/persistence';
 import type {
   AlgorithmRecord,
@@ -55,7 +56,7 @@ export function useAlgorithms(): UseAlgorithmsResult {
   const persistence = usePersistence();
   const writable = persistence.mode === 'guest' || (persistence.mode === 'account' && persistence.online && !persistence.error);
   useEffect(() => {
-    if (canWriteData()) seedDefaultsIfMissing();
+    if (canWriteData()) listPresetAlgorithms();
   }, [writable]);
 
   const forPll = useCallback(
@@ -83,7 +84,7 @@ export function useAlgorithms(): UseAlgorithmsResult {
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    mutate((prev) => [...prev, created]);
+    mutate((prev) => [...prev, addedTo(prev, created)]);
     return created;
   }, []);
 

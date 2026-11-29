@@ -1,4 +1,5 @@
 import { readStoredValue } from '@/lib/persistence';
+import { listPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
@@ -31,6 +32,7 @@ function normalizeRecord(raw: unknown): AlgorithmRecord | null {
     isStarred: typeof r.isStarred === 'boolean' ? r.isStarred : !!r.isFavorite,
     createdAt: r.createdAt ?? new Date(0).toISOString(),
     updatedAt: r.updatedAt ?? new Date(0).toISOString(),
+    ...(typeof r.v === 'number' ? { v: r.v } : {}),
   };
 }
 
@@ -78,28 +80,20 @@ export function enforceStarInvariant(records: AlgorithmRecord[]): AlgorithmRecor
   return changed ? next : records;
 }
 
-// On first visit (storage key never written), seed every PLL with the first
-// preset algorithm, splitting any leading "(U)" / "(U2)" / "(U')" into the AUF
-// field. An explicit `[]` is treated as an intentional clear and left alone.
-export function seedDefaultsIfMissing(): void {
+// Lists every PLL's preset algorithms: all of them on a first visit (storage
+// key never written), and once the ones a list from before lacks (see
+// lib/algorithm-presets.ts). A leading "(U)" / "(U2)" / "(U')" goes to the
+// AUF field. An explicit `[]` is treated as an intentional clear and left alone.
+export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
-  if (readStoredValue(STORAGE_KEY) !== null) return;
   const now = nowIso();
-  const seeded: AlgorithmRecord[] = [];
-  for (const pllId of PLL_IDS) {
-    const presets = PRESET_ALGORITHMS[pllId];
-    if (!presets || presets.length === 0) continue;
-    const { auf, rest } = splitAuf(presets[0]);
-    seeded.push({
-      id: newId(),
-      pllId,
-      auf,
-      algorithm: rest,
-      times: [],
-      isStarred: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-  mutate(() => seeded);
+  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ids: PLL_IDS,
+    caseOf: (r) => r.pllId,
+    presets: (id) => PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+    create: (pllId, { auf, rest }) => ({
+      id: newId(), pllId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+    }),
+  });
+  if (next) mutate(() => next);
 }

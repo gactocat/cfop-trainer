@@ -1,4 +1,5 @@
 import { readStoredValue } from '@/lib/persistence';
+import { listPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { OLL_IDS, type OLLAlgorithmRecord, type OLLId } from '@/types/oll';
@@ -31,6 +32,7 @@ function normalizeRecord(raw: unknown): OLLAlgorithmRecord | null {
     isStarred: r.isStarred === true,
     createdAt: r.createdAt ?? new Date(0).toISOString(),
     updatedAt: r.updatedAt ?? new Date(0).toISOString(),
+    ...(typeof r.v === 'number' ? { v: r.v } : {}),
   };
 }
 
@@ -78,28 +80,20 @@ export function enforceStarInvariant(records: OLLAlgorithmRecord[]): OLLAlgorith
   return changed ? next : records;
 }
 
-// On first visit (storage key never written), seed every OLL with the first
-// preset algorithm, splitting any leading "(U)" / "(U2)" / "(U')" into the AUF
-// field. An explicit `[]` is treated as an intentional clear and left alone.
-export function seedDefaultsIfMissing(): void {
+// Lists every OLL's preset algorithms: all of them on a first visit (storage
+// key never written), and once the ones a list from before lacks (see
+// lib/algorithm-presets.ts). A leading "(U)" / "(U2)" / "(U')" goes to the
+// AUF field. An explicit `[]` is treated as an intentional clear and left alone.
+export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
-  if (readStoredValue(STORAGE_KEY) !== null) return;
   const now = nowIso();
-  const seeded: OLLAlgorithmRecord[] = [];
-  for (const ollId of OLL_IDS) {
-    const presets = OLL_PRESET_ALGORITHMS[ollId];
-    if (!presets || presets.length === 0) continue;
-    const { auf, rest } = splitAuf(presets[0]);
-    seeded.push({
-      id: newId(),
-      ollId,
-      auf,
-      algorithm: rest,
-      times: [],
-      isStarred: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-  mutate(() => seeded);
+  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ids: OLL_IDS,
+    caseOf: (r) => r.ollId,
+    presets: (id) => OLL_PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+    create: (ollId, { auf, rest }) => ({
+      id: newId(), ollId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+    }),
+  });
+  if (next) mutate(() => next);
 }

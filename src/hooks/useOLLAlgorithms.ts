@@ -5,11 +5,12 @@ import {
   getServerSnapshot,
   getSnapshot,
   mutate,
-  seedDefaultsIfMissing,
+  listPresetAlgorithms,
   subscribe,
 } from '@/lib/oll-storage';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { addedTo } from '@/lib/algorithm-presets';
 import { canWriteData } from '@/lib/persistence';
 import type { Auf, TimeRecord } from '@/types/pll';
 import type {
@@ -54,7 +55,7 @@ export function useOLLAlgorithms(): UseOLLAlgorithmsResult {
   const persistence = usePersistence();
   const writable = persistence.mode === 'guest' || (persistence.mode === 'account' && persistence.online && !persistence.error);
   useEffect(() => {
-    if (canWriteData()) seedDefaultsIfMissing();
+    if (canWriteData()) listPresetAlgorithms();
   }, [writable]);
 
   const forOLL = useCallback(
@@ -82,7 +83,7 @@ export function useOLLAlgorithms(): UseOLLAlgorithmsResult {
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
-    mutate((prev) => [...prev, created]);
+    mutate((prev) => [...prev, addedTo(prev, created)]);
     return created;
   }, []);
 
