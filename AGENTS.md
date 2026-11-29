@@ -100,6 +100,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
 - `scripts/` — Node scripts run outside the app. They import app modules through
   the `@/` alias via `scripts/register-src-alias.mjs` and Node's built-in type
   stripping, so they need Node 24.
+- `src/fonts/` — the big timer's face (`TimerDigits`), a subset of DSEG made
+  by `scripts/timer-font.py` (Python, fontTools); commit the output, never
+  edit it.
 - `src/types/` — shared types, including the `PllId` / `F2LId` unions and
   their `*_IDS` arrays.
 - `public/sw.js` — hand-written service worker (network-first navigations and
@@ -145,7 +148,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
 - Styling is Tailwind utility classes inline, with `dark:` variants for every
   colour. No CSS modules. Controls come from `src/components/ui.tsx`
   (`buttonClass`, `iconButtonClass`, `Segmented` for a choice, `Switch` for
-  on / off, `SettingsGroup` and `SettingRow` for settings, `CARD`, `INPUT`):
+  on / off, `SettingsGroup` and `SettingRow` for settings, `Panel` for a
+  named group as the top page's, `CARD`, `INPUT`):
   extend those rather than styling a new button or toggle in place.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new

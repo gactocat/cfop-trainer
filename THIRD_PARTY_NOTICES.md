@@ -103,3 +103,23 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+## DSEG
+
+The big timer's face (`src/fonts/timer-segments.woff2`) is made from DSEG7
+Classic Bold and DSEG14 Classic Bold, version 0.46, by keshikan
+(https://www.keshikan.net/fonts-e.html). It keeps only the characters the
+timer shows (`0-9 . : - + D N F`), so it is a Modified Version under the
+licence and, "DSEG" being a Reserved Font Name, is named Timer Segments
+(`scripts/timer-font.py`). The copyright and licence are kept in its name
+table.
+
+DSEG is licensed under the SIL Open Font License, Version 1.1 (the text is
+under Mona Sans above):
+
+```text
+Copyright (c) 2017, keshikan (http://www.keshikan.net),
+with Reserved Font Name "DSEG".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+```

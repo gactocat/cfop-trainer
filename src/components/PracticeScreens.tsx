@@ -99,7 +99,7 @@ function PracticeResultHead({ result, elapsed, caseStats, onRetry, onNext, onUnd
         : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
         <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
       </DigitsArea>
-      <Figures>
+      <Figures fill className="max-w-md">
         {result?.recognitionMs != null && (
           <Figure size="sm" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs)} />
         )}

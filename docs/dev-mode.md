@@ -63,7 +63,7 @@ timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
     "selector": "[data-ui=\"LandingPage.entry\"]",
     "rect": { "x": 792, "y": 254, "width": 279, "height": 160 }
   },
-  "path": ["HomeSection#algorithms", "LandingPage", "AppMain"],
+  "path": ["Panel#algorithms", "LandingPage", "AppMain"],
   "shot": {
     "result": "ok", "holder": "LandingPage", "holderSize": [370, 1066],
     "drawn": { "x": 248, "y": 196, "width": 138, "height": 160 },

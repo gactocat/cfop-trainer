@@ -9,11 +9,12 @@ const SIZE = { sm: 'text-base', md: 'text-lg', lg: 'text-xl' } as const;
  * the session), and in the same style as the stage table's head, with no
  * fill or frame, so nothing reads as a button. Columns are of one width (as
  * wide as fits, up to a limit) and centred, so a row of three and a row of
- * five keep the same shape.
+ * five keep the same shape; `fill` spreads them over the width given
+ * instead, so a result's figures span the column the stages below span.
  */
-export function Figures({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Figures({ children, fill = false, className = '' }: { children: ReactNode; fill?: boolean; className?: string }) {
   return (
-    <dl data-ui="Figures" className={`grid grid-flow-col auto-cols-[minmax(0,5.5rem)] justify-center ${className}`}>
+    <dl data-ui="Figures" className={`grid grid-flow-col ${fill ? 'w-full auto-cols-fr' : 'auto-cols-[minmax(0,5.5rem)] justify-center'} ${className}`}>
       {children}
     </dl>
   );

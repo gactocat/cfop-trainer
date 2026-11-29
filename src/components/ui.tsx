@@ -205,6 +205,36 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
   );
 }
 
+/**
+ * A group of a page in a light panel that shows where it begins and ends,
+ * its icon and name at the top: the top page's sections (the algorithms,
+ * the solves, the settings) and a solve's stages. What is inside keeps its
+ * own cards or rows. The names are English in every language (as the
+ * stages' are), so the heading says so for screen readers.
+ */
+export function Panel({ id, title, icon, as: Tag = 'section', className = '', children }: {
+  /** The panel's id, for a link to it (the top page's sections); a screen kept behind another may show the same panel twice, so it is optional. */
+  id?: string;
+  title: ReactNode;
+  icon: ReactNode;
+  as?: 'section' | 'nav';
+  className?: string;
+  children: ReactNode;
+}) {
+  const own = useId();
+  const heading = `${id ?? own}-heading`;
+  return (
+    <Tag id={id} aria-labelledby={heading} data-ui="Panel"
+      className={`rounded-2xl border border-zinc-200 bg-zinc-100/70 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/25 ${className}`}>
+      <h2 id={heading} lang="en" className="mb-2.5 flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 sm:mb-3 dark:text-zinc-300">
+        <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
+        {title}
+      </h2>
+      {children}
+    </Tag>
+  );
+}
+
 /** Settings as one card, a row each (SettingRow), on the top page and in the settings dialogs alike. */
 export function SettingsGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div data-ui="SettingsGroup" className={`divide-y divide-zinc-200 dark:divide-zinc-800 ${CARD} ${className}`}>{children}</div>;

@@ -31,7 +31,7 @@ export interface NoteTarget {
   scroll: { x: number; y: number };
   /** The part picked, or the smallest part holding the whole area. */
   part: NotePart;
-  /** The marks around it, nearest first, with the element's id when it has one (`HomeSection#settings`). */
+  /** The marks around it, nearest first, with the element's id when it has one (`Panel#settings`). */
   path: string[];
   /** An area's marked parts inside it, in page order (with the element's id, as in `path`). */
   inside?: { ui: string; text: string }[];

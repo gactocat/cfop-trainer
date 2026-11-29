@@ -14,7 +14,7 @@ import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleToggle } from './LocaleToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -31,32 +31,6 @@ function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: M
       </span>
       <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
     </button>
-  );
-}
-
-/**
- * One of the top page's sections (the algorithms, the solves, the settings):
- * its icon and name at the top inside a light panel that shows where it
- * begins and ends; what is inside keeps its own cards, on a fainter border.
- * The names are English in every language (as the stages' are), so the
- * heading says so for screen readers.
- */
-export function HomeSection({ id, title, icon, as: Tag = 'section', children }: {
-  id: string;
-  title: ReactNode;
-  icon: ReactNode;
-  as?: 'section' | 'nav';
-  children: ReactNode;
-}) {
-  return (
-    <Tag id={id} aria-labelledby={`${id}-heading`} data-ui="HomeSection"
-      className="rounded-2xl border border-zinc-200 bg-zinc-100/70 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/25">
-      <h2 id={`${id}-heading`} lang="en" className="mb-2.5 flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 sm:mb-3 dark:text-zinc-300">
-        <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
-        {title}
-      </h2>
-      {children}
-    </Tag>
   );
 }
 
@@ -114,7 +88,7 @@ export function HomeSettings() {
   const account = state.mode === 'account' ? state.email
     : state.mode === 'guest' ? t('home.settings.guest') : null;
   return (
-    <HomeSection id="settings" title={t('landing.group.settings')} icon={SECTION_ICON.settings}>
+    <Panel id="settings" title={t('landing.group.settings')} icon={SECTION_ICON.settings}>
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         <WritableArea>
           <SettingsGroup>
@@ -129,6 +103,6 @@ export function HomeSettings() {
         </SettingsGroup>
         <DevModeSettings />
       </div>
-    </HomeSection>
+    </Panel>
   );
 }

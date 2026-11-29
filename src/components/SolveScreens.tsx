@@ -276,7 +276,7 @@ export function TimerHead({ face, inspectionSince }: { face: TimerFace; inspecti
   return (
     <DigitsArea under={under}>
       {face.kind === 'inspection'
-        ? <TimerDigits text={inspectionText} stopwatch={false} />
+        ? <TimerDigits text={inspectionText} timer={false} />
         : <TimerDigits ms={face.kind === 'running' ? Math.max(0, now - face.since) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
     </DigitsArea>
   );
@@ -306,7 +306,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   const reading = readModeRecord(record);
   const crossColour = record.event === 'll' ? undefined : reading ? FACE_COLOUR[reading.split.cross] : null;
   return (
-    <Figures>
+    <Figures fill className="max-w-md">
       <Figure size="sm" label={t('solve.moves')} value={moves === undefined ? '-' : String(moves)} />
       <Figure size="sm" label="TPS" value={tps === null ? '-' : tps.toFixed(2)} />
       <Figure size="sm" label={t('solve.inspection')} value={record.inspectionMs === undefined ? '-' : formatInspection(record.inspectionMs)} />
@@ -352,11 +352,11 @@ export function SolveResult({ record, label, from, cube = null, lead, corner, ac
               : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
           </DigitsArea>
           <SolveFigures record={record} />
-          <p className="max-w-xl text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>
+          <p className="max-w-md text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}
-      tail={<SolveStages record={record} href={(stage) => solveStagePath(record.event, record.id, stage, from)} className="max-w-xl" />}
+      tail={<SolveStages record={record} href={(stage) => solveStagePath(record.event, record.id, stage, from)} className="max-w-md" />}
     />
   );
 }

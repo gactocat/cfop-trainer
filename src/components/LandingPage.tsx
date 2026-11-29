@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
 import { useT } from '@/hooks/useT';
 import { BrandStack } from './BrandName';
-import { HomeSection, HomeSettings, SECTION_ICON } from './HomeSettings';
+import { HomeSettings, SECTION_ICON } from './HomeSettings';
+import { Panel } from './ui';
 
 // Equal tiles on three isometric planes echo the app icon without a WebGL player.
 // Each entry lights up the stickers of its stage, the rest grey; a whole
@@ -73,11 +74,11 @@ function Entry({ entry }: { entry: HomeEntry }) {
 function Group({ group }: { group: HomeGroup }) {
   const { t } = useT();
   return (
-    <HomeSection id={group.id} title={t(group.title)} icon={SECTION_ICON[group.id]} as="nav">
+    <Panel id={group.id} title={t(group.title)} icon={SECTION_ICON[group.id]} as="nav">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {group.entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
       </div>
-    </HomeSection>
+    </Panel>
   );
 }
 

@@ -17,7 +17,7 @@ import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { Tokens } from './SolveScreens';
-import { STAGE_LABEL } from './SolveStages';
+import { STAGE_LABEL, StageMark } from './SolveStages';
 import { CARD, ChevronIcon, iconButtonClass, Note } from './ui';
 import { VirtualCube } from './VirtualCube';
 
@@ -90,11 +90,12 @@ function StageView({ record, stage }: { record: SolveRecord; stage: CfopStage })
     <section data-ui="SolveStagePage" aria-label={t(STAGE_LABEL[stage])}
       className={`${CARD} mx-auto flex w-full max-w-3xl flex-col items-center gap-5 p-4 sm:p-6`}>
       <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <StageMark stage={stage} faint={result.skipped} />
         {t(STAGE_LABEL[stage])}
         {stage === 'cross' && <CubeColourMark colour={FACE_COLOUR[reading.split.cross]} className="size-3.5" />}
         {result.skipped && <Note>{t('solve.stage.skip')}</Note>}
       </h2>
-      <Figures>
+      <Figures fill className="max-w-md">
         <Figure size="sm" label={t('solve.time')} value={formatTimerTime(result.ms)} />
         <Figure size="sm" label={t('solve.stage.recognition')} value={dash(formatTimerTime(result.recognitionMs))} />
         <Figure size="sm" label={t('solve.stage.execution')} value={dash(formatTimerTime(result.executionMs))} />

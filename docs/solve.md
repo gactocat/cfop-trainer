@@ -61,11 +61,15 @@ screen is on and what the timer shows are worked out in
   cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection.
 - The timer, on the timer screen and in the result's place alike, is one
-  part (`TimerDigits`): a faint stopwatch, then the time to the thousandth
-  ("12.345", "1:02.345"), cut as a timer is, the thousandths a size smaller
-  on the same baseline, in figures of one width. The stopwatch takes the
-  digits' colour (red, green, plain). The inspection's count is not the
-  timer and shows alone, as before. Solves keep their time in milliseconds,
+  part (`TimerDigits`): the time to the thousandth ("12.345", "1:02.345") in
+  seven segments, as a stopwatch's display draws it, cut as a timer is, the
+  thousandths a size smaller on the same baseline, in figures of one width.
+  The face is DSEG7 Classic Bold with DSEG14's + and DNF, kept to the
+  characters the timer shows (`src/fonts/timer-segments.woff2`, 3 KB, made
+  by `scripts/timer-font.py`); it is blocked rather than swapped while it
+  loads, so the digits never show in another face at another width. The
+  inspection's count is not the timer and keeps the app's figures, as
+  before. Solves keep their time in milliseconds,
   so the thousandths shown are the time kept. The times beside it on the
   result are to the thousandth too (a DNF's time measured, the stages' time,
   recognition and execution, a practice's recognition), at their own size;
@@ -75,8 +79,9 @@ screen is on and what the timer shows are worked out in
   time where the timer was (with its penalty), under it moves, TPS,
   inspection and the cross colour read (a dash where there is none) as a
   row of figures (`Figures`, as practice's result and the records show
-  theirs: the labels, a rule, the values, with no fill or frame), the
-  scramble in small type, Retry and Next. Retry is the same scramble again
+  theirs: the labels, a rule, the values, with no fill or frame) spread
+  over the column the stages below take, the scramble in small type, Retry
+  and Next. Retry is the same scramble again
   (back to the scramble screen; with a cube, guided from where the cube is);
   Next, or Space, is a new one. +2, DNF and Undo sit quietly in the corner;
   Undo takes the solve back and keeps the scramble, as Retry does. With a
@@ -125,9 +130,15 @@ turn after which the cube is at least that far. A stage's time is from the end
 of the stage before to its own end: recognition up to its first turn, then
 execution (the cross starts the timer, so it has no recognition). Its TPS is
 over the execution, as practice counts it. The result and the solve's page
-show each stage's time, then in small type recognition, execution, moves
-and TPS, a row each (`SolveStages`); the moves themselves are on the stage's
-page. Stages finished on the same
+show the stages in a panel of their own, as the top page shows its groups
+(`Panel`, its name Stages): a thin bar of each stage's share of the solve,
+then each stage's time, recognition, execution, moves and TPS, a row each
+(`SolveStages`); the moves themselves are on the stage's page. Each stage
+has a colour from the app icon's cube, in the order of a solve: the cross
+blue, the pairs green, OLL yellow, PLL red, in the bar, in a mark beside
+its row and on its page. The table's number columns are as wide as their
+widest figure, so a stage over 10 s or a minute keeps the figures apart
+and the names whole on a phone. Stages finished on the same
 turn (an X-cross, an OLL or PLL skip) take no time and no moves and are marked
 as skipped; their rows open nothing. Every turn between two stage ends counts for the later one, so
 turns that break and remake a pair count where they happen; rotations of the
