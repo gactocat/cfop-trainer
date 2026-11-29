@@ -143,8 +143,11 @@ export function DevNotes() {
     let live = true;
     listDevNotes(status).then(
       async (notes) => {
-        // Replies that cannot be loaded leave the notes as they are.
-        const replies = await listDevNoteReplies(notes.map((note) => note.id)).catch(() => ({}));
+        // Replies that cannot be loaded leave the notes as they are; the console says why.
+        const replies = await listDevNoteReplies(notes.map((note) => note.id)).catch((error: unknown) => {
+          console.warn('Developer note replies were not loaded', error);
+          return {};
+        });
         if (live) setResult({ key, notes, replies });
       },
       () => { if (live) setResult({ key, notes: null, replies: {} }); },

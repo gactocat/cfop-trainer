@@ -122,7 +122,10 @@ export async function listDevNoteReplies(noteIds: readonly string[]): Promise<Re
   const { data, error, status } = await client.from('dev_note_replies').select('id, note_id, body, author, created_at')
     .in('note_id', [...noteIds]).order('created_at', { ascending: true });
   if (error) {
-    if (isMissingOnServer({ ...error, status })) return {};
+    if (isMissingOnServer({ ...error, status })) {
+      console.warn('Developer note replies: the database has no replies table', error);
+      return {};
+    }
     throw error;
   }
   return groupReplies(data as DevNoteReply[]);
