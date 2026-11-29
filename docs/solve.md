@@ -108,9 +108,12 @@ screen is on and what the timer shows are worked out in
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. It stays in a window taller than wide
-  (a phone) and in a wide one 40rem tall or more; a short wide one (a phone
-  on its side) would leave the stages too little room, so there it
-  scrolls with the rest. Behind it is only the frame's colour, as wide as
+  (a phone) and in a wide one 40rem tall or more. On a landscape window
+  1000px wide or more, or one under 40rem tall (a phone on its side), the
+  result is laid out in columns (the `wide` variant in `globals.css`): a
+  larger cube on the left, kept in view, and the scramble, the time, the
+  figures and the stages on the right, so the cube is beside the stage
+  pressed. Behind it is only the frame's colour, as wide as
   the column, so nothing shows through; while the page passes under it, a
   hairline marks its foot. Pressing a row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
@@ -272,15 +275,16 @@ table is the record as it is), and every version keeps fields it does not
 know when it saves one again (a penalty), so new fields need no migration.
 The stats count +2 with its two seconds and DNF as slower than any time: the best single leaves DNFs out,
 and ao5 / ao12 drop the best and the worst (a DNF is the worst), so two DNFs
-make the average a DNF. The best ao5 and ao12 are shown too. Neither the
-result nor a solve's page in the records has Undo or Delete (the page has no
-+2 or DNF either), so a solve, once made, stays.
+make the average a DNF. The best ao5 and ao12 are shown too. The result has
+no Undo; a solve is deleted from its page in the records (Delete, asked
+again in a dialog), which takes it from the device or the account (synced
+as any other change) and goes back to the records.
 
 A solve's page (`SolveRecordPage`) shows the solve as its result did
 (`SolveResult`: the scramble, the cube, the time, the figures and the
 stages), so the two read alike; only what can be done differs: when it was
-recorded and how it was timed sit at the top left, and there is no +2,
-DNF, Delete or Next. The page is there to look back at a solve, and Try
+recorded and how it was timed sit at the top left, Delete quietly at the
+top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
 again to solve its scramble once more; a penalty is set on the result,
 right after it.
 
