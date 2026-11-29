@@ -172,8 +172,10 @@ show the stages in a panel of their own, as the top page shows its groups
 then each stage's time, moves, recognition, execution and TPS, a row each
 (`SolveStages`); the time is the main figure (in the row's colour, bold and
 a size over the rest, which are muted), and the times are in seconds to the
-tenth ("4.4s"); the moves themselves are stepped through on the cube above
-it. Each stage has a colour from the app icon's cube, in the order of a
+tenth ("4.4s"); under each stage's figures, a second line gives the moves
+it was solved with (quiet, in the moves' monospaced face, wrapping within
+the table so a long F2L does not widen it; none for a skipped stage), and
+they are stepped through on the cube above it. Each stage has a colour from the app icon's cube, in the order of a
 solve: the cross blue, the pairs green, OLL yellow, PLL red, in the bar, in
 a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart

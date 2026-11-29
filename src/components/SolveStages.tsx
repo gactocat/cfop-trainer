@@ -68,6 +68,12 @@ const TIME = `${CELL} text-[13px] font-semibold sm:text-sm`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
 const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
+/**
+ * A stage's moves, the row's second line across the table: quiet, in the
+ * moves' own face, wrapping within the table's width (it adds none of its
+ * own, so a long F2L does not widen the columns).
+ */
+const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11px] leading-4 break-words sm:text-xs ${MUTED}`;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
@@ -76,7 +82,8 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 // solve, then a table of each stage's time (the main figure, in the row's
 // colour and bold, the rest muted), moves, recognition (from the stage
 // before to its first turn), execution and TPS, the times in seconds to the
-// tenth ("4.4s", cut as the timer is). Each stage is
+// tenth ("4.4s", cut as the timer is), and under each stage's figures, a
+// second line, the moves it was solved with. Each stage is
 // marked in its colour, as in the bar; stages that ended on the same turn as
 // the one before show a SKIP chip in place of their figures. With `onPick`
 // (a cube to step through above), each row, a skipped one too, takes the
@@ -112,8 +119,8 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
               const cells = (
                 <>
                   {/* The stage's colour in the row's margin, so the name has the column to itself. */}
-                  <span role="rowheader" className="min-w-0 pl-0.5 text-sm font-medium">
-                    <StageMark stage={stage.stage} faint={stage.skipped} className="absolute left-0 top-1/2 -translate-y-1/2" />
+                  <span role="rowheader" className="relative min-w-0 pl-0.5 text-sm font-medium">
+                    <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2 top-1/2 -translate-y-1/2" />
                     {t(STAGE_LABEL[stage.stage])}
                   </span>
                   {stage.skipped ? (
@@ -128,6 +135,7 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
+                      {stage.notation && <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={NOTATION}>{stage.notation}</span>}
                     </>
                   )}
                 </>
