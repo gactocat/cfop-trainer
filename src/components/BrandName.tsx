@@ -56,17 +56,18 @@ const TRIM = '[text-box:trim-both_cap_alphabetic]';
 /**
  * The app's name: CFOP over Trainer, as tall as the icon beside it (`--h`),
  * large on the top page and small in every page's header: CFOP's capitals
- * start at the icon's top, Trainer's baseline is its bottom. Trainer keeps
- * its letters' own spacing rather than spreading them to CFOP's width,
- * which would leave lower case far apart; its capital is a little over a
- * quarter of the height, so the lower case still reads in the header.
+ * start at the icon's top, Trainer's baseline is its bottom, centred under
+ * CFOP. Trainer keeps its letters' own spacing rather than spreading them to
+ * CFOP's width, which would leave lower case far apart; its capital is a
+ * little over a quarter of the height, so the lower case still reads in the
+ * header.
  */
 export function BrandStack({ label }: { label: string }) {
   return (
     <span className="flex h-[var(--h)] flex-col justify-between">
       <span className="sr-only">{label}</span>
       <span aria-hidden className={`${TRIM} block text-[calc(var(--h)*0.82)] leading-none font-extrabold tracking-[-0.02em]`}><CfopWord /></span>
-      <TrainerMark tracking={0.03} className="block h-[calc(var(--h)*0.29)] w-auto self-start text-zinc-500 dark:text-zinc-400" />
+      <TrainerMark tracking={0.03} className="block h-[calc(var(--h)*0.29)] w-auto self-center text-zinc-500 dark:text-zinc-400" />
     </span>
   );
 }
