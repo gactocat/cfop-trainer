@@ -226,7 +226,8 @@ a developer account (scripts, agents) connect it from the console instead:
 the cube everywhere, named "Developer cube". In the code it is the test cube.
 The test cube (`lib/smart-cube/test-cube.ts`) stands where the Bluetooth stack
 would: it answers the session's encrypted commands and sends encrypted
-notifications (turns with its own clock, state reports, battery, a hardware
+notifications (turns with its own clock, state reports, asked for and about
+once a second unasked as a real cube sends them, battery, a hardware
 report that is not GAN's, so no MAC is remembered), so everything from the
 protocol driver on runs as with a real cube, the reset of "Mark as solved"
 included. Connecting a real cube drops it, and the other way round.

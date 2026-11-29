@@ -20,6 +20,8 @@ const MODEL = 'Developer cube';
 const BATTERY = 100;
 /** A real cube streams its gyro about ten times a second; this keeps the link alive. */
 const KEEPALIVE_MS = 600;
+/** A real cube reports its state about once a second unasked; so does this one. */
+const REPORT_MS = 1000;
 
 /** Gen4 move face codes, by face. */
 const FACE_CODE: Record<Face, number> = { U: 2, R: 32, F: 8, D: 1, L: 16, B: 4 };
@@ -109,6 +111,7 @@ export class TestCube {
   private serial = 0;
   private receive: ((raw: Uint8Array) => void) | null = null;
   private keepalive: ReturnType<typeof setInterval> | null = null;
+  private reports: ReturnType<typeof setInterval> | null = null;
   private readonly cipher: GanGen4Cipher;
   private readonly now: () => number;
   private readonly started: number;
@@ -148,6 +151,7 @@ export class TestCube {
     this.detach();
     this.receive = notify;
     this.keepalive = setInterval(() => this.send(gyroPacket()), KEEPALIVE_MS);
+    this.reports = setInterval(() => this.send(faceletsPacket(this.state, this.serial)), REPORT_MS);
     return {
       write: (data) => { if (this.receive === notify) this.command(this.cipher.decrypt(data)); },
       detach: () => { if (this.receive === notify) this.detach(); },
@@ -157,7 +161,9 @@ export class TestCube {
   private detach() {
     this.receive = null;
     if (this.keepalive) clearInterval(this.keepalive);
+    if (this.reports) clearInterval(this.reports);
     this.keepalive = null;
+    this.reports = null;
   }
 
   /** One quarter turn of a cube face, reported as a real cube would. */

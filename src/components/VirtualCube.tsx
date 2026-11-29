@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
-import { stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
+import { FACES, stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
 import {
   completionStart,
   cubingTransformationData,
@@ -199,6 +199,10 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   const frame = guide?.move.frame ?? null;
   const next = guide?.move.alg ?? '';
   const made = guide?.made ?? null;
+  // Keyed by content: a new object for the same cube (a state report, a
+  // view made again) must not start the hint over.
+  const stateKey = state && [state.cp, state.co, state.ep, state.eo].join('|');
+  const frameKey = frame && FACES.map((face) => frame[face]).join('');
   useEffect(() => {
     if (!player || !state || !frame) return;
     applied.current = null;
@@ -258,9 +262,9 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       }
     });
     return () => { cancelled = true; };
-    // `made` goes with the state it leads to.
+    // `made` goes with the state it leads to; state and frame by their keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, state, frame, next]);
+  }, [player, stateKey, frameKey, next]);
 
   return <div data-ui="VirtualCube" ref={hostRef} className={className} />;
 }

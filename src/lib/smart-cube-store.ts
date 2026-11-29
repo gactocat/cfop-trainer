@@ -8,7 +8,7 @@
 // and connects the one picked, or the cube it connected last time.
 
 import { isNativeApp } from '@/lib/native';
-import { SOLVED, applyTurn, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
+import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { formatMac, parseMac, type GanCubeEvent } from '@/lib/smart-cube/gan-gen4';
 import type { GanConnectionHandlers, GanGen4Connection, GanTrafficRecord } from '@/lib/smart-cube/gan-gen4-session';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
@@ -168,6 +168,9 @@ function onEvent(event: GanCubeEvent) {
         break;
       }
       lastMoveSerial = event.serial;
+      // Most reports repeat the state tracked here: keep that object, so what
+      // follows it (the 3D guide) does not start again each second.
+      if (snapshot.state && stateEquals(snapshot.state, state)) break;
       update({ state });
       break;
     }
