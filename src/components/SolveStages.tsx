@@ -105,13 +105,14 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
 /**
  * The colours a stage was built in, beside its name where OLL and PLL have
  * their case: the cross's, or the two of the slot an F2L pair went into
- * (left, right, with the cross at the bottom), as stickers as tall as the
- * case's badge.
+ * (left, right, with the cross at the bottom), as one rounded shape about
+ * as tall as the name's letters, a pair's two colours joined in it with a
+ * straight edge between them.
  */
 function StageColours({ colours }: { colours: readonly CubeColour[] }) {
   return (
-    <span data-ui="SolveStages.colours" className="relative z-[1] ml-1 flex items-center gap-0.5">
-      {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} className="size-[18px] rounded" />)}
+    <span data-ui="SolveStages.colours" className="relative z-[1] ml-1 flex overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600">
+      {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} bare className="size-3.5" />)}
     </span>
   );
 }
