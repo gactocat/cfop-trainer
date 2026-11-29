@@ -76,8 +76,9 @@ export function LastLayerRandomTrainer<Id extends string>({
   const cubeDriven = noScramble || smartSetup;
   // A setup to make on the cube (by hand or guided), varied between algorithms.
   const inverse = mode === 'inverse' || smartSetup;
-  // Both setups and no-scramble show the case before timing, so draw it ahead.
-  const drawAhead = inverse || noScramble;
+  // Both setups and no-scramble show the case before timing, so draw it
+  // ahead; so does case practice, whose case is known and needs no recognising.
+  const drawAhead = inverse || noScramble || single;
   const solver = useLastLayerSolver();
   const [current, setCurrent] = useState<Pick<Id> | null>(null);
   // Same case again: the next start keeps the case on screen instead of drawing one.
@@ -124,7 +125,8 @@ export function LastLayerRandomTrainer<Id extends string>({
   // Recognition timed apart from the solve: chosen, and on a smart cube
   // (kept through an attempt with the flavor, so a cube lost mid-attempt
   // still times that one).
-  const recognitionOn = mounted && timesRecognition(mode, settings.measureRecognition === true);
+  // Case practice has nothing to recognise, so it never times it.
+  const recognitionOn = mounted && !single && timesRecognition(mode, settings.measureRecognition === true);
 
   useEffect(() => {
     if (state !== 'running') return;
@@ -253,7 +255,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   // Without a setup to make first, Space on the result holds for the next case at once.
   const hold = useHoldTimer({
     active: !cubeDriven && mounted && !noneSelected && !complete,
-    state, pressOnNext: !drawAhead, onStart: start, onStop: stop, onAbort: abort, onNext: next,
+    state, pressOnNext: !inverse, onStart: start, onStop: stop, onAbort: abort, onNext: next,
   });
   // With a cube, Space stops by hand while timing and goes on from the result.
   const onSpace = useCallback(() => {

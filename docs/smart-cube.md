@@ -97,6 +97,11 @@ cube connects, and practice without a cube times the case as a whole, as
 before. A cube lost mid-attempt keeps that attempt on the cube, recognition
 included; the next case is timed without it. Off, nothing shows or keeps a
 recognition time, a cube's record of the solve included.
+The practice of one algorithm (/pll/T/practice) never times it and has no
+switch: its case is known and shown from the start (without a cube too,
+where random practice shows it only once the timer starts), so there is
+nothing to recognise. Its result has one button, Retry, since Next would
+be the same case again.
 
 ## iOS app
 

@@ -73,12 +73,14 @@ function PracticeToolbar({ scope }: { scope: PracticeScope }) {
  * The result, laid out as a solve's: the time where the timer was, then
  * small the recognition (with a cube), moves, TPS and the case (not the
  * algorithm, which the case's page shows); the same case again or Next
- * (Space), Undo (Esc) in the corner.
+ * (Space), Undo (Esc) in the corner. Case practice has only its one case,
+ * so Next is the same case again and is the only button, named Retry.
  */
-function PracticeResultHead({ result, elapsed, caseStats, onRetry, onNext, onUndo }: {
+function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNext, onUndo }: {
   result: PracticeResult | undefined;
   elapsed: number;
   caseStats?: string;
+  single: boolean;
   onRetry: () => void;
   onNext: () => void;
   onUndo: (key: number) => void;
@@ -108,9 +110,9 @@ function PracticeResultHead({ result, elapsed, caseStats, onRetry, onNext, onUnd
         <Figure size="sm" label={t('trainer.session.case')} value={result?.name ?? '-'} />
       </Figures>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
+        {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
         <button type="button" onClick={onNext} className={buttonClass('primary')}>
-          {t('trainer.noScramble.next')}
+          {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
           <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
         </button>
       </div>
@@ -182,7 +184,8 @@ export interface PracticeScreensProps {
 //   cube shows the case to make (with a smart cube, the cube as it is,
 //   turning the next move); without setup, on the virtual cube with a
 //   smart cube. Without either, the case screen is the timer at 0.00, the
-//   case coming below it once it starts. With a cube and recognition
+//   case coming below it once it starts (in case practice, there from the
+//   start, the same size in the same place). With a cube and recognition
 //   timed, it counts under the cube once the case is ready.
 // - Timer: the digits (red, then green while a press is held, as on the
 //   solve), with a cube the cube as it was on the case screen (same size,
@@ -273,7 +276,9 @@ export function PracticeScreens(props: PracticeScreensProps) {
   ) : flavor === 'inverse' ? setup !== null && (
     // The case the setup makes, held as the smart cube would be.
     <VirtualCube key={flavor} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
-  ) : state === 'running' ? caseLook : null;
+    // Without either, the case comes as the timer starts, except in case
+    // practice: its case is known, so it is there from the start.
+  ) : state === 'running' || scope === 'case' ? caseLook : null;
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
 
   if (screen === 'result') {
@@ -282,7 +287,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
         {header}
         <SolveFrame label={t('practice.screen.result')} cube={cube} cubeSize="hidden"
           head={(
-            <PracticeResultHead result={results[0]} elapsed={elapsed} caseStats={caseStats}
+            <PracticeResultHead result={results[0]} elapsed={elapsed} caseStats={caseStats} single={scope === 'case'}
               onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
           )} />
       </>

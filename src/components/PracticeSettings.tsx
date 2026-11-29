@@ -30,9 +30,9 @@ function modeHelp(flavor: TrainerFlavor, scope: PracticeScope): MessageKey {
 }
 
 // How to practise, as setting rows like the top page's: the smart cube, the
-// mode (with or without setup), the AUF, with a cube whether recognition is
-// timed apart, and for random practice whether to take each selected case
-// once. Kept as chosen (mode, AUF and recognition in the practice settings,
+// mode (with or without setup), the AUF, and for random practice, with a
+// cube whether recognition is timed apart and whether to take each selected
+// case once. Kept as chosen (mode, AUF and recognition in the practice settings,
 // the other on this device); a change
 // takes effect with the next case (at once while a case waits).
 function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
@@ -66,8 +66,9 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
       <SettingRow label={t('practice.auf.title')} info={<AufStartHelp />}>
         <AufStartToggle />
       </SettingRow>
-      {/* Only a smart cube times recognition: the switch is there while one is connected, its choice kept meanwhile. */}
-      {isCubeFlavor(flavor) && (
+      {/* Only a smart cube times recognition: the switch is there while one is connected, its choice kept meanwhile.
+          Case practice shows its known case from the start, with nothing to recognise. */}
+      {isCubeFlavor(flavor) && scope === 'random' && (
         <SettingRow label={t('practice.recognition.label')} info={t('practice.recognition.help')}>
           {(labelId) => <Switch checked={mounted && settings.measureRecognition === true} onChange={setMeasureRecognition} labelledBy={labelId} />}
         </SettingRow>

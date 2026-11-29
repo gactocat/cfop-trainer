@@ -92,8 +92,9 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   const smartSetup = mode === 'smart-setup';
   const cubeDriven = noScramble || smartSetup;
   const inverse = mode === 'inverse' || smartSetup;
-  // Both setups and no-scramble show the case before timing, so draw it ahead.
-  const drawAhead = inverse || noScramble;
+  // Both setups and no-scramble show the case before timing, so draw it
+  // ahead; so does case practice, whose case is known and needs no recognising.
+  const drawAhead = inverse || noScramble || single;
   // The case with the seed for its setup, drawn together so the setup is
   // stable across re-renders but different on every draw.
   const [drawn, setDrawn] = useState<Drawn | null>(null);
@@ -136,7 +137,8 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   // Recognition timed apart from the solve: chosen, and on a smart cube
   // (kept through an attempt with the flavor, so a cube lost mid-attempt
   // still times that one).
-  const recognitionOn = mounted && timesRecognition(mode, scrambleSettings.measureRecognition === true);
+  // Case practice has nothing to recognise, so it never times it.
+  const recognitionOn = mounted && !single && timesRecognition(mode, scrambleSettings.measureRecognition === true);
 
   useEffect(() => {
     if (state !== 'running') return;
@@ -293,7 +295,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   // Without a setup to make first, Space on the result holds for the next case at once.
   const hold = useHoldTimer({
     active: !cubeDriven && mounted && !noneSelected && !complete,
-    state, pressOnNext: !drawAhead, onStart: start, onStop: stop, onAbort: abort, onNext: next,
+    state, pressOnNext: !inverse, onStart: start, onStop: stop, onAbort: abort, onNext: next,
   });
   // With a cube, Space stops by hand while timing and goes on from the result.
   const onSpace = useCallback(() => {

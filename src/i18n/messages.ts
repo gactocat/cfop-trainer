@@ -257,7 +257,7 @@ const en = {
   "practice.mode.off": "Off",
   "practice.mode.noSetupTitle": "Solve the case without setting it up on your cube",
   "practice.mode.noSetupHelp": "When you start, a random case appears and the timer begins. The case name appears when you stop.",
-  "practice.mode.noSetupHelpCase": "When you start, the case appears and the timer begins.",
+  "practice.mode.noSetupHelpCase": "The case is shown from the start; when you start, the timer begins.",
   "practice.mode.withSetupTitle": "Show a setup to apply to your own cube before timing",
   "practice.mode.withSetupHelp": "A setup is shown before you start. Apply it to your own cube to create the case, then start the timer and solve it.",
   "practice.cube.connectShort": "Connect",
@@ -269,7 +269,7 @@ const en = {
   "practice.cube.setup": "With the smart cube connected, the setup is followed turn by turn. Once it is done, your first turn starts the timer, and each solve is recorded when the case is solved.",
   'casePractice.missing': 'This algorithm is not on this case any more.',
   "detail.caseStats": "Best {best} · ao5 {ao5} ({solves})",
-  "trainer.hint.case": "When you start, the case appears and the timer begins. Times are recorded to this algorithm.",
+  "trainer.hint.case": "The case is shown from the start; when you start, the timer begins. Times are recorded to this algorithm.",
 
   // 3D / 2D views (accessibility labels)
   'view.f2l3d': '3D F2L case',
@@ -751,7 +751,7 @@ const ja: Messages = {
   "practice.mode.off": "なし",
   "practice.mode.noSetupTitle": "キューブにセットアップせずにケースを解く",
   "practice.mode.noSetupHelp": "スタートすると、ランダムなケースを表示し、同時に計測を始めます。ケース名はストップ後に表示します。",
-  "practice.mode.noSetupHelpCase": "スタートすると、ケースを表示し、同時に計測を始めます。",
+  "practice.mode.noSetupHelpCase": "ケースは最初から表示します。スタートすると計測を始めます。",
   "practice.mode.withSetupTitle": "計測の前に、自分のキューブに適用するセットアップ手順を表示する",
   "practice.mode.withSetupHelp": "スタート前にセットアップ手順を表示します。自分のキューブに適用してケースを作ってから、スタートして解きます。",
   "practice.cube.connectShort": "接続",
@@ -763,7 +763,7 @@ const ja: Messages = {
   "practice.cube.setup": "スマートキューブが接続されているので、セットアップ手順を 1 手ずつ案内します。終わると準備完了になり、最初の回転でスタートし、解けるとストップして記録します。",
   'casePractice.missing': 'この手順はこのケースにありません。',
   "detail.caseStats": "Best {best} · ao5 {ao5} ({solves})",
-  "trainer.hint.case": "スタートすると、ケースを表示し、同時に計測を始めます。タイムはこの手順に記録します。",
+  "trainer.hint.case": "ケースは最初から表示します。スタートすると計測を始めます。タイムはこの手順に記録します。",
 
   'view.f2l3d': 'F2L ケースの 3D 表示',
   'view.f2l3dLoading': 'F2L ケースの 3D 表示を読み込み中',
