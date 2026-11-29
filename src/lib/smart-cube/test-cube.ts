@@ -1,10 +1,11 @@
-// A test cube: a GAN Gen4 cube made in software, for trying the smart cube
-// screens without one. It sits where the Bluetooth stack would, behind the
-// same session as a real cube (gan-gen4-session.ts): it answers the session's
-// encrypted commands and sends encrypted notifications, so everything from
-// the protocol driver on (turns, the cube's clock, its state reports, the
-// reset) runs the code a real cube does. Turns are given in the user's
-// notation and held frame, as a person would make them.
+// A test cube (the developer cube, in developer mode): a GAN Gen4 cube made
+// in software, for trying the smart cube screens without one. It sits where
+// the Bluetooth stack would, behind the same session as a real cube
+// (gan-gen4-session.ts): it answers the session's encrypted commands and
+// sends encrypted notifications, so everything from the protocol driver on
+// (turns, the cube's clock, its state reports, the reset) runs the code a
+// real cube does. Turns are given in the user's notation and held frame, as
+// a person would make them.
 
 import { SOLVED, applyTurn, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { GanGen4Cipher, parseMac } from '@/lib/smart-cube/gan-gen4';
@@ -12,10 +13,10 @@ import { startGanGen4Session, type GanConnectionHandlers, type GanGen4Connection
 import type { Frame } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 
-export const TEST_CUBE_NAME = 'Test cube';
+export const TEST_CUBE_NAME = 'Developer cube';
 export const TEST_CUBE_MAC = 'CF:0D:00:00:7E:57';
 /** The cube's own name in its hardware report (not GAN's, so no MAC is remembered for it). */
-const MODEL = 'Test cube';
+const MODEL = 'Developer cube';
 const BATTERY = 100;
 /** A real cube streams its gyro about ten times a second; this keeps the link alive. */
 const KEEPALIVE_MS = 600;

@@ -9,10 +9,12 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
+import { disconnect } from '@/lib/smart-cube-store';
+import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleToggle } from './LocaleToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { ChevronIcon, CubeIcon, GearIcon, Icon, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -69,11 +71,16 @@ export const CUBE_ICON = <CubeIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
 
 // Developer mode, for the accounts the database lists as developers only:
-// on or off on this device, and the notes written with it. Nobody else sees it.
+// on or off on this device, the notes written with it and, while it is on,
+// the developer cube (a smart cube made in software; its panel turns it).
+// Nobody else sees it. Turning developer mode off disconnects the cube
+// (DevMode).
 function DevModeSettings() {
   const { t } = useT();
   const { developer, enabled, setEnabled } = useDevMode();
+  const cube = useSmartCube();
   if (!developer) return null;
+  const devCube = cube.virtual && cube.status !== 'idle';
   return (
     <SettingsGroup className="overflow-hidden">
       <SettingRow label={t('devMode.title')}>
@@ -84,6 +91,13 @@ function DevModeSettings() {
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
+      {enabled && (
+        <SettingRow label={t('smartCube.test.title')} info={t('smartCube.test.help')}>
+          {devCube
+            ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
+            : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
+        </SettingRow>
+      )}
     </SettingsGroup>
   );
 }

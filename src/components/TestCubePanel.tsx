@@ -7,7 +7,8 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { TEST_CUBE_KEYS, moveForKey } from '@/lib/smart-cube/test-cube';
 import type { TestCubeHintKind } from '@/lib/test-cube-hints';
-import { resetGrip, runTestCube, runTestCubeHint, stopRun, turnTestCube } from '@/lib/test-cube-store';
+import { disconnect } from '@/lib/smart-cube-store';
+import { connectTestCube, resetGrip, runTestCube, runTestCubeHint, stopRun, turnTestCube } from '@/lib/test-cube-store';
 import { MarkSolvedButton } from './MarkSolvedButton';
 
 const FACE_MOVES = ['U', "U'", 'D', "D'", 'R', "R'", 'L', "L'", 'F', "F'", 'B', "B'"];
@@ -25,10 +26,11 @@ const typing = (target: EventTarget | null) => {
   return el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.tagName === 'SELECT' || !!el?.isContentEditable;
 };
 
-// The test cube's controls, over every screen while it is connected: buttons
-// and keys that turn it, a box to run moves one by one, the moves the screen
-// offers (the setup, the solution, the scramble) in one tap, and "mark as
-// solved". It folds down to a small tab.
+// The developer cube's controls (the test cube in the code), over every
+// screen while it is connected: buttons and keys that turn it, a box to run
+// moves one by one, the moves the screen offers (the setup, the solution,
+// the scramble) in one tap, and "mark as solved". It folds down to a small
+// tab.
 export function TestCubePanel() {
   const { t } = useT();
   const cube = useSmartCube();
@@ -56,6 +58,12 @@ export function TestCubePanel() {
       root.style.removeProperty('--test-cube-inset');
     };
   }, [on, open]);
+
+  // Checks made without a developer account (scripts, agents) connect it from
+  // the console: window.__devCube.connect(). Nothing on screen offers it.
+  useEffect(() => {
+    (window as Window & { __devCube?: unknown }).__devCube = { connect: connectTestCube, disconnect };
+  }, []);
 
   // Keys turn the cube anywhere, except while typing or with a modifier held.
   useEffect(() => {

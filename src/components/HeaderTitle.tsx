@@ -39,19 +39,21 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // The page's title and the page one level up: a case and random practice
 // lead to their list, a case's practice to the case, a practice's session
 // to the practice, a solve's records to the solve and one solve of them to
-// the records, everything else to the top page. Null on the top page itself
-// (and on /account, which shows it).
+// the records, everything else to the top page. A page under a practice or
+// a solve (its session, its records, one solve of them) has no title of its
+// own: it keeps the title of the page it is under. Null on the top page
+// itself (and on /account, which shows it).
 function pageFor(pathname: string, t: Translate): Page | null {
   const [first, id] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
   if (practice?.session) {
     const label = practice.kind === 'random' ? t(RANDOM_TITLE[practice.practice]) : t('casePractice.title', { name: caseName(practice.practice, practice.caseId, t) ?? practice.caseId });
-    return { title: t('trainer.noScramble.session'), up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
+    return { title: label, up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
   }
   const solve = solvePageOf(pathname);
-  if (solve?.kind === 'records') return { title: t('solve.records.title'), up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
-  if (solve?.kind === 'record') return { title: t('solve.detail.title'), up: { href: solveRecordsPath(solve.mode), label: t('solve.records.title') } };
+  if (solve?.kind === 'records') return { title: SOLVE_MODE[solve.mode].label, up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
+  if (solve?.kind === 'record') return { title: SOLVE_MODE[solve.mode].label, up: { href: solveRecordsPath(solve.mode), label: t('solve.records.title') } };
   if (practice?.kind === 'random') {
     return { title: t(RANDOM_TITLE[practice.practice]), up: { href: `/${practice.practice}`, label: STAGES[practice.practice] } };
   }

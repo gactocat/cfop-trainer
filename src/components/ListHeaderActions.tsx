@@ -19,10 +19,10 @@ import { buttonClass, iconButtonClass } from './ui';
 
 // A list page's controls, in the app header: the page's (i) after its
 // title, then Select (an icon, with the number of cases shown when some are
-// left out) and Practice (the selected cases at random; "Practice" in either
+// left out) and Random (the selected cases at random; "Random" in either
 // language, apart from a case's own practice). While selecting, the
 // selection's tools and the list's AUF display take a second header row, so
-// they stay in reach down a long list. Practice is a page of its own.
+// they stay in reach down a long list. Random is a page of its own.
 export function ListHeaderActions<Id extends string>({
   practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
 }: {

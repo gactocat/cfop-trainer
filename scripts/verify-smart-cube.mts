@@ -811,7 +811,7 @@ eq(remainingGuide(['R2', 'U', "R'"], { doneTokens: 0, remaining: 'R', undo: "F'"
   const facelets = events.find((e) => e.type === 'FACELETS');
   ok(facelets?.type === 'FACELETS' && facelets.facelets === toKociembaFacelets([0, 1, 2, 3, 4, 5, 6, 7], [0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], Array(12).fill(0)), 'the test cube reports itself solved');
   const hardware = events.find((e) => e.type === 'HARDWARE');
-  ok(hardware?.type === 'HARDWARE' && hardware.hardwareName === 'Test cube', 'it names itself, not as a GAN cube (no MAC is remembered)');
+  ok(hardware?.type === 'HARDWARE' && hardware.hardwareName === 'Developer cube', 'it names itself, not as a GAN cube (no MAC is remembered)');
   ok(events.some((e) => e.type === 'BATTERY' && e.batteryLevel === 100), 'it reports a full battery');
   for (const [face, amount] of testCubeTurns("R U' F2", holdingFrame('white-green'))!.turns) cube.turn(face, amount);
   await settle();

@@ -119,7 +119,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
-      {/* The page's title in the header says what this is. */}
+      {/* For screen readers: the header keeps the solve's title (CFOP). */}
       <h2 id="solve-records" className="flex items-baseline justify-end gap-2">
         <span className="sr-only">{t('solve.records.title')}</span>
         {stats.count > 0 && <span className="text-xs text-zinc-500 dark:text-zinc-400">{tn('common.solves', stats.count)}</span>}

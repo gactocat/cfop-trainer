@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useT } from '@/hooks/useT';
 
 export function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -9,4 +10,19 @@ export function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
     <Link href="/privacy" onClick={onNavigate} className="hover:underline">{t('privacy.title')}</Link>
     <Link href="/support" onClick={onNavigate} className="hover:underline">{t('support.title')}</Link>
   </nav>;
+}
+
+// The top page (and /account, which shows it) ends with the privacy policy
+// and support links; no other page has them.
+const TOP_PAGES = new Set(['/', '/account']);
+
+export function AppFooter() {
+  // The app's static export for iOS adds a trailing slash.
+  const path = (usePathname() ?? '/').replace(/\/+$/, '') || '/';
+  if (!TOP_PAGES.has(path)) return null;
+  return (
+    <footer data-ui="AppFooter" className="mx-auto w-full max-w-6xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <PublicLinks />
+    </footer>
+  );
 }

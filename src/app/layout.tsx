@@ -9,7 +9,7 @@ import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { ColorTheme } from '@/components/ColorTheme';
 import { HeaderTitle } from '@/components/HeaderTitle';
-import { PublicLinks } from '@/components/PublicLinks';
+import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import './globals.css';
@@ -76,7 +76,7 @@ export default function RootLayout({
         <HtmlLang />
         <ColorTheme />
         <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur sticky top-0 z-10">
-          {/* The logo (to the top page), back where the page up is not the top, and the page's title; then what the page adds: a list page's Select and Practice, and its selection tools below. */}
+          {/* The logo (to the top page), back where the page up is not the top, and the page's title; then what the page adds: a list page's Select and Random, and its selection tools below. */}
           <div className="mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
             <HeaderTitle />
             <div id={HEADER_ACTIONS_ID} className="flex flex-1 items-center gap-2" />
@@ -89,7 +89,7 @@ export default function RootLayout({
         <AppDialogs />
         <TestCubePanel />
         <DevMode />
-        <footer data-ui="AppFooter" className="mx-auto w-full max-w-6xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"><PublicLinks /></footer>
+        <AppFooter />
       </body>
     </html>
   );

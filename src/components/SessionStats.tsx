@@ -49,9 +49,8 @@ export function SessionStats({ results, heading = true, className = '' }: {
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={seconds2(totals.meanTps)} />
           </dl>
-          <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-            <h4 className={LABEL}>{t('trainer.session.details')}</h4>
-            <table className="mt-2 w-full table-fixed text-right">
+          <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+            <table className="w-full table-fixed text-right">
               <thead className="text-[10px] text-zinc-500 dark:text-zinc-400">
                 <tr>
                   <th className={`${th} w-[32%] text-left`}>{t('trainer.session.case')}</th>

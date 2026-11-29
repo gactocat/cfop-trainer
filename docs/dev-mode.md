@@ -15,7 +15,10 @@ user id of a developer is written in the code.
 1. Sign in with a developer account. **Settings** on the top page then shows
    a **Developer mode** switch (開発者モード) and **Developer notes**
    (開発者メモ). Other accounts and guests see neither.
-2. Turn **Developer mode** on. It is kept on this device only.
+2. Turn **Developer mode** on. It is kept on this device only. While it is
+   on, **Developer cube** (デベロッパーキューブ) below connects a smart cube
+   made in software, turned from a panel (see `smart-cube.md`). Turning
+   developer mode off disconnects it.
 3. Press the pen in the bottom right corner (**Write a note**, メモを書く). The
    pen is hidden while a timer is held or running.
 4. Point at a part of the screen: it lights up with its name. On a phone,

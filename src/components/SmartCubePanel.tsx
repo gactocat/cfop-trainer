@@ -24,8 +24,6 @@ import {
   type SmartCubeSnapshot,
   type SmartCubeStatus,
 } from '@/lib/smart-cube-store';
-import { connectTestCube } from '@/lib/test-cube-store';
-import { closeAppDialog } from '@/lib/app-dialog';
 import { forgetMac, setHolding } from '@/lib/smart-cube-settings-store';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
@@ -108,8 +106,10 @@ export function SmartCubeInfo() {
 
 // The smart cube dialog, as setting rows like the top page's: the cube
 // (what it is doing, and connecting or disconnecting it; once connected its
-// battery, state and "mark as solved"), the MAC address, how it is held, the
-// solves it recorded, and the test cube. Explanations are behind each (i).
+// battery, state and "mark as solved"), the MAC address, how it is held and
+// the solves it recorded. Explanations are behind each (i). The developer
+// cube is connected from developer mode (HomeSettings) and shows here as the
+// cube.
 export function SmartCubePanel() {
   const { t, tn } = useT();
   const mounted = useMounted();
@@ -129,7 +129,7 @@ export function SmartCubePanel() {
   const busy = cube.status === 'choosing' || scanning || cube.status === 'reading-mac' || cube.status === 'connecting';
   const connected = cube.status === 'connected';
   const askMac = cube.status === 'needs-mac';
-  // The test cube works where Bluetooth does not, so its part shows there too.
+  // The developer cube works where Bluetooth does not, so its part shows there too.
   const testCube = cube.virtual && (connected || cube.status === 'connecting');
   // The app offers the last cube by name instead (connectLast).
   const canReconnect = !native && cube.status === 'idle' && hasChosenDevice();
@@ -157,7 +157,7 @@ export function SmartCubePanel() {
           >
             <div className="flex flex-wrap gap-2">
               {connected && <button type="button" className={sm('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}
-              {/* A real cube can be connected in place of the test cube. */}
+              {/* A real cube can be connected in place of the developer cube. */}
               {unsupported || (connected && !cube.virtual) ? null : native ? (
                 <>
                   {lastCube && (
@@ -247,8 +247,8 @@ export function SmartCubePanel() {
         </SettingsGroup>
       )}
 
-      <SettingsGroup>
-        {(!unsupported || (solveCount ?? 0) > 0) && (
+      {(!unsupported || (solveCount ?? 0) > 0) && (
+        <SettingsGroup>
           <SettingRow label={t('smartCube.records.title')} info={t('smartCube.records.help', { max: MAX_SMART_SOLVES })}
             detail={solveCount === null ? '-' : tn('smartCube.records.count', solveCount)}>
             {(solveCount ?? 0) > 0 && (
@@ -258,16 +258,8 @@ export function SmartCubePanel() {
               </button>
             )}
           </SettingRow>
-        )}
-        {/* Closes the dialog, so the test cube's panel can be used at once. */}
-        {!testCube && (
-          <SettingRow label={t('smartCube.test.title')} info={t('smartCube.test.help')}>
-            <button type="button" className={sm('secondary')} onClick={() => { void connectTestCube(); closeAppDialog(); }}>
-              {t('practice.cube.connectShort')}
-            </button>
-          </SettingRow>
-        )}
-      </SettingsGroup>
+        </SettingsGroup>
+      )}
     </div>
   );
 }
