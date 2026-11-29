@@ -120,9 +120,8 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
   );
 }
 
-/** The end of "each selected case once": the round's figures, then another round or back to the list. */
-function RoundDone({ total, results, listHref, onRestart }: {
-  total: number;
+/** The end of "each selected case once": the round's figures, then another round or back to the list. The frame's label names the round's end; nothing on screen repeats it. */
+function RoundDone({ results, listHref, onRestart }: {
   results: readonly PracticeResult[];
   listHref: string;
   onRestart: () => void;
@@ -131,7 +130,6 @@ function RoundDone({ total, results, listHref, onRestart }: {
   const up = useUpLink(listHref);
   return (
     <div data-ui="RoundDone" className="flex w-full flex-col items-center gap-5 py-4 text-center">
-      <h2 className="text-xl font-semibold">{t('practice.round.done', { total })}</h2>
       <SessionStats results={results} heading={false} className="max-w-md" />
       <div className="flex items-center gap-2">
         <Link href={listHref} onClick={up} className={buttonClass('secondary')}>{t('practice.round.toList')}</Link>
