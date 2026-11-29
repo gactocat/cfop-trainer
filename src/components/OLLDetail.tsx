@@ -50,11 +50,6 @@ export function OLLDetail({ ollId, view }: OLLDetailProps) {
       records={records}
       figure={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
       player={(record, onPlayer) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
-      note={(
-        <a href={`https://www.speedcubedb.com/a/3x3/OLL/OLL_${def.number}`} target="_blank" rel="noreferrer" className={`${LINK} text-xs`}>
-          {t('oll.source')}
-        </a>
-      )}
       form={({ record, onSubmit, onCancel }) => (
         <OLLAlgorithmForm ollId={ollId} initialValue={record?.algorithm} initialAuf={record?.auf}
           submitLabel={record ? t('common.update') : undefined} onSubmit={onSubmit} onCancel={onCancel} />

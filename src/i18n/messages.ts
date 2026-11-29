@@ -304,7 +304,6 @@ const en = {
   'oll.category.w-shapes': "W Shapes",
   'oll.category.l-shapes': "L Shapes",
   'oll.category.line-shapes': "Line Shapes",
-  'oll.source': "Preset algorithms: SpeedCubeDB",
 
   "grid.help": "Open a card to save your algorithms for that case and practice them. Each algorithm has a starting orientation (AUF). Cards show the best time and ao5 of the starred algorithm. Use Select to choose which cases appear here and in Random.",
   "settings.aufDisplay.help": "The AUF is the U-layer turn made before an algorithm. Choose how it is shown.",
@@ -797,7 +796,6 @@ const ja: Messages = {
   'oll.category.w-shapes': "W 型",
   'oll.category.l-shapes': "L 型",
   'oll.category.line-shapes': "ライン",
-  'oll.source': "プリセット手順の出典: SpeedCubeDB",
 
   "grid.help": "カードを開くと、そのケースの手順を登録して練習できます。手順ごとに開始時の向き (AUF) を設定できます。カードには、スター付き手順のベストタイムと ao5 を表示します。「選択」で、この一覧と Random に使うケースを選べます。",
   "settings.aufDisplay.help": "AUF は、手順の前に U 面を合わせる回転です。その表示方法を選びます。",

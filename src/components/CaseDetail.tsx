@@ -36,7 +36,7 @@ export type CaseView = 'case' | 'times';
  * to add one or filled to edit one.
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  view = 'case', practice, caseId, name, ready, records, figure, player, note, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  view = 'case', practice, caseId, name, ready, records, figure, player, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
   view?: CaseView;
   practice: Practice;
@@ -47,8 +47,6 @@ export function CaseDetail<R extends CaseAlgorithm>({
   figure: ReactNode;
   /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
   player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
-  /** A line under the case (where its presets come from). */
-  note?: ReactNode;
   form: (props: { record: R | null; onSubmit: (algorithm: string, auf: R['auf']) => void; onCancel: () => void }) => ReactNode;
   onAdd: (algorithm: string, auf: R['auf']) => void;
   onSetStar: (id: string) => void;
@@ -100,7 +98,6 @@ export function CaseDetail<R extends CaseAlgorithm>({
               </div>
             )}
           </div>
-          {note}
         </div>
       </Panel>
 
