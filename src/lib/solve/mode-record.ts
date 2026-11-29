@@ -190,6 +190,18 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
 }
 
 /**
+ * The cube as each of a recorded cube solve's CFOP stages began, with the
+ * cube face of its cross; null for a solve timed by hand or one whose turns
+ * do not replay to its stages.
+ */
+export function recordStageStarts(record: ReadableRecord): { cross: Face; starts: Partial<Record<CfopStage, CubeState>> } | null {
+  const reading = readModeRecord(record);
+  const read = stageMoves(record);
+  if (!reading || !read || read.some((s) => !s.points)) return null;
+  return { cross: reading.split.cross, starts: Object.fromEntries(read.map((s) => [s.stage, s.points![0].state])) };
+}
+
+/**
  * The scrambled cube of a solve, held as for its scramble: its scramble
  * orientation, or in records from before it was kept, their one holding.
  * A solve timed by hand keeps neither, so it is shown held in `fallback`

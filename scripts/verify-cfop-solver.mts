@@ -12,7 +12,12 @@ import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { applyTurn, FACES, SOLVED, stateEquals, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, turnedDown, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
-import { planSetup } from '@/lib/smart-cube/setup-guide';
+import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
+import { invertAlg } from '@/lib/invert-alg';
+import { rotationNeutral } from '@/lib/cube-rotation';
+import { ollCaseOf, pllCaseOf } from '@/lib/solve/last-layer-case';
+import { OLL_IDS } from '@/types/oll';
+import { PLL_IDS } from '@/types/pll';
 import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { cfopLevel, crossFace, OPPOSITE, splitOnFace } from '@/lib/solve/cfop-split';
 import { modeCubeSolve, modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
@@ -202,6 +207,33 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
       const reached = plan.steps.reduce((s, step) => Object.entries(step.turns).reduce((x, [f, n]) => applyTurn(x, f as Face, n!), s), first.state);
       ok(stateEquals(reached, last.state), `${name}: ${stage.stage}'s moves (${stage.notation}) read back as made`);
     }
+  }
+}
+
+// --- The OLL and PLL cases a result names: every case, set up with any of
+// its algorithms between two AUFs, on every cross face, is named as itself;
+// a stage begun done is a skip.
+{
+  const random = seeded(27);
+  const AUF = ['', 'U', 'U2', "U'"];
+  const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+  const setUp = (cross: Face, alg: string, from: CubeState = SOLVED) => {
+    const frame = colourFrame({ top: FACE_COLOUR[OPPOSITE[cross]], front: FACE_COLOUR[FACES.find((f) => f !== cross && f !== OPPOSITE[cross])!] })!;
+    const plan = planSetup(invertAlg(rotationNeutral(`${pick(AUF)} ${alg} ${pick(AUF)}`)), frame);
+    return applyPlan(from, plan!);
+  };
+  for (const cross of FACES) {
+    for (const id of OLL_IDS) {
+      const algs = OLL_PRESET_ALGORITHMS[id];
+      const named = ollCaseOf(setUp(cross, pick(algs)), cross);
+      eq(named, { stage: 'oll', id }, `${id} on ${cross} named as itself`);
+    }
+    for (const id of PLL_IDS) {
+      const named = pllCaseOf(setUp(cross, pick(PRESET_ALGORITHMS[id])), cross);
+      eq(named, { stage: 'pll', id }, `${id} on ${cross} named as itself`);
+    }
+    eq(ollCaseOf(setUp(cross, PRESET_ALGORITHMS.T[0]), cross), { stage: 'oll', skip: true }, `an oriented last layer on ${cross} is an OLL skip`);
+    eq(pllCaseOf(setUp(cross, 'U'), cross), { stage: 'pll', skip: true }, `an AUF alone on ${cross} is a PLL skip`);
   }
 }
 

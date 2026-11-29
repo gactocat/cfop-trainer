@@ -5,9 +5,14 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
+import Link from 'next/link';
+import { getOLLDefinition } from '@/data/oll-definitions';
+import { PLL_DEFINITIONS } from '@/data/pll-definitions';
+import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
+import { InfoTip } from './InfoTip';
 import { Chip, Icon, Panel } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
@@ -76,6 +81,24 @@ const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11px] leading-4 break-words sm:text-xs ${MUTED}`;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
+/**
+ * The OLL or PLL case the solve met, in an (i) beside the stage's name: its
+ * name as the app's lists give it, leading to its page, or the skip.
+ */
+function CaseTip({ met }: { met: LastLayerCase }) {
+  const { t } = useT();
+  const label = met.stage === 'oll' ? 'OLL' : 'PLL';
+  return (
+    <InfoTip className="relative z-[1]">
+      <span data-ui="SolveStages.case" className="font-medium">
+        {'skip' in met ? t('solve.stage.caseSkip', { stage: label })
+          : met.stage === 'oll' ? <Link href={`/oll/${met.id}`} className="underline underline-offset-2">{getOLLDefinition(met.id)?.name}</Link>
+            : <Link href={`/pll/${met.id}`} className="underline underline-offset-2">{PLL_DEFINITIONS[met.id].name}</Link>}
+      </span>
+    </InfoTip>
+  );
+}
+
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a thin bar of their shares of the
@@ -88,8 +111,10 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 // the one before show a SKIP chip in place of their figures. With `onPick`
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
-// has its row marked. The same on a result and on the solve's page in the
-// records; nothing without a cube.
+// has its row marked (the stage's name takes the press, stretched over the
+// row). OLL and PLL have an (i) beside their names with the case the solve
+// met (last-layer-case.ts). The same on a result and on the solve's page in
+// the records; nothing without a cube.
 export function SolveStages({ record, current = null, onPick, className = '' }: {
   record: SolveRecord;
   current?: CfopStage | null;
@@ -98,6 +123,7 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
 }) {
   const { t } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
+  const cases = useMemo(() => recordLastLayerCases(record), [record]);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} className={`w-full ${className}`}>
@@ -116,12 +142,27 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
             {stages.map((stage) => {
-              const cells = (
-                <>
-                  {/* The stage's colour in the row's margin, so the name has the column to itself. */}
-                  <span role="rowheader" className="relative min-w-0 pl-0.5 text-sm font-medium">
-                    <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2 top-1/2 -translate-y-1/2" />
-                    {t(STAGE_LABEL[stage.stage])}
+              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
+              // The stage the cube is in has the fill a row has under the pointer.
+              const marked = !!onPick && stage.stage === current;
+              const name = t(STAGE_LABEL[stage.stage]);
+              const met = stage.stage === 'oll' || stage.stage === 'pll' ? cases[stage.stage] : undefined;
+              return (
+                <div key={stage.stage} role="row"
+                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  <span role="rowheader" className="flex min-w-0 items-center gap-1 pl-0.5 text-sm font-medium">
+                    {/* The stage's colour in the row's margin, so the name has the column to itself. */}
+                    <span className="relative self-center">
+                      <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
+                    </span>
+                    {onPick ? (
+                      // The name takes the press for the whole row (stretched over it), so the (i) beside it can be pressed on its own.
+                      <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
+                        className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
+                        {name}
+                      </button>
+                    ) : name}
+                    {met && <CaseTip met={met} />}
                   </span>
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
@@ -138,18 +179,7 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
                       {stage.notation && <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={NOTATION}>{stage.notation}</span>}
                     </>
                   )}
-                </>
-              );
-              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
-              const row = `${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone}`;
-              if (!onPick) return <div key={stage.stage} role="row" className={row}>{cells}</div>;
-              // The stage the cube is in has the fill a row has under the pointer.
-              const marked = stage.stage === current;
-              return (
-                <button key={stage.stage} type="button" role="row" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
-                  className={`${row} transition-colors hover:bg-white active:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60 ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
-                  {cells}
-                </button>
+                </div>
               );
             })}
           </div>

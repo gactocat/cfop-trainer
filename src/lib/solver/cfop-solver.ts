@@ -358,6 +358,32 @@ function byAlgorithm(state: CubeState, cases: readonly (readonly string[])[], fr
   return null;
 }
 
+/**
+ * Which of `cases` the state is: the one with the most algorithms that,
+ * each after an AUF, make `done` true (so an algorithm listed under the
+ * wrong case does not decide it). Null when none fits. The solve's results
+ * name their OLL and PLL cases with it (last-layer-case.ts).
+ */
+export function caseByAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): number | null {
+  const fits = (alg: string) => AUFS.some((auf) => {
+    const planned = planAlg(state, `${auf} ${withoutLeadingY(alg)}`, frame);
+    return planned !== null && done(planned.after);
+  });
+  let best: number | null = null;
+  let most = 0;
+  cases.forEach((algs, i) => {
+    const count = algs.filter(fits).length;
+    if (count > most) {
+      best = i;
+      most = count;
+    }
+  });
+  return best;
+}
+
+/** The cube is solved but for a turn of `face` (or not even that). */
+export const solvedButFor = (state: CubeState, face: Face): boolean => lastTurn(state, face) !== null;
+
 /** The turn of `face` that solves the cube, or null when none does. */
 function lastTurn(state: CubeState, face: Face): Amount | 0 | null {
   for (const n of [0, 1, 2, 3] as const) if (stateEquals(n ? applyTurn(state, face, n) : state, SOLVED)) return n;

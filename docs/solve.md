@@ -175,7 +175,16 @@ a size over the rest, which are muted), and the times are in seconds to the
 tenth ("4.4s"); under each stage's figures, a second line gives the moves
 it was solved with (quiet, in the moves' monospaced face, wrapping within
 the table so a long F2L does not widen it; none for a skipped stage), and
-they are stepped through on the cube above it. Each stage has a colour from the app icon's cube, in the order of a
+they are stepped through on the cube above it. OLL and PLL have an (i)
+beside their names with the case the solve met, named as the app's lists
+name it and leading to its page, or OLL / PLL skip
+(`lib/solve/last-layer-case.ts`: the cube as the stage began, matched
+against every case's algorithms after an AUF, the case most of whose
+algorithms fit, so one listed under the wrong case does not decide it). The
+stage's name takes the row's press, stretched over the row, so the (i)
+beside it is pressed on its own. F2L pairs have no case: a pair in a real
+solve is often not one of the 41 (other slots open, pieces in other
+slots). Each stage has a colour from the app icon's cube, in the order of a
 solve: the cross blue, the pairs green, OLL yellow, PLL red, in the bar, in
 a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart
