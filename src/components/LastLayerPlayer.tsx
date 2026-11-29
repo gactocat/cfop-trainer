@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { OLL_STICKERING_MASK } from '@/lib/oll-stickering-mask';
-import { PlayerSteps, type SteppedPlayer } from './CubeSteps';
+import type { PlayedPlayer } from './CasePlayback';
 
 interface LastLayerPlayerProps {
   practice: LastLayerPractice;
@@ -14,18 +14,20 @@ interface LastLayerPlayerProps {
   size?: number;
   className?: string;
   view?: '2d' | '3d';
-  /** The moves and the buttons that step through them under the cube (PlayerSteps), in the app's controls. */
-  steps?: boolean;
+  /** Told the player once it is on the page (and null when it is gone), to be played (CasePlayback). */
+  onPlayer?: (player: PlayedPlayer | null) => void;
 }
 
 // Lists use SVG-only LL views. WebGL is mounted only for an explicit 3D preview.
-// cubing.js's own controls are never shown; `steps` puts the app's under the cube.
+// cubing.js's own controls are never shown.
 export function LastLayerPlayer({
-  practice, setupAlg, algorithm = '', size, className, view = '2d', steps = false,
+  practice, setupAlg, algorithm = '', size, className, view = '2d', onPlayer,
 }: LastLayerPlayerProps) {
   const { t } = useT();
   const hostRef = useRef<HTMLDivElement>(null);
-  const [stepped, setStepped] = useState<SteppedPlayer | null>(null);
+  // Read through a ref, so a new callback does not make a new player.
+  const tell = useRef(onPlayer);
+  useEffect(() => { tell.current = onPlayer; });
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -50,16 +52,16 @@ export function LastLayerPlayer({
       unwatch = drawOnPage(shown);
       host.appendChild(player);
       if (view === '3d') void recolour3DPlayer(player);
-      if (steps) setStepped(player as unknown as SteppedPlayer);
+      tell.current?.(player as unknown as PlayedPlayer);
     });
     return () => {
       cancelled = true;
       unwatch();
       player?.remove();
-      if (steps) setStepped(null);
+      if (player) tell.current?.(null);
     };
-  }, [practice, setupAlg, algorithm, view, steps]);
-  const cube = (
+  }, [practice, setupAlg, algorithm, view]);
+  return (
     <div
       ref={hostRef}
       style={size === undefined ? undefined : { width: size, height: size }}
@@ -67,12 +69,5 @@ export function LastLayerPlayer({
       role="img"
       aria-label={t(view === '2d' ? 'view.lastLayer2d' : 'view.lastLayer3d', { kind: practice.toUpperCase() })}
     />
-  );
-  if (!steps) return cube;
-  return (
-    <>
-      {cube}
-      <PlayerSteps player={stepped} />
-    </>
   );
 }

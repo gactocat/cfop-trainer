@@ -8,7 +8,7 @@ import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useT } from '@/hooks/useT';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { type OLLId } from '@/types/oll';
-import { CASE_CUBE, CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder } from './CaseDetail';
 import { OLLAlgorithmForm } from './OLLAlgorithmForm';
 import { OLL3DPlayer } from './OLL3DPlayer';
 import { OLLLLView } from './OLLLLView';
@@ -45,8 +45,8 @@ export function OLLDetail({ ollId }: OLLDetailProps) {
       name={def.name}
       ready={ready}
       records={records}
-      flat={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
-      cube={<OLL3DPlayer algorithm={shown.algorithm} auf={shown.auf} className={CASE_CUBE} />}
+      figure={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
+      player={(record, onPlayer) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
       note={(
         <a href={`https://www.speedcubedb.com/a/3x3/OLL/OLL_${def.number}`} target="_blank" rel="noreferrer" className={`${LINK} text-xs`}>
           {t('oll.source')}

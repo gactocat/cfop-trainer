@@ -7,7 +7,7 @@ import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useT } from '@/hooks/useT';
 import { splitF2LAuf } from '@/lib/f2l-auf';
 import type { F2LId } from '@/types/f2l';
-import { CASE_CUBE, CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder } from './CaseDetail';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { F2LAlgorithmForm } from './F2LAlgorithmForm';
 import { LINK } from './ui';
@@ -43,7 +43,11 @@ export function F2LDetail({ f2lId }: F2LDetailProps) {
       name={t('common.f2lCase', { number: def.number })}
       ready={ready}
       records={records}
-      cube={<F2L3DPlayer algorithm={shown.algorithm} setupAlg={def.setupAlg} auf={shown.auf} className={CASE_CUBE} />}
+      // F2L is drawn in 3D in its list as well: its pieces sit on the sides, which a view from above would hide.
+      figure={<F2L3DPlayer algorithm={shown.algorithm} setupAlg={def.setupAlg} auf={shown.auf} className="size-full" />}
+      player={(record, onPlayer) => (
+        <F2L3DPlayer algorithm={record.algorithm} setupAlg={def.setupAlg} auf={record.auf} className="size-full" onPlayer={onPlayer} />
+      )}
       form={({ record, onSubmit, onCancel }) => (
         <F2LAlgorithmForm f2lId={f2lId} initialValue={record?.algorithm} initialAuf={record?.auf}
           submitLabel={record ? t('common.update') : undefined} onSubmit={onSubmit} onCancel={onCancel} />

@@ -194,13 +194,8 @@ const en = {
   'detail.algorithms': 'Algorithms',
   'detail.add': 'Add',
   'detail.case': 'Case',
-  'detail.cubeView': 'Cube view',
   'detail.practice': 'Practice',
   'detail.solves': 'Solves',
-  'cube.first': 'To the start',
-  'cube.last': 'To the end',
-  'cube.play': 'Play',
-  'cube.pause': 'Pause',
   'detail.noAlgorithms': 'No algorithms saved yet.',
 
   // Algorithm form and row
@@ -213,6 +208,8 @@ const en = {
   'algRow.starredOnlyOneF2l': 'Starred (only one per F2L case)',
   'algRow.setAsStarred': 'Set as starred',
   'algRow.times': 'Times',
+  'algRow.play': 'Play on the cube',
+  'algRow.stop': 'Stop',
   'algRow.confirmDelete': 'Delete this algorithm?',
 
   // Time history and stopwatch
@@ -694,13 +691,8 @@ const ja: Messages = {
   'detail.algorithms': 'Algorithms',
   'detail.add': '追加',
   'detail.case': 'Case',
-  'detail.cubeView': 'キューブの表示',
   'detail.practice': 'Practice',
   'detail.solves': 'Solves',
-  'cube.first': '最初に戻す',
-  'cube.last': '最後まで進める',
-  'cube.play': '再生',
-  'cube.pause': '一時停止',
   'detail.noAlgorithms': '手順はまだ登録されていません。',
 
   'algForm.presets': 'プリセット ({count} 件):',
@@ -712,6 +704,8 @@ const ja: Messages = {
   'algRow.starredOnlyOneF2l': 'スター付き (ケースごとに 1 つ)',
   'algRow.setAsStarred': 'スターを付ける',
   'algRow.times': 'タイム',
+  'algRow.play': 'キューブで再生',
+  'algRow.stop': '停止',
   'algRow.confirmDelete': 'この手順を削除しますか？',
 
   'times.deleteEntry': 'この記録を削除',

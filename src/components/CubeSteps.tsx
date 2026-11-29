@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { StagePoint } from '@/lib/solve/mode-record';
-import { ChevronIcon, Icon, iconButtonClass } from './ui';
+import { ChevronIcon, iconButtonClass } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 const typing = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('input, textarea, select, [contenteditable]');
@@ -71,21 +71,16 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
   return { step, last: moves.length, go, guide };
 }
 
-const FirstIcon = () => <Icon><path d="m17 18-6-6 6-6" /><path d="M7 6v12" /></Icon>;
-const LastIcon = () => <Icon><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /></Icon>;
-
 /**
  * The buttons that step the cube back and forward, and the arrow keys
  * while the buttons are on screen; at the first and the last step the
  * button that would go past it is disabled. `children` (where the steps
- * stand) sits between them. With `ends`, a button to the first step and
- * one to the last stand outside them.
+ * stand) sits between them.
  */
-export function StepButtons({ step, last, go, ends = false, children, className = '' }: {
+export function StepButtons({ step, last, go, children, className = '' }: {
   step: number;
   last: number;
   go: (to: number) => void;
-  ends?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
@@ -107,12 +102,6 @@ export function StepButtons({ step, last, go, ends = false, children, className 
   }, []);
   return (
     <div data-ui="StepButtons" ref={box} className={`flex items-center gap-3 ${className}`}>
-      {ends && (
-        <button type="button" onClick={() => go(0)} disabled={step === 0}
-          aria-label={t('cube.first')} title={t('cube.first')} className={iconButtonClass('outline')}>
-          <FirstIcon />
-        </button>
-      )}
       <button type="button" onClick={() => go(step - 1)} disabled={step === 0}
         aria-label={t('solve.stage.previous')} title={`${t('solve.stage.previous')} (←)`} className={iconButtonClass('outline')}>
         <ChevronIcon className="size-4 rotate-180" />
@@ -122,130 +111,6 @@ export function StepButtons({ step, last, go, ends = false, children, className 
         aria-label={t('solve.stage.next')} title={`${t('solve.stage.next')} (→)`} className={iconButtonClass('outline')}>
         <ChevronIcon />
       </button>
-      {ends && (
-        <button type="button" onClick={() => go(last)} disabled={step === last}
-          aria-label={t('cube.last')} title={t('cube.last')} className={iconButtonClass('outline')}>
-          <LastIcon />
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** What of cubing.js's player the steps use (its control panel's own calls). */
-interface TwistyProp<T> {
-  addFreshListener(listener: (value: T) => void): void;
-  removeFreshListener(listener: (value: T) => void): void;
-}
-interface TwistyIndexer {
-  numAnimatedLeaves(): number;
-  getAnimLeaf(index: number): { toString(): string } | null;
-  indexToMoveStartTimestamp(index: number): number;
-  moveDuration(index: number): number;
-}
-export type SteppedPlayer = HTMLElement & {
-  play(): void;
-  pause(): void;
-  controller: {
-    jumpToStart(): void;
-    jumpToEnd(): void;
-    animationController: { play(options: { direction: 1 | -1; untilBoundary: 'move' }): void };
-  };
-  experimentalModel: {
-    indexer: TwistyProp<TwistyIndexer>;
-    detailedTimelineInfo: TwistyProp<{ timestamp: number }>;
-    playingInfo: TwistyProp<{ playing: boolean }>;
-  };
-};
-
-/** A step plays a move at this pace (cubing.js's is a second a quarter turn), close to a turn made on a smart cube; playing through keeps cubing.js's. */
-const STEP_TEMPO = 3;
-const PLAY_TEMPO = 1;
-
-/**
- * A cubing.js player's algorithm, a move at a time, from its own timeline:
- * its moves (as it plays them: groups repeated, rotations among them), how
- * many are made, whether it is playing, and the way to step it (`go`: one
- * move is played, further jumps) or play it through (`toggle`; from the
- * start again at the end).
- */
-export function usePlayerSteps(player: SteppedPlayer | null) {
-  const [timeline, setTimeline] = useState<{ player: SteppedPlayer; tokens: string[]; step: number; playing: boolean } | null>(null);
-  useEffect(() => {
-    if (!player) return;
-    const model = player.experimentalModel;
-    let indexer: TwistyIndexer | null = null;
-    let timestamp = 0;
-    let playing = false;
-    const show = () => {
-      if (!indexer) return;
-      const count = indexer.numAnimatedLeaves();
-      const tokens: string[] = [];
-      let step = 0;
-      for (let i = 0; i < count; i++) {
-        tokens.push(indexer.getAnimLeaf(i)?.toString() ?? '');
-        if (indexer.indexToMoveStartTimestamp(i) + indexer.moveDuration(i) <= timestamp) step = i + 1;
-      }
-      setTimeline({ player, tokens, step, playing });
-    };
-    const onIndexer = (value: TwistyIndexer) => { indexer = value; show(); };
-    const onTime = (value: { timestamp: number }) => { timestamp = value.timestamp; show(); };
-    const onPlaying = (value: { playing: boolean }) => { playing = value.playing; show(); };
-    model.indexer.addFreshListener(onIndexer);
-    model.detailedTimelineInfo.addFreshListener(onTime);
-    model.playingInfo.addFreshListener(onPlaying);
-    return () => {
-      model.indexer.removeFreshListener(onIndexer);
-      model.detailedTimelineInfo.removeFreshListener(onTime);
-      model.playingInfo.removeFreshListener(onPlaying);
-    };
-  }, [player]);
-  const current = timeline && timeline.player === player ? timeline : null;
-  const step = current?.step ?? 0;
-  const last = current?.tokens.length ?? 0;
-  const go = (to: number) => {
-    if (!player || to < 0 || to > last || to === step) return;
-    if (Math.abs(to - step) === 1) {
-      player.setAttribute('tempo-scale', String(STEP_TEMPO));
-      player.controller.animationController.play({ direction: to > step ? 1 : -1, untilBoundary: 'move' });
-    }
-    else if (to === 0) player.controller.jumpToStart();
-    else if (to === last) player.controller.jumpToEnd();
-  };
-  const toggle = () => {
-    if (!player) return;
-    if (current?.playing) return player.pause();
-    player.setAttribute('tempo-scale', String(PLAY_TEMPO));
-    player.play();
-  };
-  return { tokens: current?.tokens ?? [], step, last, playing: current?.playing ?? false, go, toggle };
-}
-
-const PlayIcon = () => <Icon><path d="M7 4.5v15l12-7.5z" /></Icon>;
-const PauseIcon = () => <Icon><path d="M8 5v14M16 5v14" /></Icon>;
-
-/**
- * The steps of a cubing.js player in the app's controls (its own control
- * panel is off): its moves, those made dimmed and the next underlined, and
- * under them the buttons to the first move, back, play or pause, forward
- * and to the last (StepButtons, with the arrow keys).
- */
-export function PlayerSteps({ player, className = '' }: { player: SteppedPlayer | null; className?: string }) {
-  const { t } = useT();
-  const { tokens, step, last, playing, go, toggle } = usePlayerSteps(player);
-  return (
-    <div data-ui="PlayerSteps" className={`flex flex-col items-center gap-3 ${className}`}>
-      {/* Two lines kept, so the buttons stay where they are while the moves load. */}
-      <p aria-live="polite" className="flex min-h-12 max-w-md items-center justify-center text-center font-mono text-base font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 dark:text-zinc-50">
-        <span><Tokens tokens={tokens} done={step} /></span>
-      </p>
-      <StepButtons step={step} last={last} go={go} ends>
-        <button type="button" onClick={toggle} disabled={!player || last === 0}
-          aria-label={t(playing ? 'cube.pause' : 'cube.play')} title={t(playing ? 'cube.pause' : 'cube.play')}
-          className={iconButtonClass('outline')}>
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-      </StepButtons>
     </div>
   );
 }

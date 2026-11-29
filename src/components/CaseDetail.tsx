@@ -1,43 +1,42 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { casePracticePath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
+import { CASE_CUBE, usePlayThrough, type PlayedPlayer } from './CasePlayback';
 import { SmartSolveHistory } from './SmartSolveHistory';
-import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, Segmented } from './ui';
-
-type CubeView = '2d' | '3d';
-
-/** The case's 3D cube (the player's own element): as large as fits a phone with its steps and Practice in view. */
-export const CASE_CUBE = 'size-64 sm:size-72';
+import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel } from './ui';
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
 
 /**
  * A case's page, the same for PLL, OLL and F2L: the case (Panel, named
- * Case) as a 3D cube that steps through the starred algorithm (`cube`, the
- * player with its steps) or, for the last layer, as seen from above
- * (`flat`, shown first; 2D / 3D at the panel's right); Practice, which
- * opens the practice of the starred algorithm; the case's algorithms
- * (Panel, named Algorithms; Add at its right), the starred first; and its
- * smart cube solves, when there are any. `records` are the case's, in the
- * order shown; `form` is the case's algorithm form, empty to add one or
- * filled to edit one.
+ * Case) as its list shows it (`figure`: the last layer from above, an F2L
+ * case as a still 3D cube); Practice, which opens the practice of the
+ * starred algorithm; the case's algorithms (Panel, named Algorithms; Add
+ * at its right), the starred first; and its smart cube solves, when there
+ * are any. A row's play button turns the figure, in its place and at its
+ * size, into a 3D cube (`player`, for that record) that plays the
+ * algorithm from the case; a stop, the end of it or another row's play
+ * brings the figure back or plays that one instead. `records` are the
+ * case's, in the order shown; `form` is the case's algorithm form, empty
+ * to add one or filled to edit one.
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  practice, caseId, name, ready, records, cube, flat, note, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  practice, caseId, name, ready, records, figure, player, note, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
   practice: Practice;
   caseId: string;
   name: string;
   ready: boolean;
   records: R[];
-  cube: ReactNode;
-  flat?: ReactNode;
+  figure: ReactNode;
+  /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
+  player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
   /** A line under the case (where its presets come from). */
   note?: ReactNode;
   form: (props: { record: R | null; onSubmit: (algorithm: string, auf: R['auf']) => void; onCancel: () => void }) => ReactNode;
@@ -48,21 +47,29 @@ export function CaseDetail<R extends CaseAlgorithm>({
   onUpdate: (id: string, patch: { algorithm: string; auf: R['auf'] }) => void;
 }) {
   const { t } = useT();
-  const [view, setView] = useState<CubeView>(flat ? '2d' : '3d');
   const [adding, setAdding] = useState(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [played, setPlayed] = useState<PlayedPlayer | null>(null);
   const star = records.find((r) => r.isStarred) ?? null;
+  const playing = records.find((r) => r.id === playingId) ?? null;
+  usePlayThrough(playing && played, useCallback(() => setPlayingId(null), []));
 
   return (
     <div data-ui="CaseDetail" className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
       {/* The header shows the case's name; the heading stays for screen readers. */}
       <h1 className="sr-only">{name}</h1>
 
-      <Panel title={t('detail.case')} icon={<CubeIcon />} action={flat && (
-        <Segmented label={t('detail.cubeView')} value={view} onChange={setView}
-          options={[{ value: '2d', label: '2D' }, { value: '3d', label: '3D' }]} />
-      )}>
+      <Panel title={t('detail.case')} icon={<CubeIcon />}>
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
-          {view === '2d' && flat ? flat : cube}
+          <div className={`relative ${CASE_CUBE}`}>
+            {/* The figure stays under the 3D cube until it is drawn, so the place is never empty. */}
+            <div className={`flex size-full items-center justify-center ${playing && played ? 'invisible' : ''}`}>{figure}</div>
+            {playing && (
+              <div key={playing.id} data-ui="CaseDetail.player" className="absolute inset-0">
+                {player(playing, setPlayed)}
+              </div>
+            )}
+          </div>
           {note}
         </div>
       </Panel>
@@ -98,6 +105,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
           <ul data-ui="CaseDetail.algorithms" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
             {records.map((record) => (
               <AlgorithmRow key={record.id} record={record} practice={practice}
+                playing={record.id === playing?.id}
+                onPlay={() => setPlayingId((id) => (id === record.id ? null : record.id))}
                 onSetStar={onSetStar} onRemove={onRemove} onRemoveTime={onRemoveTime}
                 editForm={(r, done) => form({
                   record: r,

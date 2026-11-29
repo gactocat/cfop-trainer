@@ -9,7 +9,7 @@ import { useT } from '@/hooks/useT';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { type PllId } from '@/types/pll';
 import { AlgorithmForm } from './AlgorithmForm';
-import { CASE_CUBE, CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder } from './CaseDetail';
 import { Pll3DPlayer } from './Pll3DPlayer';
 import { PllLLView } from './PllLLView';
 import { LINK } from './ui';
@@ -45,8 +45,8 @@ export function PllDetail({ pllId }: PllDetailProps) {
       name={def.name}
       ready={ready}
       records={records}
-      flat={<PllLLView pllId={pllId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
-      cube={<Pll3DPlayer algorithm={shown.algorithm} auf={shown.auf} className={CASE_CUBE} />}
+      figure={<PllLLView pllId={pllId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
+      player={(record, onPlayer) => <Pll3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
       form={({ record, onSubmit, onCancel }) => (
         <AlgorithmForm pllId={pllId} initialValue={record?.algorithm} initialAuf={record?.auf}
           submitLabel={record ? t('common.update') : undefined} onSubmit={onSubmit} onCancel={onCancel} />

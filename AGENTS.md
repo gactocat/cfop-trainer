@@ -62,9 +62,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   shared behaviour. Practice and solves share their screens: a case (or
   scramble), the timer and the result, built from `SolveScreens`
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
-  (`CaseDetail`, `AlgorithmRow`); a 3D cube is stepped with `CubeSteps`
-  (`StepButtons`, and `PlayerSteps` for a cubing.js player, whose own
-  control panel is never shown).
+  (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
+  row's play button turns in place into a 3D cube playing that algorithm
+  (`CasePlayback`; cubing.js's own control panel is never shown). A solve's
+  3D cube is stepped with `CubeSteps` (`StepButtons`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.

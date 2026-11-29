@@ -326,8 +326,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
           setupAlg={shown.def?.setupAlg ?? ''}
           auf={shown.auf}
           uOffset={shown.setup.uOffset}
-          interactive={false}
-          className="w-full h-full"
+                    className="w-full h-full"
         />
       )}
       virtual={virtual.view}

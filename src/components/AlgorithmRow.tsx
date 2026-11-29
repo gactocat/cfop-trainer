@@ -24,17 +24,23 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
   </Icon>
 );
 
+const PlayIcon = () => <Icon><path d="M7 4.5v15l12-7.5z" /></Icon>;
+const StopIcon = () => <Icon><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
+
 /**
  * One algorithm of a case, a row of the case page's list: the star, its
  * moves (with its AUF as the list shows it) and its best time when it has
- * times, then what can be done with it, icons only: its times (when it has
+ * times, then what can be done with it, icons only: play it on the case's
+ * cube (`onPlay`; a stop while it is `playing`), its times (when it has
  * any, opening them under the row), edit and delete. The star is a button
  * on the others only; the starred one is a mark. `editForm` is the case's
  * form, filled with the record, for editing it in place.
  */
-export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, onSetStar, onRemove, onRemoveTime, editForm }: {
+export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playing, onPlay, onSetStar, onRemove, onRemoveTime, editForm }: {
   record: R;
   practice: Practice;
+  playing: boolean;
+  onPlay: () => void;
   onSetStar: (id: string) => void;
   onRemove: (id: string) => void;
   onRemoveTime: (id: string, timeId: string) => void;
@@ -89,6 +95,11 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, onSetS
 
         {!editing && (
           <div className="flex shrink-0 items-center">
+            <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
+              aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
+              className={iconButtonClass('ghost', playing, 'sm')}>
+              {playing ? <StopIcon /> : <PlayIcon />}
+            </button>
             {timed && (
               <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('algRow.times')} title={t('algRow.times')}
                 className={iconButtonClass('ghost', open, 'sm')}>

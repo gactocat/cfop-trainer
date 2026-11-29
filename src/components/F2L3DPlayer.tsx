@@ -7,7 +7,7 @@ import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import type { Auf } from '@/types/pll';
-import { PlayerSteps, type SteppedPlayer } from './CubeSteps';
+import type { PlayedPlayer } from './CasePlayback';
 
 interface F2L3DPlayerProps {
   algorithm: string;
@@ -21,10 +21,10 @@ interface F2L3DPlayerProps {
   // brings it back. Defaults to none.
   uOffset?: Auf;
   className?: string;
-  // When true, the moves and the buttons that step through them (PlayerSteps)
-  // follow the cube, in the app's controls; the case page shows them. The
-  // grid cards and practice pass false so the case reads as a static image.
-  interactive?: boolean;
+  // Told the player once it is on the page (and null when it is gone), for
+  // the case page to play it (CasePlayback). Without it the case reads as a
+  // static image, as on the grid cards and in practice.
+  onPlayer?: (player: PlayedPlayer | null) => void;
 }
 
 
@@ -34,12 +34,15 @@ export function F2L3DPlayer({
   auf = 'U0',
   uOffset = 'U0',
   className,
-  interactive = true,
+  onPlayer,
 }: F2L3DPlayerProps) {
   const { t } = useT();
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
-  const [player, setPlayer] = useState<SteppedPlayer | null>(null);
+  const [mounted, setMounted] = useState(false);
+  // Read through a ref, so a new callback does not make a new player.
+  const tell = useRef(onPlayer);
+  useEffect(() => { tell.current = onPlayer; });
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -123,28 +126,22 @@ export function F2L3DPlayer({
     const unwatch = drawOnPage(player);
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
-    setPlayer(player as SteppedPlayer);
+    setMounted(true);
+    tell.current?.(player as unknown as PlayedPlayer);
 
     return () => {
       unwatch();
       player.remove();
-      setPlayer(null);
+      setMounted(false);
+      tell.current?.(null);
     };
   }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode]);
 
-  const mounted = player !== null;
-  const cube = (
+  return (
     <div
       ref={hostRef}
       className={`${className ?? ''} ${mounted ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
       aria-label={mounted ? t('view.f2l3d') : t('view.f2l3dLoading')}
     />
-  );
-  if (!interactive) return cube;
-  return (
-    <>
-      {cube}
-      <PlayerSteps player={player} />
-    </>
   );
 }
