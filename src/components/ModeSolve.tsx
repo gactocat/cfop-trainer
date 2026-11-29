@@ -14,11 +14,9 @@ import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { invertAlg } from '@/lib/invert-alg';
-import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { deleteSolve, saveSolve } from '@/lib/solve-store';
-import { solveTps } from '@/lib/solve/cfop-split';
 import { inspectionPenalty } from '@/lib/solve/inspection';
-import { modeHandSolve, modeMoveCount, readModeRecord } from '@/lib/solve/mode-record';
+import { modeHandSolve } from '@/lib/solve/mode-record';
 import { scrambleCrossFace } from '@/lib/solve/mode-scramble';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
@@ -28,9 +26,10 @@ import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
 import { SolveRecordsButton } from './SolveRecordsButton';
-import { cubeSolveStatus, DnfButton, ResultHead, ScrambleHead, SolveFrame, TimerHead } from './SolveScreens';
-import { SolveStages } from './SolveStages';
+import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
+import { PenaltyButtons } from './SolvePenalty';
 import { SolveToolbar } from './SolveToolbar';
+import { buttonClass } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
@@ -52,10 +51,12 @@ import { VirtualCube } from './VirtualCube';
 //   anywhere (or Space). With inspection on, a tap starts the inspection
 //   first and the press is held from there. Starting after 15 s of
 //   inspection adds +2, after 17 s DNF.
-// - Result: the time where the timer was, its moves, TPS, inspection and
-//   cross colour (not for the last layer, whose cross was there before), the
-//   scramble, Retry (the same scramble) and Next; with a cube, the mode's
-//   stages. +2, DNF and Undo stay in reach.
+// - Result: the solve as its page in the records shows it (SolveResult):
+//   the time where the timer was, its moves, TPS, inspection and cross
+//   colour (not for the last layer, whose cross was there before), the
+//   scramble and, with a cube, the mode's stages, each opening its page
+//   under this one; then Retry (the same scramble) and Next. +2, DNF and
+//   Undo stay in reach.
 //
 // Each kind keeps its own settings and records (its `event`). Solves are
 // kept on the device, or in the account when signed in, as soon as they
@@ -240,27 +241,29 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   const records = !hidden && <SolveRecordsButton mode={mode} show={solves.solves.length > 0} />;
 
   if (on === 'result' && result) {
-    const moves = modeMoveCount(result);
-    const reading = readModeRecord(result);
     return (
       <>
         {records}
-        <SolveFrame
+        <SolveResult
+          record={result}
           label={t('solve.result.title')}
+          from="result"
           cube={cubeView}
-          cubeSize="hidden"
-          head={(
-            <ResultHead
-              record={result}
-              moves={moves}
-              tps={moves === undefined ? null : solveTps(moves, result.ms)}
-              crossColour={mode === 'll' ? undefined : reading ? FACE_COLOUR[reading.split.cross] : null}
-              onRetry={retry}
-              onNext={goNext}
-              onUndo={undo}
-            />
+          corner={(
+            <>
+              <PenaltyButtons record={result} />
+              <button type="button" onClick={undo} className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>
+            </>
           )}
-          tail={<SolveStages record={result} className="w-full max-w-xl" />}
+          actions={(
+            <>
+              <button type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
+              <button type="button" onClick={goNext} className={buttonClass('primary')}>
+                {t('trainer.noScramble.next')}
+                <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+              </button>
+            </>
+          )}
         />
       </>
     );

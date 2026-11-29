@@ -145,15 +145,19 @@ export interface RecordReading {
 
 type ReadableRecord = Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns' | 'split'>;
 
-const sameEnds = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((end, i) => end === b[i]);
-
-function readAgain(record: ReadableRecord & Required<Pick<SolveRecord, 'turns' | 'split'>>): RecordReading {
-  const stored = { split: record.split, frame: recordFrame(record) };
-  const scrambleFrame = scrambleFrameOf(record);
+/**
+ * A cube solve's turns replayed from its scrambled state: the state before
+ * the first turn and after each. Null for a solve timed by hand (or a
+ * scramble that cannot be read). Whether it matches what the cube reported
+ * is for the caller to check against the stages (the cube may have resynced
+ * to another state mid-solve).
+ */
+export function replayRecord(record: Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns'>): { start: CubeState; states: CubeState[] } | null {
+  if (!record.turns) return null;
   // The scrambled state, as solve-session.ts sets it (scramble.ts's
   // scrambleState, without the solver this module would pull in).
-  const plan = planSetup(record.scramble, scrambleFrame);
-  if (!plan) return stored;
+  const plan = planSetup(record.scramble, scrambleFrameOf(record));
+  if (!plan) return null;
   const start = applyPlan(SOLVED, plan);
   const states: CubeState[] = [];
   record.turns.reduce((state, turn) => {
@@ -161,10 +165,21 @@ function readAgain(record: ReadableRecord & Required<Pick<SolveRecord, 'turns' |
     states.push(next);
     return next;
   }, start);
+  return { start, states };
+}
+
+/** Two splits' stage ends, the same. */
+export const sameEnds = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((end, i) => end === b[i]);
+
+function readAgain(record: ReadableRecord & Required<Pick<SolveRecord, 'turns' | 'split'>>): RecordReading {
+  const stored = { split: record.split, frame: recordFrame(record) };
+  const replay = replayRecord(record);
+  if (!replay) return stored;
+  const { start, states } = replay;
   // The replay stands only if it gives back the stages stored (the cube
   // did not resync to another state mid-solve).
   if (!sameEnds(splitOnFace(start, states, record.split.cross).ends, record.split.ends)) return stored;
-  const { split, solving } = readSolve(start, states, scrambleFrame);
+  const { split, solving } = readSolve(start, states, scrambleFrameOf(record));
   return { split, frame: solving };
 }
 

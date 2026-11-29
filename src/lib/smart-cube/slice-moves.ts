@@ -38,6 +38,8 @@ export interface ReadMove {
   move: string;
   /** Index of the last reported turn it is made of. */
   end: number;
+  /** How the cube is held after it: turned by a slice, else as before. */
+  frame: Frame;
 }
 
 export interface TurnReading {
@@ -100,7 +102,7 @@ function units(turns: readonly ReportedTurn[], merge: boolean, windowMs: number)
     // Consecutive turns of one face merge, as do slices on one axis; those that add up to nothing drop out.
     if (merge && last && last.slice === unit.slice && (unit.slice ? sameAxis(last.face, unit.face) : last.face === unit.face)) {
       last.amount = mod4(last.amount + (last.face === unit.face ? unit.amount : -unit.amount));
-      last.end = unit.end;
+      last.end = Math.max(last.end, unit.end);
       if (last.amount === 0) out.pop();
       return;
     }
@@ -122,12 +124,12 @@ export function readTurns(
 ): TurnReading {
   let current = frame;
   const moves = units(turns, merge, windowMs).map((unit): ReadMove => {
-    if (!unit.slice) return { move: userNotation(current, unit.face, unit.amount as Amount), end: unit.end };
+    if (!unit.slice) return { move: userNotation(current, unit.face, unit.amount as Amount), end: unit.end, frame: current };
     const { slice, sign } = SLICE_OF[userFace(current, unit.face)];
     const n = mod4(sign * unit.amount);
     const [axis, dir] = SLICE_ROTATION[slice];
     current = rotateFrame(current, axis, dir * n);
-    return { move: `${slice}${SUFFIX[n]}`, end: unit.end };
+    return { move: `${slice}${SUFFIX[n]}`, end: unit.end, frame: current };
   });
   return { moves, frame: current };
 }

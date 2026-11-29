@@ -2,14 +2,29 @@ import type { ReactNode } from 'react';
 
 const SIZE = { sm: 'text-base', md: 'text-lg', lg: 'text-xl' } as const;
 
-// One figure with its label above it (best, ao5, moves, TPS...), the same
-// in the solve records, the session's figures and a solve's result. Goes in
-// a <dl>.
+/**
+ * Figures in a row, as a table of one row: the labels, a rule under them,
+ * the values (moves, TPS, inspection, best, ao5...). The same wherever
+ * figures are shown (a result, a solve's page and its stages, the records,
+ * the session), and in the same style as the stage table's head, with no
+ * fill or frame, so nothing reads as a button. Columns are of one width (as
+ * wide as fits, up to a limit) and centred, so a row of three and a row of
+ * five keep the same shape.
+ */
+export function Figures({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <dl data-ui="Figures" className={`grid grid-flow-col auto-cols-[minmax(0,5.5rem)] justify-center ${className}`}>
+      {children}
+    </dl>
+  );
+}
+
+/** One figure in a row of them (Figures): its label, the rule, its value. */
 export function Figure({ label, value, size = 'md' }: { label: ReactNode; value: ReactNode; size?: keyof typeof SIZE }) {
   return (
-    <div data-ui="Figure" className="flex min-w-0 flex-col items-center gap-0.5">
-      <dt className="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className={`flex items-center font-mono font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 ${SIZE[size]}`}>{value}</dd>
+    <div data-ui="Figure" className="flex min-w-0 flex-col items-center">
+      <dt className="w-full truncate border-b border-zinc-200 px-1 pb-1 text-center text-[11px] font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">{label}</dt>
+      <dd className={`flex max-w-full items-center px-1 pt-1.5 font-mono font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 ${SIZE[size]}`}>{value}</dd>
     </div>
   );
 }

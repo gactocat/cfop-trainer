@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useT } from '@/hooks/useT';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import type { TimeRecord } from '@/types/pll';
-import { Figure } from './Figure';
+import { Figure, Figures } from './Figure';
 import { buttonClass, CloseIcon, iconButtonClass, INPUT } from './ui';
 
 interface TimeHistoryPanelProps {
@@ -48,10 +48,10 @@ export function TimeHistoryPanel({
 
   return (
     <div data-ui="TimeHistoryPanel" className="rounded-xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 p-3 space-y-3">
-      <dl className="grid grid-cols-2 gap-2">
+      <Figures>
         <Figure label={t('common.best')} value={formatSeconds(best)} />
         <Figure label={t('common.ao5')} value={formatSeconds(ao5)} />
-      </dl>
+      </Figures>
 
       <form onSubmit={handleAdd} className="flex gap-2">
         <input

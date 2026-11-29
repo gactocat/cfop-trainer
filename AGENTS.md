@@ -46,8 +46,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   (`lib/practice-pages.ts`), each practice's session under it
   (`/pll/random/session`), `/random` (a redirect), `/account`,
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
-  (`/solve/cfop/records`) and one solve of them
-  (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`),
+  (`/solve/cfop/records`), one solve of them
+  (`/solve/cfop/records/detail?id=<record id>`) and a stage of a cube solve
+  under the result or that page (`/solve/cfop/stage?id=…&stage=f2l1`,
+  `…/records/detail/stage?…`, `lib/solve/solve-pages.ts`),
   `manifest.ts`. A practice and a solve are their route's layout
   (`KeptScreen`), so they stay as they are behind those pages. Detail routes use
   `generateStaticParams`. The top page's groups and entries are data in

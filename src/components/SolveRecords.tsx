@@ -11,7 +11,7 @@ import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
-import { Figure } from './Figure';
+import { Figure, Figures } from './Figure';
 import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, Note, StopwatchIcon } from './ui';
 
 const PAGE = 50;
@@ -124,11 +124,11 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <span className="sr-only">{t('solve.records.title')}</span>
         {stats.count > 0 && <span className="text-xs text-zinc-500 dark:text-zinc-400">{tn('common.solves', stats.count)}</span>}
       </h2>
-      <dl className="mt-3 grid grid-cols-3 gap-2">
+      <Figures className="mt-3">
         <Figure label={t('solve.records.best')} value={formatSolveTime(stats.best)} />
         <Figure label="ao5" value={average(stats.ao5)} />
         <Figure label="ao12" value={average(stats.ao12)} />
-      </dl>
+      </Figures>
       {(stats.bestAo5 !== null || stats.bestAo12 !== null) && (
         <p className="mt-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
           {t('solve.records.bestAverages', { ao5: average(stats.bestAo5), ao12: average(stats.bestAo12) })}

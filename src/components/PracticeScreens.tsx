@@ -17,9 +17,9 @@ import { practicePageOf, practiceSessionPath } from '@/lib/practice-pages';
 import { practiceScreenOf, type TrainerState } from '@/lib/practice-screen';
 import { displayRotation, holdingFrame } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { formatSolveTime } from '@/lib/solve/solve-stats';
+import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
 import { setTimerFocus } from '@/lib/timer-focus';
-import { Figure } from './Figure';
+import { Figure, Figures } from './Figure';
 import { useUpLink } from './HeaderTitle';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
@@ -51,9 +51,11 @@ function RecognitionCount({ since }: { since: number }) {
   const { t } = useT();
   const now = useNow(true);
   return (
-    <dl aria-live="off">
-      <Figure size="sm" label={t('trainer.cube.recognition')} value={formatSolveTime(Math.max(0, now - since))} />
-    </dl>
+    <div aria-live="off">
+      <Figures>
+        <Figure size="sm" label={t('trainer.cube.recognition')} value={formatSolveTime(Math.max(0, now - since))} />
+      </Figures>
+    </div>
   );
 }
 
@@ -97,14 +99,14 @@ function PracticeResultHead({ result, elapsed, caseStats, onRetry, onNext, onUnd
         : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
         <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
       </DigitsArea>
-      <dl className="flex flex-wrap justify-center gap-x-7 gap-y-2 sm:gap-x-10">
+      <Figures>
         {result?.recognitionMs != null && (
-          <Figure size="sm" label={t('trainer.cube.recognition')} value={formatSolveTime(result.recognitionMs)} />
+          <Figure size="sm" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs)} />
         )}
         <Figure size="sm" label={t('solve.moves')} value={result?.moveCount ?? '-'} />
         <Figure size="sm" label="TPS" value={result?.tps == null ? '-' : result.tps.toFixed(2)} />
         <Figure size="sm" label={t('trainer.session.case')} value={result?.name ?? '-'} />
-      </dl>
+      </Figures>
       <div className="flex items-center gap-2">
         <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
         <button type="button" onClick={onNext} className={buttonClass('primary')}>

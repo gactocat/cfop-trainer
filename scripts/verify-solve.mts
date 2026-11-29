@@ -36,7 +36,7 @@ import {
 } from '@/lib/solve/solve-library';
 import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, recordMoveCount, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
-import { averageOf, bestAverageOf, countedMs, DNF, formatRecordTime, formatSolveTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
+import { averageOf, bestAverageOf, countedMs, DNF, formatInspection, formatRecordTime, formatSolveTime, formatTimerTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
 
 let checks = 0;
@@ -128,6 +128,8 @@ eq(formatSolveTime(12_345), '12.34', 'a single is cut to the hundredth');
 eq(formatSolveTime(12_345, { average: true }), '12.35', 'an average is rounded');
 eq(formatSolveTime(65_320), '1:05.32', 'a minute and more');
 eq(formatSolveTime(null), '-', 'no time is a dash');
+eq([formatTimerTime(12_345), formatTimerTime(62_005), formatTimerTime(880)], ['12.345', '1:02.005', '0.880'], 'beside the timer, to the thousandth in one piece');
+eq([formatInspection(8_999), formatInspection(15_000), formatInspection(400)], ['8', '15', '0'], 'the inspection in whole seconds, cut');
 // The big timer: to the thousandth, cut, in two parts (the thousandths drawn smaller).
 const timer = (ms: number) => { const p = timerParts(ms); return `${p.whole}|${p.fraction}`; };
 eq(timer(0), '0|.000', 'the timer before it starts');

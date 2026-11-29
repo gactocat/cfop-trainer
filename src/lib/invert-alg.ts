@@ -3,7 +3,7 @@
 //   U   -> U'      U'  -> U
 //   R2  -> R2      U2' -> U2  (double turns are self-inverse)
 // Works for any face/wide/slice/rotation token (Rw, M, x, ...).
-function invertMove(move: string): string {
+export function invertMove(move: string): string {
   if (move.endsWith("2'")) return move.slice(0, -1);
   if (move.endsWith('2')) return move;
   if (move.endsWith("'")) return move.slice(0, -1);

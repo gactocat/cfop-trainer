@@ -11,13 +11,14 @@ import assert from 'node:assert/strict';
 import { MESSAGES } from '@/i18n/messages';
 import { SOLVE_MODE_ENTRIES } from '@/data/home-entries';
 import { solveSettingsOf } from '@/lib/practice-settings-store';
-import { applyFaceTurns, applyTurn, FACES, SOLVED, stateEquals, type Face } from '@/lib/smart-cube/cube-state';
+import { applyFaceTurns, applyTurn, FACES, SOLVED, stateEquals, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import {
-  colourFace, colourFrame, CUBE_COLOURS, fitsTop, frameColours, holdingFrame, turnedDown,
+  colourFace, colourFrame, CUBE_COLOURS, fitsTop, frameColours, holdingFrame, rotateFrame, turnedDown,
   type ColourHolding, type CubeColour, type Frame,
 } from '@/lib/smart-cube/holding';
-import { planSetup } from '@/lib/smart-cube/setup-guide';
-import { solvePageOf, solveRecordPath, solveRecordsPath } from '@/lib/solve/solve-pages';
+import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
+import { readTurns } from '@/lib/smart-cube/slice-moves';
+import { solvePageOf, solveRecordPath, solveRecordsPath, solveStagePath, stageOf } from '@/lib/solve/solve-pages';
 import { cubeSolveTurn, restartCubeSolve, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { mergeTurns } from '@/lib/smart-cube/solve-record';
 import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type TimedTurn } from '@/lib/solve/cfop-split';
@@ -25,7 +26,7 @@ import {
   generateModeScramble, randomCrossSolvedState, randomLastLayerState, randomModeState, scrambleCrossFace,
 } from '@/lib/solve/mode-scramble';
 import {
-  modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages, modeStages, readModeRecord, splitMode,
+  modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages, modeStages, readModeRecord, recordStageReplay, splitMode,
 } from '@/lib/solve/mode-record';
 import { applyMoves, movesInHolding, scrambleState, SCRAMBLE_MAX_MOVES } from '@/lib/solve/scramble';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
@@ -460,6 +461,85 @@ const ends = (record: SolveRecord) => record.split!.ends;
   ok(times(cross).ao5 === 7_000 && times(cross).best === 5_000, 'the cross\'s best and ao5 from its own solves');
 }
 
+// --- A stage, move by move (the stage's page): the cube as it began and
+// after each move, each step the move made in the frame held then (a slice
+// turns the frame), the last where the stage ends.
+{
+  /** Quarter turns as a cube reports them, timed: a slice's faces 8 ms apart, other turns 100 ms, a part's first 600 ms. */
+  const reported = (parts: string[], frame: Frame, start: CubeState) => {
+    let t = 5_000;
+    let state = start;
+    let current = frame;
+    const out: { face: Face; amount: 1 | 3; cubeTime: number; state: CubeState }[] = [];
+    for (const part of parts) {
+      const plan = planSetup(part, current)!;
+      plan.steps.forEach((step, n) => {
+        const faces = Object.entries(step.turns) as [Face, number][];
+        // A slice (two faces): each quarter as its two faces together.
+        const quarters = faces.length === 2 ? Math.max(...faces.map(([, a]) => Math.min(a, 4 - a))) : 0;
+        const units: [Face, 1 | 3, number][] = quarters
+          ? Array.from({ length: quarters }, () => faces.map(([face, a], k): [Face, 1 | 3, number] => [face, a === 2 ? (k === 0 ? 1 : 3) : a as 1 | 3, k === 0 ? 100 : 8])).flat()
+          : faces.flatMap(([face, a]): [Face, 1 | 3, number][] => (a === 2 ? [[face, 1, 100], [face, 1, 100]] : [[face, a as 1 | 3, 100]]));
+        units.forEach(([face, amount, gap], k) => {
+          if (out.length) t += n === 0 && k === 0 ? 600 : gap;
+          state = applyTurn(state, face, amount);
+          out.push({ face, amount, cubeTime: t, state });
+        });
+      });
+      current = plan.finalFrame;
+    }
+    return out;
+  };
+  const replayed = (record: SolveRecord, name: string) => {
+    const face = colourFace(record.crossColour!);
+    let previous: { state: CubeState; frame: Frame } | null = null;
+    for (const stage of modeRecordStages(record)!) {
+      const replay = recordStageReplay(record, stage.stage)!;
+      const points = replay.points!;
+      eq([replay.moves.join(' '), points.length], [stage.notation, replay.moves.length + 1], `${name}, ${stage.stage}: its moves, and the cube before each and after the last`);
+      if (previous) ok(stateEquals(previous.state, points[0].state) && JSON.stringify(previous.frame) === JSON.stringify(points[0].frame), `${name}, ${stage.stage}: begins where the stage before ended`);
+      replay.moves.forEach((move, k) => {
+        const plan = planSetup(move, points[k].frame)!;
+        ok(stateEquals(applyPlan(points[k].state, plan), points[k + 1].state), `${name}, ${stage.stage}: ${move} takes the cube to the next point`);
+        eq(points[k + 1].frame, plan.finalFrame, `${name}, ${stage.stage}: held after ${move} as the move leaves it`);
+      });
+      ok(cfopLevel(points[points.length - 1].state, face) >= CFOP_STAGES.indexOf(stage.stage) + 1, `${name}, ${stage.stage}: ends with the stage done`);
+      previous = points[points.length - 1];
+    }
+  };
+  const c = built({ top: 'yellow', front: 'blue' }, 'green', [], [CROSS, ...PAIRS, OLL, PLL]);
+  const cfopRun = runSession(c.scramble, c.scrambleFrame, modeGoal('cfop'), c.timed);
+  const cfop = modeCubeSolve('cfop', { scramble: c.scramble, scrambleHolding: { top: 'yellow', front: 'blue' }, start: cfopRun.session.target, turns: cfopRun.session.turns });
+  replayed(cfop, 'CFOP');
+  ok(stateEquals(recordStageReplay(cfop, 'cross')!.points![0].state, cfopRun.session.target), 'CFOP: the cross begins from the scrambled cube');
+  // The last layer with a slice PLL (Ua): read as slices, the frame turned by each.
+  const UA = 'M2 U M U2 M\' U M2';
+  const scrambleFrame = colourFrame(WCA)!;
+  const solving = turnedDown(scrambleFrame, 'white').frame;
+  const back = [...quarterTurns(invert([CROSS, ...PAIRS, OLL, UA].join(' ')), solving), ...quarterTurns([CROSS, ...PAIRS].join(' '), solving)];
+  const start = applyMoves(SOLVED, back);
+  const turns = reported([OLL, UA], solving, start);
+  const ll = modeCubeSolve('ll', { scramble: movesInHolding(mergeTurns(back), scrambleFrame), scrambleHolding: WCA, cross: 'white', start, turns });
+  eq(modeRecordStages(ll)!.map((s) => s.notation), [OLL, UA], 'LL with a slice PLL: its moves as made');
+  replayed(ll, 'LL');
+  const ua = recordStageReplay(ll, 'pll')!;
+  eq(ua.points![2].frame, rotateFrame(solving, 'x', -2), 'after M2 (the PLL\'s first move) the cube is held turned x2');
+  eq(readTurns([{ face: 'R', amount: 1, t: 0 }, { face: 'L', amount: 3, t: 8 }], solving).moves[0].frame, rotateFrame(solving, 'x', -1), 'an M read leaves the frame turned x\'');
+  // A skipped stage: no moves, the cube where the stage before ended.
+  const skip = built({ top: 'yellow', front: 'blue' }, 'white', [], [CROSS, ...PAIRS, PLL]);
+  const skipRun = runSession(skip.scramble, skip.scrambleFrame, modeGoal('cfop'), skip.timed);
+  const skipped = modeCubeSolve('cfop', { scramble: skip.scramble, scrambleHolding: { top: 'yellow', front: 'blue' }, start: skipRun.session.target, turns: skipRun.session.turns });
+  const oll = recordStageReplay(skipped, 'oll')!;
+  ok(oll.stage.skipped && oll.moves.length === 0 && oll.points!.length === 1, 'a skipped OLL: no moves, one point');
+  ok(stateEquals(oll.points![0].state, recordStageReplay(skipped, 'f2l4')!.points!.at(-1)!.state), 'where F2L4 ended');
+  // Turns that do not replay to the stages (the cube resynced): the moves without the cube.
+  // (Here the scramble does not lead to the state the turns were made from.)
+  const pll = recordStageReplay({ ...cfop, scramble: 'R U R\' U\'' }, 'pll');
+  ok(pll !== null && pll.points === null && pll.moves.length > 0, 'turns that do not replay: the moves, no cube');
+  ok(recordStageReplay(modeHandSolve('cfop', 'R U', 9_000), 'cross') === null, 'a hand-timed solve has no stages');
+  ok(recordStageReplay(ll, 'cross') === null && recordStageReplay(ll, 'f2l2') === null, 'nor a stage outside its kind');
+}
+
 // --- Several kinds between the device and an account (in-memory backends)
 {
   const solve = (n: number, event: SolveMode, extra: Partial<SolveRecord> = {}): SolveRecord => ({
@@ -631,13 +711,19 @@ function WCA_FRAME() { return colourFrame(WCA)!; }
   console.log(`Scramble lengths: ${SOLVE_MODES.map((m) => `${m} ${lengthRange(m)}`).join(', ')}.`);
 }
 
-// The pages of each kind of solve: the solve, its records, one solve.
+// The pages of each kind of solve: the solve, its records, one solve, a stage.
 assert.equal(solveRecordsPath('ll'), '/solve/ll/records');
 assert.equal(solveRecordPath('cfop', 'a b'), '/solve/cfop/records/detail?id=a%20b');
 assert.deepEqual(solvePageOf('/solve/cross'), { mode: 'cross', kind: 'solve' });
 assert.deepEqual(solvePageOf('/solve/f2l/records/'), { mode: 'f2l', kind: 'records' }, 'the iOS trailing slash');
 assert.deepEqual(solvePageOf('/solve/cfop/records/detail'), { mode: 'cfop', kind: 'record' });
-for (const path of ['/solve', '/solve/zbll', '/solve/cfop/x', '/solve/cfop/records/x', '/pll/random']) assert.equal(solvePageOf(path), null, path);
-checks += 8;
+assert.equal(solveStagePath('f2l', 'a b', 'f2l2', 'result'), '/solve/f2l/stage?id=a%20b&stage=f2l2');
+assert.equal(solveStagePath('cfop', 'x', 'pll', 'record'), '/solve/cfop/records/detail/stage?id=x&stage=pll');
+assert.deepEqual(solvePageOf('/solve/f2l/stage'), { mode: 'f2l', kind: 'stage', from: 'result' });
+assert.deepEqual(solvePageOf('/solve/cfop/records/detail/stage/'), { mode: 'cfop', kind: 'stage', from: 'record' });
+assert.equal(stageOf('oll'), 'oll');
+for (const value of [null, '', 'f2l5', 'OLL']) assert.equal(stageOf(value), null, String(value));
+for (const path of ['/solve', '/solve/zbll', '/solve/cfop/x', '/solve/cfop/records/x', '/solve/cfop/records/stage', '/pll/random']) assert.equal(solvePageOf(path), null, path);
+checks += 13;
 
 console.log(`verify-solve-modes: ${checks} checks passed.`);

@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { PracticeResult } from '@/lib/practice-log';
 import { summarizeByCase, summarizeSession } from '@/lib/session-stats';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
-import { Figure } from './Figure';
+import { Figure, Figures } from './Figure';
 import { CARD, LABEL } from './ui';
 
 const seconds2 = (value: number | null) => (value === null ? '-' : value.toFixed(2));
@@ -30,7 +30,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
   const totals = useMemo(() => summarizeSession(results), [results]);
   const rows = useMemo(() => summarizeByCase(results), [results]);
   const withRecognition = rows.some((row) => row.recognition !== null);
-  const th = 'px-1 py-1 font-normal';
+  const th = 'px-1 py-1 font-medium';
   const best = (value: number) => (
     <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: formatSolveTime(value * 1000) })}</span>
   );
@@ -44,14 +44,14 @@ export function SessionStats({ results, heading = true, className = '' }: {
         <p className={`${heading ? 'mt-3' : ''} text-xs text-zinc-500 dark:text-zinc-400`}>{t('trainer.noScramble.empty')}</p>
       ) : (
         <>
-          <dl className="mt-3 grid grid-cols-3 gap-2">
+          <Figures className="mt-3">
             <Figure label={t('trainer.session.meanTime')} value={time(totals.meanSeconds, totals.count)} />
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={seconds2(totals.meanTps)} />
-          </dl>
+          </Figures>
           <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
             <table className="w-full table-fixed text-right">
-              <thead className="text-[10px] text-zinc-500 dark:text-zinc-400">
+              <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 <tr>
                   <th className={`${th} w-[32%] text-left`}>{t('trainer.session.case')}</th>
                   {withRecognition && <th className={`${th} text-sky-700 dark:text-sky-300`}>{t('trainer.cube.recognition')}</th>}

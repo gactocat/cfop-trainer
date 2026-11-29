@@ -34,6 +34,13 @@ type PlayerElement = HTMLElement & {
 export interface CubeGuide {
   state: CubeState;
   move: NextMove;
+  /**
+   * The move that led here from `from` (the state shown before), in the
+   * notation of how the cube was held then: played to its end like a turn
+   * made on the cube. Read from the two states when not given, which finds
+   * one face turn only (not a slice, which turns two).
+   */
+  made?: { from: CubeState; alg: string };
 }
 
 // PLL shows every colour. cubing.js only repaints the pieces a mask lists, so
@@ -194,6 +201,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   const state = guide?.state ?? null;
   const frame = guide?.move.frame ?? null;
   const next = guide?.move.alg ?? '';
+  const made = guide?.made ?? null;
   useEffect(() => {
     if (!player || !state || !frame) return;
     applied.current = null;
@@ -215,14 +223,15 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       const before = shown.current;
       shown.current = { state, frame };
       const turn = before && !stateEquals(before.state, state) ? turnBetween(before.state, state) : null;
-      if (before && turn) {
+      const move = before && made && stateEquals(before.state, made.from) ? made.alg
+        : before && turn ? userNotation(before.frame, turn.face, turn.amount) : null;
+      if (before && move) {
         // The turn just made, from where its hint stood to the end.
-        const move = userNotation(before.frame, turn.face, turn.amount);
         const from = completionStart(hint.current, move);
         hint.current = null;
         const { start, end } = await showAt(showState(before.state, before.frame), move);
         if (cancelled) return;
-        const ms = COMPLETE_MS * (turn.amount === 2 ? 1.5 : 1) * Math.max(0.5, 1 - from);
+        const ms = COMPLETE_MS * (/2'?$/.test(move) ? 1.5 : 1) * Math.max(0.5, 1 - from);
         const done = await animate(ms, (u) => at(start + moveTimeAt(from + (1 - from) * smoothStep(u)) * (end - start)), stopped);
         if (!done) return;
       }
@@ -247,6 +256,8 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       }
     });
     return () => { cancelled = true; };
+    // `made` goes with the state it leads to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, state, frame, next]);
 
   return <div data-ui="VirtualCube" ref={hostRef} className={className} />;

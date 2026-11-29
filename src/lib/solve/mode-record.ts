@@ -21,11 +21,12 @@ import {
   colourFace, colourFrame, FACE_COLOUR, frameColours, holdingFrame, turnedDown,
   type ColourHolding, type CubeColour, type Frame,
 } from '@/lib/smart-cube/holding';
-import { cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, type CfopSplit, type StageResult, type TimedTurn } from '@/lib/solve/cfop-split';
+import { readTurns } from '@/lib/smart-cube/slice-moves';
+import { cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, type CfopSplit, type CfopStage, type StageResult, type TimedTurn } from '@/lib/solve/cfop-split';
 import { solvedCrosses } from '@/lib/solve/solve-goal';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import {
-  cubeSolve, handSolve, readRecord, recordFrame, recordMoveCount,
+  cubeSolve, handSolve, readRecord, recordFrame, recordMoveCount, replayRecord, sameEnds,
   type Penalty, type RecordReading, type SolveRecord,
 } from '@/lib/solve/solve-record';
 
@@ -141,4 +142,60 @@ export function modeRecordStages(record: ReadableRecord): StageResult[] | null {
 export function modeMoveCount(record: ReadableRecord & Pick<SolveRecord, 'moveCount'>): number | undefined {
   if (record.event === 'cfop') return recordMoveCount(record);
   return record.turns && record.split ? cfopMoveCount(record.turns, record.split) : record.moveCount;
+}
+
+/** The cube at one point of a stage: its state and how it was held. */
+export interface StagePoint {
+  state: CubeState;
+  frame: Frame;
+}
+
+/** One stage of a recorded cube solve, move by move. */
+export interface StageReplay {
+  stage: StageResult;
+  /** Its moves as read (a slice one move), in the frame the cube was held in. */
+  moves: string[];
+  /**
+   * The cube as the stage began, then after each move (one more than the
+   * moves); null when the solve's turns do not replay to its stages (the
+   * cube resynced mid-solve).
+   */
+  points: StagePoint[] | null;
+}
+
+/**
+ * One stage of a recorded cube solve of any kind, to step through: its
+ * figures (as modeStages reads them), its moves, and the cube as it began
+ * and after each move. Null for a solve timed by hand or a stage the solve
+ * does not have.
+ */
+export function recordStageReplay(record: ReadableRecord, stage: CfopStage): StageReplay | null {
+  const reading = readModeRecord(record);
+  const turns = record.turns;
+  if (!reading || !turns) return null;
+  const result = modeStages(record.event, turns, reading).find((s) => s.stage === stage);
+  if (!result) return null;
+  const { split } = reading;
+  const replay = replayRecord(record);
+  const states = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends) ? replay : null;
+  // The frame the stage began in: the solve's, turned by the slices before it.
+  let frame = reading.frame;
+  for (let i = 0; i < split.ends.length; i++) {
+    const from = i === 0 ? -1 : split.ends[i - 1];
+    const read = readTurns(turns.slice(from + 1, split.ends[i] + 1), frame);
+    if (CFOP_STAGES[i] === stage) {
+      const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
+      let last = from;
+      const points = states && [
+        { state: stateAt(from), frame },
+        ...read.moves.map((move) => {
+          last = Math.max(last, from + 1 + move.end);
+          return { state: stateAt(last), frame: move.frame };
+        }),
+      ];
+      return { stage: result, moves: read.moves.map((move) => move.move), points };
+    }
+    frame = read.frame;
+  }
+  return null;
 }

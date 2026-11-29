@@ -89,6 +89,19 @@ export function timerParts(ms: number): { whole: string; fraction: string } {
   };
 }
 
+/**
+ * A time to the thousandth in one piece, as the big timer shows it
+ * ("12.345", "1:02.345"): the result's times beside the timer (a DNF's time
+ * measured, the recognition, a stage's time, recognition and execution).
+ */
+export function formatTimerTime(ms: number): string {
+  const { whole, fraction } = timerParts(ms);
+  return `${whole}${fraction}`;
+}
+
+/** The inspection in whole seconds, cut as a timer is ("8"). */
+export const formatInspection = (ms: number): string => String(Math.floor(Math.max(0, ms) / 1000));
+
 /** A solve's time with its penalty: "8.90+" for a +2 (two seconds added), "DNF" for a DNF. */
 export function formatRecordTime(record: { ms: number; penalty?: Penalty }): string {
   if (record.penalty === 'dnf') return 'DNF';

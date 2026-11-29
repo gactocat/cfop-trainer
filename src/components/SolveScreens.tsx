@@ -6,16 +6,19 @@ import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import type { CubeColour } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR } from '@/lib/smart-cube/holding';
+import { solveTps } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown } from '@/lib/solve/inspection';
+import { modeMoveCount, readModeRecord } from '@/lib/solve/mode-record';
+import { solveStagePath, type StageFrom } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
-import { formatSolveTime } from '@/lib/solve/solve-stats';
+import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
-import { Figure } from './Figure';
+import { Figure, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
-import { PenaltyButtons } from './SolvePenalty';
+import { SolveStages } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, LABEL } from './ui';
 
@@ -291,71 +294,69 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
 }
 
 /**
- * A solve's figures in a row: its moves, TPS, inspection and cross colour
- * (left out when `crossColour` is undefined), the same on the result and on
- * the solve's page in the records.
+ * A solve's figures in a row: its moves, TPS, inspection (in whole seconds)
+ * and the colour of its cross (not for the last layer, whose cross was
+ * there before), the same on the result and on the solve's page in the
+ * records.
  */
-export function SolveFigures({ record, moves, tps, crossColour }: {
-  record: SolveRecord;
-  moves: number | undefined;
-  tps: number | null;
-  /** Null: not known (a solve timed by hand); undefined: not shown (the last layer). */
-  crossColour?: CubeColour | null;
-}) {
+export function SolveFigures({ record }: { record: SolveRecord }) {
   const { t } = useT();
+  const moves = modeMoveCount(record);
+  const tps = moves === undefined ? null : solveTps(moves, record.ms);
+  const reading = readModeRecord(record);
+  const crossColour = record.event === 'll' ? undefined : reading ? FACE_COLOUR[reading.split.cross] : null;
   return (
-    <dl data-ui="SolveFigures" className="flex flex-wrap justify-center gap-x-7 gap-y-2 sm:gap-x-10">
+    <Figures>
       <Figure size="sm" label={t('solve.moves')} value={moves === undefined ? '-' : String(moves)} />
       <Figure size="sm" label="TPS" value={tps === null ? '-' : tps.toFixed(2)} />
-      <Figure size="sm" label={t('solve.inspection')} value={record.inspectionMs === undefined ? '-' : (record.inspectionMs / 1000).toFixed(2)} />
+      <Figure size="sm" label={t('solve.inspection')} value={record.inspectionMs === undefined ? '-' : formatInspection(record.inspectionMs)} />
       {crossColour !== undefined && (
         <Figure size="sm" label={t('solve.stage.cross')} value={crossColour ? <CubeColourMark colour={crossColour} className="my-1 size-4" /> : '-'} />
       )}
-    </dl>
+    </Figures>
   );
 }
 
 /**
- * The result: the time where the timer was (with its penalty: 8.90+, or DNF
- * and the time measured), its moves, TPS, inspection and cross colour (left
- * out when `crossColour` is undefined), the scramble, Retry (the same
- * scramble again) and Next (a new one, or Space). +2, DNF and Undo sit
- * quietly in the corner.
+ * A solve's result, the same on the result screen and on the solve's page
+ * in the records: the time where the timer was (with its penalty: 8.90+,
+ * or DNF and the time measured), its figures (SolveFigures), the scramble,
+ * and with a cube its stages (SolveStages), each opening its own page
+ * under this one (`from`). Only what can be done with it differs: `corner`
+ * sits quietly at the top right (+2, DNF, and Undo or Delete), `lead` at
+ * the top left (when the solve was recorded), `actions` under the scramble
+ * (Retry and Next). `cube` is the player kept mounted behind the result.
  */
-export function ResultHead({ record, moves, tps, crossColour, onRetry, onNext, onUndo }: {
+export function SolveResult({ record, label, from, cube = null, lead, corner, actions }: {
   record: SolveRecord;
-  moves: number | undefined;
-  tps: number | null;
-  /** Null: not known (a solve timed by hand); undefined: not shown (the last layer). */
-  crossColour?: CubeColour | null;
-  onRetry: () => void;
-  onNext: () => void;
-  onUndo: () => void;
+  label: string;
+  from: StageFrom;
+  cube?: ReactNode;
+  lead?: ReactNode;
+  corner: ReactNode;
+  actions?: ReactNode;
 }) {
-  const { t } = useT();
   return (
-    <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
-      <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
-        <PenaltyButtons record={record} />
-        <button type="button" onClick={onUndo} className={buttonClass('secondary', 'sm')}>
-          {t('solve.result.undo')}
-        </button>
-      </div>
-      <DigitsArea under={record.penalty === 'dnf' && (
-        <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)})</span>
-      )}>
-        {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
-          : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
-      </DigitsArea>
-      <SolveFigures record={record} moves={moves} tps={tps} crossColour={crossColour} />
-      <p className="max-w-xl text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
-        <button type="button" onClick={onNext} className={buttonClass('primary')}>
-          {t('trainer.noScramble.next')}
-          <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-        </button>
-      </div>
-    </div>
+    <SolveFrame
+      label={label}
+      cube={cube}
+      cubeSize="hidden"
+      head={(
+        <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
+          {lead && <div className="absolute left-3 top-3 sm:left-4 sm:top-4">{lead}</div>}
+          <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">{corner}</div>
+          <DigitsArea under={record.penalty === 'dnf' && (
+            <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
+          )}>
+            {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
+              : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
+          </DigitsArea>
+          <SolveFigures record={record} />
+          <p className="max-w-xl text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>
+          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      tail={<SolveStages record={record} href={(stage) => solveStagePath(record.event, record.id, stage, from)} className="max-w-xl" />}
+    />
   );
 }
