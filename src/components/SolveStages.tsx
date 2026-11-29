@@ -75,9 +75,9 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a thin bar of their shares of the
 // solve, then a table of each stage's time (the main figure, in the row's
-// colour and bold, the rest muted), recognition (from the stage before to
-// its first turn) and execution, in seconds to the tenth ("4.4s", cut as
-// the timer is), moves and TPS. Each stage is
+// colour and bold, the rest muted), moves, recognition (from the stage
+// before to its first turn), execution and TPS, the times in seconds to the
+// tenth ("4.4s", cut as the timer is). Each stage is
 // marked in its colour, as in the bar. Each row opens the stage's page
 // (`href`), with its moves and the cube turning through them; stages that
 // ended on the same turn as the one before show a SKIP chip in place of
@@ -100,9 +100,9 @@ export function SolveStages({ record, href, className = '' }: {
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
             <span role="columnheader"><span className="sr-only">{t('solve.stage.title')}</span></span>
             <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span aria-hidden />
           </div>
@@ -124,9 +124,9 @@ export function SolveStages({ record, href, className = '' }: {
                   ) : (
                     <>
                       <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
+                      <span role="cell" className={NUM}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
-                      <span role="cell" className={NUM}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                     </>
                   )}

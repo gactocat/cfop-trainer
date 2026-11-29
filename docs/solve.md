@@ -152,7 +152,7 @@ execution (the cross starts the timer, so it has no recognition). Its TPS is
 over the execution, as practice counts it. The result and the solve's page
 show the stages in a panel of their own, as the top page shows its groups
 (`Panel`, its name Stages): a thin bar of each stage's share of the solve,
-then each stage's time, recognition, execution, moves and TPS, a row each
+then each stage's time, moves, recognition, execution and TPS, a row each
 (`SolveStages`); the time is the main figure (in the row's colour, bold and
 a size over the rest, which are muted), and the times are in seconds to the
 tenth ("4.4s"); the moves themselves are on the stage's page. Each stage
@@ -254,7 +254,7 @@ it was timed sit at the top left, +2, DNF and Delete at the top right, and
 there is no Retry or Next.
 
 A stage's page (`SolveStagePage`) names the stage and shows its figures
-(time, recognition, execution, moves, TPS), its moves, and the 3D cube as
+(time, moves, recognition, execution, TPS), its moves, and the 3D cube as
 the stage began, held as it was (`recordStageReplay` in
 `lib/solve/mode-record.ts` replays the turns from the scrambled state, each
 move read as on the result, a slice turning the frame). The cube turns the

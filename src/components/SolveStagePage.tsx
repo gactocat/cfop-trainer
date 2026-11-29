@@ -59,9 +59,9 @@ function StageView({ record, stage }: { record: SolveRecord; stage: CfopStage })
       </h2>
       <Figures fill className="max-w-md">
         <Figure size="sm" label={t('solve.time')} value={formatTimerTime(result.ms)} />
+        <Figure size="sm" label={t('solve.moves')} value={dash(String(result.moves))} />
         <Figure size="sm" label={t('solve.stage.recognition')} value={dash(formatTimerTime(result.recognitionMs))} />
         <Figure size="sm" label={t('solve.stage.execution')} value={dash(formatTimerTime(result.executionMs))} />
-        <Figure size="sm" label={t('solve.moves')} value={dash(String(result.moves))} />
         <Figure size="sm" label="TPS" value={result.skipped || result.tps === null ? '-' : result.tps.toFixed(2)} />
       </Figures>
       {replay.points ? <StageCube key={`${record.id}:${stage}`} moves={replay.moves} points={replay.points} /> : (
@@ -92,7 +92,7 @@ function StageById({ mode }: { mode: SolveMode }) {
 
 // One stage of a cube solve, a page under its result or under the solve's
 // page in the records (/solve/cfop/stage?id=…&stage=f2l1): the stage's
-// name, its figures (time, recognition, execution, moves, TPS), its moves,
+// name, its figures (time, moves, recognition, execution, TPS), its moves,
 // and the cube from where the stage began, a move at a time to where it
 // ended. A card of its own, so more can go beside it. The solve and the
 // stage are named in the query, which is only known in the browser.
