@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
-import { loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import type { Auf } from '@/types/pll';
-import { watchDarkTheme } from '@/lib/theme-scheme';
 
 interface F2L3DPlayerProps {
   algorithm: string;
@@ -115,16 +114,14 @@ export function F2L3DPlayer({
     // instead so the CFOP-style "yellow LL = grey" view comes out correct.
     (player as unknown as { experimentalStickeringMaskOrbits: unknown })
       .experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
-    player.setAttribute('background', 'none');
     player.setAttribute('control-panel', interactive ? 'bottom-row' : 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
+    const unwatch = drawOnPage(player);
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
-
-    const unwatch = watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
 
     return () => {
       unwatch();

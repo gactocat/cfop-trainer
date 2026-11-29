@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
 import { stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
@@ -15,7 +15,6 @@ import {
 } from '@/lib/smart-cube/guide-cube';
 import { frameRotation, lastLayerFace, userNotation, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { watchDarkTheme } from '@/lib/theme-scheme';
 
 type PlayerElement = HTMLElement & {
   experimentalAddMove(move: string): void;
@@ -96,9 +95,8 @@ function applyMask(element: PlayerElement, mask: object) {
 
 // The smart cube's virtual cube: one twisty-player (one WebGL context) that
 // stays mounted while a trainer moves between its screens. Like the case
-// views, it shows the hidden faces as floating stickers and greys what the
-// practice ignores: the last layer for F2L, all but the top colour for OLL,
-// nothing for PLL or a solve.
+// views, it greys what the practice ignores: the last layer for F2L, all but
+// the top colour for OLL, nothing for PLL or a solve.
 //
 // With a guide (a setup or scramble being turned on the cube, or the cube as
 // it is while solving), it shows the cube's own state, held as the guide has
@@ -144,14 +142,13 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       if (cancelled || !host) return;
       element = document.createElement('twisty-player') as PlayerElement;
       element.setAttribute('puzzle', '3x3x3');
-      element.setAttribute('background', 'none');
       element.setAttribute('control-panel', 'none');
       element.setAttribute('back-view', 'none');
       if (still) element.setAttribute('experimental-drag-input', 'none');
       element.style.width = '100%';
       element.style.height = '100%';
       const shown = element;
-      unwatch = watchDarkTheme((dark) => shown.setAttribute('color-scheme', dark ? 'dark' : 'light'));
+      unwatch = drawOnPage(shown);
       host.appendChild(element);
       void recolour3DPlayer(element as unknown as import('cubing/twisty').TwistyPlayer);
       applied.current = null;

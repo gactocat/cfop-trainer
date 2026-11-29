@@ -68,7 +68,8 @@ export function F2LDetail({ f2lId }: F2LDetailProps) {
         {t('common.f2lCase', { number: def.number })}
       </h1>
 
-      <div className="rounded-lg p-2 bg-zinc-100 dark:bg-zinc-900">
+      {/* The cube on the page, nothing behind it, as everywhere (drawOnPage). */}
+      <div className="p-2">
         <F2L3DPlayer
           algorithm={displayAlg}
           setupAlg={def.setupAlg}

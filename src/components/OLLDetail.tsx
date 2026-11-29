@@ -93,8 +93,9 @@ export function OLLDetail({ ollId }: OLLDetailProps) {
         </div>
       </div>
 
+      {/* The cube on the page, nothing behind it, as everywhere (drawOnPage). */}
       {view === '3d' && star && (
-        <div className="rounded-xl p-2 bg-zinc-100 dark:bg-zinc-900">
+        <div className="p-2">
           <OLL3DPlayer
             algorithm={star.algorithm}
             auf={star.auf}

@@ -5,12 +5,9 @@
 // sticker materials of the 3D cube, which cubing.js shares across players.
 // Recheck both after upgrading cubing.js; if either changes, players fall back
 // to the default colours.
-//
-// It also darkens the floating hint of an ignored sticker. cubing.js draws
-// ignored stickers dark grey but their hints light grey, which reads as white
-// on a dark background and is hard to tell from the white face's hints.
 
 import type { TwistyPlayer } from 'cubing/twisty';
+import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
 const BLUE = '#4779e8';
@@ -30,11 +27,6 @@ const SVG_FILLS: Record<string, string> = {
   orange: ORANGE,
   limegreen: GREEN,
 };
-
-// Ignored stickers and their hints in cubing.js's 3D cube.
-const IGNORED = 0x666666;
-const IGNORED_HINT = 0xcccccc;
-const BACK_SIDE = 1; // three.js BackSide: hint stickers face away from the viewer.
 
 // Sticker colours hard-coded in cubing.js's 3D cube.
 const MATERIAL_COLORS: [number, string][] = [
@@ -77,8 +69,6 @@ interface ColorLike {
 
 interface MaterialLike {
   color?: ColorLike;
-  side?: number;
-  transparent?: boolean;
 }
 
 interface NodeLike {
@@ -89,38 +79,11 @@ interface NodeLike {
 // cubing.js builds each colour as `new Color(hex).convertLinearToSRGB()`.
 const isColor = (color: ColorLike, hex: number) => color.equals(color.clone().setHex(hex).convertLinearToSRGB());
 
-let ignoredHintDarkened = false;
-
-// The ignored hint material is shared too, but only reachable from a hint
-// sticker that a stickering mask has marked ignored. Returns whether it was
-// found (and so is now dark for every player).
-function darkenIgnoredHint(root: NodeLike): boolean {
-  if (ignoredHintDarkened) return true;
-  root.traverse((node) => {
-    for (const material of [node.material ?? []].flat()) {
-      const color = material.color;
-      if (!color || material.side !== BACK_SIDE || !material.transparent || !isColor(color, IGNORED_HINT)) continue;
-      color.setHex(IGNORED).convertLinearToSRGB();
-      ignoredHintDarkened = true;
-    }
-  });
-  return ignoredHintDarkened;
-}
-
 // Recolours the shared 3D sticker materials. Only the first call changes them,
 // but every player may have drawn a frame with the old colours, so each one
 // is asked to redraw.
 export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
-  let root: NodeLike | null = null;
-  // A mask set after the player was created reaches the cube later, so look
-  // for the ignored hint again whenever the player schedules a render.
-  const onRender = () => {
-    if (ignoredHintDarkened || !root || !darkenIgnoredHint(root)) return;
-    void player.experimentalCurrentVantages().then((vantages) => {
-      for (const vantage of vantages) vantage.scheduleRender();
-    });
-  };
-  root = (await player.experimentalCurrentThreeJSPuzzleObject(onRender)) as unknown as NodeLike;
+  const root = (await player.experimentalCurrentThreeJSPuzzleObject()) as unknown as NodeLike;
   root.traverse((node) => {
     for (const material of [node.material ?? []].flat()) {
       const color = material.color;
@@ -130,6 +93,41 @@ export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
       color.set(match[1]).convertLinearToSRGB();
     }
   });
-  darkenIgnoredHint(root);
   player.timestamp = 'start';
+}
+
+// Every cube's look, beside its colours (see drawOnPage).
+const PLAYER_CSS = `
+.wrapper { background: none !important; }
+.wrapper.dark-mode > .visualization-wrapper { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.35)); }
+`;
+let playerSheet: CSSStyleSheet | null = null;
+
+/**
+ * Sets a player to the look every cube has: drawn straight on the page, with
+ * nothing behind it and only the faces in view (no floating stickers for the
+ * hidden ones), in the app's theme. Returns the way to stop following the
+ * theme.
+ *
+ * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
+ * but it also lays a grey, chequered panel behind the puzzle, which
+ * background "none" leaves; a sheet of the player's own takes it away. The
+ * cube's black body, which outlines it on a light page, would melt into a
+ * dark one, so in the dark a faint light rim follows the puzzle's outline
+ * (not the controls'). The sheet goes in the player's (closed) shadow root,
+ * reached from `contentWrapper`, the player's public wrapper, as cubing.js
+ * adds its own; it is added first, hence `!important` over the panel.
+ */
+export function drawOnPage(player: HTMLElement): () => void {
+  player.setAttribute('background', 'none');
+  player.setAttribute('hint-facelets', 'none');
+  const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
+  if (root instanceof ShadowRoot) {
+    if (!playerSheet) {
+      playerSheet = new CSSStyleSheet();
+      playerSheet.replaceSync(PLAYER_CSS);
+    }
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, playerSheet];
+  }
+  return watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
 }

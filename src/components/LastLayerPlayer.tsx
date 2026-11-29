@@ -3,9 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
-import { loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { OLL_STICKERING_MASK } from '@/lib/oll-stickering-mask';
-import { watchDarkTheme } from '@/lib/theme-scheme';
 
 interface LastLayerPlayerProps {
   practice: LastLayerPractice;
@@ -37,15 +36,13 @@ export function LastLayerPlayer({
         experimentalSetupAlg: `x2 ${setupAlg}`,
         experimentalSetupAnchor: 'start',
         experimentalStickeringMaskOrbits: practice === 'oll' ? OLL_STICKERING_MASK : undefined,
-        background: 'none',
         controlPanel: view === '2d' ? 'none' : 'bottom-row',
-        hintFacelets: 'none',
         backView: 'none',
       });
       player.style.width = '100%';
       player.style.height = '100%';
       const shown = player;
-      unwatch = watchDarkTheme((dark) => shown.setAttribute('color-scheme', dark ? 'dark' : 'light'));
+      unwatch = drawOnPage(shown);
       host.appendChild(player);
       if (view === '3d') void recolour3DPlayer(player);
     });
