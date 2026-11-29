@@ -9,16 +9,18 @@ import { useT } from '@/hooks/useT';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { type PllId } from '@/types/pll';
 import { AlgorithmForm } from './AlgorithmForm';
-import { CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
 import { Pll3DPlayer } from './Pll3DPlayer';
 import { PllLLView } from './PllLLView';
 import { LINK } from './ui';
 
 interface PllDetailProps {
   pllId: PllId;
+  /** The case's page, or its times (a page under it). */
+  view?: CaseView;
 }
 
-export function PllDetail({ pllId }: PllDetailProps) {
+export function PllDetail({ pllId, view }: PllDetailProps) {
   const { t } = useT();
   const def = getPllDefinition(pllId);
   const { ready, all, add, update, setStar, remove, removeTime } = useAlgorithms();
@@ -40,6 +42,7 @@ export function PllDetail({ pllId }: PllDetailProps) {
 
   return (
     <CaseDetail
+      view={view}
       practice="pll"
       caseId={pllId}
       name={def.name}

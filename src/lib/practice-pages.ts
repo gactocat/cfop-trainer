@@ -19,6 +19,10 @@ export const randomPracticePath = (practice: Practice) => `/${practice}/random`;
 export const casePracticePath = (practice: Practice, caseId: string, algorithmId: string) =>
   `/${practice}/${encodeURIComponent(caseId)}/practice?${ALGORITHM_PARAM}=${encodeURIComponent(algorithmId)}`;
 
+/** A case's practice times, all its algorithms' together, a page under the case: /pll/T/times. */
+export const TIMES_SEGMENT = 'times';
+export const caseTimesPath = (practice: Practice, caseId: string) => `/${practice}/${encodeURIComponent(caseId)}/${TIMES_SEGMENT}`;
+
 /** A practice's session (its solves this time), a page under it: /pll/random/session, /pll/T/practice/session?alg=<id>. */
 export const SESSION_SEGMENT = 'session';
 

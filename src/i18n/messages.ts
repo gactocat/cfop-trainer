@@ -195,6 +195,8 @@ const en = {
   'detail.case': 'Case',
   'detail.practice': 'Practice',
   'detail.solves': 'Solves',
+  'detail.times': 'Times',
+  'detail.noTimes': 'No times recorded yet.',
   'detail.noAlgorithms': 'No algorithms saved yet.',
 
   // Algorithm form and row
@@ -206,7 +208,6 @@ const en = {
   'algRow.starredOnlyOnePll': 'Starred (only one per PLL)',
   'algRow.starredOnlyOneF2l': 'Starred (only one per F2L case)',
   'algRow.setAsStarred': 'Set as starred',
-  'algRow.times': 'Times',
   'algRow.play': 'Play on the cube',
   'algRow.stop': 'Stop',
   'algRow.confirmDelete': 'Delete this algorithm?',
@@ -693,6 +694,8 @@ const ja: Messages = {
   'detail.case': 'Case',
   'detail.practice': 'Practice',
   'detail.solves': 'Solves',
+  'detail.times': 'タイム',
+  'detail.noTimes': 'タイムはまだ記録されていません。',
   'detail.noAlgorithms': '手順はまだ登録されていません。',
 
   'algForm.presets': 'プリセット ({count} 件):',
@@ -703,7 +706,6 @@ const ja: Messages = {
   'algRow.starredOnlyOnePll': 'スター付き (PLL ごとに 1 つ)',
   'algRow.starredOnlyOneF2l': 'スター付き (ケースごとに 1 つ)',
   'algRow.setAsStarred': 'スターを付ける',
-  'algRow.times': 'タイム',
   'algRow.play': 'キューブで再生',
   'algRow.stop': '停止',
   'algRow.confirmDelete': 'この手順を削除しますか？',

@@ -44,7 +44,7 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `/oll`, `/oll/[id]`, random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
-  (`/pll/random/session`), `/random` (a redirect), `/account`,
+  (`/pll/random/session`), a case's times (`/pll/[id]/times`), `/random` (a redirect), `/account`,
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;

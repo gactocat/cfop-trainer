@@ -7,7 +7,7 @@ import { useCallback, useEffect, type MouseEvent } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { useMounted } from '@/hooks/useMounted';
-import { practicePageOf, practicePathOf } from '@/lib/practice-pages';
+import { practicePageOf, practicePathOf, TIMES_SEGMENT } from '@/lib/practice-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
@@ -37,14 +37,14 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 }
 
 // The page's title and the page one level up: a case and random practice
-// lead to their list, a case's practice to the case, a practice's session
+// lead to their list, a case's times to the case, a case's practice to the case, a practice's session
 // to the practice, a solve's records to the solve and one solve of them to
 // the records, everything else to the top page. A page under a practice or
 // a solve (its session, its records, one solve of them) has no title of its
 // own: it keeps the title of the page it is under. Null on the top page
 // itself (and on /account, which shows it).
 function pageFor(pathname: string, t: Translate): Page | null {
-  const [first, id] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const [first, id, under] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
   if (practice?.session) {
@@ -66,6 +66,7 @@ function pageFor(pathname: string, t: Translate): Page | null {
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
   if (!isStage(first)) return null;
   const name = id ? caseName(first, id, t) : undefined;
+  if (name && under === TIMES_SEGMENT) return { title: name, up: { href: `/${first}/${encodeURIComponent(id)}`, label: name } };
   return name
     ? { title: name, up: { href: `/${first}`, label: STAGES[first] } }
     : { title: STAGES[first], up: home };

@@ -16,7 +16,7 @@ import { appendUTurn, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
 import { holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
-import { casePracticePath, practicePageOf, practicePathOf, practiceSessionPath, randomPracticePath } from '@/lib/practice-pages';
+import { casePracticePath, caseTimesPath, practicePageOf, practicePathOf, practiceSessionPath, randomPracticePath } from '@/lib/practice-pages';
 import { practiceScreenOf } from '@/lib/practice-screen';
 import { countMoves, movesPerSecond, solutionMoves } from '@/lib/move-count';
 import { doneCases, nextRoundCase, roundPosition, shuffled } from '@/lib/practice-round';
@@ -155,6 +155,8 @@ ok(['/pll', '/pll/T', '/solve/cfop', '/pll/random/x', '/pll/T/practice/x', '/zbl
 ok(practiceSessionPath(practicePageOf('/pll/random/')!) === '/pll/random/session', 'the session page of random practice');
 ok(practiceSessionPath(practicePageOf('/pll/T/practice/session')!) === '/pll/T/practice/session', 'the session page of a case practice');
 ok(practicePathOf(practicePageOf('/oll/OLL-21/practice/session')!) === '/oll/OLL-21/practice', 'back from a session page to its practice');
+ok(caseTimesPath('f2l', 'F2L-17') === '/f2l/F2L-17/times', 'a case\'s times page');
+ok(practicePageOf('/pll/T/times') === null && practicePageOf('/pll/T/times/') === null, 'a case\'s times page is no practice page');
 
 // --- Each selected case once
 const cases = ['T', 'Aa', 'Ua', 'Z'];

@@ -8,8 +8,6 @@ import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { prefixAuf } from '@/lib/f2l-auf';
 import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
-import { RecordsIcon } from './SolveRecordsButton';
-import { TimeHistoryPanel } from './TimeHistoryPanel';
 import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, StopwatchIcon } from './ui';
 
 const STARRED: Record<Practice, MessageKey> = {
@@ -24,32 +22,30 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
   </Icon>
 );
 
-const PlayIcon = () => <Icon><path d="M7 4.5v15l12-7.5z" /></Icon>;
-const StopIcon = () => <Icon><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
+const PlayIcon = () => <Icon className="size-4 fill-current"><path d="M7 4.5v15l12-7.5z" /></Icon>;
+const StopIcon = () => <Icon className="size-4 fill-current"><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
 
 /**
  * One algorithm of a case, a row of the case page's list: the star, its
  * moves (with its AUF as the list shows it) and its best time when it has
  * times, then what can be done with it, icons only: play it on the case's
- * cube (`onPlay`; a stop while it is `playing`), its times (when it has
- * any, opening them under the row), edit and delete. The star is a button
+ * cube (`onPlay`, in green; a stop while it is `playing`), edit and delete
+ * (its times are the case's, on a page of their own). The star is a button
  * on the others only; the starred one is a mark. `editForm` is the case's
  * form, filled with the record, for editing it in place.
  */
-export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playing, onPlay, onSetStar, onRemove, onRemoveTime, editForm }: {
+export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playing, onPlay, onSetStar, onRemove, editForm }: {
   record: R;
   practice: Practice;
   playing: boolean;
   onPlay: () => void;
   onSetStar: (id: string) => void;
   onRemove: (id: string) => void;
-  onRemoveTime: (id: string, timeId: string) => void;
   editForm: (record: R, done: () => void) => ReactNode;
 }) {
   const { t } = useT();
   const { aufDisplay } = useAufDisplay(practice);
   const [editing, setEditing] = useState(false);
-  const [open, setOpen] = useState(false);
   const best = bestSeconds(record.times);
   const timed = record.times.length > 0;
 
@@ -97,16 +93,10 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
           <div className="flex shrink-0 items-center">
             <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
               aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
-              className={iconButtonClass('ghost', playing, 'sm')}>
+              className={iconButtonClass('ghostAccent', playing, 'sm')}>
               {playing ? <StopIcon /> : <PlayIcon />}
             </button>
-            {timed && (
-              <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('algRow.times')} title={t('algRow.times')}
-                className={iconButtonClass('ghost', open, 'sm')}>
-                <RecordsIcon />
-              </button>
-            )}
-            <button type="button" onClick={() => { setEditing(true); setOpen(false); }} aria-label={t('common.edit')} title={t('common.edit')}
+            <button type="button" onClick={() => setEditing(true)} aria-label={t('common.edit')} title={t('common.edit')}
               className={iconButtonClass('ghost', false, 'sm')}>
               <EditIcon />
             </button>
@@ -118,10 +108,6 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
           </div>
         )}
       </div>
-
-      {open && timed && !editing && (
-        <TimeHistoryPanel times={record.times} onRemove={(timeId) => onRemoveTime(record.id, timeId)} />
-      )}
     </li>
   );
 }

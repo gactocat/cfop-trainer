@@ -8,7 +8,7 @@ import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useT } from '@/hooks/useT';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { type OLLId } from '@/types/oll';
-import { CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
 import { OLLAlgorithmForm } from './OLLAlgorithmForm';
 import { OLL3DPlayer } from './OLL3DPlayer';
 import { OLLLLView } from './OLLLLView';
@@ -16,9 +16,11 @@ import { LINK } from './ui';
 
 interface OLLDetailProps {
   ollId: OLLId;
+  /** The case's page, or its times (a page under it). */
+  view?: CaseView;
 }
 
-export function OLLDetail({ ollId }: OLLDetailProps) {
+export function OLLDetail({ ollId, view }: OLLDetailProps) {
   const { t } = useT();
   const def = getOLLDefinition(ollId);
   const { ready, all, add, update, setStar, remove, removeTime } = useOLLAlgorithms();
@@ -40,6 +42,7 @@ export function OLLDetail({ ollId }: OLLDetailProps) {
 
   return (
     <CaseDetail
+      view={view}
       practice="oll"
       caseId={ollId}
       name={def.name}

@@ -7,16 +7,18 @@ import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useT } from '@/hooks/useT';
 import { splitF2LAuf } from '@/lib/f2l-auf';
 import type { F2LId } from '@/types/f2l';
-import { CaseDetail, caseOrder } from './CaseDetail';
+import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { F2LAlgorithmForm } from './F2LAlgorithmForm';
 import { LINK } from './ui';
 
 interface F2LDetailProps {
   f2lId: F2LId;
+  /** The case's page, or its times (a page under it). */
+  view?: CaseView;
 }
 
-export function F2LDetail({ f2lId }: F2LDetailProps) {
+export function F2LDetail({ f2lId, view }: F2LDetailProps) {
   const { t } = useT();
   const def = getF2LDefinition(f2lId);
   const { ready, all, add, update, setStar, remove, removeTime } = useF2LAlgorithms();
@@ -38,6 +40,7 @@ export function F2LDetail({ f2lId }: F2LDetailProps) {
   const shown = star ?? (() => { const { auf, rest } = splitF2LAuf(def.primaryAlg); return { auf, algorithm: rest }; })();
   return (
     <CaseDetail
+      view={view}
       practice="f2l"
       caseId={f2lId}
       name={t('common.f2lCase', { number: def.number })}

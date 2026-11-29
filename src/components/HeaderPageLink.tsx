@@ -13,12 +13,15 @@ import { iconButtonClass } from './ui';
 // page of its own (back in the header returns here, as it was left; see
 // KeptScreen). `lead` goes after the page's title (its (i), for example).
 // The icon shows only once there is something to see there (`show`); it is
-// the last thing on the row, so coming nothing else moves.
-export function HeaderPageLink({ label, icon, href, lead, show = true }: {
+// the last thing on the row, so coming nothing else moves. `action` is the
+// page's own button, last on the row (a case's Practice): the icon comes
+// before it, which then stays where it is.
+export function HeaderPageLink({ label, icon, href, lead, action, show = true }: {
   label: string;
   icon: ReactNode;
   href: string;
   lead?: ReactNode;
+  action?: ReactNode;
   show?: boolean;
 }) {
   const mounted = useMounted();
@@ -27,11 +30,14 @@ export function HeaderPageLink({ label, icon, href, lead, show = true }: {
   return actions && createPortal(
     <>
       {lead}
-      {show && (
-        <div className="ml-auto flex shrink-0 items-center">
-          <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
-            {icon}
-          </Link>
+      {(show || action) && (
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {show && (
+            <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
+              {icon}
+            </Link>
+          )}
+          {action}
         </div>
       )}
     </>,

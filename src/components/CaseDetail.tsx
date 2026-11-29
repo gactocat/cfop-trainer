@@ -4,21 +4,30 @@ import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { CaseAlgorithm } from '@/lib/algorithm-presets';
-import { casePracticePath } from '@/lib/practice-pages';
+import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
 import { CASE_CUBE, usePlayThrough, type PlayedPlayer } from './CasePlayback';
+import { HeaderPageLink } from './HeaderPageLink';
 import { SmartSolveHistory } from './SmartSolveHistory';
+import { RecordsIcon } from './SolveRecordsButton';
+import { TimeHistoryPanel } from './TimeHistoryPanel';
 import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel } from './ui';
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
+const PracticeIcon = () => <Icon><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></Icon>;
+
+/** A case's page, or the page under it with its times. */
+export type CaseView = 'case' | 'times';
 
 /**
- * A case's page, the same for PLL, OLL and F2L: the case (Panel, named
- * Case) as its list shows it (`figure`: the last layer from above, an F2L
- * case as a still 3D cube); Practice, which opens the practice of the
- * starred algorithm; the case's algorithms (Panel, named Algorithms; Add
- * at its right), the starred first; and its smart cube solves, when there
+ * A case's page, the same for PLL, OLL and F2L: in the app header, the
+ * case's times (an icon, once it has any, opening them as a page under
+ * this one: `view` 'times') and Practice, which opens the practice of the
+ * starred algorithm ("Practice" in either language); the case (Panel,
+ * named Case) as its list shows it (`figure`: the last layer from above,
+ * an F2L case as a still 3D cube); the case's algorithms (Panel, named
+ * Algorithms; Add at its right), the starred first; and its smart cube solves, when there
  * are any. A row's play button turns the figure, in its place and at its
  * size, into a 3D cube (`player`, for that record) that plays the
  * algorithm from the case; a stop, the end of it or another row's play
@@ -27,8 +36,9 @@ const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /><
  * to add one or filled to edit one.
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  practice, caseId, name, ready, records, figure, player, note, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  view = 'case', practice, caseId, name, ready, records, figure, player, note, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
+  view?: CaseView;
   practice: Practice;
   caseId: string;
   name: string;
@@ -54,10 +64,30 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const playing = records.find((r) => r.id === playingId) ?? null;
   usePlayThrough(playing && played, useCallback(() => setPlayingId(null), []));
 
+  if (view === 'times') return <TimeHistoryPanel practice={practice} ready={ready} records={records} onRemove={onRemoveTime} />;
+
+  const practiceLabel = t('detail.practice');
+  const header = (
+    <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
+      show={records.some((r) => r.times.length > 0)}
+      action={star ? (
+        <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={practiceLabel} className={buttonClass('primary')}>
+          <PracticeIcon />
+          {practiceLabel}
+        </Link>
+      ) : (
+        <button type="button" data-ui="CaseDetail.practice" disabled className={buttonClass('primary')}>
+          <PracticeIcon />
+          {practiceLabel}
+        </button>
+      )} />
+  );
+
   return (
     <div data-ui="CaseDetail" className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
       {/* The header shows the case's name; the heading stays for screen readers. */}
       <h1 className="sr-only">{name}</h1>
+      {header}
 
       <Panel title={t('detail.case')} icon={<CubeIcon />}>
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
@@ -73,16 +103,6 @@ export function CaseDetail<R extends CaseAlgorithm>({
           {note}
         </div>
       </Panel>
-
-      <div className="flex justify-center">
-        {star ? (
-          <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} className={`${buttonClass('primary')} min-w-32`}>
-            {t('detail.practice')}
-          </Link>
-        ) : (
-          <button type="button" disabled className={`${buttonClass('primary')} min-w-32`}>{t('detail.practice')}</button>
-        )}
-      </div>
 
       <Panel title={t('detail.algorithms')} icon={<AlgorithmsIcon />} action={!adding && (
         <button type="button" onClick={() => setAdding(true)} className={buttonClass('secondary', 'sm')}>
@@ -107,7 +127,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
               <AlgorithmRow key={record.id} record={record} practice={practice}
                 playing={record.id === playing?.id}
                 onPlay={() => setPlayingId((id) => (id === record.id ? null : record.id))}
-                onSetStar={onSetStar} onRemove={onRemove} onRemoveTime={onRemoveTime}
+                onSetStar={onSetStar} onRemove={onRemove}
                 editForm={(r, done) => form({
                   record: r,
                   onSubmit: (algorithm, auf) => { onUpdate(r.id, { algorithm, auf }); done(); },
