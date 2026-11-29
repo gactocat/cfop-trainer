@@ -8,7 +8,7 @@ import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { prefixAuf } from '@/lib/f2l-auf';
 import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
-import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, StopwatchIcon } from './ui';
+import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, PlayIcon, StopIcon, StopwatchIcon } from './ui';
 
 const STARRED: Record<Practice, MessageKey> = {
   pll: 'algRow.starredOnlyOnePll',
@@ -22,8 +22,6 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
   </Icon>
 );
 
-const PlayIcon = () => <Icon className="size-4 fill-current"><path d="M7 4.5v15l12-7.5z" /></Icon>;
-const StopIcon = () => <Icon className="size-4 fill-current"><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
 
 /**
  * One algorithm of a case, a row of the case page's list: the star, its

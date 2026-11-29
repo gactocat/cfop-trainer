@@ -161,6 +161,10 @@ export function GearIcon() {
   );
 }
 
+/** A triangle: play (an algorithm on the cube, a solve's stage). */
+export const PlayIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><path d="M7 4.5v15l12-7.5z" /></Icon>;
+/** A square: stop what is playing. */
+export const StopIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
 export const ChevronIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m9 6 6 6-6 6" /></Icon>;
 
 export interface SegmentedOption<T extends string> {

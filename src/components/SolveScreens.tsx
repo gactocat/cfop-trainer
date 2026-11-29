@@ -331,9 +331,10 @@ function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactN
  * (40rem and more). A short wide one (a phone on its side) has the result
  * in columns (WIDE), where it stays beside the stages.
  * Behind it, as wide as the column under it, only the frame's own colour,
- * so it reads as the frame and nothing passing under it shows through.
+ * so it reads as the frame and nothing passing under it shows through; over
+ * the stages' own buttons, which sit over their rows' press (z-[1]).
  */
-const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[1] bg-white dark:bg-zinc-900 wide:sticky wide:after:hidden';
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-white dark:bg-zinc-900 wide:sticky wide:after:hidden';
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
@@ -412,6 +413,10 @@ function bringIntoView(element: HTMLElement) {
   if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+/** A stage played on the cube: a pause on where it began, then a move each this long (a turn takes 240 ms, then rests). */
+const PLAY_LEAD_MS = 500;
+const PLAY_MOVE_MS = 400;
+
 /**
  * A cube solve from its scramble to its end, a move at a time, under the
  * scramble: the scrambled cube first, then each move played, the first
@@ -436,18 +441,40 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
   const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
   const box = useRef<HTMLDivElement | null>(null);
   const held = useHeld(box, top);
+  // The stage being played on the cube, a move at a time, to where it ended.
+  const [playing, setPlaying] = useState<CfopStage | null>(null);
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     setPicked(null);
+    setPlaying(null);
     go(to);
   };
   const pick = (name: CfopStage) => {
     const span = replay.stages.find((s) => s.stage === name);
     if (!span) return;
     setPicked(name);
+    setPlaying(null);
     go(span.from);
     if (box.current) bringIntoView(box.current);
   };
+  // A stage's play: from where it began, as its row takes it; again while it plays, stop.
+  const play = (name: CfopStage) => {
+    if (playing === name) {
+      setPlaying(null);
+      return;
+    }
+    pick(name);
+    setPlaying(name);
+  };
+  const span = playing ? replay.stages.find((s) => s.stage === playing) : undefined;
+  useEffect(() => {
+    if (!span) return;
+    const timer = window.setTimeout(() => {
+      if (step >= span.to) setPlaying(null);
+      else go(step + 1);
+    }, step === span.from ? PLAY_LEAD_MS : PLAY_MOVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [span, step, go]);
   return (
     <>
       {/*
@@ -472,7 +499,7 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
         </StepButtons>
       </div>
       {children}
-      <SolveStages record={record} current={stage} onPick={pick} className={`max-w-md ${WIDE.stages}`} />
+      <SolveStages record={record} current={stage} onPick={pick} playing={playing} onPlay={play} className={`max-w-md ${WIDE.stages}`} />
     </>
   );
 }

@@ -11,7 +11,7 @@ import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { Badge, Chip, Icon, Panel } from './ui';
+import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -77,6 +77,12 @@ const MUTED = 'text-zinc-500 dark:text-zinc-400';
  * own, so a long F2L does not widen the columns).
  */
 const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11px] leading-4 break-words sm:text-xs ${MUTED}`;
+/**
+ * A stage's play, before its moves: drawn over the line's own height (the
+ * margins take back what the button adds), so the row is as tall as without
+ * it, and over the row's press (stretched over the row) so it is its own.
+ */
+const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5`;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
@@ -107,12 +113,16 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
 // row). OLL and PLL have a badge beside their names with the case the solve
-// met (last-layer-case.ts). The same on a result and on the solve's page in
-// the records; nothing without a cube.
-export function SolveStages({ record, current = null, onPick, className = '' }: {
+// met (last-layer-case.ts). With `onPlay`, a play button before each
+// stage's moves plays them on the cube from where the stage began, and
+// stops it while that stage (`playing`) plays. The same on a result and on
+// the solve's page in the records; nothing without a cube.
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
   record: SolveRecord;
   current?: CfopStage | null;
   onPick?: (stage: CfopStage) => void;
+  playing?: CfopStage | null;
+  onPlay?: (stage: CfopStage) => void;
   className?: string;
 }) {
   const { t } = useT();
@@ -171,7 +181,18 @@ export function SolveStages({ record, current = null, onPick, className = '' }: 
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
-                      {stage.notation && <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={NOTATION}>{stage.notation}</span>}
+                      {stage.notation && (
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
+                          {onPlay && (
+                            <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
+                              aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
+                              title={t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')} className={PLAY}>
+                              {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
+                            </button>
+                          )}
+                          <span className="min-w-0">{stage.notation}</span>
+                        </span>
+                      )}
                     </>
                   )}
                 </div>
