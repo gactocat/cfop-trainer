@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { StagePoint } from '@/lib/solve/mode-record';
-import { ChevronIcon, iconButtonClass } from './ui';
+import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 const typing = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('input, textarea, select, [contenteditable]');
@@ -74,43 +74,59 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
 /**
  * The buttons that step the cube back and forward, and the arrow keys
  * while the buttons are on screen; at the first and the last step the
- * button that would go past it is disabled. `children` (where the steps
- * stand) sits between them.
+ * buttons that would go past it are disabled. `children` (where the steps
+ * stand) sits between them. With `ends`, buttons to the first and the
+ * last step (and Home / End) stand outside them; with `play`, a play /
+ * pause button stands before the next. All are the same outline icon
+ * buttons, so the solve's and a case's read as one control.
  */
-export function StepButtons({ step, last, go, children, className = '' }: {
+export function StepButtons({ step, last, go, ends = false, play, children, className = '' }: {
   step: number;
   last: number;
   go: (to: number) => void;
+  ends?: boolean;
+  play?: { playing: boolean; toggle: () => void; disabled?: boolean };
   children?: ReactNode;
   className?: string;
 }) {
   const { t } = useT();
   const box = useRef<HTMLDivElement | null>(null);
   // Read through a ref so the listener is set up once.
-  const latest = useRef({ step, go });
-  useEffect(() => { latest.current = { step, go }; });
+  const latest = useRef({ step, last, go, ends });
+  useEffect(() => { latest.current = { step, last, go, ends }; });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const { step: at, last: end, go: to, ends: both } = latest.current;
+      const target = event.key === 'ArrowLeft' ? at - 1 : event.key === 'ArrowRight' ? at + 1
+        : both && event.key === 'Home' ? 0 : both && event.key === 'End' ? end : null;
+      if (target === null) return;
       if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || !ownKeys(box.current)) return;
       event.preventDefault();
-      const { step: at, go: to } = latest.current;
-      to(event.key === 'ArrowLeft' ? at - 1 : at + 1);
+      if (target >= 0 && target <= end) to(target);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  const button = (to: number, disabled: boolean, label: string, key: string, icon: ReactNode) => (
+    <button type="button" onClick={() => go(to)} disabled={disabled}
+      aria-label={label} title={`${label} (${key})`} className={iconButtonClass('outline')}>
+      {icon}
+    </button>
+  );
   return (
     <div data-ui="StepButtons" ref={box} className={`flex items-center gap-3 ${className}`}>
-      <button type="button" onClick={() => go(step - 1)} disabled={step === 0}
-        aria-label={t('solve.stage.previous')} title={`${t('solve.stage.previous')} (←)`} className={iconButtonClass('outline')}>
-        <ChevronIcon className="size-4 rotate-180" />
-      </button>
+      {ends && button(0, step === 0, t('solve.steps.first'), 'Home', <SkipIcon className="size-4 rotate-180" />)}
+      {button(step - 1, step === 0, t('solve.stage.previous'), '←', <ChevronIcon className="size-4 rotate-180" />)}
       {children}
-      <button type="button" onClick={() => go(step + 1)} disabled={step === last}
-        aria-label={t('solve.stage.next')} title={`${t('solve.stage.next')} (→)`} className={iconButtonClass('outline')}>
-        <ChevronIcon />
-      </button>
+      {play && (
+        <button type="button" data-ui="StepButtons.play" onClick={play.toggle} disabled={play.disabled}
+          aria-label={t(play.playing ? 'solve.steps.pause' : 'solve.steps.play')} title={t(play.playing ? 'solve.steps.pause' : 'solve.steps.play')}
+          className={iconButtonClass('outline')}>
+          {play.playing ? <PauseIcon /> : <PlayIcon />}
+        </button>
+      )}
+      {button(step + 1, step >= last, t('solve.stage.next'), '→', <ChevronIcon />)}
+      {ends && button(last, step >= last, t('solve.steps.last'), 'End', <SkipIcon />)}
     </div>
   );
 }

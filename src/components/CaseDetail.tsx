@@ -7,7 +7,8 @@ import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
-import { CASE_CUBE, usePlayThrough, type PlayedPlayer } from './CasePlayback';
+import { CASE_CUBE, useCasePlayback, type PlaybackStart, type PlayedPlayer } from './CasePlayback';
+import { StepButtons } from './CubeSteps';
 import { HeaderPageLink } from './HeaderPageLink';
 import { SmartSolveHistory } from './SmartSolveHistory';
 import { RecordsIcon } from './SolveRecordsButton';
@@ -31,7 +32,11 @@ export type CaseView = 'case' | 'times';
  * are any. A row's play button turns the figure, in its place and at its
  * size, into a 3D cube (`player`, for that record) that plays the
  * algorithm from the case; a stop, the end of it or another row's play
- * brings the figure back or plays that one instead. `records` are the
+ * brings the figure back or plays that one instead. Under the cube, the
+ * solve's step buttons (StepButtons, with the ends and play / pause) step
+ * it a move at a time, pausing a play, whenever it is on; with none on,
+ * play or a step forward opens the last played (or the starred). Once
+ * they are used the cube stays at its end until it is stopped. `records` are the
  * case's, in the order shown; `form` is the case's algorithm form, empty
  * to add one or filled to edit one.
  */
@@ -56,11 +61,18 @@ export function CaseDetail<R extends CaseAlgorithm>({
 }) {
   const { t } = useT();
   const [adding, setAdding] = useState(false);
-  const [playingId, setPlayingId] = useState<string | null>(null);
+  // The record on the 3D cube and how its playback began; the last one, for the controls with none on it.
+  const [active, setActive] = useState<{ id: string; begin: PlaybackStart } | null>(null);
+  const [lastId, setLastId] = useState<string | null>(null);
   const [played, setPlayed] = useState<PlayedPlayer | null>(null);
   const star = records.find((r) => r.isStarred) ?? null;
-  const playing = records.find((r) => r.id === playingId) ?? null;
-  usePlayThrough(playing && played, useCallback(() => setPlayingId(null), []));
+  const playing = records.find((r) => r.id === active?.id) ?? null;
+  const target = playing ?? records.find((r) => r.id === lastId) ?? star ?? records[0] ?? null;
+  const playback = useCasePlayback(playing && played, active?.begin ?? 'play', useCallback(() => setActive(null), []));
+  const open = (id: string, begin: PlaybackStart) => { setActive({ id, begin }); setLastId(id); };
+  // With no cube played the moves are not counted yet: the next step, the last or play opens the target's.
+  const stepping = playing !== null && playback.ready;
+  const stepCount = stepping ? playback.last : target ? Infinity : 0;
 
   if (view === 'times') return <TimeHistoryPanel practice={practice} ready={ready} records={records} onRemove={onRemoveTime} />;
 
@@ -98,6 +110,13 @@ export function CaseDetail<R extends CaseAlgorithm>({
               </div>
             )}
           </div>
+          <StepButtons step={stepping ? playback.step : 0} last={stepCount} ends
+            go={(to) => { if (stepping) playback.go(to); else if (target && !playing) open(target.id, to); }}
+            play={{
+              playing: stepping && playback.playing,
+              disabled: !target,
+              toggle: () => { if (stepping) playback.toggle(); else if (target && !playing) open(target.id, 'play'); },
+            }} />
         </div>
       </Panel>
 
@@ -123,7 +142,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
             {records.map((record) => (
               <AlgorithmRow key={record.id} record={record} practice={practice}
                 playing={record.id === playing?.id}
-                onPlay={() => setPlayingId((id) => (id === record.id ? null : record.id))}
+                progress={stepping && record.id === playing?.id ? { step: playback.step, last: playback.last } : null}
+                onPlay={() => { if (record.id === playing?.id) setActive(null); else open(record.id, 'play'); }}
                 onSetStar={onSetStar} onRemove={onRemove}
                 editForm={(r, done) => form({
                   record: r,

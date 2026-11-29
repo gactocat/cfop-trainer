@@ -8,6 +8,7 @@ import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { prefixAuf } from '@/lib/f2l-auf';
 import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
+import { Tokens } from './CubeSteps';
 import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, PlayIcon, StopIcon, StopwatchIcon } from './ui';
 
 const STARRED: Record<Practice, MessageKey> = {
@@ -22,20 +23,33 @@ const StarIcon = ({ filled }: { filled: boolean }) => (
   </Icon>
 );
 
+/**
+ * The moves as the cube plays them, one a word, when they can be told
+ * apart that way: not a group repeated (`(R U)2`) or a commutator, which
+ * play more moves than they are written with.
+ */
+function playedTokens(moves: string, count: number): string[] | null {
+  const tokens = moves.trim().split(/\s+/);
+  if (tokens.length !== count || tokens.some((token) => /\)\d|[[\],:]/.test(token))) return null;
+  return tokens;
+}
 
 /**
  * One algorithm of a case, a row of the case page's list: the star, its
  * moves (with its AUF as the list shows it) and its best time when it has
  * times, then what can be done with it, icons only: play it on the case's
  * cube (`onPlay`, in green; a stop while it is `playing`), edit and delete
- * (its times are the case's, on a page of their own). The star is a button
+ * (its times are the case's, on a page of their own). While it is played,
+ * `progress` (the moves made of how many) dims the moves made and
+ * underlines the next, where they can be read one a word. The star is a button
  * on the others only; the starred one is a mark. `editForm` is the case's
  * form, filled with the record, for editing it in place.
  */
-export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playing, onPlay, onSetStar, onRemove, editForm }: {
+export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playing, progress = null, onPlay, onSetStar, onRemove, editForm }: {
   record: R;
   practice: Practice;
   playing: boolean;
+  progress?: { step: number; last: number } | null;
   onPlay: () => void;
   onSetStar: (id: string) => void;
   onRemove: (id: string) => void;
@@ -46,6 +60,10 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
   const [editing, setEditing] = useState(false);
   const best = bestSeconds(record.times);
   const timed = record.times.length > 0;
+  // The cube plays the body when the AUF is drawn on it, the AUF and the body when it leads the moves.
+  const written = aufDisplay === 'cube' ? record.algorithm : prefixAuf(record.auf, record.algorithm);
+  const tokens = progress && playedTokens(written, progress.last);
+  const moves = tokens ? <Tokens tokens={tokens} done={progress.step} /> : written;
 
   return (
     <li data-ui="AlgorithmRow" className="px-2 py-2 sm:px-3">
@@ -71,9 +89,9 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
                 {aufDisplay === 'cube' ? (
                   <>
                     {record.auf !== 'U0' && <Chip className="mr-2 align-[1px]">{record.auf}</Chip>}
-                    {record.algorithm}
+                    {moves}
                   </>
-                ) : prefixAuf(record.auf, record.algorithm)}
+                ) : moves}
               </p>
               {timed && (
                 // The best time, as text: no fill, so it does not look like a button.

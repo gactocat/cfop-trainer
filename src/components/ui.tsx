@@ -166,6 +166,10 @@ export const PlayIcon = ({ className = 'size-4' }: { className?: string }) => <I
 /** A square: stop what is playing. */
 export const StopIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
 export const ChevronIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m9 6 6 6-6 6" /></Icon>;
+/** A chevron to a bar: to the end of moves (turned over, to the start). */
+export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m7 6 6 6-6 6M17 6v12" /></Icon>;
+/** Pause (moves playing). */
+export const PauseIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></Icon>;
 
 export interface SegmentedOption<T extends string> {
   value: T;
