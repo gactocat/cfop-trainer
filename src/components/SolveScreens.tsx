@@ -98,8 +98,9 @@ export function useNow(on: boolean): number {
  * result), and what goes below it (with a large cube, in a line kept for it).
  * Pressing the screen outside its buttons calls `onPress`.
  */
-export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
+export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, className = '' }: {
   label: string;
+  className?: string;
   head: ReactNode;
   cube: ReactNode;
   cubeSize: keyof typeof CUBE_SIZE;
@@ -111,7 +112,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event)) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${className} ${onPress
         ? 'min-h-[calc(100dvh-9rem)] cursor-pointer select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]'
         : 'min-h-[calc(100dvh-9rem)]'}`}
     >
@@ -305,9 +306,9 @@ const SCRAMBLE_ICON = (
 );
 
 /** The result's 3D cube: smaller than the scramble screen's, so it and the stages under it fit in a phone's window together. */
-function ResultCube({ guide }: { guide: CubeGuide }) {
+function ResultCube({ guide, className = '' }: { guide: CubeGuide; className?: string }) {
   return (
-    <div className="size-40 shrink-0 overflow-hidden rounded-xl sm:size-48">
+    <div className={`size-40 shrink-0 overflow-hidden rounded-xl sm:size-48 ${WIDE.cubeSize} ${className}`}>
       <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
     </div>
   );
@@ -317,7 +318,7 @@ function ResultCube({ guide }: { guide: CubeGuide }) {
 function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactNode }) {
   const { t } = useT();
   return (
-    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} action={action} className="w-full max-w-md">
+    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} action={action} className={`w-full max-w-md ${WIDE.scramble}`}>
       <p data-ui="ScramblePanel" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{scramble}</p>
     </Panel>
   );
@@ -332,7 +333,40 @@ function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactN
  * Behind it, as wide as the column under it, only the frame's own colour,
  * so it reads as the frame and nothing passing under it shows through.
  */
-const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[1] bg-white dark:bg-zinc-900';
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[1] bg-white dark:bg-zinc-900 wide:sticky wide:after:hidden';
+
+/**
+ * Mockup: the result in columns on a wide window (the `wide` variant), one
+ * of three layouts chosen at build time (NEXT_PUBLIC_RESULT_LAYOUT):
+ * a, the scramble over the cube on the left, the time and the stages on the
+ * right; b, the scramble across the top, the cube left of the time and the
+ * stages; c, a larger cube on the left beside everything else.
+ */
+const LAYOUTS = {
+  a: {
+    grid: "wide:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] wide:[grid-template-areas:'head_head'_'scramble_time'_'cube_stages']",
+    cubeSize: 'wide:size-[min(18rem,calc(100dvh-12rem))]',
+  },
+  b: {
+    grid: "wide:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'_'cube_stages']",
+    cubeSize: 'wide:size-[min(18rem,calc(100dvh-12rem))]',
+  },
+  c: {
+    grid: "wide:grid-cols-[auto_minmax(0,1fr)] wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages']",
+    cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))]',
+  },
+} as const;
+const LAYOUT = LAYOUTS[(process.env.NEXT_PUBLIC_RESULT_LAYOUT ?? 'a') as keyof typeof LAYOUTS] ?? LAYOUTS.a;
+const WIDE = {
+  frame: 'wide:max-w-6xl',
+  grid: `wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 ${LAYOUT.grid}`,
+  head: 'wide:[grid-area:head]',
+  scramble: 'wide:[grid-area:scramble] wide:max-w-none',
+  cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none',
+  cubeSize: LAYOUT.cubeSize,
+  time: 'wide:[grid-area:time]',
+  stages: 'wide:[grid-area:stages] wide:max-w-none',
+};
 /** A line along its foot, drawn over it so nothing moves when it comes, in the colour of the rules under the header. */
 const HAIRLINE = "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-200 after:content-[''] dark:after:bg-zinc-800";
 
@@ -434,7 +468,7 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
         under it marks where the page passes under.
       */}
       <div data-ui="ReplayCube" ref={box} style={{ top }}
-        className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${held ? HAIRLINE : ''}`}>
+        className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
         <ResultCube guide={guide} />
         <StepButtons step={step} last={last} go={stepTo}>
           {/* As wide as its longest, so the buttons stay where they are. */}
@@ -450,7 +484,7 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
         </StepButtons>
       </div>
       {children}
-      <SolveStages record={record} current={stage} onPick={pick} className="max-w-md" />
+      <SolveStages record={record} current={stage} onPick={pick} className={`max-w-md ${WIDE.stages}`} />
     </>
   );
 }
@@ -474,9 +508,9 @@ function ResultBody({ record, fallback, scrambleAction, children }: { record: So
       <ScramblePanel scramble={record.scramble} action={scrambleAction} />
       {replay ? <ReplaySteps key={record.id} record={record} replay={replay}>{children}</ReplaySteps> : (
         <>
-          {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
+          {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
           {children}
-          <SolveStages record={record} className="max-w-md" />
+          <SolveStages record={record} className={`max-w-md ${WIDE.stages}`} />
         </>
       )}
     </>
@@ -509,16 +543,17 @@ export function SolveResult({ record, label, cube = null, lead, penalty, actions
   return (
     <SolveFrame
       label={label}
+      className={WIDE.frame}
       cube={cube}
       cubeSize="hidden"
       head={(
-        <div className="flex w-full flex-col items-center gap-5">
+        <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid}`}>
           {/* The lead at the top, in a row of its own over the scramble. */}
-          <div data-ui="ResultHead" className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
+          <div data-ui="ResultHead" className={`-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
             {lead ?? <span />}
           </div>
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction}>
-            <div data-ui="ResultTime" className="flex w-full flex-col items-center gap-5">
+            <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time}`}>
               <DigitsArea room={false} under={record.penalty === 'dnf' && (
                 <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
               )}>

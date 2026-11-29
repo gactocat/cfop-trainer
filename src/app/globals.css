@@ -1,5 +1,11 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A window wide enough for a solve's result in columns: landscape, 1000px wide, or too short for one column (a phone on its side). Mockup. */
+@custom-variant wide {
+  @media (orientation: landscape) and (min-width: 1000px), (orientation: landscape) and (max-height: 40rem) {
+    @slot;
+  }
+}
 
 :root {
   --background: #fafafa;
