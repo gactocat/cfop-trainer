@@ -241,6 +241,51 @@ Moves are read like a setup (`planSetup`), from the holding and any rotation
 made since. Pages and the practice screen leave room at the bottom for the
 panel; it folds to a small tab.
 
+"Solve with CFOP" (CFOP で解く) beside the screen's moves solves the cube from
+where it is, as a person would with CFOP (`lib/solver/cfop-solver.ts`, run in
+the scramble worker), and makes it at a pace chosen beside it: a cross colour
+(Auto, or any of the six), a speed (3 to 12 TPS, 6 until chosen) and a pause
+before each stage after the first (0 to 2 s, 0.5 until chosen), which is
+that stage's recognition. Each stage's moves are spaced so that the result
+reads the speed set, from the stage's first turn to its last; the first turn
+comes at once and starts the timer. The stages:
+
+- Cross: the shortest (8 moves at most, about 6), down a table of the cross
+  edges' distances.
+- F2L: one pair at a time, the shortest that keeps the cross and the pairs
+  already in, made as intuitive F2L makes it: only the top face and the two
+  faces of the pair's slot (and those of a slot holding a piece of it, to
+  take it out), never the cross face, the cross never more than one turn
+  from whole (open a slot, turn the top, close it). The pair that takes the
+  fewest such moves goes first. When none fits in 12 moves, any face but
+  the cross face, however the cross is moved on the way. An iterative-
+  deepening search bounded by tables of each pair with two of the cross
+  edges (the two beside it, the two opposite): about 6.5 moves a pair, 11 at
+  most.
+- OLL and PLL: the starred algorithms (the app's presets when none fits),
+  each after the AUF that makes it fit; then the last AUF. About 10.5 and 15
+  moves with the AUFs.
+
+About 57 moves in all. The tables take about 0.2 s the first time; a solve
+then takes about 2 ms (Node on a Mac). Nothing is rotated: a turn about
+the vertical an OLL or PLL algorithm starts with (y', y2) is left out, as
+the AUF before it does the same (the algorithm keeps the first two layers);
+other rotations and wide turns are made as the face turns they come to from
+the holding the cube is solved in (an A perm's x reads as R' F R' B2 ...).
+So the cube's turns are read back as the moves made and the stages fall
+where they were made (a person's rotation is not seen by the cube, and the
+moves after it are misread). Slices stay slices, both faces of each quarter
+together.
+
+Auto takes the cross the cube has furthest along (an F2L or last-layer
+solve's, a practice case's), else the screen's colour: on a solve page the
+top colour of the scramble orientation, which goes to the bottom to solve
+(white until chosen). The solve stops where the screen's timer does: a
+solve page at its goal (the cross, the first two layers, solved), F2L
+practice with F2L solved, OLL practice with the last layer oriented, PLL
+practice before the last AUF. Elsewhere it solves the whole cube. A state
+that is not a legal cube is left as it is, with a note over the button.
+
 ## Recorded solves
 
 The result screen of a cube-timed solve shows the move count, TPS and (when

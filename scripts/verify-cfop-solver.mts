@@ -1,0 +1,204 @@
+// Run with Node 24:
+// node --import ./scripts/register-src-alias.mjs scripts/verify-cfop-solver.mts
+//
+// The developer cube's "Solve with CFOP" (lib/solver/cfop-solver.ts): random
+// states solved stage by stage (the cross, each pair, OLL, PLL) and always
+// solved, in every cross colour, from each solve mode's start, up to each
+// screen's goal; the starred algorithms first; the pace (recognition and
+// TPS) as the result reads it; the moves read back as made; and how long
+// it takes.
+import assert from 'node:assert/strict';
+import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
+import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
+import { applyTurn, FACES, SOLVED, stateEquals, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
+import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, turnedDown, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
+import { planSetup } from '@/lib/smart-cube/setup-guide';
+import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
+import { cfopLevel, crossFace, OPPOSITE, splitOnFace } from '@/lib/solve/cfop-split';
+import { modeCubeSolve, modeRecordStages, recordStageReplay } from '@/lib/solve/mode-record';
+import { generateModeScramble, randomModeState, scrambleCrossFace } from '@/lib/solve/mode-scramble';
+import { scrambleState } from '@/lib/solve/scramble';
+import { modeGoal } from '@/lib/solve/solve-goal';
+import { SOLVE_MODES, type SolveMode } from '@/lib/solve/solve-modes';
+import { solveCfopRequest } from '@/lib/solver/cfop-request';
+import { paceSolution, prepareCfopSolver, solveCfop, type CfopSolution } from '@/lib/solver/cfop-solver';
+import { initTwoPhase, randomCubeState } from '@/lib/solver/two-phase';
+
+let checks = 0;
+const ok = (condition: boolean, message: string) => { assert.ok(condition, message); checks++; };
+const eq = <T,>(actual: T, expected: T, message: string) => { assert.deepEqual(actual, expected, message); checks++; };
+
+/** A repeatable source of numbers in [0, 1) (mulberry32). */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const OLL = Object.values(OLL_PRESET_ALGORITHMS);
+const PLL = Object.values(PRESET_ALGORITHMS);
+const WCA: ColourHolding = { top: 'white', front: 'green' };
+const solvingFrame = (cross: CubeColour, scramble: ColourHolding = WCA) => turnedDown(colourFrame(scramble)!, cross).frame;
+const solve = (state: CubeState, cross: CubeColour, until?: 'cross' | 'f2l' | 'oll' | 'pll' | 'solved') =>
+  solveCfop(state, { cross: colourFace(cross), frame: solvingFrame(cross), until, oll: OLL, pll: PLL });
+const play = (state: CubeState, solution: CfopSolution) => solution.stages.reduce((s, stage) => stage.turns.reduce((x, [f, n]) => applyTurn(x, f, n), s), state);
+
+// --- Tables
+let started = performance.now();
+prepareCfopSolver('U');
+const tablesMs = performance.now() - started;
+
+// --- 100 random states with a white cross: solved, stage by stage
+{
+  const counts = { cross: [] as number[], f2l: [] as number[], oll: [] as number[], pll: [] as number[], total: [] as number[] };
+  const times: number[] = [];
+  for (let i = 0; i < 100; i++) {
+    const state = randomCubeState(seeded(1_000 + i));
+    started = performance.now();
+    const solution = solve(state, 'white')!;
+    times.push(performance.now() - started);
+    ok(solution !== null, `state ${i}: solved`);
+    ok(stateEquals(play(state, solution), SOLVED), `state ${i}: the moves solve it`);
+    // Each stage leaves the cube further along, in CFOP's order.
+    let s = state;
+    let level = cfopLevel(s, 'U');
+    let pairs = 0;
+    for (const stage of solution.stages) {
+      s = stage.turns.reduce((x, [f, n]) => applyTurn(x, f, n), s);
+      const next = cfopLevel(s, 'U');
+      if (stage.stage === 'cross') ok(next >= 1, `state ${i}: the cross`);
+      if (stage.stage === 'f2l') {
+        pairs++;
+        ok(next > level && next >= 1 + pairs && next <= 5, `state ${i}: a pair more (level ${level} to ${next})`);
+      }
+      if (stage.stage === 'oll') ok(level === 5 && next >= 6, `state ${i}: OLL after F2L (a PLL skip at times)`);
+      if (stage.stage === 'pll') ok(level >= 6 && next === 7, `state ${i}: PLL last`);
+      ok(stage.moveCount > 0 && stage.moveEnds.length === stage.moveCount && stage.moveEnds[stage.moveEnds.length - 1] === stage.turns.length - 1, `state ${i}: each move's turns`);
+      counts[stage.stage].push(stage.moveCount);
+      level = next;
+    }
+    ok(solution.stages.map((st) => st.stage).join(',').replace(/(f2l,)+/, 'f2l,').startsWith('cross'), `state ${i}: the cross first`);
+    ok(solution.stages.filter((st) => st.stage === 'cross').every((st) => st.moveCount <= 8), `state ${i}: a cross of 8 moves at most`);
+    counts.total.push(solution.stages.reduce((n, st) => n + st.moveCount, 0));
+    // As a solve's result reads it: the cross colour read is white, the stages end in order.
+    const states: CubeState[] = [];
+    solution.stages.flatMap((st) => st.turns).reduce((x, [f, n]) => { const y = applyTurn(x, f, n); states.push(y); return y; }, state);
+    eq(crossFace(state, states, 'D'), 'U', `state ${i}: the cross colour read from the solve is white`);
+    const ends = splitOnFace(state, states, 'U').ends;
+    ok(ends.length === 7 && ends.every((e, k) => k === 0 || e >= ends[k - 1]), `state ${i}: every stage reached, in order`);
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  ok(mean(counts.cross) <= 8 && mean(counts.f2l) <= 9 && mean(counts.total) < 70, 'move counts as a person would make them');
+  ok(Math.max(...counts.f2l) <= 16, 'no pair over 16 moves');
+  const sorted = [...times].sort((a, b) => a - b);
+  ok(sorted[sorted.length - 1] < 1000, `each solve well under a second: ${sorted[sorted.length - 1].toFixed(0)} ms at most`);
+  console.log(`100 random states: cross ${mean(counts.cross).toFixed(1)}, F2L ${mean(counts.f2l).toFixed(1)} a pair (at most ${Math.max(...counts.f2l)}), OLL ${mean(counts.oll).toFixed(1)}, PLL ${mean(counts.pll).toFixed(1)}, ${mean(counts.total).toFixed(1)} moves in all; ${mean(times).toFixed(1)} ms a solve (at most ${sorted[sorted.length - 1].toFixed(0)}), tables ${tablesMs.toFixed(0)} ms.`);
+}
+
+// --- Every cross colour
+for (const cross of CUBE_COLOURS) {
+  const face = colourFace(cross);
+  for (let i = 0; i < 10; i++) {
+    const state = randomCubeState(seeded(5_000 + 100 * CUBE_COLOURS.indexOf(cross) + i));
+    const solution = solve(state, cross)!;
+    ok(solution !== null && solution.cross === face && stateEquals(play(state, solution), SOLVED), `${cross} cross ${i}: solved`);
+    const states: CubeState[] = [];
+    solution.stages.flatMap((st) => st.turns).reduce((x, [f, n]) => { const y = applyTurn(x, f, n); states.push(y); return y; }, state);
+    eq(crossFace(state, states, OPPOSITE[face]), face, `${cross} cross ${i}: read as ${cross}`);
+  }
+}
+
+// --- Up to each screen's goal, and from each mode's start
+{
+  const state = randomCubeState(seeded(77));
+  const upTo = (until: 'cross' | 'f2l' | 'oll' | 'pll') => play(state, solve(state, 'white', until)!);
+  ok(cfopLevel(upTo('cross'), 'U') >= 1 && solve(state, 'white', 'cross')!.stages.every((s) => s.stage === 'cross'), 'up to the cross: the cross alone');
+  ok(cfopLevel(upTo('f2l'), 'U') >= 5 && !solve(state, 'white', 'f2l')!.stages.some((s) => s.stage === 'oll' || s.stage === 'pll'), 'up to F2L');
+  ok(cfopLevel(upTo('oll'), 'U') >= 6 && !solve(state, 'white', 'oll')!.stages.some((s) => s.stage === 'pll'), 'up to OLL');
+  const pll = upTo('pll');
+  ok(!stateEquals(pll, SOLVED) || cfopLevel(state, 'U') === 7, 'up to PLL: the last AUF left (or none needed)');
+  ok([0, 1, 2, 3].some((n) => stateEquals(n ? applyTurn(pll, 'D', n) : pll, SOLVED)), 'up to PLL: an AUF from solved');
+  for (let i = 0; i < 20; i++) {
+    const face = FACES[i % 6];
+    const cross = FACE_COLOUR[face];
+    const f2l = randomModeState('f2l', face, seeded(8_000 + i));
+    const f2lSolve = solve(f2l, cross, 'f2l')!;
+    ok(f2lSolve.stages.every((s) => s.stage === 'f2l') && cfopLevel(play(f2l, f2lSolve), face) >= 5, `F2L mode start ${i}: the pairs only`);
+    const ll = randomModeState('ll', face, seeded(9_000 + i));
+    const llSolve = solve(ll, cross)!;
+    ok(llSolve.stages.every((s) => s.stage === 'oll' || s.stage === 'pll') && stateEquals(play(ll, llSolve), SOLVED), `LL mode start ${i}: OLL and PLL only`);
+  }
+  eq(solve(SOLVED, 'white')!.stages, [], 'a solved cube needs nothing');
+  eq(solve({ ...SOLVED, co: [1, 0, 0, 0, 0, 0, 0, 0] }, 'white'), null, 'an illegal state (a twisted corner) is not solved');
+}
+
+// --- The starred algorithms first, the presets after
+{
+  // A cube one T perm from solved, the T perm starred as written.
+  const T = "R U R' U' R' F R2 U' R' U' R U R' F'";
+  const frame = solvingFrame('white');
+  const plan = planSetup(T, frame)!;
+  const state = plan.steps.reduce((s, step) => Object.entries(step.turns).reduce((x, [f, n]) => applyTurn(x, f as Face, n!), s), SOLVED);
+  const tIndex = Object.keys(PRESET_ALGORITHMS).indexOf('T');
+  const withStar = solveCfopRequest({ state, cross: 'U', frame, until: 'solved', starred: { oll: {}, pll: { T } } })!;
+  eq(withStar.stages.map((s) => [s.stage, s.moves]), [['pll', T]], 'the starred T perm, as starred');
+  const broken = solveCfopRequest({ state, cross: 'U', frame, until: 'solved', starred: { oll: {}, pll: { T: 'Q W E' } } })!;
+  ok(broken !== null && stateEquals(play(state, broken), SOLVED), 'a starred algorithm that cannot be read gives way to the presets');
+  ok(tIndex >= 0, 'T is a PLL');
+  // Starred with a turn about the vertical first: made without it, after the AUF that does the same.
+  const turned = solveCfopRequest({ state, cross: 'U', frame, until: 'solved', starred: { oll: {}, pll: { T: `y2 ${T}` } } })!;
+  ok(stateEquals(play(state, turned), SOLVED) && turned.stages.every((s) => !/(^|\s)\(?y/.test(s.moves)), `a starred y2 T perm made as an AUF and the T perm: ${turned.stages.map((s) => s.moves)}`);
+}
+
+// --- The pace, as a result reads it
+function runSession(scramble: string, holding: ColourHolding, goal: ReturnType<typeof modeGoal>, paced: ReturnType<typeof paceSolution>) {
+  let session: CubeSolveSession = startCubeSolve(scramble, colourFrame(holding)!, scrambleState(scramble, colourFrame(holding)!), goal);
+  const events: string[] = [];
+  let t = 10_000;
+  for (const { turn: [face, amount], waitMs } of paced) {
+    t += waitMs;
+    if (session.phase === 'done') break;
+    const result = cubeSolveTurn(session, { face, amount, cubeTime: t, state: applyTurn(session.state, face, amount) });
+    session = result.session;
+    if (result.event) events.push(result.event);
+  }
+  return { session, events };
+}
+for (const mode of SOLVE_MODES as SolveMode[]) {
+  for (const [holding, tps, pauseMs] of [[WCA, 6, 500], [{ top: 'yellow', front: 'blue' }, 10, 1000]] as [ColourHolding, number, number][]) {
+    const name = `${mode}, ${holding.top} top, ${tps} TPS, ${pauseMs} ms`;
+    const face = scrambleCrossFace(holding, 'white')!;
+    const scramble = generateModeScramble(mode, face, seeded(600 + tps));
+    const frame = colourFrame(holding)!;
+    const start = scrambleState(scramble, frame);
+    const cross = mode === 'cfop' || mode === 'cross' ? FACE_COLOUR[frame.U] : 'white';
+    const until = mode === 'cross' ? 'cross' : mode === 'f2l' ? 'f2l' : 'solved';
+    const solution = solveCfop(start, { cross: colourFace(cross), frame: turnedDown(frame, cross).frame, until, oll: OLL, pll: PLL })!;
+    const paced = paceSolution(start, solution, { tps, pauseMs });
+    eq(paced[0].waitMs, 0, `${name}: the first turn at once (it starts the timer)`);
+    const run = runSession(scramble, holding, modeGoal(mode, 'white'), paced);
+    ok(run.session.phase === 'done' && run.events.join() === 'start,stop', `${name}: started by the first turn, stopped at the goal`);
+    const record = modeCubeSolve(mode, { scramble, scrambleHolding: holding, cross: 'white', start, turns: run.session.turns });
+    const stages = modeRecordStages(record)!.filter((s) => !s.skipped);
+    ok(stages.length > 0 && stages[0].recognitionMs === 0, `${name}: the first stage has no recognition`);
+    ok(stages.slice(1).every((s) => s.recognitionMs >= pauseMs && s.recognitionMs <= Math.max(pauseMs, 1000 / tps) + 5), `${name}: each later stage's recognition is the pause: ${stages.map((s) => s.recognitionMs)}`);
+    ok(stages.filter((s) => s.moves >= 3).every((s) => Math.abs(s.tps! - tps) < tps * 0.08), `${name}: TPS as set: ${stages.map((s) => s.tps)}`);
+    // The moves read back as made: each stage's moves, made from its frame, take its start to its end.
+    for (const stage of stages) {
+      const points = recordStageReplay(record, stage.stage)?.points;
+      ok(!!points && points.length === stage.moves + 1, `${name}: ${stage.stage} can be stepped through, move by move`);
+      const [first, last] = [points![0], points![points!.length - 1]];
+      const plan = planSetup(stage.notation, first.frame)!;
+      const reached = plan.steps.reduce((s, step) => Object.entries(step.turns).reduce((x, [f, n]) => applyTurn(x, f as Face, n!), s), first.state);
+      ok(stateEquals(reached, last.state), `${name}: ${stage.stage}'s moves (${stage.notation}) read back as made`);
+    }
+  }
+}
+
+initTwoPhase();
+console.log(`verify-cfop-solver: ${checks} checks passed.`);

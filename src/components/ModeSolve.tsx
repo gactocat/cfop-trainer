@@ -14,6 +14,7 @@ import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { invertAlg } from '@/lib/invert-alg';
+import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { deleteSolve, saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { modeHandSolve } from '@/lib/solve/mode-record';
@@ -61,6 +62,9 @@ import { VirtualCube } from './VirtualCube';
 // Each kind keeps its own settings and records (its `event`). Solves are
 // kept on the device, or in the account when signed in, as soon as they
 // stop.
+/** Where the developer cube's CFOP solve stops for each goal. */
+const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
+
 export function ModeSolve({ mode }: { mode: SolveMode }) {
   const { t } = useT();
   const mounted = useMounted();
@@ -135,11 +139,12 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   const screen = cubeSolve.screen;
   const cubeReady = byCube && screen?.phase === 'ready';
   const cubeInspectionSince = cubeReady && inspectionOn ? screen!.readySince : null;
-  // For the test cube: the scramble still to make, and the way back to solved.
+  // For the test cube: the scramble still to make, and the way back to solved;
+  // its CFOP solve stops at this kind's goal, turned over from this scramble orientation.
   useOfferTestCubeMoves(!byCube || !scramble ? [] : [
     { kind: 'scramble', alg: screen?.phase === 'scramble' ? remainingGuide(screen.tokens, screen) : '', grip: settings.frame },
     { kind: 'unscramble', alg: invertAlg(scramble), grip: settings.frame },
-  ]);
+  ], { until: SOLVE_UNTIL[SOLVE_MODE[mode].goal], frame: settings.frame, cross: FACE_COLOUR[settings.frame.U] });
   // A DNF from the timer screen: the solve stops (before the first turn, with no time).
   const dnf = () => {
     if (timer) stopByHand('dnf');

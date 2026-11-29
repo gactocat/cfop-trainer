@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { clearHints, getHints, getServerHints, setHints, subscribeHints, type TestCubeHint } from '@/lib/test-cube-hints';
+import { clearHints, getHints, getServerHints, setHints, subscribeHints, type CfopSolveContext, type TestCubeHint } from '@/lib/test-cube-hints';
 import { getServerSnapshot, getSnapshot, subscribe } from '@/lib/test-cube-store';
 
 /** The test cube's controls: the sequence running and the grip. */
@@ -13,12 +13,16 @@ export function useTestCubeHints(): readonly TestCubeHint[] {
   return useSyncExternalStore(subscribeHints, getHints, getServerHints);
 }
 
-/** Offer moves to the test cube while this screen shows them. */
-export function useOfferTestCubeMoves(hints: readonly TestCubeHint[]) {
+/**
+ * Offer moves to the test cube while this screen shows them, and (a solve
+ * page) what its "Solve with CFOP" solves up to and from which holding.
+ */
+export function useOfferTestCubeMoves(hints: readonly TestCubeHint[], solve: CfopSolveContext | null = null) {
   const [owner] = useState(() => ({}));
-  const key = JSON.stringify(hints);
+  const key = JSON.stringify([hints, solve]);
   useEffect(() => {
-    setHints(owner, JSON.parse(key) as TestCubeHint[]);
+    const [h, s] = JSON.parse(key) as [TestCubeHint[], CfopSolveContext | null];
+    setHints(owner, h, s);
   }, [owner, key]);
   useEffect(() => () => clearHints(owner), [owner]);
 }

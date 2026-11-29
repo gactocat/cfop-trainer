@@ -1,0 +1,503 @@
+// A CFOP solve worked out as a person makes one, for the developer cube:
+// the cross, then the F2L pairs one at a time, then OLL and PLL by their
+// algorithms. Each stage really solves its part, so a solve read back
+// (cfop-split.ts) finds the stages in order where they were made.
+//
+// - Cross: the shortest (8 moves at most), from a table of the cross edges'
+//   distances.
+// - F2L: one pair at a time, the shortest that keeps the cross and the pairs
+//   already in, as intuitive F2L makes it: turning only the top face and the
+//   two faces of the pair's slot (and those of a slot a piece of it is stuck
+//   in, to take it out), never the cross face, and never moving the cross
+//   further than one turn from whole (a slot opened, the top turned, the slot
+//   closed); with every face but the cross face, however the cross is moved
+//   on the way, when that finds none within 12 moves. An iterative-deepening search
+//   over every pair left takes whichever is shortest first. Its bounds are
+//   tables of a pair with two of the cross edges (the two beside it, the two
+//   opposite), so a pair takes about a millisecond.
+// - OLL and PLL: the algorithms given (the starred ones first, then the
+//   app's presets), each after the AUF that makes it fit; PLL then the last
+//   AUF. A stage already done (a skip) has no moves.
+//
+// Everything is face turns of the cube's own frame (white U, green F), with
+// no rotation: an algorithm's rotations and wide turns are made as the face
+// turns they come to, read from `frame` (how the cube is held to solve), so
+// the cube's turns are read back as the moves they are; a turn about the
+// vertical it starts with is left out (an AUF does the same). Slices stay slices
+// (both faces of each quarter together, as a cube reports them).
+
+import { applyTurn, FACES, SOLVED, stateEquals, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
+import { userNotation, type Frame } from '@/lib/smart-cube/holding';
+import { planSetup } from '@/lib/smart-cube/setup-guide';
+import { stepTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
+import { cfopLevel, OPPOSITE } from '@/lib/solve/cfop-split';
+import { isSolvable } from '@/lib/solver/two-phase';
+
+export type CfopSolveStage = 'cross' | 'f2l' | 'oll' | 'pll';
+
+export interface CfopSolvedStage {
+  stage: CfopSolveStage;
+  /** As written from `frame`: the cross and pair moves, or the AUFs and algorithm. */
+  moves: string;
+  /** Moves as made (a slice is one, a half turn one). */
+  moveCount: number;
+  /** Cube-frame quarter turns, the second face of a slice quarter marked `together`. */
+  turns: TestCubeTurn[];
+  /** Where each move ends in `turns` (an index), for timing them as moves. */
+  moveEnds: number[];
+}
+
+export interface CfopSolution {
+  /** Cube face of the cross. */
+  cross: Face;
+  /** In order; F2L once per pair placed. Stages already done are left out. */
+  stages: CfopSolvedStage[];
+}
+
+export interface CfopSolveOptions {
+  /** Cube face to build the cross on. */
+  cross: Face;
+  /** How the cube is held to solve (the cross colour at the bottom): algorithms are read from it. */
+  frame: Frame;
+  /**
+   * Solve up to this: the cross, the first two layers, the last layer
+   * oriented, solved but for the last AUF (PLL practice's goal), or solved.
+   */
+  until?: 'cross' | 'f2l' | 'oll' | 'pll' | 'solved';
+  /** Algorithms to try for OLL and PLL, each case's in order of preference. */
+  oll: readonly (readonly string[])[];
+  pll: readonly (readonly string[])[];
+}
+
+// --- Pieces as codes: an edge at position p turned o is p * 2 + o, a corner p * 3 + o (0-23 both)
+
+interface Move { face: Face; amount: Amount }
+const MOVES: Move[] = FACES.flatMap((face) => ([1, 2, 3] as Amount[]).map((amount) => ({ face, amount })));
+const FACE_INDEX = (m: number) => Math.floor(m / 3);
+
+/** Where an edge or corner code goes under each move. */
+const EDGE_MOVE: Uint8Array[] = [];
+const CORNER_MOVE: Uint8Array[] = [];
+for (const { face, amount } of MOVES) {
+  const b = applyTurn(SOLVED, face, amount);
+  const edges = new Uint8Array(24);
+  const corners = new Uint8Array(24);
+  for (let i = 0; i < 12; i++) for (let o = 0; o < 2; o++) edges[b.ep[i] * 2 + o] = i * 2 + ((o + b.eo[i]) % 2);
+  for (let i = 0; i < 8; i++) for (let o = 0; o < 3; o++) corners[b.cp[i] * 3 + o] = i * 3 + ((o + b.co[i]) % 3);
+  EDGE_MOVE.push(edges);
+  CORNER_MOVE.push(corners);
+}
+
+const edgeCode = (s: CubeState, piece: number) => {
+  const p = s.ep.indexOf(piece);
+  return p * 2 + s.eo[p];
+};
+const cornerCode = (s: CubeState, piece: number) => {
+  const p = s.cp.indexOf(piece);
+  return p * 3 + s.co[p];
+};
+
+/** The positions of the corners and edges a turn of `face` moves. */
+function piecesOn(face: Face): { corners: number[]; edges: number[] } {
+  const b = applyTurn(SOLVED, face, 1);
+  return { corners: b.cp.flatMap((p, i) => (p !== i ? [i] : [])), edges: b.ep.flatMap((p, i) => (p !== i ? [i] : [])) };
+}
+
+interface Slot { corner: number; edge: number; near: [number, number]; far: [number, number]; faces: [Face, Face] }
+
+/** The cross edges and the four slots (corner, edge, the cross edges beside it and opposite) around `face`. */
+function layout(face: Face): { cross: number[]; slots: Slot[] } {
+  const on = Object.fromEntries(FACES.map((f) => [f, piecesOn(f)])) as Record<Face, { corners: number[]; edges: number[] }>;
+  const cross = on[face].edges;
+  const sides = FACES.filter((f) => f !== face && f !== OPPOSITE[face]);
+  const slots = on[face].corners.map((corner): Slot => {
+    const [a, b] = sides.filter((f) => on[f].corners.includes(corner));
+    const edge = on[a].edges.find((e) => on[b].edges.includes(e))!;
+    const near = cross.filter((e) => on[a].edges.includes(e) || on[b].edges.includes(e)) as [number, number];
+    const far = cross.filter((e) => !near.includes(e)) as [number, number];
+    return { corner, edge, near, far, faces: [a, b] };
+  });
+  return { cross, slots };
+}
+
+// --- Distance tables over four pieces' codes (24^4 entries), by breadth-first search
+
+const SIZE = 24 ** 4;
+type Kind = 'e' | 'c';
+
+function buildTable(kinds: readonly Kind[], homes: readonly number[], moves: readonly number[]): Uint8Array {
+  const table = new Uint8Array(SIZE).fill(255);
+  const queue = new Uint32Array(SIZE);
+  const start = homes.reduce((index, home, k) => index * 24 + home * (kinds[k] === 'e' ? 2 : 3), 0);
+  table[start] = 0;
+  let head = 0;
+  let tail = 0;
+  queue[tail++] = start;
+  const maps = moves.map((m) => kinds.map((k) => (k === 'e' ? EDGE_MOVE[m] : CORNER_MOVE[m])));
+  while (head < tail) {
+    const index = queue[head++];
+    const d = table[index] + 1;
+    const a = Math.floor(index / 13824);
+    const b = Math.floor(index / 576) % 24;
+    const c = Math.floor(index / 24) % 24;
+    const e = index % 24;
+    for (const [ma, mb, mc, me] of maps) {
+      const next = ((ma[a] * 24 + mb[b]) * 24 + mc[c]) * 24 + me[e];
+      if (table[next] === 255) {
+        table[next] = d;
+        queue[tail++] = next;
+      }
+    }
+  }
+  return table;
+}
+
+interface FaceTables {
+  layout: ReturnType<typeof layout>;
+  /** Every move but the cross face's, for F2L. */
+  f2lMoves: number[];
+  cross: Uint8Array;
+  near: Uint8Array[];
+  far: Uint8Array[];
+}
+
+const faceTables = new Map<Face, FaceTables>();
+
+/** The tables for a cross on `face`, built on first use (about 0.2 s; they stay for the next solve). */
+function tablesFor(face: Face): FaceTables {
+  let t = faceTables.get(face);
+  if (t) return t;
+  const lay = layout(face);
+  const all = MOVES.map((_, m) => m);
+  const f2lMoves = all.filter((m) => FACES[FACE_INDEX(m)] !== face);
+  const pair = (slot: Slot, two: [number, number]) => buildTable(['c', 'e', 'e', 'e'], [slot.corner, slot.edge, ...two], f2lMoves);
+  t = {
+    layout: lay,
+    f2lMoves,
+    cross: buildTable(['e', 'e', 'e', 'e'], lay.cross, all),
+    near: lay.slots.map((slot) => pair(slot, slot.near)),
+    far: lay.slots.map((slot) => pair(slot, slot.far)),
+  };
+  faceTables.set(face, t);
+  return t;
+}
+
+/** Build the tables for a cross on `face` now. */
+export const prepareCfopSolver = (face: Face) => { tablesFor(face); };
+
+// --- The cross: down the table, a move closer each time
+
+function solveCross(state: CubeState, t: FaceTables): number[] {
+  let codes = t.layout.cross.map((e) => edgeCode(state, e));
+  const index = (c: number[]) => ((c[0] * 24 + c[1]) * 24 + c[2]) * 24 + c[3];
+  const moves: number[] = [];
+  let d = t.cross[index(codes)];
+  while (d > 0) {
+    const last = moves.length ? moves[moves.length - 1] : -1;
+    let found = false;
+    for (let m = 0; m < MOVES.length; m++) {
+      if (last >= 0 && FACE_INDEX(m) === FACE_INDEX(last)) continue;
+      const next = codes.map((c) => EDGE_MOVE[m][c]);
+      if (t.cross[index(next)] === d - 1) {
+        codes = next;
+        moves.push(m);
+        d--;
+        found = true;
+        break;
+      }
+    }
+    if (!found) throw new Error('cross table inconsistent');
+  }
+  return moves;
+}
+
+// --- F2L: iterative deepening over the pairs left
+
+const MAX_PAIR_MOVES = 16;
+/** Intuitive pairs (the top face and the slots' faces) up to this long; beyond, every face but the cross face. */
+const MAX_INTUITIVE_MOVES = 12;
+
+/**
+ * The shortest moves that put in one more pair, keeping the cross and the
+ * pairs in already (`done`); and which slot. Intuitive moves first (see the
+ * top of the file); null when none within 16 moves of any face.
+ */
+function solvePair(state: CubeState, t: FaceTables, done: readonly boolean[], frame: Frame): { moves: number[]; slot: number } | null {
+  const { cross, slots } = t.layout;
+  // Tracked codes: the four cross edges, then each slot's corner and edge.
+  const start = [
+    ...cross.map((e) => edgeCode(state, e)),
+    ...slots.flatMap((slot) => [cornerCode(state, slot.corner), edgeCode(state, slot.edge)]),
+  ];
+  // Each tracked code's position among the cross edges, for the tables' indexes.
+  const crossAt = (edge: number) => cross.indexOf(edge);
+  const nearAt = slots.map((slot) => slot.near.map(crossAt));
+  const farAt = slots.map((slot) => slot.far.map(crossAt));
+  const N = start.length;
+  const stack = new Uint8Array(N * (MAX_PAIR_MOVES + 1));
+  stack.set(start, 0);
+  const path: number[] = [];
+  // Of the shortest, the first found: try the top face and the sides as held (R, F, L before B) first.
+  const order: Face[] = [frame.U, frame.R, frame.F, frame.L, frame.B];
+  const all = [...t.f2lMoves].sort((a, b) => order.indexOf(FACES[FACE_INDEX(a)]) - order.indexOf(FACES[FACE_INDEX(b)]));
+  // Intuitive moves for a slot: the top face, its faces, and the faces of a slot holding a piece of its pair.
+  const intuitive = (target: number) => {
+    const faces = new Set<Face>([frame.U, ...slots[target].faces]);
+    const corner = Math.floor(start[4 + target * 2] / 3);
+    const edge = Math.floor(start[5 + target * 2] / 2);
+    for (const other of slots) if (other.corner === corner || other.edge === edge) other.faces.forEach((f) => faces.add(f));
+    return all.filter((m) => faces.has(FACES[FACE_INDEX(m)]));
+  };
+
+  const pairBound = (base: number, slot: number) => {
+    const c = stack[base + 4 + slot * 2];
+    const e = stack[base + 5 + slot * 2];
+    const [n0, n1] = nearAt[slot];
+    const [f0, f1] = farAt[slot];
+    return Math.max(
+      t.near[slot][((c * 24 + e) * 24 + stack[base + n0]) * 24 + stack[base + n1]],
+      t.far[slot][((c * 24 + e) * 24 + stack[base + f0]) * 24 + stack[base + f1]],
+    );
+  };
+  const bound = (base: number, target: number) => {
+    let h = t.cross[((stack[base] * 24 + stack[base + 1]) * 24 + stack[base + 2]) * 24 + stack[base + 3]];
+    h = Math.max(h, pairBound(base, target));
+    for (let s = 0; s < 4; s++) if (done[s]) h = Math.max(h, pairBound(base, s));
+    return h;
+  };
+
+  let crossSlack = 99;
+  const search = (depth: number, togo: number, last: number, target: number, moves: readonly number[]): boolean => {
+    const base = depth * N;
+    if (t.cross[((stack[base] * 24 + stack[base + 1]) * 24 + stack[base + 2]) * 24 + stack[base + 3]] > crossSlack) return false;
+    const h = bound(base, target);
+    if (h === 0) return true;
+    if (h > togo) return false;
+    for (const m of moves) {
+      if (last >= 0) {
+        const f = FACE_INDEX(m);
+        const lf = FACE_INDEX(last);
+        // Never one face twice; opposite faces in one order only.
+        if (f === lf || (FACES[f] === OPPOSITE[FACES[lf]] && f < lf)) continue;
+      }
+      const next = base + N;
+      for (let k = 0; k < 4; k++) stack[next + k] = EDGE_MOVE[m][stack[base + k]];
+      for (let s = 0; s < 4; s++) {
+        stack[next + 4 + s * 2] = CORNER_MOVE[m][stack[base + 4 + s * 2]];
+        stack[next + 5 + s * 2] = EDGE_MOVE[m][stack[base + 5 + s * 2]];
+      }
+      path.push(m);
+      if (search(depth + 1, togo - 1, m, target, moves)) return true;
+      path.pop();
+    }
+    return false;
+  };
+
+  const left = [0, 1, 2, 3].filter((s) => !done[s]);
+  const pass = (maxDepth: number, slack: number, movesFor: (slot: number) => readonly number[]) => {
+    const sets = left.map(movesFor);
+    crossSlack = slack;
+    for (let d = 0; d <= maxDepth; d++) {
+      for (const [k, slot] of left.entries()) {
+        path.length = 0;
+        if (bound(0, slot) <= d && search(0, d, -1, slot, sets[k])) return { moves: [...path], slot };
+      }
+    }
+    return null;
+  };
+  return pass(MAX_INTUITIVE_MOVES, 1, intuitive) ?? pass(MAX_PAIR_MOVES, 99, () => all);
+}
+
+// --- OLL and PLL by algorithm
+
+const applyMoveList = (s: CubeState, moves: readonly number[]) => moves.reduce((x, m) => applyTurn(x, MOVES[m].face, MOVES[m].amount), s);
+
+const AUFS = ['', 'U', 'U2', "U'"];
+
+interface Planned { moves: string; turns: TestCubeTurn[]; moveEnds: number[]; moveCount: number; after: CubeState }
+
+/** `alg` made from `frame` on `state`: its quarter turns, where each move ends, and the state after. Null when it cannot be read. */
+function planAlg(state: CubeState, alg: string, frame: Frame): Planned | null {
+  const plan = planSetup(alg, frame);
+  if (!plan) return null;
+  const turns: TestCubeTurn[] = [];
+  const moveEnds: number[] = [];
+  for (const step of plan.steps) {
+    const quarters = stepTurns(step.turns);
+    if (quarters.length === 0) continue;
+    turns.push(...quarters);
+    moveEnds.push(turns.length - 1);
+  }
+  const after = turns.reduce((s, [face, amount]) => applyTurn(s, face, amount), state);
+  return { moves: alg.trim(), turns, moveEnds, moveCount: moveEnds.length, after };
+}
+
+/**
+ * An algorithm without the turn about the vertical it starts with ("y'
+ * R U R'", "(y2) ..."): an OLL or PLL algorithm keeps the first two layers,
+ * so starting it turned about the vertical is the same as starting it after
+ * an AUF (and ending with one), which the search tries anyway. Made without
+ * it, its moves are read as written (R U R', not B U B').
+ */
+const withoutLeadingY = (alg: string) => alg.replace(/^\s*(\(\s*y['2]?'?\s*\)|y['2]?'?(?=\s|$))\s*/, '');
+
+/** The first of `cases`' algorithms (each case's in order) that, after an AUF, makes `done` true. */
+function byAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): Planned | null {
+  const depth = Math.max(0, ...cases.map((c) => c.length));
+  // Each case's first choice before any second choice: the starred ones win.
+  for (let k = 0; k < depth; k++) {
+    for (const algs of cases) {
+      const alg = algs[k] && withoutLeadingY(algs[k]);
+      if (!alg) continue;
+      for (const auf of AUFS) {
+        const planned = planAlg(state, `${auf} ${alg}`, frame);
+        if (planned && done(planned.after)) return planned;
+      }
+    }
+  }
+  return null;
+}
+
+/** The turn of `face` that solves the cube, or null when none does. */
+function lastTurn(state: CubeState, face: Face): Amount | 0 | null {
+  for (const n of [0, 1, 2, 3] as const) if (stateEquals(n ? applyTurn(state, face, n) : state, SOLVED)) return n;
+  return null;
+}
+
+// --- The solve
+
+function stageOf(stage: CfopSolveStage, moves: readonly number[], frame: Frame): CfopSolvedStage {
+  const turns: TestCubeTurn[] = [];
+  const moveEnds: number[] = [];
+  for (const m of moves) {
+    turns.push(...stepTurns({ [MOVES[m].face]: MOVES[m].amount }));
+    moveEnds.push(turns.length - 1);
+  }
+  return { stage, moves: moves.map((m) => userNotation(frame, MOVES[m].face, MOVES[m].amount)).join(' '), moveCount: moves.length, turns, moveEnds };
+}
+
+const fromPlan = (stage: CfopSolveStage, p: Planned): CfopSolvedStage => ({ stage, moves: p.moves, moveCount: p.moveCount, turns: p.turns, moveEnds: p.moveEnds });
+
+/**
+ * A CFOP solve of `state` with the cross on `options.cross`, up to
+ * `options.until`: the stages still to do, each with its moves. Null when
+ * the state is not a legal cube, or no algorithm given fits its last layer.
+ */
+export function solveCfop(state: CubeState, options: CfopSolveOptions): CfopSolution | null {
+  if (!isSolvable(state)) return null;
+  const { cross, frame, until = 'solved' } = options;
+  if (frame.D !== cross) return null;
+  const t = tablesFor(cross);
+  const stages: CfopSolvedStage[] = [];
+  let s = state;
+
+  const crossMoves = solveCross(s, t);
+  if (crossMoves.length) {
+    stages.push(stageOf('cross', crossMoves, frame));
+    s = applyMoveList(s, crossMoves);
+  }
+  if (until === 'cross') return { cross, stages };
+
+  const slots = t.layout.slots;
+  const isDone = (x: CubeState) => slots.map((slot) => x.cp[slot.corner] === slot.corner && x.co[slot.corner] === 0
+    && x.ep[slot.edge] === slot.edge && x.eo[slot.edge] === 0);
+  for (let done = isDone(s); done.some((d) => !d); done = isDone(s)) {
+    const pair = solvePair(s, t, done, frame);
+    if (!pair) return null;
+    stages.push(stageOf('f2l', pair.moves, frame));
+    s = applyMoveList(s, pair.moves);
+  }
+  if (until === 'f2l') return { cross, stages };
+
+  if (cfopLevel(s, cross) < 6) {
+    const oll = byAlgorithm(s, options.oll, frame, (x) => cfopLevel(x, cross) >= 6);
+    if (!oll) return null;
+    stages.push(fromPlan('oll', oll));
+    s = oll.after;
+  }
+  if (until === 'oll') return { cross, stages };
+  const top = OPPOSITE[cross];
+  if (lastTurn(s, top) === null) {
+    const pll = byAlgorithm(s, options.pll, frame, (x) => lastTurn(x, top) !== null);
+    if (!pll) return null;
+    const auf = until === 'pll' ? 0 : lastTurn(pll.after, top)!;
+    const finish = auf ? planAlg(pll.after, AUFS[auf], frame)! : null;
+    stages.push(fromPlan('pll', finish ? {
+      moves: `${pll.moves} ${AUFS[auf]}`,
+      turns: [...pll.turns, ...finish.turns],
+      moveEnds: [...pll.moveEnds, ...finish.moveEnds.map((e) => e + pll.turns.length)],
+      moveCount: pll.moveCount + finish.moveCount,
+      after: finish.after,
+    } : pll));
+  } else if (until !== 'pll') {
+    const auf = lastTurn(s, top)!;
+    if (auf) stages.push(fromPlan('pll', planAlg(s, AUFS[auf], frame)!));
+  }
+  return { cross, stages };
+}
+
+// --- Timing, as a solver would make it
+
+export interface CfopPace {
+  /** Moves per second while executing. */
+  tps: number;
+  /** The pause before each stage after the first (its recognition), ms. */
+  pauseMs: number;
+}
+
+/** The second quarter of a half turn, and the second face of a slice, come this long after the first (as test-cube-store makes them). */
+const HALF_TURN_MS = 60;
+const SLICE_LAG_MS = 12;
+
+/**
+ * Each quarter turn of a solution of `start` with the wait before it, paced
+ * by the stages as a solve's result reads them (cfop-split.ts: a stage ends
+ * at the first turn after which the cube is that far, so an algorithm's
+ * trailing AUF or a pair made with the one before counts where it falls):
+ * `pauseMs` before each stage's first turn (its recognition), and its moves
+ * spaced so that moves over execution, from its first turn to its last, come
+ * to `tps`. The first turn has no wait: it starts the timer.
+ */
+export function paceSolution(start: CubeState, solution: CfopSolution, pace: CfopPace): { turn: TestCubeTurn; waitMs: number }[] {
+  const turns: TestCubeTurn[] = [];
+  /** Whether each turn begins a move. */
+  const begins: boolean[] = [];
+  for (const stage of solution.stages) {
+    stage.turns.forEach((turn, i) => {
+      turns.push(turn);
+      begins.push(i === 0 || stage.moveEnds.includes(i - 1));
+    });
+  }
+  // Where the stages end, read from the states as a solve's result reads them.
+  const segments: number[] = [];
+  let reached = cfopLevel(start, solution.cross);
+  let state = start;
+  turns.forEach(([face, amount], i) => {
+    state = applyTurn(state, face, amount);
+    const level = cfopLevel(state, solution.cross);
+    if (level > reached) {
+      reached = level;
+      segments.push(i);
+    }
+  });
+  if (segments[segments.length - 1] !== turns.length - 1) segments.push(turns.length - 1);
+
+  const out: { turn: TestCubeTurn; waitMs: number }[] = [];
+  let from = 0;
+  for (const end of segments) {
+    const inner = (i: number) => (turns[i][2] ? SLICE_LAG_MS : HALF_TURN_MS);
+    let moves = 0;
+    let innerTotal = 0;
+    for (let i = from; i <= end; i++) {
+      if (begins[i] || i === from) moves++;
+      else innerTotal += inner(i);
+    }
+    const between = moves > 1 ? Math.max(40, (moves * 1000 / pace.tps - innerTotal) / (moves - 1)) : 0;
+    for (let i = from; i <= end; i++) {
+      const waitMs = i === 0 ? 0 : i === from ? Math.max(pace.pauseMs, between) : begins[i] ? between : inner(i);
+      out.push({ turn: turns[i], waitMs: Math.round(waitMs) });
+    }
+    from = end + 1;
+  }
+  return out;
+}

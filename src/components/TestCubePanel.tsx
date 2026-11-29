@@ -5,15 +5,21 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useTestCube, useTestCubeHints } from '@/hooks/useTestCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import { CUBE_COLOURS } from '@/lib/smart-cube/holding';
 import { TEST_CUBE_KEYS, moveForKey } from '@/lib/smart-cube/test-cube';
 import type { TestCubeHintKind } from '@/lib/test-cube-hints';
 import { disconnect } from '@/lib/smart-cube-store';
-import { connectTestCube, resetGrip, runTestCube, runTestCubeHint, stopRun, turnTestCube } from '@/lib/test-cube-store';
+import {
+  connectTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
+} from '@/lib/test-cube-store';
+import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 
 const FACE_MOVES = ['U', "U'", 'D', "D'", 'R', "R'", 'L', "L'", 'F', "F'", 'B', "B'"];
 const OTHER_MOVES = ['M', "M'", 'x', "x'", 'y', "y'", 'z', "z'"];
 const GAPS = [100, 250, 500, 1000];
+const CFOP_TPS = [3, 4, 6, 8, 10, 12];
+const CFOP_PAUSES = [0, 250, 500, 1000, 2000];
 const HINT_LABEL: Record<TestCubeHintKind, MessageKey> = {
   setup: 'smartCube.test.hint.setup',
   solution: 'smartCube.test.hint.solution',
@@ -29,18 +35,22 @@ const typing = (target: EventTarget | null) => {
 // The developer cube's controls (the test cube in the code), over every
 // screen while it is connected: buttons and keys that turn it, a box to run
 // moves one by one, the moves the screen offers (the setup, the solution,
-// the scramble) in one tap, and "mark as solved". It folds down to a small
-// tab.
+// the scramble) in one tap, a CFOP solve from where the cube is (its cross
+// colour, speed and pause between stages chosen beside it), and "mark as
+// solved". It folds down to a small tab.
 export function TestCubePanel() {
   const { t } = useT();
   const cube = useSmartCube();
   const on = cube.virtual && cube.status === 'connected';
-  const { run, rotated } = useTestCube();
+  const { run, rotated, solving, unsolvable } = useTestCube();
   const hints = useTestCubeHints();
   const [open, setOpen] = useState(true);
   const [alg, setAlg] = useState('');
   const [gap, setGap] = useState(250);
   const [invalid, setInvalid] = useState(false);
+  const [cfopCross, setCfopCross] = useState<CfopCross>('auto');
+  const [tps, setTps] = useState(6);
+  const [pause, setPause] = useState(500);
   const box = useRef<HTMLElement | null>(null);
 
   // Pages and the practice screen leave this much room at the bottom, so the
@@ -84,6 +94,8 @@ export function TestCubePanel() {
   const play = (moves: string) => setInvalid(!runTestCube(moves, gap));
   const button = 'rounded-md border border-zinc-300 bg-white px-1 py-1 font-mono text-sm font-semibold hover:bg-zinc-100 active:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:active:bg-zinc-700';
   const small = 'rounded-md border border-zinc-300 px-2 py-1 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800';
+  const select = 'rounded-md border border-zinc-300 bg-white px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-950';
+  const offered = 'rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50';
 
   if (!open) {
     return (
@@ -96,9 +108,11 @@ export function TestCubePanel() {
     );
   }
 
+  // No backdrop blur: it would make the panel the containing block of the
+  // (i)'s fixed bubble, which the panel's scrolling would then cut off.
   return (
     <section data-ui="TestCubePanel" ref={(element) => { box.current = element; }} aria-label={t('smartCube.test.title')}
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-400 bg-amber-50/95 p-3 text-sm text-zinc-900 shadow-xl backdrop-blur dark:border-amber-600 dark:bg-zinc-900/95 dark:text-zinc-100">
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-400 bg-amber-50/95 p-3 text-sm text-zinc-900 shadow-xl dark:border-amber-600 dark:bg-zinc-900/95 dark:text-zinc-100">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
           <span aria-hidden className="size-2 rounded-full bg-amber-500" />
@@ -118,16 +132,48 @@ export function TestCubePanel() {
         <MarkSolvedButton variant="link" />
       </div>
 
-      {hints.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {hints.map((hint) => (
-            <button key={hint.kind} type="button" title={hint.alg} disabled={run !== null} onClick={() => setInvalid(!runTestCubeHint(hint, gap))}
-              className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
-              {t(HINT_LABEL[hint.kind])}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {hints.map((hint) => (
+          <button key={hint.kind} type="button" title={hint.alg} disabled={run !== null || solving} onClick={() => setInvalid(!runTestCubeHint(hint, gap))}
+            className={offered}>
+            {t(HINT_LABEL[hint.kind])}
+          </button>
+        ))}
+        {/* The message floats over the panel, so the controls stay where they are. */}
+        <span className="relative inline-flex">
+          <button type="button" disabled={run !== null || solving} aria-busy={solving} className={offered}
+            onClick={() => void solveTestCubeWithCfop(cfopCross, { tps, pauseMs: pause })}>
+            {t('smartCube.test.cfop')}
+          </button>
+          {unsolvable && (
+            <span role="status" className="absolute bottom-full left-0 z-10 mb-1 whitespace-nowrap rounded-md border border-amber-400 bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
+              {t('smartCube.test.cfop.unsolvable')}
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <label className="flex items-center gap-1">
+          {t('smartCube.test.cfop.cross')}
+          <select value={cfopCross} onChange={(event) => setCfopCross(event.target.value as CfopCross)} className={select}>
+            <option value="auto">{t('smartCube.test.cfop.auto')}</option>
+            {CUBE_COLOURS.map((colour) => <option key={colour} value={colour}>{t(`solve.colour.${colour}`)}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          {t('smartCube.test.cfop.speed')}
+          <select value={tps} onChange={(event) => setTps(Number(event.target.value))} className={select}>
+            {CFOP_TPS.map((n) => <option key={n} value={n}>{t('smartCube.test.cfop.tps', { tps: n })}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          {t('smartCube.test.cfop.pause')}
+          <select value={pause} onChange={(event) => setPause(Number(event.target.value))} className={select}>
+            {CFOP_PAUSES.map((ms) => <option key={ms} value={ms}>{t('smartCube.test.cfop.seconds', { seconds: ms / 1000 })}</option>)}
+          </select>
+        </label>
+        <InfoTip>{t('smartCube.test.cfop.help')}</InfoTip>
+      </div>
 
       {run && (
         <div className="mt-2 flex items-center gap-2 text-xs">

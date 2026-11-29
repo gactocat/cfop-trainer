@@ -3,7 +3,7 @@
 // A screen sets its hints while it shows them; the test cube panel reads them.
 
 import type { Face } from '@/lib/smart-cube/cube-state';
-import type { Frame } from '@/lib/smart-cube/holding';
+import type { CubeColour, Frame } from '@/lib/smart-cube/holding';
 import type { GuideProgress, GuideView, SetupPlan } from '@/lib/smart-cube/setup-guide';
 import { stepTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
 
@@ -19,8 +19,23 @@ export interface TestCubeHint {
   grip?: Frame;
 }
 
+/**
+ * What a screen tells the developer cube's "Solve with CFOP": where its
+ * timer stops (the solve stops there: the cross, the first two layers, the
+ * last layer oriented, solved), the holding the cube is turned over from to
+ * put the cross at the bottom (a solve page's scramble orientation), and
+ * the cross colour when the cube has no cross along (the colour that goes to
+ * the bottom from there).
+ */
+export interface CfopSolveContext {
+  until: 'cross' | 'f2l' | 'oll' | 'pll' | 'solved';
+  frame: Frame;
+  cross: CubeColour;
+}
+
 let owner: object | null = null;
 let hints: readonly TestCubeHint[] = [];
+let solveContext: CfopSolveContext | null = null;
 const listeners = new Set<() => void>();
 const NONE: readonly TestCubeHint[] = [];
 
@@ -31,9 +46,10 @@ export function subscribeHints(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export function setHints(from: object, next: readonly TestCubeHint[]) {
+export function setHints(from: object, next: readonly TestCubeHint[], context: CfopSolveContext | null = null) {
   owner = from;
   hints = next.filter((h) => h.alg.trim() !== '');
+  solveContext = context;
   listeners.forEach((l) => l());
 }
 
@@ -41,8 +57,12 @@ export function clearHints(from: object) {
   if (owner !== from) return;
   owner = null;
   hints = NONE;
+  solveContext = null;
   listeners.forEach((l) => l());
 }
+
+/** The solve page's context for a CFOP solve; null elsewhere (the whole cube is solved). */
+export const getSolveContext = () => solveContext;
 
 /** What is left of a guided setup or scramble: the turns to take back, the rest of the step, the tokens after it. */
 export function remainingGuide(tokens: readonly string[], view: GuideView): string {

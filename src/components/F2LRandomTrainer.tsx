@@ -34,7 +34,7 @@ import type { Auf } from '@/types/pll';
 import type { TrainerState } from '@/lib/practice-screen';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { PracticeScreens } from './PracticeScreens';
-import { holdingFrame } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 
 /** The case drawn, with the seed of its setup (scramble and orientation offset) and the round it was dealt from. */
 interface Drawn {
@@ -287,7 +287,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       kind: 'setup' as const, alg: remainingGuide(guided.view.plan.tokens, guided.view), ...guideTurns(guided.view.plan, guided.view.progress),
     }] : []),
     ...(cubeDriven && shown.body ? [{ kind: 'solution' as const, alg: prefixAuf(shown.effectiveAuf, shown.body), grip: holdingFrame(cubeHolding) }] : []),
-  ]);
+  ], { until: 'f2l', frame: holdingFrame(cubeHolding), cross: FACE_COLOUR[holdingFrame(cubeHolding).D] });
 
   // Without a cube: hold to start, let go to go, press to stop; Space too.
   // Without a setup to make first, Space on the result holds for the next case at once.

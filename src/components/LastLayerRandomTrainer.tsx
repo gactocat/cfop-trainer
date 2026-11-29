@@ -32,7 +32,7 @@ import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { PracticeScreens } from './PracticeScreens';
-import { holdingFrame } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 
 interface Pick<Id extends string> {
   id: Id;
@@ -244,7 +244,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       kind: 'setup' as const, alg: remainingGuide(guided.view.plan.tokens, guided.view), ...guideTurns(guided.view.plan, guided.view.progress),
     }] : []),
     ...(cubeDriven ? [{ kind: 'solution' as const, alg: current.setup.solution, grip: holdingFrame(cubeHolding) }] : []),
-  ]);
+  ], { until: practice === 'oll' ? 'oll' : 'pll', frame: holdingFrame(cubeHolding), cross: FACE_COLOUR[holdingFrame(cubeHolding).D] });
 
   // Leaving the app abandons the attempt (a cube-driven solve is recorded on its own otherwise).
   useNativeTimer(state === 'running', noScramble ? virtual.reset : abort);

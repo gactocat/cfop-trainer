@@ -7,6 +7,8 @@
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { scrambleFitsMode } from '@/lib/solve/solve-goal';
+import type { CfopRequest } from '@/lib/solver/cfop-request';
+import type { CfopSolution } from '@/lib/solver/cfop-solver';
 import type { SolverMove } from '@/lib/solver/two-phase';
 import type { ScrambleRequest, ScrambleResponse } from '@/lib/solve/scramble-worker';
 
@@ -28,6 +30,7 @@ async function runHere(body: Body): Promise<unknown> {
     return true;
   }
   if (body.type === 'scramble') return generateModeScramble(body.mode ?? 'cfop', body.face);
+  if (body.type === 'cfop') return (await import('@/lib/solver/cfop-request')).solveCfopRequest(body);
   return routeBetween(body.from, body.to, body.timeLimitMs);
 }
 
@@ -196,4 +199,9 @@ export const nextScramble = cfopFeed.next;
 /** Cube-frame turns from one state to another, or null when there is no way (an illegal state). */
 export function findRoute(from: CubeState, to: CubeState, timeLimitMs = 200): Promise<SolverMove[] | null> {
   return call({ type: 'route', from, to, timeLimitMs }) as Promise<SolverMove[] | null>;
+}
+
+/** A CFOP solve of a state as a person makes one (cfop-solver.ts), or null when there is none (an illegal state). */
+export function findCfopSolve(request: CfopRequest): Promise<CfopSolution | null> {
+  return call({ type: 'cfop', ...request }) as Promise<CfopSolution | null>;
 }
