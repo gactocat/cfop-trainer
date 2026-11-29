@@ -19,11 +19,14 @@ See [iOS development and release](docs/ios.md) for simulator and device setup.
 - F2L, OLL and PLL case lists with a 3D / last-layer view, best time, ao5, and
   last-practised date per case
 - Multiple algorithms per case with one starred as the active one, with AUF
-  handled separately
+  handled separately. Every preset algorithm of a case is listed from the
+  start, the first one starred
+- Case pages with a 3D cube that steps through the starred algorithm move by
+  move (or plays it through), and Practice for the starred algorithm
 - Random trainer with per-case selection (named sets of cases can be saved
   and restored), spacebar / tap timing, and a staleness-weighted draw
-- Practice of a single algorithm from its case page, with the same options as
-  random practice, timed into that algorithm's times
+- Practice of the starred algorithm from its case page, with the same options
+  as random practice, timed into that algorithm's times
 - Two practice modes, no setup and with setup, chosen when practice starts
 - F2L with setup: shows a short setup scramble so you can bring your
   own cube into the case before timing. The setup is drawn from a pool of
@@ -56,6 +59,8 @@ npm run dev       # http://localhost:3000
 npm run check     # lint + typecheck + build
 # Verify OLL presets, AUF orientations and F2L preservation (Node 24):
 node --import ./scripts/register-src-alias.mjs scripts/verify-oll.mts
+# Verify the preset algorithms listed on each case (and every F2L preset solving its case):
+node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
 # Verify OLL/PLL setup and solution pairs in both AUF display modes:
 node --import ./scripts/register-src-alias.mjs scripts/verify-last-layer-setup.mts
 # Verify migration from per-practice preferences to shared settings:

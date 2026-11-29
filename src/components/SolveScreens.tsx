@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -15,7 +15,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
-import { StepButtons, useCubeSteps } from './CubeSteps';
+import { StepButtons, Tokens, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
@@ -121,33 +121,6 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress }: {
       </div>
       {cubeSize === 'large' ? <div className="flex h-12 w-full shrink-0 items-center justify-center">{tail}</div> : tail}
     </section>
-  );
-}
-
-/**
- * The scramble's tokens, those already turned dimmed and the next
- * underlined. Turns to take back (`undo`, with a cube) take the next token's
- * place, in red, until they are made, so no line of their own comes and goes.
- */
-export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[]; done: number | null; undo?: string }) {
-  const shown = undo && done !== null
-    ? [...tokens.slice(0, done), undo, ...tokens.slice(done + 1)]
-    : tokens;
-  return (
-    <>
-      {shown.map((token, i) => {
-        const fix = undo && done !== null && i === done;
-        return (
-          <Fragment key={i}>
-            {i > 0 && ' '}
-            <span className={done === null ? '' : i < done ? 'opacity-35'
-              : i === done ? `underline decoration-2 underline-offset-[6px] ${fix ? 'text-rose-600 dark:text-rose-400' : ''}` : ''}>
-              {token}
-            </span>
-          </Fragment>
-        );
-      })}
-    </>
   );
 }
 

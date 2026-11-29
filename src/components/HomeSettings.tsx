@@ -14,7 +14,7 @@ import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleToggle } from './LocaleToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -36,7 +36,7 @@ function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: M
 
 /** The sections' icons: a list of algorithms, a stopwatch for solves, a gear for settings. */
 export const SECTION_ICON = {
-  algorithms: <Icon><path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 5h1.5v3M4 8h3M4.5 14.5a1.2 1.2 0 0 1 2.3.4c0 .9-2.8 2-2.8 3.1h3" /></Icon>,
+  algorithms: <AlgorithmsIcon />,
   solve: <StopwatchIcon />,
   settings: <GearIcon />,
 } as const;

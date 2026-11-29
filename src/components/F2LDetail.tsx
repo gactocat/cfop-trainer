@@ -1,18 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useT } from '@/hooks/useT';
-import { casePracticePath } from '@/lib/practice-pages';
+import { splitF2LAuf } from '@/lib/f2l-auf';
 import type { F2LId } from '@/types/f2l';
-import { F2LAlgorithmForm } from './F2LAlgorithmForm';
-import { F2LAlgorithmRow } from './F2LAlgorithmRow';
+import { CASE_CUBE, CaseDetail, caseOrder } from './CaseDetail';
 import { F2L3DPlayer } from './F2L3DPlayer';
-import { SmartSolveHistory } from './SmartSolveHistory';
-import { buttonClass, CARD, LINK } from './ui';
+import { F2LAlgorithmForm } from './F2LAlgorithmForm';
+import { LINK } from './ui';
 
 interface F2LDetailProps {
   f2lId: F2LId;
@@ -21,33 +19,9 @@ interface F2LDetailProps {
 export function F2LDetail({ f2lId }: F2LDetailProps) {
   const { t } = useT();
   const def = getF2LDefinition(f2lId);
-  const [adding, setAdding] = useState(false);
-  const router = useRouter();
-  const {
-    ready,
-    all,
-    starredFor,
-    add,
-    update,
-    setStar,
-    remove,
-    addTime,
-    removeTime,
-  } = useF2LAlgorithms();
-
-  const records = useMemo(
-    () =>
-      all
-        .filter((r) => r.f2lId === f2lId)
-        .slice()
-        .sort((a, b) => {
-          if (a.isStarred !== b.isStarred) return a.isStarred ? -1 : 1;
-          return a.createdAt.localeCompare(b.createdAt);
-        }),
-    [all, f2lId],
-  );
-
-  const star = ready ? starredFor(f2lId) : null;
+  const { ready, all, add, update, setStar, remove, removeTime } = useF2LAlgorithms();
+  const records = useMemo(() => caseOrder(all.filter((r) => r.f2lId === f2lId)), [all, f2lId]);
+  const star = ready ? records.find((r) => r.isStarred) ?? null : null;
 
   if (!def) {
     return (
@@ -60,75 +34,25 @@ export function F2LDetail({ f2lId }: F2LDetailProps) {
     );
   }
 
-  const displayAlg = star?.algorithm ?? def.primaryAlg;
+  // Before the list is read (or with every algorithm deleted), the case is shown by its first preset.
+  const shown = star ?? (() => { const { auf, rest } = splitF2LAuf(def.primaryAlg); return { auf, algorithm: rest }; })();
   return (
-    <div data-ui="F2LDetail" className="space-y-6">
-      {/* The header shows the case's name; the heading stays for screen readers. */}
-      <h1 className="sr-only">
-        {t('common.f2lCase', { number: def.number })}
-      </h1>
-
-      {/* The cube on the page, nothing behind it, as everywhere (drawOnPage). */}
-      <div className="p-2">
-        <F2L3DPlayer
-          algorithm={displayAlg}
-          setupAlg={def.setupAlg}
-          auf={star?.auf ?? 'U0'}
-          className="w-full max-w-2xl mx-auto aspect-square"
-        />
-      </div>
-
-      <section className="space-y-3">
-        <header className="flex items-center justify-between">
-          <h2 className="text-lg font-medium">{t('detail.algorithms')}</h2>
-          {!adding && (
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className={buttonClass('primary', 'sm')}
-            >
-              {t('detail.add')}
-            </button>
-          )}
-        </header>
-
-        {adding && (
-          <div className={`${CARD} p-3`}>
-            <F2LAlgorithmForm
-              f2lId={f2lId}
-              onSubmit={(algorithm, auf) => {
-                add({ f2lId, algorithm, auf });
-                setAdding(false);
-              }}
-              onCancel={() => setAdding(false)}
-            />
-          </div>
-        )}
-
-        {!ready ? (
-          <p className="text-sm text-zinc-500">{t('common.loading')}</p>
-        ) : records.length === 0 && !adding ? (
-          <p className="text-sm text-zinc-500 py-6 text-center">{t('detail.noAlgorithms')}</p>
-        ) : (
-          <ul className="space-y-2">
-            {records.map((record) => (
-              <F2LAlgorithmRow
-                key={record.id}
-                record={record}
-                onUpdate={update}
-                onSetStar={setStar}
-                onRemove={remove}
-                onAddTime={addTime}
-                onRemoveTime={removeTime}
-                onPractice={(algorithmId) => router.push(casePracticePath('f2l', f2lId, algorithmId))}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <SmartSolveHistory practice="f2l" caseId={f2lId} />
-
-    </div>
+    <CaseDetail
+      practice="f2l"
+      caseId={f2lId}
+      name={t('common.f2lCase', { number: def.number })}
+      ready={ready}
+      records={records}
+      cube={<F2L3DPlayer algorithm={shown.algorithm} setupAlg={def.setupAlg} auf={shown.auf} className={CASE_CUBE} />}
+      form={({ record, onSubmit, onCancel }) => (
+        <F2LAlgorithmForm f2lId={f2lId} initialValue={record?.algorithm} initialAuf={record?.auf}
+          submitLabel={record ? t('common.update') : undefined} onSubmit={onSubmit} onCancel={onCancel} />
+      )}
+      onAdd={(algorithm, auf) => add({ f2lId, algorithm, auf })}
+      onUpdate={update}
+      onSetStar={setStar}
+      onRemove={remove}
+      onRemoveTime={removeTime}
+    />
   );
 }

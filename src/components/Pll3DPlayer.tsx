@@ -13,5 +13,5 @@ export function Pll3DPlayer({ algorithm, auf = 'U0', className }: {
   const { aufDisplay } = useAufDisplay('pll');
   const setup = buildLastLayerSetup({ algorithm, auf }, aufDisplay);
   return <LastLayerPlayer practice="pll" setupAlg={setup.scramble}
-    algorithm={setup.solution} view="3d" className={className} />;
+    algorithm={setup.solution} view="3d" steps className={className} />;
 }

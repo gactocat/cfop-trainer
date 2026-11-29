@@ -94,9 +94,17 @@ export function Icon({ children, className = 'size-4' }: { children: ReactNode; 
 }
 
 export const CloseIcon = () => <Icon><path d="M18 6 6 18M6 6l12 12" /></Icon>;
+/** A pencil: edit (a list item's). */
+export const EditIcon = () => <Icon><path d="M12 20h9" /><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Icon>;
+/** A bin: delete (a list item, or all of a list). */
+export const DeleteIcon = () => <Icon><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></Icon>;
 /** A stopwatch: solves, and a time shown (a case's best on its card, a solve timed by hand). */
 export const StopwatchIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><circle cx="12" cy="13.5" r="7.5" /><path d="M12 13.5V10M10 2.5h4M18.5 6.5l1.5-1.5" /></Icon>
+);
+/** A numbered list: the algorithms (the top page's group, a case's list). */
+export const AlgorithmsIcon = ({ className }: { className?: string }) => (
+  <Icon className={className}><path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 5h1.5v3M4 8h3M4.5 14.5a1.2 1.2 0 0 1 2.3.4c0 .9-2.8 2-2.8 3.1h3" /></Icon>
 );
 /** A cube: the smart cube. */
 export const CubeIcon = ({ className }: { className?: string }) => (
@@ -223,26 +231,31 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
  * its icon and name at the top: the top page's sections (the algorithms,
  * the solves, the settings) and a solve's stages. What is inside keeps its
  * own cards or rows. The names are English in every language (as the
- * stages' are), so the heading says so for screen readers.
+ * stages' are), so the heading says so for screen readers. `action` sits at
+ * the right of the name (a case's 2D / 3D, Add).
  */
-export function Panel({ id, title, icon, as: Tag = 'section', className = '', children }: {
+export function Panel({ id, title, icon, action, as: Tag = 'section', className = '', children }: {
   /** The panel's id, for a link to it (the top page's sections); a screen kept behind another may show the same panel twice, so it is optional. */
   id?: string;
   title: ReactNode;
   icon: ReactNode;
+  action?: ReactNode;
   as?: 'section' | 'nav';
   className?: string;
   children: ReactNode;
 }) {
   const own = useId();
   const heading = `${id ?? own}-heading`;
+  const name = (
+    <h2 id={heading} lang="en" className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action ? '' : 'mb-2.5 sm:mb-3'}`}>
+      <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
+      {title}
+    </h2>
+  );
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
       className={`rounded-2xl border border-zinc-200 bg-zinc-100/70 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/25 ${className}`}>
-      <h2 id={heading} lang="en" className="mb-2.5 flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 sm:mb-3 dark:text-zinc-300">
-        <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
-        {title}
-      </h2>
+      {action ? <div className="mb-2.5 flex min-h-7 items-center justify-between gap-2 sm:mb-3">{name}{action}</div> : name}
       {children}
     </Tag>
   );

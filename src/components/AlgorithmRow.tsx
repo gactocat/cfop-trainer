@@ -1,164 +1,115 @@
 'use client';
 
-import { useState } from 'react';
-import { AlgorithmForm } from './AlgorithmForm';
-import { TimeHistoryPanel } from './TimeHistoryPanel';
-import { buttonClass } from './ui';
+import { useState, type ReactNode } from 'react';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';
-import { prefixAuf } from '@/lib/f2l-auf';
 import { useT } from '@/hooks/useT';
-import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
-import type { AlgorithmRecord, Auf } from '@/types/pll';
+import type { MessageKey } from '@/i18n/messages';
+import type { CaseAlgorithm } from '@/lib/algorithm-presets';
+import { prefixAuf } from '@/lib/f2l-auf';
+import { bestSeconds, formatSeconds } from '@/lib/stats';
+import type { Practice } from '@/types/practice';
+import { RecordsIcon } from './SolveRecordsButton';
+import { TimeHistoryPanel } from './TimeHistoryPanel';
+import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, StopwatchIcon } from './ui';
 
-interface AlgorithmRowProps {
-  record: AlgorithmRecord;
-  onUpdate: (id: string, patch: { algorithm?: string; auf?: Auf }) => void;
+const STARRED: Record<Practice, MessageKey> = {
+  pll: 'algRow.starredOnlyOnePll',
+  oll: 'algRow.starredOnlyOneOll',
+  f2l: 'algRow.starredOnlyOneF2l',
+};
+
+const StarIcon = ({ filled }: { filled: boolean }) => (
+  <Icon className={`size-4 ${filled ? 'fill-current' : ''}`}>
+    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z" />
+  </Icon>
+);
+
+/**
+ * One algorithm of a case, a row of the case page's list: the star, its
+ * moves (with its AUF as the list shows it) and its best time when it has
+ * times, then what can be done with it, icons only: its times (when it has
+ * any, opening them under the row), edit and delete. The star is a button
+ * on the others only; the starred one is a mark. `editForm` is the case's
+ * form, filled with the record, for editing it in place.
+ */
+export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, onSetStar, onRemove, onRemoveTime, editForm }: {
+  record: R;
+  practice: Practice;
   onSetStar: (id: string) => void;
   onRemove: (id: string) => void;
-  onAddTime: (id: string, seconds: number) => void;
   onRemoveTime: (id: string, timeId: string) => void;
-  /** Open the practice of this algorithm. */
-  onPractice: (id: string) => void;
-}
-
-export function AlgorithmRow({
-  record,
-  onUpdate,
-  onSetStar,
-  onRemove,
-  onAddTime,
-  onRemoveTime,
-  onPractice,
-}: AlgorithmRowProps) {
-  const { t, tn } = useT();
-  const { aufDisplay } = useAufDisplay('pll');
+  editForm: (record: R, done: () => void) => ReactNode;
+}) {
+  const { t } = useT();
+  const { aufDisplay } = useAufDisplay(practice);
   const [editing, setEditing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-
+  const [open, setOpen] = useState(false);
   const best = bestSeconds(record.times);
-  const ao5 = averageOfN(record.times, 5);
+  const timed = record.times.length > 0;
 
   return (
-    <li data-ui="AlgorithmRow"
-      className={`rounded-xl border ${
-        record.isStarred
-          ? 'border-amber-400 dark:border-amber-500'
-          : 'border-zinc-200 dark:border-zinc-800'
-      } bg-white dark:bg-zinc-900`}
-    >
-      <div className="p-3">
-        {/* Star + algorithm/form take the full row width so the move
-            sequence has room to breathe before wrapping. */}
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (!record.isStarred) onSetStar(record.id);
-            }}
-            disabled={record.isStarred}
-            className={`mt-1 text-lg leading-none ${
-              record.isStarred
-                ? 'text-amber-500 cursor-default'
-                : 'text-zinc-300 hover:text-amber-400 dark:text-zinc-700'
-            }`}
-            aria-label={record.isStarred ? t('algRow.starredOnlyOnePll') : t('algRow.setAsStarred')}
-            title={record.isStarred ? t('algRow.starredShownOnPllGrid') : t('algRow.setAsStarred')}
-          >
-            ★
+    <li data-ui="AlgorithmRow" className="px-2 py-2 sm:px-3">
+      <div className="flex items-start gap-2">
+        {record.isStarred ? (
+          <span role="img" aria-label={t(STARRED[practice])} title={t(STARRED[practice])}
+            className="inline-flex size-7 shrink-0 items-center justify-center text-amber-500 dark:text-amber-400">
+            <StarIcon filled />
+          </span>
+        ) : (
+          <button type="button" onClick={() => onSetStar(record.id)} aria-label={t('algRow.setAsStarred')} title={t('algRow.setAsStarred')}
+            className={iconButtonClass('ghost', false, 'sm')}>
+            <StarIcon filled={false} />
           </button>
+        )}
 
-          <div className="flex-1 min-w-0">
-            {editing ? (
-              <AlgorithmForm
-                pllId={record.pllId}
-                initialValue={record.algorithm}
-                initialAuf={record.auf}
-                submitLabel={t('common.update')}
-                onSubmit={(algorithm, auf) => {
-                  onUpdate(record.id, { algorithm, auf });
-                  setEditing(false);
-                }}
-                onCancel={() => setEditing(false)}
-              />
-            ) : (
-              <p className="font-mono text-sm break-words">
+        <div className="min-w-0 flex-1">
+          {editing ? (
+            <div className="py-0.5">{editForm(record, () => setEditing(false))}</div>
+          ) : (
+            <>
+              <p data-ui="AlgorithmRow.moves" className="font-mono text-sm leading-7 break-words text-zinc-900 dark:text-zinc-50">
                 {aufDisplay === 'cube' ? (
                   <>
-                    <span className="inline-block min-w-[2.5em] mr-2 px-1.5 py-0.5 text-[10px] rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 align-middle">
-                      {record.auf}
-                    </span>
+                    {record.auf !== 'U0' && <Chip className="mr-2 align-[1px]">{record.auf}</Chip>}
                     {record.algorithm}
                   </>
                 ) : prefixAuf(record.auf, record.algorithm)}
               </p>
-            )}
-
-            <div className="mt-2 flex items-center gap-4 text-xs">
-              <span>
-                {t('common.best')}:{' '}
-                <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              {timed && (
+                // The best time, as text: no fill, so it does not look like a button.
+                <p title={t('common.best')} className="-mt-0.5 mb-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
+                  <StopwatchIcon className="size-3.5 text-zinc-400 dark:text-zinc-500" />
+                  <span className="sr-only">{t('common.best')} </span>
                   {formatSeconds(best)}
-                </span>
-              </span>
-              <span>
-                {t('common.ao5')}:{' '}
-                <span className="font-mono font-semibold">
-                  {formatSeconds(ao5)}
-                </span>
-              </span>
-              <span className="text-zinc-500">{tn('common.solves', record.times.length)}</span>
-            </div>
-          </div>
+                </p>
+              )}
+            </>
+          )}
         </div>
 
-        {/* Action row sits below so the algorithm above isn't squeezed
-            into a narrow column. Hidden while editing — the form has
-            its own Update / Cancel. */}
         {!editing && (
-          <div className="mt-3 flex items-center justify-end gap-1">
-            <button
-              type="button"
-              onClick={() => onPractice(record.id)}
-              className={buttonClass('ghostAccent', 'sm')}
-            >
-              {t('algRow.practice')}
+          <div className="flex shrink-0 items-center">
+            {timed && (
+              <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('algRow.times')} title={t('algRow.times')}
+                className={iconButtonClass('ghost', open, 'sm')}>
+                <RecordsIcon />
+              </button>
+            )}
+            <button type="button" onClick={() => { setEditing(true); setOpen(false); }} aria-label={t('common.edit')} title={t('common.edit')}
+              className={iconButtonClass('ghost', false, 'sm')}>
+              <EditIcon />
             </button>
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className={buttonClass('ghost', 'sm')}
-              aria-expanded={expanded}
-            >
-              {expanded ? t('common.close') : t('algRow.times')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className={buttonClass('ghost', 'sm')}
-            >
-              {t('common.edit')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm(t('algRow.confirmDelete'))) onRemove(record.id);
-              }}
-              className={buttonClass('ghostDanger', 'sm')}
-            >
-              {t('common.delete')}
+            <button type="button" onClick={() => { if (confirm(t('algRow.confirmDelete'))) onRemove(record.id); }}
+              aria-label={t('common.delete')} title={t('common.delete')}
+              className={iconButtonClass('ghost', false, 'sm')}>
+              <DeleteIcon />
             </button>
           </div>
         )}
       </div>
 
-      {expanded && (
-        <div className="px-3 pb-3">
-          <TimeHistoryPanel
-            times={record.times}
-            onAdd={(s) => onAddTime(record.id, s)}
-            onRemove={(tid) => onRemoveTime(record.id, tid)}
-          />
-        </div>
+      {open && timed && !editing && (
+        <TimeHistoryPanel times={record.times} onRemove={(timeId) => onRemoveTime(record.id, timeId)} />
       )}
     </li>
   );

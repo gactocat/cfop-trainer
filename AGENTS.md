@@ -61,7 +61,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `RandomTrainer` / `F2LRandomTrainer`, ...); keep them in step when changing
   shared behaviour. Practice and solves share their screens: a case (or
   scramble), the timer and the result, built from `SolveScreens`
-  (`PracticeScreens`, `ModeSolve`).
+  (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
+  (`CaseDetail`, `AlgorithmRow`); a 3D cube is stepped with `CubeSteps`
+  (`StepButtons`, and `PlayerSteps` for a cubing.js player, whose own
+  control panel is never shown).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.
@@ -71,7 +74,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `persistence.ts` selects guest storage or account memory plus database writes.
   Hooks consume them via `useSyncExternalStore`. Where PLL and F2L need the
   same store shape, build both from a factory (`selection-presets-store.ts`)
-  instead of copying the module. Pure helpers (`invert-alg`, `f2l-auf`,
+  instead of copying the module. Every case's preset algorithms are listed
+  by `lib/algorithm-presets.ts` (once for a list from before; records carry
+  `v`). Pure helpers (`invert-alg`, `f2l-auf`,
   `stale-weighted-pick`, `stats`) have no React dependency.
 - `src/lib/smart-cube/` — GAN Gen4 smart cube support: protocol ported from
   smartcube-web-bluetooth (MIT, license kept beside it), a session shared by

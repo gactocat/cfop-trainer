@@ -7,12 +7,13 @@ import { readSolve, turnsPerSecond, type SmartSolveRecord } from '@/lib/smart-cu
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { clearSmartSolves, deleteSmartSolve } from '@/lib/smart-solve-store';
 import { InfoTip } from './InfoTip';
-import { buttonClass, CARD, CloseIcon, iconButtonClass, LINK, Note } from './ui';
+import { CARD, CloseIcon, CubeIcon, DeleteIcon, iconButtonClass, LINK, Note, Panel } from './ui';
 
 const SHOWN = 10;
 
-// Past smart cube solves of one case, newest first. Renders nothing until
-// there is at least one, so pages look the same for everyone else.
+// Past smart cube solves of one case, newest first, in a panel of the case
+// page. Renders nothing until there is at least one, so pages look the same
+// for everyone else.
 export function SmartSolveHistory({ practice, caseId }: { practice: TrainerPractice; caseId: string }) {
   const { t, intl } = useT();
   const records = useSmartSolves(practice, caseId);
@@ -22,31 +23,33 @@ export function SmartSolveHistory({ practice, caseId }: { practice: TrainerPract
   const date = new Intl.DateTimeFormat(intl, { dateStyle: 'short', timeStyle: 'short' });
 
   return (
-    <section data-ui="SmartSolveHistory" className="space-y-3">
-      <header className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-1 text-lg font-medium">
-          {t('smartCube.history.title')}
-          <InfoTip>{t('smartCube.history.help')}</InfoTip>
-        </h2>
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm(t('smartCube.history.confirmClearCase'))) void clearSmartSolves({ practice, caseId });
-          }}
-          className={buttonClass('danger', 'sm')}
-        >
-          {t('smartCube.history.clearCase')}
-        </button>
-      </header>
-      <ul className="space-y-2">
+    <Panel title={(
+      <>
+        {t('smartCube.history.title')}
+        <span className="font-normal"><InfoTip>{t('smartCube.history.help')}</InfoTip></span>
+      </>
+    )} icon={<CubeIcon />} action={(
+      <button
+        type="button"
+        onClick={() => {
+          if (window.confirm(t('smartCube.history.confirmClearCase'))) void clearSmartSolves({ practice, caseId });
+        }}
+        aria-label={t('smartCube.history.clearCase')}
+        title={t('smartCube.history.clearCase')}
+        className={iconButtonClass('ghost', false, 'sm')}
+      >
+        <DeleteIcon />
+      </button>
+    )}>
+      <ul data-ui="SmartSolveHistory" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
         {shown.map((record) => <HistoryRow key={record.id} record={record} date={date} />)}
       </ul>
       {!showAll && records.length > SHOWN && (
-        <button type="button" onClick={() => setShowAll(true)} className={`${LINK} text-sm`}>
+        <button type="button" onClick={() => setShowAll(true)} className={`${LINK} mt-2 px-1 text-xs`}>
           {t('smartCube.history.showAll', { count: records.length })}
         </button>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -59,7 +62,7 @@ function HistoryRow({ record, date }: { record: SmartSolveRecord; date: Intl.Dat
     return { notation: read.map((m) => m.move).join(' '), count: read.length, tps: turnsPerSecond(read.length, record.executionMs) };
   }, [record]);
   return (
-    <li data-ui="HistoryRow" className={`${CARD} p-3 text-sm`}>
+    <li data-ui="HistoryRow" className="px-3 py-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-mono font-semibold tabular-nums">{(record.executionMs / 1000).toFixed(3)}</span>
         {record.mode === 'no-scramble' && (

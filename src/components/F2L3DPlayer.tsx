@@ -7,6 +7,7 @@ import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import type { Auf } from '@/types/pll';
+import { PlayerSteps, type SteppedPlayer } from './CubeSteps';
 
 interface F2L3DPlayerProps {
   algorithm: string;
@@ -20,8 +21,9 @@ interface F2L3DPlayerProps {
   // brings it back. Defaults to none.
   uOffset?: Auf;
   className?: string;
-  // When false, hides playback controls — used by the grid cards so the
-  // case reads as a static image. Detail pages pass true.
+  // When true, the moves and the buttons that step through them (PlayerSteps)
+  // follow the cube, in the app's controls; the case page shows them. The
+  // grid cards and practice pass false so the case reads as a static image.
   interactive?: boolean;
 }
 
@@ -37,7 +39,7 @@ export function F2L3DPlayer({
   const { t } = useT();
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [player, setPlayer] = useState<SteppedPlayer | null>(null);
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -114,27 +116,35 @@ export function F2L3DPlayer({
     // instead so the CFOP-style "yellow LL = grey" view comes out correct.
     (player as unknown as { experimentalStickeringMaskOrbits: unknown })
       .experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
-    player.setAttribute('control-panel', interactive ? 'bottom-row' : 'none');
+    player.setAttribute('control-panel', 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
-    setMounted(true);
+    setPlayer(player as SteppedPlayer);
 
     return () => {
       unwatch();
       player.remove();
-      setMounted(false);
+      setPlayer(null);
     };
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, interactive]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode]);
 
-  return (
+  const mounted = player !== null;
+  const cube = (
     <div
       ref={hostRef}
       className={`${className ?? ''} ${mounted ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
       aria-label={mounted ? t('view.f2l3d') : t('view.f2l3dLoading')}
     />
+  );
+  if (!interactive) return cube;
+  return (
+    <>
+      {cube}
+      <PlayerSteps player={player} />
+    </>
   );
 }
