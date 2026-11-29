@@ -118,26 +118,31 @@ const TELLING_LEVELS = [5, 4, 3, 2, 1];
 
 /**
  * The face a CFOP solve was built on, read from its states: the face on
- * which the solve, read as CFOP, stood furthest along over the whole solve
- * (its level, 0 to 7, after every turn, added up). The face built on keeps
- * its cross, then its pairs, then its last layer for most of the solve; a
- * cross of another colour made along the way lasts a few turns, and other
- * faces reach their two layers only in the last turns, when the whole cube
- * is nearly solved (one R turn from solved, the left face's two layers are
- * done). So a cross built, broken and built again, an X-cross, skips and a
- * stray cross of another colour all go to the face built on. Two faces
- * that went equally far go to the one whose first two layers were done
- * first, then three pairs, and so on down to the cross; then to
- * `preferred`, then to the faces in their order.
+ * which the solve, read as CFOP, got furthest along soonest (the highest
+ * level, 0 to 7, it had reached by each turn, added up). The face built on
+ * reaches its cross early, then its pairs one by one; a cross of another
+ * colour made along the way stays a cross, and other faces reach their two
+ * layers only in the last turns, when the whole cube is nearly solved (one
+ * R turn from solved, the left face's two layers are done). The highest
+ * level reached, not the level after each turn, because an algorithm that
+ * breaks the cross on its way (R2s, D turns) drops the level to 0 for most
+ * of the last layer: added up turn by turn, a side face that had its pairs
+ * by chance then could outweigh the face built on. So a cross built, broken
+ * and built again, an X-cross, skips and a stray cross of another colour
+ * all go to the face built on. Two faces that went equally far go to the
+ * one whose first two layers were done first, then three pairs, and so on
+ * down to the cross; then to `preferred`, then to the faces in their order.
  */
 export function crossFace(start: CubeState, states: readonly CubeState[], preferred: Face): Face {
   const all = [start, ...states];
   const reading = (face: Face) => {
     const first = new Array<number>(8).fill(Infinity);
     let total = 0;
+    let reached = 0;
     all.forEach((state, i) => {
       const level = cfopLevel(state, face);
-      total += level;
+      reached = Math.max(reached, level);
+      total += reached;
       for (let l = 1; l <= level; l++) if (first[l] === Infinity) first[l] = i;
     });
     return [-total, ...TELLING_LEVELS.map((l) => first[l])];

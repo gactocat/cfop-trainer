@@ -154,13 +154,17 @@ are read again from the turns, so solves recorded before slices were read
 show them too.
 
 The cross may be of any colour. The solve is read as CFOP on each of the
-six faces, and the face it was built on is the one it stood furthest along
-on over the whole solve: its level (0 no cross, 1 the cross, 2-5 the cross
-and 1-4 pairs, 6 the last layer one colour, 7 solved) after every turn,
-added up (`crossFace`). The face built on keeps its cross, its pairs and
-then its last layer for most of the solve; a cross of another colour made
-along the way lasts a few turns, and another face reaches its two layers
-only in the last turns, with the whole cube nearly solved. So a cross
+six faces, and the face it was built on is the one it got furthest along
+on soonest: the highest level (0 no cross, 1 the cross, 2-5 the cross and
+1-4 pairs, 6 the last layer one colour, 7 solved) it had reached by each
+turn, added up (`crossFace`). The face built on reaches its cross early,
+then its pairs one by one; another face reaches its two layers only in
+the last turns, with the whole cube nearly solved. The highest level
+reached is added, not the level after each turn: an algorithm that breaks
+the cross on its way (R2s, D turns) drops the level to 0 for most of the
+last layer, and added turn by turn, a side face that had its pairs by
+chance then outweighed the face built on in 7 of 1000 developer cube CFOP
+solves (none now). So a cross
 built, broken and built again, an X-cross, an OLL or PLL skip and a stray
 cross of another colour made first all go to the face built on. Faces that
 went equally far go to the one whose two layers were done first, then
