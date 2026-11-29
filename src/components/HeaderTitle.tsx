@@ -101,6 +101,19 @@ export function useUpLink(href: string) {
   }, [href, router]);
 }
 
+/**
+ * Goes up to `href` from code (after something on the page is gone): a
+ * step back in history when the page just left is that one, as the up link
+ * does, else in place of this page, so going back does not return to it.
+ */
+export function useGoUp(href: string) {
+  const router = useRouter();
+  return useCallback(() => {
+    if (previousPath === normalize(href.split('?')[0])) router.back();
+    else router.replace(href);
+  }, [href, router]);
+}
+
 function BackIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
