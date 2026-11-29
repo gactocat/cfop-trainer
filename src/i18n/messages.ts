@@ -9,7 +9,7 @@
 // selected cases at random, from a list's header: Random in both languages,
 // apart from a case's own practice, 練習), start / stop (スタート / ストップ).
 // Japanese uses です/ます. The names of measured values (Time, Moves, TPS,
-// Inspection, Recognition, Case, Best, the stages, a stage's Skip...) are
+// Inspection, Recog, Case, Best, the stages, a stage's Skip...) are
 // English in both, as cubers read them; the sentences around them are
 // translated.
 
@@ -245,7 +245,7 @@ const en = {
   "practice.auf.preAppliedHelp": "Each case is turned by the AUF of the algorithm it is practiced with (the starred one, for example), so you can start the algorithm right away.",
   "practice.auf.inAlgorithmHelp": "Each case appears without that turn, so you make the AUF yourself as the start of the algorithm.",
   "practice.auf.randomHelp": "Each case is turned by a random U-layer turn, so you also practice recognizing the AUF.",
-  "trainer.cube.recognition": "Recognition",
+  "trainer.cube.recognition": "Recog",
   "trainer.cube.solve": "Solve",
   "trainer.session.case": "Case",
   "trainer.session.count": "×{count}",
@@ -390,7 +390,7 @@ const en = {
   "smartCube.trainer.needBase.f2l": "Solve F2L on your cube to begin.",
   "smartCube.trainer.needBase.oll": "Solve F2L and orient the last layer on your cube to begin.",
   "smartCube.trainer.needBase.pll": "Solve your cube to begin.",
-  'smartCube.trainer.recognition': 'Recognition {seconds} s',
+  'smartCube.trainer.recognition': 'Recog {seconds} s',
   'smartCube.solve.summary': '{moves} moves · {tps} TPS',
   'smartCube.history.title': 'Smart cube solves',
   "smartCube.history.help": "Solves of this case timed by a smart cube in the case's own practice (not in Random), with the turns you made. They are kept on this device only and are not synced to your account.",
@@ -740,7 +740,7 @@ const ja: Messages = {
   "practice.auf.preAppliedHelp": "出題に使う手順 (スター付きの手順など) の AUF を先に回した向きで出すので、AUF を回さずにそのまま手順を始められます。",
   "practice.auf.inAlgorithmHelp": "AUF を先に回さない向きで出すので、手順の始めに AUF も自分で回します。",
   "practice.auf.randomHelp": "出題のたびに U 面をランダムに回して出し、AUF の判断も練習します。",
-  "trainer.cube.recognition": "Recognition",
+  "trainer.cube.recognition": "Recog",
   "trainer.cube.solve": "Solve",
   "trainer.session.case": "Case",
   "trainer.session.count": "{count} 回",
@@ -884,7 +884,7 @@ const ja: Messages = {
   "smartCube.trainer.needBase.f2l": "まずキューブの F2L をそろえてください。",
   "smartCube.trainer.needBase.oll": "まずキューブの F2L と上面をそろえてください。",
   "smartCube.trainer.needBase.pll": "まずキューブをそろえてください。",
-  'smartCube.trainer.recognition': 'Recognition {seconds} s',
+  'smartCube.trainer.recognition': 'Recog {seconds} s',
   'smartCube.solve.summary': '{moves} moves · {tps} TPS',
   'smartCube.history.title': 'Smart cube solves',
   "smartCube.history.help": "このケースの「練習」でスマートキューブを使って計測した回と、そのとき回した手です (Random の回は残しません)。この端末だけに残し、アカウントには同期しません。",
