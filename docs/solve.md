@@ -60,7 +60,7 @@ screen is on and what the timer shows are worked out in
   inspection on the timer screen first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection.
-- The timer, on the timer screen and in the result's place alike, is one
+- The timer, on the timer screen and on the result alike, is one
   part (`TimerDigits`): the time to the thousandth ("12.345", "1:02.345") in
   seven segments, as a stopwatch's display draws it, cut as a timer is, the
   thousandths a size smaller on the same baseline, in figures of one width.
@@ -74,20 +74,39 @@ screen is on and what the timer shows are worked out in
   result are to the thousandth too (a DNF's time measured, a practice's
   recognition, a stage's figures on its own page), at their own size; the
   stages table shows seconds to the tenth with their unit ("4.4s", cut the
-  same way); the inspection is in whole seconds; the records, averages and
-  the session keep showing hundredths.
-- Result (`SolveResult`, the same on the solve's page in the records): the
-  time where the timer was (with its penalty), under it moves, TPS,
+  same way); the inspection is in whole seconds with its unit ("7s"); the
+  records, averages and the session keep showing hundredths.
+- Result (`SolveResult`, the same on the solve's page in the records, for
+  every kind of solve), from the top: the scramble, the time, the figures,
+  Retry and Next, then the stages. The scramble is in a panel of its own,
+  as the stages are (`Panel`, named Scramble in both languages): the
+  scramble in a readable size, its lines balanced, and under it a 3D cube
+  (smaller than the scramble screen's, 10rem on a phone and 12rem wider, so
+  the time stays in view on a phone) showing the scrambled cube, held as
+  for the scramble, as the scramble screen showed it. With a cube, buttons
+  under it (and the arrow keys) step through the solve a move at a time,
+  each move played as the 3D cube plays a turn, the cube resting between
+  them; between the buttons, the moves made out of all of them and the
+  stage of the last one made, with its colour (`12 / 47 F2L1`). The first
+  step turns the cube over to how it was held to solve (x2 for a white
+  cross scrambled white on top) with the first move, and the last step
+  leaves it as the solve did (solved, for CFOP). The moves are the ones the
+  stages count (`recordReplay` in `lib/solve/mode-record.ts`), so a solve
+  whose turns do not replay to its stages (the cube resynced) shows the
+  scrambled cube without them, as a solve timed by hand does; one timed by
+  hand keeps no scramble orientation, so it is shown held as the kind's
+  setting has it. The buttons and the stepping are the stage page's
+  (`CubeSteps`), which also turns the next move part of the way there.
+  Under the scramble, the time (with its penalty), then moves, TPS,
   inspection and the cross colour read (a dash where there is none) as a
   row of figures (`Figures`, as practice's result and the records show
   theirs: the labels, a rule, the values, with no fill or frame) spread
-  over the column the stages below take, the scramble in small type, Retry
-  and Next. Retry is the same scramble again
+  over the column the stages below take, then Retry and Next. Retry is the same scramble again
   (back to the scramble screen; with a cube, guided from where the cube is);
   Next, or Space, is a new one. +2, DNF and Undo sit quietly in the corner;
   Undo takes the solve back and keeps the scramble, as Retry does. With a
   cube, each stage follows (see Stages), each row opening the stage's page.
-  The cube is idle here: turning it starts nothing.
+  The smart cube is idle here: turning it starts nothing.
 
 - Scramble orientation: each kind of solve has its own (CFOP now; F2L and
   last-layer solves will have theirs), set in the solve settings: the top

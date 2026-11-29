@@ -1,26 +1,29 @@
 'use client';
 
-import { Fragment, useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
+import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { FACE_COLOUR } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown } from '@/lib/solve/inspection';
-import { modeMoveCount, readModeRecord } from '@/lib/solve/mode-record';
+import { modeMoveCount, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import { solveStagePath, type StageFrom } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
+import { StepButtons, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
-import { SolveStages } from './SolveStages';
+import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, CARD, LABEL } from './ui';
+import { buttonClass, CARD, Icon, LABEL, Panel } from './ui';
+import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
 // built from the app's parts so every kind of solve looks and works the
@@ -31,8 +34,8 @@ import { buttonClass, CARD, LABEL } from './ui';
 /**
  * The room at the top of every screen, the same on each: the scramble (or a
  * case's setup) and its controls, or the timer's digits at its foot, so the
- * cube below starts at the same height on every screen and the result's time
- * takes the timer's place. It is 26% of the window (12.5rem at least), and
+ * cube below starts at the same height on every screen and a practice's
+ * result's time takes the timer's place. It is 26% of the window (12.5rem at least), and
  * where the cube has reached its largest and room is left over, half of
  * what is left (the other half stays under the cube): so the cube keeps the
  * place it had when centred in that room, and the scramble, centred in the
@@ -248,10 +251,15 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
   );
 }
 
-/** Where the timer's digits sit, on the timer screen and the result alike, so the result's time takes the timer's place. */
-export function DigitsArea({ children, under }: { children: ReactNode; under: ReactNode }) {
+/**
+ * Where the timer's digits sit: at the foot of the room kept at the top
+ * (`room`) on the timer screen and a practice's result, so the result's
+ * time takes the timer's place; a solve's result has its scramble above,
+ * so its time takes no more room than it needs.
+ */
+export function DigitsArea({ children, under, room = true }: { children: ReactNode; under: ReactNode; room?: boolean }) {
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${HEAD_ROOM}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''}`}>
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
     </div>
@@ -294,7 +302,7 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
 }
 
 /**
- * A solve's figures in a row: its moves, TPS, inspection (in whole seconds)
+ * A solve's figures in a row: its moves, TPS, inspection (in whole seconds, "7s")
  * and the colour of its cross (not for the last layer, whose cross was
  * there before), the same on the result and on the solve's page in the
  * records.
@@ -317,15 +325,87 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   );
 }
 
+const SCRAMBLE_ICON = (
+  <Icon>
+    <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" />
+    <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" />
+  </Icon>
+);
+
+/** The result's 3D cube: smaller than the scramble screen's, so the time under it stays in view on a phone. */
+function ResultCube({ guide }: { guide: CubeGuide }) {
+  return (
+    <div className="size-40 shrink-0 overflow-hidden rounded-xl sm:size-48">
+      <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
+    </div>
+  );
+}
+
+/**
+ * A cube solve from its scramble to its end, a move at a time (the
+ * buttons, or the arrow keys): the scrambled cube first, then each move
+ * played, the first after the rotation that turned the cube over to solve
+ * (recordReplay). The cube rests between steps. Between the buttons, where
+ * the steps stand (moves made / moves) and the stage of the last move made.
+ */
+function ReplayCube({ replay }: { replay: SolveReplay }) {
+  const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
+  const { step, last, go, guide } = useCubeSteps(replay.points, moves, { hint: false });
+  const stage = step > 0 ? replay.moves[step - 1].stage : null;
+  const { t } = useT();
+  return (
+    <>
+      <ResultCube guide={guide} />
+      <StepButtons step={step} last={last} go={go}>
+        {/* As wide as its longest, so the buttons stay where they are. */}
+        <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+          <span className="font-mono">{step} / {last}</span>
+          {stage && (
+            <span className="flex items-center gap-1.5">
+              <StageMark stage={stage} className="h-3" />
+              {t(STAGE_LABEL[stage])}
+            </span>
+          )}
+        </p>
+      </StepButtons>
+    </>
+  );
+}
+
+/**
+ * A solve's scramble, in a panel of its own as its stages are (Panel, its
+ * name Scramble): the scramble, and under it the 3D cube as it was
+ * scrambled, held as for the scramble. A cube solve then steps through its
+ * moves to the end (ReplayCube); a solve timed by hand has no moves, so its
+ * cube stays scrambled, with no buttons. It is held in `fallback` (the
+ * scramble orientation set), as a solve timed by hand does not keep its own.
+ */
+function ScramblePanel({ record, fallback, className = '' }: { record: SolveRecord; fallback: Frame; className?: string }) {
+  const { t } = useT();
+  const replay = useMemo(() => recordReplay(record), [record]);
+  const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
+  return (
+    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} className={`w-full ${className}`}>
+      <div data-ui="ScramblePanel" className="flex flex-col items-center gap-3">
+        <p className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{record.scramble}</p>
+        {replay ? <ReplayCube key={record.id} replay={replay} />
+          : scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
+      </div>
+    </Panel>
+  );
+}
+
 /**
  * A solve's result, the same on the result screen and on the solve's page
- * in the records: the time where the timer was (with its penalty: 8.90+,
- * or DNF and the time measured), its figures (SolveFigures), the scramble,
- * and with a cube its stages (SolveStages), each opening its own page
- * under this one (`from`). Only what can be done with it differs: `corner`
- * sits quietly at the top right (+2, DNF, and Undo or Delete), `lead` at
- * the top left (when the solve was recorded), `actions` under the scramble
- * (Retry and Next). `cube` is the player kept mounted behind the result.
+ * in the records: its scramble (ScramblePanel: the scramble and the cube
+ * through the solve), the time under it, larger than anything else (with
+ * its penalty: 8.90+, or DNF and the time measured), its figures
+ * (SolveFigures), and with a cube its stages (SolveStages), each opening
+ * its own page under this one (`from`). Only what can be done with it
+ * differs: `corner` sits quietly at the top right (+2, DNF, and Undo or
+ * Delete), `lead` at the top left (when the solve was recorded), `actions`
+ * under the figures (Retry and Next). `cube` is the player kept mounted
+ * behind the result.
  */
 export function SolveResult({ record, label, from, cube = null, lead, corner, actions }: {
   record: SolveRecord;
@@ -336,6 +416,8 @@ export function SolveResult({ record, label, from, cube = null, lead, corner, ac
   corner: ReactNode;
   actions?: ReactNode;
 }) {
+  // A solve timed by hand is shown held as the scramble orientation set for its kind.
+  const { frame } = useSolveSettings(record.event);
   return (
     <SolveFrame
       label={label}
@@ -343,16 +425,19 @@ export function SolveResult({ record, label, from, cube = null, lead, corner, ac
       cubeSize="hidden"
       head={(
         <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
-          {lead && <div className="absolute left-3 top-3 sm:left-4 sm:top-4">{lead}</div>}
-          <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">{corner}</div>
-          <DigitsArea under={record.penalty === 'dnf' && (
+          {/* The corner and the lead at the top, in a row of their own over the scramble. */}
+          <div className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
+            {lead ?? <span />}
+            <div className="flex items-center gap-1.5">{corner}</div>
+          </div>
+          <ScramblePanel record={record} fallback={frame} className="max-w-md" />
+          <DigitsArea room={false} under={record.penalty === 'dnf' && (
             <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
           )}>
             {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
               : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
           </DigitsArea>
           <SolveFigures record={record} />
-          <p className="max-w-md text-center font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{record.scramble}</p>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}

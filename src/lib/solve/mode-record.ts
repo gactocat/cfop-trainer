@@ -16,11 +16,12 @@
 // readRecord, which reads every CFOP record again from its turns), the
 // others as stored.
 
-import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
+import { SOLVED, stateEquals, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import {
-  colourFace, colourFrame, FACE_COLOUR, frameColours, holdingFrame, turnedDown,
+  colourFace, colourFrame, FACE_COLOUR, frameColours, holdingFrame, rotationBetween, turnedDown,
   type ColourHolding, type CubeColour, type Frame,
 } from '@/lib/smart-cube/holding';
+import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { readTurns } from '@/lib/smart-cube/slice-moves';
 import { cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, type CfopSplit, type CfopStage, type StageResult, type TimedTurn } from '@/lib/solve/cfop-split';
 import { solvedCrosses } from '@/lib/solve/solve-goal';
@@ -163,6 +164,45 @@ export interface StageReplay {
   points: StagePoint[] | null;
 }
 
+interface StageMoves {
+  stage: CfopStage;
+  moves: string[];
+  points: StagePoint[] | null;
+}
+
+/**
+ * Every stage of a recorded cube solve read as moves, each from the frame
+ * the stage before left (a slice turns it), with the cube as each stage
+ * began and after each of its moves (null when the turns do not replay to
+ * the stages). Null for a solve timed by hand.
+ */
+function stageMoves(record: ReadableRecord): { reading: RecordReading; turns: readonly TimedTurn[]; stages: StageMoves[] } | null {
+  const reading = readModeRecord(record);
+  const turns = record.turns;
+  if (!reading || !turns) return null;
+  const { split } = reading;
+  const replay = replayRecord(record);
+  const states = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends) ? replay : null;
+  const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
+  // The frame each stage began in: the solve's, turned by the slices before it.
+  let frame = reading.frame;
+  const stages = split.ends.map((end, i): StageMoves => {
+    const from = i === 0 ? -1 : split.ends[i - 1];
+    const read = readTurns(turns.slice(from + 1, end + 1), frame);
+    let last = from;
+    const points = states && [
+      { state: stateAt(from), frame },
+      ...read.moves.map((move) => {
+        last = Math.max(last, from + 1 + move.end);
+        return { state: stateAt(last), frame: move.frame };
+      }),
+    ];
+    frame = read.frame;
+    return { stage: CFOP_STAGES[i], moves: read.moves.map((move) => move.move), points };
+  });
+  return { reading, turns, stages };
+}
+
 /**
  * One stage of a recorded cube solve of any kind, to step through: its
  * figures (as modeStages reads them), its moves, and the cube as it began
@@ -170,32 +210,57 @@ export interface StageReplay {
  * does not have.
  */
 export function recordStageReplay(record: ReadableRecord, stage: CfopStage): StageReplay | null {
-  const reading = readModeRecord(record);
-  const turns = record.turns;
-  if (!reading || !turns) return null;
-  const result = modeStages(record.event, turns, reading).find((s) => s.stage === stage);
-  if (!result) return null;
-  const { split } = reading;
-  const replay = replayRecord(record);
-  const states = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends) ? replay : null;
-  // The frame the stage began in: the solve's, turned by the slices before it.
-  let frame = reading.frame;
-  for (let i = 0; i < split.ends.length; i++) {
-    const from = i === 0 ? -1 : split.ends[i - 1];
-    const read = readTurns(turns.slice(from + 1, split.ends[i] + 1), frame);
-    if (CFOP_STAGES[i] === stage) {
-      const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
-      let last = from;
-      const points = states && [
-        { state: stateAt(from), frame },
-        ...read.moves.map((move) => {
-          last = Math.max(last, from + 1 + move.end);
-          return { state: stateAt(last), frame: move.frame };
-        }),
-      ];
-      return { stage: result, moves: read.moves.map((move) => move.move), points };
-    }
-    frame = read.frame;
-  }
-  return null;
+  const read = stageMoves(record);
+  if (!read) return null;
+  const result = modeStages(record.event, read.turns, read.reading).find((s) => s.stage === stage);
+  const moves = read.stages.find((s) => s.stage === stage);
+  return result && moves ? { stage: result, moves: moves.moves, points: moves.points } : null;
+}
+
+/**
+ * The scrambled cube of a solve, held as for its scramble: its scramble
+ * orientation, or in records from before it was kept, their one holding.
+ * A solve timed by hand keeps neither, so it is shown held in `fallback`
+ * (the orientation set for the solves). Null when the scramble cannot be
+ * read.
+ */
+export function recordScrambled(record: Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns'>, fallback: Frame): StagePoint | null {
+  const frame = (record.scrambleHolding && colourFrame(record.scrambleHolding)) ?? (record.turns ? recordFrame(record) : fallback);
+  const plan = planSetup(record.scramble, frame);
+  return plan && { state: applyPlan(SOLVED, plan), frame };
+}
+
+/** A recorded cube solve, move by move, from the scrambled cube to its end. */
+export interface SolveReplay {
+  /** The cube before the first move, as it was scrambled, then after each move (one more than the moves). */
+  points: StagePoint[];
+  /**
+   * Each move as read (a slice one move), in the notation of how the cube
+   * was held before it, and the stage it belongs to. The first is led by
+   * the whole-cube rotation that turns the scramble's holding over to the
+   * solve's (x2 for a white cross scrambled white on top), as the solver
+   * turned it over after the scramble.
+   */
+  moves: { move: string; stage: CfopStage }[];
+}
+
+/**
+ * The whole of a recorded cube solve of any kind, to step through: the
+ * scrambled cube held as for the scramble (recordScrambled), then each move
+ * of the mode's stages in turn, held as the solve was. Null for a solve
+ * timed by hand, or one whose turns do not replay to its stages (the cube
+ * resynced mid-solve).
+ */
+export function recordReplay(record: ReadableRecord): SolveReplay | null {
+  const read = stageMoves(record);
+  const scrambled = recordScrambled(record, holdingFrame('white-green'));
+  if (!read || !scrambled) return null;
+  const stages = read.stages.filter((s) => SOLVE_MODE[record.event].stages.includes(s.stage));
+  if (stages.length === 0 || stages.some((s) => !s.points)) return null;
+  const first = stages[0].points![0];
+  if (!stateEquals(first.state, scrambled.state)) return null;
+  const rotation = rotationBetween(scrambled.frame, first.frame);
+  const moves = stages.flatMap((s) => s.moves.map((move) => ({ move, stage: s.stage })));
+  if (rotation && moves.length) moves[0] = { ...moves[0], move: `${rotation} ${moves[0].move}` };
+  return { points: [scrambled, ...stages.flatMap((s) => s.points!.slice(1))], moves };
 }

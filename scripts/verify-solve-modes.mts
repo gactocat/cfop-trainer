@@ -21,12 +21,12 @@ import { readTurns } from '@/lib/smart-cube/slice-moves';
 import { solvePageOf, solveRecordPath, solveRecordsPath, solveStagePath, stageOf } from '@/lib/solve/solve-pages';
 import { cubeSolveTurn, restartCubeSolve, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { mergeTurns } from '@/lib/smart-cube/solve-record';
-import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type TimedTurn } from '@/lib/solve/cfop-split';
+import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type CfopStage, type TimedTurn } from '@/lib/solve/cfop-split';
 import {
   generateModeScramble, randomCrossSolvedState, randomLastLayerState, randomModeState, scrambleCrossFace,
 } from '@/lib/solve/mode-scramble';
 import {
-  modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages, modeStages, readModeRecord, recordStageReplay, splitMode,
+  modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages, modeStages, readModeRecord, recordReplay, recordScrambled, recordStageReplay, splitMode,
 } from '@/lib/solve/mode-record';
 import { applyMoves, movesInHolding, scrambleState, SCRAMBLE_MAX_MOVES } from '@/lib/solve/scramble';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
@@ -538,6 +538,36 @@ const ends = (record: SolveRecord) => record.split!.ends;
   ok(pll !== null && pll.points === null && pll.moves.length > 0, 'turns that do not replay: the moves, no cube');
   ok(recordStageReplay(modeHandSolve('cfop', 'R U', 9_000), 'cross') === null, 'a hand-timed solve has no stages');
   ok(recordStageReplay(ll, 'cross') === null && recordStageReplay(ll, 'f2l2') === null, 'nor a stage outside its kind');
+
+  // The whole solve, stepped through on its result: the scrambled cube held
+  // as for the scramble, the turn over to the solve's holding with the first
+  // move, then every move of the kind's stages to the end.
+  const stepped = (record: SolveRecord, name: string, rotation: string) => {
+    const replay = recordReplay(record)!;
+    const scrambled = recordScrambled(record, holdingFrame('white-green'))!;
+    ok(stateEquals(replay.points[0].state, scrambled.state), `${name}: begins from the scrambled cube`);
+    eq(replay.points[0].frame, colourFrame(record.scrambleHolding!), `${name}: held as for the scramble`);
+    eq(replay.points.length, replay.moves.length + 1, `${name}: the cube before the first move and after each`);
+    eq(replay.moves.length, modeMoveCount(record), `${name}: a step for each of the solve's moves`);
+    eq(replay.moves.map((m) => m.stage), modeRecordStages(record)!.flatMap((s) => Array<CfopStage>(s.moves).fill(s.stage)), `${name}: each move in its stage`);
+    eq(replay.moves[0].move.split(' ').slice(0, -1).join(' '), rotation, `${name}: the first move led by the turn over to the solve's holding`);
+    replay.moves.forEach(({ move }, k) => {
+      const plan = planSetup(move, replay.points[k].frame)!;
+      ok(stateEquals(applyPlan(replay.points[k].state, plan), replay.points[k + 1].state), `${name}: ${move} takes the cube to the next step`);
+      eq(replay.points[k + 1].frame, plan.finalFrame, `${name}: held after ${move} as the move leaves it`);
+    });
+    ok(stateEquals(replay.points[replay.points.length - 1].state, SOLVED), `${name}: ends solved`);
+  };
+  stepped(cfop, 'CFOP replay', turnedDown(colourFrame({ top: 'yellow', front: 'blue' })!, 'green').rotation);
+  stepped(ll, 'LL replay', 'x2');
+  stepped(skipped, 'CFOP replay with a skipped OLL', turnedDown(colourFrame({ top: 'yellow', front: 'blue' })!, 'white').rotation);
+  ok(recordReplay({ ...cfop, scramble: 'R U R\' U\'' }) === null, 'turns that do not replay: no steps');
+  const byHand = modeHandSolve('cfop', 'R U F\'', 9_000);
+  ok(recordReplay(byHand) === null, 'a hand-timed solve has no steps');
+  const handFrame = colourFrame({ top: 'yellow', front: 'red' })!;
+  const handCube = recordScrambled(byHand, handFrame)!;
+  ok(stateEquals(handCube.state, scrambleState('R U F\'', handFrame)) && handCube.frame === handFrame, 'a hand-timed solve: scrambled as the scramble orientation given');
+  ok(recordScrambled({ ...byHand, scramble: 'R Q' }, handFrame) === null, 'a scramble that cannot be read: no cube');
 }
 
 // --- Several kinds between the device and an account (in-memory backends)

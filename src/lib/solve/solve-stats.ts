@@ -110,8 +110,8 @@ export function formatStageTime(ms: number): string {
   return `${Math.floor(tenths / 10)}.${tenths % 10}s`;
 }
 
-/** The inspection in whole seconds, cut as a timer is ("8"). */
-export const formatInspection = (ms: number): string => String(Math.floor(Math.max(0, ms) / 1000));
+/** The inspection in whole seconds with their unit, cut as a timer is ("8s"), as the stages' times carry theirs. */
+export const formatInspection = (ms: number): string => `${Math.floor(Math.max(0, ms) / 1000)}s`;
 
 /** A solve's time with its penalty: "8.90+" for a +2 (two seconds added), "DNF" for a DNF. */
 export function formatRecordTime(record: { ms: number; penalty?: Penalty }): string {

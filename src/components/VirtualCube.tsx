@@ -35,9 +35,9 @@ export interface CubeGuide {
   move: NextMove;
   /**
    * The move that led here from `from` (the state shown before), in the
-   * notation of how the cube was held then: played to its end like a turn
-   * made on the cube. Read from the two states when not given, which finds
-   * one face turn only (not a slice, which turns two).
+   * notation of how the cube was held then (rotations may lead it): played
+   * to its end like a turn made on the cube. Read from the two states when
+   * not given, which finds one face turn only (not a slice, which turns two).
    */
   made?: { from: CubeState; alg: string };
 }
@@ -228,8 +228,13 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
         hint.current = null;
         const { start, end } = await showAt(showState(before.state, before.frame), move);
         if (cancelled) return;
-        const ms = COMPLETE_MS * (/2'?$/.test(move) ? 1.5 : 1) * Math.max(0.5, 1 - from);
-        const done = await animate(ms, (u) => at(start + moveTimeAt(from + (1 - from) * smoothStep(u)) * (end - start)), stopped);
+        // A rotation before the move (a replay turning the cube over from its
+        // scramble's holding) plays in turn, each at a turn's pace.
+        const tokens = move.split(/\s+/).filter(Boolean);
+        const ms = tokens.reduce((sum, token) => sum + COMPLETE_MS * (/2'?$/.test(token) ? 1.5 : 1), 0) * Math.max(0.5, 1 - from);
+        const done = await animate(ms, tokens.length > 1
+          ? (u) => at(start + u * (end - start))
+          : (u) => at(start + moveTimeAt(from + (1 - from) * smoothStep(u)) * (end - start)), stopped);
         if (!done) return;
       }
       const { start, end } = await showAt(showState(state, frame), next);

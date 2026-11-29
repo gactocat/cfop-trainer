@@ -129,7 +129,7 @@ eq(formatSolveTime(12_345, { average: true }), '12.35', 'an average is rounded')
 eq(formatSolveTime(65_320), '1:05.32', 'a minute and more');
 eq(formatSolveTime(null), '-', 'no time is a dash');
 eq([formatTimerTime(12_345), formatTimerTime(62_005), formatTimerTime(880)], ['12.345', '1:02.005', '0.880'], 'beside the timer, to the thousandth in one piece');
-eq([formatInspection(8_999), formatInspection(15_000), formatInspection(400)], ['8', '15', '0'], 'the inspection in whole seconds, cut');
+eq([formatInspection(8_999), formatInspection(15_000), formatInspection(400)], ['8s', '15s', '0s'], 'the inspection in whole seconds with their unit, cut');
 // The big timer: to the thousandth, cut, in two parts (the thousandths drawn smaller).
 const timer = (ms: number) => { const p = timerParts(ms); return `${p.whole}|${p.fraction}`; };
 eq(timer(0), '0|.000', 'the timer before it starts');
