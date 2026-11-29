@@ -33,23 +33,11 @@ const CATEGORY_KEYS: Record<F2LCategory, MessageKey> = {
   'pieces-in-slot': 'f2l.category.pieces-in-slot',
 };
 
-function formatLastDate(iso: string | undefined, intl: string): string {
-  if (!iso) return '—';
-  try {
-    return new Date(iso).toLocaleDateString(intl, {
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '—';
-  }
-}
-
 export function F2LGrid() {
   const { ready: algReady, starredFor } = useF2LAlgorithms();
   const selection = useF2LRandomSelection();
   const presets = useSelectionPresets(f2lSelectionPresets);
-  const { t, intl } = useT();
+  const { t } = useT();
   const mounted = useMounted();
   const [selectionMode, setSelectionMode] = useState(false);
   // Checkboxes only render in selection mode (and after mount so SSR/hydration
@@ -73,8 +61,6 @@ export function F2LGrid() {
     return {
       best: bestSeconds(times),
       ao5: averageOfN(times, 5),
-      last: times[0]?.recordedAt,
-      count: times.length,
     };
   };
 
@@ -111,7 +97,7 @@ export function F2LGrid() {
             {visible.map((f2l) => {
               const star = algReady ? starredFor(f2l.id) : null;
               const algForDisplay = star?.algorithm ?? f2l.primaryAlg;
-              const { best, ao5, last, count } = statsFor(f2l.id);
+              const { best, ao5 } = statsFor(f2l.id);
               const isSelected = selection.isSelected(f2l.id);
               // In selection mode the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
@@ -155,16 +141,11 @@ export function F2LGrid() {
                         />
                       </div>
                     </div>
-                    {count > 0 && (
-                      <div className="mt-auto pt-2 flex flex-wrap items-center justify-center gap-x-2 text-[11px] text-zinc-500 font-mono">
-                        <span>
-                          ao5{' '}
-                          <span className="text-zinc-700 dark:text-zinc-300">
-                            {formatSeconds(ao5)}
-                          </span>
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span title={t('common.lastRecordedDate')}>{formatLastDate(last, intl)}</span>
+                    {/* ao5 once there are five times; no dash before that. */}
+                    {ao5 !== null && (
+                      <div className="mt-auto pt-2 text-center text-[11px] text-zinc-500 font-mono">
+                        ao5{' '}
+                        <span className="text-zinc-700 dark:text-zinc-300">{formatSeconds(ao5)}</span>
                       </div>
                     )}
                 </>

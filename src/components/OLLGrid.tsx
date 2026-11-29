@@ -43,23 +43,11 @@ const CATEGORY_KEYS: Record<OLLCategory, MessageKey> = {
 
 const CATEGORY_ORDER: OLLCategory[] = ["dot-case", "square-shapes", "lightning-shapes", "fish-shapes", "knight-move-shapes", "ocll", "all-corners-oriented", "awkward-shapes", "p-shapes", "t-shapes", "c-shapes", "w-shapes", "l-shapes", "line-shapes"];
 
-function formatLastDate(iso: string | undefined, intl: string): string {
-  if (!iso) return '—';
-  try {
-    return new Date(iso).toLocaleDateString(intl, {
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return '—';
-  }
-}
-
 export function OLLGrid() {
   const { ready: algReady, starredFor } = useOLLAlgorithms();
   const selection = useOLLRandomSelection();
   const presets = useSelectionPresets(ollSelectionPresets);
-  const { t, intl } = useT();
+  const { t } = useT();
   const mounted = useMounted();
   const [selectionMode, setSelectionMode] = useState(false);
   // Checkboxes only render in selection mode (and after mount so SSR/hydration
@@ -84,8 +72,6 @@ export function OLLGrid() {
     return {
       best: bestSeconds(times),
       ao5: averageOfN(times, 5),
-      last: times[0]?.recordedAt,
-      count: times.length,
     };
   };
 
@@ -121,7 +107,7 @@ export function OLLGrid() {
           <ul className={GRID_CLASS}>
             {visible.map((oll) => {
               const star = algReady ? starredFor(oll.id) : null;
-              const { best, ao5, last, count } = statsFor(oll.id);
+              const { best, ao5 } = statsFor(oll.id);
               const displayAuf = star?.auf ?? 'U0';
               const isSelected = selection.isSelected(oll.id);
               // In selection mode the whole card is the toggle (a checkbox
@@ -157,16 +143,11 @@ export function OLLGrid() {
                     <div className="flex justify-center mb-2">
                       <OLLLLView ollId={oll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} />
                     </div>
-                    {count > 0 && (
-                      <div className="mt-auto pt-2 flex flex-wrap items-center justify-center gap-x-2 text-[11px] text-zinc-500 font-mono">
-                        <span>
-                          ao5{' '}
-                          <span className="text-zinc-700 dark:text-zinc-300">
-                            {formatSeconds(ao5)}
-                          </span>
-                        </span>
-                        <span aria-hidden>·</span>
-                        <span title={t('common.lastRecordedDate')}>{formatLastDate(last, intl)}</span>
+                    {/* ao5 once there are five times; no dash before that. */}
+                    {ao5 !== null && (
+                      <div className="mt-auto pt-2 text-center text-[11px] text-zinc-500 font-mono">
+                        ao5{' '}
+                        <span className="text-zinc-700 dark:text-zinc-300">{formatSeconds(ao5)}</span>
                       </div>
                     )}
                 </>
