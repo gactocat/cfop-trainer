@@ -31,7 +31,9 @@ user id of a developer is written in the code.
 While choosing, the page does not scroll and its own buttons, keys and
 timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
 **Open** or **Done**, newest first (the latest 50), with **Mark done** and
-**Reopen**. A screenshot opens at full size when tapped.
+**Reopen**. A screenshot opens at full size when tapped. Under a note are the
+replies saying what was done about it (see [Replies](#replies)), and a note
+with replies shows their number beside its comment.
 
 ## What a note keeps
 
@@ -179,14 +181,93 @@ What the webhook receives (`Content-Type: application/json`):
 `screenshot` is the stored JPEG data URL (or null), so the body stays under
 about 420 KB.
 
-## Database (not applied yet)
+## Replies
+
+When a note has been dealt with, the developers' bot (Cube Coach) leaves a
+reply under it saying what was done, and more replies for any further fix.
+The bot reads the notes with a read-only connection and cannot write to the
+database, so it writes replies through one function, `reply_dev_note(p_token,
+p_note_id, p_body)`, which anyone may call with the app's public key but
+which needs a token. The token is the only secret: it is kept in the macOS
+Keychain of the Mac the bot runs on, and the database holds only its SHA-256
+hash.
+
+```sh
+node <repository>/scripts/reply-dev-note.mjs <note id> <file with the reply>
+node <repository>/scripts/reply-dev-note.mjs <note id> -          # the reply on stdin
+node <repository>/scripts/reply-dev-note.mjs --json <note id> <file>  # one JSON line out
+```
+
+It reads the token from the Keychain item with service `cfop-dev-note-reply`
+and account `cube-coach` (never from a file or the command line, and never
+prints it), and the Supabase URL and public key from the app's own settings:
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
+environment, else in the repository's `.env.local` or `.env`. It prints
+`Replied to note <id> (reply <id>).` and exits 0, or says why not and exits 1
+(refused: a wrong token, no such note, too many replies, the migration not
+applied) or 2 (wrong use, no token in the Keychain, no settings). With
+`--json` it prints `{"ok":true,"noteId","replyId"}` or
+`{"ok":false,"status","code","message","hint"}`.
+
+Replies are plain text, up to 4000 characters, shown oldest first with their
+author (the token's, `Cube Coach`) and time. Limits: 10 replies a minute per
+token and 100 per note.
+
+### Replies in the database (not applied yet)
+
+The migration is
+[`20261129000000_dev_note_replies.sql`](../supabase/migrations/20261129000000_dev_note_replies.sql),
+on top of the notes'. It adds `dev_reply_tokens` (token hashes),
+`dev_note_replies` and `reply_dev_note()`. Until it runs, the page shows no
+replies and the script says the function is missing; nothing else changes.
+
+To apply it, run the whole file once in **SQL Editor**, then add the token's
+hash (the script's maintainer gives it; the token itself is never shared):
+
+```sql
+insert into public.dev_reply_tokens (token_hash) values ('<sha-256 hash of the token, 64 hex digits>');
+```
+
+A new token is made and stored on the bot's Mac, and its hash taken, with:
+
+```sh
+TOKEN=$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))')
+security add-generic-password -U -s cfop-dev-note-reply -a cube-coach -w "$TOKEN"
+printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1; unset TOKEN
+```
+
+To replace a token, add the new hash and delete the old row; the replies it
+wrote stay. How it is guarded:
+
+- `dev_reply_tokens`: row-level security on, no policies, no grants; only the
+  SQL Editor reads or changes it.
+- `dev_note_replies`: clients may only select the reply's id, note, body,
+  author and time, and the policy returns the replies to the developer's own
+  notes. Nobody inserts, changes or deletes them directly.
+- `reply_dev_note()`: security definer, callable by `anon` and
+  `authenticated`. A token that is not 32 to 256 characters or whose hash is
+  not stored is refused (`PT403`, HTTP 403) before anything else is looked
+  at; then an empty or over-long reply (`22023`), an unknown note (`PT404`)
+  and the limits (`PT429`, HTTP 429).
+- Deleting a note deletes its replies.
+
+To undo it (this deletes every reply):
+
+```sql
+drop function public.reply_dev_note(text, uuid, text);
+drop table public.dev_note_replies;
+drop table public.dev_reply_tokens;
+```
+
+## Database
 
 The migration is
 [`20261128000000_dev_notes.sql`](../supabase/migrations/20261128000000_dev_notes.sql).
 It adds `dev_users`, `dev_notes`, `is_developer()`, `save_dev_note()` and
-`set_dev_note_status()`, and does not touch `account_data` or `solves`.
-Until it runs, the app asks `is_developer()`, gets "not found" and shows no
-developer mode; nothing else changes.
+`set_dev_note_status()`, and does not touch `account_data` or `solves`. It is
+applied to `cfop-trainer` (the notes are in use). Without it, the app asks
+`is_developer()`, gets "not found" and shows no developer mode; nothing else
+changes.
 
 To apply it, open **SQL Editor** in Supabase Studio for `cfop-trainer`, paste
 the whole file and run it once. Then register a developer (fill in the
@@ -232,9 +313,24 @@ It drives the webhook route with fixtures: the token, the developer check,
 the note read back, the post and its secret, no webhook variable, refusals
 before anything is asked, webhook failures and CORS for the iOS app.
 
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-dev-note-replies.mts
+```
+
+It checks the replies' order on the page and `scripts/reply-dev-note.mjs`
+with fixtures (never the Keychain or Supabase): the settings from the
+environment, `.env.local` and `.env`, the Keychain call, the reply's bounds,
+the RPC request (the public key in `apikey`, the token only in the body),
+each refusal and its hint without the token, an unreachable server, and wrong
+use refused before the Keychain is read.
+
 The migration was checked in PGlite with stand-ins for Supabase's auth schema
 and roles: developers save and read only their own notes, others cannot save
 or read, a retried save is saved once, every field's bounds, done and reopen,
-removal from `dev_users`, and the cascade on account deletion. The screens
+removal from `dev_users`, and the cascade on account deletion. The replies'
+migration likewise: the right token writes with the public key, a wrong,
+short or missing one writes nothing, nobody reads the tokens or writes the
+replies directly, each developer reads only the replies to their own notes,
+the limits, and a replaced token keeps its replies. The screens
 were checked against a local stand-in for Auth and PostgREST running the same
 migrations in PGlite, with a local webhook receiver.

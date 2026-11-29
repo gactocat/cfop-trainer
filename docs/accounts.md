@@ -291,13 +291,17 @@ drop table public.solves;
 The app then goes back to keeping signed-in users' solves on the device.
 Changes waiting in a device's outbox stay there until the table exists again.
 
-## Developer notes tables (not applied yet)
+## Developer notes tables
 
 Developer mode keeps its notes in `public.dev_notes`, and who is a developer
 in `public.dev_users`, from
 [`20261128000000_dev_notes.sql`](../supabase/migrations/20261128000000_dev_notes.sql).
-Until it runs, nobody sees developer mode and nothing else changes. How to
-apply it, register a developer and undo it is in [developer mode](dev-mode.md#database-not-applied-yet).
+Without it, nobody sees developer mode and nothing else changes. Replies to
+the notes (written by the developers' bot) are in `public.dev_note_replies`,
+from [`20261129000000_dev_note_replies.sql`](../supabase/migrations/20261129000000_dev_note_replies.sql),
+not applied yet. How to apply them, register a developer or a reply token and
+undo them is in [developer mode](dev-mode.md#database) and its
+[replies](dev-mode.md#replies-in-the-database-not-applied-yet).
 
 ## Keep the Free project from pausing
 

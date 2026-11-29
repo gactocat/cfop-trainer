@@ -117,8 +117,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `DevNotes.tsx` — developer mode: for accounts in the database's `dev_users`
   only (never name anyone in the code), notes on a picked part or area of a
   screen with its `data-ui` marks and a screenshot, saved to `dev_notes` and
-  passed to a webhook by `/api/dev-note`; the list at `/dev-notes`. Its code
-  loads only while it is on. See `docs/dev-mode.md`.
+  passed to a webhook by `/api/dev-note`; the list at `/dev-notes`, with the
+  replies the developers' bot writes through `scripts/reply-dev-note.mjs`
+  (a token from the macOS Keychain; the database keeps only its hash). Its
+  code loads only while it is on. See `docs/dev-mode.md`.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 

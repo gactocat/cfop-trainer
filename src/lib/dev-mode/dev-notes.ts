@@ -1,5 +1,7 @@
 import { getPersistenceSnapshot } from '@/lib/persistence';
+import { isMissingOnServer } from '@/lib/solve/solve-library';
 import { getSupabase } from '@/lib/supabase';
+import { groupReplies, type DevNoteReply } from '@/lib/dev-mode/note-replies';
 import type { NoteTarget } from '@/lib/dev-mode/note-target';
 
 // Developer mode's notes, kept in the account's database (`dev_notes`):
@@ -108,4 +110,20 @@ export async function setDevNoteStatus(id: string, status: NoteStatus): Promise<
   const { data, error } = await client.rpc('set_dev_note_status', { p_id: id, p_status: status, p_expected_user_id: userId });
   if (error) throw error;
   if (data !== true) throw new Error('Note not found');
+}
+
+/**
+ * The replies to these notes, by note, oldest first. None while the database
+ * has no replies table yet (its migration not applied).
+ */
+export async function listDevNoteReplies(noteIds: readonly string[]): Promise<Record<string, DevNoteReply[]>> {
+  if (noteIds.length === 0) return {};
+  const { client } = account();
+  const { data, error, status } = await client.from('dev_note_replies').select('id, note_id, body, author, created_at')
+    .in('note_id', [...noteIds]).order('created_at', { ascending: true });
+  if (error) {
+    if (isMissingOnServer({ ...error, status })) return {};
+    throw error;
+  }
+  return groupReplies(data as DevNoteReply[]);
 }
