@@ -202,6 +202,20 @@ export function recordStageStarts(record: ReadableRecord): { cross: Face; starts
 }
 
 /**
+ * The cube as each of a recorded cube solve's CFOP stages began and ended,
+ * with the cube face of its cross; null as for recordStageStarts.
+ */
+export function recordStageSpans(record: ReadableRecord): { cross: Face; spans: Partial<Record<CfopStage, { start: CubeState; end: CubeState }>> } | null {
+  const reading = readModeRecord(record);
+  const read = stageMoves(record);
+  if (!reading || !read || read.some((s) => !s.points)) return null;
+  return {
+    cross: reading.split.cross,
+    spans: Object.fromEntries(read.map((s) => [s.stage, { start: s.points![0].state, end: s.points![s.points!.length - 1].state }])),
+  };
+}
+
+/**
  * The scrambled cube of a solve, held as for its scramble: its scramble
  * orientation, or in records from before it was kept, their one holding.
  * A solve timed by hand keeps neither, so it is shown held in `fallback`

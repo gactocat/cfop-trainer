@@ -101,6 +101,19 @@ export function cfopLevel(state: CubeState, cross: Face): number {
 }
 
 /**
+ * The F2L slots around `cross` whose pair is in place, each as the two side
+ * faces it sits between, left then right as seen from outside with the
+ * cross at the bottom (the corner's faces clockwise from the cross's).
+ */
+export function pairsInPlace(state: CubeState, cross: Face): [Face, Face][] {
+  return PARTS[cross].slots.filter(({ corner, edge }) => cornerHome(state, corner) && edgeHome(state, edge)).map(({ corner }) => {
+    const faces = CORNER_FACES[corner];
+    const at = faces.indexOf(cross);
+    return [faces[(at + 1) % 3], faces[(at + 2) % 3]];
+  });
+}
+
+/**
  * Split a solve into its stages, with the cross on cube face `cross`.
  * `states` are the states after each turn; `start` the state before the first.
  */

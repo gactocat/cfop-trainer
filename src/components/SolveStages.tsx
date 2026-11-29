@@ -8,9 +8,12 @@ import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
+import { recordStageColours } from '@/lib/solve/stage-colours';
+import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
+import { CubeColourMark } from './CubeColourMark';
 import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
@@ -99,6 +102,20 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
     : <Badge href={`/pll/${met.id}`} className={place}>{PLL_DEFINITIONS[met.id].name}</Badge>;
 }
 
+/**
+ * The colours a stage was built in, beside its name where OLL and PLL have
+ * their case: the cross's, or the two of the slot an F2L pair went into
+ * (left, right, with the cross at the bottom), as stickers as tall as the
+ * case's badge.
+ */
+function StageColours({ colours }: { colours: readonly CubeColour[] }) {
+  return (
+    <span data-ui="SolveStages.colours" className="relative z-[1] ml-1 flex items-center gap-0.5">
+      {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} className="size-[18px] rounded" />)}
+    </span>
+  );
+}
+
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a thin bar of their shares of the
@@ -113,7 +130,8 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
 // row). OLL and PLL have a badge beside their names with the case the solve
-// met (last-layer-case.ts). With `onPlay`, a play button before each
+// met (last-layer-case.ts); the cross and each F2L pair, the colours they
+// were built in (stage-colours.ts). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records; nothing without a cube.
@@ -128,6 +146,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const { t } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordLastLayerCases(record), [record]);
+  const colours = useMemo(() => recordStageColours(record), [record]);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} className={`w-full ${className}`}>
@@ -168,6 +187,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     ) : name}
                     {/* A stage skipped in the table has its SKIP chip already. */}
                     {met && !stage.skipped && <CaseBadge met={met} />}
+                    {!stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
                   </span>
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
