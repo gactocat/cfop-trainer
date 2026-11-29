@@ -53,11 +53,11 @@ import { VirtualCube } from './VirtualCube';
 //   first and the press is held from there. Starting after 15 s of
 //   inspection adds +2, after 17 s DNF.
 // - Result: the solve as its page in the records shows it (SolveResult):
-//   the time, its moves, TPS, inspection and cross colour (not for the last
-//   layer, whose cross was there before), Retry (the same scramble) and
-//   Next, then the scramble, the cube through the solve and, with a cube,
-//   the mode's stages, each taking the cube to where it began. +2, DNF and
-//   Undo stay in reach.
+//   the scramble, the cube through the solve, the time, its moves, TPS,
+//   inspection and cross colour (not for the last layer, whose cross was
+//   there before), Retry (the same scramble) and Next, then with a cube the
+//   mode's stages, each taking the cube to where it began, the cube kept in
+//   view above them. +2, DNF and Undo stay in reach, here alone.
 //
 // Each kind keeps its own settings and records (its `event`). Solves are
 // kept on the device, or in the account when signed in, as soon as they

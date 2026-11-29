@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -304,7 +304,7 @@ const SCRAMBLE_ICON = (
   </Icon>
 );
 
-/** The result's 3D cube: smaller than the scramble screen's, so the stages under it come into view sooner on a phone. */
+/** The result's 3D cube: smaller than the scramble screen's, so it and the stages under it fit in a phone's window together. */
 function ResultCube({ guide }: { guide: CubeGuide }) {
   return (
     <div className="size-40 shrink-0 overflow-hidden rounded-xl sm:size-48">
@@ -324,11 +324,65 @@ function ScramblePanel({ scramble }: { scramble: string }) {
 }
 
 /**
+ * A result's cube stepped through its solve stays in view as the page
+ * scrolls, under the app header, so it is seen with the stages below it:
+ * in a window taller than wide (a phone) and in a wide one tall enough
+ * (40rem and more). A short wide one (a phone on its side) would leave the
+ * stages little room under it, so there it scrolls away with the rest.
+ * Behind it, as wide as the column under it, only the frame's own colour,
+ * so it reads as the frame and nothing passing under it shows through.
+ */
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[1] bg-white dark:bg-zinc-900';
+/** A line along its foot, drawn over it so nothing moves when it comes, in the colour of the rules under the header. */
+const HAIRLINE = "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-200 after:content-[''] dark:after:bg-zinc-800";
+
+/** How tall the app header is (it stays at the top as the page scrolls), as it changes; 0 until known. */
+function useHeaderHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('[data-ui="AppHeader"]');
+    if (!header) return;
+    const observer = new ResizeObserver(() => setHeight(header.offsetHeight));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+  return height;
+}
+
+/**
+ * Whether `box`, kept in view `top` from the window's top, is held there:
+ * the page is scrolled past where it would be, so what scrolls on passes
+ * under it.
+ */
+function useHeld(box: RefObject<HTMLElement | null>, top: number): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      const element = box.current;
+      // Not while its screen is kept out of sight behind a page of its own.
+      setHeld(!!element && element.getClientRects().length > 0 && window.scrollY > 0
+        && getComputedStyle(element).position === 'sticky' && element.getBoundingClientRect().top <= top + 0.5);
+    };
+    const frame = requestAnimationFrame(read);
+    window.addEventListener('scroll', read, { passive: true });
+    window.addEventListener('resize', read);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', read);
+      window.removeEventListener('resize', read);
+    };
+  }, [box, top]);
+  return held;
+}
+
+/**
  * Scrolls the page so the whole of `element` is in view, below the app
  * header (it stays at the top) and a little in from the edges: smoothly,
- * unless motion is reduced, and only as far as it takes.
+ * unless motion is reduced, and only as far as it takes. One kept in view
+ * under the header (KEPT_IN_VIEW) is in view already.
  */
 function bringIntoView(element: HTMLElement) {
+  if (getComputedStyle(element).position === 'sticky') return;
   const { top, bottom } = element.getBoundingClientRect();
   const from = Math.max(0, document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0) + 16;
   const to = window.innerHeight - 16;
@@ -342,20 +396,24 @@ function bringIntoView(element: HTMLElement) {
  * after the rotation that turned the cube over to solve (recordReplay). The
  * buttons (and the arrow keys) step it, the cube resting between steps;
  * between them, where the steps stand (moves made / moves) and the stage
- * the cube is in. The stages under it (SolveStages) take the cube to where
- * the stage pressed began (the scrambled cube for the first, where the one
+ * the cube is in. `children` (the time and the figures) come next, then
+ * the stages (SolveStages), and the cube with its buttons stays in view
+ * above them as the page scrolls (KEPT_IN_VIEW). A stage pressed takes the
+ * cube to where it began (the scrambled cube for the first, where the one
  * before ended for the others, a skipped one too), bringing the cube into
- * view when it is out of it; that stage is then the one the cube is in
- * until it is stepped, and the stage of the last move made after.
+ * view where it is not kept there; that stage is then the one the cube is
+ * in until it is stepped, and the stage of the last move made after.
  */
-function ReplaySteps({ record, replay }: { record: SolveRecord; replay: SolveReplay }) {
+function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay: SolveReplay; children: ReactNode }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
+  const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.
   const [picked, setPicked] = useState<CfopStage | null>(null);
   const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
   const box = useRef<HTMLDivElement | null>(null);
+  const held = useHeld(box, top);
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     setPicked(null);
@@ -370,7 +428,13 @@ function ReplaySteps({ record, replay }: { record: SolveRecord; replay: SolveRep
   };
   return (
     <>
-      <div data-ui="ReplayCube" ref={box} className="flex flex-col items-center gap-3">
+      {/*
+        Its padding is room kept clear around the cube where it stays in
+        view, not space between it and the rest; held there, a hairline
+        under it marks where the page passes under.
+      */}
+      <div data-ui="ReplayCube" ref={box} style={{ top }}
+        className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${held ? HAIRLINE : ''}`}>
         <ResultCube guide={guide} />
         <StepButtons step={step} last={last} go={stepTo}>
           {/* As wide as its longest, so the buttons stay where they are. */}
@@ -385,29 +449,33 @@ function ReplaySteps({ record, replay }: { record: SolveRecord; replay: SolveRep
           </p>
         </StepButtons>
       </div>
+      {children}
       <SolveStages record={record} current={stage} onPick={pick} className="max-w-md" />
     </>
   );
 }
 
 /**
- * Under a solve's figures: its scramble (ScramblePanel), the 3D cube under
- * it, and with a cube its stages (SolveStages). A cube solve's cube steps
- * through its moves to the end, its stages taking it to where each began
- * (ReplaySteps). One with no moves to step through (timed by hand, or whose
- * turns do not replay to its stages) shows the cube as it was scrambled,
- * with no buttons, held as for the scramble; a solve timed by hand does not
- * keep its own, so it is held in `fallback` (the scramble orientation set).
+ * A solve's scramble (ScramblePanel), the 3D cube under it, `children`
+ * (the time and the figures) and with a cube its stages (SolveStages). A
+ * cube solve's cube steps through its moves to the end and stays in view
+ * above its stages, which take it to where each began (ReplaySteps). One
+ * with no moves to step through (timed by hand, or whose turns do not
+ * replay to its stages) shows the cube as it was scrambled, with no
+ * buttons, held as for the scramble, and scrolls with the rest; a solve
+ * timed by hand does not keep its own, so it is held in `fallback` (the
+ * scramble orientation set).
  */
-function ResultScramble({ record, fallback }: { record: SolveRecord; fallback: Frame }) {
+function ResultBody({ record, fallback, children }: { record: SolveRecord; fallback: Frame; children: ReactNode }) {
   const replay = useMemo(() => recordReplay(record), [record]);
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
   return (
     <>
       <ScramblePanel scramble={record.scramble} />
-      {replay ? <ReplaySteps key={record.id} record={record} replay={replay} /> : (
+      {replay ? <ReplaySteps key={record.id} record={record} replay={replay}>{children}</ReplaySteps> : (
         <>
           {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
+          {children}
           <SolveStages record={record} className="max-w-md" />
         </>
       )}
@@ -417,20 +485,21 @@ function ResultScramble({ record, fallback }: { record: SolveRecord; fallback: F
 
 /**
  * A solve's result, the same on the result screen and on the solve's page
- * in the records: the time, larger than anything else (with its penalty:
- * 8.90+, or DNF and the time measured), its figures (SolveFigures), then
- * its scramble, the cube through the solve and with a cube its stages
- * (ResultScramble). Only what can be done with it differs: `corner` sits
- * quietly at the top right (+2, DNF, and Undo or Delete), `lead` at the top
- * left (when the solve was recorded), `actions` under the figures (Retry
- * and Next). `cube` is the player kept mounted behind the result.
+ * in the records: its scramble and the cube through the solve first, then
+ * the time, larger than anything else (with its penalty: 8.90+, or DNF and
+ * the time measured), its figures (SolveFigures) and with a cube its
+ * stages, the cube kept in view above them (ResultBody). Only what can be
+ * done with it differs: `corner` sits quietly at the top right (the
+ * result's +2, DNF and Undo), `lead` at the top left (when the solve was
+ * recorded), `actions` under the figures (Retry and Next). `cube` is the
+ * player kept mounted behind the result.
  */
 export function SolveResult({ record, label, cube = null, lead, corner, actions }: {
   record: SolveRecord;
   label: string;
   cube?: ReactNode;
   lead?: ReactNode;
-  corner: ReactNode;
+  corner?: ReactNode;
   actions?: ReactNode;
 }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
@@ -442,22 +511,23 @@ export function SolveResult({ record, label, cube = null, lead, corner, actions 
       cubeSize="hidden"
       head={(
         <div className="flex w-full flex-col items-center gap-5">
-          <div data-ui="ResultHead" className="flex w-full flex-col items-center gap-5">
-            {/* The corner and the lead at the top, in a row of their own over the time. */}
-            <div className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
-              {lead ?? <span />}
-              <div className="flex items-center gap-1.5">{corner}</div>
-            </div>
-            <DigitsArea room={false} under={record.penalty === 'dnf' && (
-              <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
-            )}>
-              {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
-                : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
-            </DigitsArea>
-            <SolveFigures record={record} />
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {/* The lead and the corner at the top, in a row of their own over the scramble. */}
+          <div data-ui="ResultHead" className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
+            {lead ?? <span />}
+            {corner && <div className="flex items-center gap-1.5">{corner}</div>}
           </div>
-          <ResultScramble record={record} fallback={frame} />
+          <ResultBody record={record} fallback={frame}>
+            <div data-ui="ResultTime" className="flex w-full flex-col items-center gap-5">
+              <DigitsArea room={false} under={record.penalty === 'dnf' && (
+                <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
+              )}>
+                {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
+                  : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
+              </DigitsArea>
+              <SolveFigures record={record} />
+              {actions && <div className="flex items-center gap-2">{actions}</div>}
+            </div>
+          </ResultBody>
         </div>
       )}
     />

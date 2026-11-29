@@ -101,15 +101,6 @@ export function useUpLink(href: string) {
   }, [href, router]);
 }
 
-/**
- * Go up to `href` from code (after deleting what the page showed): a step
- * back when the page just left is that one, else in place of this page.
- */
-export function goUp(router: ReturnType<typeof useRouter>, href: string) {
-  if (previousPath === normalize(href.split('?')[0])) router.back();
-  else router.replace(href);
-}
-
 function BackIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
