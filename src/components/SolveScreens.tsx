@@ -278,24 +278,24 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
  * A solve's figures in a row: its moves, TPS, inspection (in whole seconds, "7s")
  * and the colour of its cross (not for the last layer, whose cross was
  * there before), the same on the result and on the solve's page in the
- * records.
+ * records. Only what is known is shown: a solve timed by hand has no moves,
+ * TPS or cross, one without inspection no inspection; with none, no row.
+ * A lone figure keeps its own width rather than drawing a rule across.
  */
 export function SolveFigures({ record }: { record: SolveRecord }) {
   const { t } = useT();
   const moves = modeMoveCount(record);
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
   const reading = readModeRecord(record);
-  const crossColour = record.event === 'll' ? undefined : reading ? FACE_COLOUR[reading.split.cross] : null;
-  return (
-    <Figures fill className="max-w-md">
-      <Figure size="sm" label={t('solve.moves')} value={moves === undefined ? '-' : String(moves)} />
-      <Figure size="sm" label="TPS" value={tps === null ? '-' : tps.toFixed(2)} />
-      <Figure size="sm" label={t('solve.inspection')} value={record.inspectionMs === undefined ? '-' : formatInspection(record.inspectionMs)} />
-      {crossColour !== undefined && (
-        <Figure size="sm" label={t('solve.stage.cross')} value={crossColour ? <CubeColourMark colour={crossColour} className="my-1 size-4" /> : '-'} />
-      )}
-    </Figures>
-  );
+  const crossColour = record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross];
+  const figures = [
+    moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={String(moves)} />,
+    tps !== null && <Figure key="tps" size="sm" label="TPS" value={tps.toFixed(2)} />,
+    record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
+    crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
+  ].filter(Boolean);
+  if (figures.length === 0) return null;
+  return <Figures fill={figures.length > 1} className="max-w-md">{figures}</Figures>;
 }
 
 const SCRAMBLE_ICON = (
