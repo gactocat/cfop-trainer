@@ -9,8 +9,9 @@
 // selected cases at random, from a list's header: Random in both languages,
 // apart from a case's own practice, 練習), start / stop (スタート / ストップ).
 // Japanese uses です/ます. The names of measured values (Time, Moves, TPS,
-// Inspection, Recognition, Case, Best, the stages...) are English in both,
-// as cubers read them; the sentences around them are translated.
+// Inspection, Recognition, Case, Best, the stages, a stage's Skip...) are
+// English in both, as cubers read them; the sentences around them are
+// translated.
 
 export type Locale = 'en' | 'ja';
 
@@ -962,7 +963,7 @@ const ja: Messages = {
   'solve.stage.f2l4': 'F2L4',
   'solve.stage.oll': 'OLL',
   'solve.stage.pll': 'PLL',
-  'solve.stage.skip': 'スキップ',
+  'solve.stage.skip': 'Skip',
   'solve.stage.missing': 'この工程は記録にありません。',
   'solve.stage.previous': '前の手',
   'solve.stage.next': '次の手',

@@ -8,8 +8,8 @@ import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { formatTimerTime } from '@/lib/solve/solve-stats';
-import { ChevronIcon, Icon, Note, Panel } from './ui';
+import { formatStageTime } from '@/lib/solve/solve-stats';
+import { ChevronIcon, Chip, Icon, Panel } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -57,28 +57,32 @@ function StageBar({ stages }: { stages: readonly StageResult[] }) {
  * figure (a stage over 10 s or a minute included) and never closer than the
  * gap, the stage's name taking what is left; each row lines up with it
  * (subgrid). On a phone that leaves the name room for stages up to a minute
- * and more; a table wider still (minutes in three columns) scrolls rather
- * than squeezing the names.
+ * and more; a table wider still (long times in three columns) scrolls
+ * rather than squeezing the names.
  */
 const TABLE = 'grid min-w-max grid-cols-[minmax(2.5rem,1fr)_repeat(5,auto)_0.75rem] items-center gap-x-2';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium text-zinc-500 dark:text-zinc-400';
+const HEAD = 'text-[11px] font-medium text-right';
 const CELL = 'font-mono tabular-nums text-right';
-/** The figures beside a stage's time, a size under it (smaller on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] sm:text-xs`;
+/** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
+const TIME = `${CELL} text-[13px] font-semibold sm:text-sm`;
+/** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
+const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs dark:text-zinc-400`;
+const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a thin bar of their shares of the
-// solve, then a table of each stage's time, recognition (from the stage
-// before to its first turn) and execution, to the thousandth as the timer
-// shows the solve's (so they add up to it), moves and TPS. Each stage is
+// solve, then a table of each stage's time (the main figure, in the row's
+// colour and bold, the rest muted), recognition (from the stage before to
+// its first turn) and execution, in seconds to the tenth ("4.4s", cut as
+// the timer is), moves and TPS. Each stage is
 // marked in its colour, as in the bar. Each row opens the stage's page
 // (`href`), with its moves and the cube turning through them; stages that
-// ended on the same turn as the one before are marked as skipped and open
-// nothing. The same on a result and on the solve's page in the records;
-// nothing without a cube.
+// ended on the same turn as the one before show a SKIP chip in place of
+// their figures and open nothing. The same on a result and on the solve's
+// page in the records; nothing without a cube.
 export function SolveStages({ record, href, className = '' }: {
   record: SolveRecord;
   href: (stage: CfopStage) => string;
@@ -95,11 +99,11 @@ export function SolveStages({ record, href, className = '' }: {
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
             <span role="columnheader"><span className="sr-only">{t('solve.stage.title')}</span></span>
-            <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.time')}</span>
-            <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.stage.recognition')}</span>
-            <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.stage.execution')}</span>
-            <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.moves')}</span>
-            <span role="columnheader" className={`${HEAD} text-right`}>TPS</span>
+            <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span aria-hidden />
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
@@ -108,16 +112,24 @@ export function SolveStages({ record, href, className = '' }: {
               const cells = (
                 <>
                   {/* The stage's colour in the row's margin, so the name has the column to itself. */}
-                  <span role="rowheader" className="flex min-w-0 flex-col pl-0.5 text-sm font-medium">
+                  <span role="rowheader" className="min-w-0 pl-0.5 text-sm font-medium">
                     <StageMark stage={stage.stage} faint={stage.skipped} className="absolute left-0 top-1/2 -translate-y-1/2" />
                     {t(STAGE_LABEL[stage.stage])}
-                    {stage.skipped && <Note>{t('solve.stage.skip')}</Note>}
                   </span>
-                  <span role="cell" className={`${CELL} text-xs font-semibold sm:text-[13px]`}>{formatTimerTime(stage.ms)}</span>
-                  <span role="cell" className={NUM}>{stage.skipped ? '-' : formatTimerTime(stage.recognitionMs)}</span>
-                  <span role="cell" className={NUM}>{stage.skipped ? '-' : formatTimerTime(stage.executionMs)}</span>
-                  <span role="cell" className={NUM}>{stage.skipped ? '-' : stage.moves}</span>
-                  <span role="cell" className={NUM}>{stage.skipped || stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
+                  {stage.skipped ? (
+                    // One chip where the figures start, in place of them all.
+                    <span role="cell" aria-colspan={5} className="col-span-5 flex">
+                      <Chip>{t('solve.stage.skip')}</Chip>
+                    </span>
+                  ) : (
+                    <>
+                      <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
+                      <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
+                      <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
+                      <span role="cell" className={NUM}>{stage.moves}</span>
+                      <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
+                    </>
+                  )}
                 </>
               );
               const row = `${ROW} relative -mx-2 min-h-10 px-2 py-1.5`;

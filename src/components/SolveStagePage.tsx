@@ -18,7 +18,7 @@ import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { Tokens } from './SolveScreens';
 import { STAGE_LABEL, StageMark } from './SolveStages';
-import { CARD, ChevronIcon, iconButtonClass, Note } from './ui';
+import { CARD, ChevronIcon, Chip, iconButtonClass } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const typing = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('input, textarea, select, [contenteditable]');
@@ -93,7 +93,7 @@ function StageView({ record, stage }: { record: SolveRecord; stage: CfopStage })
         <StageMark stage={stage} faint={result.skipped} />
         {t(STAGE_LABEL[stage])}
         {stage === 'cross' && <CubeColourMark colour={FACE_COLOUR[reading.split.cross]} className="size-3.5" />}
-        {result.skipped && <Note>{t('solve.stage.skip')}</Note>}
+        {result.skipped && <Chip>{t('solve.stage.skip')}</Chip>}
       </h2>
       <Figures fill className="max-w-md">
         <Figure size="sm" label={t('solve.time')} value={formatTimerTime(result.ms)} />

@@ -92,11 +92,22 @@ export function timerParts(ms: number): { whole: string; fraction: string } {
 /**
  * A time to the thousandth in one piece, as the big timer shows it
  * ("12.345", "1:02.345"): the result's times beside the timer (a DNF's time
- * measured, the recognition, a stage's time, recognition and execution).
+ * measured, the recognition, a stage's figures on its own page).
  */
 export function formatTimerTime(ms: number): string {
   const { whole, fraction } = timerParts(ms);
   return `${whole}${fraction}`;
+}
+
+/**
+ * A time in the stages table: seconds to the tenth with their unit ("4.4s",
+ * "62.3s" past a minute), cut as a timer is, with the same hair as
+ * timerParts.
+ */
+export function formatStageTime(ms: number): string {
+  const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
+  const tenths = Math.floor(total / 100);
+  return `${Math.floor(tenths / 10)}.${tenths % 10}s`;
 }
 
 /** The inspection in whole seconds, cut as a timer is ("8"). */

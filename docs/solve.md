@@ -71,10 +71,11 @@ screen is on and what the timer shows are worked out in
   inspection's count is not the timer and keeps the app's figures, as
   before. Solves keep their time in milliseconds,
   so the thousandths shown are the time kept. The times beside it on the
-  result are to the thousandth too (a DNF's time measured, the stages' time,
-  recognition and execution, a practice's recognition), at their own size;
-  the inspection is in whole seconds; the records, averages and the session
-  keep showing hundredths.
+  result are to the thousandth too (a DNF's time measured, a practice's
+  recognition, a stage's figures on its own page), at their own size; the
+  stages table shows seconds to the tenth with their unit ("4.4s", cut the
+  same way); the inspection is in whole seconds; the records, averages and
+  the session keep showing hundredths.
 - Result (`SolveResult`, the same on the solve's page in the records): the
   time where the timer was (with its penalty), under it moves, TPS,
   inspection and the cross colour read (a dash where there is none) as a
@@ -133,15 +134,19 @@ over the execution, as practice counts it. The result and the solve's page
 show the stages in a panel of their own, as the top page shows its groups
 (`Panel`, its name Stages): a thin bar of each stage's share of the solve,
 then each stage's time, recognition, execution, moves and TPS, a row each
-(`SolveStages`); the moves themselves are on the stage's page. Each stage
+(`SolveStages`); the time is the main figure (in the row's colour, bold and
+a size over the rest, which are muted), and the times are in seconds to the
+tenth ("4.4s"); the moves themselves are on the stage's page. Each stage
 has a colour from the app icon's cube, in the order of a solve: the cross
 blue, the pairs green, OLL yellow, PLL red, in the bar, in a mark beside
 its row and on its page. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart
 and the names whole on a phone. Stages finished on the same
-turn (an X-cross, an OLL or PLL skip) take no time and no moves and are marked
-as skipped; their rows open nothing. Every turn between two stage ends counts for the later one, so
-turns that break and remake a pair count where they happen; rotations of the
+turn (an X-cross, an OLL or PLL skip) take no time and no moves; their rows
+show a SKIP chip (`Chip`, a thin frame with no fill, so it does not read as a
+button; SKIP in both languages, as the figures' names are) where the figures
+start, in place of them, and open nothing. Every turn between two stage ends
+counts for the later one, so turns that break and remake a pair count where they happen; rotations of the
 whole cube are not turns. Each stage's turns are read as moves the way
 practice reads them (slices included, see Recorded solves in
 `docs/smart-cube.md`), each stage from the frame the one before left; totals

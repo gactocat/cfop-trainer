@@ -106,12 +106,25 @@ export const CubeIcon = ({ className }: { className?: string }) => (
 /**
  * A fact shown, not a control: small muted text, its icon before it, with
  * no fill or frame so it does not read as a button (a case's best on its
- * card, how a solve was timed, a stage skipped).
+ * card, how a solve was timed).
  */
 export function Note({ icon, children, className = '', title }: { icon?: ReactNode; children: ReactNode; className?: string; title?: string }) {
   return (
     <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-zinc-500 dark:text-zinc-400 ${className}`}>
       {icon}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A short status word in a thin frame (a stage's SKIP): a fact, not a
+ * control, so no fill, smaller and lighter than a button, in capitals like
+ * the labels above figures. 18 px tall, so it sits in a row of figures.
+ */
+export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 ${className}`}>
       {children}
     </span>
   );
