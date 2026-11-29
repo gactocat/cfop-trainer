@@ -48,7 +48,7 @@ function pageFor(pathname: string, t: Translate): Page | null {
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
   if (practice?.session) {
-    const label = practice.kind === 'random' ? t(RANDOM_TITLE[practice.practice]) : t('casePractice.title', { name: caseName(practice.practice, practice.caseId, t) ?? practice.caseId });
+    const label = practice.kind === 'random' ? t(RANDOM_TITLE[practice.practice]) : caseName(practice.practice, practice.caseId, t) ?? practice.caseId;
     return { title: label, up: { href: practicePathOf(practice), label, keepQuery: practice.kind === 'case' } };
   }
   const solve = solvePageOf(pathname);
@@ -59,7 +59,7 @@ function pageFor(pathname: string, t: Translate): Page | null {
   }
   if (practice?.kind === 'case') {
     const name = caseName(practice.practice, practice.caseId, t);
-    return name ? { title: t('casePractice.title', { name }), up: { href: `/${practice.practice}/${encodeURIComponent(practice.caseId)}`, label: name } } : null;
+    return name ? { title: name, up: { href: `/${practice.practice}/${encodeURIComponent(practice.caseId)}`, label: name } } : null;
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };
