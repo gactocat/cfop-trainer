@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
-import { declineSolveImport, importDeviceSolves, retrySolveSync, type SolvesSnapshot } from '@/lib/solve-store';
+import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
 import { solveTps } from '@/lib/solve/cfop-split';
 import { modeMoveCount } from '@/lib/solve/mode-record';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
@@ -68,23 +68,16 @@ function SolveRow({ number, record, href }: { number: number; record: SolveRecor
   );
 }
 
-// Where the solves are kept (this device or the account). Saving to the
-// account says nothing: it runs in the background and retries by itself.
-function SyncNote({ event, snapshot }: { event: SolveEvent; snapshot: SolvesSnapshot }) {
+// Shown only when the account's solves could not be loaded, with a retry.
+// Where the solves are kept is not said: saving to the account runs in the
+// background and retries by itself.
+function LoadFailed({ event }: { event: SolveEvent }) {
   const { t } = useT();
-  const { where, status } = snapshot;
-  const note = status === 'unavailable' ? 'solve.records.unavailable'
-    : where === 'account' ? 'solve.records.account'
-      : where === 'device-for-account' ? 'solve.records.deviceForAccount' : 'solve.records.device';
   return (
-    <div data-ui="SyncNote" className="mt-3 space-y-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-      {status === 'error' ? (
-        <p role="alert" className="text-amber-800 dark:text-amber-200">
-          {t('solve.records.loadFailed')}{' '}
-          <button type="button" onClick={() => retrySolveSync(event)} className={LINK}>{t('solve.records.reload')}</button>
-        </p>
-      ) : <p>{t(note)}</p>}
-    </div>
+    <p data-ui="LoadFailed" role="alert" className="mt-3 text-[11px] text-amber-800 dark:text-amber-200">
+      {t('solve.records.loadFailed')}{' '}
+      <button type="button" onClick={() => retrySolveSync(event)} className={LINK}>{t('solve.records.reload')}</button>
+    </p>
   );
 }
 
@@ -112,7 +105,7 @@ function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
 export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
   const event = SOLVE_MODE[mode].event;
   const snapshot = useSolves(mode);
-  const { t, tn } = useT();
+  const { t } = useT();
   const { solves, status } = snapshot;
   const stats = useMemo(() => solveStats(solves.map(countedMs)), [solves]);
   const [shown, setShown] = useState(PAGE);
@@ -120,11 +113,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
       {/* For screen readers: the header keeps the solve's title (CFOP). */}
-      <h2 id="solve-records" className="flex items-baseline justify-end gap-2">
-        <span className="sr-only">{t('solve.records.title')}</span>
-        {stats.count > 0 && <span className="text-xs text-zinc-500 dark:text-zinc-400">{tn('common.solves', stats.count)}</span>}
-      </h2>
-      <Figures className="mt-3">
+      <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
+      <Figures>
         <Figure label={t('solve.records.best')} value={formatSolveTime(stats.best)} />
         <Figure label="ao5" value={average(stats.ao5)} />
         <Figure label="ao12" value={average(stats.ao12)} />
@@ -155,7 +145,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           {t('solve.records.more', { count: Math.min(PAGE, solves.length - shown) })}
         </button>
       )}
-      <SyncNote event={event} snapshot={snapshot} />
+      {status === 'error' && <LoadFailed event={event} />}
     </section>
   );
 }
