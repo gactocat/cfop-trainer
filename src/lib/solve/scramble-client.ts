@@ -78,6 +78,8 @@ export interface ScrambleSnapshot {
   /** Null while the next scramble is being made. */
   scramble: string | null;
   failed: boolean;
+  /** Counts the scrambles given to the feed (give): a new count is a solve to begin again. */
+  given: number;
 }
 
 /**
@@ -98,9 +100,14 @@ export interface ScrambleFeed {
   subscribe(listener: () => void): () => void;
   /** Show the next scramble: at once when it is ready, otherwise once made. */
   next(): void;
+  /**
+   * Show `scramble` (a recorded solve's, to solve it again) in place of the
+   * one on screen; the one made ahead waits for the next.
+   */
+  give(scramble: string): void;
 }
 
-const EMPTY: ScrambleSnapshot = { scramble: null, failed: false };
+const EMPTY: ScrambleSnapshot = { scramble: null, failed: false, given: 0 };
 
 /** One feed per mode and, for the modes that leave a cross, per face. */
 const specKey = ({ mode, face = 'U' }: ScrambleSpec) => (mode === 'f2l' || mode === 'll' ? `${mode}:${face}` : mode);
@@ -112,9 +119,10 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
   let ready: string | null = null;
   let making = false;
   let waitingSince: number | null = null;
+  let given = 0;
 
-  const show = (next: ScrambleSnapshot) => {
-    snapshot = next;
+  const show = (next: Omit<ScrambleSnapshot, 'given'>) => {
+    snapshot = { ...next, given };
     listeners.forEach((l) => l());
   };
 
@@ -164,6 +172,14 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
     makeAhead();
   };
 
+  const give = (scramble: string) => {
+    // One being made for the screen is kept ahead instead.
+    waitingSince = null;
+    given += 1;
+    show({ scramble, failed: false });
+    makeAhead();
+  };
+
   return {
     getSnapshot: () => snapshot,
     getServerSnapshot: () => EMPTY,
@@ -173,6 +189,7 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
       return () => { listeners.delete(listener); };
     },
     next,
+    give,
   };
 }
 

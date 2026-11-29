@@ -313,11 +313,11 @@ function ResultCube({ guide }: { guide: CubeGuide }) {
   );
 }
 
-/** A solve's scramble, in a panel of its own as its stages are (Panel, its name Scramble). */
-function ScramblePanel({ scramble }: { scramble: string }) {
+/** A solve's scramble, in a panel of its own as its stages are (Panel, its name Scramble), `action` beside its name. */
+function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactNode }) {
   const { t } = useT();
   return (
-    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} className="w-full max-w-md">
+    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} action={action} className="w-full max-w-md">
       <p data-ui="ScramblePanel" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{scramble}</p>
     </Panel>
   );
@@ -466,12 +466,12 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
  * timed by hand does not keep its own, so it is held in `fallback` (the
  * scramble orientation set).
  */
-function ResultBody({ record, fallback, children }: { record: SolveRecord; fallback: Frame; children: ReactNode }) {
+function ResultBody({ record, fallback, scrambleAction, children }: { record: SolveRecord; fallback: Frame; scrambleAction?: ReactNode; children: ReactNode }) {
   const replay = useMemo(() => recordReplay(record), [record]);
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
   return (
     <>
-      <ScramblePanel scramble={record.scramble} />
+      <ScramblePanel scramble={record.scramble} action={scrambleAction} />
       {replay ? <ReplaySteps key={record.id} record={record} replay={replay}>{children}</ReplaySteps> : (
         <>
           {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} />}
@@ -489,18 +489,20 @@ function ResultBody({ record, fallback, children }: { record: SolveRecord; fallb
  * the time, larger than anything else (with its penalty: 8.90+, or DNF and
  * the time measured), its figures (SolveFigures) and with a cube its
  * stages, the cube kept in view above them (ResultBody). Only what can be
- * done with it differs: `corner` sits quietly at the top right (the
- * result's +2, DNF and Undo), `lead` at the top left (when the solve was
- * recorded), `actions` under the figures (Retry and Next). `cube` is the
- * player kept mounted behind the result.
+ * done with it differs: `lead` at the top left (when the solve was
+ * recorded), `penalty` under the time (the result's +2 and DNF, for a
+ * solve timed by hand), `actions` under the figures (Next), `scrambleAction` beside
+ * the scramble's name (Try again: the same scramble once more, on both).
+ * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record, label, cube = null, lead, corner, actions }: {
+export function SolveResult({ record, label, cube = null, lead, penalty, actions, scrambleAction }: {
   record: SolveRecord;
   label: string;
   cube?: ReactNode;
   lead?: ReactNode;
-  corner?: ReactNode;
+  penalty?: ReactNode;
   actions?: ReactNode;
+  scrambleAction?: ReactNode;
 }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
@@ -511,12 +513,11 @@ export function SolveResult({ record, label, cube = null, lead, corner, actions 
       cubeSize="hidden"
       head={(
         <div className="flex w-full flex-col items-center gap-5">
-          {/* The lead and the corner at the top, in a row of their own over the scramble. */}
+          {/* The lead at the top, in a row of its own over the scramble. */}
           <div data-ui="ResultHead" className="-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2">
             {lead ?? <span />}
-            {corner && <div className="flex items-center gap-1.5">{corner}</div>}
           </div>
-          <ResultBody record={record} fallback={frame}>
+          <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction}>
             <div data-ui="ResultTime" className="flex w-full flex-col items-center gap-5">
               <DigitsArea room={false} under={record.penalty === 'dnf' && (
                 <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
@@ -524,6 +525,7 @@ export function SolveResult({ record, label, cube = null, lead, corner, actions 
                 {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
                   : <TimerDigits ms={record.penalty === 'plus2' ? record.ms + 2000 : record.ms} suffix={record.penalty === 'plus2' ? '+' : undefined} />}
               </DigitsArea>
+              {penalty && <div className="-mt-2 flex items-center gap-1.5">{penalty}</div>}
               <SolveFigures record={record} />
               {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>

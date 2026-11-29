@@ -1,23 +1,44 @@
 'use client';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useMounted } from '@/hooks/useMounted';
+import { useModeScrambleSpec } from '@/hooks/useScramble';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
-import type { SolveMode } from '@/lib/solve/solve-modes';
+import { scrambleFeed } from '@/lib/solve/scramble-client';
+import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { RECORD_PARAM } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { TimerBadge, useRecordedAt } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
+import { buttonClass } from './ui';
 
-function RecordView({ record }: { record: SolveRecord }) {
+/**
+ * Try again: the solve's own kind of solve, its screen (behind this page)
+ * starting again from this scramble, guided on a smart cube as any other.
+ * Solved, it is recorded as any other solve.
+ */
+function TryAgain({ mode, record }: { mode: SolveMode; record: SolveRecord }) {
+  const { t } = useT();
+  const spec = useModeScrambleSpec(mode);
+  return (
+    <Link data-ui="SolveRecordPage.tryAgain" href={SOLVE_MODE[mode].href}
+      onClick={() => scrambleFeed(spec).give(record.scramble)} className={buttonClass('secondary', 'sm')}>
+      {t('solve.tryAgain')}
+    </Link>
+  );
+}
+
+function RecordView({ mode, record }: { mode: SolveMode; record: SolveRecord }) {
   const { t } = useT();
   const when = useRecordedAt(record, 'long');
   return (
     <SolveResult
       record={record}
       label={t('solve.detail.name')}
+      scrambleAction={<TryAgain mode={mode} record={record} />}
       lead={(
         <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="tabular-nums">{when}</span>
@@ -33,7 +54,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
   const id = useSearchParams().get(RECORD_PARAM);
   const { solves, status } = useSolves(mode);
   const record = solves.find((s) => s.id === id);
-  if (record) return <RecordView record={record} />;
+  if (record) return <RecordView mode={mode} record={record} />;
   return (
     <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
       {t(status === 'loading' ? 'common.loading' : 'solve.detail.missing')}
@@ -46,7 +67,8 @@ function RecordById({ mode }: { mode: SolveMode }) {
 // (SolveResult: the scramble, the cube through the solve, the time, its
 // figures and, with a smart cube, its stages), with when it was recorded
 // and how it was timed. It is there to be looked at: +2, DNF and Undo are
-// the result's, right after the solve. The solve is named in the query,
+// the result's, right after the solve. Try again, beside its scramble,
+// takes it back to its solve's screen to solve that scramble again. The solve is named in the query,
 // which is only known in the browser.
 export function SolveRecordPage({ mode }: { mode: SolveMode }) {
   const mounted = useMounted();

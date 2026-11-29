@@ -6,7 +6,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
-import { useScramble } from '@/hooks/useScramble';
+import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSolves } from '@/hooks/useSolves';
@@ -15,10 +15,9 @@ import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
-import { deleteSolve, saveSolve } from '@/lib/solve-store';
+import { saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { modeHandSolve } from '@/lib/solve/mode-record';
-import { scrambleCrossFace } from '@/lib/solve/mode-scramble';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
@@ -55,9 +54,13 @@ import { VirtualCube } from './VirtualCube';
 // - Result: the solve as its page in the records shows it (SolveResult):
 //   the scramble, the cube through the solve, the time, its moves, TPS,
 //   inspection and cross colour (not for the last layer, whose cross was
-//   there before), Retry (the same scramble) and Next, then with a cube the
+//   there before), Try again beside the scramble (the same scramble) and
+//   Next under the figures, then with a cube the
 //   mode's stages, each taking the cube to where it began, the cube kept in
-//   view above them. +2, DNF and Undo stay in reach, here alone.
+//   view above them. +2 and DNF under the time, here alone and only for a
+//   solve timed by hand: a smart cube's timing needs neither.
+//   A solve's page in the records has the same Try again, which brings this
+//   screen back to the scramble screen with that solve's scramble.
 //
 // Each kind keeps its own settings and records (its `event`). Solves are
 // kept on the device, or in the account when signed in, as soon as they
@@ -76,8 +79,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   const connected = mounted && cube.status === 'connected';
   // F2L and the last layer: the scramble leaves a white cross where the scramble orientation puts it.
   const cross = DEFAULT_MODE_CROSS;
-  const face = SOLVE_MODE[mode].setsCross ? scrambleCrossFace({ top: settings.top, front: settings.front }, cross) ?? 'U' : undefined;
-  const { scramble, failed, next } = useScramble({ mode, face });
+  const { scramble, failed, given, next } = useScramble(useModeScrambleSpec(mode));
   const solves = useSolves(mode);
   // The inspection before a solve without the cube (performance.now() it began).
   const [inspecting, setInspecting] = useState<number | null>(null);
@@ -97,6 +99,15 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   const [seen, setSeen] = useState<string | null>(null);
   if (stored && seen !== stored.id) setSeen(stored.id);
   const result = latest === null || (!stored && seen === latest.id) ? null : stored ?? latest;
+  // A scramble given from a solve's page (Try again): its solve begins
+  // again from the scramble screen, whatever this screen was showing.
+  const [givenSeen, setGivenSeen] = useState(given);
+  if (givenSeen !== given) {
+    setGivenSeen(given);
+    setLatest(null);
+    setTimer(null);
+    setInspecting(null);
+  }
 
   // When the last solve stopped: the Space that stopped it must not also go on to the next.
   const stoppedAt = useRef(-Infinity);
@@ -208,17 +219,12 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   useNativeTimer(timer !== null || inspecting !== null, onLeave);
   useKeepAwake(connected);
 
-  // Result: Retry keeps the scramble, Next (or Space) brings a new one, Undo
-  // takes the solve back and keeps the scramble.
+  // Result: Try again keeps the scramble, Next (or Space) brings a new one.
   const retry = useCallback(() => setLatest(null), []);
   const goNext = useCallback(() => {
     setLatest(null);
     next();
   }, [next]);
-  const undo = () => {
-    if (latest) void deleteSolve(mode, latest.id).catch(() => {});
-    setLatest(null);
-  };
   // The result shows within the keydown that stopped the timer, so its Space
   // listener would see that same press; it waits for the next one.
   const nextBySpace = useCallback(() => {
@@ -253,20 +259,15 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
           record={result}
           label={t('solve.result.title')}
           cube={cubeView}
-          corner={(
-            <>
-              <PenaltyButtons record={result} />
-              <button type="button" onClick={undo} className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>
-            </>
+          penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
+          scrambleAction={(
+            <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>
           )}
           actions={(
-            <>
-              <button type="button" onClick={retry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>
-              <button type="button" onClick={goNext} className={buttonClass('primary')}>
-                {t('trainer.noScramble.next')}
-                <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-              </button>
-            </>
+            <button type="button" onClick={goNext} className={buttonClass('primary')}>
+              {t('trainer.noScramble.next')}
+              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+            </button>
           )}
         />
       </>

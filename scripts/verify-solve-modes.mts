@@ -695,8 +695,19 @@ function eqIds(list: readonly SolveRecord[], expected: string[]) {
   for (let i = 0; i < 100; i++) await new Promise((resolve) => setTimeout(resolve, 10));
   f2l.next();
   ok(f2l.getSnapshot().scramble !== null && f2l.getSnapshot().scramble !== firstShown, 'the next one was made ahead: shown at once');
+  // Try again: a recorded solve's scramble given back, the next still made ahead.
+  const before = f2l.getSnapshot().given;
+  f2l.give(firstShown);
+  eq(f2l.getSnapshot().scramble, firstShown, 'a given scramble is shown');
+  eq(f2l.getSnapshot().given, before + 1, 'and counted, so the screen begins its solve again');
+  f2l.give(firstShown);
+  eq(f2l.getSnapshot().given, before + 2, 'the same one given again counts again');
+  for (let i = 0; i < 100; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  f2l.next();
+  const afterGiven = f2l.getSnapshot();
+  ok(afterGiven.scramble !== null && afterGiven.scramble !== firstShown && afterGiven.given === before + 2, 'the next after it is a new one, not given');
   off();
-  eq(f2l.getServerSnapshot(), { scramble: null, failed: false }, 'the server renders none');
+  eq(f2l.getServerSnapshot(), { scramble: null, failed: false, given: 0 }, 'the server renders none');
 }
 function WCA_FRAME() { return colourFrame(WCA)!; }
 
