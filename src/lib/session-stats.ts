@@ -1,5 +1,5 @@
-// Figures for one practice session: the whole session (mean time, moves and
-// TPS) and case by case (recognition and solving as a mean and a best, moves
+// Figures for one practice session: the whole session (mean recognition,
+// time, moves and TPS) and case by case (recognition and solving as a mean and a best, moves
 // and TPS), over the solves that were kept.
 
 export interface SessionSolve {
@@ -26,6 +26,8 @@ export interface SessionTotals {
   count: number;
   /** Seconds; null before the first solve. */
   meanSeconds: number | null;
+  /** Seconds, over the solves with a recognition time; null when none had one. */
+  meanRecognition: MeanBest | null;
   /** Over the solves whose moves are known; null when none are. */
   meanMoves: number | null;
   /** The mean of each solve's TPS; null when none is known. */
@@ -60,6 +62,7 @@ export function summarizeSession(results: readonly SessionSolve[]): SessionTotal
   return {
     count: solves.length,
     meanSeconds: mean(solves.map((r) => r.seconds)),
+    meanRecognition: meanBest(known(solves.map((r) => (r.recognitionMs === null ? null : r.recognitionMs / 1000)))),
     meanMoves: mean(known(solves.map((r) => r.moveCount))),
     meanTps: mean(known(solves.map((r) => r.tps))),
   };

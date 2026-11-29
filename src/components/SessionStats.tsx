@@ -17,7 +17,8 @@ const seconds2 = (value: number | null) => (value === null ? '-' : value.toFixed
 const time = (value: number | null, over: number) => (value === null ? '-' : formatSolveTime(value * 1000, { average: over > 1 }));
 const moves1 = (value: number | null) => (value === null ? '-' : value.toFixed(1));
 
-// This session as a whole (mean time, moves and TPS), then case by case:
+// This session as a whole (mean recognition when it was timed, time, moves
+// and TPS), then case by case:
 // recognition and solving (mean, with the best below), moves and TPS, always
 // in sight (the session's page, the end of a round). `heading` is left out
 // where the page's title says it.
@@ -45,6 +46,9 @@ export function SessionStats({ results, heading = true, className = '' }: {
       ) : (
         <>
           <Figures className="mt-3">
+            {totals.meanRecognition && (
+              <Figure label={t('trainer.session.meanRecognition')} value={time(totals.meanRecognition.mean, totals.meanRecognition.count)} />
+            )}
             <Figure label={t('trainer.session.meanTime')} value={time(totals.meanSeconds, totals.count)} />
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={seconds2(totals.meanTps)} />
