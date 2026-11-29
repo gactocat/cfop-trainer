@@ -344,7 +344,10 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
  */
 const WIDE = {
   frame: 'wide:max-w-6xl',
-  grid: "wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages']",
+  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)]',
+  // With no head row, no empty track and the gap after it above the scramble.
+  areas: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages']",
+  areasHead: "wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages']",
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none',
@@ -527,6 +530,7 @@ export function SolveResult({ record, label, cube = null, lead, corner, penalty,
 }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
+  const head = Boolean(lead || corner);
   return (
     <SolveFrame
       label={label}
@@ -534,12 +538,14 @@ export function SolveResult({ record, label, cube = null, lead, corner, penalty,
       cube={cube}
       cubeSize="hidden"
       head={(
-        <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid}`}>
-          {/* The lead and the corner at the top, in a row of their own over the scramble. */}
-          <div data-ui="ResultHead" className={`-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
-            {lead ?? <span />}
-            {corner}
-          </div>
+        <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid} ${head ? WIDE.areasHead : WIDE.areas}`}>
+          {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
+          {head && (
+            <div data-ui="ResultHead" className={`-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
+              {lead ?? <span />}
+              {corner}
+            </div>
+          )}
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction}>
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time}`}>
               <DigitsArea room={false} under={record.penalty === 'dnf' && (
