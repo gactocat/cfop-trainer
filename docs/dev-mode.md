@@ -213,7 +213,7 @@ Replies are plain text, up to 4000 characters, shown oldest first with their
 author (the token's, `Cube Coach`) and time. Limits: 10 replies a minute per
 token and 100 per note.
 
-### Replies in the database (not applied yet)
+### Replies in the database
 
 The migration is
 [`20261129000000_dev_note_replies.sql`](../supabase/migrations/20261129000000_dev_note_replies.sql),
@@ -243,7 +243,12 @@ wrote stay. How it is guarded:
   SQL Editor reads or changes it.
 - `dev_note_replies`: clients may only select the reply's id, note, body,
   author and time, and the policy returns the replies to the developer's own
-  notes. Nobody inserts, changes or deletes them directly.
+  notes. Nobody inserts, changes or deletes them directly. The grant is by
+  column, so `has_table_privilege('authenticated', 'public.dev_note_replies',
+  'SELECT')` is false; check `has_column_privilege(..., 'body', 'SELECT')`
+  (true) and `(..., 'token_hash', 'SELECT')` (false) instead.
+  [`20261130000000_dev_note_replies_columns.sql`](../supabase/migrations/20261130000000_dev_note_replies_columns.sql)
+  takes back a table-wide select granted by hand and grants the columns again.
 - `reply_dev_note()`: security definer, callable by `anon` and
   `authenticated`. A token that is not 32 to 256 characters or whose hash is
   not stored is refused (`PT403`, HTTP 403) before anything else is looked
