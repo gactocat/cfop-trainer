@@ -12,7 +12,8 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setBackGesture", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setBackGesture", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise)
     ]
 
     private func query(_ call: CAPPluginCall) -> [String: Any]? {
@@ -79,7 +80,12 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setAppearance(_ call: CAPPluginCall) {
         let theme = call.getString("theme") ?? "system"
         DispatchQueue.main.async {
-            self.bridge?.viewController?.overrideUserInterfaceStyle = theme == "dark" ? .dark : theme == "light" ? .light : .unspecified
+            // Kept for the next launch, so the cover and the web view's
+            // background are in this theme before the page can say so.
+            UserDefaults.standard.set(theme, forKey: TrainerViewController.themeKey)
+            let style = TrainerViewController.style(of: theme)
+            self.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = style
+            self.bridge?.viewController?.overrideUserInterfaceStyle = style
             self.bridge?.viewController?.setNeedsStatusBarAppearanceUpdate()
             call.resolve()
         }
@@ -93,14 +99,86 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve()
         }
     }
+
+    // The page has drawn its first screen: the launch cover goes.
+    @objc func ready(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? TrainerViewController)?.removeCover()
+            call.resolve()
+        }
+    }
 }
 
 class TrainerViewController: CAPBridgeViewController {
+    static let themeKey = "cfop.theme"
+    // Written by the page through Preferences (lib/last-screen.ts).
+    static let lastScreenKey = "CapacitorStorage.cfop:last-screen:v1"
+    // The page's own background (globals.css), for behind the page.
+    private static let background = UIColor(named: "PageBackground") ?? .systemBackground
+    private var cover: UIView?
+
+    static func style(of theme: String?) -> UIUserInterfaceStyle {
+        theme == "dark" ? .dark : theme == "light" ? .light : .unspecified
+    }
+
     override func router() -> Router { StaticExportRouter() }
+
+    // Open where the app was left, when that page is still in this build.
+    override func instanceDescriptor() -> InstanceDescriptor {
+        let descriptor = super.instanceDescriptor()
+        if let path = UserDefaults.standard.string(forKey: Self.lastScreenKey),
+           let start = Self.startPath(path, in: descriptor.appLocation) {
+            descriptor.appStartPath = start
+        }
+        return descriptor
+    }
+
+    static func startPath(_ path: String, in root: URL) -> String? {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-_")
+        let relative = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !relative.isEmpty, relative.count < 200, relative.unicodeScalars.allSatisfy(allowed.contains),
+              !relative.split(separator: "/").contains(where: { $0.hasPrefix(".") }) else { return nil }
+        let document = root.appendingPathComponent(relative).appendingPathComponent("index.html")
+        return FileManager.default.fileExists(atPath: document.path) ? relative : nil
+    }
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeBridgePlugin())
-        webView?.allowsBackForwardNavigationGestures = true
+        guard let webView else { return }
+        webView.allowsBackForwardNavigationGestures = true
+        // No white behind the page while it loads or bounces.
+        webView.isOpaque = false
+        webView.backgroundColor = Self.background
+        webView.scrollView.backgroundColor = Self.background
+        addCover(to: webView)
+    }
+
+    // The launch screen again, held over the web view until the page is drawn.
+    private func addCover(to view: UIView) {
+        let cover = UIView(frame: view.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // As the launch screen (named colours do not resolve there in dark mode).
+        cover.backgroundColor = .systemBackground
+        let icon = UIImageView(image: UIImage(named: "LaunchIcon"))
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(icon)
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 96),
+            icon.heightAnchor.constraint(equalToConstant: 96),
+            icon.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+        ])
+        view.addSubview(cover)
+        self.cover = cover
+        // Never left up if the page cannot say it is ready.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.removeCover() }
+    }
+
+    func removeCover() {
+        guard let cover else { return }
+        self.cover = nil
+        UIView.animate(withDuration: 0.15, animations: { cover.alpha = 0 }, completion: { _ in cover.removeFromSuperview() })
     }
 }
 

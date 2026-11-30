@@ -8,6 +8,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        // The theme last shown, before anything is drawn (see TrainerViewController).
+        window?.overrideUserInterfaceStyle = TrainerViewController.style(of: UserDefaults.standard.string(forKey: TrainerViewController.themeKey))
         window?.rootViewController = TrainerViewController()
         window?.makeKeyAndVisible()
 

@@ -63,6 +63,16 @@ plugin and asset changes, including Swift Package resolution files.
 - Swiping from the left edge goes back through the web view's history, as in
   Safari; nothing happens on the first page. The gesture is off while a timer
   or an inspection runs (`useNativeTimer`), so an edge touch only stops it.
+- The app opens on the page it was left on (`lib/last-screen.ts`, kept in
+  Preferences and read by `TrainerViewController` before the web view loads);
+  a practice's session, an algorithm's practice and one solve give way to the
+  page before them. Timers and guides always start afresh.
+- Until the first screen is drawn (`NativeShell`), a cover like the launch
+  screen hides the web view, in the theme last shown (`cfop.theme` in
+  UserDefaults). The launch screen itself follows the system appearance, so a
+  theme chosen against it fades in after the launch screen.
+- The timer taps lightly (`lib/haptics.ts`) when ready, at the start and at
+  the stop, by hand or by a smart cube; the top page's settings turn it off.
 - Safe-area insets protect the header, full-screen trainer and dialogs.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
