@@ -2,8 +2,8 @@ import { canWriteData, getPersistenceSnapshot, readStoredValue, subscribeData, w
 import { readDisplayHint } from '@/lib/display-hint';
 import { LOCALES, type Locale } from '@/i18n/messages';
 
-// UI language. Defaults to the browser language on first visit (Japanese
-// browsers get Japanese, everything else English) and is then persisted.
+// UI language. Defaults to the browser language on first visit (one the app
+// has, else English) and is then persisted.
 const STORAGE_KEY = 'pll-app:locale:v1';
 const DEFAULT_LOCALE: Locale = 'en';
 
@@ -14,9 +14,26 @@ function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }
 
+/**
+ * The app's language for a BCP 47 tag. Chinese is Simplified only: zh,
+ * zh-Hans, zh-CN and zh-SG get it; Traditional (zh-Hant, zh-TW, zh-HK, zh-MO)
+ * gets English. Keep in step with display-init-script.ts.
+ */
+export function localeForLanguage(tag: string | undefined): Locale {
+  const lang = (tag ?? '').toLowerCase();
+  if (lang.startsWith('ja')) return 'ja';
+  if (lang.startsWith('es')) return 'es';
+  if (lang === 'zh' || lang.startsWith('zh-')) {
+    if (/-hans\b/.test(lang)) return 'zh-Hans';
+    if (/-(hant|tw|hk|mo)\b/.test(lang)) return DEFAULT_LOCALE;
+    return 'zh-Hans';
+  }
+  return DEFAULT_LOCALE;
+}
+
 function fromNavigator(): Locale {
   if (typeof navigator === 'undefined') return DEFAULT_LOCALE;
-  return navigator.language?.toLowerCase().startsWith('ja') ? 'ja' : DEFAULT_LOCALE;
+  return localeForLanguage(navigator.language);
 }
 
 // Until the settings are loaded (account sign-in, the iOS app's storage),

@@ -13,13 +13,24 @@
 // English in both, as cubers read them; the sentences around them are
 // translated.
 
-export type Locale = 'en' | 'ja';
+//
+// Spanish and Simplified Chinese (messages.es.ts, messages.zh-hans.ts) keep
+// the same words in English as Japanese does. They leave out developer-mode
+// text, which only the developers see: it is shown in English.
 
-export const LOCALES: readonly Locale[] = ['en', 'ja'];
+import { es } from './messages.es';
+import { zhHans } from './messages.zh-hans';
 
+export type Locale = 'en' | 'ja' | 'es' | 'zh-Hans';
+
+export const LOCALES: readonly Locale[] = ['en', 'ja', 'es', 'zh-Hans'];
+
+// Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'English',
   ja: '日本語',
+  es: 'Español',
+  'zh-Hans': '简体中文',
 };
 
 const en = {
@@ -544,6 +555,17 @@ const en = {
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
 
+const DEV_PREFIXES = ['devMode.', 'devNotes.', 'helpTexts.', 'smartCube.test.', 'help.dev.'] as const;
+type DevKey = Extract<MessageKey, `${(typeof DEV_PREFIXES)[number]}${string}`>;
+/** A language that leaves developer-mode text in English. */
+export type TranslatedMessages = Record<Exclude<MessageKey, DevKey>, string>;
+
+const DEV_TEXT = Object.fromEntries(
+  Object.entries(en).filter(([key]) => DEV_PREFIXES.some((prefix) => key.startsWith(prefix))),
+) as Record<DevKey, string>;
+
+const withDevText = (messages: TranslatedMessages): Messages => ({ ...DEV_TEXT, ...messages });
+
 const ja: Messages = {
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
@@ -1053,4 +1075,4 @@ const ja: Messages = {
   "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **OLL、PLL**: スター付きの手順 (なければアプリの手順) を、必要な AUF のあとに回します。\n手は設定した速さで回し、2 つ目からの工程の前に間を置きます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
 };
 
-export const MESSAGES: Record<Locale, Messages> = { en, ja };
+export const MESSAGES: Record<Locale, Messages> = { en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans) };

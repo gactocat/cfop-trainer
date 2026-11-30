@@ -29,6 +29,8 @@ export interface Translator {
   tn: (stem: PluralStem, count: number, params?: Params) => string;
 }
 
+const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN' };
+
 export function makeTranslator(locale: Locale): Translator {
   const messages = MESSAGES[locale];
   const t: Translator['t'] = (key, params) => interpolate(messages[key], params);
@@ -36,7 +38,7 @@ export function makeTranslator(locale: Locale): Translator {
     const key = `${stem}_${count === 1 ? 'one' : 'other'}` as MessageKey;
     return interpolate(messages[key], { count, ...params });
   };
-  return { locale, intl: locale === 'ja' ? 'ja-JP' : 'en-US', t, tn };
+  return { locale, intl: INTL[locale], t, tn };
 }
 
 export function useT(): Translator {

@@ -168,8 +168,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   developers' `/help-texts` shows. It goes right after the name it explains
   (a page's title, a panel's or dialog's title, a setting's label). Say what
   the thing is, then how it is used, in 2 to 4 sentences or a short list.
-- UI text is translated (English, Japanese). Never put user-facing strings in
-  components: add a key to `src/i18n/messages.ts` (both locales) and read it
+- UI text is translated (English, Japanese, Spanish, Simplified Chinese; the
+  last two in `messages.es.ts` / `messages.zh-hans.ts`, developer-mode text
+  left in English). Never put user-facing strings in
+  components: add a key to `src/i18n/messages.ts` (every locale) and read it
   with `useT()` — `t(key, params)` for plain strings, `tn(stem, count)` for
   `_one` / `_other` pairs. Dates go through the translator's `intl` tag. The
   server renders English; the client switches after hydration via the locale
