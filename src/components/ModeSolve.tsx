@@ -29,7 +29,7 @@ import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { SolveToolbar } from './SolveToolbar';
-import { buttonClass } from './ui';
+import { buttonClass, Loader } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
@@ -322,7 +322,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
             done={done}
             undo={byCube && screen?.phase === 'scramble' ? screen.undo : ''}
             rerouted={rerouted}
-            status={status && t(status)}
+            status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
             lines={3}
           />
         )}

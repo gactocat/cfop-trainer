@@ -11,7 +11,7 @@ import { authRedirectUrl } from '@/lib/native';
 import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { buttonClass, CARD, INPUT, LINK } from './ui';
+import { BusyLabel, buttonClass, CARD, INPUT, LINK, Loader } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
@@ -91,7 +91,10 @@ export function AccountPanel() {
     <StorageStatus />
     <div className={`${CARD} space-y-4 p-4`}>
     {!isAuthConfigured ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.unavailable')}</p> : <>
-      {signedIn && !recovery ? <div className="space-y-3">
+      {state.mode === 'boot' && !state.error && !recovery ? (
+        // The session is not known yet: neither the sign-in form nor the account.
+        <div className="flex min-h-48 items-center justify-center"><Loader className="size-6 text-[#43bd89]" delayed /></div>
+      ) : signedIn && !recovery ? <div className="space-y-3">
         <p className="break-all text-sm font-medium">{state.email}</p>
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <h3 className="text-sm font-medium">{t('account.firstLogin')}</h3>
@@ -101,9 +104,10 @@ export function AccountPanel() {
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(false); }}>{t('account.startFresh')}</button>
           </div>
         </section>}
-        {state.mode === 'account' && <button className={textAction} disabled={busy || !state.online || state.saving} onClick={() => {
+        {/* Kept while the account loads, its words giving way to the Loader. */}
+        {(state.mode === 'account' || state.mode === 'loading') && <button className={textAction} disabled={busy || !state.online || state.saving || state.mode === 'loading'} onClick={() => {
           if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
-        }}>{t('account.reload')}</button>}
+        }}><BusyLabel busy={state.mode === 'loading' && !state.error}>{t('account.reload')}</BusyLabel></button>}
         <div><button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button></div>
         <section className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
@@ -114,7 +118,7 @@ export function AccountPanel() {
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
             </label>
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={busy || !state.online || !deletePassword} className={buttonClass('danger', 'sm')}>{t(busy ? 'common.loading' : 'account.deleteConfirm')}</button>
+              <button type="submit" disabled={busy || !state.online || !deletePassword} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy}>{t('account.deleteConfirm')}</BusyLabel></button>
               <button type="button" className={textAction} disabled={busy} onClick={() => { setDeleting(false); setDeletePassword(''); setError(null); }}>{t('common.cancel')}</button>
             </div>
           </form> : <button type="button" disabled={busy || !state.online} className={buttonClass('danger', 'sm')} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
@@ -134,7 +138,7 @@ export function AccountPanel() {
               <input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={input} />
             </label>
           </>}
-          <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}>{t(busy ? 'common.loading' : recovery ? 'account.updatePassword' : `account.${mode}`)}</button>
+          <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
         {!recovery && <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={textAction} onClick={() => {

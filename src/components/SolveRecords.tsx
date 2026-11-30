@@ -12,7 +12,7 @@ import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { Figure, Figures } from './Figure';
-import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, Note, StopwatchIcon } from './ui';
+import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, Loader, Note, StopwatchIcon } from './ui';
 
 const PAGE = 50;
 
@@ -126,7 +126,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
       )}
       {snapshot.offer > 0 && <ImportOffer event={event} count={snapshot.offer} />}
       {status === 'loading' ? (
-        <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{t('common.loading')}</p>
+        <div className="mt-4 flex h-4 items-center"><Loader className="size-4 text-[#43bd89]" delayed /></div>
       ) : solves.length === 0 ? (
         <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{t('solve.records.empty')}</p>
       ) : (

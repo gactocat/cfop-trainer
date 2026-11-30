@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useT } from '@/hooks/useT';
 import { InfoTip } from './InfoTip';
 
 // The app's controls, one of each kind, so every screen has the same sizes,
@@ -113,6 +114,42 @@ export const AlgorithmsIcon = ({ className }: { className?: string }) => (
 export const CubeIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><path d="M12 2 21 7v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></Icon>
 );
+
+/**
+ * Waiting (loading, a scramble being made, the cube connecting): a cube's
+ * face whose stickers light up corner to corner, in the logo's green unless
+ * a colour is given (`className`, e.g. a button's text colour). No words on
+ * screen; screen readers hear `label` (Loading by default). `delayed` keeps
+ * it hidden for a moment, so a short wait shows nothing at all. The caller
+ * keeps its place, the size of what it stands in for.
+ */
+export function Loader({ className = 'size-5 text-[#43bd89]', label, delayed = false }: { className?: string; label?: string; delayed?: boolean }) {
+  const { t } = useT();
+  return (
+    <span data-ui="Loader" role="status" aria-label={label ?? t('common.loading')}
+      className={`inline-block shrink-0 ${delayed ? 'loader-delayed' : ''} ${className}`}>
+      <svg viewBox="0 0 24 24" className="block size-full fill-current" aria-hidden>
+        {[0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => (
+          <rect key={`${row}${col}`} x={1.5 + col * 7.5} y={1.5 + row * 7.5} width="6" height="6" rx="1.5"
+            className="loader-sticker" style={{ '--i': row + col } as CSSProperties} />
+        )))}
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * A control's words, or the Loader in their place while it waits (`busy`):
+ * the words stay, unseen, so the control keeps its size.
+ */
+export function BusyLabel({ busy, children }: { busy: boolean; children: ReactNode }) {
+  return (
+    <span className="relative inline-flex items-center justify-center">
+      <span className={busy ? 'invisible' : undefined}>{children}</span>
+      {busy && <span className="absolute inset-0 flex items-center justify-center"><Loader className="size-4" /></span>}
+    </span>
+  );
+}
 
 /**
  * A fact shown, not a control: small muted text, its icon before it, with

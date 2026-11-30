@@ -30,7 +30,7 @@ import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
 import { Swatches } from './SolveSettings';
 import { MarkSolvedButton } from './MarkSolvedButton';
-import { buttonClass, INPUT, LINK, SettingRow, SettingsGroup } from './ui';
+import { buttonClass, INPUT, LINK, Loader, SettingRow, SettingsGroup } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -69,6 +69,14 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   if (unsupported) return UNSUPPORTED[unsupported];
   if (cube.problem && cube.status !== 'connected') return PROBLEM[cube.problem];
   return STATUS[cube.status];
+}
+
+/** cubeStatusKey's words, with the Loader in place of a wait (reading the MAC, connecting). */
+export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> }) {
+  const { t } = useT();
+  const key = cubeStatusKey(cube);
+  const waiting = (cube.status === 'reading-mac' || cube.status === 'connecting') && key === STATUS[cube.status];
+  return waiting ? <Loader className="size-4 align-middle text-[#43bd89]" label={t(key)} /> : <>{t(key)}</>;
 }
 
 const HOLDINGS_HELP: MessageKey = 'smartCube.holding.help';
@@ -148,7 +156,7 @@ export function SmartCubePanel() {
             label={name ? `${name}${model}` : t('smartCube.device')}
             detail={(
               <span aria-live="polite" className={cube.problem && !connected ? 'text-amber-800 dark:text-amber-200' : ''}>
-                {t(cubeStatusKey(cube))}
+                <CubeStatusText cube={cube} />
                 {cube.problem === 'bluetooth-denied' && !connected && (
                   <>{' '}<button type="button" className={LINK} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
                 )}

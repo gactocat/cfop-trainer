@@ -16,7 +16,7 @@ import { AppModal } from './AppModal';
 import { useGoUp } from './HeaderTitle';
 import { TimerBadge, useRecordedAt } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
-import { buttonClass } from './ui';
+import { buttonClass, Loader } from './ui';
 
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
@@ -98,8 +98,8 @@ function RecordById({ mode }: { mode: SolveMode }) {
     return <RecordView mode={mode} record={record} onDelete={() => { setDeleted(record); goUp(); }} />;
   }
   return (
-    <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
-      {t(status === 'loading' ? 'common.loading' : 'solve.detail.missing')}
+    <p className="flex justify-center py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">
+      {status === 'loading' ? <Loader delayed /> : t('solve.detail.missing')}
     </p>
   );
 }

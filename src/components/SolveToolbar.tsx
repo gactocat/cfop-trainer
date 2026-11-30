@@ -9,7 +9,7 @@ import { connect, connectLast, startScan, unsupportedReason } from '@/lib/smart-
 import { BatteryLevel } from './BatteryLevel';
 import { cubeStatusKey } from './SmartCubePanel';
 import { SolveSettingsButton } from './SolveSettings';
-import { buttonClass, CubeIcon, Icon, iconButtonClass } from './ui';
+import { BusyLabel, buttonClass, CubeIcon, Icon, iconButtonClass } from './ui';
 
 export const CUBE_ICON = <CubeIcon className="size-3.5" />;
 
@@ -51,7 +51,7 @@ export function CubeConnection() {
   return (
     <button data-ui="CubeConnection" type="button" disabled={busy} onClick={onConnect} title={t(cubeStatusKey(cube))} className={chip}>
       {CUBE_ICON}
-      {t(cube.status === 'needs-mac' ? 'practice.cube.enterMac' : busy ? 'smartCube.status.connecting' : 'practice.cube.connectShort')}
+      <BusyLabel busy={busy}>{t(cube.status === 'needs-mac' ? 'practice.cube.enterMac' : 'practice.cube.connectShort')}</BusyLabel>
     </button>
   );
 }

@@ -13,7 +13,7 @@ import { setMeasureRecognition } from '@/lib/practice-settings-store';
 import { unsupportedReason } from '@/lib/smart-cube-store';
 import { AppModal } from './AppModal';
 import { AufStartHelp, AufStartToggle } from './AufStartToggle';
-import { cubeStatusKey } from './SmartCubePanel';
+import { CubeStatusText } from './SmartCubePanel';
 import { CubeConnection } from './SolveToolbar';
 import { PRACTICE_MODE_OPTIONS, TrainerModeToggle } from './TrainerModeToggle';
 import { ChoiceHelp, GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
@@ -51,7 +51,7 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
       <SettingRow
         label={t('smartCube.title')}
         info={cubeAvailable && !connected ? t(mode === 'setup' ? 'practice.cube.offerSetup' : 'practice.cube.offerNoSetup') : undefined}
-        detail={mounted ? (connected && cubeName ? cubeName : t(cubeStatusKey(cube))) : ' '}
+        detail={mounted ? (connected && cubeName ? cubeName : <CubeStatusText cube={cube} />) : ' '}
       >
         {mounted && <CubeConnection />}
       </SettingRow>

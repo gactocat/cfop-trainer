@@ -21,7 +21,7 @@ import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, CARD, Icon, LABEL, Panel } from './ui';
+import { buttonClass, CARD, Icon, LABEL, Loader, Panel } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
@@ -214,7 +214,8 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
               <span className="absolute inset-0"><Tokens tokens={tokens} done={done} undo={undo} /></span>
             </span>
           ) : (
-            <span className="text-base font-normal text-zinc-500 dark:text-zinc-400">{t(failed ? 'solve.scramble.failed' : 'solve.scramble.making')}</span>
+            failed ? <span className="text-base font-normal text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</span>
+              : <span className="flex justify-center"><Loader className="size-6 text-[#43bd89]" label={t('solve.scramble.making')} /></span>
           )}
         </p>
       )}

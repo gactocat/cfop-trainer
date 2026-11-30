@@ -40,3 +40,30 @@ html[data-timer-focus] body > footer {
   visibility: hidden;
 }
 
+
+/* The Loader's stickers (ui.tsx): each lights up in turn, corner to corner
+   (--i is its row plus column). With reduced motion they hold still, shaded
+   the same way. */
+@keyframes loader-sticker {
+  0%, 70%, 100% { opacity: 0.22; }
+  35% { opacity: 1; }
+}
+.loader-sticker {
+  opacity: 0.22;
+  animation: loader-sticker 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.14s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-sticker {
+    animation: none;
+    opacity: calc(1 - var(--i) * 0.17);
+  }
+}
+/* A Loader that waits a moment before it shows, so a short wait shows nothing. */
+@keyframes loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.loader-delayed {
+  animation: loader-in 0.2s ease-out 0.4s both;
+}

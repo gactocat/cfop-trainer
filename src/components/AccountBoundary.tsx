@@ -6,13 +6,14 @@ import { startAccountSession } from '@/lib/account-session';
 import { reloadAccount } from '@/lib/persistence';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from 'next/navigation';
-import { LINK } from './ui';
+import { LINK, Loader } from './ui';
 
 export function AccountSession() {
   useEffect(() => { void startAccountSession(); }, []);
   return null;
 }
-// Problems with the account, and its loading. Saving says nothing: it runs in
+// Problems with the account. Loading says nothing here (a page waiting for
+// it shows the Loader in its place), and neither does saving: it runs in
 // the background and retries by itself, and only saves failing for a while
 // are mentioned. Over a page it floats at the bottom (`floating`), so coming
 // and going it moves nothing; in the account dialog it is in line.
@@ -20,8 +21,7 @@ export function StorageStatus({ floating = false }: { floating?: boolean }) {
   const { t } = useT();
   const state = usePersistence();
   const message = state.error ? `account.error.${state.error}` as const
-    : state.mode === 'boot' || state.mode === 'loading' ? 'account.loading'
-    : state.mode === 'guest' ? null
+    : state.mode === 'boot' || state.mode === 'loading' || state.mode === 'guest' ? null
     : state.stalled && state.online ? 'account.stalled'
     : state.mode === 'choice' ? 'account.choose'
     : !state.online ? 'account.offline' : null;
@@ -54,6 +54,10 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   const state = usePersistence();
   const { t } = useT();
   const ready = state.mode === 'guest' || state.mode === 'account';
+  // Before the session is known (the prerendered page, and every reload) or
+  // while the account loads, the page waits with the Loader, shown only
+  // after a moment; the sign-in link is for an account that needs attention.
+  const pending = !state.error && (state.mode === 'boot' || state.mode === 'loading');
   // Public pages remain available even when account access fails. /account is
   // the top page with the account dialog open. Solves from a scramble keep
   // their records on the device, so they never wait for the account either.
@@ -61,7 +65,9 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   return <>
     <StorageStatus floating />
     <Fragment key={state.generation}>
-      {ready ? <WritableArea>{children}</WritableArea> : (
+      {ready ? <WritableArea>{children}</WritableArea> : pending ? (
+        <div className="flex min-h-[50dvh] items-center justify-center"><Loader className="size-6 text-[#43bd89]" delayed /></div>
+      ) : (
         <button className={`${LINK} text-sm`} onClick={openAccountDialog}>{t('account.open')}</button>
       )}
     </Fragment>
