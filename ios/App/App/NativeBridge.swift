@@ -11,7 +11,8 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setBackGesture", returnType: CAPPluginReturnPromise)
     ]
 
     private func query(_ call: CAPPluginCall) -> [String: Any]? {
@@ -83,6 +84,15 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve()
         }
     }
+
+    // Edge swipe back, as in Safari; turned off while a timer runs.
+    @objc func setBackGesture(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? true
+        DispatchQueue.main.async {
+            self.bridge?.webView?.allowsBackForwardNavigationGestures = enabled
+            call.resolve()
+        }
+    }
 }
 
 class TrainerViewController: CAPBridgeViewController {
@@ -90,6 +100,7 @@ class TrainerViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeBridgePlugin())
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }
 

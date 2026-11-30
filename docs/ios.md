@@ -60,6 +60,9 @@ plugin and asset changes, including Swift Package resolution files.
   move it to an account; use the same account on the other device.
 - While a timer runs, automatic screen locking is disabled. Backgrounding the
   app stops the timer and leaves the result for manual recording or discarding.
+- Swiping from the left edge goes back through the web view's history, as in
+  Safari; nothing happens on the first page. The gesture is off while a timer
+  or an inspection runs (`useNativeTimer`), so an edge touch only stops it.
 - Safe-area insets protect the header, full-screen trainer and dialogs.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
