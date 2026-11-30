@@ -7,7 +7,7 @@
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
 - Primary language: English (US); additional localization: Japanese
-- Version: 1.0 (build 4), iOS 18+, iPhone and iPad
+- Version: 1.0 (build 7, prepared for resubmission), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories
 - Calculated age rating: 4+; not enrolled in the Kids category
@@ -92,6 +92,115 @@ The production web icon matches the updated asset.
 Build 2 screenshots and the dedicated review account remain unchanged.
 Monitor the existing submission for review results. Do not create duplicate
 submissions or alter the dedicated review account while review is pending.
+
+## Builds 5 to 7
+
+- Build 5 (`213c671`, September 23, 2026) carried the flat twisted cube icon.
+  It was archived with a beta Xcode and could not be submitted.
+- Build 6 (`18ed5c2`, September 23) is the same app rebuilt with the release
+  Xcode. It was submitted on September 27, 2026 at 7:39 JST (submission
+  `5b638acb-b569-4c99-a213-6a209d1fe662`) and rejected on October 3, 2026
+  under Guideline 2.3 Performance: Accurate Metadata, reviewed on an iPad Air
+  11-inch (M3): "we are unable to create an account".
+- No account was created on the production server between September 25 and
+  October 6, so the sign-up most likely failed on the server side during the
+  review. The cause is not confirmed: no Supabase pause notice was found.
+  Build 6 showed one generic "check your connection" message for every
+  failure, so the reviewer could not tell what happened.
+- `daf3901` shows a "Confirm your email address" screen after sign-up, with
+  "Resend email", and names each failure (server unreachable, server error,
+  sign-up disabled, invalid or already registered address). `b461c9f` and
+  `vercel.json` call `/api/supabase-keepalive` three times a day so the Free
+  project does not pause. Production sign-up and confirmation worked again on
+  November 30, 2026.
+- Version 1.0 was never released, so it is resubmitted as 1.0 with build 7.
+  Build 7 also carries the app as it is now: solves (CFOP, cross, F2L, LL)
+  with scrambles, inspection, records synced to the account and Stages, GAN
+  Gen4 smart cubes, the reworked practice, 3D playback on case pages, the
+  20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
+  last screen and haptics.
+
+## Resubmission of 1.0 (build 7)
+
+Prepared in the repository on December 1, 2026; App Store Connect is not
+changed by this preparation. The owner's steps are in
+[resubmit-1.0-build7.md](resubmit-1.0-build7.md).
+
+- `CURRENT_PROJECT_VERSION` is 7 for Debug and Release; `MARKETING_VERSION`
+  stays 1.0. The simulator build reports `CFBundleVersion` 7.
+- `metadata/`: descriptions rewritten for the current app in English and
+  Japanese, with new subtitles, keywords and promotional text. Privacy and
+  support URLs now use `https://cfop.app/privacy` and
+  `https://cfop.app/support` (both return 200). The first version of an app
+  has no "What's New" field, so none is written.
+- `review-notes.txt`: the App Review notes in Japanese, with the button names
+  checked in the current app (sign in, create account, confirm email, delete
+  account) and a paragraph on the optional smart cube. The review account's
+  password is entered only in App Store Connect.
+- `review-reply-1.0-build7.md`: the reply to the rejection, in Japanese. It
+  does not claim a confirmed cause.
+- `screenshots/`: five screenshots per locale and size, taken on iOS 27.2
+  simulators with fictional data (see below).
+
+### Screenshots
+
+Apple currently requires at least one screenshot for "iPhone with Dynamic
+Island (medium display)" and, for an app that runs on iPad, "iPad 13-inch".
+The large iPhone size is optional and is used for the large display class
+instead of scaling. iPhone Duo screenshots become required in April 2027 for
+apps built with the iOS 27.1 SDK or later; they are not needed for this
+submission. Folders:
+
+| Folder | Device | Pixels |
+| --- | --- | --- |
+| `screenshots/<locale>/iphone-63/` | iPhone 18 Pro, Dynamic Island medium (required) | 1206 x 2622 |
+| `screenshots/<locale>/iphone-69/` | iPhone 18 Pro Max, Dynamic Island large | 1320 x 2868 |
+| `screenshots/<locale>/ipad-13/` | iPad Pro 13-inch (M5), iPad 13-inch (required) | 2064 x 2752 |
+
+Each folder has, in order: `01-home` (the top page), `02-pll-list`,
+`03-case-3d` (T Perm, its starred algorithm playing on the 3D cube),
+`04-practice` (PLL Random with its setup and 3D cube) and
+`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages).
+
+All are in the light appearance: the sticker colours and the green controls
+read best on white, the cards and their outlines stay distinct at thumbnail
+size, and the App Store page around them is light for most people. They show
+guest use with developer mode off and no developer cube. The solves and
+practice times are fictional: generated with the app's own CFOP solver and
+scramble code at a plausible pace (about 9 to 13 seconds), with no real
+person's records or names. Simulator screenshots carry an alpha channel,
+which App Store Connect rejects, so each was re-encoded as RGB PNG
+(`ffmpeg -i in.png -pix_fmt rgb24 out.png`).
+
+### App Privacy and encryption review
+
+The App Privacy answers below stay as they are.
+
+- Solve records synced to an account (including a smart cube's turns) are
+  user content already declared as "Other User Content", linked to the user,
+  for app functionality.
+- Smart cube MAC addresses, the last cube and cube-timed case practice stay on
+  the device and are not collected.
+- Developer mode is available only to accounts in `dev_users` (the developer);
+  no data is collected from other users through it.
+- Vercel Web Analytics is left out of the iOS export; the app has no
+  analytics or advertising SDK.
+- Haptics send nothing.
+
+The privacy manifest needs no change. `@capacitor/haptics`,
+`@capacitor/network`, `@capacitor/app` and `@capacitor-community/bluetooth-le`
+use no required-reason API in their iOS sources. `@capacitor/preferences` and
+the app's own code use `UserDefaults` for the app's own data, already declared
+with `CA92.1`; file timestamps remain declared with `C617.1`.
+
+`ITSAppUsesNonExemptEncryption` stays `false`. Network traffic uses the
+operating system's HTTPS. The smart cube support decrypts the GAN Gen4
+protocol with AES-128 implemented in the app, but its only purpose is to read
+a consumer puzzle's turns; the app's primary function is not information
+security, computing, communications or networking, and the cryptography only
+supports that function, which places it outside Category 5 Part 2 control.
+This is a reading of the rules, not legal advice; the owner answers Apple's
+questions.
 
 ## App Privacy answers
 

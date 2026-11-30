@@ -1,9 +1,27 @@
-CFOP Trainer is a practice tool for a physical 3x3 cube. All algorithm reference, 3D previews, random drills, timers and local records work without signing in. No ads, purchases or subscriptions.
+CFOP Trainer は、実物の 3x3 キューブで CFOP 法を練習するためのアプリです。手順の一覧、3D 表示、ランダム練習、ソルブのタイマーと記録は、アカウントなしで、オフラインでも使えます。広告、アプリ内課金、サブスクリプションはありません。
 
-Optional account access: Settings on the top page > Account (tap the back button at the header's top left to return to the top page). Use the supplied review credentials; email is already confirmed and no additional verification is needed. On first sign-in, choose Start fresh or import device data. Signed-in changes require internet access and are stored in Supabase. Guest practice works offline.
+アカウント (任意) は、設定、手順、タイム、ソルブの記録をオンラインに保存して、複数の端末で使うためのものです。
 
-To delete an account: Settings > Account > Delete account, enter the current password, then confirm permanent deletion. This deletes the authentication account and associated server data. Please use a separate account for deletion testing if you need to retain the supplied review account.
+■ 審査用アカウントでサインインする
+1. トップページを下までスクロールし、「Settings」の「Account」を押します (日本語表示では「設定」の「アカウント」)。
+2. 「Email address」と「Password」に審査用アカウントを入力し、「Sign in」を押します。メールアドレスは確認済みで、追加の確認は不要です。
+3. 初回は「Start using your account」の画面で、端末のデータを取り込むか (Import device data)、空から始めるか (Start fresh) を選びます。
 
-The settings on the top page switch between English and Japanese and between light and dark.
+■ 新しいアカウントを作る
+1. トップページの「Settings」→「Account」を押します。
+2. サインインのフォームの下にある「Create account」を押します。
+3. 「Email address」、「Password」(8 文字以上)、「Confirm password」を入力し、緑の「Create account」ボタンを押します。
+4. 「Confirm your email address」の画面に変わり、確認メールが CFOP Trainer <noreply@auth.cfop.app> から届きます。数分かかることがあります。届かない場合は迷惑メールフォルダを確認するか、「Resend email」で送り直してください。
+5. 確認メールのリンクを、アプリを入れたこの iPad または iPhone で開くと、アプリが開いてサインインした状態になります。別の端末 (Mac など) でリンクを開いた場合もメールアドレスの確認は済むので、アプリに戻って「Sign in」からパスワードでサインインしてください。
 
-Support and privacy policy links are accessible from Account without signing in. This is an independent cube training app.
+■ アカウントを削除する
+サインインした状態で「Settings」→「Account」→「Delete account」を押し、今のパスワードを入力して「Permanently delete account」を押します。認証のアカウントとサーバーのデータが削除されます。審査用アカウントを残しておきたい場合は、上の手順で作った別のアカウントで試してください。
+
+■ スマートキューブ (任意)
+GAN のスマートキューブのうち、Gen4 の Bluetooth 通信方式のもの (GAN i4、GAN12 ui Maglev、GAN14、GAN16) を接続できます。つなぐと、キューブの回転を読み取り、ソルブの開始と停止を自動で計り、ソルブを段階 (十字、F2L の各ペア、OLL、PLL) ごとに分析します。審査の環境にスマートキューブはない前提で書きます。
+- Bluetooth はこの機能だけに使います。iOS の Bluetooth の許可は、トップページの「Settings」→「Smart cube」で「Find cubes」を初めて押したときに求められます。アプリの起動時やほかの画面では求めません。バックグラウンドでは Bluetooth を使いません。
+- キューブがない場合、「Find cubes」は近くのキューブを探したあと「No cube was found.」と表示します。Bluetooth がオフなら「Bluetooth is off.」、許可しなかった場合は「CFOP Trainer is not allowed to use Bluetooth.」と表示します。
+- スマートキューブがなくても、ほかの機能 (手順の一覧と 3D 表示、練習、ソルブのタイマー、記録、アカウント) はすべて画面のタイマーで使えます。ソルブの段階ごとの分析 (Stages) だけは、スマートキューブで計ったソルブにだけ出ます。
+- キューブの MAC アドレスと、ケースの練習でキューブが計った記録は、端末にだけ保存します。ソルブの記録 (キューブで計ったものは回転を含む) は、サインインしているときだけアカウントに保存します。
+
+サインイン中の変更の保存にはインターネット接続が必要です。サインインしていないときは、オフラインでも使えます。トップページの「Settings」で、英語と日本語 (Language)、ライトとダーク (Theme)、振動 (Haptics) を切り替えられます。サポートとプライバシーポリシーへのリンクは、サインインしなくても「Account」から開けます。CFOP Trainer は個人が開発した独立したアプリです。

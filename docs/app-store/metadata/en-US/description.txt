@@ -1,16 +1,35 @@
-Build a focused practice routine for the CFOP method. CFOP Trainer helps you organize F2L, OLL and PLL algorithms, recognize cases, and track your execution times.
+Practice the CFOP method on your own 3x3 cube. CFOP Trainer keeps your F2L, OLL and PLL algorithms in one place, drills the cases you choose, and times full solves from a random scramble.
 
-• Browse 41 F2L, 57 OLL and 21 PLL cases.
-• Save your preferred algorithms and choose a favorite for each case.
-• Explore cube diagrams and interactive 3D previews.
-• Practice selected cases in a random order, with optional random AUF.
-• Use standard or inverse practice modes.
-• Record times and compare your best results and averages.
-• Save case selections as presets for focused practice sessions.
-• Choose a light or dark appearance, in English or Japanese.
+ALGORITHMS
+• All 41 F2L, 57 OLL and 21 PLL cases, each drawn as it looks on the cube.
+• Preset algorithms for every case. Add your own, edit them, and star the one you use.
+• Press play to watch an algorithm turn on a 3D cube, move by move.
 
-Start without an account and practice offline with data stored on your device. Create an optional email/password account to save your settings, algorithms and times online and use them across devices. An internet connection is required to update account data.
+PRACTICE
+• Random practice of the cases you select, with selections saved as presets.
+• Practice one case with your starred algorithm.
+• Start from a setup you apply to your cube, or from the case shown on screen.
+• Pre-applied, in-algorithm or random AUF.
+• Times for each case, with Best and ao5.
 
-The app is designed for use alongside a physical 3×3 cube. CFOP Trainer is an independent training app.
+SOLVE
+• Timed solves from random-state scrambles: full CFOP, or the cross, F2L or the last layer on their own.
+• WCA-style inspection (15 or 45 seconds) with +2 and DNF.
+• Records with Best, ao5 and ao12. Try a scramble again whenever you like.
+
+SMART CUBE (OPTIONAL)
+• Connect a GAN smart cube that uses the Gen4 Bluetooth protocol (GAN i4, GAN12 ui Maglev, GAN14, GAN16).
+• The scramble is guided turn by turn, your first turn starts the timer, and solving the cube stops it.
+• See each stage of a solve (cross, each F2L pair, OLL and PLL) with its time, moves, recognition and TPS, and step through the solve on a 3D cube.
+• Without a smart cube, every other feature works with the on-screen timer.
+
+YOUR DATA
+• No account needed. Your records stay on your device and work offline.
+• Create an optional free account with an email address and password to save your settings, algorithms, practice times and solve records online and use them on more than one device. Saving to an account needs an internet connection.
+• You can delete your account in the app at any time.
+
+English and Japanese, light and dark appearance. No ads, purchases or subscriptions.
+
+CFOP Trainer is an independent app and is not affiliated with any cube maker.
 
 Support: gactocat@gmail.com

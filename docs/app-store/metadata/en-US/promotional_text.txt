@@ -1,1 +1,1 @@
-Make every practice session count: choose your cases, refine your algorithms, and track your progress through F2L, OLL and PLL.
+Drill F2L, OLL and PLL cases, then time full solves from a random scramble. Connect a GAN smart cube to see every stage of your solve.
