@@ -48,30 +48,39 @@ export const SECTION_ICON = {
 export const CUBE_ICON = <CubeIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
 
-// Reset everything this device keeps (reset-device.ts), asked again in a
-// dialog, then the top page loads again as on a first visit. The sign-in,
-// developer mode and the account's data stay.
+// Reset everything this device keeps and, signed in, the account's document
+// (reset-device.ts), asked again in a dialog, then the top page loads again
+// as on a first visit. The sign-in, developer mode and the account's solves
+// stay.
 function ResetEverything() {
   const { t } = useT();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const reset = async () => {
     setBusy(true);
+    setFailed(false);
     try {
       const { resetDeviceData } = await import('@/lib/dev-mode/reset-device');
-      await resetDeviceData();
-    } finally {
-      window.location.replace('/');
+      await resetDeviceData({ account: true });
+    } catch {
+      // The account's document was not saved empty; nothing was deleted.
+      setBusy(false);
+      setFailed(true);
+      return;
     }
+    window.location.replace('/');
   };
   return (
     <SettingRow label={t('devMode.reset')} info="dev.reset">
-      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => setAsking(true)}>
+      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => { setFailed(false); setAsking(true); }}>
         {t('devMode.reset.action')}
       </button>
       {asking && (
         <AppModal title={t('devMode.reset.confirmTitle')} onClose={() => { if (!busy) setAsking(false); }}>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>
+          {failed
+            ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('devMode.reset.failed')}</p>
+            : <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>}
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="DevModeSettings.resetConfirm" type="button" disabled={busy} className={buttonClass('danger')} onClick={() => void reset()}>

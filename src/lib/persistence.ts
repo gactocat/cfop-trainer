@@ -189,6 +189,37 @@ export async function flushAccount() {
     }, RETRY_MS[Math.min(failures, RETRY_MS.length) - 1]);
   }
 }
+/**
+ * Empty the signed-in account's document (settings, algorithms and stars,
+ * practice records), saved at once; developer mode's reset. Its solves are
+ * a table of their own and stay. Resolves once saved; rejects when it was
+ * not (offline, a conflict, a failed save).
+ */
+export async function clearAccountData() {
+  if (state.mode !== 'account' || !canWriteData()) throw new Error('Account is not writable');
+  // The page loads again next, so the stores are not told (they would put
+  // their first-visit presets back before it does).
+  const empty: AccountData = {};
+  data = empty;
+  update({ dirty: true });
+  // A save already on its way (or one waiting to be tried again) goes
+  // first; the empty document is saved after it.
+  await saved();
+  await flushAccount();
+  await saved();
+  if (state.error || state.dirty || data !== empty) throw new Error('Account was not saved');
+}
+/** Resolves when no save is on its way. */
+function saved(): Promise<void> {
+  if (!state.saving) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = subscribePersistence(() => {
+      if (state.saving) return;
+      stop();
+      resolve();
+    });
+  });
+}
 export function setStorageOnline(online: boolean) {
   update({ online });
   // Back online: save at once what was changed before the connection

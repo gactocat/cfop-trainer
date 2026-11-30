@@ -51,9 +51,13 @@ page loads again:
 - Kept: the sign-in (Supabase's `sb-` keys, the iOS Keychain), developer mode
   (`cfop:dev-mode:v1`), solves not yet sent to the account
   (`cfop:solve-outbox:v1`) and the import choice (`cfop:solve-import:v1`),
-  and everything on the server. Signed in, the settings, algorithms and
-  practice records the app shows are the account's, so they stay; what is
-  deleted is the guest data this device keeps beside them.
+  and the account's solves (the `solves` table).
+- Signed in, the account's document (settings, algorithms and stars,
+  practice records) is emptied and saved first (`clearAccountData` in
+  `persistence.ts`), after any save already on its way; if that save
+  fails, nothing is deleted and the dialog says so. On the next load the
+  account has a document (an empty one), so it is not offered the guest
+  data to import, and the stores list their first-visit presets in it.
 
 Every IndexedDB connection closes itself when its database is deleted
 (`onversionchange`); add the same to a new database and list it here.
