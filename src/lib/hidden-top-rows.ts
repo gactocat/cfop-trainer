@@ -1,16 +1,16 @@
-// The back face's top row on a 3D cube that shows an algorithm.
+// The top rows of the back and left faces on a 3D cube that shows an algorithm.
 //
 // A last layer case is read from all four sides of the top layer, but the
 // camera sees only the front and right. cubing.js can float a "hint" of every
 // hidden sticker beside the cube; the app turns those off, except for the
-// three stickers of the back face's top row on a cube that shows an
+// six stickers of the back and left faces' top rows on a cube that shows an
 // algorithm (a case page, a practice). The solve's cubes keep none.
 //
 // A stickering mask follows pieces, not places, so the mask is worked out
 // again from the cube's pattern each time a move ends: the hint of whichever
-// sticker now sits in the back top row is shown, every other hint is hidden.
+// sticker now sits in those rows is shown, every other hint is hidden.
 // Places are the screen's: a holding's rotation is part of the pattern, so
-// "back" and "top" are as the cube is drawn.
+// "back", "left" and "top" are as the cube is drawn.
 //
 // Piece and facelet order follow cubing.js's 3x3x3 KPuzzle (v0.63):
 //   CORNERS: UFR, URB, UBL, ULF, ... (facelets in the order of the name)
@@ -23,11 +23,14 @@ export interface StickeringMask { orbits: Record<string, { pieces: (PieceMask | 
 interface PatternOrbit { pieces: number[]; orientation: number[] }
 interface PatternLike { patternData: Record<string, PatternOrbit> }
 
-/** The back top row's places: [orbit, place, facelet of that place that faces back]. */
-const BACK_TOP_ROW: readonly [string, number, number][] = [
-  ['CORNERS', 1, 2], // URB
+/** The hidden top rows' places: [orbit, place, facelet of that place that faces back or left]. */
+const HIDDEN_TOP_ROWS: readonly [string, number, number][] = [
+  ['CORNERS', 1, 2], // URB, back
   ['EDGES', 2, 1], // UB
-  ['CORNERS', 2, 1], // UBL
+  ['CORNERS', 2, 1], // UBL, back
+  ['CORNERS', 2, 2], // UBL, left
+  ['EDGES', 3, 1], // UL
+  ['CORNERS', 3, 1], // ULF, left
 ];
 
 const FACELETS: Record<string, [pieces: number, facelets: number]> = { CORNERS: [8, 3], EDGES: [12, 2], CENTERS: [6, 4] };
@@ -35,12 +38,12 @@ const FACELETS: Record<string, [pieces: number, facelets: number]> = { CORNERS: 
 const maskOf = (facelet: FaceletMask | null | undefined) => (facelet == null ? 'regular' : typeof facelet === 'string' ? facelet : facelet.mask);
 
 /**
- * `base` with every hint hidden but those of the stickers in the back top
- * row of `pattern`, which look as `base` has those stickers.
+ * `base` with every hint hidden but those of the stickers in the back and
+ * left top rows of `pattern`, which look as `base` has those stickers.
  */
-export function backTopRowMask(base: StickeringMask | null, pattern: PatternLike): StickeringMask {
+export function hiddenTopRowsMask(base: StickeringMask | null, pattern: PatternLike): StickeringMask {
   const shown = new Set<string>();
-  for (const [orbit, place, facelet] of BACK_TOP_ROW) {
+  for (const [orbit, place, facelet] of HIDDEN_TOP_ROWS) {
     const { pieces, orientation } = pattern.patternData[orbit];
     const count = FACELETS[orbit][1];
     // The sticker in a place's facelet f is its piece's facelet (f + orientation),
@@ -73,14 +76,14 @@ interface ShownPlayer {
 }
 
 /**
- * Shows the back top row's hints on a 3D player, as `base` colours the
+ * Shows the hidden top rows' hints on a 3D player, as `base` colours the
  * cube (null: every colour), from now on as the cube turns. Returns the way
  * to stop; the player keeps its last mask.
  */
-export function showBackTopRow(player: HTMLElement, base: StickeringMask | null): () => void {
+export function showHiddenTopRows(player: HTMLElement, base: StickeringMask | null): () => void {
   const shown = player as unknown as ShownPlayer;
   const follow = (pattern: PatternLike) => {
-    shown.experimentalStickeringMaskOrbits = backTopRowMask(base, pattern);
+    shown.experimentalStickeringMaskOrbits = hiddenTopRowsMask(base, pattern);
   };
   shown.setAttribute('experimental-initial-hint-facelets-animation', 'none');
   shown.setAttribute('hint-facelets', 'floating');

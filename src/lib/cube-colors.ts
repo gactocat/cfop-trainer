@@ -82,7 +82,7 @@ interface NodeLike {
 // cubing.js builds each colour as `new Color(hex).convertLinearToSRGB()`.
 const isColor = (color: ColorLike, hex: number) => color.equals(color.clone().setHex(hex).convertLinearToSRGB());
 
-// The floating hints of hidden stickers (see showBackTopRow), which face away
+// The floating hints of hidden stickers (see showHiddenTopRows), which face away
 // from the viewer (three.js BackSide). cubing.js draws them faint, fainter
 // still on its back face, and an ignored one light grey, which reads as
 // white in the dark; here they are all as clear as one another, an ignored

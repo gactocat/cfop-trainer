@@ -155,8 +155,8 @@ the host clock, since the case appears on screen. "Back to the case" resets
 the virtual cube, and abandons the attempt if it was being timed. Like the
 case views, the player shows only the faces in view (no floating stickers
 for the hidden ones, no panel behind it; `drawOnPage` in `lib/cube-colors.ts`)
-but for the back face's top row, floated behind it as the hidden part of the
-last layer (`showBackTopRow` in `lib/back-top-row.ts`; a solve's cube has
+but for the top rows of the back and left faces, floated beside it as the hidden part of the
+last layer (`showHiddenTopRows` in `lib/hidden-top-rows.ts`; a solve's cube has
 none), and greys what the practice ignores (the last layer for F2L, all but its top colour for
 OLL, nothing for PLL), using the masks of the F2L and OLL views built for the
 holding's last layer.

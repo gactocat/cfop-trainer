@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
-import { showBackTopRow } from '@/lib/back-top-row';
+import { showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import type { Auf } from '@/types/pll';
@@ -118,13 +118,13 @@ export function F2L3DPlayer({
     // side), but we apply `x2` in setup-alg so the puzzle's D-layer (yellow)
     // ends up on top visually. Pass a custom mask that greys the D-layer
     // instead so the CFOP-style "yellow LL = grey" view comes out correct
-    // (set below with the back face's top row, as the cube turns).
+    // (set below with the hidden top rows, as the cube turns).
     player.setAttribute('control-panel', 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
-    const unfollow = showBackTopRow(player, F2L_STICKERING_MASK);
+    const unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK);
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
-import { showBackTopRow } from '@/lib/back-top-row';
+import { showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { OLL_STICKERING_MASK } from '@/lib/oll-stickering-mask';
 import type { PlayedPlayer } from './CasePlayback';
@@ -52,8 +52,8 @@ export function LastLayerPlayer({
       player.style.height = '100%';
       const shown = player;
       unwatch = drawOnPage(shown);
-      // The 3D case shows the back face's top row beside it.
-      if (view === '3d') unfollow = showBackTopRow(shown, practice === 'oll' ? OLL_STICKERING_MASK : null);
+      // The 3D case shows the hidden top rows (back and left) beside it.
+      if (view === '3d') unfollow = showHiddenTopRows(shown, practice === 'oll' ? OLL_STICKERING_MASK : null);
       host.appendChild(player);
       if (view === '3d') void recolour3DPlayer(player);
       tell.current?.(player as unknown as PlayedPlayer);

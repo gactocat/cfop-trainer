@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { showBackTopRow } from '@/lib/back-top-row';
+import { showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
@@ -98,7 +98,7 @@ function applyMask(element: PlayerElement, mask: object) {
 // stays mounted while a trainer moves between its screens. Like the case
 // views, it greys what the practice ignores: the last layer for F2L, all but
 // the top colour for OLL, nothing for PLL or a solve. A practice's cube also
-// shows the back face's top row beside it (showBackTopRow).
+// shows the top rows of the back and left faces beside it (showHiddenTopRows).
 //
 // With a guide (a setup or scramble being turned on the cube, or the cube as
 // it is while solving), it shows the cube's own state, held as the guide has
@@ -165,11 +165,11 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A practice shows an algorithm's case, and with it the back face's top
+  // A practice shows an algorithm's case, and with it the hidden top rows
   // row; a solve shows no hidden sticker.
   useEffect(() => {
     if (!player) return;
-    if (practice !== null) return showBackTopRow(player, mask);
+    if (practice !== null) return showHiddenTopRows(player, mask);
     applyMask(player, mask);
   }, [player, mask, practice]);
 
