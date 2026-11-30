@@ -154,7 +154,7 @@ export function HeaderTitle() {
       )}
       <Link data-ui="HeaderTitle.logo" href="/" onClick={home} aria-current={page ? undefined : 'page'}
         className="flex shrink-0 items-center gap-1.5 rounded-md [--h:26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:gap-2 sm:[--h:30px]">
-        <Image src="/logo.svg" alt="" width={27} height={28} className="h-[var(--h)] w-auto shrink-0" />
+        <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto shrink-0" />
         <BrandStack label={HOME} />
       </Link>
       {page && (

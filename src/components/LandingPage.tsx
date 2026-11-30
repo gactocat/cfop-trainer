@@ -92,7 +92,7 @@ export function LandingPage() {
       <div className="flex justify-center pt-2 pb-2 sm:pt-6 sm:pb-4">
         {/* The icon and the name on two lines, as tall as the icon (--h). */}
         <h1 className="flex items-center gap-3 [--h:52px] sm:gap-4 sm:[--h:68px]">
-          <Image src="/logo.svg" alt="" width={93} height={98} preload className="h-[var(--h)] w-auto shrink-0" />
+          <Image src="/logo.svg" alt="" width={100} height={98} preload className="h-[var(--h)] w-auto shrink-0" />
           <BrandStack label={`${t('landing.brandName')} ${t('landing.brandDescriptor')}`} />
         </h1>
       </div>

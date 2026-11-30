@@ -12,7 +12,7 @@
 // worker would take that response's URL as its own and load the earlier
 // deploy's code (the scramble worker making the wrong kind of scramble).
 
-const CACHE_NAME = 'pll-manager-v10';
+const CACHE_NAME = 'pll-manager-v11';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
 
 self.addEventListener('install', (event) => {
