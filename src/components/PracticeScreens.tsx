@@ -371,6 +371,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
                 done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}
                 undo={flavor === 'smart-setup' && guided?.phase === 'setup' ? guided.undo : ''}
                 status={setupStatus && t(setupStatus)}
+                title={t('practice.setup.section')}
               />
             </div>
           </>

@@ -158,6 +158,34 @@ export function cubeSolveStatus(screen: CubeSolveScreen | null, synced: boolean)
   return null;
 }
 
+/** The room kept for the moves before they come (`lines` on a phone, two from sm), so nothing moves when they do. */
+const MOVES_ROOM: Record<2 | 3, string> = { 2: 'min-h-12', 3: 'min-h-18 sm:min-h-12' };
+
+/**
+ * A scramble's moves (or a practice's setup), written the same wherever
+ * they are: on the scramble screen, a practice's case screen and in a
+ * result's Scramble. With a cube (`done` not null) the moves turned are
+ * dimmed and the next underlined (Tokens), drawn over the moves as written
+ * so the lines break where they would without it.
+ */
+export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
+  return (
+    <p data-ui="ScrambleMoves" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">
+      {done === null ? <Tokens tokens={tokens} done={null} /> : (
+        <span className="relative block">
+          <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
+          <span className="absolute inset-0"><Tokens tokens={tokens} done={done} undo={undo} /></span>
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Moves in a panel named for them (a result's Scramble, a practice's Setup), `action` beside the name. */
+function MovesPanel({ title, action, className = '', children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
+  return <Panel title={title} icon={SCRAMBLE_ICON} action={action} className={`w-full max-w-md ${className}`}>{children}</Panel>;
+}
+
 /**
  * The scramble screen's top: its controls, then the scramble (or, with a
  * cube elsewhere, the turns to it: its title takes the lead's place) and the
@@ -166,7 +194,7 @@ export function cubeSolveStatus(screen: CubeSolveScreen | null, synced: boolean)
  * left. Every part keeps its place before the page knows what goes in it
  * (the controls come in the browser, the scramble from its worker).
  */
-export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2 }: {
+export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
   toolbar: ReactNode;
   lead?: ReactNode;
   scramble: string | null | undefined;
@@ -181,6 +209,8 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
   status?: ReactNode;
   /** Lines kept for the scramble on a phone before it comes (a solve's is longer than a case's setup). */
   lines?: 2 | 3;
+  /** The name of a panel the moves go in (a practice's Setup); a solve's scramble has none. */
+  title?: string;
 }) {
   const { t } = useT();
   return (
@@ -202,20 +232,18 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
         hence its -3.5rem, and its 3.5rem at least so the line stays inside.
       */}
       <div className="min-h-3 flex-1" />
-      {scramble !== undefined && (
-        <p aria-live="polite" className={`flex w-full flex-col justify-center text-center font-mono text-xl font-semibold leading-relaxed tracking-wide break-words text-zinc-900 sm:min-h-[3.25em] sm:text-2xl dark:text-zinc-50 ${lines === 3 ? 'min-h-[4.875em]' : 'min-h-[3.25em]'}`}>
-          {scramble ? (
-            <span className="relative">
-              {/* The tokens as written hold the height; what is shown goes over them. */}
-              <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
-              <span className="absolute inset-0"><Tokens tokens={tokens} done={done} undo={undo} /></span>
-            </span>
-          ) : (
-            failed ? <span className="text-base font-normal text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</span>
-              : <span className="flex justify-center"><Loader className="size-6 text-[#43bd89]" label={t('solve.scramble.making')} /></span>
-          )}
-        </p>
-      )}
+      {scramble !== undefined && (() => {
+        const moves = (
+          <div aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
+            {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
+              failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
+                : <span className="flex justify-center"><Loader className="size-6 text-[#43bd89]" label={t('solve.scramble.making')} /></span>
+            )}
+          </div>
+        );
+        // As wide as a result's Scramble, so the lines break where they do there.
+        return title ? <MovesPanel title={title} className="mx-auto">{moves}</MovesPanel> : <div className="mx-auto w-full max-w-md">{moves}</div>;
+      })()}
       <StatusLine>{status}</StatusLine>
       <div className="-mt-14 min-h-14 flex-1" />
     </div>
@@ -313,13 +341,13 @@ function ResultCube({ guide, className = '' }: { guide: CubeGuide; className?: s
   );
 }
 
-/** A solve's scramble, in a panel of its own as its stages are (Panel, its name Scramble), `action` beside its name. */
+/** A solve's scramble, in a panel of its own as its stages are (MovesPanel, its name Scramble), `action` beside its name. */
 function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactNode }) {
   const { t } = useT();
   return (
-    <Panel title={t('solve.scramble.section')} icon={SCRAMBLE_ICON} action={action} className={`w-full max-w-md ${WIDE.scramble}`}>
-      <p data-ui="ScramblePanel" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">{scramble}</p>
-    </Panel>
+    <MovesPanel title={t('solve.scramble.section')} action={action} className={WIDE.scramble}>
+      <div data-ui="ScramblePanel" className="w-full"><ScrambleMoves tokens={scramble.split(' ')} /></div>
+    </MovesPanel>
   );
 }
 
