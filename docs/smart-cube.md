@@ -348,9 +348,10 @@ unchanged, so older app versions are unaffected.
 - `cube-state.ts`: cubie model in the cube's frame (white U, green F) and the
   goal checks.
 - `holding.ts`: user frames. A practice's holding is a top colour, the last
-  layer (yellow or white), and any side colour in front, chosen in the smart
-  cube dialog with the same colour squares as the solve's scramble
-  orientation. Yellow top with blue front (the app's 3D views, x2) is the
+  layer (yellow or white), and any side colour in front, chosen in the
+  practice settings (not the smart cube dialog) with the same colour squares
+  as the solve's scramble orientation. It applies with or without a cube: the
+  setup and the practice's 3D cube follow it, and a cube's turns are read in it. Yellow top with blue front (the app's 3D views, x2) is the
   default. Versions before kept three holdings (yellow-blue, yellow-green,
   white-green) and read the others as the default.
 - `setup-guide.ts`: plans a scramble as cube-frame face turns. The cube reports

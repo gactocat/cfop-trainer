@@ -132,7 +132,7 @@ screen is on and what the timer shows are worked out in
   and green front until chosen, as at a WCA competition. A front colour must
   sit beside the top one, so the top colour and its opposite are disabled.
   The scramble screen's cube, the smart cube guide and its 3D cube follow
-  it. The practice's smart cube holding (yellow top, blue front) is another
+  it. The practice's holding (yellow top, blue front by default) is another
   setting and plays no part.
 - Cross colour: read from each solve (colour neutral, see Stages), not
   set. Solvers, the better ones especially, often start from whichever

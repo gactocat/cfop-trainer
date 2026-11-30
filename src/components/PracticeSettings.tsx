@@ -3,21 +3,44 @@
 import { useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePracticeOptions } from '@/hooks/usePracticeRound';
-import { useSmartCube } from '@/hooks/useSmartCube';
+import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { usePracticeMode } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
 import { setMeasureRecognition } from '@/lib/practice-settings-store';
+import { fitsTop, holdingColours, holdingOf, HOLDING_TOPS } from '@/lib/smart-cube/holding';
+import { setHolding } from '@/lib/smart-cube-settings-store';
 import { AppModal } from './AppModal';
 import { AufStartToggle } from './AufStartToggle';
-import { CubeStatusText, HoldingSwatches } from './SmartCubePanel';
+import { CubeStatusText } from './SmartCubePanel';
+import { Swatches } from './SolveSettings';
 import { CubeConnection } from './SolveToolbar';
 import { TrainerModeToggle } from './TrainerModeToggle';
 import { GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
 
 /** Random practice draws from the selected cases; case practice repeats one case. */
 export type PracticeScope = 'random' | 'case';
+
+/**
+ * How the cube is held while practising, chosen as the solve's scramble
+ * orientation is: the top colour (the last layer: yellow or white) and the front
+ * colour beside it. A top that no longer fits the front keeps the front's
+ * side, so changing the top never leaves no holding.
+ */
+function HoldingSwatches() {
+  const { t } = useT();
+  const { holding } = useSmartCubeSettings();
+  const { top, front } = holdingColours(holding);
+  return (
+    <div className="space-y-3">
+      <Swatches label={t('solve.settings.top')} value={top} allowed={(colour) => HOLDING_TOPS.includes(colour)}
+        onPick={(next) => setHolding(holdingOf({ top: next, front: fitsTop(next, front) ? front : 'blue' }) ?? holding)} />
+      <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
+        onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
+    </div>
+  );
+}
 
 // How to practise, as setting rows like the top page's: the smart cube, the
 // mode (with or without setup), how the cube is held, the AUF, and for random practice, with a
@@ -49,7 +72,7 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
       >
         <TrainerModeToggle />
       </SettingRow>
-      {/* The same holding as the smart cube dialog's: the practice's cube is drawn as it is held. */}
+      {/* Always shown: the setup, the 3D cube and a smart cube's turns all follow it. */}
       <SettingRow label={t('smartCube.holding.title')} info="practice.settings.holding" stacked>
         <HoldingSwatches />
       </SettingRow>

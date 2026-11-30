@@ -6,7 +6,6 @@ import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { stateEquals, SOLVED } from '@/lib/smart-cube/cube-state';
-import { fitsTop, holdingColours, holdingOf, HOLDING_TOPS } from '@/lib/smart-cube/holding';
 import type { SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import { isNativeApp } from '@/lib/native';
 import {
@@ -24,11 +23,10 @@ import {
   type SmartCubeSnapshot,
   type SmartCubeStatus,
 } from '@/lib/smart-cube-store';
-import { forgetMac, setHolding } from '@/lib/smart-cube-settings-store';
+import { forgetMac } from '@/lib/smart-cube-settings-store';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
-import { Swatches } from './SolveSettings';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { buttonClass, INPUT, LINK, Loader, SettingRow, SettingsGroup } from './ui';
 
@@ -79,26 +77,6 @@ export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status
   return waiting ? <Loader className="size-4 align-middle text-[#43bd89]" label={t(key)} /> : <>{t(key)}</>;
 }
 
-
-/**
- * How the cube is held while practising, as the solve's scramble orientation
- * is chosen: the top colour (the last layer: yellow or white) and the front
- * colour beside it. A top that no longer fits the front keeps the front's
- * side, so changing the top never leaves no holding.
- */
-export function HoldingSwatches() {
-  const { t } = useT();
-  const { holding } = useSmartCubeSettings();
-  const { top, front } = holdingColours(holding);
-  return (
-    <div className="space-y-3">
-      <Swatches label={t('solve.settings.top')} value={top} allowed={(colour) => HOLDING_TOPS.includes(colour)}
-        onPick={(next) => setHolding(holdingOf({ top: next, front: fitsTop(next, front) ? front : 'blue' }) ?? holding)} />
-      <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
-        onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
-    </div>
-  );
-}
 
 // The smart cube dialog, as setting rows like the top page's: the cube
 // (what it is doing, and connecting or disconnecting it; once connected its
@@ -208,32 +186,27 @@ export function SmartCubePanel() {
         </SettingsGroup>
       )}
 
-      {(!unsupported || testCube) && (
+      {!unsupported && (
         <SettingsGroup>
-          {!unsupported && (
-            <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
-              {(labelId) => (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
-                      placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
-                      className={`${INPUT} font-mono`} />
-                    {askMac && (
-                      <button type="button" className={buttonClass('primary')} onClick={() => void connectChosen(mac)}>{t('practice.cube.connectShort')}</button>
-                    )}
-                  </div>
-                  {Object.keys(macs).length > 0 && (
-                    <button type="button" className={`${LINK} text-xs`} onClick={() => { forgetMac(); setForgot(true); }}>
-                      {t('smartCube.forgetMacs')}
-                    </button>
+          <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
+            {(labelId) => (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
+                    placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
+                    className={`${INPUT} font-mono`} />
+                  {askMac && (
+                    <button type="button" className={buttonClass('primary')} onClick={() => void connectChosen(mac)}>{t('practice.cube.connectShort')}</button>
                   )}
-                  {forgot && Object.keys(macs).length === 0 && <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.forgotMacs')}</p>}
                 </div>
-              )}
-            </SettingRow>
-          )}
-          <SettingRow label={t('smartCube.holding.title')} info="smartCube.holding" stacked>
-            <HoldingSwatches />
+                {Object.keys(macs).length > 0 && (
+                  <button type="button" className={`${LINK} text-xs`} onClick={() => { forgetMac(); setForgot(true); }}>
+                    {t('smartCube.forgetMacs')}
+                  </button>
+                )}
+                {forgot && Object.keys(macs).length === 0 && <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.forgotMacs')}</p>}
+              </div>
+            )}
           </SettingRow>
         </SettingsGroup>
       )}
