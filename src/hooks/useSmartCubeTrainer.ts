@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { lastLayerFace, type CubeHolding } from '@/lib/smart-cube/holding';
 import { buildSmartSolve, type SmartSolveMode } from '@/lib/smart-cube/solve-record';
@@ -171,6 +172,7 @@ export function useSmartCubeTrainer({ practice, scramble, trainerState, onStart,
         return;
       }
       holder.set(result.session);
+      if (result.event === 'start' || result.event === 'stop') timerHaptic(result.event);
       if (result.event === 'start') callbacks.current.onStart();
       if (result.event === 'stop') {
         callbacks.current.onStop(result.session.elapsedMs === null ? null : result.session.elapsedMs / 1000, holder.getSnapshot()?.solve ?? null);

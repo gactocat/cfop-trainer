@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSmartCube } from '@/hooks/useSmartCube';
+import { timerHaptic } from '@/lib/haptics';
 import { stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
 import { colourFrame, holdingFrame, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import {
@@ -147,6 +148,7 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
       }
       const readySince = holder.readySince;
       holder.set(result.session);
+      if (result.event === 'start' || result.event === 'stop') timerHaptic(result.event);
       if (result.event === 'start') {
         // The inspection on the screen's clock, as its countdown showed it
         // (the cube's clock is for the solve itself).

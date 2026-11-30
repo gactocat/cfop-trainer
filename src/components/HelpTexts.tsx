@@ -28,6 +28,7 @@ const GROUPS: Record<Group, MessageKey> = {
   practice: 'helpTexts.group.practice',
   solve: 'helpTexts.group.solve',
   smartCube: 'helpTexts.group.smartCube',
+  settings: 'landing.group.settings',
   dev: 'helpTexts.group.dev',
 };
 const TRANSLATORS = Object.fromEntries(LOCALES.map((locale) => [locale, makeTranslator(locale)]));

@@ -5,10 +5,13 @@ import { useState, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
+import { isNativeApp } from '@/lib/native';
+import { setHaptics } from '@/lib/practice-settings-store';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
@@ -120,7 +123,7 @@ function DevModeSettings() {
 }
 
 // The app's settings, on the top page below the F2L / OLL / PLL entries:
-// language and theme in place, and the smart cube and the account in their
+// language, theme (and, in the iOS app, the timer's haptics) in place, and the smart cube and the account in their
 // dialogs. Each list keeps its own AUF display, changed while selecting its
 // cases (see ListHeaderActions).
 export function HomeSettings() {
@@ -128,6 +131,7 @@ export function HomeSettings() {
   const mounted = useMounted();
   const state = usePersistence();
   const cube = useSmartCube();
+  const { settings } = usePracticeSettings();
   const account = state.mode === 'account' ? state.email
     : state.mode === 'guest' ? t('home.settings.guest') : null;
   return (
@@ -137,6 +141,12 @@ export function HomeSettings() {
           <SettingsGroup>
             <SettingRow label={t('settings.language.title')}><LocaleToggle /></SettingRow>
             <SettingRow label={t('settings.theme')}><ThemeToggle /></SettingRow>
+            {/* Only the iOS app can tap; its first paint waits for the client, so the row never moves the page. */}
+            {mounted && isNativeApp() && (
+              <SettingRow label={t('settings.haptics')} info="settings.haptics">
+                {(labelId) => <Switch checked={settings.haptics !== false} onChange={setHaptics} labelledBy={labelId} />}
+              </SettingRow>
+            )}
           </SettingsGroup>
         </WritableArea>
         <SettingsGroup className="overflow-hidden">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { HOLD_MS, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
+import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { setTimerFocus } from '@/lib/timer-focus';
 
@@ -51,8 +52,11 @@ export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAb
   const pointerRef = useRef<number | null>(null);
 
   const input = useCallback((what: HoldInput) => {
-    const { phase: next, effect } = holdStep(phaseRef.current, what, { pressOnNext: callbacks.current.pressOnNext });
+    const previous = phaseRef.current;
+    const { phase: next, effect } = holdStep(previous, what, { pressOnNext: callbacks.current.pressOnNext });
     phaseRef.current = next;
+    if (next === 'armed' && previous !== 'armed') timerHaptic('ready');
+    if (effect === 'start' || effect === 'stop') timerHaptic(effect);
     setPress(next === 'pressed' || next === 'armed' ? next : 'idle');
     if (effect === 'start') callbacks.current.onStart();
     else if (effect === 'stop') callbacks.current.onStop();

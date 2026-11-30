@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useKeepAwake } from '@/hooks/useNativeTimer';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import type { SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import type { PracticeCase, PracticeLog } from '@/lib/practice-log';
 import type { Face } from '@/lib/smart-cube/cube-state';
@@ -206,6 +207,8 @@ export function useNoScrambleTrainer({
       const result = virtualMove(session, turn);
       holder.set(result.session, false);
       if (result.event === 'start') callbacks.current.onStart();
+      if (result.session.phase === 'done' && (result.event === 'stop' || result.event === 'start')) timerHaptic('stop');
+      else if (result.event === 'start') timerHaptic('start');
       if (result.session.phase === 'done' && (result.event === 'stop' || result.event === 'start')) {
         finishRef.current(result.session.elapsedMs === null ? null : result.session.elapsedMs / 1000);
       } else if (result.session.phase === 'running' && isResetGesture(holder.recent)) {
