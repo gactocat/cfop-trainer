@@ -37,7 +37,7 @@ import { VirtualCube } from './VirtualCube';
 // scramble leaves the parts before it solved and whose solve ends when its
 // part is done. The same three screens in turn for each:
 //
-// - Scramble: the scramble, a 3D cube (the scrambled cube in the scramble
+// - Scramble: the scramble (in its panel, as on the result), a 3D cube (the scrambled cube in the scramble
 //   orientation; with a smart cube, the cube as it is, turning the next move
 //   part of the way), the smart cube and the new scramble and settings
 //   buttons. The records are a page under it, from an icon in the header;
@@ -316,7 +316,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
         cubeSize="large"
         head={(
           <ScrambleHead
-            toolbar={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
+            action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}
             scramble={scramble}
             failed={failed}
             tokens={tokens}
@@ -325,6 +325,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
             rerouted={rerouted}
             status={status === 'solve.cube.syncing' || status === 'solve.cube.routing' ? <Loader label={t(status)} /> : status && t(status)}
             lines={3}
+            title={t('solve.scramble.section')}
           />
         )}
       />

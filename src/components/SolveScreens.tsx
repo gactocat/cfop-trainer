@@ -21,7 +21,7 @@ import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, CARD, Icon, LABEL, Loader, Panel } from './ui';
+import { buttonClass, CARD, Icon, Loader, Panel } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
@@ -181,21 +181,35 @@ export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly 
   );
 }
 
-/** Moves in a panel named for them (a result's Scramble, a practice's Setup), `action` beside the name. */
-function MovesPanel({ title, action, className = '', children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
-  return <Panel title={title} icon={SCRAMBLE_ICON} action={action} className={`w-full max-w-md ${className}`}>{children}</Panel>;
+/**
+ * Moves in a panel named for them (a solve's Scramble, a practice's Setup),
+ * `action` beside the name. The panel is a container its action can fit
+ * itself to (CubeConnection); under 16rem its icon goes, to leave the room.
+ */
+function MovesPanel({ title, action, className = '', children }: { title: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <Panel title={title} icon={<span className="flex @max-3xs:hidden">{SCRAMBLE_ICON}</span>} action={action} className={`@container w-full max-w-md ${className}`}>
+      {children}
+    </Panel>
+  );
 }
 
 /**
- * The scramble screen's top: its controls, then the scramble (or, with a
- * cube elsewhere, the turns to it: its title takes the lead's place) and the
- * status line. A practice's case screen has the same top, with its setup for
- * the scramble (none without a setup: `scramble` undefined) and `lead` at the
- * left. Every part keeps its place before the page knows what goes in it
- * (the controls come in the browser, the scramble from its worker).
+ * The scramble screen's top: the scramble in its panel (MovesPanel, named
+ * Scramble as on the result; with a cube elsewhere, the turns to it, an (i)
+ * after the name saying so), its controls beside the name, and the status line. A
+ * practice's case screen has the same top, with its setup for the scramble
+ * (a panel named Setup; none without a setup: `scramble` undefined) and its
+ * controls in a row of their own above it (`toolbar`, `lead` at the left),
+ * where they stay with or without a setup. Every part keeps its place
+ * before the page knows what goes in it (the controls come in the browser,
+ * the scramble from its worker).
  */
-export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
-  toolbar: ReactNode;
+export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
+  /** Controls in a row above the panel. */
+  toolbar?: ReactNode;
+  /** Controls beside the panel's name, held in a row as tall as they are before they come. */
+  action?: ReactNode;
   lead?: ReactNode;
   scramble: string | null | undefined;
   failed?: boolean;
@@ -209,21 +223,25 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
   status?: ReactNode;
   /** Lines kept for the scramble on a phone before it comes (a solve's is longer than a case's setup). */
   lines?: 2 | 3;
-  /** The name of a panel the moves go in (a practice's Setup); a solve's scramble has none. */
+  /** The name of the panel the moves go in: a solve's Scramble, a practice's Setup. */
   title?: string;
 }) {
   const { t } = useT();
+  // A route from where the cube is keeps the panel's name, its (i) saying what the turns are.
+  const name = rerouted && scramble ? (
+    <>
+      {title}
+      <InfoTip help="solve.reroute" params={{ scramble }} />
+    </>
+  ) : title;
   return (
     <div data-ui="ScrambleHead" className="flex w-full flex-1 flex-col">
-      <div className="flex min-h-8 items-start justify-between gap-3">
-        {rerouted && scramble ? (
-          <h2 className={`${LABEL} flex min-w-0 items-center gap-1 pt-1.5`}>
-            {t('solve.cube.routeTitle')}
-            <InfoTip help="solve.reroute" params={{ scramble }} />
-          </h2>
-        ) : lead ?? <span />}
-        {toolbar}
-      </div>
+      {toolbar !== undefined && (
+        <div className="flex min-h-8 items-start justify-between gap-3">
+          {lead ?? <span />}
+          {toolbar}
+        </div>
+      )}
       {/*
         The scramble midway between the controls and the cube: the room above
         it and the room below it share what is left, and the one below counts
@@ -232,18 +250,17 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
         hence its -3.5rem, and its 3.5rem at least so the line stays inside.
       */}
       <div className="min-h-3 flex-1" />
-      {scramble !== undefined && (() => {
-        const moves = (
+      {scramble !== undefined && (
+        // As wide as a result's Scramble, so the lines break where they do there.
+        <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>} className="mx-auto">
           <div aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
               failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
                 : <span className="flex justify-center"><Loader className="size-6 text-[#43bd89]" label={t('solve.scramble.making')} /></span>
             )}
           </div>
-        );
-        // As wide as a result's Scramble, so the lines break where they do there.
-        return title ? <MovesPanel title={title} className="mx-auto">{moves}</MovesPanel> : <div className="mx-auto w-full max-w-md">{moves}</div>;
-      })()}
+        </MovesPanel>
+      )}
       <StatusLine>{status}</StatusLine>
       <div className="-mt-14 min-h-14 flex-1" />
     </div>

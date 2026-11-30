@@ -12,7 +12,7 @@ const LOW = 20;
 
 // A battery that fills by fifths, red when low, and the level beside it.
 // Screen readers hear "Battery 87%" (just "87%" where a label already says battery).
-export function BatteryLevel({ level, labelled = false, className = '' }: { level: number; labelled?: boolean; className?: string }) {
+export function BatteryLevel({ level, labelled = false, className = '', levelClassName }: { level: number; labelled?: boolean; className?: string; levelClassName?: string }) {
   const { t } = useT();
   const bars = batteryBars(level);
   const low = level <= LOW;
@@ -27,7 +27,7 @@ export function BatteryLevel({ level, labelled = false, className = '' }: { leve
         )}
       </svg>
       {!labelled && <span className="sr-only">{t('smartCube.battery')} </span>}
-      <span>{level}%</span>
+      <span className={levelClassName}>{level}%</span>
     </span>
   );
 }

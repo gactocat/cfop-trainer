@@ -9,7 +9,7 @@ import { connect, connectLast, startScan, unsupportedReason } from '@/lib/smart-
 import { BatteryLevel } from './BatteryLevel';
 import { cubeStatusKey } from './SmartCubePanel';
 import { SolveSettingsButton } from './SolveSettings';
-import { BusyLabel, buttonClass, CubeIcon, Icon, iconButtonClass } from './ui';
+import { BusyLabel, buttonClass, CubeIcon, Icon, iconButtonClass, Loader } from './ui';
 
 export const CUBE_ICON = <CubeIcon className="size-3.5" />;
 
@@ -18,7 +18,12 @@ const BUSY = ['choosing', 'scanning', 'reading-mac', 'connecting'];
 // The smart cube, small, the same on a scramble's or a case's toolbar and
 // under the practice's settings: a button to connect it, or once connected
 // its battery, which opens the smart cube dialog (holding, MAC, disconnect).
-// One size in every state, so connecting moves nothing around it.
+// One size in every state, so connecting moves nothing around it. In a
+// narrow panel (a phone's scramble panel, a container: there is no other)
+// its words are left to screen readers, so it fits beside the panel's name:
+// connected, the battery without its level under 19rem; to connect, the cube
+// icon alone under 17rem.
+const NARROW_LEVEL = '@max-[19rem]:sr-only';
 export function CubeConnection() {
   const { t } = useT();
   const cube = useSmartCube();
@@ -30,7 +35,8 @@ export function CubeConnection() {
     return (
       <button type="button" onClick={() => openAppDialog('smartCube')} title={name} aria-label={`${name}, ${t('smartCube.status.connected')}`} className={chip}>
         <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
-        {cube.battery === null ? t('smartCube.status.connected') : <BatteryLevel level={cube.battery} />}
+        {cube.battery === null ? <span className={NARROW_LEVEL}>{t('smartCube.status.connected')}</span>
+          : <BatteryLevel level={cube.battery} levelClassName={NARROW_LEVEL} />}
       </button>
     );
   }
@@ -50,8 +56,14 @@ export function CubeConnection() {
   };
   return (
     <button data-ui="CubeConnection" type="button" disabled={busy} onClick={onConnect} title={t(cubeStatusKey(cube))} className={chip}>
-      {CUBE_ICON}
-      <BusyLabel busy={busy}>{t(cube.status === 'needs-mac' ? 'practice.cube.enterMac' : 'practice.cube.connectShort')}</BusyLabel>
+      {/* Narrow, the icon alone: busy, the loader in its place. */}
+      <span className="relative inline-flex">
+        <span className={busy ? '@max-[17rem]:invisible' : undefined}>{CUBE_ICON}</span>
+        {busy && <span className="absolute inset-0 hidden items-center justify-center @max-[17rem]:flex"><Loader className="size-3.5" /></span>}
+      </span>
+      <span className="@max-[17rem]:sr-only">
+        <BusyLabel busy={busy}>{t(cube.status === 'needs-mac' ? 'practice.cube.enterMac' : 'practice.cube.connectShort')}</BusyLabel>
+      </span>
     </button>
   );
 }
