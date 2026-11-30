@@ -26,7 +26,7 @@ export function TitleBar({ title, titleId, info, onClose, hidden = false }: {
         <span className="truncate">{title}</span>
         {info && <InfoTip help={info} />}
       </h2>
-      <button type="button" onClick={onClose} data-readonly-allowed aria-label={t('common.close')} title={t('common.close')} className={iconButtonClass()}>
+      <button type="button" onClick={onClose} data-readonly-allowed data-dialog-close aria-label={t('common.close')} title={t('common.close')} className={iconButtonClass()}>
         <CloseIcon />
       </button>
     </div>
@@ -45,6 +45,8 @@ export function AppModal({ title, info, onClose, children }: { title: string; in
     if (!element) return;
     const previousOverflow = document.body.style.overflow;
     element.showModal();
+    // Start on close, as before the title had an (i) ahead of it.
+    element.querySelector<HTMLElement>('[data-dialog-close]')?.focus();
     document.body.style.overflow = 'hidden';
     return () => {
       element.close();
