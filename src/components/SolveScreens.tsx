@@ -16,7 +16,7 @@ import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { StepButtons, Tokens, useCubeSteps } from './CubeSteps';
-import { Figure, Figures } from './Figure';
+import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
@@ -273,9 +273,10 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
  * time takes the timer's place; a solve's result has its scramble above,
  * so its time takes no more room than it needs.
  */
-export function DigitsArea({ children, under, room = true }: { children: ReactNode; under: ReactNode; room?: boolean }) {
+export function DigitsArea({ children, over, under, room = true }: { children: ReactNode; over?: ReactNode; under: ReactNode; room?: boolean }) {
   return (
     <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''}`}>
+      {over}
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
     </div>
@@ -298,8 +299,15 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: 
   const under = face.kind === 'inspection'
     ? call !== null && <span className="text-amber-700 dark:text-amber-300">{t('solve.inspection.call', { seconds: call })}</span>
     : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
+  // The count is named over it (the label of a figure), in a line kept
+  // while the timer runs, so the digits stay where they are.
+  const over = (
+    <div data-ui="TimerHead.label" className="flex h-5 w-[5.5rem] items-end">
+      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL}`}>{t('solve.inspection')}</span>}
+    </div>
+  );
   return (
-    <DigitsArea under={under}>
+    <DigitsArea over={over} under={under}>
       {face.kind === 'inspection'
         ? <TimerDigits text={inspectionText} timer={false} />
         : <TimerDigits ms={face.kind === 'running' ? Math.max(0, now - face.since) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
