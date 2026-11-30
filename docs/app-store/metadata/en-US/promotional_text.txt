@@ -1,1 +1,1 @@
-Drill F2L, OLL and PLL cases, then time full solves from a random scramble. Connect a GAN smart cube to see every stage of your solve.
+Manage and drill your own CFOP algorithms. Time solves from random scrambles. Plus, connect a smart cube to break down every solve stage by stage.
