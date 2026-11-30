@@ -1,1 +1,1 @@
-Manage and drill your own CFOP algorithms. Time solves from random scrambles. Plus, connect a smart cube to break down every solve stage by stage.
+Manage and drill your own CFOP algorithms. Time solves from random scrambles. Plus, connect a smart cube to analyze every solve in detail.
