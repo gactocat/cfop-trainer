@@ -246,14 +246,15 @@ export function PracticeScreens(props: PracticeScreensProps) {
   }
 
   // One cube for the case and timer screens, kept mounted (one WebGL
-  // context) from the case to its result; a new one with each flavor.
+  // context) from the case to its result; a new one with each flavor and
+  // holding (a sticker newly shown by the mask would keep cubing.js's colour).
   const done = guided ? guided.plan.tokens.slice(0, guided.doneTokens).join(' ') : '';
   const cube = flavor === 'no-scramble' ? virtual && (
-    <VirtualCube key={flavor} practice={virtual.practice} holding={virtual.holding} setupAlg={virtual.setupAlg}
+    <VirtualCube key={`${flavor}:${virtual.holding}`} practice={virtual.practice} holding={virtual.holding} setupAlg={virtual.setupAlg}
       moves={virtual.moves} resetKey={virtual.resetKey} className="h-full w-full" />
   ) : flavor === 'smart-setup' ? guided && (
     <VirtualCube
-      key={flavor}
+      key={`${flavor}:${holding}`}
       practice={practice}
       holding={holding}
       setupAlg={`${displayRotation(holding)} ${done}`.trim()}
@@ -266,7 +267,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
     />
   ) : flavor === 'inverse' ? setup !== null && (
     // The case the setup makes, held as the smart cube would be.
-    <VirtualCube key={flavor} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
+    <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
     // Without either, the case comes as the timer starts, except in case
     // practice: its case is known, so it is there from the start.
   ) : state === 'running' || scope === 'case' ? caseLook : null;

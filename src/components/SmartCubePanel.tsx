@@ -86,7 +86,7 @@ export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status
  * colour beside it. A top that no longer fits the front keeps the front's
  * side, so changing the top never leaves no holding.
  */
-function HoldingSwatches() {
+export function HoldingSwatches() {
   const { t } = useT();
   const { holding } = useSmartCubeSettings();
   const { top, front } = holdingColours(holding);

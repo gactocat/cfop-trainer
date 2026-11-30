@@ -11,7 +11,7 @@ import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
 import { setMeasureRecognition } from '@/lib/practice-settings-store';
 import { AppModal } from './AppModal';
 import { AufStartToggle } from './AufStartToggle';
-import { CubeStatusText } from './SmartCubePanel';
+import { CubeStatusText, HoldingSwatches } from './SmartCubePanel';
 import { CubeConnection } from './SolveToolbar';
 import { TrainerModeToggle } from './TrainerModeToggle';
 import { GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
@@ -20,10 +20,10 @@ import { GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
 export type PracticeScope = 'random' | 'case';
 
 // How to practise, as setting rows like the top page's: the smart cube, the
-// mode (with or without setup), the AUF, and for random practice, with a
+// mode (with or without setup), how the cube is held, the AUF, and for random practice, with a
 // cube whether recognition is timed apart and whether to take each selected
 // case once. Kept as chosen (mode, AUF and recognition in the practice settings,
-// the other on this device); a change
+// the holding and each-once on this device); a change
 // takes effect with the next case (at once while a case waits).
 function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
   const { t } = useT();
@@ -48,6 +48,10 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
         info={connected ? 'practice.settings.setupCube' : scope === 'case' ? 'practice.settings.setupCase' : 'practice.settings.setup'}
       >
         <TrainerModeToggle />
+      </SettingRow>
+      {/* The same holding as the smart cube dialog's: the practice's cube is drawn as it is held. */}
+      <SettingRow label={t('smartCube.holding.title')} info="practice.settings.holding" stacked>
+        <HoldingSwatches />
       </SettingRow>
       <SettingRow label={t('practice.auf.title')} info="practice.settings.auf">
         <AufStartToggle />
