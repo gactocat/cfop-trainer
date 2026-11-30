@@ -1,4 +1,4 @@
-Practice the CFOP method on your own 3x3 cube. CFOP Trainer keeps your F2L, OLL and PLL algorithms in one place, drills the cases you choose, and times full solves from a random scramble.
+Practice the speedcubing CFOP method on your own 3x3 cube. CFOP Trainer keeps your F2L, OLL and PLL algorithms in one place, drills the cases you choose, and times full solves from a random scramble.
 
 ALGORITHMS
 • All 41 F2L, 57 OLL and 21 PLL cases, each drawn as it looks on the cube.
