@@ -266,6 +266,18 @@ Mac); both run in a module worker (`lib/solve/scramble-worker.ts`), with one
 scramble made ahead. Without a worker the same code runs on the page.
 `routeBetween` uses the same search for the smart cube's routes.
 
+Practice setups (F2L, OLL, PLL, with setup) are made the same way
+(`lib/solve/practice-setup.ts`): the state the algorithm's inverse leaves,
+with the practice's AUF turn, is solved and the solution inverted, so the
+setup is face turns only, however the algorithm is written (M, S, wide
+turns, rotations). Case practice gets the shortest setup found in 150 ms.
+Random practice adds noise so the case cannot be read off the setup: F2L
+shuffles and twists the last layer's pieces, OLL moves them among the last
+layer's places keeping the orientation each shows, PLL begins with two
+random turns and routes from there; four tries, the shortest kept (at most
+21 moves, mostly 12 to 17). The page asks the scramble worker as a case is
+drawn (`usePracticeSetup`) and shows the setup once it is made.
+
 ## Records
 
 A record has the time as measured, scramble, date, how it was timed, any

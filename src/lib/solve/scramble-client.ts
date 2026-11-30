@@ -1,6 +1,6 @@
 // The page's side of the scramble worker: random-state scrambles, one kept
-// ready ahead for each kind of solve, and routes between cube states for the
-// smart cube guide. Where a worker cannot start, the same code runs on the
+// ready ahead for each kind of solve, routes between cube states for the
+// smart cube guide, and practice cases' setups as face turns. Where a worker cannot start, the same code runs on the
 // main thread after a paint, so the page still works (it may pause while the
 // tables are built).
 
@@ -10,6 +10,7 @@ import { scrambleFitsMode } from '@/lib/solve/solve-goal';
 import type { CfopRequest } from '@/lib/solver/cfop-request';
 import type { CfopSolution } from '@/lib/solver/cfop-solver';
 import type { SolverMove } from '@/lib/solver/two-phase';
+import type { PracticeSetupRequest } from '@/lib/solve/practice-setup';
 import type { ScrambleRequest, ScrambleResponse } from '@/lib/solve/scramble-worker';
 
 type Body = ScrambleRequest extends infer R ? (R extends ScrambleRequest ? Omit<R, 'id'> : never) : never;
@@ -31,6 +32,7 @@ async function runHere(body: Body): Promise<unknown> {
   }
   if (body.type === 'scramble') return generateModeScramble(body.mode ?? 'cfop', body.face);
   if (body.type === 'cfop') return (await import('@/lib/solver/cfop-request')).solveCfopRequest(body);
+  if (body.type === 'practice-setup') return (await import('@/lib/solve/practice-setup')).computePracticeSetup(body);
   return routeBetween(body.from, body.to, body.timeLimitMs);
 }
 
@@ -221,4 +223,21 @@ export function findRoute(from: CubeState, to: CubeState, timeLimitMs = 200): Pr
 /** A CFOP solve of a state as a person makes one (cfop-solver.ts), or null when there is none (an illegal state). */
 export function findCfopSolve(request: CfopRequest): Promise<CfopSolution | null> {
   return call({ type: 'cfop', ...request }) as Promise<CfopSolution | null>;
+}
+
+/** Build the solver's tables now, so the first request does not wait for them. */
+export function warmScrambleWorker(): void {
+  void call({ type: 'init' }).catch(() => {});
+}
+
+/** A practice case's setup as face turns (practice-setup.ts), or null when the plain setup reaches no legal state. */
+export async function findPracticeSetup(request: PracticeSetupRequest): Promise<string | null> {
+  const body: Body = { type: 'practice-setup', ...request };
+  try {
+    const value = await call(body);
+    if (typeof value === 'string' || value === null) return value;
+  } catch {
+    // A worker of an earlier deploy (from a service worker cache) does not know the request.
+  }
+  return runHere(body) as Promise<string | null>;
 }

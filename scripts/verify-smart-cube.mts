@@ -6,7 +6,6 @@ import { cube3x3x3 } from 'cubing/puzzles';
 import { KTransformation, type KPattern } from 'cubing/kpuzzle';
 import { ALL_F2LS } from '@/data/f2l-definitions';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
-import { F2L_SCRAMBLE_POOL } from '@/data/f2l-scramble-pool';
 import { ALL_OLLS } from '@/data/oll-definitions';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
@@ -137,7 +136,6 @@ function compare(holding: CubeHolding, alg: string, goal: 'f2l' | 'oll', label: 
 for (const holding of CUBE_HOLDINGS) {
   for (const def of ALL_F2LS) {
     for (const p of F2L_PRESET_ALGORITHMS[def.id]) compare(holding, `${def.setupAlg} ${p}`, 'f2l', `${def.id} ${p}`);
-    for (const s of F2L_SCRAMBLE_POOL[def.id] ?? []) compare(holding, `${s} ${def.primaryAlg}`, 'f2l', `${def.id} pool ${s}`);
   }
   for (const def of ALL_OLLS) {
     for (const p of OLL_PRESET_ALGORITHMS[def.id]) compare(holding, `${def.setupAlg} ${rotationNeutral(p)}`, 'oll', `${def.id} ${p}`);
@@ -376,10 +374,11 @@ eq(sessionMove(session, { face: 'D', amount: 1, cubeTime: 5, state }).session.el
 
 // --- whole attempts on the setups the trainers actually show: turning the
 // planned setup reaches ready exactly at the end, and solving stops the timer.
-const { alternativeSetups } = await import('@/lib/last-layer-alternatives');
+const { computePracticeSetup } = await import('@/lib/solve/practice-setup');
+const { buildF2LSetup } = await import('@/lib/f2l-scramble');
+const { splitF2LAuf } = await import('@/lib/f2l-auf');
 const { buildLastLayerSetup } = await import('@/lib/last-layer-setup');
 const { splitAuf } = await import('@/lib/auf-from-algorithm');
-const { prefixAuf } = await import('@/lib/f2l-auf');
 const { AUFS } = await import('@/types/pll');
 function attempt(practice: 'f2l' | 'oll' | 'pll', holding: CubeHolding, scramble: string, solution: string, label: string) {
   walkGuide(scramble, holding, `${label}: the 3D guide`);
@@ -430,30 +429,39 @@ function attempt(practice: 'f2l' | 'oll' | 'pll', holding: CubeHolding, scramble
   assert.equal(vEvents[0], 'start', `${label}: the first turn starts the virtual attempt`);
   checks++;
 }
-let attempts = 0;
-for (const holding of CUBE_HOLDINGS) {
-  for (const [practice, presets] of [['oll', OLL_PRESET_ALGORITHMS], ['pll', PRESET_ALGORITHMS]] as const) {
-    for (const [id, algs] of Object.entries(presets as Record<string, readonly string[]>)) {
-      const all = algs.map((preset) => { const { auf, rest } = splitAuf(preset); return { auf, algorithm: rest }; });
-      const alternatives = all.map((r) => prefixAuf(r.auf, r.algorithm));
-      for (const offset of AUFS) {
-        let setups: string[] = [];
-        const plain = buildLastLayerSetup(all[0], 'cube', offset, (inverse) => {
-          setups = alternativeSetups(kpuzzle, practice, inverse, alternatives);
-          return inverse;
-        });
-        for (const base of [plain.scramble, ...setups.map((alt) => buildLastLayerSetup(all[0], 'cube', offset, () => alt).scramble)]) {
-          attempt(practice, holding, base, rotationNeutral(plain.solution), `${id} ${offset} ${base}`);
-          attempts++;
-        }
+// The plain setup (the algorithm's inverse) and the setups practice computes
+// from it as face turns, exact and with random practice's noise, made once
+// and turned in every holding.
+const trials: { practice: 'f2l' | 'oll' | 'pll'; setup: string; solution: string; label: string }[] = [];
+for (const [practice, presets] of [['oll', OLL_PRESET_ALGORITHMS], ['pll', PRESET_ALGORITHMS]] as const) {
+  for (const [id, algs] of Object.entries(presets as Record<string, readonly string[]>)) {
+    const { auf, rest: algorithm } = splitAuf(algs[0]);
+    for (const offset of AUFS) {
+      const plain = buildLastLayerSetup({ auf, algorithm }, 'cube', offset);
+      const solution = rotationNeutral(plain.solution);
+      trials.push({ practice, setup: plain.scramble, solution, label: `${id} ${offset} plain` });
+      for (const noise of offset === 'U0' ? [false, true] : [false]) {
+        const setup = computePracticeSetup({ kind: practice, setup: plain.scramble, noise })!;
+        trials.push({ practice, setup, solution, label: `${id} ${offset} ${noise ? 'noisy' : 'exact'} ${setup}` });
       }
     }
   }
-  for (const def of ALL_F2LS) {
-    for (const scramble of F2L_SCRAMBLE_POOL[def.id] ?? []) {
-      attempt('f2l', holding, scramble, invertAlg(scramble), `${def.id} ${scramble}`);
-      attempts++;
-    }
+}
+for (const def of ALL_F2LS) {
+  const { auf, rest: body } = splitF2LAuf(def.primaryAlg);
+  const plain = buildF2LSetup(def.id, { auf, body }, 'in-algorithm').scramble;
+  // Whatever the setup leaves in the last layer, the plain setup's inverse solves the pair.
+  const solution = invertAlg(plain);
+  for (const noise of [false, true]) {
+    const setup = computePracticeSetup({ kind: 'f2l', setup: plain, noise })!;
+    trials.push({ practice: 'f2l', setup, solution, label: `${def.id} ${noise ? 'noisy' : 'exact'} ${setup}` });
+  }
+}
+let attempts = 0;
+for (const holding of CUBE_HOLDINGS) {
+  for (const { practice, setup, solution, label } of trials) {
+    attempt(practice, holding, setup, solution, label);
+    attempts++;
   }
 }
 console.log(`  ${attempts} trainer attempts reach ready and stop in every holding.`);

@@ -16,8 +16,7 @@ import { useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { usePracticeFlavor } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { usePracticeSettings } from '@/hooks/usePracticeSettings';
-import { useLastLayerSolver } from '@/hooks/useLastLayerSolver';
-import { pickAlternativeSetup } from '@/lib/last-layer-alternatives';
+import { usePracticeSetup } from '@/hooks/usePracticeSetup';
 import { buildPracticeSetup, type LastLayerAlgorithm, type LastLayerSetup } from '@/lib/last-layer-setup';
 import { aufStartOf, caseOffset } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
@@ -38,11 +37,8 @@ interface Pick<Id extends string> {
   id: Id;
   setup: LastLayerSetup;
   settings: PracticeSettings;
-  // Whether the cube model was available, i.e. the setup could use another
-  // algorithm's inverse. A pick made before it loaded is redrawn once it has.
-  withSolver: boolean;
-  // Drawn for inverse mode (varied setups) rather than no-scramble.
-  inverse: boolean;
+  // Tells draws apart, so a new draw of the same case gets a new setup.
+  draw: number;
   // The round of "each selected case once" it was dealt from, if any.
   round: PracticeRound<Id> | null;
 }
@@ -51,16 +47,13 @@ interface Props<Id extends string> {
   ids: readonly Id[];
   selected: Set<Id>;
   algorithmFor: (id: Id) => LastLayerAlgorithm;
-  // Every known algorithm for the case (with AUF prefix), used to vary the
-  // inverse setup.
-  alternativesFor: (id: Id) => readonly string[];
   nameFor: (id: Id) => string;
   /** Case practice: one case, its solves saved to the algorithm. Random practice keeps them in the session only. */
   caseTimes?: CaseTimes;
 }
 
 export function LastLayerRandomTrainer<Id extends string>({
-  practice, ids, selected, algorithmFor, alternativesFor, nameFor, caseTimes,
+  practice, ids, selected, algorithmFor, nameFor, caseTimes,
 }: Props<Id>) {
   const { t, tn } = useT();
   const { settings } = usePracticeSettings();
@@ -79,7 +72,6 @@ export function LastLayerRandomTrainer<Id extends string>({
   // Both setups and no-scramble show the case before timing, so draw it
   // ahead; so does case practice, whose case is known and needs no recognising.
   const drawAhead = inverse || noScramble || single;
-  const solver = useLastLayerSolver();
   const [current, setCurrent] = useState<Pick<Id> | null>(null);
   // Same case again: the next start keeps the case on screen instead of drawing one.
   const [again, setAgain] = useState(false);
@@ -114,12 +106,9 @@ export function LastLayerRandomTrainer<Id extends string>({
     if (id === null) return null;
     const algorithm = algorithmFor(id);
     const offset = caseOffset(aufStartOf(settings), algorithm.auf);
-    const setup = buildPracticeSetup(algorithm, offset, (plain) =>
-      inverse
-        ? pickAlternativeSetup(solver, practice, plain, alternativesFor(id))
-        : plain);
-    return { id, setup, settings, withSolver: solver !== null, inverse, round: round.round };
-  }, [round.round, round.nextCase, pool, ids, lastSolved, settings, algorithmFor, alternativesFor, solver, practice, inverse]);
+    const setup = buildPracticeSetup(algorithm, offset);
+    return { id, setup, settings, draw: Math.random(), round: round.round };
+  }, [round.round, round.nextCase, pool, ids, lastSolved, settings, algorithmFor]);
 
   const noneSelected = mounted && selected.size === 0;
   // Recognition timed apart from the solve: chosen, and on a smart cube
@@ -144,8 +133,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   // change: a change made while a case waits takes effect with a new case
   // (the same case again included).
   if (mounted && state === 'idle' && drawAhead && !noneSelected && !complete &&
-      (!current || !selected.has(current.id) || current.settings !== settings ||
-        current.withSolver !== (solver !== null) || current.inverse !== inverse || current.round !== round.round)) {
+      (!current || !selected.has(current.id) || current.settings !== settings || current.round !== round.round)) {
     setCurrent(pickRandom());
     setAgain(false);
   }
@@ -209,6 +197,13 @@ export function LastLayerRandomTrainer<Id extends string>({
     }, timeId && caseTimes ? () => caseTimes.remove(timeId) : null);
   }, [current, caseTimes, log, nameFor, stopWith]);
 
+  // The setup to make, as face turns worked out from the case's state (varied
+  // in random practice, so the case cannot be read off it); the plain setup
+  // (the algorithm's inverse) only fixes that state.
+  const setup = usePracticeSetup(inverse && current
+    ? { kind: practice, plain: current.setup.scramble, noise: !single, draw: current.draw }
+    : null);
+
   // With a smart cube, either flow runs from the cube: solves are recorded in
   // this session's log as they stop, and the next case follows on Next.
   const { holding: cubeHolding } = useSmartCubeSettings();
@@ -237,7 +232,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   // No setup: the case on a virtual cube, moved by the smart cube's turns.
   const virtual = useNoScrambleTrainer({ ...cubeFlow, active: noScramble, onAbort: abort });
   // With setup: the setup guided on the cube itself.
-  const guided = useSmartSetupPractice({ ...cubeFlow, active: smartSetup });
+  const guided = useSmartSetupPractice({ ...cubeFlow, scramble: setup, active: smartSetup });
   const cube = noScramble ? virtual : guided;
   useEffect(() => { startBlockedRef.current = cubeDriven && !cube.connected; });
   // For the test cube: the setup still to make and the case's solution, in one tap.
@@ -279,7 +274,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       state={state}
       hold={hold}
       elapsed={elapsed}
-      setup={inverse && current ? current.setup.scramble : null}
+      setup={inverse ? setup : null}
       caseLook={current && <LastLayerPlayer practice={practice} setupAlg={current.setup.scramble} className="h-full w-full" />}
       virtual={virtual.view}
       guided={guided.view}

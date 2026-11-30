@@ -1,4 +1,3 @@
-import { F2L_SCRAMBLE_POOL } from '@/data/f2l-scramble-pool';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import { appendUTurn, prefixAuf } from '@/lib/f2l-auf';
 import { invertAlg } from '@/lib/invert-alg';
@@ -7,11 +6,10 @@ import type { F2LId } from '@/types/f2l';
 import { caseOffset, type AufStart } from '@/lib/auf-start';
 import type { Auf } from '@/types/pll';
 
-// The inverse-setup trainer's scramble is a random pick from a pre-generated
-// pool of short setups that reach the case by a different route than the
-// user's algorithm (see scripts/generate-f2l-scramble-pool.mts), so the
-// solution cannot be read off the scramble while turning. The plain inverse
-// of the algorithm is only used as a fallback when a case has no pool entry.
+// The plain setup of a case: the inverse of the user's algorithm. It fixes
+// the state the case starts from; the setup shown and guided is computed
+// from that state as face turns (lib/solve/practice-setup.ts), varied in
+// random practice so the algorithm cannot be read off it.
 //
 // How the U layer is turned on top of the case (see AufStart): randomly, so
 // the AUF has to be recognised as it would mid-solve; by the algorithm's AUF,
@@ -60,9 +58,5 @@ export function buildF2LSetup(
   // leading y' (or a d, an unbalanced r, ...) still sets up the front-right
   // pair with the centers home instead of leaving the cube turned.
   const inverse = normalizeAlg(invertAlg(rotationNeutral(full)));
-  const candidates = (F2L_SCRAMBLE_POOL[f2lId] ?? []).filter((s) => s !== inverse);
-  const base =
-    candidates.length > 0 ? candidates[Math.floor(random() * candidates.length)] : inverse;
-
-  return { scramble: appendUTurn(base, uOffset), uOffset };
+  return { scramble: appendUTurn(inverse, uOffset), uOffset };
 }

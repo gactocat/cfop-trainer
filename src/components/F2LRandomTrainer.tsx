@@ -18,6 +18,7 @@ import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { useSmartSetupPractice } from '@/hooks/useSmartSetupPractice';
 import { useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { usePracticeFlavor } from '@/hooks/useTrainerMode';
+import { usePracticeSetup } from '@/hooks/usePracticeSetup';
 import { useT } from '@/hooks/useT';
 import { combineAuf, invertAuf, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
@@ -222,6 +223,11 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     const effectiveAuf = combineAuf(invertAuf(setup.uOffset), auf);
     return { def, auf, body, setup, effectiveAuf };
   }, [current, algorithmFor, scrambleSettings, setupSeed]);
+  // The setup to make, as face turns worked out from the case's state (varied
+  // in random practice); the plain setup only fixes that state.
+  const setup = usePracticeSetup(inverse && shown
+    ? { kind: 'f2l', plain: shown.setup.scramble, noise: !single, draw: setupSeed }
+    : null);
   const nameOf = (id: F2LId) => {
     const def = getF2LDefinition(id);
     return def ? t('common.f2lCase', { number: def.number }) : id;
@@ -278,7 +284,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   // No setup: the case on a virtual cube, moved by the smart cube's turns.
   const virtual = useNoScrambleTrainer({ ...cubeFlow, active: noScramble, onAbort: abort });
   // With setup: the setup guided on the cube itself.
-  const guided = useSmartSetupPractice({ ...cubeFlow, active: smartSetup });
+  const guided = useSmartSetupPractice({ ...cubeFlow, scramble: setup, active: smartSetup });
   const cube = noScramble ? virtual : guided;
   // Leaving the app abandons the attempt (a cube-driven solve is recorded on its own otherwise).
   useNativeTimer(state === 'running', noScramble ? virtual.reset : abort);
@@ -319,7 +325,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       state={state}
       hold={hold}
       elapsed={elapsed}
-      setup={inverse && shown ? shown.setup.scramble : null}
+      setup={inverse ? setup : null}
       caseLook={shown && (
         <F2L3DPlayer
           algorithm={shown.body}
