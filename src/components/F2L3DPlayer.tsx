@@ -26,6 +26,10 @@ interface F2L3DPlayerProps {
   // the case page to play it (CasePlayback). Without it the case reads as a
   // static image, as on the grid cards and in practice.
   onPlayer?: (player: PlayedPlayer | null) => void;
+  // Float the hidden top rows (back and left) beside the cube, as a case
+  // page and a practice do (showHiddenTopRows). The grid's cards leave them
+  // out. Defaults to shown.
+  hiddenTopRows?: boolean;
 }
 
 
@@ -36,6 +40,7 @@ export function F2L3DPlayer({
   uOffset = 'U0',
   className,
   onPlayer,
+  hiddenTopRows = true,
 }: F2L3DPlayerProps) {
   const { t } = useT();
   const [ready, setReady] = useState(false);
@@ -118,13 +123,15 @@ export function F2L3DPlayer({
     // side), but we apply `x2` in setup-alg so the puzzle's D-layer (yellow)
     // ends up on top visually. Pass a custom mask that greys the D-layer
     // instead so the CFOP-style "yellow LL = grey" view comes out correct
-    // (set below with the hidden top rows, as the cube turns).
+    // (set below, with the hidden top rows as the cube turns where shown).
     player.setAttribute('control-panel', 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
-    const unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK);
+    let unfollow = () => {};
+    if (hiddenTopRows) unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK);
+    else (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
@@ -137,7 +144,7 @@ export function F2L3DPlayer({
       setMounted(false);
       tell.current?.(null);
     };
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, hiddenTopRows]);
 
   return (
     <div
