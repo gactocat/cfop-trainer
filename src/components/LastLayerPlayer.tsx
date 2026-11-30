@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
+import { showBackTopRow } from '@/lib/back-top-row';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { OLL_STICKERING_MASK } from '@/lib/oll-stickering-mask';
 import type { PlayedPlayer } from './CasePlayback';
@@ -34,6 +35,7 @@ export function LastLayerPlayer({
     let cancelled = false;
     let player: import('cubing/twisty').TwistyPlayer | undefined;
     let unwatch = () => {};
+    let unfollow = () => {};
     void loadRecolouredTwisty().then(({ TwistyPlayer }) => {
       if (cancelled) return;
       player = new TwistyPlayer({
@@ -50,6 +52,8 @@ export function LastLayerPlayer({
       player.style.height = '100%';
       const shown = player;
       unwatch = drawOnPage(shown);
+      // The 3D case shows the back face's top row beside it.
+      if (view === '3d') unfollow = showBackTopRow(shown, practice === 'oll' ? OLL_STICKERING_MASK : null);
       host.appendChild(player);
       if (view === '3d') void recolour3DPlayer(player);
       tell.current?.(player as unknown as PlayedPlayer);
@@ -57,6 +61,7 @@ export function LastLayerPlayer({
     return () => {
       cancelled = true;
       unwatch();
+      unfollow();
       player?.remove();
       if (player) tell.current?.(null);
     };

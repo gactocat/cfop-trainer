@@ -69,6 +69,9 @@ interface ColorLike {
 
 interface MaterialLike {
   color?: ColorLike;
+  side?: number;
+  transparent?: boolean;
+  opacity?: number;
 }
 
 interface NodeLike {
@@ -79,20 +82,48 @@ interface NodeLike {
 // cubing.js builds each colour as `new Color(hex).convertLinearToSRGB()`.
 const isColor = (color: ColorLike, hex: number) => color.equals(color.clone().setHex(hex).convertLinearToSRGB());
 
-// Recolours the shared 3D sticker materials. Only the first call changes them,
-// but every player may have drawn a frame with the old colours, so each one
-// is asked to redraw.
-export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
-  const root = (await player.experimentalCurrentThreeJSPuzzleObject()) as unknown as NodeLike;
+// The floating hints of hidden stickers (see showBackTopRow), which face away
+// from the viewer (three.js BackSide). cubing.js draws them faint, fainter
+// still on its back face, and an ignored one light grey, which reads as
+// white in the dark; here they are all as clear as one another, an ignored
+// one in the ignored stickers' grey.
+const BACK_SIDE = 1;
+const HINT_OPACITY = 0.8;
+const IGNORED = 0x666666;
+const IGNORED_HINT = 0xcccccc;
+// A regular hint for each face and the ignored one.
+const HINT_KINDS = 7;
+const hintsSet = new Set<MaterialLike>();
+
+function recolour(root: NodeLike) {
   root.traverse((node) => {
     for (const material of [node.material ?? []].flat()) {
       const color = material.color;
       if (!color) continue;
+      const hint = material.side === BACK_SIDE && material.transparent;
+      if (hint && !hintsSet.has(material)) {
+        hintsSet.add(material);
+        material.opacity = HINT_OPACITY;
+        if (isColor(color, IGNORED_HINT)) color.setHex(IGNORED).convertLinearToSRGB();
+      }
       const match = MATERIAL_COLORS.find(([from]) => isColor(color, from));
       if (!match) continue;
       color.set(match[1]).convertLinearToSRGB();
     }
   });
+}
+
+// Recolours the shared 3D sticker materials. Only the first call changes them,
+// but every player may have drawn a frame with the old colours, so each one
+// is asked to redraw. A hint's material is reachable only once a stickering
+// mask has put it on a sticker, so it is looked for again before each frame
+// the player draws, until every kind has been found.
+export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
+  let root: NodeLike | null = null;
+  root = (await player.experimentalCurrentThreeJSPuzzleObject(() => {
+    if (root && hintsSet.size < HINT_KINDS) recolour(root);
+  })) as unknown as NodeLike;
+  recolour(root);
   player.timestamp = 'start';
 }
 

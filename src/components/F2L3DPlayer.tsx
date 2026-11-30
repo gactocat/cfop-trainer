@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
+import { showBackTopRow } from '@/lib/back-top-row';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import type { Auf } from '@/types/pll';
@@ -116,14 +117,14 @@ export function F2L3DPlayer({
     // cubing.js's built-in "F2L" stickering greys the puzzle's U-layer (white
     // side), but we apply `x2` in setup-alg so the puzzle's D-layer (yellow)
     // ends up on top visually. Pass a custom mask that greys the D-layer
-    // instead so the CFOP-style "yellow LL = grey" view comes out correct.
-    (player as unknown as { experimentalStickeringMaskOrbits: unknown })
-      .experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
+    // instead so the CFOP-style "yellow LL = grey" view comes out correct
+    // (set below with the back face's top row, as the cube turns).
     player.setAttribute('control-panel', 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
+    const unfollow = showBackTopRow(player, F2L_STICKERING_MASK);
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
@@ -131,6 +132,7 @@ export function F2L3DPlayer({
 
     return () => {
       unwatch();
+      unfollow();
       player.remove();
       setMounted(false);
       tell.current?.(null);
