@@ -56,7 +56,9 @@ Organizer の「Archives」で、いま作った CFOP Trainer 1.0 (7) を選ぶ�
 - 「サポート URL」: `support_url.txt` (`https://cfop.app/support`)
 - 「マーケティング URL」: 空のままでよい
 
-「サブタイトル」と「プライバシーポリシー URL」は「App 情報」のページ (左の「一般」→「App 情報」) にある。言語ごとに `subtitle.txt` と `privacy_url.txt` (`https://cfop.app/privacy`) を貼り、「保存」。
+「サブタイトル」は「App 情報」のページ (左の「一般」→「App 情報」) にある。言語ごとに `subtitle.txt` を貼り、「保存」。
+
+「プライバシーポリシー URL」は「App のプライバシー」のページ (左の「一般」→「App のプライバシー」) の「プライバシーポリシー」の欄にある。「編集」を押し、言語ごとに `privacy_url.txt` (`https://cfop.app/privacy`) を入れて「保存」。
 
 1.0 は最初の版なので「このバージョンの新機能」の欄はない。
 
