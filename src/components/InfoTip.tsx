@@ -57,8 +57,18 @@ export function InfoTip({ help, params, className = '' }: {
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!button.current?.contains(target) && !bubble.current?.contains(target)) hide();
+      const target = event.target as Element;
+      if (button.current?.contains(target) || bubble.current?.contains(target)) return;
+      hide();
+      // A tap that closes an open bubble does only that: it does not also
+      // press what is under it (a solve's screen would start its
+      // inspection, a card would open). Another (i) still opens at once.
+      if (open.by !== 'pin' || target.closest?.('[data-ui="InfoTip"]')) return;
+      event.stopPropagation();
+      const swallow = (next: Event) => { next.stopPropagation(); if (next.type === 'click') next.preventDefault(); };
+      for (const type of ['pointerup', 'click'] as const) document.addEventListener(type, swallow, { capture: true, once: true });
+      // A drag or a scroll ends with no click: stop waiting for one.
+      setTimeout(() => { for (const type of ['pointerup', 'click'] as const) document.removeEventListener(type, swallow, true); }, 700);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
