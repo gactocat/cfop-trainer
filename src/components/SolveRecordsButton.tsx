@@ -4,6 +4,7 @@ import { useT } from '@/hooks/useT';
 import { solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { HeaderPageLink } from './HeaderPageLink';
+import { InfoTip } from './InfoTip';
 import { Icon } from './ui';
 
 export function RecordsIcon() {
@@ -12,8 +13,9 @@ export function RecordsIcon() {
 
 // A solve page's records (its kind's), behind an icon in the app header:
 // a page of their own (SolveRecordsPage), the solve kept as it was behind it.
-// No icon until there is a solve to list.
+// No icon until there is a solve to list. The page's (i) goes after its title.
 export function SolveRecordsButton({ mode, show }: { mode: SolveMode; show: boolean }) {
   const { t } = useT();
-  return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show} />;
+  return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show}
+    lead={<InfoTip help="solve.screen" className="shrink-0" />} />;
 }

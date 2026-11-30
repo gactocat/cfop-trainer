@@ -79,7 +79,6 @@ export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status
   return waiting ? <Loader className="size-4 align-middle text-[#43bd89]" label={t(key)} /> : <>{t(key)}</>;
 }
 
-const HOLDINGS_HELP: MessageKey = 'smartCube.holding.help';
 
 /**
  * How the cube is held while practising, as the solve's scramble orientation
@@ -98,17 +97,6 @@ function HoldingSwatches() {
       <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
         onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
     </div>
-  );
-}
-
-/** What the dialog says about the smart cube, behind the (i) by its title. */
-export function SmartCubeInfo() {
-  const { t } = useT();
-  return (
-    <>
-      <span data-ui="SmartCubeInfo" className="block">{t('smartCube.description')}</span>
-      <span className="block">{t('smartCube.usage')}</span>
-    </>
   );
 }
 
@@ -207,7 +195,7 @@ export function SmartCubePanel() {
           <SettingRow label={t('smartCube.battery')}>
             <span className="text-sm">{!connected || cube.battery === null ? '-' : <BatteryLevel level={cube.battery} labelled />}</span>
           </SettingRow>
-          <SettingRow label={t('smartCube.state')} info={t('smartCube.markSolved.help')}>
+          <SettingRow label={t('smartCube.state')} info="smartCube.state">
             <span className="flex items-center gap-3">
               <span className="text-sm text-zinc-600 dark:text-zinc-300">{connected ? state : '-'}</span>
               <MarkSolvedButton variant="button" />
@@ -223,12 +211,7 @@ export function SmartCubePanel() {
       {(!unsupported || testCube) && (
         <SettingsGroup>
           {!unsupported && (
-            <SettingRow label={t('smartCube.mac.label')} stacked info={(
-              <>
-                <span className="block">{t(native ? 'smartCube.mac.helpNative' : 'smartCube.mac.help')}</span>
-                <span className="block">{t('smartCube.mac.howTo')}</span>
-              </>
-            )}>
+            <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
               {(labelId) => (
                 <div className="space-y-2">
                   <div className="flex gap-2">
@@ -249,7 +232,7 @@ export function SmartCubePanel() {
               )}
             </SettingRow>
           )}
-          <SettingRow label={t('smartCube.holding.title')} info={t(HOLDINGS_HELP)} stacked>
+          <SettingRow label={t('smartCube.holding.title')} info="smartCube.holding" stacked>
             <HoldingSwatches />
           </SettingRow>
         </SettingsGroup>
@@ -257,7 +240,7 @@ export function SmartCubePanel() {
 
       {(!unsupported || (solveCount ?? 0) > 0) && (
         <SettingsGroup>
-          <SettingRow label={t('smartCube.records.title')} info={t('smartCube.records.help', { max: MAX_SMART_SOLVES })}
+          <SettingRow label={t('smartCube.records.title')} info="smartCube.records" infoParams={{ max: MAX_SMART_SOLVES }}
             detail={solveCount === null ? '-' : tn('smartCube.records.count', solveCount)}>
             {(solveCount ?? 0) > 0 && (
               <button type="button" className={sm('danger')}

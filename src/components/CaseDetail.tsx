@@ -120,7 +120,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
         </div>
       </Panel>
 
-      <Panel title={t('detail.algorithms')} icon={<AlgorithmsIcon />} action={!adding && (
+      <Panel title={t('detail.algorithms')} info="case.algorithms" icon={<AlgorithmsIcon />} action={!adding && (
         <button type="button" onClick={() => setAdding(true)} className={buttonClass('secondary', 'sm')}>
           <PlusIcon />
           {t('detail.add')}

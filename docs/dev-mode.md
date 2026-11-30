@@ -35,6 +35,31 @@ timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
 replies saying what was done about it (see [Replies](#replies)), and a note
 with replies shows their number beside its comment.
 
+## Help texts
+
+Every (i) in the app shows one help text, listed by id in
+`src/i18n/help.ts` (the screen and component it sits in) with its text as
+the message `help.<id>` in `src/i18n/messages.ts`, both locales. The types
+keep the two in step, so no (i) is left out of the list. A text may use
+`**bold**`, `` `code` `` and lines starting `- ` for a list
+(`src/lib/help-markup.ts`; no HTML).
+
+**Help texts** (`/help-texts`, below **Developer notes** in the settings)
+shows them all, grouped by screen, in English and Japanese as the bubble
+draws them, with their source under **Source**. **Request a change** opens a
+box for what to change; **Save** stores it as a developer note (page
+`/help-texts`, no screenshot) and passes it to the webhook like any other.
+Its `target` has `kind: "help"` and `help`:
+
+```json
+{ "key": "help.practice.settings.auf", "file": "src/i18n/messages.ts",
+  "screen": "Practice settings", "ui": "PracticeSettingsForm SettingRow (AUF)",
+  "en": "…text when the note was written…", "ja": "…" }
+```
+
+To act on one, change `help.key` in `file` (both locales). The notes list
+names the note by that key.
+
 ## What a note keeps
 
 | Column | Content |

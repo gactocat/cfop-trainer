@@ -9,7 +9,7 @@ import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
-import type { MessageKey } from '@/i18n/messages';
+import type { HelpId } from '@/i18n/help';
 import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
@@ -34,12 +34,11 @@ import { buttonClass, Icon, iconButtonClass } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 
-/** What a practice runs on, as its (i) says: with or without setup, a smart cube, one case or the selection. */
-function hintOf(practice: TrainerPractice, flavor: TrainerFlavor, scope: PracticeScope): MessageKey {
-  if (flavor === 'no-scramble') return 'trainer.hint.noScramble';
-  if (flavor === 'inverse' || flavor === 'smart-setup') return practice === 'f2l' ? 'trainer.hint.f2lSetup' : 'trainer.hint.lastLayerSolved';
-  if (scope === 'case') return 'trainer.hint.case';
-  return practice === 'f2l' ? 'trainer.f2l.hidden' : practice === 'oll' ? 'trainer.oll.hidden' : 'trainer.pll.hidden';
+/** The practice's (i): with or without setup, a smart cube, one case or the selection. */
+function hintOf(practice: TrainerPractice, flavor: TrainerFlavor, scope: PracticeScope): HelpId {
+  if (flavor === 'no-scramble') return 'practice.screen.cube';
+  if (flavor === 'inverse' || flavor === 'smart-setup') return practice === 'f2l' ? 'practice.screen.setupF2l' : 'practice.screen.setup';
+  return scope === 'case' ? 'practice.screen.case' : 'practice.screen.random';
 }
 
 function SessionIcon() {
@@ -220,13 +219,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
       href={`${practiceSessionPath(page)}${mounted ? window.location.search : ''}`}
       // Only once the session has a solve to show (one taken back does not count).
       show={results.some((result) => !result.undone)}
-      lead={(
-        <InfoTip className="shrink-0">
-          <span className="block">{t(hintOf(practice, flavor, scope))}</span>
-          {recognition && <span className="block">{t('trainer.hint.recognitionCube')}</span>}
-          {scope === 'random' && <span className="block">{t('trainer.hint.selection')}</span>}
-        </InfoTip>
-      )}
+      lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
     />
   );
 

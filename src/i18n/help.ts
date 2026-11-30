@@ -1,0 +1,68 @@
+import type { MessageKey } from './messages';
+
+// Every (i) in the app, by id. Its text is the message `help.<id>` in
+// messages.ts (both locales); InfoTip shows only these, and the developers'
+// list of help texts (/help-texts) shows them all from here. The types below
+// keep the two in step: a help id without its message, or a `help.` message
+// without an entry here, does not compile.
+//
+// Where the (i) goes: always right after the name it explains — a page's
+// title in the header, a panel's or dialog's title, a setting's label, or
+// the control it is about.
+//
+// How a text reads: first what the thing is, then how it is meant to be
+// used, in 2 to 4 sentences or a short list. It may use **bold**, `code`,
+// and lines starting "- " for a list (see lib/help-markup.ts).
+
+export interface HelpEntry {
+  /** The routes it appears on. */
+  screen: string;
+  /** The component it sits in, and what it sits beside. */
+  ui: string;
+  /** Values for its placeholders in the list of help texts. */
+  sample?: Record<string, string | number>;
+}
+
+export const HELP = {
+  'list.pll': { screen: '/pll', ui: 'ListHeaderActions (page title)' },
+  'list.oll': { screen: '/oll', ui: 'ListHeaderActions (page title)' },
+  'list.f2l': { screen: '/f2l', ui: 'ListHeaderActions (page title)' },
+  'list.aufDisplay': { screen: '/pll, /oll, /f2l (while selecting)', ui: 'AufDisplaySetting (AUF label)' },
+  'case.algorithms': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'CaseDetail Panel (Algorithms title)' },
+  'case.smartSolves': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'SmartSolveHistory Panel (title)' },
+  'practice.screen.random': { screen: '/pll/random, /oll/random, /f2l/random', ui: 'PracticeScreens header (page title)' },
+  'practice.screen.case': { screen: '/pll/[id]/practice (and OLL, F2L)', ui: 'PracticeScreens header (page title)' },
+  'practice.screen.setup': { screen: 'PLL and OLL practice, with setup', ui: 'PracticeScreens header (page title)' },
+  'practice.screen.setupF2l': { screen: 'F2L practice, with setup', ui: 'PracticeScreens header (page title)' },
+  'practice.screen.cube': { screen: 'Practice, no setup, smart cube connected', ui: 'PracticeScreens header (page title)' },
+  'practice.settings.setup': { screen: 'Random practice settings', ui: 'PracticeSettingsForm SettingRow (Setup)' },
+  'practice.settings.setupCase': { screen: 'Case practice settings', ui: 'PracticeSettingsForm SettingRow (Setup)' },
+  'practice.settings.setupCube': { screen: 'Practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Setup)' },
+  'practice.settings.auf': { screen: 'Practice settings', ui: 'PracticeSettingsForm SettingRow (AUF)' },
+  'practice.settings.recognition': { screen: 'Random practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Measure recognition time)' },
+  'practice.settings.round': { screen: 'Random practice settings', ui: 'PracticeSettingsForm SettingRow (Each selected case once)' },
+  'solve.screen': { screen: '/solve/cfop, /solve/cross, /solve/f2l, /solve/ll', ui: 'ModeSolve header (page title)' },
+  'solve.reroute': { screen: '/solve/* with a smart cube', ui: 'ScrambleHead (Turns to the scramble)', sample: { scramble: "R U R' U' F2 D B2 L' U2" } },
+  'solve.settings.scramble': { screen: 'Solve settings', ui: 'SolveSettingsForm SettingRow (Scramble orientation)' },
+  'solve.settings.inspection': { screen: 'Solve settings', ui: 'SolveSettingsForm SettingRow (Inspection)' },
+  'smartCube.dialog': { screen: 'Smart cube dialog', ui: 'AppModal TitleBar (Smart cube)' },
+  'smartCube.state': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (Cube state)' },
+  'smartCube.mac': { screen: 'Smart cube dialog (web)', ui: 'SmartCubePanel SettingRow (MAC address)' },
+  'smartCube.macNative': { screen: 'Smart cube dialog (iOS app)', ui: 'SmartCubePanel SettingRow (MAC address)' },
+  'smartCube.holding': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (How you hold the cube)' },
+  'smartCube.records': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (Recorded solves)', sample: { max: 2000 } },
+  'dev.testCube': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Developer cube)' },
+  'dev.testCubeCfop': { screen: 'Developer cube panel', ui: 'TestCubePanel (Solve with CFOP)' },
+} as const satisfies Record<string, HelpEntry>;
+
+export type HelpId = keyof typeof HELP;
+
+export const HELP_IDS = Object.keys(HELP) as HelpId[];
+
+export const helpKey = (id: HelpId) => `help.${id}` as const;
+
+// Every help id has its message, and every `help.` message has its entry.
+type MissingMessage = Exclude<`help.${HelpId}`, MessageKey>;
+type MissingEntry = Exclude<Extract<MessageKey, `help.${string}`>, `help.${HelpId}`>;
+const inStep: [MissingMessage, MissingEntry] extends [never, never] ? true : never = true;
+void inStep;

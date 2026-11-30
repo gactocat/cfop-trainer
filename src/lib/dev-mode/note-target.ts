@@ -23,8 +23,21 @@ export interface NotePart {
   rect: Rect;
 }
 
+/** A note on a help text, written from the list of help texts (/help-texts). */
+export interface HelpNoteTarget {
+  /** The message to change, in `file` (both locales). */
+  key: string;
+  file: string;
+  /** Where the (i) is, as i18n/help.ts lists it. */
+  screen: string;
+  ui: string;
+  /** The text when the note was written. */
+  en: string;
+  ja: string;
+}
+
 export interface NoteTarget {
-  kind: 'element' | 'area';
+  kind: 'element' | 'area' | 'help';
   /** Where it is in the window, in CSS pixels. */
   rect: Rect;
   /** How far the page was scrolled. */
@@ -37,6 +50,8 @@ export interface NoteTarget {
   inside?: { ui: string; text: string }[];
   /** How the screenshot went, for looking into one that is missing or wrong. */
   shot?: ShotInfo;
+  /** A help text's note: which text to change. */
+  help?: HelpNoteTarget;
 }
 
 export interface ShotInfo {
@@ -136,8 +151,9 @@ function pathOf(element: Element): string[] {
 }
 
 /** What a note's part is called: its mark, else its tag and the nearest mark around it. */
-export function partName(target: Pick<NoteTarget, 'part' | 'path'>): string {
-  const { part, path } = target;
+export function partName(target: Pick<NoteTarget, 'part' | 'path' | 'help'>): string {
+  const { part, path, help } = target;
+  if (help) return help.key;
   if (part?.ui) return part.ui;
   const tag = part?.tag ?? '';
   return path?.[0] ? `${tag} · ${path[0]}` : tag;

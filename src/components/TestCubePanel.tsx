@@ -145,6 +145,7 @@ export function TestCubePanel() {
             onClick={() => void solveTestCubeWithCfop(cfopCross, { tps, pauseMs: pause })}>
             {t('smartCube.test.cfop')}
           </button>
+          <InfoTip help="dev.testCubeCfop" className="ml-1" />
           {unsolvable && (
             <span role="status" className="absolute bottom-full left-0 z-10 mb-1 whitespace-nowrap rounded-md border border-amber-400 bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
               {t('smartCube.test.cfop.unsolvable')}
@@ -172,7 +173,6 @@ export function TestCubePanel() {
             {CFOP_PAUSES.map((ms) => <option key={ms} value={ms}>{t('smartCube.test.cfop.seconds', { seconds: ms / 1000 })}</option>)}
           </select>
         </label>
-        <InfoTip>{t('smartCube.test.cfop.help')}</InfoTip>
       </div>
 
       {run && (

@@ -70,10 +70,7 @@ export function PllGrid() {
       <h1 className="sr-only">{t('pll.grid.title')}</h1>
       <ListHeaderActions
         practice="pll"
-        info={<>
-          <span className="block">{t('pll.grid.description')}</span>
-          <span className="block">{t('grid.help')}</span>
-        </>}
+        info="list.pll"
         total={PLL_IDS.length}
         selection={selection}
         presets={presets}

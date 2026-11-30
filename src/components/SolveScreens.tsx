@@ -189,10 +189,7 @@ export function ScrambleHead({ toolbar, lead, scramble, failed = false, tokens, 
         {rerouted && scramble ? (
           <h2 className={`${LABEL} flex min-w-0 items-center gap-1 pt-1.5`}>
             {t('solve.cube.routeTitle')}
-            <InfoTip>
-              <span className="block">{t('solve.cube.reroute')}</span>
-              <span className="block font-mono">{t('solve.cube.scrambleWas', { scramble })}</span>
-            </InfoTip>
+            <InfoTip help="solve.reroute" params={{ scramble }} />
           </h2>
         ) : lead ?? <span />}
         {toolbar}

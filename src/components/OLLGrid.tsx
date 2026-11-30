@@ -81,10 +81,7 @@ export function OLLGrid() {
       <h1 className="sr-only">{t('oll.grid.title')}</h1>
       <ListHeaderActions
         practice="oll"
-        info={<>
-          <span className="block">{t('oll.grid.description')}</span>
-          <span className="block">{t('grid.help')}</span>
-        </>}
+        info="list.oll"
         total={OLL_IDS.length}
         selection={selection}
         presets={presets}

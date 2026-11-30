@@ -63,7 +63,7 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
   return (
     <div data-ui="SolveSettingsForm" className="space-y-3">
       <SettingsGroup>
-        <SettingRow label={t('solve.settings.scramble')} info={t('solve.settings.scrambleHelp')} stacked>
+        <SettingRow label={t('solve.settings.scramble')} info="solve.settings.scramble" stacked>
           <div className="space-y-3">
             <Swatches label={t('solve.settings.top')} value={settings.top} allowed={() => true}
               onPick={(top) => settings.set({ top })} disabled={readOnly} />
@@ -71,7 +71,7 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
               onPick={(front) => settings.set({ front })} disabled={readOnly} />
           </div>
         </SettingRow>
-        <SettingRow label={t('solve.settings.inspection')} info={t('solve.settings.inspectionHelp')}>
+        <SettingRow label={t('solve.settings.inspection')} info="solve.settings.inspection">
           {(labelId) => (
             <Switch checked={settings.inspection} disabled={readOnly} labelledBy={labelId}
               onChange={(inspection) => settings.set({ inspection })} />

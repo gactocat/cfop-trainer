@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
@@ -10,6 +9,7 @@ import { randomPracticePath } from '@/lib/practice-pages';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
 import type { Practice } from '@/types/practice';
 import { AufDisplaySetting } from './AufModeToggle';
+import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
 import { SelectIcon } from './SelectIcon';
 import { SelectionPresetsBar } from './SelectionPresetsBar';
@@ -27,7 +27,7 @@ export function ListHeaderActions<Id extends string>({
   practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
 }: {
   practice: Practice;
-  info: ReactNode;
+  info: HelpId;
   total: number;
   selection: {
     selected: Set<Id>;
@@ -59,7 +59,7 @@ export function ListHeaderActions<Id extends string>({
     <>
       {actions && createPortal(
         <>
-          <InfoTip className="shrink-0">{info}</InfoTip>
+          <InfoTip help={info} className="shrink-0" />
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <button
               type="button"

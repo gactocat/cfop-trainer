@@ -70,10 +70,7 @@ export function F2LGrid() {
       <h1 className="sr-only">{t('f2l.grid.title')}</h1>
       <ListHeaderActions
         practice="f2l"
-        info={<>
-          <span className="block">{t('f2l.grid.description')}</span>
-          <span className="block">{t('grid.help')}</span>
-        </>}
+        info="list.f2l"
         total={F2L_IDS.length}
         selection={selection}
         presets={presets}

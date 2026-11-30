@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '@/hooks/useT';
+import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
 import { CloseIcon, iconButtonClass } from './ui';
 
@@ -14,7 +15,7 @@ import { CloseIcon, iconButtonClass } from './ui';
 export function TitleBar({ title, titleId, info, onClose, hidden = false }: {
   title: string;
   titleId?: string;
-  info?: ReactNode;
+  info?: HelpId;
   onClose: () => void;
   hidden?: boolean;
 }) {
@@ -23,7 +24,7 @@ export function TitleBar({ title, titleId, info, onClose, hidden = false }: {
     <div data-ui="TitleBar" className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white pl-4 pr-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${hidden ? 'invisible' : ''}`}>
       <h2 id={titleId} className="flex min-w-0 items-center gap-1 text-base font-semibold">
         <span className="truncate">{title}</span>
-        {info && <InfoTip>{info}</InfoTip>}
+        {info && <InfoTip help={info} />}
       </h2>
       <button type="button" onClick={onClose} data-readonly-allowed aria-label={t('common.close')} title={t('common.close')} className={iconButtonClass()}>
         <CloseIcon />
@@ -36,7 +37,7 @@ export function TitleBar({ title, titleId, info, onClose, hidden = false }: {
 // solve's settings, the smart cube, the account). It holds the page's
 // timers and keys back while open (data-app-overlay). It hangs from the top,
 // so rows that come and go (a cube connecting) move only what is below them.
-export function AppModal({ title, info, onClose, children }: { title: string; info?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function AppModal({ title, info, onClose, children }: { title: string; info?: HelpId; onClose: () => void; children: ReactNode }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

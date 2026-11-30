@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
+import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
 
 // The app's controls, one of each kind, so every screen has the same sizes,
@@ -293,10 +294,12 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
  * stages' are), so the heading says so for screen readers. `action` sits at
  * the right of the name (a case's 2D / 3D, Add).
  */
-export function Panel({ id, title, icon, action, as: Tag = 'section', className = '', children }: {
+export function Panel({ id, title, info, icon, action, as: Tag = 'section', className = '', children }: {
   /** The panel's id, for a link to it (the top page's sections); a screen kept behind another may show the same panel twice, so it is optional. */
   id?: string;
   title: ReactNode;
+  /** Its (i), after the title. */
+  info?: HelpId;
   icon: ReactNode;
   action?: ReactNode;
   as?: 'section' | 'nav';
@@ -309,6 +312,7 @@ export function Panel({ id, title, icon, action, as: Tag = 'section', className 
     <h2 id={heading} lang="en" className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action ? '' : 'mb-2.5 sm:mb-3'}`}>
       <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
       {title}
+      {info && <InfoTip help={info} />}
     </h2>
   );
   return (
@@ -331,9 +335,10 @@ export function SettingsGroup({ children, className = '' }: { children: ReactNod
  * name when the row is too narrow or `stacked` (a control as wide as the row).
  * `children` gets the name's id, for a switch named by it.
  */
-export function SettingRow({ label, info, detail, stacked = false, children }: {
+export function SettingRow({ label, info, infoParams, detail, stacked = false, children }: {
   label: ReactNode;
-  info?: ReactNode;
+  info?: HelpId;
+  infoParams?: Record<string, string | number>;
   detail?: ReactNode;
   stacked?: boolean;
   children?: ReactNode | ((labelId: string) => ReactNode);
@@ -344,7 +349,7 @@ export function SettingRow({ label, info, detail, stacked = false, children }: {
       <div className="min-w-0">
         <div className="flex items-center gap-1 text-sm font-medium">
           <span id={id}>{label}</span>
-          {info && <InfoTip>{info}</InfoTip>}
+          {info && <InfoTip help={info} params={infoParams} />}
         </div>
         {detail !== undefined && <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">{detail}</div>}
       </div>
@@ -353,15 +358,3 @@ export function SettingRow({ label, info, detail, stacked = false, children }: {
   );
 }
 
-/** "Name — what it does" lines in a setting's (i), one per choice. */
-export function ChoiceHelp({ items }: { items: readonly { label: ReactNode; text: ReactNode }[] }) {
-  return (
-    <>
-      {items.map((item, i) => (
-        <span key={i} className="block">
-          <span className="font-medium text-zinc-800 dark:text-zinc-100">{item.label}</span> — {item.text}
-        </span>
-      ))}
-    </>
-  );
-}

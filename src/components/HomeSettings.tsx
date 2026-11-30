@@ -65,8 +65,13 @@ function DevModeSettings() {
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
+      <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
+        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+        <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
+        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+      </Link>
       {enabled && (
-        <SettingRow label={t('smartCube.test.title')} info={t('smartCube.test.help')}>
+        <SettingRow label={t('smartCube.test.title')} info="dev.testCube">
           {devCube
             ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
             : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}

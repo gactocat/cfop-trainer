@@ -163,6 +163,11 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.
+- An (i) is `InfoTip` with a help id; its text is `help.<id>` in
+  `messages.ts`, listed in `src/i18n/help.ts` (where it is), which the
+  developers' `/help-texts` shows. It goes right after the name it explains
+  (a page's title, a panel's or dialog's title, a setting's label). Say what
+  the thing is, then how it is used, in 2 to 4 sentences or a short list.
 - UI text is translated (English, Japanese). Never put user-facing strings in
   components: add a key to `src/i18n/messages.ts` (both locales) and read it
   with `useT()` — `t(key, params)` for plain strings, `tn(stem, count)` for
