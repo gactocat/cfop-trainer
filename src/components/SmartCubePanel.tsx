@@ -204,7 +204,7 @@ export function SmartCubePanel() {
         </SettingsGroup>
       ) : (
         <SettingsGroup>
-          <SettingRow label={t('smartCube.device')} detail={t(UNSUPPORTED[unsupported])} />
+          <SettingRow label={t('smartCube.device')} detail={t(UNSUPPORTED[unsupported])} wrapDetail />
         </SettingsGroup>
       )}
 

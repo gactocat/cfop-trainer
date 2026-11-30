@@ -365,13 +365,15 @@ export function SettingsGroup({ children, className = '' }: { children: ReactNod
  * One setting: its name (with its (i) and, under it, what it is now when
  * that needs saying) on the left, the control on the right, or under the
  * name when the row is too narrow or `stacked` (a control as wide as the row).
- * `children` gets the name's id, for a switch named by it.
+ * `children` gets the name's id, for a switch named by it. The detail is
+ * cut to one line unless `wrapDetail` (a note to be read in full).
  */
-export function SettingRow({ label, info, infoParams, detail, stacked = false, children }: {
+export function SettingRow({ label, info, infoParams, detail, wrapDetail = false, stacked = false, children }: {
   label: ReactNode;
   info?: HelpId;
   infoParams?: Record<string, string | number>;
   detail?: ReactNode;
+  wrapDetail?: boolean;
   stacked?: boolean;
   children?: ReactNode | ((labelId: string) => ReactNode);
 }) {
@@ -383,7 +385,7 @@ export function SettingRow({ label, info, infoParams, detail, stacked = false, c
           <span id={id}>{label}</span>
           {info && <InfoTip help={info} params={infoParams} />}
         </div>
-        {detail !== undefined && <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">{detail}</div>}
+        {detail !== undefined && <div className={`${wrapDetail ? 'break-words' : 'truncate'} text-xs text-zinc-500 dark:text-zinc-400`}>{detail}</div>}
       </div>
       {typeof children === 'function' ? children(id) : children}
     </div>
