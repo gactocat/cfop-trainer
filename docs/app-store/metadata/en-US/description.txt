@@ -1,26 +1,26 @@
-Practice the speedcubing CFOP method on your own 3x3 cube. CFOP Trainer keeps your F2L, OLL and PLL algorithms in one place, drills the cases you choose, and times full solves from a random scramble.
+Practice the speedcubing CFOP method on your own 3x3 cube. Manage and drill your own F2L, OLL and PLL algorithms, and time solves from random scrambles.
 
 ALGORITHMS
 • All 41 F2L, 57 OLL and 21 PLL cases, each drawn as it looks on the cube.
-• Preset algorithms for every case. Add your own, edit them, and star the one you use.
+• Standard algorithms for every case. Add your own, edit them, and star the one you use.
 • Press play to watch an algorithm turn on a 3D cube, move by move.
 
 PRACTICE
-• Random practice of the cases you select, with selections saved as presets.
+• Random practice of the cases you select. Save your selections by name.
 • Practice one case with your starred algorithm.
-• Start from a setup you apply to your cube, or from the case shown on screen.
+• Turn a setup into your cube and solve it, or solve the case shown on screen.
 • Pre-applied, in-algorithm or random AUF.
 • Times for each case, with Best and ao5.
 
 SOLVE
-• Timed solves from random-state scrambles: full CFOP, or the cross, F2L or the last layer on their own.
+• Timed solves from competition-style random-state scrambles: full CFOP, or Cross, F2L or LL (last layer) on their own.
 • WCA-style inspection (15 or 45 seconds) with +2 and DNF.
-• Records with Best, ao5 and ao12. Try a scramble again whenever you like.
+• Records with Best, ao5 and ao12. Solve the same scramble again whenever you like.
 
 SMART CUBE (OPTIONAL)
 • Connect a GAN smart cube that uses the Gen4 Bluetooth protocol (GAN i4, GAN12 ui Maglev, GAN14, GAN16).
 • The scramble is guided turn by turn, your first turn starts the timer, and solving the cube stops it.
-• See each stage of a solve (cross, each F2L pair, OLL and PLL) with its time, moves, recognition and TPS, and step through the solve on a 3D cube.
+• Analyze every solve in detail: each stage (Cross, each F2L pair, OLL and PLL) with its time, moves, recognition and TPS, and step through it on a 3D cube.
 • Without a smart cube, every other feature works with the on-screen timer.
 
 YOUR DATA
