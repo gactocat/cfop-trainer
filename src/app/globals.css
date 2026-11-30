@@ -67,3 +67,10 @@ html[data-timer-focus] body > footer {
 .loader-delayed {
   animation: loader-in 0.2s ease-out 0.4s both;
 }
+/* A page's LoaderArea (ui.tsx): from its top to the bottom of the screen,
+   less the padding below it, at least 12rem. --loader-top and
+   --loader-below are measured before paint; until then (the prerendered
+   page), the room starts at the top of main's content under the header. */
+.loader-page {
+  min-height: max(12rem, calc(100dvh - var(--loader-top, calc(3.75rem + 1px + env(safe-area-inset-top) + 1.5rem)) - var(--loader-below, 1.5rem)));
+}

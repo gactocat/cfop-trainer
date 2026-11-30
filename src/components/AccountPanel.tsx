@@ -11,7 +11,7 @@ import { authRedirectUrl } from '@/lib/native';
 import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, INPUT, LINK, Loader } from './ui';
+import { BusyLabel, buttonClass, CARD, INPUT, LINK, LoaderArea } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
@@ -93,7 +93,7 @@ export function AccountPanel() {
     {!isAuthConfigured ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.unavailable')}</p> : <>
       {state.mode === 'boot' && !state.error && !recovery ? (
         // The session is not known yet: neither the sign-in form nor the account.
-        <div className="flex min-h-48 items-center justify-center"><Loader className="size-6 text-[#43bd89]" delayed /></div>
+        <LoaderArea className="min-h-48" loader="size-6 text-[#43bd89]" delayed />
       ) : signedIn && !recovery ? <div className="space-y-3">
         <p className="break-all text-sm font-medium">{state.email}</p>
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">

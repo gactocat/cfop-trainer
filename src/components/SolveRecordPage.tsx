@@ -16,7 +16,7 @@ import { AppModal } from './AppModal';
 import { useGoUp } from './HeaderTitle';
 import { TimerBadge, useRecordedAt } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
-import { buttonClass, Loader } from './ui';
+import { buttonClass, LoaderArea } from './ui';
 
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
@@ -97,11 +97,8 @@ function RecordById({ mode }: { mode: SolveMode }) {
   if (record) {
     return <RecordView mode={mode} record={record} onDelete={() => { setDeleted(record); goUp(); }} />;
   }
-  return (
-    <p className="flex justify-center py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">
-      {status === 'loading' ? <Loader delayed /> : t('solve.detail.missing')}
-    </p>
-  );
+  if (status === 'loading') return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
+  return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;
 }
 
 // One solve of a kind's records, a page under them

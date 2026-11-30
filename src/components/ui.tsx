@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
@@ -122,7 +122,7 @@ export const CubeIcon = ({ className }: { className?: string }) => (
  * a colour is given (`className`, e.g. a button's text colour). No words on
  * screen; screen readers hear `label` (Loading by default). `delayed` keeps
  * it hidden for a moment, so a short wait shows nothing at all. The caller
- * keeps its place, the size of what it stands in for.
+ * keeps its place, the size of what it stands in for (LoaderArea centres it there).
  */
 export function Loader({ className = 'size-5 text-[#43bd89]', label, delayed = false }: { className?: string; label?: string; delayed?: boolean }) {
   const { t } = useT();
@@ -136,6 +136,38 @@ export function Loader({ className = 'size-5 text-[#43bd89]', label, delayed = f
         )))}
       </svg>
     </span>
+  );
+}
+
+/**
+ * The Loader in the middle of the room it keeps, across and down. `className`
+ * sizes the room (a panel's, the scramble's: the size of what comes in its
+ * place). `page`: a page's whole content waits, so the room runs to the
+ * bottom of the screen (at least 12rem) and the Loader sits in the middle of
+ * what is seen under the header and what is above it.
+ */
+export function LoaderArea({ page = false, className = '', loader, label, delayed }: {
+  page?: boolean; className?: string; loader?: string; label?: string; delayed?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Measured before paint: where the room starts in the page, and the
+  // padding and borders below it up to main's end (a card's, main's own).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!page || !el) return;
+    let below = 0;
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      below += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth);
+      if (node.tagName === 'MAIN') break;
+    }
+    el.style.setProperty('--loader-top', `${el.getBoundingClientRect().top + window.scrollY}px`);
+    el.style.setProperty('--loader-below', `${below}px`);
+  });
+  return (
+    <div ref={ref} data-ui="LoaderArea" className={`flex w-full items-center justify-center ${page ? 'loader-page' : ''} ${className}`}>
+      <Loader className={loader} label={label} delayed={delayed} />
+    </div>
   );
 }
 

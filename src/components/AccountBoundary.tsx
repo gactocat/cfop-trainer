@@ -6,7 +6,7 @@ import { startAccountSession } from '@/lib/account-session';
 import { reloadAccount } from '@/lib/persistence';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from 'next/navigation';
-import { LINK, Loader } from './ui';
+import { LINK, LoaderArea } from './ui';
 
 export function AccountSession() {
   useEffect(() => { void startAccountSession(); }, []);
@@ -66,7 +66,7 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
     <StorageStatus floating />
     <Fragment key={state.generation}>
       {ready ? <WritableArea>{children}</WritableArea> : pending ? (
-        <div className="flex min-h-[50dvh] items-center justify-center"><Loader className="size-6 text-[#43bd89]" delayed /></div>
+        <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : (
         <button className={`${LINK} text-sm`} onClick={openAccountDialog}>{t('account.open')}</button>
       )}

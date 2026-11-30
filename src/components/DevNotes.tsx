@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import { listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
 import type { DevNoteReply } from '@/lib/dev-mode/note-replies';
 import { partName } from '@/lib/dev-mode/note-target';
-import { buttonClass, CARD, Icon, LINK, Loader, Segmented } from './ui';
+import { buttonClass, CARD, Icon, LINK, LoaderArea, Segmented } from './ui';
 
 // The notes a developer wrote in developer mode (/dev-notes): the open ones
 // or those done, newest first, each with what it points at, its screenshot,
@@ -163,7 +163,7 @@ export function DevNotes() {
       <Segmented label={t('devNotes.show')} value={status} onChange={setStatus}
         options={[{ value: 'open', label: t('devNotes.open') }, { value: 'done', label: t('devNotes.done') }]} />
       {!loaded ? (
-        <div className="flex h-5 items-center"><Loader delayed /></div>
+        <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : loaded.notes === null ? (
         <p role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">
           {t('devNotes.loadFailed')}{' '}

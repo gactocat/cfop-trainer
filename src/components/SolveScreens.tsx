@@ -21,7 +21,7 @@ import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, CARD, Icon, Loader, Panel } from './ui';
+import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
@@ -256,7 +256,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
           <div aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
               failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
-                : <span className="flex justify-center"><Loader className="size-6 text-[#43bd89]" label={t('solve.scramble.making')} /></span>
+                : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
             )}
           </div>
         </MovesPanel>
