@@ -336,10 +336,12 @@ console.log(`Verified ${modeReads.length} practice mode readings, flavors and ch
 // which is not read and is left out when the settings are saved.
 {
   const solveReads: { name: string; cfop: unknown; expected: object }[] = [
-    { name: 'nothing saved: WCA scramble', cfop: undefined, expected: { top: 'white', front: 'green', inspection: true } },
-    { name: 'an older holding is the scramble\'s', cfop: { top: 'yellow', front: 'blue', inspection: false }, expected: { top: 'yellow', front: 'blue', inspection: false } },
-    { name: 'a saved cross colour is ignored', cfop: { top: 'white', front: 'red', cross: 'yellow', inspection: true }, expected: { top: 'white', front: 'red', inspection: true } },
-    { name: 'a front that does not fit drops the holding only', cfop: { top: 'white', front: 'yellow', inspection: false }, expected: { top: 'white', front: 'green', inspection: false } },
+    { name: 'nothing saved: WCA scramble', cfop: undefined, expected: { top: 'white', front: 'green', inspection: true, inspectionSeconds: 15 } },
+    { name: 'an older holding is the scramble\'s', cfop: { top: 'yellow', front: 'blue', inspection: false }, expected: { top: 'yellow', front: 'blue', inspection: false, inspectionSeconds: 15 } },
+    { name: 'a saved cross colour is ignored', cfop: { top: 'white', front: 'red', cross: 'yellow', inspection: true }, expected: { top: 'white', front: 'red', inspection: true, inspectionSeconds: 15 } },
+    { name: 'a front that does not fit drops the holding only', cfop: { top: 'white', front: 'yellow', inspection: false }, expected: { top: 'white', front: 'green', inspection: false, inspectionSeconds: 15 } },
+    { name: '45 seconds of inspection', cfop: { inspection: true, inspectionSeconds: 45 }, expected: { top: 'white', front: 'green', inspection: true, inspectionSeconds: 45 } },
+    { name: 'an inspection length not offered is 15', cfop: { inspection: true, inspectionSeconds: 30 }, expected: { top: 'white', front: 'green', inspection: true, inspectionSeconds: 15 } },
   ];
   for (const { name, cfop, expected } of solveReads) {
     const values = new Map<string, string>(cfop === undefined ? [] : [[sharedKey, JSON.stringify({ ...defaults, solves: { cfop } })]]);
@@ -356,9 +358,13 @@ console.log(`Verified ${modeReads.length} practice mode readings, flavors and ch
   } });
   const store = await freshStore();
   store.setSolveSettings('cfop', store.solveSettingsOf(store.getSnapshot(), 'cfop'), { inspection: false });
-  assert.deepEqual(JSON.parse(values.get(sharedKey)!).solves.cfop, { top: 'yellow', front: 'green', inspection: false }, 'saving leaves a cross colour out');
+  assert.deepEqual(JSON.parse(values.get(sharedKey)!).solves.cfop, { top: 'yellow', front: 'green', inspection: false, inspectionSeconds: 15 }, 'saving leaves a cross colour out');
   store.setSolveSettings('cfop', store.solveSettingsOf(store.getSnapshot(), 'cfop'), { top: 'green' });
-  assert.deepEqual(JSON.parse(values.get(sharedKey)!).solves.cfop, { top: 'green', front: 'white', inspection: false }, 'a top that no longer fits the front moves the front');
+  assert.deepEqual(JSON.parse(values.get(sharedKey)!).solves.cfop, { top: 'green', front: 'white', inspection: false, inspectionSeconds: 15 }, 'a top that no longer fits the front moves the front');
+  store.setSolveSettings('cfop', store.solveSettingsOf(store.getSnapshot(), 'cfop'), { inspection: true, inspectionSeconds: 45 });
+  assert.deepEqual(store.solveSettingsOf(store.getSnapshot(), 'cfop'), { top: 'green', front: 'white', inspection: true, inspectionSeconds: 45 }, '45 seconds chosen');
+  store.setSolveSettings('cfop', store.solveSettingsOf(store.getSnapshot(), 'cfop'), { inspection: false });
+  assert.deepEqual(JSON.parse(values.get(sharedKey)!).solves.cfop, { top: 'green', front: 'white', inspection: false, inspectionSeconds: 45 }, 'turning it off keeps the length');
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
   else Reflect.deleteProperty(globalThis, 'window');
   console.log(`Verified ${solveReads.length} solve settings readings, a saved cross colour ignored and left out.`);

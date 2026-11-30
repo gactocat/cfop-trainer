@@ -11,7 +11,7 @@ import type { SolveEvent } from '@/lib/solve/solve-record';
 /**
  * One kind of solve's settings, kept with the practice settings (so in the
  * account when signed in): how the cube is held for the scramble (white top,
- * green front until chosen) and inspection (on). The cross colour is read
+ * green front until chosen) and inspection (on, 15 seconds). The cross colour is read
  * from each solve.
  */
 export function useSolveSettings(event: SolveEvent): SolveSettings & {
@@ -24,11 +24,11 @@ export function useSolveSettings(event: SolveEvent): SolveSettings & {
   const { settings } = usePracticeSettings();
   usePersistence();
   const resolved = solveSettingsOf(settings, event);
-  const { top, front, inspection } = resolved;
+  const { top, front, inspection, inspectionSeconds } = resolved;
   const frame = useMemo(() => colourFrame({ top, front }) ?? holdingFrame('white-green'), [top, front]);
   return {
-    top, front, inspection, frame,
+    top, front, inspection, inspectionSeconds, frame,
     writable: canWriteData(),
-    set: (patch) => setSolveSettings(event, { top, front, inspection }, patch),
+    set: (patch) => setSolveSettings(event, { top, front, inspection, inspectionSeconds }, patch),
   };
 }

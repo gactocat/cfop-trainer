@@ -2,6 +2,7 @@ import { readStoredValue } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
 import { CUBE_COLOURS, fitsTop, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import { SOLVE_EVENTS, type SolveEvent } from '@/lib/solve/solve-record';
+import { DEFAULT_INSPECTION_SECONDS, isInspectionSeconds, type InspectionSeconds } from '@/lib/solve/inspection';
 import type { Practice } from '@/types/practice';
 
 export type AufDisplay = 'cube' | 'prefix';
@@ -55,10 +56,15 @@ export interface PracticeSettings {
  */
 export interface SolveSettings extends ColourHolding {
   inspection: boolean;
+  /**
+   * The inspection's length while it is on, kept when it is turned off.
+   * Older versions do not read it and drop it when they save (back to 15).
+   */
+  inspectionSeconds: InspectionSeconds;
 }
 
-/** As the WCA scrambles: white top, green front. */
-export const DEFAULT_SOLVE_SETTINGS: SolveSettings = { top: 'white', front: 'green', inspection: true };
+/** As the WCA scrambles and inspects: white top, green front, 15 seconds. */
+export const DEFAULT_SOLVE_SETTINGS: SolveSettings = { top: 'white', front: 'green', inspection: true, inspectionSeconds: DEFAULT_INSPECTION_SECONDS };
 
 /**
  * Before anything is saved: practice with setup, each case turned by its
@@ -96,6 +102,7 @@ function validSolves(raw: unknown): Partial<Pick<PracticeSettings, 'solves'>> {
     const kept: Partial<SolveSettings> = {
       ...(isColour(entry.top) && isColour(entry.front) && fitsTop(entry.top, entry.front) ? { top: entry.top, front: entry.front } : {}),
       ...(typeof entry.inspection === 'boolean' ? { inspection: entry.inspection } : {}),
+      ...(isInspectionSeconds(entry.inspectionSeconds) ? { inspectionSeconds: entry.inspectionSeconds } : {}),
     };
     if (Object.keys(kept).length) solves[event] = kept;
   }
@@ -194,7 +201,7 @@ export function setAufDisplay(practice: Practice, display: AufDisplay): void {
 
 /**
  * One kind of solve's settings: its own choices, else white top and green
- * front for the scramble and inspection on. A holding saved by versions
+ * front for the scramble and inspection on for 15 seconds. A holding saved by versions
  * that solved in it is the scramble's.
  */
 export function solveSettingsOf(settings: Pick<PracticeSettings, 'solves'>, event: SolveEvent): SolveSettings {
@@ -203,6 +210,7 @@ export function solveSettingsOf(settings: Pick<PracticeSettings, 'solves'>, even
   return {
     ...(own?.top && own.front ? { top: own.top, front: own.front } : { top: d.top, front: d.front }),
     inspection: own?.inspection ?? d.inspection,
+    inspectionSeconds: own?.inspectionSeconds ?? d.inspectionSeconds,
   };
 }
 

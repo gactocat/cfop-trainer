@@ -138,9 +138,14 @@ screen is on and what the timer shows are worked out in
   set. Solvers, the better ones especially, often start from whichever
   cross is easiest after the scramble, and the way a scramble is held says
   nothing about it. One version had it as a setting; see Records.
-- Inspection (on by default, in the same settings): as the WCA runs it,
-  counting up. Over 15 s before starting adds +2, over 17 s makes the solve
-  a DNF; 8 and 12 seconds are called in small type under the count. It is
+- Inspection (15 s by default, in the same settings: off, 15 s or 45 s, one
+  choice, so the row keeps its size): as the WCA runs it, counting up. Over
+  15 s before starting adds +2, over 17 s makes the solve a DNF; 8 and 12
+  seconds are called in small type under the count. 45 s keeps the same
+  rules from its own limit: +2 up to 47 s, then DNF, the calls at 38 and
+  42 s. The length is kept per kind of solve beside the on / off (stored
+  as `inspection` and `inspectionSeconds`, so older versions still read
+  the switch). It is
   timed on the screen's clock, as its count shows it. How to start without
   a cube is in the setting's (i).
 - With a smart cube: the scramble is guided turn by turn, as in practice with

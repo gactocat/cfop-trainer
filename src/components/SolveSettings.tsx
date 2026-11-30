@@ -7,9 +7,11 @@ import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { CUBE_COLOURS, fitsTop, type CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
 import { COLOUR_LABEL } from './CubeColourMark';
-import { GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
+import { INSPECTION_SECONDS, type InspectionSeconds } from '@/lib/solve/inspection';
+import { GearIcon, Segmented, SettingRow, SettingsGroup } from './ui';
 
 type Settings = ReturnType<typeof useSolveSettings>;
+type InspectionChoice = 'off' | `${InspectionSeconds}`;
 
 /**
  * A face's colour, chosen from the cube's six as squares of that colour
@@ -55,7 +57,8 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
 
 // How the cube is held for the scramble (the colours of the top and front
 // faces; a front colour must sit beside the top one) and the inspection
-// switch, as setting rows like the top page's. The cross colour is read from
+// (off, 15 or 45 seconds, one choice so the row keeps its size), as setting
+// rows like the top page's. The cross colour is read from
 // each solve.
 function SolveSettingsForm({ settings }: { settings: Settings }) {
   const { t } = useT();
@@ -72,10 +75,21 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
           </div>
         </SettingRow>
         <SettingRow label={t('solve.settings.inspection')} info="solve.settings.inspection">
-          {(labelId) => (
-            <Switch checked={settings.inspection} disabled={readOnly} labelledBy={labelId}
-              onChange={(inspection) => settings.set({ inspection })} />
-          )}
+          <Segmented<InspectionChoice>
+            label={t('solve.settings.inspection')}
+            value={settings.inspection ? String(settings.inspectionSeconds) as InspectionChoice : 'off'}
+            onChange={(choice) => settings.set(choice === 'off'
+              ? { inspection: false }
+              : { inspection: true, inspectionSeconds: Number(choice) as InspectionSeconds })}
+            options={[
+              { value: 'off', label: t('solve.settings.inspection.off'), disabled: readOnly },
+              ...INSPECTION_SECONDS.map((seconds) => ({
+                value: String(seconds) as InspectionChoice,
+                label: t('solve.settings.inspection.seconds', { seconds }),
+                disabled: readOnly,
+              })),
+            ]}
+          />
         </SettingRow>
       </SettingsGroup>
       {readOnly && <p className="px-1 text-xs text-amber-800 dark:text-amber-200">{t('solve.settings.readOnly')}</p>}

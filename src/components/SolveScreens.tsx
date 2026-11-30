@@ -9,7 +9,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
-import { inspectionCall, inspectionShown } from '@/lib/solve/inspection';
+import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
@@ -239,16 +239,17 @@ export function DigitsArea({ children, under, room = true }: { children: ReactNo
 
 /**
  * The timer screen's digits: the solve running, the inspection counting up
- * (+2 after 15 s, DNF after 17 s, with the 8 and 12 s calls under it), or
+ * (of 15 s: +2 after 15 s, DNF after 17 s, with the 8 and 12 s calls under
+ * it; of 45 s the same from its limit), or
  * 0.00 in the colour of a press held. A press held during the inspection
  * keeps its count under the digits.
  */
-export function TimerHead({ face, inspectionSince }: { face: TimerFace; inspectionSince: number | null }) {
+export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: TimerFace; inspectionSince: number | null; inspectionSeconds: InspectionSeconds }) {
   const { t } = useT();
   const now = useNow(face.kind !== 'zero' || inspectionSince !== null);
-  const inspection = inspectionSince === null ? null : inspectionShown(Math.max(0, now - inspectionSince));
+  const inspection = inspectionSince === null ? null : inspectionShown(Math.max(0, now - inspectionSince), inspectionSeconds);
   const inspectionText = inspection === null ? '' : 'seconds' in inspection ? String(inspection.seconds) : inspection.penalty === 'plus2' ? '+2' : 'DNF';
-  const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since)) : null;
+  const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since), inspectionSeconds) : null;
   const under = face.kind === 'inspection'
     ? call !== null && <span className="text-amber-700 dark:text-amber-300">{t('solve.inspection.call', { seconds: call })}</span>
     : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;

@@ -177,7 +177,15 @@ eq(inspectionShown(14_999), { seconds: 14 }, '14 until 15');
 eq(inspectionShown(15_000), { seconds: 15 }, '15.00 s shows 15');
 eq(inspectionShown(15_500), { penalty: 'plus2' }, 'then +2');
 eq(inspectionShown(17_500), { penalty: 'dnf' }, 'then DNF');
-eq([7_999, 8_000, 11_999, 12_000, 14_999, 15_000].map(inspectionCall), [null, 8, 8, 12, 12, null], 'calls at 8 and 12 seconds');
+eq([7_999, 8_000, 11_999, 12_000, 14_999, 15_000].map((ms) => inspectionCall(ms)), [null, 8, 8, 12, 12, null], 'calls at 8 and 12 seconds');
+// 45 seconds: the same rules from its own limit.
+eq([45_000, 45_001, 47_000, 47_001].map((ms) => inspectionPenalty(ms, 45)), [null, 'plus2', 'plus2', 'dnf'], '45 s: +2 over 45 s, DNF over 47 s');
+eq(inspectionPenalty(16_000, 45), null, '45 s: 16 s is in time');
+eq(inspectionShown(44_999, 45), { seconds: 44 }, '45 s: 44 until 45');
+eq(inspectionShown(45_000, 45), { seconds: 45 }, '45 s: 45.00 s shows 45');
+eq(inspectionShown(46_000, 45), { penalty: 'plus2' }, '45 s: then +2');
+eq(inspectionShown(48_000, 45), { penalty: 'dnf' }, '45 s: then DNF');
+eq([12_000, 37_999, 38_000, 41_999, 42_000, 44_999, 45_000].map((ms) => inspectionCall(ms, 45)), [null, null, 38, 38, 42, 42, null], '45 s: calls 7 and 3 seconds before the end');
 {
   const timed = handSolve('R U', 9_000, { penalty: inspectionPenalty(16_200)!, inspectionMs: 16_200.4 });
   ok(timed.penalty === 'plus2' && timed.inspectionMs === 16_200, 'a solve keeps its inspection and its penalty');
@@ -242,16 +250,17 @@ for (const holding of ['yellow-blue', 'yellow-green', 'white-green'] as const) {
   eq(FACE_COLOUR[colourFrame({ top: 'yellow', front: 'blue' })!.R], 'red', 'yellow top, blue front has red on the right too');
 }
 {
-  eq(solveSettingsOf({}, 'cfop'), { top: 'white', front: 'green', inspection: true }, 'unset: white top and green front for the scramble, inspection on');
+  eq(solveSettingsOf({}, 'cfop'), { top: 'white', front: 'green', inspection: true, inspectionSeconds: 15 }, 'unset: white top and green front for the scramble, inspection on');
   eq(solveSettingsOf({ solves: { cfop: { top: 'white', front: 'red', inspection: false } } }, 'cfop'),
-    { top: 'white', front: 'red', inspection: false }, 'set for CFOP');
-  eq(solveSettingsOf({ solves: { cfop: { inspection: false } } }, 'cfop'), { top: 'white', front: 'green', inspection: false }, 'only the inspection set');
+    { top: 'white', front: 'red', inspection: false, inspectionSeconds: 15 }, 'set for CFOP');
+  eq(solveSettingsOf({ solves: { cfop: { inspection: false } } }, 'cfop'), { top: 'white', front: 'green', inspection: false, inspectionSeconds: 15 }, 'only the inspection set');
+  eq(solveSettingsOf({ solves: { cfop: { inspectionSeconds: 45 } } }, 'cfop'), { top: 'white', front: 'green', inspection: true, inspectionSeconds: 45 }, 'only the length set');
   // Saved by versions that solved in the one holding: it is the scramble's.
   eq(solveSettingsOf({ solves: { cfop: { top: 'yellow', front: 'blue', inspection: true } } }, 'cfop'),
-    { top: 'yellow', front: 'blue', inspection: true }, 'an older holding is the scramble\'s');
+    { top: 'yellow', front: 'blue', inspection: true, inspectionSeconds: 15 }, 'an older holding is the scramble\'s');
   // The cross colour one version kept as a setting is not read.
   const withCross = { solves: { cfop: { top: 'white', front: 'green', cross: 'yellow', inspection: true } } } as unknown as Parameters<typeof solveSettingsOf>[0];
-  eq(solveSettingsOf(withCross, 'cfop'), { top: 'white', front: 'green', inspection: true }, 'a cross colour saved as a setting is ignored');
+  eq(solveSettingsOf(withCross, 'cfop'), { top: 'white', front: 'green', inspection: true, inspectionSeconds: 15 }, 'a cross colour saved as a setting is ignored');
 }
 {
   // Turned over by the fewest rotations to put the cross colour at the bottom.

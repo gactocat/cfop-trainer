@@ -49,8 +49,8 @@ import { VirtualCube } from './VirtualCube';
 //   scramble screen (same size, same place), with a quiet DNF. Without one, a press held on the scramble screen brings it up: red
 //   0.00, green once letting go starts, then the timer runs until a press
 //   anywhere (or Space). With inspection on, a tap starts the inspection
-//   first and the press is held from there. Starting after 15 s of
-//   inspection adds +2, after 17 s DNF.
+//   first and the press is held from there. Starting after the inspection's
+//   15 s (or 45 s, as set) adds +2, 2 s more DNF.
 // - Result: the solve as its page in the records shows it (SolveResult):
 //   the scramble, the cube through the solve, the time, its moves, TPS,
 //   inspection and cross colour (not for the last layer, whose cross was
@@ -75,6 +75,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   const hidden = useScreenHidden();
   const settings = useSolveSettings(mode);
   const inspectionOn = mounted && settings.inspection;
+  const inspectionSeconds = settings.inspectionSeconds;
   const cube = useSmartCube();
   const connected = mounted && cube.status === 'connected';
   // F2L and the last layer: the scramble leaves a white cross where the scramble orientation puts it.
@@ -123,7 +124,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
   // The inspection's outcome when the solve starts: its length and any penalty.
   const fromInspection = (ms: number | null) => (ms === null || !inspectionOn ? {} : {
     inspectionMs: ms,
-    ...(inspectionPenalty(ms) ? { penalty: inspectionPenalty(ms)! } : {}),
+    ...(inspectionPenalty(ms, inspectionSeconds) ? { penalty: inspectionPenalty(ms, inspectionSeconds)! } : {}),
   });
   const begin = (by: 'hand' | 'cube', inspectionMs: number | null) => {
     if (!scramble) return;
@@ -293,7 +294,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
           onPress={press}
           cube={cubeView}
           cubeSize={withCube ? 'large' : 'hidden'}
-          head={<TimerHead face={face} inspectionSince={flow.inspectionSince} />}
+          head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds} />}
           tail={withCube && <DnfButton onDnf={dnf} />}
         />
       </>
