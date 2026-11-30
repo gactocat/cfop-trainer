@@ -25,7 +25,11 @@ function open(): Promise<IDBDatabase> {
       request.result.createObjectStore(RECORDS, { autoIncrement: true });
       request.result.createObjectStore(META);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // Let the database be deleted (developer mode's reset) instead of blocking it.
+      request.result.onversionchange = () => { request.result.close(); dbPromise = null; };
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error);
   });
   return dbPromise;

@@ -1,14 +1,14 @@
 // Developer mode on or off, kept on this device only (as the smart cube's
 // settings are): it never enters the account document, whose keys the
 // database checks. It matters only while a developer is signed in.
-const STORAGE_KEY = 'cfop:dev-mode:v1';
+export const DEV_MODE_KEY = 'cfop:dev-mode:v1';
 
 let cached: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function read(): boolean {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(DEV_MODE_KEY);
     const value: unknown = raw === null ? null : JSON.parse(raw);
     return typeof value === 'object' && value !== null && (value as { enabled?: unknown }).enabled === true;
   } catch {
@@ -33,13 +33,13 @@ export function subscribeDevMode(listener: () => void) {
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key !== null && event.key !== STORAGE_KEY) return;
+  if (event.key !== null && event.key !== DEV_MODE_KEY) return;
   cached = null;
   listeners.forEach((listener) => listener());
 }
 
 export function setDevModeEnabled(enabled: boolean) {
   cached = enabled;
-  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled })); } catch { /* kept for this page */ }
+  try { window.localStorage.setItem(DEV_MODE_KEY, JSON.stringify({ enabled })); } catch { /* kept for this page */ }
   listeners.forEach((listener) => listener());
 }

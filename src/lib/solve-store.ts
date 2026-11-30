@@ -20,9 +20,9 @@ import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
 
-const DB_NAME = 'cfop-solves';
+export const SOLVES_DB_NAME = 'cfop-solves';
 const SOLVES = 'solves';
-const OUTBOX_KEY = 'cfop:solve-outbox:v1';
+export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
 const PAGE = 1000;
 
@@ -32,12 +32,16 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(SOLVES_DB_NAME, 1);
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore(SOLVES, { keyPath: 'id' });
       store.createIndex('event', ['event', 'recordedAt']);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // Let the database be deleted (developer mode's reset) instead of blocking it.
+      request.result.onversionchange = () => { request.result.close(); dbPromise = null; };
+      resolve(request.result);
+    };
     request.onerror = () => {
       dbPromise = null;
       reject(request.error);

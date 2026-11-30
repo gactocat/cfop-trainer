@@ -52,6 +52,7 @@ export const HELP = {
   'smartCube.macNative': { screen: 'Smart cube dialog (iOS app)', ui: 'SmartCubePanel SettingRow (MAC address)' },
   'smartCube.holding': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (How you hold the cube)' },
   'smartCube.records': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (Recorded solves)', sample: { max: 2000 } },
+  'dev.reset': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Reset everything)' },
   'dev.testCube': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Developer cube)' },
   'dev.testCubeCfop': { screen: 'Developer cube panel', ui: 'TestCubePanel (Solve with CFOP)' },
 } as const satisfies Record<string, HelpEntry>;

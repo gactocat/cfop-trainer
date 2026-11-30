@@ -19,6 +19,9 @@ user id of a developer is written in the code.
    on, **Developer cube** (デベロッパーキューブ) below connects a smart cube
    made in software, turned from a panel (see `smart-cube.md`). Turning
    developer mode off disconnects it.
+   **Reset everything** (すべてリセット) below it deletes all the app keeps
+   on this device and loads the top page as on a first visit (see
+   [Reset everything](#reset-everything)).
 3. Press the pen in the bottom right corner (**Write a note**, メモを書く). The
    pen is hidden while a timer is held or running.
 4. Point at a part of the screen: it lights up with its name. On a phone,
@@ -34,6 +37,26 @@ timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
 **Reopen**. A screenshot opens at full size when tapped. Under a note are the
 replies saying what was done about it (see [Replies](#replies)), and a note
 with replies shows their number beside its comment.
+
+## Reset everything
+
+`lib/dev-mode/reset-device.ts`, after a confirmation dialog, then the top
+page loads again:
+
+- Deleted: localStorage keys starting `pll-app:`, `cfop:` or
+  `gan-i4-spike:` (settings, algorithms and stars, practice records, the
+  display hint, the smart cube's settings, practice options), sessionStorage,
+  the IndexedDB databases `cfop-solves`, `cfop-smart-cube` and
+  `gan-i4-spike`, and in the iOS app the Preferences (guest data).
+- Kept: the sign-in (Supabase's `sb-` keys, the iOS Keychain), developer mode
+  (`cfop:dev-mode:v1`), solves not yet sent to the account
+  (`cfop:solve-outbox:v1`) and the import choice (`cfop:solve-import:v1`),
+  and everything on the server. Signed in, the settings, algorithms and
+  practice records the app shows are the account's, so they stay; what is
+  deleted is the guest data this device keeps beside them.
+
+Every IndexedDB connection closes itself when its database is deleted
+(`onversionchange`); add the same to a new database and list it here.
 
 ## Help texts
 

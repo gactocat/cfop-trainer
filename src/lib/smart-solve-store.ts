@@ -6,7 +6,7 @@
 import type { SmartSolveRecord } from '@/lib/smart-cube/solve-record';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 
-const DB_NAME = 'cfop-smart-cube';
+export const SMART_SOLVES_DB_NAME = 'cfop-smart-cube';
 const SOLVES = 'solves';
 /** Oldest solves are removed beyond this many. */
 export const MAX_SMART_SOLVES = 2000;
@@ -18,13 +18,17 @@ export const smartSolvesAvailable = () => typeof indexedDB !== 'undefined';
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(SMART_SOLVES_DB_NAME, 1);
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore(SOLVES, { keyPath: 'id' });
       store.createIndex('case', ['practice', 'caseId']);
       store.createIndex('recordedAt', 'recordedAt');
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // Let the database be deleted (developer mode's reset) instead of blocking it.
+      request.result.onversionchange = () => { request.result.close(); dbPromise = null; };
+      resolve(request.result);
+    };
     request.onerror = () => {
       dbPromise = null;
       reject(request.error);

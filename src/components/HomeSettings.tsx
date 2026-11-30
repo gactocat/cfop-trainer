@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -12,9 +12,10 @@ import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
+import { AppModal } from './AppModal';
 import { LocaleToggle } from './LocaleToggle';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -43,6 +44,42 @@ export const SECTION_ICON = {
 
 export const CUBE_ICON = <CubeIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
+
+// Reset everything this device keeps (reset-device.ts), asked again in a
+// dialog, then the top page loads again as on a first visit. The sign-in,
+// developer mode and the account's data stay.
+function ResetEverything() {
+  const { t } = useT();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const reset = async () => {
+    setBusy(true);
+    try {
+      const { resetDeviceData } = await import('@/lib/dev-mode/reset-device');
+      await resetDeviceData();
+    } finally {
+      window.location.replace('/');
+    }
+  };
+  return (
+    <SettingRow label={t('devMode.reset')} info="dev.reset">
+      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => setAsking(true)}>
+        {t('devMode.reset.action')}
+      </button>
+      {asking && (
+        <AppModal title={t('devMode.reset.confirmTitle')} onClose={() => { if (!busy) setAsking(false); }}>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
+            <button data-ui="DevModeSettings.resetConfirm" type="button" disabled={busy} className={buttonClass('danger')} onClick={() => void reset()}>
+              <BusyLabel busy={busy}>{t('devMode.reset.action')}</BusyLabel>
+            </button>
+          </div>
+        </AppModal>
+      )}
+    </SettingRow>
+  );
+}
 
 // Developer mode, for the accounts the database lists as developers only:
 // on or off on this device, the notes written with it and, while it is on,
@@ -77,6 +114,7 @@ function DevModeSettings() {
             : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
         </SettingRow>
       )}
+      {enabled && <ResetEverything />}
     </SettingsGroup>
   );
 }

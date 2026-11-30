@@ -50,3 +50,19 @@ export function writeGuestValue(key: string, value: string): void | Promise<void
   writes = next.catch(() => {});
   return next;
 }
+
+/**
+ * Forget every guest value (developer mode's reset). The app's Preferences
+ * hold guest data only (the session is in the Keychain), so they are cleared
+ * whole, after any write still on its way.
+ */
+export async function clearGuestStorage() {
+  values.clear();
+  if (!isNativeApp()) return;
+  const next = writes.then(async () => {
+    const { Preferences } = await import('@capacitor/preferences');
+    await Preferences.clear();
+  });
+  writes = next.catch(() => {});
+  await next;
+}
