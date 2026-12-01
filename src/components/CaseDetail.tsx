@@ -13,10 +13,9 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { SmartSolveHistory } from './SmartSolveHistory';
 import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
-import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel } from './ui';
+import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, StopwatchIcon } from './ui';
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
-const PracticeIcon = () => <Icon><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></Icon>;
 
 /** A case's page, or the page under it with its times. */
 export type CaseView = 'case' | 'times';
@@ -24,8 +23,8 @@ export type CaseView = 'case' | 'times';
 /**
  * A case's page, the same for PLL, OLL and F2L: in the app header, the
  * case's times (an icon, once it has any, opening them as a page under
- * this one: `view` 'times') and Practice, which opens the practice of the
- * starred algorithm ("Practice" in either language); the case (Panel,
+ * this one: `view` 'times') and Timer (a stopwatch), which opens the practice of the
+ * starred algorithm ("Timer" in every language); the case (Panel,
  * named Case) as its list shows it (`figure`: the last layer from above,
  * an F2L case as a still 3D cube); the case's algorithms (Panel, named
  * Algorithms; Add at its right), the starred first; and its smart cube solves, when there
@@ -76,19 +75,19 @@ export function CaseDetail<R extends CaseAlgorithm>({
 
   if (view === 'times') return <TimeHistoryPanel practice={practice} ready={ready} records={records} onRemove={onRemoveTime} />;
 
-  const practiceLabel = t('detail.practice');
+  const timerLabel = t('detail.timer');
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={records.some((r) => r.times.length > 0)}
       action={star ? (
-        <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={practiceLabel} className={buttonClass('primary')}>
-          <PracticeIcon />
-          {practiceLabel}
+        <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={timerLabel} className={buttonClass('primary')}>
+          <StopwatchIcon />
+          {timerLabel}
         </Link>
       ) : (
         <button type="button" data-ui="CaseDetail.practice" disabled className={buttonClass('primary')}>
-          <PracticeIcon />
-          {practiceLabel}
+          <StopwatchIcon />
+          {timerLabel}
         </button>
       )} />
   );

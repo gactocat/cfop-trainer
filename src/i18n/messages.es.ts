@@ -161,7 +161,7 @@ export const es: TranslatedMessages = {
   'detail.algorithms': 'Algorithms',
   'detail.add': 'Añadir',
   'detail.case': 'Case',
-  'detail.practice': 'Practice',
+  'detail.timer': 'Timer',
   'detail.solves': 'Solves',
   'detail.times': 'Tiempos',
   'detail.noTimes': 'Aún no hay tiempos.',

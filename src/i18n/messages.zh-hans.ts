@@ -161,7 +161,7 @@ export const zhHans: TranslatedMessages = {
   'detail.algorithms': 'Algorithms',
   'detail.add': '添加',
   'detail.case': 'Case',
-  'detail.practice': 'Practice',
+  'detail.timer': 'Timer',
   'detail.solves': 'Solves',
   'detail.times': '成绩',
   'detail.noTimes': '还没有成绩。',
