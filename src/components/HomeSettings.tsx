@@ -57,6 +57,23 @@ const THEME_ICON = (
     <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
   </Icon>
 );
+// A phone shaking for the timer's haptics.
+const HAPTICS_ICON = <Icon><path d="m2 8 2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2" /><rect width="8" height="14" x="8" y="5" rx="1" /></Icon>;
+// Developer mode's rows: code for the mode itself, a sticky note for the notes,
+// a book for the help texts, a flask for the cube made in software (not the
+// smart cube's own box), and an arrow turning back for the reset.
+const DEV_MODE_ICON = <Icon><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></Icon>;
+const DEV_NOTES_ICON = <Icon><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6" /></Icon>;
+const HELP_TEXTS_ICON = <Icon><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></Icon>;
+const DEV_CUBE_ICON = (
+  <Icon>
+    <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
+    <path d="M6.453 15h11.094M8.5 2h7" />
+  </Icon>
+);
+const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
+// A link row's icon, drawn as SettingRow and DialogRow draw theirs.
+const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
 
 // Reset everything this device keeps and, signed in, the account's document
 // (reset-device.ts), asked again in a dialog, then the top page loads again
@@ -82,7 +99,7 @@ function ResetEverything() {
     window.location.replace('/');
   };
   return (
-    <SettingRow label={t('devMode.reset')} info="dev.reset">
+    <SettingRow icon={RESET_ICON} label={t('devMode.reset')} info="dev.reset">
       <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => { setFailed(false); setAsking(true); }}>
         {t('devMode.reset.action')}
       </button>
@@ -116,21 +133,23 @@ function DevModeSettings() {
   const devCube = cube.virtual && cube.status !== 'idle';
   return (
     <SettingsGroup className="overflow-hidden">
-      <SettingRow label={t('devMode.title')}>
+      <SettingRow icon={DEV_MODE_ICON} label={t('devMode.title')}>
         {(labelId) => <Switch checked={enabled} onChange={setEnabled} labelledBy={labelId} />}
       </SettingRow>
       <Link href="/dev-notes" data-ui="DevModeSettings.notes"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+        {rowIcon(DEV_NOTES_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
       <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+        {rowIcon(HELP_TEXTS_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
       {enabled && (
-        <SettingRow label={t('smartCube.test.title')} info="dev.testCube">
+        <SettingRow icon={DEV_CUBE_ICON} label={t('smartCube.test.title')} info="dev.testCube">
           {devCube
             ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
             : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
@@ -162,7 +181,7 @@ export function HomeSettings() {
             <SettingRow icon={THEME_ICON} label={t('settings.theme')}><ThemeToggle /></SettingRow>
             {/* Only the iOS app can tap; its first paint waits for the client, so the row never moves the page. */}
             {mounted && isNativeApp() && (
-              <SettingRow label={t('settings.haptics')} info="settings.haptics">
+              <SettingRow icon={HAPTICS_ICON} label={t('settings.haptics')} info="settings.haptics">
                 {(labelId) => <Switch checked={settings.haptics !== false} onChange={setHaptics} labelledBy={labelId} />}
               </SettingRow>
             )}
