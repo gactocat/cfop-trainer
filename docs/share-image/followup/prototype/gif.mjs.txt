@@ -1,0 +1,37 @@
+import { chromium } from 'playwright-core';
+import { writeFileSync } from 'node:fs';
+const [, , outDir] = process.argv;
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
+await ctx.addInitScript(() => { navigator.canShare = () => true; navigator.share = async ({ files }) => { window.__file = files[0]; }; });
+const p = await ctx.newPage();
+p.on('pageerror', (e) => console.log('pageerror', e.message));
+await p.goto('http://localhost:3917/dev/share-check?r=cube', { waitUntil: 'networkidle' });
+await p.waitForTimeout(2000);
+// The cube's place on the card, while it is drawn.
+const rectP = p.evaluate(() => new Promise((resolve) => {
+  const look = () => {
+    const card = document.querySelector('[data-ui="ShareCard"]');
+    const img = card?.querySelector('img[src^="data:"]');
+    if (img) { const c = card.getBoundingClientRect(), r = img.getBoundingClientRect(); resolve({ x: r.left - c.left, y: r.top - c.top, w: r.width, card: c.width }); } else requestAnimationFrame(look);
+  };
+  look();
+}));
+await p.click('[data-ui="SolveShare.button"]');
+const rect = await rectP;
+await p.waitForFunction(() => window.__file, null, { timeout: 30000 });
+console.log('cube rect', JSON.stringify(rect));
+const webcodecs = await p.evaluate(async () => {
+  if (!('VideoEncoder' in window)) return 'no VideoEncoder';
+  const r = await VideoEncoder.isConfigSupported({ codec: 'avc1.42E01F', width: 1080, height: 1080, bitrate: 4e6, framerate: 30 });
+  return `VideoEncoder avc ${r.supported}`;
+});
+console.log(webcodecs);
+for (const [name, size, useCard, fps, seconds] of [['card-540', 540, true, 15, 6], ['card-1080', 1080, true, 15, 6], ['cube-480', 480, false, 20, 6]]) {
+  const k = size / rect.card;
+  const cubeRect = useCard ? { x: Math.round(rect.x * k), y: Math.round(rect.y * k), w: Math.round(rect.w * k) } : { x: 0, y: 0, w: size };
+  const r = await p.evaluate((o) => window.__makeGif(o), { size, cubeRect, fps, seconds, tempo: 1, useCard });
+  writeFileSync(`${outDir}/solve-${name}.gif`, Buffer.from(r.data, 'base64'));
+  console.log(name, 'frames', r.frames, 'size', (r.size / 1e6).toFixed(2), 'MB', 'shots', r.shotMs, 'encode', r.encodeMs, 'total', r.totalMs, 'ms');
+}
+await b.close();

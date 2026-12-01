@@ -1,0 +1,98 @@
+'use client';
+
+// Prototype only (not committed): the solve played on the cube as a GIF,
+// frames from cubing.js's screenshot at each timestamp, put on the share
+// card drawn once. Reports timings and sizes on window.__gif.
+
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { cubingTransformationData } from '@/lib/smart-cube/guide-cube';
+import { frameRotation } from '@/lib/smart-cube/holding';
+import { recordReplay } from '@/lib/solve/mode-record';
+import type { SolveRecord } from '@/lib/solve/solve-record';
+
+type Player = HTMLElement & {
+  experimentalModel: {
+    setupTransformation: { set(t: unknown): void };
+    timeRange: { get(): Promise<{ start: number; end: number }> };
+    timestampRequest: { set(t: number): void };
+    legacyPosition: { get(): Promise<unknown> };
+  };
+  experimentalScreenshot(size: { width: number; height: number }): Promise<string>;
+  experimentalStickeringMaskOrbits: unknown;
+};
+
+const all = (pieces: number, facelets: number) => ({ pieces: Array.from({ length: pieces }, () => ({ facelets: Array<string>(facelets).fill('regular') })) });
+const MASK = { orbits: { CORNERS: all(8, 3), EDGES: all(12, 2), CENTERS: all(6, 4) } };
+
+const load = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+
+export async function makeGif(record: SolveRecord, options: { card: Blob | null; size: number; cubeRect: { x: number; y: number; w: number }; fps: number; seconds: number; tempo: number }) {
+  const started = performance.now();
+  const replay = recordReplay(record)!;
+  const [, { KTransformation }, { cube3x3x3 }, { GIFEncoder, quantize, applyPalette }] = await Promise.all([
+    loadRecolouredTwisty(), import('cubing/kpuzzle'), import('cubing/puzzles'), import('gifenc'),
+  ]);
+  const kpuzzle = await cube3x3x3.kpuzzle();
+  const start = replay.points[0];
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:0;top:0;width:160px;height:160px;opacity:0;pointer-events:none;z-index:-1';
+  const player = document.createElement('twisty-player') as Player;
+  player.setAttribute('puzzle', '3x3x3');
+  player.setAttribute('control-panel', 'none');
+  player.setAttribute('back-view', 'none');
+  host.appendChild(player);
+  document.body.appendChild(host);
+  drawOnPage(player);
+  await recolour3DPlayer(player as never);
+  player.experimentalStickeringMaskOrbits = MASK;
+  player.experimentalModel.setupTransformation.set(new KTransformation(kpuzzle, cubingTransformationData(start.state)).applyAlg(frameRotation(start.frame)));
+  player.setAttribute('alg', replay.moves.map((m) => m.move).join(' '));
+  player.setAttribute('tempo-scale', String(options.tempo));
+  const range = await player.experimentalModel.timeRange.get();
+
+  const { size, cubeRect } = options;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const card = options.card ? await load(URL.createObjectURL(options.card)) : null;
+  let background = getComputedStyle(document.body).backgroundColor;
+  if (card) {
+    context.drawImage(card, 0, 0, size, size);
+    const [r, g, b] = context.getImageData(4, 4, 1, 1).data;
+    background = `rgb(${r} ${g} ${b})`;
+  }
+  const gif = GIFEncoder();
+  const frameMs = 1000 / options.fps;
+  const playMs = range.end - range.start;
+  // Hold the scrambled cube 1 s, play, hold the solved cube 1.5 s.
+  const times: { t: number; delay: number }[] = [{ t: range.start, delay: 1000 }];
+  const steps = Math.ceil((options.seconds * 1000) / frameMs);
+  for (let i = 1; i < steps; i++) times.push({ t: range.start + (playMs * i) / steps, delay: frameMs });
+  times.push({ t: range.end, delay: 1500 });
+  let shotMs = 0;
+  let encodeMs = 0;
+  let palette: number[][] | null = null;
+  for (const { t, delay } of times) {
+    const a = performance.now();
+    player.experimentalModel.timestampRequest.set(t);
+    await player.experimentalModel.legacyPosition.get();
+    const url = await player.experimentalScreenshot({ width: cubeRect.w, height: cubeRect.w });
+    const image = await load(url);
+    const b = performance.now();
+    shotMs += b - a;
+    if (card) context.drawImage(card, 0, 0, size, size);
+    else { context.fillStyle = background; context.fillRect(0, 0, size, size); }
+    if (card) { context.fillStyle = background; context.fillRect(cubeRect.x, cubeRect.y, cubeRect.w, cubeRect.w); }
+    context.drawImage(image, cubeRect.x, cubeRect.y, cubeRect.w, cubeRect.w);
+    const { data } = context.getImageData(0, 0, size, size);
+    // One palette from the first frame: the card's colours and the cube's stay the same.
+    palette ??= quantize(data, 256);
+    gif.writeFrame(applyPalette(data, palette), size, size, { palette, delay });
+    encodeMs += performance.now() - b;
+  }
+  gif.finish();
+  host.remove();
+  const bytes = gif.bytes();
+  return { bytes, frames: times.length, shotMs: Math.round(shotMs), encodeMs: Math.round(encodeMs), totalMs: Math.round(performance.now() - started) };
+}
