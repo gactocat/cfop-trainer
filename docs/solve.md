@@ -126,10 +126,18 @@ screen is on and what the timer shows are worked out in
   and a solve's page in the records) takes the sizes in `globals.css`'s
   `--solve-*`: no card and the page's full width, the scramble larger, the
   cube half the window's height (as far as the window leaves room), the
-  scramble and the cube centred in the window's height. The result's
-  column of scramble and cube is the middle of three, in the scramble
-  screen's place and size, the time, figures and stages beside it, so the
-  cube does not move from the scramble to the timer to the result. Pressing a row (a skipped one too) takes the
+  scramble and the cube centred in the window's height, so the cube does
+  not move from the scramble to the timer. The timer's digits and what is
+  around them (the inspection's name, the DNF button, a result's figures,
+  +2 / DNF and Next) grow together by `--solve-zoom`, more on a larger
+  window, never the digits alone. The result and a solve's page set their
+  parts in the window's middle, both ways: with stages, two columns about
+  as wide, the scramble over the cube on the left (kept in view as the
+  stages scroll) and the time, figures, Next and stages on the right;
+  without (timed by hand), the cube and the time side by side with the
+  scramble over both. The cube moves to its place on the result without an
+  animation: the result's cube is a player of its own, which shows its
+  loading outline for a moment, so a moving cube would flicker. Pressing a row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
   others to where the stage before ended (where the cube scrolls away, it
   is scrolled into view, smoothly unless motion is reduced). That stage is

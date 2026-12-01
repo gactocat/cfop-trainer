@@ -14,25 +14,40 @@
 }
 
 /*
- * A solve's sizes on a tall wide window (SolveScreens.tsx, SolveScale): the
- * scramble's room at the top (--solve-head), then the cube, as large as
- * half the window's height or what the window leaves under the room and
- * the line kept at the foot, in a column at least 30rem wide
- * (--solve-column), the whole set as far down as centres it in the window
- * (--solve-top). The scramble, timer and result screens all start there,
- * so the cube keeps its size and place from one to the next.
+ * A solve's sizes on a tall wide window (SolveScreens.tsx, SolveScale). The
+ * timer's digits and what is around them (the inspection's name, a
+ * result's figures, +2 / DNF, Next) grow together by --solve-zoom, more on
+ * a larger window. The scramble's room at the top (--solve-head) holds the
+ * timer's digits at that size; then the cube, as large as half the window's
+ * height or what the window leaves under the room and the line kept at the
+ * foot (and half its width, so the result's two columns fit), in a column
+ * 30rem wide at least where the window has the room (--solve-column), the
+ * whole set as far down as centres it in the window (--solve-top), so the
+ * cube keeps its size and place from the scramble to the timer. The result sets its
+ * columns side by side in the window's middle: the scramble and the cube
+ * (--solve-column), a gap (--solve-gap), the time and the stages
+ * (--solve-side, about as wide).
  */
 @media (orientation: landscape) and (min-width: 1000px) and (min-height: 40.0625rem) {
   :root {
-    --solve-head: 13rem;
-    --solve-cube: max(18rem, min(50dvh, calc(100dvh - 30rem)));
-    --solve-column: max(30rem, var(--solve-cube));
+    --solve-zoom: 1.3333;
+    --solve-head: max(13rem, calc(9.5rem * var(--solve-zoom) + 1.5rem));
+    --solve-cube: max(18rem, min(50dvh, calc(100dvh - 17rem - var(--solve-head)), calc(50vw - 5rem)));
+    --solve-column: max(min(30rem, calc(50vw - 4rem)), var(--solve-cube));
+    --solve-side: min(40rem, var(--solve-column));
+    --solve-gap: clamp(3rem, 4vw, 6rem);
     --solve-top: max(1.5rem, calc((100dvh - 9rem - var(--solve-head) - 5rem - var(--solve-cube)) / 2));
   }
   /* A solve on screen spreads across the window, not the pages' width. */
   main:has([data-solve-scaled]:not(.hidden *)) {
     max-width: none;
   }
+}
+@media (orientation: landscape) and (min-width: 1500px) and (min-height: 62rem) {
+  :root { --solve-zoom: 1.5; }
+}
+@media (orientation: landscape) and (min-width: 1900px) and (min-height: 78rem) {
+  :root { --solve-zoom: 1.75; }
 }
 
 :root {

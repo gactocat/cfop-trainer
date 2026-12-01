@@ -34,7 +34,7 @@ const TONE: Record<TimerTone, string> = {
 // DNF, or the inspection's count, which is not the timer and so keeps the
 // app's figures: `timer` false). `suffix` follows the time (the + of a +2).
 // `undone` strikes out a time taken back.
-export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, undone = false, large = false }: {
+export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, undone = false }: {
   ms?: number;
   text?: string;
   suffix?: string;
@@ -42,15 +42,13 @@ export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, un
   /** False for what is not the timer (the inspection's count). */
   timer?: boolean;
   undone?: boolean;
-  /** Larger on a tall wide window (a solve's timer screen). */
-  large?: boolean;
 }) {
   const parts = ms === undefined ? null : timerParts(ms);
   return (
     <div data-ui="TimerDigits" aria-live="off" className={`inline-flex transition-colors ${TONE[tone]} ${undone ? 'opacity-50' : ''}`}>
       <span className={`relative leading-none tabular-nums ${timer
-        ? `${segments.className} text-[4rem] sm:text-[6rem] ${large ? 'tall-wide:text-[8rem]' : ''}`
-        : `font-mono font-bold text-6xl sm:text-8xl ${large ? 'tall-wide:text-[8rem]' : ''}`}`}>
+        ? `${segments.className} text-[4rem] sm:text-[6rem]`
+        : `font-mono font-bold text-6xl sm:text-8xl`}`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}
         {suffix && <span className="text-[0.7em]">{suffix}</span>}
