@@ -1,0 +1,342 @@
+{
+  "cube": {
+    "id": "share-cube",
+    "version": 1,
+    "event": "cfop",
+    "recordedAt": "2026-11-30T12:14:00.000Z",
+    "scramble": "B2 D' B2 R2 U' L2 F2 L2 F2 U F' U2 F2 D' L D2 R2 B' U' R'",
+    "ms": 12345,
+    "timer": "cube",
+    "inspectionMs": 7420,
+    "holding": {
+      "top": "yellow",
+      "front": "blue"
+    },
+    "scrambleHolding": {
+      "top": "white",
+      "front": "green"
+    },
+    "crossColour": "white",
+    "turns": [
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 0
+      },
+      {
+        "face": "B",
+        "amount": 1,
+        "t": 350
+      },
+      {
+        "face": "B",
+        "amount": 1,
+        "t": 405
+      },
+      {
+        "face": "U",
+        "amount": 1,
+        "t": 700
+      },
+      {
+        "face": "L",
+        "amount": 3,
+        "t": 1050
+      },
+      {
+        "face": "B",
+        "amount": 1,
+        "t": 1401
+      },
+      {
+        "face": "U",
+        "amount": 1,
+        "t": 1751
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 2391
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 2602
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 2814
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 3025
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 3237
+      },
+      {
+        "face": "B",
+        "amount": 3,
+        "t": 3448
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 3660
+      },
+      {
+        "face": "B",
+        "amount": 1,
+        "t": 3872
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 4432
+      },
+      {
+        "face": "L",
+        "amount": 3,
+        "t": 4639
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 4846
+      },
+      {
+        "face": "L",
+        "amount": 1,
+        "t": 5053
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 5261
+      },
+      {
+        "face": "L",
+        "amount": 3,
+        "t": 5468
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 5675
+      },
+      {
+        "face": "L",
+        "amount": 1,
+        "t": 5882
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 6353
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 6560
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 6766
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 6973
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 7583
+      },
+      {
+        "face": "L",
+        "amount": 1,
+        "t": 7773
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 7963
+      },
+      {
+        "face": "L",
+        "amount": 3,
+        "t": 8153
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 8343
+      },
+      {
+        "face": "L",
+        "amount": 1,
+        "t": 8533
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 8724
+      },
+      {
+        "face": "L",
+        "amount": 3,
+        "t": 8914
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 9334
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 9481
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 9627
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 9774
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 9921
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 10067
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 10122
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 10214
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 10724
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 10840
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 10955
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 11071
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 11188
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 11304
+      },
+      {
+        "face": "B",
+        "amount": 1,
+        "t": 11419
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 11535
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 11590
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 11651
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 11766
+      },
+      {
+        "face": "D",
+        "amount": 3,
+        "t": 11882
+      },
+      {
+        "face": "R",
+        "amount": 1,
+        "t": 11998
+      },
+      {
+        "face": "D",
+        "amount": 1,
+        "t": 12114
+      },
+      {
+        "face": "R",
+        "amount": 3,
+        "t": 12229
+      },
+      {
+        "face": "B",
+        "amount": 3,
+        "t": 12345
+      }
+    ],
+    "moveCount": 56,
+    "split": {
+      "cross": "U",
+      "ends": [
+        6,
+        14,
+        22,
+        26,
+        34,
+        42,
+        58
+      ]
+    }
+  },
+  "hand": {
+    "id": "share-hand",
+    "version": 1,
+    "event": "cfop",
+    "recordedAt": "2026-11-30T12:14:00.000Z",
+    "scramble": "B2 D' B2 R2 U' L2 F2 L2 F2 U F' U2 F2 D' L D2 R2 B' U' R'",
+    "ms": 13872,
+    "timer": "hand",
+    "penalty": "plus2",
+    "inspectionMs": 15610
+  }
+}

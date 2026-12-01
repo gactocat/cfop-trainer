@@ -47,7 +47,7 @@ export function StageMark({ stage, faint = false, className = '' }: { stage: Cfo
  * colour; a skipped stage takes none. A picture of the table under it, so
  * hidden from screen readers.
  */
-function StageBar({ stages }: { stages: readonly StageResult[] }) {
+export function StageBar({ stages }: { stages: readonly StageResult[] }) {
   return (
     <div data-ui="StageBar" aria-hidden className="mb-3 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
       {stages.filter((stage) => !stage.skipped && stage.ms > 0).map((stage) => (
