@@ -310,9 +310,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           cubeSize="medium"
           head={(
             <>
-              {/* On a large window, where the frame is the window, at the top of the set, as wide as with a setup. */}
+              {/* On a large window, where the frame is the window, at the top of the set, as wide as the set. */}
               <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 large:top-[var(--solve-top-in)] ${screen === 'timer' ? 'invisible' : ''}`}>
-                <ScrambleHead toolbar={toolbar} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
+                <ScrambleHead toolbar={toolbar} toolbarWidth={cube ? 'caseLook' : 'digits'} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
               </div>
               <DigitsArea under={null}>
                 <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={toneOf(hold.phase)} />
@@ -375,6 +375,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
             <div className="contents">
               <ScrambleHead
                 toolbar={toolbar}
+                // Without a setup (on the virtual cube), as wide as the cube under it.
+                toolbarWidth={scramble === undefined ? 'cube' : 'panel'}
                 lead={progressLead}
                 scramble={scramble}
                 tokens={guided ? guided.plan.tokens : scramble?.split(' ') ?? []}

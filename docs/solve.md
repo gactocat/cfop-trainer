@@ -129,10 +129,12 @@ screen is on and what the timer shows are worked out in
   scramble and the cube centred in the window's height, so the cube does
   not move from the scramble to the timer. The frame grows as a whole by
   `--solve-zoom` (text, panels, buttons, the stages and the gaps), so every
-  part keeps the phone's proportions to the others; the zoom steps up with
-  the window, as far as a result's right column fits its height (1 below
-  1035px, 1.175 at 1080, 1.5 at 1356, 1.75 from 1530 high) and its two columns
-  its width. The result and a solve's page set their
+  part keeps the phone's proportions to the others. The zoom is worked
+  out from the window in CSS, with no steps: as many times as the room under
+  the header (the height less 9rem) holds a result's right column (50rem)
+  and the width less 4rem its two columns (66rem), the smaller, both less
+  the safe area; 1 at least (1 up to about 944px high), 1.75 at most (1.17
+  at 1920x1080, 1.52 at 2293x1356). The result and a solve's page set their
   parts in the window's middle, both ways: with stages, two columns about
   as wide, the scramble over the cube on the left (kept in view as the
   stages scroll) and the time, figures, Next and stages on the right;
@@ -154,15 +156,20 @@ screen is on and what the timer shows are worked out in
   `tall-wide` window, by the same `--solve-*` sizes (SolveScale): its case
   screen and timer keep the cube (or the case as it looks, as large as the
   cube is drawn) half the window's height with the set centred, its
-  controls over the setup as wide as it, and its result and round's end
+  controls (Connect and the gear) as wide as what is under them (the
+  setup's panel; without one, the cube, the case as it looks or the timer's
+  0.000), so the whole set is centred, and its result and round's end
   centred in the window, Undo at the corner of the set. Its session's page
   is zoomed by `--solve-zoom` too. What a practice shows is unchanged.
 
-  A tablet held upright (700px wide and 1000px high, the `large` variant
-  with `tall-wide`) keeps a phone's one column for a solve, its result and
-  a practice, grown as a whole by `--solve-zoom` (1.2, 1.3 from 820x1150)
-  with the cube larger with it (as far as the room between the top and the
-  foot, 45% of the window's height and 70% of its width). A phone is
+  A window held upright from 620px wide and 880px high (a tablet, an
+  iPhone Duo's inner screen; the `large` variant with `tall-wide`) keeps a
+  phone's one column for a solve, its result and a practice, grown as a
+  whole by `--solve-zoom`: as many times as its width holds 620px and its
+  height 880px, the smaller (1.08 at 669x951, 1.2 at 744x1133, 1.35 at
+  834x1194), with the cube larger with it (as far as the room between the
+  top and the foot, 45% of the window's height and 70% of its width). Below
+  that size the zoom would be 1, and the phone's card is kept: a phone is
   unchanged.
 
 - Scramble orientation: each kind of solve has its own (CFOP now; F2L and

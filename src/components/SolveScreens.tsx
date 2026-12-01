@@ -88,6 +88,23 @@ const SCALED = {
   caseLook: 'large:size-[calc(var(--solve-cube-in)*0.8)]',
 };
 
+/**
+ * On a large window, how wide a practice's controls (ScrambleHead's
+ * `toolbar`) are: as wide as what is under them, so the set, the row
+ * included, sits in the middle of the window as a solve's scramble panel
+ * with its controls does. Over the setup's panel, its width (a phone's
+ * 28rem on a tablet held upright); without one, the cube's box (`cube`),
+ * the case as it looks under the timer's 0.000 (`caseLook`, as wide as the
+ * wider of the two), or the 0.000 alone before the case comes (`digits`:
+ * 2.6em of the timer's 6rem).
+ */
+const TOOLBAR_WIDTH = {
+  panel: 'large:max-w-[var(--solve-column-in,28rem)]',
+  cube: 'large:max-w-[var(--solve-cube-in)]',
+  caseLook: 'large:max-w-[max(calc(var(--solve-cube-in)*0.8),15.6rem)]',
+  digits: 'large:max-w-[15.6rem]',
+} as const;
+
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
 const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('button, a, input, select, textarea, label, [data-own-press]');
 
@@ -233,9 +250,11 @@ function MovesPanel({ title, action, className = '', children }: { title: ReactN
  * before the page knows what goes in it (the controls come in the browser,
  * the scramble from its worker).
  */
-export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
+export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, scramble, failed = false, tokens, done, undo, rerouted = false, status, lines = 2, title }: {
   /** Controls in a row above the panel. */
   toolbar?: ReactNode;
+  /** On a large window, what the controls' row is as wide as (TOOLBAR_WIDTH). */
+  toolbarWidth?: keyof typeof TOOLBAR_WIDTH;
   /** Controls beside the panel's name, held in a row as tall as they are before they come. */
   action?: ReactNode;
   lead?: ReactNode;
@@ -255,7 +274,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
   title?: string;
 }) {
   const { t } = useT();
-  // On a tall wide window, the panel and the controls over it as wide as the column the cube is in (SolveScale).
+  // On a tall wide window, the panel as wide as the column the cube is in (SolveScale); the controls over it as wide as it or what is under them (TOOLBAR_WIDTH).
   const scaled = useSolveScale();
   // A route from where the cube is keeps the panel's name, its (i) saying what the turns are.
   const name = rerouted && scramble ? (
@@ -267,7 +286,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
   return (
     <div data-ui="ScrambleHead" className="flex w-full flex-1 flex-col">
       {toolbar !== undefined && (
-        <div className={`flex min-h-8 items-start justify-between gap-3 ${scaled ? 'mx-auto w-full tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
+        <div className={`flex min-h-8 items-start justify-between gap-3 ${scaled ? `mx-auto w-full ${TOOLBAR_WIDTH[toolbarWidth]}` : ''}`}>
           {lead ?? <span />}
           {toolbar}
         </div>
