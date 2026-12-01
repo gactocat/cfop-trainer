@@ -65,23 +65,27 @@ const CUBE_SIZE = {
 } as const;
 
 /**
- * A solve's screens on a tall wide window (SolveScale; the sizes are
- * globals.css's --solve-*): no card, the frame as wide as the window and
+ * A solve's and a practice's screens on a large window (SolveScale, the
+ * `large` variant: a tall wide window or a tablet held upright; the sizes
+ * are globals.css's --solve-*): no card, the frame as wide as the window and
  * grown as a whole by --solve-zoom, so everything in it keeps the phone's
  * proportions; the window's sizes are divided by the zoom in it (the
  * --solve-*-in forms). The set of the room at the top, the cube and the line
  * at its foot is centred in the window's height (`frame`); the room a fixed
  * height (`head`), so the timer's digits take the scramble's place and the
  * cube stays where it was; the cube as large as the window lets it be
- * (`cube`). The result, with no cube of its own in the frame, has its set
- * centred in the window (`frameResult`). A practice keeps the sizes above.
+ * (`cube`), and a practice's case as it looks as large as the cube is drawn
+ * (`caseLook`). The result, with no cube of
+ * its own in the frame, has its set centred in the window (`frameResult`).
  */
 const SCALED = {
-  frame: 'tall-wide:[zoom:var(--solve-zoom)] tall-wide:max-w-none tall-wide:min-h-[var(--solve-frame-in)] tall-wide:border-transparent tall-wide:bg-transparent tall-wide:pt-[var(--solve-top-in)]',
-  frameResult: 'tall-wide:[zoom:var(--solve-zoom)] tall-wide:max-w-none tall-wide:min-h-[var(--solve-frame-in)] tall-wide:border-transparent tall-wide:bg-transparent tall-wide:justify-center tall-wide:py-6',
-  head: 'tall-wide:min-h-52',
-  place: 'tall-wide:flex-none',
-  cube: 'tall-wide:size-[var(--solve-cube-in)]',
+  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)]',
+  frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
+  head: 'large:min-h-52',
+  place: 'large:flex-none',
+  cube: 'large:size-[var(--solve-cube-in)]',
+  // A practice's case as it looks (a flat diagram fills its box): as large as the 3D cube is drawn in its own.
+  caseLook: 'large:size-[calc(var(--solve-cube-in)*0.8)]',
 };
 
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
@@ -141,7 +145,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, classNa
     >
       <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? SCALED.head : ''}`}>{head}</div>
       <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''}`}>
-        <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${large ? SCALED.cube : ''}`}>{cube}</div>
+        <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''}`}>{cube}</div>
       </div>
       {cubeSize === 'large' ? <div className="flex h-12 w-full shrink-0 items-center justify-center">{tail}</div> : tail}
     </section>
@@ -251,7 +255,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
   title?: string;
 }) {
   const { t } = useT();
-  // In a solve on a tall wide window, as wide as the column the cube is in (SolveScale).
+  // On a tall wide window, the panel and the controls over it as wide as the column the cube is in (SolveScale).
   const scaled = useSolveScale();
   // A route from where the cube is keeps the panel's name, its (i) saying what the turns are.
   const name = rerouted && scramble ? (
@@ -263,7 +267,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
   return (
     <div data-ui="ScrambleHead" className="flex w-full flex-1 flex-col">
       {toolbar !== undefined && (
-        <div className="flex min-h-8 items-start justify-between gap-3">
+        <div className={`flex min-h-8 items-start justify-between gap-3 ${scaled ? 'mx-auto w-full tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
           {lead ?? <span />}
           {toolbar}
         </div>
@@ -301,10 +305,10 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
  * so its time takes no more room than it needs.
  */
 export function DigitsArea({ children, over, under, room = true }: { children: ReactNode; over?: ReactNode; under: ReactNode; room?: boolean }) {
-  // In a solve on a tall wide window the frame's room is fixed (SCALED.head): the digits fill it.
+  // On a large window the frame's room is fixed (SCALED.head): the digits fill it.
   const scaled = useSolveScale();
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''} ${room && scaled ? 'tall-wide:min-h-0 tall-wide:flex-1' : ''}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
@@ -339,7 +343,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: 
   return (
     <DigitsArea over={over} under={under}>
       {face.kind === 'inspection'
-        ? <TimerDigits text={inspectionText} timer={false} />
+        ? <TimerDigits text={inspectionText} />
         : <TimerDigits ms={face.kind === 'running' ? Math.max(0, now - face.since) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
     </DigitsArea>
   );
@@ -419,11 +423,11 @@ export function ScramblePanel({ scramble, action }: { scramble: string; action?:
  * the stages' own buttons, which sit over their rows' press (z-[1]). On a
  * tall wide window, where the frame draws no card, nothing behind it.
  */
-const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-surface wide:sticky wide:after:hidden tall-wide:static tall-wide:bg-transparent';
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-surface large:bg-background wide:sticky wide:after:hidden tall-wide:static';
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
- * globals.css: landscape and 1000px wide, or too short for one column, as a
+ * globals.css: landscape and 900px wide, or too short for one column, as a
  * phone on its side): a larger cube on the left, kept in view as the page
  * scrolls, and the time and the stages on the right, so the cube is seen
  * beside the stage pressed. The scramble goes with the cube it turns: over
@@ -608,7 +612,8 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
         under it marks where the page passes under.
       */}
       <ScrambleCube scramble={scramble}>
-        <div data-ui="ReplayCube" ref={box} style={{ top }}
+        {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
+        <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube guide={guide} />
           <StepButtons step={step} last={last} go={stepTo}>

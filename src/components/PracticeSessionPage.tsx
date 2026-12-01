@@ -20,7 +20,8 @@ export function PracticeSessionPage() {
     <SessionStats
       results={snapshot?.results ?? []}
       heading={false}
-      className="mx-auto max-w-2xl"
+      // Grown on a large window as the practice's screens are (globals.css, --solve-zoom).
+      className="mx-auto max-w-2xl large:[zoom:var(--solve-zoom)]"
     />
   );
 }

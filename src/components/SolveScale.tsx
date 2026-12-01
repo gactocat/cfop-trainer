@@ -2,10 +2,11 @@
 
 import { createContext, useContext } from 'react';
 
-// A solve's screens (ModeSolve, SolveResult) scale to a tall wide window
-// (the `tall-wide` variant): the parts they share with practice
-// (SolveFrame, ScrambleHead, TimerHead) read this to take the solve's sizes
-// there (globals.css, --solve-*), so a practice keeps its own.
+// A solve's and a practice's screens (ModeSolve, SolveResult,
+// PracticeScreens) grow on a large window (the `large` variant: a tall wide
+// window or a tablet held upright): the parts they share (SolveFrame,
+// ScrambleHead, DigitsArea) read this to take the sizes there (globals.css,
+// --solve-*). Other uses of the parts keep their own.
 const SolveScaleContext = createContext(false);
 export const SolveScale = SolveScaleContext.Provider;
 export const useSolveScale = () => useContext(SolveScaleContext);

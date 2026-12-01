@@ -27,6 +27,7 @@ import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
 import { SessionStats } from './SessionStats';
 import { setupStatusKey } from './SmartCubeSetupGuide';
+import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, useNow } from './SolveScreens';
 import { CubeConnection } from './SolveToolbar';
 import { TimerDigits } from './TimerDigits';
@@ -88,13 +89,14 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
   const undone = result?.undone ?? false;
   return (
     <div data-ui="PracticeResultHead" className="flex w-full flex-col items-center gap-5">
-      {result && !undone && (
-        <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+      {/* In the frame's corner; on a large window, where the frame is the whole window, at the corner of the set, in a row kept for it. */}
+      <div className="absolute right-3 top-3 sm:right-4 sm:top-4 large:static large:flex large:min-h-8 large:w-full large:max-w-md large:justify-end">
+        {result && !undone && (
           <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>
             {t('solve.result.undo')}
           </button>
-        </div>
-      )}
+        )}
+      </div>
       <DigitsArea under={undone
         ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
         : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
@@ -192,7 +194,13 @@ export interface PracticeScreensProps {
 //
 // The session's figures are a page under the practice (an icon in the
 // header, beside the (i)), the practice kept as it is behind it (KeptScreen).
+//
+// On a large window a practice grows as a solve does (SolveScale).
 export function PracticeScreens(props: PracticeScreensProps) {
+  return <SolveScale value><PracticeScreensIn {...props} /></SolveScale>;
+}
+
+function PracticeScreensIn(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseLook, virtual, guided, results,
     caseStats, progress, recognition, empty, roundDone, onNext, onUndo, onRetry, onStopByHand, onReset,
@@ -302,7 +310,8 @@ export function PracticeScreens(props: PracticeScreensProps) {
           cubeSize="medium"
           head={(
             <>
-              <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 ${screen === 'timer' ? 'invisible' : ''}`}>
+              {/* On a large window, where the frame is the window, at the top of the set, as wide as with a setup. */}
+              <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 large:top-[var(--solve-top-in)] ${screen === 'timer' ? 'invisible' : ''}`}>
                 <ScrambleHead toolbar={toolbar} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
               </div>
               <DigitsArea under={null}>

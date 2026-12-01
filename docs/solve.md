@@ -71,8 +71,8 @@ screen is on and what the timer shows are worked out in
   characters the timer shows (`src/fonts/timer-segments.woff2`, 3 KB, made
   by `scripts/timer-font.py`); it is blocked rather than swapped while it
   loads, so the digits never show in another face at another width. The
-  inspection's count is not the timer and keeps the app's figures, as
-  before. Solves keep their time in milliseconds,
+  inspection's count is in the same face at the same size (whole seconds,
+  +2, DNF), with or without a smart cube. Solves keep their time in milliseconds,
   so the thousandths shown are the time kept. The times beside it on the
   result are to the thousandth too (a DNF's time measured, a practice's
   recognition, a stage's figures on its own page), at their own size; the
@@ -112,7 +112,7 @@ screen is on and what the timer shows are worked out in
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. It stays in a window taller than wide
   (a phone) and in a wide one 40rem tall or more. On a landscape window
-  1000px wide or more, or one under 40rem tall (a phone on its side), the
+  900px wide or more (an iPhone Duo's inner screen on its side, 951pt), or one under 40rem tall (a phone on its side), the
   result is laid out in columns (the `wide` variant in `globals.css`): a
   larger cube on the left, kept in view, and the time, the figures and the
   stages on the right, so the cube is beside the stage pressed. The
@@ -149,6 +149,21 @@ screen is on and what the timer shows are worked out in
   through shows the scramble, the scrambled cube, the time and the
   figures, nothing held.
   The smart cube is idle here: turning it starts nothing.
+
+  A practice (random or one case, PracticeScreens) grows the same way on a
+  `tall-wide` window, by the same `--solve-*` sizes (SolveScale): its case
+  screen and timer keep the cube (or the case as it looks, as large as the
+  cube is drawn) half the window's height with the set centred, its
+  controls over the setup as wide as it, and its result and round's end
+  centred in the window, Undo at the corner of the set. Its session's page
+  is zoomed by `--solve-zoom` too. What a practice shows is unchanged.
+
+  A tablet held upright (700px wide and 1000px high, the `large` variant
+  with `tall-wide`) keeps a phone's one column for a solve, its result and
+  a practice, grown as a whole by `--solve-zoom` (1.2, 1.3 from 820x1150)
+  with the cube larger with it (as far as the room between the top and the
+  foot, 45% of the window's height and 70% of its width). A phone is
+  unchanged.
 
 - Scramble orientation: each kind of solve has its own (CFOP now; F2L and
   last-layer solves will have theirs), set in the solve settings: the top
