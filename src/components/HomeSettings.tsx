@@ -164,8 +164,11 @@ export function HomeSettings() {
   const mounted = useMounted();
   const state = usePersistence();
   const cube = useSmartCube();
-  const account = state.mode === 'account' ? state.email
-    : state.mode === 'guest' ? t('home.settings.guest') : null;
+  // Signed in, the address shows while the account loads too; a lost
+  // session or unreadable storage counts as signed out. Until either is
+  // known (boot), the second line stays empty and keeps its place.
+  const account = state.mode === 'guest' || state.error === 'session' || state.error === 'local' ? t('home.settings.guest')
+    : state.mode !== 'boot' ? state.email : null;
   return (
     <Panel id="settings" title={t('landing.group.settings')} icon={SECTION_ICON.settings}>
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
