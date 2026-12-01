@@ -316,10 +316,10 @@ The result and a solve's page share the solve as one image, 1080 x 1350
 time, large, and its figures, then the scramble in a Scramble panel and
 the stages' table with each stage's moves, so every move can be read; 1:1
 left the table's moves too small to read. A solve timed by hand has its
-time larger above a larger cube and the same Scramble panel. It has the
-app's logo, when the solve was recorded and how it was timed, and
-https://cfop.app at the foot, on the app's dark theme, in the app's
-language. Share is an icon: beside Next on the result (out of the row's
+time larger above a larger cube and the same Scramble panel. The app's
+logo and https://cfop.app sit together at the foot, a rule between them;
+when the solve was recorded and how it was timed are left out, so the time
+has room. It is on the app's dark theme, in the app's language. Share is an icon: beside Next on the result (out of the row's
 flow, so Next stays centred) and beside Delete at the top right of a
 solve's page, where the solve's own actions are. Pressed, it shows the
 loader in the icon's place while the image is made, then opens the share
@@ -333,14 +333,19 @@ laid the stages' table out differently). The device sends only what the
 image shows, worked out from the record as the result works it out
 (`from-record.ts`: the times, figures, scramble, each stage's figures,
 moves, case and colours, the scrambled cube's three faces in view as
-colour letters, the language and the local time); the server reads no
+colour letters, the language, and the local time and timer, which are
+not drawn now); the server reads no
 database, so a guest's solve is drawn too, uses no secret, and keeps
 nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
 most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
 stages' columns as wide as their widest figure, and the moves' lines
 counted so seven stages fit (a smaller size for very long moves). The
-cube is drawn flat in the app icon's view and colours, as Satori has no
-WebGL. The fonts are the app's, cut to TTF for Satori by
+cube is drawn flat as the app icon draws it, its top layer turned a
+little over the two below, in the icon's own frame (`public/logo.svg`'s
+viewBox, so its proportions stay the icon's), as Satori has no WebGL. The
+time's thousandths stand on the whole seconds' line: each part is a box of
+its own size, set down by what it lacks of the full size, as Satori lines
+up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
 `scripts/share-image-fonts.py` into `src/fonts/share/`: Geist, Geist Mono,
 the timer's segments, and Noto Sans JP or SC for the few Japanese and
 Chinese characters the image can have (`text.ts`, `cjkText`); Trainer is

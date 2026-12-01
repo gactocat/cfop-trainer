@@ -41,8 +41,9 @@ export interface SharePayload {
   /** The time as measured, before a +2. */
   ms: number;
   penalty: 'plus2' | 'dnf' | null;
-  /** When it was solved, on the device's clock: year, month (1-12), day, hour, minute. */
+  /** When it was solved, on the device's clock: year, month (1-12), day, hour, minute. Not drawn now; kept for the apps that send it. */
   at: [number, number, number, number, number];
+  /** Not drawn now; kept for the apps that send it. */
   timer: 'cube' | 'hand';
   moves: number | null;
   tps: number | null;
