@@ -84,30 +84,9 @@ const SLICE_LAG_MS: [number, number] = [8, 18];
 
 type Turn = readonly [face: Face, amount: 1 | 3, together?: boolean];
 
-/**
- * A stage's moves, each as its quarter turns. Turns of one face in a row are
- * one move, as a person makes them: the solver can end an algorithm with U'
- * and add the AUF U after it, which nobody turns.
- */
+/** A stage's moves, each as its quarter turns (the solver joins turns of one face in a row). */
 function stageMoves(stage: CfopSolution['stages'][number]): Turn[][] {
-  const moves: Turn[][] = [];
-  let from = 0;
-  for (const end of stage.moveEnds) {
-    moves.push(stage.turns.slice(from, end + 1));
-    from = end + 1;
-  }
-  const merged: Turn[][] = [];
-  const oneFace = (m: Turn[]) => m.every(([f, , together]) => f === m[0][0] && !together);
-  for (const move of moves) {
-    const last = merged[merged.length - 1];
-    if (last && oneFace(last) && oneFace(move) && last[0][0] === move[0][0]) {
-      const face = move[0][0];
-      const q = ([...last, ...move].reduce((sum, [, a]) => sum + a, 0)) % 4;
-      merged.pop();
-      if (q) merged.push(q === 3 ? [[face, 3]] : q === 2 ? [[face, 1], [face, 1]] : [[face, 1]]);
-    } else merged.push(move);
-  }
-  return merged;
+  return stage.moveEnds.map((end, k) => stage.turns.slice(k ? stage.moveEnds[k - 1] + 1 : 0, end + 1));
 }
 
 /** Each quarter turn of the solution with the wait before it. */

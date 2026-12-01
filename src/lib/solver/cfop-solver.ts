@@ -18,6 +18,9 @@
 // - OLL and PLL: the algorithms given (the starred ones first, then the
 //   app's presets), each after the AUF that makes it fit; PLL then the last
 //   AUF. A stage already done (a skip) has no moves.
+// - Turns of one face in a row are joined as one move, or none (an
+//   algorithm's last U' and the AUF U after it), within a stage and, for the
+//   top face, across stages (see "Moves joined" below).
 //
 // Everything is face turns of the cube's own frame (white U, green F), with
 // no rotation: an algorithm's rotations and wide turns are made as the face
@@ -220,9 +223,12 @@ const MAX_INTUITIVE_MOVES = 12;
 /**
  * The shortest moves that put in one more pair, keeping the cross and the
  * pairs in already (`done`); and which slot. Intuitive moves first (see the
- * top of the file); null when none within 16 moves of any face.
+ * top of the file); null when none within 16 moves of any face. `last` is
+ * the move made before (-1 for none): the pair does not begin with its face
+ * (which would make one move of two), nor with the opposite face where the
+ * search would not have them in that order.
  */
-function solvePair(state: CubeState, t: FaceTables, done: readonly boolean[], frame: Frame): { moves: number[]; slot: number } | null {
+function solvePair(state: CubeState, t: FaceTables, done: readonly boolean[], frame: Frame, last: number): { moves: number[]; slot: number } | null {
   const { cross, slots } = t.layout;
   // Tracked codes: the four cross edges, then each slot's corner and edge.
   const start = [
@@ -300,12 +306,114 @@ function solvePair(state: CubeState, t: FaceTables, done: readonly boolean[], fr
     for (let d = 0; d <= maxDepth; d++) {
       for (const [k, slot] of left.entries()) {
         path.length = 0;
-        if (bound(0, slot) <= d && search(0, d, -1, slot, sets[k])) return { moves: [...path], slot };
+        if (bound(0, slot) <= d && search(0, d, last, slot, sets[k])) return { moves: [...path], slot };
       }
     }
     return null;
   };
   return pass(MAX_INTUITIVE_MOVES, 1, intuitive) ?? pass(MAX_PAIR_MOVES, 99, () => all);
+}
+
+// --- Moves joined as a person makes them
+//
+// Turns of one face in a row are one move (U' then U is none, U then U is
+// U2), within a stage and across stages: an algorithm's last U and the AUF
+// after it, OLL's last U and PLL's first AUF. Across stages only turns of
+// the top face are joined, which leave the earlier stage done (the cross,
+// the pairs and the orientation all keep under them), so a solve read back
+// still finds each stage where it was made; the merged move goes to the
+// later stage. A pair is searched not to begin with its previous move's
+// face, and an algorithm that would have to join another face across the
+// boundary is passed over for the next (see `byAlgorithm`).
+
+/** One move: its quarter turns, and when it is a turn of one face written as one token, which. */
+interface SolveMove {
+  turns: TestCubeTurn[];
+  plain?: { face: Face; amount: Amount; frame: Frame; token: number };
+}
+
+/** A stage as moves, and its notation as tokens (a token emptied by a join is ''). */
+interface Piece { stage: CfopSolveStage; tokens: string[]; moves: SolveMove[] }
+
+/** The face a move turns when it turns one face only (a wide turn's too), else null. */
+const oneFace = (m: SolveMove): Face | null => (m.turns.every(([f, , together]) => f === m.turns[0][0] && !together) ? m.turns[0][0] : null);
+
+const quarterTurns = (face: Face, amount: Amount) => stepTurns({ [face]: amount });
+
+function plainMove(face: Face, amount: Amount, frame: Frame, token: number): SolveMove {
+  return { turns: quarterTurns(face, amount), plain: { face, amount, frame, token } };
+}
+
+const applyPiece = (s: CubeState, piece: Piece) =>
+  piece.moves.reduce((x, m) => m.turns.reduce((y, [face, amount]) => applyTurn(y, face, amount), x), s);
+
+/**
+ * `next` after `pieces`, joining turns of one face in a row; `within` makes
+ * it part of the last piece (an algorithm and its AUFs). Null when a join of
+ * a face but `top` would cross from an earlier stage, unless `force`.
+ */
+function join(pieces: readonly Piece[], next: Piece, top: Face, within = false, force = false): Piece[] | null {
+  const out = pieces.map((p) => ({ ...p, tokens: [...p.tokens], moves: [...p.moves] }));
+  const cur: Piece = { stage: next.stage, tokens: [...next.tokens], moves: [] };
+  const lastPiece = out[out.length - 1];
+  for (const m of next.moves) {
+    const owner = cur.moves.length ? cur : [...out].reverse().find((p) => p.moves.length > 0);
+    const a = owner?.moves[owner.moves.length - 1];
+    const face = a && oneFace(a);
+    if (!owner || !face || face !== oneFace(m)) {
+      cur.moves.push(m);
+      continue;
+    }
+    const sameStage = owner === cur || (within && owner === lastPiece);
+    const amount = (x: SolveMove) => x.turns.reduce((n, [, q]) => n + q, 0);
+    const sum = ((amount(a) + amount(m)) % 4) as Amount | 0;
+    if (!a.plain || !m.plain) {
+      // Not each one token of its own ("(r D r' U2)5" and the AUF U2, "L' r"):
+      // in one stage the turns are joined and the notation kept as written;
+      // across stages they are left apart, only when forced.
+      if (!sameStage && !force) return null;
+      if (!sameStage) {
+        cur.moves.push(m);
+        continue;
+      }
+      owner.moves.pop();
+      if (sum) cur.moves.push({ turns: quarterTurns(face, sum) });
+      continue;
+    }
+    if (!sameStage && face !== top && !force) return null;
+    owner.moves.pop();
+    owner.tokens[a.plain.token] = '';
+    if (sum) {
+      cur.tokens[m.plain.token] = userNotation(m.plain.frame, face, sum);
+      cur.moves.push(plainMove(face, sum, m.plain.frame, m.plain.token));
+    } else {
+      cur.tokens[m.plain.token] = '';
+    }
+  }
+  if (within && lastPiece) {
+    const offset = lastPiece.tokens.length;
+    lastPiece.tokens.push(...cur.tokens);
+    lastPiece.moves.push(...cur.moves.map((m) => (m.plain ? { ...m, plain: { ...m.plain, token: m.plain.token + offset } } : m)));
+  } else {
+    out.push(cur);
+  }
+  return out.filter((p) => p.moves.length > 0);
+}
+
+/** Cross or pair moves (indexes into MOVES) as a piece. */
+function pieceOf(stage: CfopSolveStage, moves: readonly number[], frame: Frame): Piece {
+  return {
+    stage,
+    tokens: moves.map((m) => userNotation(frame, MOVES[m].face, MOVES[m].amount)),
+    moves: moves.map((m, i) => plainMove(MOVES[m].face, MOVES[m].amount, frame, i)),
+  };
+}
+
+/** The last move of `pieces` as an index into MOVES, or -1. */
+function lastMoveIndex(pieces: readonly Piece[]): number {
+  const piece = pieces[pieces.length - 1];
+  const plain = piece?.moves[piece.moves.length - 1]?.plain;
+  return plain ? FACES.indexOf(plain.face) * 3 + plain.amount - 1 : -1;
 }
 
 // --- OLL and PLL by algorithm
@@ -314,22 +422,33 @@ const applyMoveList = (s: CubeState, moves: readonly number[]) => moves.reduce((
 
 const AUFS = ['', 'U', 'U2', "U'"];
 
-interface Planned { moves: string; turns: TestCubeTurn[]; moveEnds: number[]; moveCount: number; after: CubeState }
+/** A turn of one face as one token, alone in brackets or not ("U'", "(U)"). */
+const PLAIN_TOKEN = /^\(?\s*([URFDLB](2'?|'?2?))\s*\)?$/;
 
-/** `alg` made from `frame` on `state`: its quarter turns, where each move ends, and the state after. Null when it cannot be read. */
-function planAlg(state: CubeState, alg: string, frame: Frame): Planned | null {
+/** `alg` made from `frame` as a piece of `stage`. Null when it cannot be read. */
+function planAlg(stage: CfopSolveStage, alg: string, frame: Frame): Piece | null {
   const plan = planSetup(alg, frame);
   if (!plan) return null;
-  const turns: TestCubeTurn[] = [];
-  const moveEnds: number[] = [];
-  for (const step of plan.steps) {
-    const quarters = stepTurns(step.turns);
-    if (quarters.length === 0) continue;
-    turns.push(...quarters);
-    moveEnds.push(turns.length - 1);
-  }
-  const after = turns.reduce((s, [face, amount]) => applyTurn(s, face, amount), state);
-  return { moves: alg.trim(), turns, moveEnds, moveCount: moveEnds.length, after };
+  const moves: SolveMove[] = [];
+  plan.steps.forEach((step) => {
+    const turns = stepTurns(step.turns);
+    if (turns.length === 0) return;
+    const faces = Object.keys(step.turns) as Face[];
+    const token = plan.tokens[step.token];
+    // One face, written as one token of its own (no rotation before it, no turn merged into it).
+    const plain = faces.length === 1 && !step.axisTurn && step.moves === PLAIN_TOKEN.exec(token)?.[1]
+      && plan.steps.filter((x) => x.token === step.token).length === 1;
+    moves.push(plain ? plainMove(faces[0], step.turns[faces[0]]!, step.frame, step.token) : { turns });
+  });
+  return { stage, tokens: [...plan.tokens], moves };
+}
+
+/** An AUF and `alg` after it, as one piece. */
+function planWithAuf(stage: CfopSolveStage, auf: string, alg: string, frame: Frame, top: Face): Piece | null {
+  const body = planAlg(stage, alg, frame);
+  if (!body) return null;
+  const lead = auf ? planAlg(stage, auf, frame)! : null;
+  return lead ? join([lead], body, top, true, true)![0] ?? { stage, tokens: [], moves: [] } : body;
 }
 
 /**
@@ -341,21 +460,34 @@ function planAlg(state: CubeState, alg: string, frame: Frame): Planned | null {
  */
 const withoutLeadingY = (alg: string) => alg.replace(/^\s*(\(\s*y['2]?'?\s*\)|y['2]?'?(?=\s|$))\s*/, '');
 
-/** The first of `cases`' algorithms (each case's in order) that, after an AUF, makes `done` true. */
-function byAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): Planned | null {
+/**
+ * The first of `cases`' algorithms (each case's in order) that, after an
+ * AUF, makes `done` true, as a piece; and the state after it. One that
+ * `fits` rejects (it would join a turn across the stage before) gives way to
+ * the next, unless none is left.
+ */
+function byAlgorithm(
+  state: CubeState, stage: CfopSolveStage, cases: readonly (readonly string[])[], frame: Frame, top: Face,
+  done: (s: CubeState) => boolean, fits: (p: Piece) => boolean,
+): { piece: Piece; after: CubeState } | null {
   const depth = Math.max(0, ...cases.map((c) => c.length));
+  let fallback: { piece: Piece; after: CubeState } | null = null;
   // Each case's first choice before any second choice: the starred ones win.
   for (let k = 0; k < depth; k++) {
     for (const algs of cases) {
       const alg = algs[k] && withoutLeadingY(algs[k]);
       if (!alg) continue;
       for (const auf of AUFS) {
-        const planned = planAlg(state, `${auf} ${alg}`, frame);
-        if (planned && done(planned.after)) return planned;
+        const piece = planWithAuf(stage, auf, alg, frame, top);
+        if (!piece) continue;
+        const after = applyPiece(state, piece);
+        if (!done(after)) continue;
+        if (fits(piece)) return { piece, after };
+        fallback ??= { piece, after };
       }
     }
   }
-  return null;
+  return fallback;
 }
 
 /**
@@ -366,8 +498,8 @@ function byAlgorithm(state: CubeState, cases: readonly (readonly string[])[], fr
  */
 export function caseByAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): number | null {
   const fits = (alg: string) => AUFS.some((auf) => {
-    const planned = planAlg(state, `${auf} ${withoutLeadingY(alg)}`, frame);
-    return planned !== null && done(planned.after);
+    const planned = planWithAuf('oll', auf, withoutLeadingY(alg), frame, frame.U);
+    return planned !== null && done(applyPiece(state, planned));
   });
   let best: number | null = null;
   let most = 0;
@@ -392,17 +524,15 @@ function lastTurn(state: CubeState, face: Face): Amount | 0 | null {
 
 // --- The solve
 
-function stageOf(stage: CfopSolveStage, moves: readonly number[], frame: Frame): CfopSolvedStage {
+function stageOf(piece: Piece): CfopSolvedStage {
   const turns: TestCubeTurn[] = [];
   const moveEnds: number[] = [];
-  for (const m of moves) {
-    turns.push(...stepTurns({ [MOVES[m].face]: MOVES[m].amount }));
+  for (const m of piece.moves) {
+    turns.push(...m.turns);
     moveEnds.push(turns.length - 1);
   }
-  return { stage, moves: moves.map((m) => userNotation(frame, MOVES[m].face, MOVES[m].amount)).join(' '), moveCount: moves.length, turns, moveEnds };
+  return { stage: piece.stage, moves: piece.tokens.filter(Boolean).join(' '), moveCount: piece.moves.length, turns, moveEnds };
 }
-
-const fromPlan = (stage: CfopSolveStage, p: Planned): CfopSolvedStage => ({ stage, moves: p.moves, moveCount: p.moveCount, turns: p.turns, moveEnds: p.moveEnds });
 
 /**
  * A CFOP solve of `state` with the cross on `options.cross`, up to
@@ -414,52 +544,50 @@ export function solveCfop(state: CubeState, options: CfopSolveOptions): CfopSolu
   const { cross, frame, until = 'solved' } = options;
   if (frame.D !== cross) return null;
   const t = tablesFor(cross);
-  const stages: CfopSolvedStage[] = [];
+  const top = OPPOSITE[cross];
+  let pieces: Piece[] = [];
+  const result = () => ({ cross, stages: pieces.map(stageOf) });
+  /** `piece` after the pieces so far, its turns joined (forced: no other way was found). */
+  const add = (piece: Piece) => { pieces = join(pieces, piece, top) ?? join(pieces, piece, top, false, true)!; };
   let s = state;
 
   const crossMoves = solveCross(s, t);
   if (crossMoves.length) {
-    stages.push(stageOf('cross', crossMoves, frame));
+    add(pieceOf('cross', crossMoves, frame));
     s = applyMoveList(s, crossMoves);
   }
-  if (until === 'cross') return { cross, stages };
+  if (until === 'cross') return result();
 
   const slots = t.layout.slots;
   const isDone = (x: CubeState) => slots.map((slot) => x.cp[slot.corner] === slot.corner && x.co[slot.corner] === 0
     && x.ep[slot.edge] === slot.edge && x.eo[slot.edge] === 0);
   for (let done = isDone(s); done.some((d) => !d); done = isDone(s)) {
-    const pair = solvePair(s, t, done, frame);
+    const pair = solvePair(s, t, done, frame, lastMoveIndex(pieces)) ?? solvePair(s, t, done, frame, -1);
     if (!pair) return null;
-    stages.push(stageOf('f2l', pair.moves, frame));
+    add(pieceOf('f2l', pair.moves, frame));
     s = applyMoveList(s, pair.moves);
   }
-  if (until === 'f2l') return { cross, stages };
+  if (until === 'f2l') return result();
 
+  const fits = (piece: Piece) => join(pieces, piece, top) !== null;
   if (cfopLevel(s, cross) < 6) {
-    const oll = byAlgorithm(s, options.oll, frame, (x) => cfopLevel(x, cross) >= 6);
+    const oll = byAlgorithm(s, 'oll', options.oll, frame, top, (x) => cfopLevel(x, cross) >= 6, fits);
     if (!oll) return null;
-    stages.push(fromPlan('oll', oll));
+    add(oll.piece);
     s = oll.after;
   }
-  if (until === 'oll') return { cross, stages };
-  const top = OPPOSITE[cross];
+  if (until === 'oll') return result();
   if (lastTurn(s, top) === null) {
-    const pll = byAlgorithm(s, options.pll, frame, (x) => lastTurn(x, top) !== null);
+    const pll = byAlgorithm(s, 'pll', options.pll, frame, top, (x) => lastTurn(x, top) !== null, fits);
     if (!pll) return null;
     const auf = until === 'pll' ? 0 : lastTurn(pll.after, top)!;
-    const finish = auf ? planAlg(pll.after, AUFS[auf], frame)! : null;
-    stages.push(fromPlan('pll', finish ? {
-      moves: `${pll.moves} ${AUFS[auf]}`,
-      turns: [...pll.turns, ...finish.turns],
-      moveEnds: [...pll.moveEnds, ...finish.moveEnds.map((e) => e + pll.turns.length)],
-      moveCount: pll.moveCount + finish.moveCount,
-      after: finish.after,
-    } : pll));
+    const piece = auf ? join([pll.piece], planAlg('pll', AUFS[auf], frame)!, top, true, true)![0] : pll.piece;
+    if (piece) add(piece);
   } else if (until !== 'pll') {
     const auf = lastTurn(s, top)!;
-    if (auf) stages.push(fromPlan('pll', planAlg(s, AUFS[auf], frame)!));
+    if (auf) add(planAlg('pll', AUFS[auf], frame)!);
   }
-  return { cross, stages };
+  return result();
 }
 
 // --- Timing, as a solver would make it

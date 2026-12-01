@@ -105,6 +105,48 @@ const tablesMs = performance.now() - started;
   console.log(`100 random states: cross ${mean(counts.cross).toFixed(1)}, F2L ${mean(counts.f2l).toFixed(1)} a pair (at most ${Math.max(...counts.f2l)}), OLL ${mean(counts.oll).toFixed(1)}, PLL ${mean(counts.pll).toFixed(1)}, ${mean(counts.total).toFixed(1)} moves in all; ${mean(times).toFixed(1)} ms a solve (at most ${sorted[sorted.length - 1].toFixed(0)}), tables ${tablesMs.toFixed(0)} ms.`);
 }
 
+// --- 1000 random states in every cross colour: no two moves of one face in a
+// row (U' U, U U, an algorithm's last U and the AUF after it, across stages),
+// solved by the last turn and not a turn before, each stage still where it
+// ends, and each stage's notation making its turns.
+{
+  for (let i = 0; i < 1000; i++) {
+    const cross = CUBE_COLOURS[i % 6];
+    const face = colourFace(cross);
+    const frame = solvingFrame(cross);
+    const state = randomCubeState(seeded(20_000 + i));
+    const solution = solve(state, cross)!;
+    ok(solution !== null, `random ${i}: solved`);
+    // Every move, across the stages: its quarter turns.
+    const moves = solution.stages.flatMap((st) => st.moveEnds.map((end, k) => st.turns.slice(k ? st.moveEnds[k - 1] + 1 : 0, end + 1)));
+    const oneFace = (m: readonly (readonly [Face, number, boolean?])[]) => m.every(([f, , together]) => f === m[0][0] && !together) ? m[0][0] : null;
+    const pairs = moves.slice(1).filter((m, k) => oneFace(m) !== null && oneFace(m) === oneFace(moves[k]));
+    ok(pairs.length === 0, `random ${i}: no two moves of one face in a row: ${solution.stages.map((st) => st.moves).join(' / ')}`);
+    let s = state;
+    let level = cfopLevel(s, face);
+    const turns = solution.stages.flatMap((st) => st.turns);
+    turns.forEach(([f, n], k) => {
+      s = applyTurn(s, f, n);
+      if (k < turns.length - 1) ok(!stateEquals(s, SOLVED), `random ${i}: not solved before the last turn (${k} of ${turns.length})`);
+    });
+    ok(stateEquals(s, SOLVED), `random ${i}: the moves solve it`);
+    s = state;
+    let pairsIn = 0;
+    for (const stage of solution.stages) {
+      const end = stage.turns.reduce((x, [f, n]) => applyTurn(x, f, n), s);
+      const next = cfopLevel(end, face);
+      if (stage.stage === 'cross') ok(next >= 1, `random ${i}: the cross`);
+      if (stage.stage === 'f2l') ok(next >= 2 + pairsIn++ && next > level, `random ${i}: a pair more`);
+      if (stage.stage === 'oll') ok(next >= 6, `random ${i}: OLL`);
+      if (stage.stage === 'pll') ok(stateEquals(end, SOLVED), `random ${i}: PLL last`);
+      ok(stateEquals(applyPlan(s, planSetup(stage.moves, frame)!), end), `random ${i}: ${stage.stage}'s notation (${stage.moves}) makes its turns`);
+      s = end;
+      level = next;
+    }
+  }
+  console.log('1000 random states: no move of one face twice in a row, nothing turned after solved.');
+}
+
 // --- Every cross colour
 for (const cross of CUBE_COLOURS) {
   const face = colourFace(cross);
