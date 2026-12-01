@@ -313,31 +313,36 @@ export interface SelectOption<T extends string> {
  * stored choice arriving after hydration, never moves the row. `value` null
  * shows no name until the stored choice is known in the browser.
  */
-export function Select<T extends string>({ label, value, options, onChange, className = 'w-32' }: {
+export function Select<T extends string>({ label, value, options, onChange, placeholder, disabled = false, className = 'w-32' }: {
   /** The choice's name, for screen readers. */
   label: string;
   value: T | null;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
+  /** Shown, muted, while none is chosen (a saved set before one is picked). */
+  placeholder?: string;
+  disabled?: boolean;
   /** Its width; wide enough for the longest name. */
   className?: string;
 }) {
   const chosen = options.find((option) => option.value === value);
+  const empty = placeholder ? 'text-zinc-500 dark:text-zinc-400' : 'text-transparent dark:text-transparent';
   return (
     <span data-ui="Select" className={`relative inline-flex shrink-0 ${className}`}>
       <select
         aria-label={label}
-        value={value ?? ''}
+        value={chosen ? chosen.value : ''}
         lang={chosen?.lang}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-base font-medium sm:text-[13px] ${chosen ? '' : 'text-transparent dark:text-transparent'}`}
+        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-base font-medium disabled:cursor-default sm:text-[13px] ${chosen ? '' : empty}`}
       >
-        {!chosen && <option value="" disabled hidden />}
+        {!chosen && <option value="" disabled hidden>{placeholder}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value} lang={option.lang}>{option.label}</option>
         ))}
       </select>
-      <Icon className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"><path d="m6 9 6 6 6-6" /></Icon>
+      <Icon className={`pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400 ${disabled ? 'opacity-50' : ''}`}><path d="m6 9 6 6 6-6" /></Icon>
     </span>
   );
 }

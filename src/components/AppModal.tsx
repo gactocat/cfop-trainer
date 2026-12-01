@@ -45,8 +45,9 @@ export function AppModal({ title, info, onClose, children }: { title: string; in
     if (!element) return;
     const previousOverflow = document.body.style.overflow;
     element.showModal();
-    // Start on close, as before the title had an (i) ahead of it.
-    element.querySelector<HTMLElement>('[data-dialog-close]')?.focus();
+    // Start on a field marked to take the first key (a name to type), or
+    // else on close, as before the title had an (i) ahead of it.
+    (element.querySelector<HTMLElement>('[data-dialog-focus]') ?? element.querySelector<HTMLElement>('[data-dialog-close]'))?.focus();
     document.body.style.overflow = 'hidden';
     return () => {
       element.close();

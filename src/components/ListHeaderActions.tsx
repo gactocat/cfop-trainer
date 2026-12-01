@@ -89,26 +89,30 @@ export function ListHeaderActions<Id extends string>({
         actions,
       )}
       {toolbar && selectionMode && createPortal(
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 pb-3 text-sm sm:px-4">
-          <span className="tabular-nums text-zinc-500" title={t('grid.selectedForRandom', { count: selection.count, total })}>
-            {t('grid.shown', { count: selection.count, total })}
-          </span>
-          <button type="button" onClick={selection.selectAll} className={buttonClass('secondary', 'sm')}>{t('common.selectAll')}</button>
-          <button type="button" onClick={selection.clear} className={buttonClass('secondary', 'sm')}>{t('common.clear')}</button>
+        // Every control is 32 px (md buttons, the Select, the AUF choice).
+        // Three rows on a phone (the selection and Done; the saved sets; the
+        // AUF display), two from sm (the AUF display below), one from lg.
+        <div data-ui="ListHeaderActions.selection" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-3 sm:px-4">
+          <div className="order-1 flex items-center gap-2">
+            <span className="min-w-[5ch] text-sm tabular-nums text-zinc-500 dark:text-zinc-400" title={t('grid.selectedForRandom', { count: selection.count, total })}>
+              {t('grid.shown', { count: selection.count, total })}
+            </span>
+            <button type="button" onClick={selection.selectAll} className={buttonClass('secondary')}>{t('common.selectAll')}</button>
+            <button type="button" onClick={selection.clear} className={buttonClass('secondary')}>{t('common.clear')}</button>
+          </div>
           <SelectionPresetsBar
             presets={presets.presets}
             selected={selection.selected}
-            selectionMode
             onLoad={selection.replace}
             onSave={presets.save}
             onDelete={presets.remove}
+            className="order-3 w-full sm:order-2 sm:w-auto"
           />
-          {/* A row of its own on a phone; on a wider screen beside Done. */}
-          <AufDisplaySetting practice={practice} className="order-last w-full sm:order-none sm:ml-auto sm:w-auto" />
+          <AufDisplaySetting practice={practice} className="order-4 w-full lg:order-3 lg:ml-auto lg:w-auto" />
           <button
             type="button"
             onClick={() => onSelectionModeChange(false)}
-            className={`${buttonClass('primary', 'sm')} ml-auto sm:ml-0`}
+            className={`${buttonClass('primary')} order-2 ml-auto sm:order-3 lg:order-4 lg:ml-0`}
           >
             {t('common.done')}
           </button>
