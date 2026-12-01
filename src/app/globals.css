@@ -6,6 +6,12 @@
     @slot;
   }
 }
+/* A wide window tall enough to stack the scramble over the cube in the left column (SolveScreens.tsx); declared after `wide` so its utilities win. */
+@custom-variant tall-wide {
+  @media (orientation: landscape) and (min-width: 1000px) and (min-height: 40.0625rem) {
+    @slot;
+  }
+}
 
 :root {
   --background: #fafafa;

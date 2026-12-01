@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -381,33 +381,66 @@ export function ScramblePanel({ scramble, action }: { scramble: string; action?:
  * scrolls, under the app header, so it is seen with the stages below it:
  * in a window taller than wide (a phone) and in a wide one tall enough
  * (40rem and more). A short wide one (a phone on its side) has the result
- * in columns (WIDE), where it stays beside the stages.
+ * in columns (WIDE), where it stays beside the stages; a tall wide one keeps
+ * the whole left column, the scramble over the cube, in view (ScrambleCube).
  * Behind it, as wide as the column under it, only the frame's own colour,
  * so it reads as the frame and nothing passing under it shows through; over
  * the stages' own buttons, which sit over their rows' press (z-[1]).
  */
-const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-surface wide:sticky wide:after:hidden';
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-surface wide:sticky wide:after:hidden tall-wide:static';
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
  * globals.css: landscape and 1000px wide, or too short for one column, as a
  * phone on its side): a larger cube on the left, kept in view as the page
- * scrolls, and the scramble, the time and the stages on the right, so the
- * cube is seen beside the stage pressed. Tall windows keep one column.
+ * scrolls, and the time and the stages on the right, so the cube is seen
+ * beside the stage pressed. The scramble goes with the cube it turns: over
+ * it in the left column, kept in view with it (ScrambleCube), where the
+ * window is tall enough (`tall-wide`); on a phone on its side, at the top of
+ * the right column, so the cube keeps its size. Tall windows keep one column.
  */
 const WIDE = {
   frame: 'wide:max-w-6xl',
-  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)]',
+  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:grid-cols-[26rem_minmax(0,1fr)]',
   // With no head row, no empty track and the gap after it above the scramble.
-  areas: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages']",
-  areasHead: "wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages']",
+  // The left column spans a last row that takes what it has over, so the time's row keeps its own height.
+  areas: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages'] tall-wide:[grid-template-areas:'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_1fr]",
+  areasHead: "wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages'] tall-wide:[grid-template-areas:'head_head'_'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_auto_1fr]",
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none',
-  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))]',
+  // Stacked under the scramble, as large as the column while the column fits in the window as the page first shows it.
+  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[min(26rem,calc(100dvh-var(--scramble-h,0px)-15rem))]',
   time: 'wide:[grid-area:time]',
   stages: 'wide:[grid-area:stages] wide:max-w-none',
 };
+
+/**
+ * The scramble and the cube it turns, together: in one column on a tall
+ * wide window, the left one, kept in view a little under the app header as
+ * the page scrolls, the cube as large as it fits under the scramble (its height, as
+ * `--scramble-h`). Elsewhere it is no box of its own (`contents`): the
+ * scramble and the cube take their own places, one column or the grid's.
+ */
+function ScrambleCube({ scramble, children }: { scramble: ReactNode; children: ReactNode }) {
+  const top = useHeaderHeight();
+  const panel = useRef<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const element = panel.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div data-ui="ScrambleCube" style={{ top: `calc(${top}px + 1rem)`, '--scramble-h': `${height}px` } as CSSProperties}
+      className="contents tall-wide:sticky tall-wide:z-[2] tall-wide:flex tall-wide:flex-col tall-wide:items-center tall-wide:gap-5 tall-wide:self-start tall-wide:[grid-area:cube]">
+      <div ref={panel} className="contents tall-wide:block tall-wide:w-full">{scramble}</div>
+      {children}
+    </div>
+  );
+}
 /** A line along its foot, drawn over it so nothing moves when it comes, in the colour of the rules under the header. */
 const HAIRLINE = "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-200 after:content-[''] dark:after:bg-zinc-800";
 
@@ -457,7 +490,8 @@ function useHeld(box: RefObject<HTMLElement | null>, top: number): boolean {
  * under the header (KEPT_IN_VIEW) is in view already.
  */
 function bringIntoView(element: HTMLElement) {
-  if (getComputedStyle(element).position === 'sticky') return;
+  // Kept in view itself, or in the column kept there (ScrambleCube).
+  for (let e: HTMLElement | null = element; e; e = e.parentElement) if (getComputedStyle(e).position === 'sticky') return;
   const { top, bottom } = element.getBoundingClientRect();
   const from = Math.max(0, document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0) + 16;
   const to = window.innerHeight - 16;
@@ -483,7 +517,7 @@ const PLAY_MOVE_MS = 400;
  * view where it is not kept there; that stage is then the one the cube is
  * in until it is stepped, and the stage of the last move made after.
  */
-function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay: SolveReplay; children: ReactNode }) {
+function ReplaySteps({ record, replay, scramble, children }: { record: SolveRecord; replay: SolveReplay; scramble: ReactNode; children: ReactNode }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
@@ -534,25 +568,27 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
         view, not space between it and the rest; held there, a hairline
         under it marks where the page passes under.
       */}
-      <div data-ui="ReplayCube" ref={box} style={{ top }}
-        className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
-        <ResultCube guide={guide} />
-        <StepButtons step={step} last={last} go={stepTo}>
-          {/* As wide as its longest, so the buttons stay where they are. */}
-          <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-            {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
-            <span className="font-mono">
-              <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
-            </span>
-            {stage && (
-              <span className="flex items-center gap-1.5">
-                <StageMark stage={stage} className="h-3" />
-                {t(STAGE_LABEL[stage])}
+      <ScrambleCube scramble={scramble}>
+        <div data-ui="ReplayCube" ref={box} style={{ top }}
+          className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
+          <ResultCube guide={guide} />
+          <StepButtons step={step} last={last} go={stepTo}>
+            {/* As wide as its longest, so the buttons stay where they are. */}
+            <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+              {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
+              <span className="font-mono">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
               </span>
-            )}
-          </p>
-        </StepButtons>
-      </div>
+              {stage && (
+                <span className="flex items-center gap-1.5">
+                  <StageMark stage={stage} className="h-3" />
+                  {t(STAGE_LABEL[stage])}
+                </span>
+              )}
+            </p>
+          </StepButtons>
+        </div>
+      </ScrambleCube>
       {children}
       <SolveStages record={record} current={stage} onPick={pick} playing={playing} onPlay={play} className={`max-w-md ${WIDE.stages}`} />
     </>
@@ -566,23 +602,22 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
  * above its stages, which take it to where each began (ReplaySteps). One
  * with no moves to step through (timed by hand, or whose turns do not
  * replay to its stages) shows the cube as it was scrambled, with no
- * buttons, held as for the scramble, and scrolls with the rest; a solve
+ * buttons, held as for the scramble, and scrolls with the rest (with the
+ * scramble in the left column of a tall wide window, ScrambleCube); a solve
  * timed by hand does not keep its own, so it is held in `fallback` (the
  * scramble orientation set).
  */
 function ResultBody({ record, fallback, scrambleAction, children }: { record: SolveRecord; fallback: Frame; scrambleAction?: ReactNode; children: ReactNode }) {
   const replay = useMemo(() => recordReplay(record), [record]);
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
-  return (
+  const scramble = <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
+  return replay ? <ReplaySteps key={record.id} record={record} replay={replay} scramble={scramble}>{children}</ReplaySteps> : (
     <>
-      <ScramblePanel scramble={record.scramble} action={scrambleAction} />
-      {replay ? <ReplaySteps key={record.id} record={record} replay={replay}>{children}</ReplaySteps> : (
-        <>
-          {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
-          {children}
-          <SolveStages record={record} className={`max-w-md ${WIDE.stages}`} />
-        </>
-      )}
+      <ScrambleCube scramble={scramble}>
+        {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
+      </ScrambleCube>
+      {children}
+      <SolveStages record={record} className={`max-w-md ${WIDE.stages}`} />
     </>
   );
 }

@@ -111,9 +111,12 @@ screen is on and what the timer shows are worked out in
   (a phone) and in a wide one 40rem tall or more. On a landscape window
   1000px wide or more, or one under 40rem tall (a phone on its side), the
   result is laid out in columns (the `wide` variant in `globals.css`): a
-  larger cube on the left, kept in view, and the scramble, the time, the
-  figures and the stages on the right, so the cube is beside the stage
-  pressed. Behind it is only the frame's colour, as wide as
+  larger cube on the left, kept in view, and the time, the figures and the
+  stages on the right, so the cube is beside the stage pressed. The
+  scramble goes with its cube: over it in the left column, the two kept in
+  view together, where the window is 40rem tall or more (`tall-wide`; the
+  cube as large as fits under the scramble), and at the top of the right
+  column on a phone on its side. Behind it is only the frame's colour, as wide as
   the column, so nothing shows through; while the page passes under it, a
   hairline marks its foot. Pressing a row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
