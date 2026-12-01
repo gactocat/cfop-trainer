@@ -20,31 +20,31 @@ import { shareText, type ShareTextKey } from './text';
 
 /** The card is laid out in the result screen's CSS pixels, 720 by 900, and drawn 1.5 times as large. */
 const SCALE = SHARE_IMAGE.width / 720;
-const u = (n: number) => n * SCALE;
+export const u = (n: number) => n * SCALE;
 const CARD_HEIGHT = SHARE_IMAGE.height / SCALE;
 
 // Tailwind's zinc, as the app's dark theme uses it.
-const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
+export const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
 /** The dark theme's panel inside a card (--surface-inset). */
-const PANEL = '#101012';
-const SANS = 'Geist';
-const MONO = 'Geist Mono';
-const TIMER = 'Timer Segments';
+export const PANEL = '#101012';
+export const SANS = 'Geist';
+export const MONO = 'Geist Mono';
+export const TIMER = 'Timer Segments';
 /** Geist Mono's advance, and the timer face's, in em. */
-const MONO_ADVANCE = 0.6;
+export const MONO_ADVANCE = 0.6;
 const TIMER_ADVANCE = 0.816;
 
-const STAGE_COLOUR: Record<CfopStage, string> = {
+export const STAGE_COLOUR: Record<CfopStage, string> = {
   cross: STICKER_COLOURS.blue, f2l1: STICKER_COLOURS.green, f2l2: STICKER_COLOURS.green, f2l3: STICKER_COLOURS.green,
   f2l4: STICKER_COLOURS.green, oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
 };
-const STAGE_LABEL: Record<CfopStage, ShareTextKey> = {
+export const STAGE_LABEL: Record<CfopStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
 /** Lines `text` takes broken at its spaces, `perLine` characters to a line. */
-function lineCount(text: string, perLine: number): number {
+export function lineCount(text: string, perLine: number): number {
   let lines = 1;
   let used = 0;
   for (const word of text.split(' ')) {
@@ -63,13 +63,13 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
   );
 }
 
-const SCRAMBLE_ICON = (
+export const SCRAMBLE_ICON = (
   <Icon size={16}>
     <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" />
     <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" />
   </Icon>
 );
-const STAGES_ICON = <Icon size={16}><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
+export const STAGES_ICON = <Icon size={16}><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /** The logo: the app's cube and its name, CFOP over Trainer, 28 high (BrandStack). */
 function Brand({ logo }: { logo: string }) {
@@ -94,7 +94,7 @@ function Brand({ logo }: { logo: string }) {
 }
 
 /** The time's characters as wide as the timer's face draws them, in em of its size: the thousandths and a +2's + at 0.7. */
-function timeWidth(payload: SharePayload): number {
+export function timeWidth(payload: SharePayload): number {
   if (payload.penalty === 'dnf') return 3 * TIMER_ADVANCE;
   const { whole, fraction } = timerParts(payload.penalty === 'plus2' ? payload.ms + 2000 : payload.ms);
   return (whole.length + (fraction.length + (payload.penalty === 'plus2' ? 1 : 0)) * 0.7 + 0.1) * TIMER_ADVANCE;
@@ -107,7 +107,7 @@ function timeWidth(payload: SharePayload): number {
  * set down by what it lacks of the full size (Satori left the smaller
  * spans at the row's top under alignItems: flex-end).
  */
-function Time({ payload, size }: { payload: SharePayload; size: number }) {
+export function Time({ payload, size }: { payload: SharePayload; size: number }) {
   const { ms, penalty } = payload;
   const part = (text: string, scale: number, gap = 0) => (
     <div style={{ display: 'flex', fontSize: u(size * scale), lineHeight: 1, height: u(size * scale), marginTop: u(size * (1 - scale)), marginLeft: u(size * gap) }}>{text}</div>
@@ -126,7 +126,7 @@ function Time({ payload, size }: { payload: SharePayload; size: number }) {
   );
 }
 
-function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: number }) {
+export function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: number }) {
   return (
     <div style={{ display: 'flex', borderRadius: u(3), border: `${u(1)}px solid ${ZINC[600]}`, overflow: 'hidden' }}>
       {colours.map((colour, i) => <div key={i} style={{ width: u(size), height: u(size), backgroundColor: STICKER_COLOURS[colour] }} />)}
@@ -135,7 +135,7 @@ function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: n
 }
 
 /** Moves, TPS, inspection and the cross's colour, as a row of labels over a rule over their values (Figures). */
-function Figures({ payload, text, width }: { payload: SharePayload; text: Record<ShareTextKey, string>; width: number }) {
+export function Figures({ payload, text, width }: { payload: SharePayload; text: Record<ShareTextKey, string>; width: number }) {
   const figures: [string, ReactNode][] = [];
   if (payload.moves !== null) figures.push([text['solve.moves'], String(payload.moves)]);
   if (payload.tps !== null) figures.push(['TPS', payload.tps.toFixed(2)]);
@@ -179,7 +179,7 @@ type Point = readonly [number, number];
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1]];
 
 /** public/logo.svg's viewBox, and so its shape: the cube is drawn in the icon's own frame. */
-const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
+export const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
 
 /**
  * The scrambled cube, drawn flat as the app's icon draws it (public/logo.svg,
@@ -187,7 +187,7 @@ const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
  * below; the top, the front on the left and the right side on the right, in
  * the app's colours. `height` is the drawing's; its width follows the icon's.
  */
-function Cube({ stickers, height }: { stickers: string; height: number }) {
+export function Cube({ stickers, height }: { stickers: string; height: number }) {
   const [top, front, side] = [stickers.slice(0, 9), stickers.slice(9, 18), stickers.slice(18, 27)];
   const layer = [0, 69.05] as const;
   // The two lower layers: the near top corner, the left and right, and the back.
@@ -221,7 +221,7 @@ function Cube({ stickers, height }: { stickers: string; height: number }) {
   );
 }
 
-function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+export function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderRadius: u(16), border: `${u(1)}px solid ${ZINC[800]}`, padding: u(16), backgroundColor: PANEL }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: u(6), padding: `0 ${u(4)}px`, marginBottom: u(12), height: u(20), fontFamily: SANS, fontWeight: 600, fontSize: u(14), color: ZINC[300] }}>
@@ -234,11 +234,11 @@ function Panel({ title, icon, children }: { title: string; icon: ReactNode; chil
 }
 
 /** How the stages' rows are drawn: the moves' size and line height, and the rows' padding. */
-interface RowStyle { note: number; line: number; pad: number }
-const ROW_STYLES: readonly RowStyle[] = [{ note: 12, line: 16, pad: 6 }, { note: 11, line: 14, pad: 4 }, { note: 10, line: 12, pad: 2 }];
+export interface RowStyle { note: number; line: number; pad: number }
+export const ROW_STYLES: readonly RowStyle[] = [{ note: 12, line: 16, pad: 6 }, { note: 11, line: 14, pad: 4 }, { note: 10, line: 12, pad: 2 }];
 /** The panels' inner width: the card's less its padding and the panel's. */
 const INNER = 720 - 48 - 34;
-const SCRAMBLE_SIZE = 16;
+export const SCRAMBLE_SIZE = 16;
 const SCRAMBLE_ADVANCE = (MONO_ADVANCE + 0.025) * SCRAMBLE_SIZE;
 const scrambleLines = (scramble: string) => lineCount(scramble, Math.floor(INNER / SCRAMBLE_ADVANCE));
 
@@ -255,8 +255,8 @@ function fitStages(payload: SharePayload, top: number, foot: number): RowStyle {
   return ROW_STYLES.find((style) => fixed + height(style) <= CARD_HEIGHT) ?? ROW_STYLES[ROW_STYLES.length - 1];
 }
 
-const NAME_WIDTH = 46;
-const GAP = 8;
+export const NAME_WIDTH = 46;
+export const GAP = 8;
 
 function Stages({ payload, text, style }: { payload: SharePayload; text: Record<ShareTextKey, string>; style: RowStyle }) {
   const stages = payload.stages;
@@ -324,10 +324,10 @@ function Stages({ payload, text, style }: { payload: SharePayload; text: Record<
 const TOP_ROW = 216;
 const CUBE_HEIGHT = 192;
 /** The foot's height: the logo's, and a little room over it. */
-const FOOTER = 8 + 28;
+export const FOOTER = 8 + 28;
 
 /** The logo and the site together at the foot, a rule between them. */
-function Footer({ logo }: { logo: string }) {
+export function Footer({ logo }: { logo: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(16), height: u(28), marginTop: u(8) }}>
       <Brand logo={logo} />
