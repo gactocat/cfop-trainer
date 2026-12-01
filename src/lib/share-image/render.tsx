@@ -8,7 +8,6 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { ShareCard } from './card';
-import { SQUARE_LAYOUTS, SquareCard, SquareHandCard } from './card-square';
 import { parseSharePayload, SHARE_IMAGE, SHARE_PAYLOAD_MAX, type SharePayload } from './payload';
 
 const APP_ORIGINS = ['capacitor://localhost'];
@@ -65,18 +64,8 @@ export async function handleShareImage(request: Request): Promise<Response> {
 
   try {
     const { fonts, logo } = await loadAssets();
-    // Trial layouts (branch share-image-square): ?layout=a..g for a solve
-    // with stages, ?layout=hand1|hand2|hand3 for one without; none for the 4:5 card.
-    const layout = new URL(request.url).searchParams.get('layout') ?? '';
-    const square = SQUARE_LAYOUTS[layout];
-    const hand = layout === 'hand1' ? 1 : layout === 'hand2' ? 2 : layout === 'hand3' ? 3 : null;
-    const card = square && payload.stages.length > 0 ? <SquareCard payload={payload} logo={logo} layout={square} />
-      : hand || square ? <SquareHandCard payload={payload} logo={logo} columns={hand ?? 1} />
-        : <ShareCard payload={payload} logo={logo} />;
-    const size = square && payload.stages.length > 0 ? { width: 1080, height: square.height }
-      : hand || square ? { width: 1080, height: 1080 } : SHARE_IMAGE;
-    const image = new ImageResponse(card, {
-      ...size,
+    const image = new ImageResponse(<ShareCard payload={payload} logo={logo} />, {
+      ...SHARE_IMAGE,
       fonts: fonts.filter((f) => !f.locale || f.locale === payload.locale).map(({ name, data, weight }) => ({ name, data, weight, style: 'normal' as const })),
     });
     // Drawn here, so a failure is answered as one rather than as a broken stream.

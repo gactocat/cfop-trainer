@@ -1,13 +1,14 @@
 // A solve's share image, drawn on the server by Satori (next/og) from the
-// payload the app sends (payload.ts): the same on every device. Laid out as
-// the result screen draws it, on the app's dark theme, at a fixed size: the
-// cube as scrambled beside the time and its figures (a solve timed by hand,
-// with no stages: its time larger above a larger cube); the Scramble panel;
-// the Stages panel, each stage's figures and, under them, its moves; the
-// logo and the site together at the foot.
+// payload the app sends (payload.ts): the same on every device. Square, on
+// the app's dark theme: the Scramble panel across the top, its moves on one
+// line where they fit; under it the cube as scrambled, the time and its
+// figures down the left and the stages as a narrow table on the right, each
+// stage's moves under its figures; the logo and the site together at the
+// foot. A solve timed by hand, with no stages, has the scramble beside its
+// title across the top and the cube beside the time.
 // Satori lays out flexbox only, so the stages' table has columns of fixed
-// widths worked out from its figures, and the moves' lines are counted
-// (fitStages) so seven stages always fit.
+// widths worked out from its figures, the moves' size is picked from their
+// counted lines (NarrowStages), and the scramble's from its length.
 
 import type { ReactNode } from 'react';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
@@ -18,33 +19,36 @@ import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '
 import { colourOfLetter, SHARE_IMAGE, SITE, type SharePayload, type ShareStage } from './payload';
 import { shareText, type ShareTextKey } from './text';
 
-/** The card is laid out in the result screen's CSS pixels, 720 by 900, and drawn 1.5 times as large. */
+/** The card is laid out in the result screen's CSS pixels, 720 across, and drawn 1.5 times as large. */
 const SCALE = SHARE_IMAGE.width / 720;
-export const u = (n: number) => n * SCALE;
+const u = (n: number) => n * SCALE;
 const CARD_HEIGHT = SHARE_IMAGE.height / SCALE;
 
 // Tailwind's zinc, as the app's dark theme uses it.
-export const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
+const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
 /** The dark theme's panel inside a card (--surface-inset). */
-export const PANEL = '#101012';
-export const SANS = 'Geist';
-export const MONO = 'Geist Mono';
-export const TIMER = 'Timer Segments';
+const PANEL = '#101012';
+const rule = `${u(1)}px solid ${ZINC[800]}`;
+const SANS = 'Geist';
+const MONO = 'Geist Mono';
+const TIMER = 'Timer Segments';
 /** Geist Mono's advance, and the timer face's, in em. */
-export const MONO_ADVANCE = 0.6;
+const MONO_ADVANCE = 0.6;
 const TIMER_ADVANCE = 0.816;
 
-export const STAGE_COLOUR: Record<CfopStage, string> = {
+type Text = Record<ShareTextKey, string>;
+
+const STAGE_COLOUR: Record<CfopStage, string> = {
   cross: STICKER_COLOURS.blue, f2l1: STICKER_COLOURS.green, f2l2: STICKER_COLOURS.green, f2l3: STICKER_COLOURS.green,
   f2l4: STICKER_COLOURS.green, oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
 };
-export const STAGE_LABEL: Record<CfopStage, ShareTextKey> = {
+const STAGE_LABEL: Record<CfopStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
 /** Lines `text` takes broken at its spaces, `perLine` characters to a line. */
-export function lineCount(text: string, perLine: number): number {
+function lineCount(text: string, perLine: number): number {
   let lines = 1;
   let used = 0;
   for (const word of text.split(' ')) {
@@ -63,13 +67,13 @@ function Icon({ size, children }: { size: number; children: ReactNode }) {
   );
 }
 
-export const SCRAMBLE_ICON = (
+const SCRAMBLE_ICON = (
   <Icon size={16}>
     <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" />
     <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" />
   </Icon>
 );
-export const STAGES_ICON = <Icon size={16}><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
+const STAGES_ICON = <Icon size={16}><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /** The logo: the app's cube and its name, CFOP over Trainer, 28 high (BrandStack). */
 function Brand({ logo }: { logo: string }) {
@@ -94,7 +98,7 @@ function Brand({ logo }: { logo: string }) {
 }
 
 /** The time's characters as wide as the timer's face draws them, in em of its size: the thousandths and a +2's + at 0.7. */
-export function timeWidth(payload: SharePayload): number {
+function timeWidth(payload: SharePayload): number {
   if (payload.penalty === 'dnf') return 3 * TIMER_ADVANCE;
   const { whole, fraction } = timerParts(payload.penalty === 'plus2' ? payload.ms + 2000 : payload.ms);
   return (whole.length + (fraction.length + (payload.penalty === 'plus2' ? 1 : 0)) * 0.7 + 0.1) * TIMER_ADVANCE;
@@ -107,7 +111,7 @@ export function timeWidth(payload: SharePayload): number {
  * set down by what it lacks of the full size (Satori left the smaller
  * spans at the row's top under alignItems: flex-end).
  */
-export function Time({ payload, size }: { payload: SharePayload; size: number }) {
+function Time({ payload, size }: { payload: SharePayload; size: number }) {
   const { ms, penalty } = payload;
   const part = (text: string, scale: number, gap = 0) => (
     <div style={{ display: 'flex', fontSize: u(size * scale), lineHeight: 1, height: u(size * scale), marginTop: u(size * (1 - scale)), marginLeft: u(size * gap) }}>{text}</div>
@@ -126,7 +130,7 @@ export function Time({ payload, size }: { payload: SharePayload; size: number })
   );
 }
 
-export function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: number }) {
+function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: number }) {
   return (
     <div style={{ display: 'flex', borderRadius: u(3), border: `${u(1)}px solid ${ZINC[600]}`, overflow: 'hidden' }}>
       {colours.map((colour, i) => <div key={i} style={{ width: u(size), height: u(size), backgroundColor: STICKER_COLOURS[colour] }} />)}
@@ -135,7 +139,7 @@ export function ColourMark({ colours, size }: { colours: readonly CubeColour[]; 
 }
 
 /** Moves, TPS, inspection and the cross's colour, as a row of labels over a rule over their values (Figures). */
-export function Figures({ payload, text, width }: { payload: SharePayload; text: Record<ShareTextKey, string>; width: number }) {
+function Figures({ payload, text, width }: { payload: SharePayload; text: Record<ShareTextKey, string>; width: number }) {
   const figures: [string, ReactNode][] = [];
   if (payload.moves !== null) figures.push([text['solve.moves'], String(payload.moves)]);
   if (payload.tps !== null) figures.push(['TPS', payload.tps.toFixed(2)]);
@@ -179,7 +183,7 @@ type Point = readonly [number, number];
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1]];
 
 /** public/logo.svg's viewBox, and so its shape: the cube is drawn in the icon's own frame. */
-export const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
+const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
 
 /**
  * The scrambled cube, drawn flat as the app's icon draws it (public/logo.svg,
@@ -187,7 +191,7 @@ export const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
  * below; the top, the front on the left and the right side on the right, in
  * the app's colours. `height` is the drawing's; its width follows the icon's.
  */
-export function Cube({ stickers, height }: { stickers: string; height: number }) {
+function Cube({ stickers, height }: { stickers: string; height: number }) {
   const [top, front, side] = [stickers.slice(0, 9), stickers.slice(9, 18), stickers.slice(18, 27)];
   const layer = [0, 69.05] as const;
   // The two lower layers: the near top corner, the left and right, and the back.
@@ -221,9 +225,46 @@ export function Cube({ stickers, height }: { stickers: string; height: number })
   );
 }
 
-export function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+/** The scramble's title and icon, as wide as they take beside the moves (the band of a solve with no stages). */
+const BAND_TITLE = 104;
+const BAND_LINE = 24;
+const PAD = 24;
+const COLUMN_GAP = 12;
+/** The left column's width; the stages' table takes the rest. */
+const LEFT = 264;
+const CUBE_HEIGHT = 176;
+/** The foot's height: the logo's, and a little room over it. */
+const FOOTER = 8 + 28;
+/** The stages' names' width, and the gap between the table's columns. */
+const NAME_WIDTH = 46;
+const GAP = 8;
+/** The width the card's parts can take, inside its padding. */
+const INNER = 720 - PAD * 2;
+
+/** The scramble's size and lines across `width`: one line from 16 down to 14 where it fits, else two at the largest that fits them. */
+function scrambleFit(scramble: string, width: number): { size: number; lines: number } {
+  const per = (size: number) => Math.floor(width / ((MONO_ADVANCE + 0.025) * size));
+  for (let size = 16; size >= 14; size -= 0.5) if (scramble.length <= per(size)) return { size, lines: 1 };
+  for (let size = 16; size >= 12; size -= 0.5) if (lineCount(scramble, per(size)) <= 2) return { size, lines: 2 };
+  return { size: 12, lines: lineCount(scramble, per(12)) };
+}
+
+/** The scramble's moves at `fit`'s size, on one line where they fit. */
+function Moves({ scramble, fit, grow }: { scramble: string; fit: { size: number; lines: number }; grow?: boolean }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', borderRadius: u(16), border: `${u(1)}px solid ${ZINC[800]}`, padding: u(16), backgroundColor: PANEL }}>
+    <div style={{ display: 'flex', ...(grow ? { flex: 1 } : { width: '100%', height: u(fit.lines * BAND_LINE) }), justifyContent: 'center', textAlign: 'center', ...(fit.lines > 1 ? { textWrap: 'balance' as const } : {}), whiteSpace: fit.lines > 1 ? 'normal' : 'nowrap', fontFamily: MONO, fontWeight: 600, fontSize: u(fit.size), lineHeight: `${u(BAND_LINE)}px`, letterSpacing: '0.025em', color: ZINC[50] }}>
+      {scramble}
+    </div>
+  );
+}
+
+/** The Scramble panel across the top, its title over the moves; its height in the card's units with it. */
+const scrambleFitPanel = (scramble: string) => scrambleFit(scramble, INNER - 34);
+const scramblePanelHeight = (scramble: string) => 34 + 32 + scrambleFitPanel(scramble).lines * BAND_LINE;
+
+function PanelBox({ title, icon, children, grow }: { title: string; icon: ReactNode; children: ReactNode; grow?: boolean }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', flexGrow: grow ? 1 : 0, borderRadius: u(16), border: rule, padding: u(16), backgroundColor: PANEL }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: u(6), padding: `0 ${u(4)}px`, marginBottom: u(12), height: u(20), fontFamily: SANS, fontWeight: 600, fontSize: u(14), color: ZINC[300] }}>
         {icon}
         <span>{title}</span>
@@ -233,48 +274,52 @@ export function Panel({ title, icon, children }: { title: string; icon: ReactNod
   );
 }
 
-/** How the stages' rows are drawn: the moves' size and line height, and the rows' padding. */
-export interface RowStyle { note: number; line: number; pad: number }
-export const ROW_STYLES: readonly RowStyle[] = [{ note: 12, line: 16, pad: 6 }, { note: 11, line: 14, pad: 4 }, { note: 10, line: 12, pad: 2 }];
-/** The panels' inner width: the card's less its padding and the panel's. */
-const INNER = 720 - 48 - 34;
-export const SCRAMBLE_SIZE = 16;
-const SCRAMBLE_ADVANCE = (MONO_ADVANCE + 0.025) * SCRAMBLE_SIZE;
-const scrambleLines = (scramble: string) => lineCount(scramble, Math.floor(INNER / SCRAMBLE_ADVANCE));
-
-/** The heights the card's parts take, so the stages' rows can be fitted to what is left. */
-function fitStages(payload: SharePayload, top: number, foot: number): RowStyle {
-  const fixed = 24 + top + 12 // padding, the time's row
-    + 34 + 32 + scrambleLines(payload.scramble) * 24 + 12 // the Scramble panel
-    + 34 + 32 + 18 + 22 // the Stages panel's frame, title, bar and head
-    + 12 + foot + 24; // the logo and the site, and the padding under them
-  const height = (style: RowStyle) => payload.stages.reduce((sum, stage) => {
-    const lines = !stage.skipped && stage.notation ? lineCount(stage.notation, Math.floor(INNER / (style.note * MONO_ADVANCE))) : 0;
-    return sum + 1 + Math.max(40, style.pad * 2 + 20 + (lines ? 2 + lines * style.line : 0));
-  }, 0);
-  return ROW_STYLES.find((style) => fixed + height(style) <= CARD_HEIGHT) ?? ROW_STYLES[ROW_STYLES.length - 1];
+/** The figures two to a row, for a narrow column. */
+function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Text; width: number }) {
+  const figures: [string, ReactNode][] = [];
+  if (payload.moves !== null) figures.push([text['solve.moves'], String(payload.moves)]);
+  if (payload.tps !== null) figures.push(['TPS', payload.tps.toFixed(2)]);
+  if (payload.inspectionMs !== null) figures.push([text['solve.inspection'], formatInspection(payload.inspectionMs)]);
+  if (payload.cross) figures.push([text['solve.stage.cross'], <div key="c" style={{ display: 'flex', margin: `${u(4)}px 0` }}><ColourMark colours={[payload.cross]} size={14} /></div>]);
+  if (figures.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', width: u(width), rowGap: u(14) }}>
+      {figures.map(([label, value]) => (
+        <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '50%' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', width: '86%', borderBottom: rule, paddingBottom: u(4), fontFamily: SANS, fontWeight: 500, fontSize: u(11), color: ZINC[400] }}>
+            {label}
+          </div>
+          <div style={{ display: 'flex', height: u(30), alignItems: 'center', paddingTop: u(6), fontFamily: MONO, fontWeight: 600, fontSize: u(16), color: ZINC[50] }}>
+            {value}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
-export const NAME_WIDTH = 46;
-export const GAP = 8;
-
-function Stages({ payload, text, style }: { payload: SharePayload; text: Record<ShareTextKey, string>; style: RowStyle }) {
+/** The stages as a narrow table: the name, its case or colours, then the figures close by; the moves under them, wrapped. */
+function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
   const cells = (stage: ShareStage) => [
     formatStageTime(stage.ms), String(stage.moves), formatStageTime(stage.recognitionMs), formatStageTime(stage.executionMs),
     stage.tps === null ? '-' : stage.tps.toFixed(2),
   ];
   const heads = [text['solve.time'], text['solve.moves'], text['solve.stage.recognition'], text['solve.stage.execution'], 'TPS'];
-  // Each column as wide as its widest figure (the time a size larger) or its head (Geist at 11 px, about 0.6 em a letter).
   const widths = heads.map((head, i) => Math.max(head.length * 11 * 0.6, ...stages.filter((s) => !s.skipped).map((s) => cells(s)[i].length * (i === 0 ? 14 : 12) * MONO_ADVANCE)));
-  const rule = `${u(1)}px solid ${ZINC[800]}`;
+  const inner = width - 34;
+  // The moves' size: the largest whose lines all fit the panel's height.
+  const fixed = 34 + 32 + 18 + 22;
+  const note = [13, 12, 11, 10].find((size) => fixed + stages.reduce((sum, s) => {
+    const lines = !s.skipped && s.notation ? lineCount(s.notation, Math.floor(inner / (size * MONO_ADVANCE))) : 0;
+    return sum + 1 + 8 + 20 + (lines ? 2 + lines * size * 1.3 : 0);
+  }, 0) <= height) ?? 10;
   const columns = (values: ReactNode[], styles: (i: number) => object) => values.map((value, i) => (
     <div key={i} style={{ display: 'flex', justifyContent: 'flex-end', width: u(widths[i]), marginLeft: u(GAP), ...styles(i) }}>{value}</div>
   ));
   const total = stages.reduce((sum, s) => sum + (s.skipped ? 0 : s.ms), 0);
   return (
-    <Panel title={text['solve.stage.section']} icon={STAGES_ICON}>
-      {/* Each stage's share of the solve, in its colour. */}
+    <PanelBox title={text['solve.stage.section']} icon={STAGES_ICON} grow>
       <div style={{ display: 'flex', width: '100%', height: u(6), gap: u(2), marginBottom: u(12), borderRadius: u(3), overflow: 'hidden' }}>
         {stages.filter((s) => !s.skipped && s.ms > 0).map((s) => (
           <div key={s.stage} style={{ display: 'flex', height: '100%', flexGrow: s.ms / total, flexBasis: 0, minWidth: u(2), backgroundColor: STAGE_COLOUR[s.stage] }} />
@@ -284,50 +329,47 @@ function Stages({ payload, text, style }: { payload: SharePayload; text: Record<
         <div style={{ display: 'flex', flex: 1 }} />
         {columns(heads, (i) => (i === 0 ? { color: ZINC[100] } : {}))}
       </div>
-      {stages.map((stage, row) => {
-        const tone = stage.skipped ? ZINC[500] : ZINC[100];
-        return (
-          <div key={stage.stage} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: u(40), margin: `0 ${u(-8)}px`, padding: `${u(style.pad)}px ${u(8)}px`, borderTop: row > 0 ? rule : 'none', color: tone }}>
-            <div style={{ display: 'flex', alignItems: 'center', height: u(20) }}>
-              <div style={{ display: 'flex', width: u(4), height: u(14), marginLeft: u(-8), marginRight: u(6), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1 }} />
-              <div style={{ display: 'flex', width: u(NAME_WIDTH), fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>{text[STAGE_LABEL[stage.stage]]}</div>
-              <div style={{ display: 'flex', flex: 1, alignItems: 'center', marginLeft: u(GAP) }}>
-                {!stage.skipped && stage.case && (
-                  <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(6)}px`, borderRadius: u(4), backgroundColor: 'rgba(63,63,70,0.6)', color: ZINC[200], fontFamily: SANS, fontWeight: 500, fontSize: u(11) }}>
-                    {stage.case}
-                  </div>
-                )}
-                {!stage.skipped && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={14} />}
-              </div>
-              {stage.skipped ? (
-                <div style={{ display: 'flex', width: u(widths.reduce((a, b) => a + b + GAP, 0)) }}>
-                  <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(6)}px`, marginLeft: u(GAP), border: `${u(1)}px solid ${ZINC[700]}`, borderRadius: u(4), fontFamily: SANS, fontWeight: 600, fontSize: u(10), letterSpacing: '0.05em', color: ZINC[400] }}>
-                    {text['solve.stage.skip'].toUpperCase()}
-                  </div>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+        {stages.map((stage, row) => {
+          const tone = stage.skipped ? ZINC[500] : ZINC[100];
+          return (
+            <div key={stage.stage} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, margin: `0 ${u(-8)}px`, padding: `${u(4)}px ${u(8)}px`, borderTop: row > 0 ? rule : 'none', color: tone }}>
+              <div style={{ display: 'flex', alignItems: 'center', height: u(20) }}>
+                <div style={{ display: 'flex', width: u(4), height: u(14), marginLeft: u(-8), marginRight: u(6), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1 }} />
+                <div style={{ display: 'flex', width: u(NAME_WIDTH), fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>{text[STAGE_LABEL[stage.stage]]}</div>
+                <div style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
+                  {!stage.skipped && stage.case && (
+                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(5)}px`, borderRadius: u(4), backgroundColor: 'rgba(63,63,70,0.6)', color: ZINC[200], fontFamily: SANS, fontWeight: 500, fontSize: u(10) }}>
+                      {stage.case}
+                    </div>
+                  )}
+                  {!stage.skipped && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
                 </div>
-              ) : columns(cells(stage), (i) => (i === 0
-                ? { fontFamily: MONO, fontWeight: 600, fontSize: u(14), color: ZINC[100] }
-                : { fontFamily: MONO, fontSize: u(12), color: ZINC[400] }))}
-            </div>
-            {!stage.skipped && stage.notation && (
-              <div style={{ display: 'flex', paddingTop: u(2), fontFamily: MONO, fontSize: u(style.note), lineHeight: `${u(style.line)}px`, color: ZINC[400] }}>
-                {stage.notation}
+                {stage.skipped ? (
+                  <div style={{ display: 'flex', width: u(widths.reduce((a, b) => a + b + GAP, 0)) }}>
+                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(6)}px`, marginLeft: u(GAP), border: `${u(1)}px solid ${ZINC[700]}`, borderRadius: u(4), fontFamily: SANS, fontWeight: 600, fontSize: u(10), letterSpacing: '0.05em', color: ZINC[400] }}>
+                      {text['solve.stage.skip'].toUpperCase()}
+                    </div>
+                  </div>
+                ) : columns(cells(stage), (i) => (i === 0
+                  ? { fontFamily: MONO, fontWeight: 600, fontSize: u(14), color: ZINC[100] }
+                  : { fontFamily: MONO, fontSize: u(12), color: ZINC[400] }))}
               </div>
-            )}
-          </div>
-        );
-      })}
-    </Panel>
+              {!stage.skipped && stage.notation && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', paddingTop: u(2), fontFamily: MONO, fontSize: u(note), lineHeight: `${u(note * 1.3)}px`, color: ZINC[400] }}>
+                  {stage.notation}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </PanelBox>
   );
 }
 
-const TOP_ROW = 216;
-const CUBE_HEIGHT = 192;
-/** The foot's height: the logo's, and a little room over it. */
-export const FOOTER = 8 + 28;
-
 /** The logo and the site together at the foot, a rule between them. */
-export function Footer({ logo }: { logo: string }) {
+function Footer({ logo }: { logo: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(16), height: u(28), marginTop: u(8) }}>
       <Brand logo={logo} />
@@ -337,45 +379,70 @@ export function Footer({ logo }: { logo: string }) {
   );
 }
 
+/** A solve with stages: the scramble across the top; under it the cube, the time and its figures on the left, the stages on the right. */
+function StagedCard({ payload, text }: { payload: SharePayload; text: Text }) {
+  const right = INNER - COLUMN_GAP - LEFT;
+  const body = CARD_HEIGHT - PAD * 2 - FOOTER - 12 - scramblePanelHeight(payload.scramble) - 12;
+  const spring = <div style={{ display: 'flex', flex: 1 }} />;
+  // Satori draws a fragment as a row, so the parts are in a column of their own.
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, width: '100%', gap: u(12) }}>
+      <PanelBox title={text['solve.scramble.section']} icon={SCRAMBLE_ICON}>
+        <Moves scramble={payload.scramble} fit={scrambleFitPanel(payload.scramble)} />
+      </PanelBox>
+      <div style={{ display: 'flex', gap: u(COLUMN_GAP), height: u(body) }}>
+        {/* The cube, then the time with its figures, spaced evenly. */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: u(LEFT), height: '100%', gap: u(12) }}>
+          {spring}
+          {payload.cube ? <Cube stickers={payload.cube} height={CUBE_HEIGHT} /> : <div style={{ display: 'flex', width: u(CUBE_HEIGHT * (LOGO_VIEW.w / LOGO_VIEW.h)), height: u(CUBE_HEIGHT) }} />}
+          {spring}
+          {/* A DNF a size smaller, as its time goes under it. */}
+          <Time payload={payload} size={Math.min(payload.penalty === 'dnf' ? 72 : 96, (LEFT - 16) / timeWidth(payload))} />
+          <FigureGrid payload={payload} text={text} width={LEFT} />
+          {spring}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', width: u(right), height: '100%' }}>
+          <NarrowStages payload={payload} text={text} width={right} height={body} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A solve with no stages: the scramble across the top, its title beside the moves; the cube beside the time and its figures under it. */
+function HandCard({ payload, text }: { payload: SharePayload; text: Text }) {
+  const fit = scrambleFit(payload.scramble, INNER - 34 - BAND_TITLE);
+  const spring = <div style={{ display: 'flex', flex: 1 }} />;
+  // Satori draws a fragment as a row, so the parts are in a column of their own.
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, width: '100%', gap: u(12) }}>
+      <div style={{ display: 'flex', alignItems: 'center', width: '100%', height: u(20 + fit.lines * BAND_LINE), borderRadius: u(16), border: rule, padding: `0 ${u(16)}px 0 ${u(20)}px`, backgroundColor: PANEL }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(6), width: u(BAND_TITLE), flexShrink: 0, fontFamily: SANS, fontWeight: 600, fontSize: u(14), color: ZINC[300] }}>
+          {SCRAMBLE_ICON}
+          <span>{text['solve.scramble.section']}</span>
+        </div>
+        <Moves scramble={payload.scramble} fit={fit} grow />
+      </div>
+      {spring}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(36), width: '100%' }}>
+        {payload.cube && <Cube stickers={payload.cube} height={220} />}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: u(24) }}>
+          <Time payload={payload} size={Math.min(payload.penalty === 'dnf' ? 96 : 120, (payload.cube ? 380 : 600) / timeWidth(payload))} />
+          <Figures payload={payload} text={text} width={380} />
+        </div>
+      </div>
+      {spring}
+    </div>
+  );
+}
+
 /** The share image's card, SHARE_IMAGE in pixels. `logo` is public/logo.svg as a data URL. */
 export function ShareCard({ payload, logo }: { payload: SharePayload; logo: string }) {
   const text = shareText(payload.locale);
-  const staged = payload.stages.length > 0;
-  const style = fitStages(payload, TOP_ROW, FOOTER);
-  const cubeWidth = CUBE_HEIGHT * (LOGO_VIEW.w / LOGO_VIEW.h);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', gap: u(12), padding: u(24), backgroundColor: ZINC[900], color: ZINC[100], fontFamily: SANS }}>
-      {staged ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: u(28), height: u(TOP_ROW) }}>
-          {payload.cube ? <Cube stickers={payload.cube} height={CUBE_HEIGHT} /> : <div style={{ display: 'flex', width: u(cubeWidth), height: u(CUBE_HEIGHT) }} />}
-          <div style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center', gap: u(24) }}>
-            {/* A DNF a size smaller, as its time goes under it. */}
-            <Time payload={payload} size={Math.min(payload.penalty === 'dnf' ? 84 : 104, 400 / timeWidth(payload))} />
-            <Figures payload={payload} text={text} width={432} />
-          </div>
-        </div>
-      ) : (
-        // Spaced evenly (Satori has no space-evenly): a spring before, between and after.
-        <div style={{ display: 'flex', flex: 1, flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flex: 1 }} />
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: u(28), width: '100%' }}>
-            <Time payload={payload} size={Math.min(136, 600 / timeWidth(payload))} />
-            <Figures payload={payload} text={text} width={448} />
-          </div>
-          <div style={{ display: 'flex', flex: 1 }} />
-          {payload.cube && <Cube stickers={payload.cube} height={300} />}
-          {payload.cube && <div style={{ display: 'flex', flex: 1 }} />}
-        </div>
-      )}
-      <Panel title={text['solve.scramble.section']} icon={SCRAMBLE_ICON}>
-        <div style={{ display: 'flex', justifyContent: 'center', textAlign: 'center', textWrap: 'balance', fontFamily: MONO, fontWeight: 600, fontSize: u(SCRAMBLE_SIZE), lineHeight: `${u(24)}px`, letterSpacing: '0.025em', color: ZINC[50] }}>
-          {payload.scramble}
-        </div>
-      </Panel>
-      {staged && <Stages payload={payload} text={text} style={style} />}
-      <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
-        <Footer logo={logo} />
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', gap: u(12), padding: u(PAD), backgroundColor: ZINC[900], color: ZINC[100], fontFamily: SANS }}>
+      {payload.stages.length > 0 ? <StagedCard payload={payload} text={text} /> : <HandCard payload={payload} text={text} />}
+      <Footer logo={logo} />
     </div>
   );
 }

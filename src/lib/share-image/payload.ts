@@ -9,8 +9,8 @@ import { LOCALES, type Locale } from '@/i18n/messages';
 import type { CfopStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
-/** The image's size in pixels: 4:5, as the timeline shows it whole. */
-export const SHARE_IMAGE = { width: 1080, height: 1350 } as const;
+/** The image's size in pixels: square, so X and Instagram show it whole. */
+export const SHARE_IMAGE = { width: 1080, height: 1080 } as const;
 /** Where the app is, as the image and the post's text give it: a link, so it reads as one. */
 export const SITE = 'https://cfop.app';
 /** The largest request the server reads, in bytes. */

@@ -311,12 +311,16 @@ right after it.
 
 ### Share image
 
-The result and a solve's page share the solve as one image, 1080 x 1350
-(4:5, so X's timeline shows it whole): the cube as scrambled beside the
-time, large, and its figures, then the scramble in a Scramble panel and
-the stages' table with each stage's moves, so every move can be read; 1:1
-left the table's moves too small to read. A solve timed by hand has its
-time larger above a larger cube and the same Scramble panel. The app's
+The result and a solve's page share the solve as one image, 1080 x 1080
+(square, so X and Instagram show it whole): the scramble across the top
+in a Scramble panel, on one line where it fits (16 px down to 14, two
+lines past that, so 20 to 25 moves take one); under it, on the left, the
+cube as scrambled, the time and its figures two by two, and on the right
+the stages as a narrow table, each stage's figures close by its name and
+its moves under them, wrapped where long, so every move can be read. A
+solve timed by hand has the scramble beside its title across the top and
+the cube beside the time, larger. The 4:5 image before it left a wide gap
+in the middle of the stages' table. The app's
 logo and https://cfop.app sit together at the foot, a rule between them;
 when the solve was recorded and how it was timed are left out, so the time
 has room. It is on the app's dark theme, in the app's language. Share is an icon: beside Next on the result (out of the row's

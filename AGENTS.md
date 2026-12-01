@@ -100,7 +100,7 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   moves solves between the device (IndexedDB) and the account (the `solves`
   table, outside the account document), wired in `solve-store.ts`;
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
-  `docs/solve.md`. A solve's share image (a 4:5 PNG of its result, to
+  `docs/solve.md`. A solve's share image (a square PNG of its result, to
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
 - `src/data/` — static case definitions and preset algorithms.
