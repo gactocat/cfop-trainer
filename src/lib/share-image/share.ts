@@ -48,11 +48,23 @@ function save(file: File) {
 }
 
 /**
+ * A Mac's desktop browser, not an iPad (which also calls itself
+ * Macintosh, but has touch points). macOS's share sheet copies wrongly
+ * when given text before a file, as Chrome gives them: its Copy drops the
+ * text and puts the image on the clipboard twice, so pasting gives two
+ * images. With the file alone it copies one image.
+ */
+function macOsDesktop(): boolean {
+  return /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints <= 1;
+}
+
+/**
  * Hands the image to the share sheet with `text` (a line for the post,
  * with the site's link, as the image's own text cannot be tapped): the
  * app's own sheet, or the browser's where it takes files (Web Share API);
  * else the image is saved, without the text. Where a target takes only
- * one of them, the sheet's app decides which. A share sheet
+ * one of them, the sheet's app decides which. On a Mac the text is left
+ * out (macOsDesktop). A share sheet
  * closed without sharing is nothing; one the browser refuses (the press
  * too long ago, as the image took its time) saves the image instead.
  */
@@ -64,7 +76,7 @@ export async function shareImage(file: File, text: string): Promise<void> {
   }
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], text });
+      await navigator.share(macOsDesktop() ? { files: [file] } : { files: [file], text });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
