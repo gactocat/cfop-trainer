@@ -12,6 +12,7 @@ import { HeaderTitle } from '@/components/HeaderTitle';
 import { NativeShell } from '@/components/NativeShell';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
+import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import './globals.css';
 
@@ -26,6 +27,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'CFOP Trainer',
   description:
     'Manage CFOP F2L, OLL and PLL algorithms, record solve times, and train recognition with random cases.',
@@ -43,6 +45,8 @@ export const metadata: Metadata = {
     ],
     apple: '/apple-touch-icon.png',
   },
+  openGraph: OPEN_GRAPH,
+  twitter: { card: 'summary_large_image', title: SHARE_TITLE, description: SHARE_DESCRIPTION },
 };
 
 export const viewport: Viewport = {
