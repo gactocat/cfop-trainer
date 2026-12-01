@@ -25,22 +25,25 @@
  * room at the top (--solve-head) and the line at the foot (--solve-foot) are
  * the phone's, zoomed; the cube between them is as large as half the
  * window's height or what the window leaves between them (and half its
- * width, so the result's two columns fit), and no more than 24rem zoomed, a
- * phone's 20rem a little larger; the set is as far down as centres it in
- * the window (--solve-top), so the cube keeps its size and place from the
- * scramble to the timer. The result sets its columns side by side in the
- * window's middle: the scramble and the cube (--solve-column, at least 30rem
- * zoomed), and the time and the stages as wide.
+ * width); the set is as far down as centres it in the window
+ * (--solve-top), so the cube keeps its size and place from the scramble to
+ * the timer. The result sets its columns side by side in the window's
+ * middle: the scramble and the cube (--solve-column, at least 30rem zoomed),
+ * and the time and the stages as wide; its cube is no more than 24rem
+ * zoomed (--solve-result-cube), a phone's 20rem a little larger, so it
+ * stays in step with the stages beside it.
  */
 @media (orientation: landscape) and (min-width: 1000px) and (min-height: 40.0625rem) {
   :root {
     --solve-zoom: 1;
     --solve-head: calc(13rem * var(--solve-zoom));
     --solve-foot: calc(5rem * var(--solve-zoom));
-    --solve-cube: max(18rem, min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem), calc(24rem * var(--solve-zoom))));
-    --solve-column: max(min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem)), var(--solve-cube));
+    --solve-cube: max(18rem, min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem)));
+    --solve-result-cube: min(var(--solve-cube), calc(24rem * var(--solve-zoom)));
+    --solve-column: max(min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem)), var(--solve-result-cube));
     --solve-top: max(1.5rem, calc((100dvh - 9rem - var(--solve-head) - var(--solve-foot) - var(--solve-cube)) / 2));
     --solve-cube-in: calc(var(--solve-cube) / var(--solve-zoom));
+    --solve-result-cube-in: calc(var(--solve-result-cube) / var(--solve-zoom));
     --solve-column-in: calc(var(--solve-column) / var(--solve-zoom));
     --solve-top-in: calc(var(--solve-top) / var(--solve-zoom));
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));

@@ -329,10 +329,11 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: 
     ? call !== null && <span className="text-amber-700 dark:text-amber-300">{t('solve.inspection.call', { seconds: call })}</span>
     : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
   // The count is named over it (the label of a figure), in a line kept
-  // while the timer runs, so the digits stay where they are.
+  // while the timer runs, so the digits stay where they are. The name grows
+  // with the digits (larger from sm), as large beside them as on a phone.
   const over = (
-    <div data-ui="TimerHead.label" className="flex h-5 w-[5.5rem] items-end">
-      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL}`}>{t('solve.inspection')}</span>}
+    <div data-ui="TimerHead.label" className="flex h-5 w-[5.5rem] items-end sm:h-8 sm:w-[8.8rem]">
+      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-1.5 sm:text-[17.6px]`}>{t('solve.inspection')}</span>}
     </div>
   );
   return (
@@ -448,14 +449,14 @@ const WIDE = {
     tall: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_1fr]",
     tallHead: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'head_head'_'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_auto_1fr]",
     // The cube and the time each as wide as they are, so nothing opens up between them.
-    flat: "tall-wide:grid-cols-[var(--solve-cube-in)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
-    flatHead: "tall-wide:grid-cols-[var(--solve-cube-in)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
+    flat: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
+    flatHead: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
   },
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none tall-wide:self-center',
-  // Stacked under the scramble, the scramble screen's size (--solve-cube).
-  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[var(--solve-cube-in)]',
+  // Stacked under the scramble, in step with the right column (--solve-result-cube).
+  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[var(--solve-result-cube-in)]',
   // Centred on the cube beside it when flat.
   time: 'wide:[grid-area:time]',
   timeFlat: 'tall-wide:self-center',
