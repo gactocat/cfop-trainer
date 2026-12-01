@@ -540,7 +540,10 @@ function ReplaySteps({ record, replay, children }: { record: SolveRecord; replay
         <StepButtons step={step} last={last} go={stepTo}>
           {/* As wide as its longest, so the buttons stay where they are. */}
           <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-            <span className="font-mono">{step} / {last}</span>
+            {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
+            <span className="font-mono">
+              <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
+            </span>
             {stage && (
               <span className="flex items-center gap-1.5">
                 <StageMark stage={stage} className="h-3" />
