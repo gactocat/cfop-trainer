@@ -33,8 +33,10 @@ const TONE: Record<TimerTone, string> = {
 // `ms` is the time; `text` stands in for it where there is none to show (a
 // DNF, or the inspection's count, which is not the timer and so keeps the
 // app's figures: `timer` false). `suffix` follows the time (the + of a +2).
-// `undone` strikes out a time taken back.
-export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, undone = false }: {
+// `undone` strikes out a time taken back. `size` sets the figures' size in
+// place of the timer's own (a share image's time, larger and the same on
+// every screen).
+export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, undone = false, size }: {
   ms?: number;
   text?: string;
   suffix?: string;
@@ -42,13 +44,15 @@ export function TimerDigits({ ms, text, suffix, tone = 'plain', timer = true, un
   /** False for what is not the timer (the inspection's count). */
   timer?: boolean;
   undone?: boolean;
+  /** A font size class in place of the timer's own. */
+  size?: string;
 }) {
   const parts = ms === undefined ? null : timerParts(ms);
   return (
     <div data-ui="TimerDigits" aria-live="off" className={`inline-flex transition-colors ${TONE[tone]} ${undone ? 'opacity-50' : ''}`}>
       <span className={`relative leading-none tabular-nums ${timer
-        ? `${segments.className} text-[4rem] sm:text-[6rem]`
-        : 'font-mono text-6xl font-bold sm:text-8xl'}`}>
+        ? `${segments.className} ${size ?? 'text-[4rem] sm:text-[6rem]'}`
+        : `font-mono font-bold ${size ?? 'text-6xl sm:text-8xl'}`}`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}
         {suffix && <span className="text-[0.7em]">{suffix}</span>}

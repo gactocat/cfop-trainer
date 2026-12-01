@@ -98,7 +98,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   moves solves between the device (IndexedDB) and the account (the `solves`
   table, outside the account document), wired in `solve-store.ts`;
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
-  `docs/solve.md`.
+  `docs/solve.md`. A solve's share image (a square PNG of its result, to
+  the share sheet) is `components/SolveShare.tsx` with `lib/share-image.ts`.
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

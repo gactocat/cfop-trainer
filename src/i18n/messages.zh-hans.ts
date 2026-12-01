@@ -361,6 +361,7 @@ export const zhHans: TranslatedMessages = {
   'solve.detail.deleteTitle': '要删除这次还原吗？',
   'solve.detail.deleteBody': '它会从记录和平均中移除，且无法恢复。',
   'solve.tryAgain': 'Try again',
+  'solve.share': '以图片分享',
   'solve.records.best': 'Best',
   'solve.records.bestAverages': 'Best ao5 {ao5} · Best ao12 {ao12}',
   'solve.records.empty': '还没有还原记录。',

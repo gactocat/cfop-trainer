@@ -274,3 +274,37 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
 
   return <div data-ui="VirtualCube" ref={hostRef} className={className} />;
 }
+
+/**
+ * The cube in `state`, held in `frame`, as a still image (a PNG data URL,
+ * `size` pixels square, nothing behind it) drawn as the players draw it:
+ * every colour, no floating stickers for the hidden faces, from the players'
+ * own camera. A player made for it, unseen, draws it through
+ * cubing.js's screenshot and goes; it holds a WebGL context only meanwhile.
+ */
+export async function cubeStill(state: CubeState, frame: Frame, size: number): Promise<string> {
+  const [, showState] = await Promise.all([loadRecolouredTwisty(), loadShowState()]);
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  // In the window but unseen: cubing.js builds a player's cube only once it is in view.
+  host.style.cssText = 'position:fixed;left:0;top:0;width:160px;height:160px;opacity:0;pointer-events:none;z-index:-1';
+  const element = document.createElement('twisty-player') as PlayerElement & { experimentalScreenshot(size: { width: number; height: number }): Promise<string> };
+  element.setAttribute('puzzle', '3x3x3');
+  element.setAttribute('control-panel', 'none');
+  element.setAttribute('back-view', 'none');
+  element.style.width = '100%';
+  element.style.height = '100%';
+  host.appendChild(element);
+  document.body.appendChild(host);
+  const unwatch = drawOnPage(element);
+  try {
+    await recolour3DPlayer(element as unknown as import('cubing/twisty').TwistyPlayer);
+    applyMask(element, FULL_COLOUR_MASK);
+    element.experimentalModel.setupTransformation.set(showState(state, frame));
+    element.setAttribute('alg', '');
+    return await element.experimentalScreenshot({ width: size, height: size });
+  } finally {
+    unwatch();
+    host.remove();
+  }
+}

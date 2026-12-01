@@ -306,6 +306,33 @@ top right, and there is no +2, DNF or Next. The page is there to look back at a 
 again to solve its scramble once more; a penalty is set on the result,
 right after it.
 
+### Share image
+
+The result and a solve's page share the solve as one square image
+(`components/SolveShare.tsx`, 1080 x 1080): the time large at the top with
+its figures, then the cube as scrambled with the stages' table beside it
+(their figures, not their moves) and the scramble under the cube; a solve
+timed by hand has its time larger and the scramble in its panel beside the
+cube. It has the app's logo, when the solve was recorded and how it was
+timed, and cfop.app at the foot, in the app's theme and language. Share is
+an icon: beside Next on the result (out of the row's flow, so Next stays
+centred) and beside Delete at the top right of a solve's page, where the
+solve's own actions are. Pressed, it shows the loader in the icon's place
+while the image is made, then opens the share sheet.
+
+The image is drawn in the browser from a card of fixed size kept out of
+sight (`lib/share-image.ts`, modern-screenshot as developer notes'
+screenshots, `lib/dom-image.ts`), drawn again after a pause where Safari
+draws it one colour. The cube is a still from a player made for it
+(`cubeStill` in `VirtualCube.tsx`, cubing.js's screenshot), unseen in the
+window while it draws. It goes to the Web Share API with the file where the
+browser takes files, and is saved (downloaded) where it does not, or where
+the browser refuses (the press too long ago); the app writes it to its
+cache and shares it with Capacitor's Share (`lib/native-share.ts`, loaded
+only there). The image made is kept for the same solve, theme and language,
+so pressing again shares it at once. Nothing leaves the device until the
+person shares it.
+
 A stage's figures and moves are on the solve's own page: pressing its row
 takes the cube under the scramble to where the stage began, and the arrows
 (and the arrow keys) play its moves to their end, forward or back

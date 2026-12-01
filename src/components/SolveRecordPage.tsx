@@ -16,6 +16,7 @@ import { AppModal } from './AppModal';
 import { useGoUp } from './HeaderTitle';
 import { TimerBadge, useRecordedAt } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
+import { ShareButton } from './SolveShare';
 import { buttonClass, LoaderArea } from './ui';
 
 /**
@@ -75,7 +76,12 @@ function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: Solve
       record={record}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
-      corner={<DeleteSolve mode={mode} record={record} onDelete={onDelete} />}
+      corner={(
+        <div className="flex items-center gap-1">
+          <ShareButton record={record} size="sm" />
+          <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
+        </div>
+      )}
       lead={(
         <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="tabular-nums">{when}</span>
@@ -106,8 +112,8 @@ function RecordById({ mode }: { mode: SolveMode }) {
 // (SolveResult: the scramble, the cube through the solve, the time, its
 // figures and, with a smart cube, its stages), with when it was recorded
 // and how it was timed. It is there to be looked at: +2, DNF and Undo are
-// the result's, right after the solve; Delete sits quietly at the top right
-// and asks first. Try again, beside its scramble,
+// the result's, right after the solve; Share (the result as an image) and
+// Delete sit quietly at the top right, Delete asking first. Try again, beside its scramble,
 // takes it back to its solve's screen to solve that scramble again. The solve is named in the query,
 // which is only known in the browser.
 export function SolveRecordPage({ mode }: { mode: SolveMode }) {

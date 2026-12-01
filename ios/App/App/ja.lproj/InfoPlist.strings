@@ -1,2 +1,4 @@
 /* Shown when the app first asks to use Bluetooth. */
 "NSBluetoothAlwaysUsageDescription" = "スマートキューブに接続して回転を読み取るために、Bluetooth を使います。";
+/* Shown when the share sheet first saves an image to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "「画像を保存」を選んだときに、ソルブの共有画像を写真に保存します。";

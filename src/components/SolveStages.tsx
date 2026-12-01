@@ -137,13 +137,16 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // were built in (stage-colours.ts). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
-// the solve's page in the records; nothing without a cube.
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
+// the solve's page in the records, and `compact` (without the moves) in its
+// share image; nothing without a cube.
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, compact = false, className = '' }: {
   record: SolveRecord;
   current?: CfopStage | null;
   onPick?: (stage: CfopStage) => void;
   playing?: CfopStage | null;
   onPlay?: (stage: CfopStage) => void;
+  /** Each stage's figures only, without its moves, in shorter rows (a share image). */
+  compact?: boolean;
   className?: string;
 }) {
   const { t } = useT();
@@ -175,7 +178,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const met = stage.stage === 'oll' || stage.stage === 'pll' ? cases[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row"
-                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  className={`${ROW} relative -mx-2 px-2 text-left ${compact ? 'min-h-8 py-1' : 'min-h-10 py-1.5'} ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
                   <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
                     <span className="flex items-center pl-0.5">
@@ -209,7 +212,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
-                      {stage.notation && (
+                      {stage.notation && !compact && (
                         <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}

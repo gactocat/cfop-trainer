@@ -28,6 +28,7 @@ import { useScreenHidden } from './KeptScreen';
 import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
+import { ShareButton } from './SolveShare';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, Loader } from './ui';
 import { VirtualCube } from './VirtualCube';
@@ -55,7 +56,8 @@ import { VirtualCube } from './VirtualCube';
 //   the scramble, the cube through the solve, the time, its moves, TPS,
 //   inspection and cross colour (not for the last layer, whose cross was
 //   there before), Try again beside the scramble (the same scramble) and
-//   Next under the figures, then with a cube the
+//   Next under the figures with Share beside it (the result as an image,
+//   SolveShare), then with a cube the
 //   mode's stages, each taking the cube to where it began, the cube kept in
 //   view above them. +2 and DNF under the time, here alone and only for a
 //   solve timed by hand: a smart cube's timing needs neither.
@@ -265,10 +267,14 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>
           )}
           actions={(
-            <button type="button" onClick={goNext} className={buttonClass('primary')}>
-              {t('trainer.noScramble.next')}
-              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-            </button>
+            // Share beside Next, out of the row's flow, so Next stays centred where it was.
+            <div className="relative">
+              <button type="button" onClick={goNext} className={buttonClass('primary')}>
+                {t('trainer.noScramble.next')}
+                <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+              </button>
+              <span className="absolute top-0 left-full ml-2 flex"><ShareButton record={result} /></span>
+            </div>
           )}
         />
       </>

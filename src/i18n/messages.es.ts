@@ -361,6 +361,7 @@ export const es: TranslatedMessages = {
   'solve.detail.deleteTitle': '¿Eliminar esta resolución?',
   'solve.detail.deleteBody': 'Se quitará de los registros y de sus medias. No se puede deshacer.',
   'solve.tryAgain': 'Try again',
+  'solve.share': 'Compartir como imagen',
   'solve.records.best': 'Best',
   'solve.records.bestAverages': 'Best ao5 {ao5} · Best ao12 {ao12}',
   'solve.records.empty': 'Aún no hay resoluciones.',

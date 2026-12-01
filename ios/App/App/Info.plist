@@ -39,6 +39,8 @@
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>CFOP Trainer uses Bluetooth to connect your smart cube and read its turns.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>CFOP Trainer saves a solve's share image to your photos when you choose Save Image.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

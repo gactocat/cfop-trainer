@@ -367,7 +367,7 @@ function ResultCube({ guide, className = '' }: { guide: CubeGuide; className?: s
 }
 
 /** A solve's scramble, in a panel of its own as its stages are (MovesPanel, its name Scramble), `action` beside its name. */
-function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactNode }) {
+export function ScramblePanel({ scramble, action }: { scramble: string; action?: ReactNode }) {
   const { t } = useT();
   return (
     <MovesPanel title={t('solve.scramble.section')} action={action} className={WIDE.scramble}>
