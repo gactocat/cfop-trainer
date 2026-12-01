@@ -164,8 +164,12 @@ either, and the inner display shows the app larger. Folders:
 Each folder has, in order: `01-home` (the top page), `02-pll-list`,
 `03-case-3d` (T Perm, its starred algorithm playing on the 3D cube),
 `04-practice` (PLL Random with its setup and 3D cube) and
-`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages; on the
-Duo's outer display the last stage row runs off the bottom).
+`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages). In
+`05` the cube stays at the top while the page scrolls, so each shot stops
+where nothing is cut under it: the iPad is not scrolled, the iPhone and the
+Duo's outer display are scrolled just past the scramble (the time, Moves and
+the first stages show), and the Duo's inner display is scrolled until the
+time is under the cube, which shows every stage.
 
 All were retaken from `main` on December 1, 2026. They are in the light
 appearance: the sticker colours and the green controls read best on white,
@@ -173,7 +177,8 @@ the cards and their outlines stay distinct at thumbnail size, and the App
 Store page around them is light for most people. They show
 guest use with developer mode off and no developer cube. The solves and
 practice times are fictional: generated with the app's own CFOP solver and
-scramble code at a plausible pace (about 9 to 13 seconds), with no real
+scramble code at a plausible pace (about 9 to 13 seconds, paced stage by
+stage: a slower cross and F2L, faster OLL and PLL), with no real
 person's records or names. Simulator screenshots carry an alpha channel,
 which App Store Connect rejects, so each was re-encoded as RGB PNG
 (`ffmpeg -i in.png -pix_fmt rgb24 out.png`).
