@@ -10,12 +10,19 @@
 :root {
   --background: #fafafa;
   --foreground: #18181b;
+  /* Surfaces, one step each: the page, a card on it (CARD), and a panel
+     (Panel) set into either. A panel reads as a step below the card it sits
+     in, and its own cards and rows as a step above it, in both themes. */
+  --surface: var(--color-white);
+  --surface-inset: color-mix(in oklab, var(--color-zinc-100) 70%, transparent);
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-inset: var(--surface-inset);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -23,6 +30,10 @@
 :root[data-theme="dark"] {
     --background: #0a0a0a;
     --foreground: #ededed;
+    /* zinc-900, and between it and the page (zinc-950): opaque, so a panel
+       is darker than the card around it and lighter than the page. */
+    --surface: var(--color-zinc-900);
+    --surface-inset: #101012;
     color-scheme: dark;
 }
 

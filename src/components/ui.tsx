@@ -16,7 +16,7 @@ import { InfoTip } from './InfoTip';
 // main blocks do, so developer mode's notes can say what they point at.
 
 /** A card: the top page's groups, a solve's screens, a list's cases. */
-export const CARD = 'rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zinc-800';
 
 /** The small label above a figure or a block on a card. */
 export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
@@ -399,7 +399,7 @@ export function Panel({ id, title, info, icon, action, as: Tag = 'section', clas
   );
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
-      className={`rounded-2xl border border-zinc-200 bg-zinc-100/70 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/25 ${className}`}>
+      className={`rounded-2xl border border-zinc-200 bg-surface-inset p-3 sm:p-4 dark:border-zinc-800 ${className}`}>
       {action ? <div className="mb-2.5 flex min-h-7 items-center justify-between gap-2 sm:mb-3">{name}{action}</div> : name}
       {children}
     </Tag>

@@ -158,6 +158,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   a choice from a longer list (language), `Switch` for on / off, `SettingsGroup` and `SettingRow` for settings, `Panel` for a
   named group as the top page's, `CARD`, `INPUT`):
   extend those rather than styling a new button or toggle in place.
+- Surfaces are theme tokens in `globals.css`: `bg-surface` for a card
+  (`CARD`) and `bg-surface-inset` for a panel (`Panel`) set into the page or
+  a card, so nested surfaces differ by a step in both themes. Use them for a
+  new card or panel rather than its own `bg-white dark:bg-zinc-900`.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.

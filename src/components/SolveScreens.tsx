@@ -386,7 +386,7 @@ export function ScramblePanel({ scramble, action }: { scramble: string; action?:
  * so it reads as the frame and nothing passing under it shows through; over
  * the stages' own buttons, which sit over their rows' press (z-[1]).
  */
-const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-white dark:bg-zinc-900 wide:sticky wide:after:hidden';
+const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z-[2] bg-surface wide:sticky wide:after:hidden';
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
