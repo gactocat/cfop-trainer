@@ -49,7 +49,7 @@ export function viewedStickers(state: CubeState, frame: Frame): string {
   }))).join('');
 }
 
-export function sharePayload(record: SolveRecord, fallback: Frame, locale: Locale): SharePayload {
+export function sharePayload(record: SolveRecord, fallback: Frame, locale: Locale, theme: SharePayload['theme']): SharePayload {
   const at = new Date(record.recordedAt);
   const moves = modeMoveCount(record);
   const reading = readModeRecord(record);
@@ -77,6 +77,7 @@ export function sharePayload(record: SolveRecord, fallback: Frame, locale: Local
   return {
     v: 1,
     locale,
+    theme,
     ms: record.ms,
     penalty: record.penalty ?? null,
     at: [at.getFullYear(), at.getMonth() + 1, at.getDate(), at.getHours(), at.getMinutes()],

@@ -66,7 +66,8 @@ export function ShareButton({ record, size = 'md', className = '' }: { record: S
   const press = async () => {
     if (busy) return;
     setNote(null);
-    const payload = sharePayload(record, frame, locale);
+    // The image in the theme the app shows (<html data-theme>, the system's when that is the choice).
+    const payload = sharePayload(record, frame, locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const key = JSON.stringify(payload);
     let file = made.current?.key === key ? made.current.file : null;
     if (!file) {

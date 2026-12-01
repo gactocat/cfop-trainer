@@ -6,9 +6,10 @@
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { ReactElement } from 'react';
 import { ImageResponse } from 'next/og';
-import { ShareCard } from './card';
-import { parseSharePayload, SHARE_IMAGE, SHARE_PAYLOAD_MAX, type SharePayload } from './payload';
+import { shareCard } from './card';
+import { parseSharePayload, SHARE_PAYLOAD_MAX, shareImageSize, type SharePayload } from './payload';
 
 const APP_ORIGINS = ['capacitor://localhost'];
 
@@ -64,8 +65,8 @@ export async function handleShareImage(request: Request): Promise<Response> {
 
   try {
     const { fonts, logo } = await loadAssets();
-    const image = new ImageResponse(<ShareCard payload={payload} logo={logo} />, {
-      ...SHARE_IMAGE,
+    const image = new ImageResponse(shareCard(payload, logo) as ReactElement, {
+      ...shareImageSize(payload),
       fonts: fonts.filter((f) => !f.locale || f.locale === payload.locale).map(({ name, data, weight }) => ({ name, data, weight, style: 'normal' as const })),
     });
     // Drawn here, so a failure is answered as one rather than as a broken stream.

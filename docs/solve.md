@@ -312,18 +312,25 @@ right after it.
 ### Share image
 
 The result and a solve's page share the solve as one image, 1080 x 1080
-(square, so X and Instagram show it whole): the scramble across the top
+(square, so X and Instagram show it whole), drawn as a card: rounded
+corners and a soft shadow, the stages' colours as a short band along its
+top, on a backdrop with the cube's colours washed faintly into its
+corners. Inside the card, the scramble across the top
 in a Scramble panel, on one line where it fits (16 px down to 14, two
 lines past that, so 20 to 25 moves take one); under it, on the left, the
 cube as scrambled, the time and its figures two by two, and on the right
 the stages as a narrow table, each stage's figures close by its name and
 its moves under them, wrapped where long, so every move can be read. A
 solve timed by hand has the scramble beside its title across the top and
-the cube beside the time, larger. The 4:5 image before it left a wide gap
+the cube beside the time, larger, on a 1080 x 720 image (3:2), as it has
+less to show and a square left wide gaps round it. The 4:5 image before it left a wide gap
 in the middle of the stages' table. The app's
 logo and https://cfop.app sit together at the foot, a rule between them;
 when the solve was recorded and how it was timed are left out, so the time
-has room. It is on the app's dark theme, in the app's language. Share is an icon: beside Next on the result (out of the row's
+has room. It is in the app's language and in the theme the app shows
+(<html data-theme>, the system's when that is the choice): a graphite
+card on a dark room or a white card on pale paper, one design in two
+palettes; an app that sends no theme (one from before it) gets the dark. Share is an icon: beside Next on the result (out of the row's
 flow, so Next stays centred) and beside Delete at the top right of a
 solve's page, where the solve's own actions are. Pressed, it shows the
 loader in the icon's place while the image is made, then opens the share
@@ -337,7 +344,7 @@ laid the stages' table out differently). The device sends only what the
 image shows, worked out from the record as the result works it out
 (`from-record.ts`: the times, figures, scramble, each stage's figures,
 moves, case and colours, the scrambled cube's three faces in view as
-colour letters, the language, and the local time and timer, which are
+colour letters, the language and theme, and the local time and timer, which are
 not drawn now); the server reads no
 database, so a guest's solve is drawn too, uses no secret, and keeps
 nothing. It checks every field's shape and size (`payload.ts`, 16 KB at

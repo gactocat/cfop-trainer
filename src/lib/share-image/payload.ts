@@ -9,8 +9,15 @@ import { LOCALES, type Locale } from '@/i18n/messages';
 import type { CfopStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
-/** The image's size in pixels: square, so X and Instagram show it whole. */
+/** The image's size in pixels with stages: square, so X and Instagram show it whole. */
 export const SHARE_IMAGE = { width: 1080, height: 1080 } as const;
+/** A solve with no stages has less to show: 3:2, which X and Instagram show whole too. */
+const SHARE_IMAGE_SHORT = { width: 1080, height: 720 } as const;
+/** The backdrop round the card, in pixels. */
+export const CARD_MARGIN = 64;
+
+/** The image's size for `payload`. */
+export const shareImageSize = (payload: Pick<SharePayload, 'stages'>) => (payload.stages.length > 0 ? SHARE_IMAGE : SHARE_IMAGE_SHORT);
 /** Where the app is, as the image and the post's text give it: a link, so it reads as one. */
 export const SITE = 'https://cfop.app';
 /** The largest request the server reads, in bytes. */
@@ -38,6 +45,8 @@ export interface ShareStage {
 export interface SharePayload {
   v: 1;
   locale: Locale;
+  /** The app's theme as the device shows it; dark when not sent (apps from before it). */
+  theme: 'light' | 'dark';
   /** The time as measured, before a +2. */
   ms: number;
   penalty: 'plus2' | 'dnf' | null;
@@ -85,8 +94,9 @@ function parseStage(v: unknown): ShareStage | null {
 /** The request's body as a payload, or null when anything in it is not as it should be. */
 export function parseSharePayload(v: unknown): SharePayload | null {
   if (!isObject(v) || v.v !== 1) return null;
-  const { locale, ms, penalty, at, timer, moves: count, tps, inspectionMs, cross, scramble, cube, stages } = v;
+  const { locale, theme, ms, penalty, at, timer, moves: count, tps, inspectionMs, cross, scramble, cube, stages } = v;
   if (!LOCALES.includes(locale as Locale) || !num(ms, 0, DAY_MS)) return null;
+  if (!(theme === undefined || theme === 'light' || theme === 'dark')) return null;
   if (!(penalty === null || penalty === 'plus2' || penalty === 'dnf') || !(timer === 'cube' || timer === 'hand')) return null;
   if (!Array.isArray(at) || at.length !== 5) return null;
   const [year, month, day, hour, minute] = at;
@@ -99,7 +109,7 @@ export function parseSharePayload(v: unknown): SharePayload | null {
   const parsed = stages.map(parseStage);
   if (parsed.some((s) => s === null)) return null;
   return {
-    v: 1, locale: locale as Locale, ms, penalty, at: [year, month, day, hour, minute], timer,
+    v: 1, locale: locale as Locale, theme: theme ?? 'dark', ms, penalty, at: [year, month, day, hour, minute], timer,
     moves: count, tps, inspectionMs, cross: cross as CubeColour | null, scramble, cube, stages: parsed as ShareStage[],
   };
 }
