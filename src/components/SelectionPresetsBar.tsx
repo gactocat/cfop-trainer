@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useT } from '@/hooks/useT';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
 import { AppModal } from './AppModal';
-import { buttonClass, DeleteIcon, iconButtonClass, INPUT, Select } from './ui';
+import { buttonClass, DeleteIcon, iconButtonClass, INPUT, SaveIcon, Select } from './ui';
 
 interface SelectionPresetsBarProps<Id extends string> {
   presets: SelectionPreset<Id>[];
@@ -20,7 +20,7 @@ function sameSet<Id>(a: Set<Id>, b: Id[]): boolean {
 }
 
 // A list's saved sets of cases, among its selection tools: the sets as a
-// Select (as the language is picked), Save and Delete. All three are always
+// Select (as the language is picked), then Save and Delete as icons. All three are always
 // there, disabled when they have nothing to act on, so the row keeps its
 // shape with or without sets. Naming a set and deleting one are asked in the
 // app's dialogs.
@@ -56,8 +56,9 @@ export function SelectionPresetsBar<Id extends string>({
         className="min-w-0 flex-1 sm:w-44 sm:flex-none"
       />
       <button type="button" data-ui="SelectionPresetsBar.save" disabled={selected.size === 0}
-        onClick={() => setDialog('save')} className={buttonClass('secondary')}>
-        {t('selection.save')}
+        aria-label={t('selection.save')} title={t('selection.save')}
+        onClick={() => setDialog('save')} className={iconButtonClass('outline')}>
+        <SaveIcon />
       </button>
       <button type="button" data-ui="SelectionPresetsBar.delete" disabled={!active}
         aria-label={deleteLabel} title={deleteLabel}

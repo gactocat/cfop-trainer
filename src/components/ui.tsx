@@ -103,6 +103,9 @@ export const CloseIcon = () => <Icon><path d="M18 6 6 18M6 6l12 12" /></Icon>;
 export const EditIcon = () => <Icon><path d="M12 20h9" /><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Icon>;
 /** A bin: delete (a list item, or all of a list). */
 export const DeleteIcon = () => <Icon><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></Icon>;
+
+/** Save, as a bookmark: a list's set of cases kept under a name. */
+export const SaveIcon = () => <Icon><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></Icon>;
 /** A stopwatch: solves, and a time shown (a case's best on its card, a solve timed by hand). */
 export const StopwatchIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><circle cx="12" cy="13.5" r="7.5" /><path d="M12 13.5V10M10 2.5h4M18.5 6.5l1.5-1.5" /></Icon>
