@@ -33,6 +33,8 @@ export default function nextConfig(phase: string): NextConfig {
       trailingSlash: true,
       images: { unoptimized: true },
     } : {
+      // The share image's fonts and logo, read from disk when it is drawn.
+      outputFileTracingIncludes: { '/api/share-image': ['./src/fonts/share/*', './public/logo.svg'] },
       // A solve's stages had pages of their own, under the result and under
       // the solve's page in the records; the solve's page now takes the cube
       // to each stage itself. The query (the solve's id) is passed on. The

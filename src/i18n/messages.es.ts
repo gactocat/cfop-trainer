@@ -366,6 +366,8 @@ export const es: TranslatedMessages = {
   'solve.tryAgain': 'Try again',
   'solve.share': 'Compartir como imagen',
   'solve.share.text': '{time} con CFOP Trainer {url}',
+  'solve.share.offline': 'Sin conexión: no se puede crear la imagen',
+  'solve.share.failed': 'No se pudo crear la imagen',
   'solve.records.best': 'Best',
   'solve.records.bestAverages': 'Best ao5 {ao5} · Best ao12 {ao12}',
   'solve.records.empty': 'Aún no hay resoluciones.',

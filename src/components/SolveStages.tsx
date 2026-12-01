@@ -137,8 +137,8 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // were built in (stage-colours.ts). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
-// the solve's page in the records, and in its share image (without play);
-// nothing without a cube.
+// the solve's page in the records (the share image draws the same table,
+// lib/share-image/card.tsx); nothing without a cube.
 export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
   record: SolveRecord;
   current?: CfopStage | null;

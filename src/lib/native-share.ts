@@ -4,7 +4,7 @@ import { Share } from '@capacitor/share';
 // The app's share sheet for a file: written to the app's cache first (the
 // Share plugin takes files by their path), then shared with the post's text.
 // Loaded only in the
-// app (share-image.ts). A sheet closed without sharing is not an error.
+// app (share-image/share.ts). A sheet closed without sharing is not an error.
 
 function base64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

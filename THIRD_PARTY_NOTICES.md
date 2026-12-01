@@ -123,3 +123,24 @@ with Reserved Font Name "DSEG".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 ```
+
+## Geist, Geist Mono, Noto Sans JP and Noto Sans SC
+
+The server draws a solve's share image with fonts cut for it
+(`src/fonts/share/`, `scripts/share-image-fonts.py`) from the variable
+fonts in Google Fonts (https://github.com/google/fonts): Geist 1.800 and
+Geist Mono 1.701 at the weights the image uses, Latin-1 only, and Noto
+Sans JP and Noto Sans SC 2.004 at weight 400, only the characters the
+image's Japanese and Chinese text can have. The copyright and licence are
+kept in their name tables.
+
+They are licensed under the SIL Open Font License, Version 1.1 (the text
+is under Mona Sans above):
+
+```text
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+
+(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+```

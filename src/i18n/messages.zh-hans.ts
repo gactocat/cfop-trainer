@@ -366,6 +366,8 @@ export const zhHans: TranslatedMessages = {
   'solve.tryAgain': 'Try again',
   'solve.share': '以图片分享',
   'solve.share.text': '用 CFOP Trainer 完成 {time} {url}',
+  'solve.share.offline': '离线时无法生成图片',
+  'solve.share.failed': '无法生成图片',
   'solve.records.best': 'Best',
   'solve.records.bestAverages': 'Best ao5 {ao5} · Best ao12 {ao12}',
   'solve.records.empty': '还没有还原记录。',

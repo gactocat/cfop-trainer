@@ -308,37 +308,53 @@ right after it.
 
 ### Share image
 
-The result and a solve's page share the solve as one image
-(`components/SolveShare.tsx`, 1080 x 1350, 4:5 so X's timeline shows it
-whole): the cube as scrambled beside the time, large, and its figures,
-then the scramble in the result's Scramble panel (without Try again) and
-the stages' table with each stage's moves (without play), so every move
-can be read; 1:1 left the table's moves too small to read. A solve timed
-by hand has its time larger above a larger cube and the same Scramble
-panel. It has the app's logo, when the solve was recorded and how it was
-timed, and https://cfop.app at the foot, in the app's theme and language.
-Share is an icon: beside Next on the result (out of the row's flow, so
-Next stays centred) and beside Delete at the top right of a solve's page,
-where the solve's own actions are. Pressed, it shows the loader in the
-icon's place while the image is made, then opens the share sheet with the
-image and a short line for the post (`solve.share.text`: the time and
-https://cfop.app), as the image's own link cannot be tapped.
+The result and a solve's page share the solve as one image, 1080 x 1350
+(4:5, so X's timeline shows it whole): the cube as scrambled beside the
+time, large, and its figures, then the scramble in a Scramble panel and
+the stages' table with each stage's moves, so every move can be read; 1:1
+left the table's moves too small to read. A solve timed by hand has its
+time larger above a larger cube and the same Scramble panel. It has the
+app's logo, when the solve was recorded and how it was timed, and
+https://cfop.app at the foot, on the app's dark theme, in the app's
+language. Share is an icon: beside Next on the result (out of the row's
+flow, so Next stays centred) and beside Delete at the top right of a
+solve's page, where the solve's own actions are. Pressed, it shows the
+loader in the icon's place while the image is made, then opens the share
+sheet with the image and a short line for the post (`solve.share.text`:
+the time and https://cfop.app), as the image's own link cannot be tapped.
 
-The image is drawn in the browser from a card of fixed size kept out of
-sight (`lib/share-image.ts`, modern-screenshot as developer notes'
-screenshots, `lib/dom-image.ts`), drawn again after a pause where Safari
-draws it one colour. The cube is a still from a player made for it
-(`cubeStill` in `VirtualCube.tsx`, cubing.js's screenshot), unseen in the
-window while it draws. It goes to the Web Share API with the file and the
-post's line (`text`) where the browser takes files, and is saved
-(downloaded, without the line) where it does not, or where the browser
-refuses (the press too long ago); the app writes it to its cache and
-shares it with the line through Capacitor's Share (`lib/native-share.ts`,
-loaded only there). The sheet hands both to the app chosen; an app that
-takes only one of them (some keep the image and drop the text) decides
-which. The image made is kept for the same solve, theme and language,
-so pressing again shares it at once. Nothing leaves the device until the
-person shares it.
+The server draws the image (`POST /api/share-image`, `lib/share-image/`),
+so it is the same from every device and window: an image drawn on the
+device from the page's own parts came out cut on some (a narrow window
+laid the stages' table out differently). The device sends only what the
+image shows, worked out from the record as the result works it out
+(`from-record.ts`: the times, figures, scramble, each stage's figures,
+moves, case and colours, the scrambled cube's three faces in view as
+colour letters, the language and the local time); the server reads no
+database, so a guest's solve is drawn too, uses no secret, and keeps
+nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
+most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
+stages' columns as wide as their widest figure, and the moves' lines
+counted so seven stages fit (a smaller size for very long moves). The
+cube is drawn flat in the app icon's view and colours, as Satori has no
+WebGL. The fonts are the app's, cut to TTF for Satori by
+`scripts/share-image-fonts.py` into `src/fonts/share/`: Geist, Geist Mono,
+the timer's segments, and Noto Sans JP or SC for the few Japanese and
+Chinese characters the image can have (`text.ts`, `cjkText`); Trainer is
+the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
+it is not in the iOS export; the app calls https://cfop.app's (CORS allows
+`capacitor://localhost`).
+
+The image goes to the Web Share API with the file and the post's line
+(`text`) where the browser takes files, and is saved (downloaded, without
+the line) where it does not, or where the browser refuses (the press too
+long ago); the app writes it to its cache and shares it with the line
+through Capacitor's Share (`lib/native-share.ts`, loaded only there). The
+sheet hands both to the app chosen; an app that takes only one of them
+(some keep the image and drop the text) decides which. The image got is
+kept for the same payload, so pressing again shares it at once. Offline,
+or when the server cannot draw it, a short note shows under the button
+for a few seconds, over what is below, so nothing moves.
 
 A stage's figures and moves are on the solve's own page: pressing its row
 takes the cube under the scramble to where the stage began, and the arrows

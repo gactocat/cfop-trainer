@@ -1,8 +1,7 @@
 // Drawing part of the page as an image from its DOM (modern-screenshot copies
-// it into an SVG), shared by developer notes' screenshots and a solve's
-// share image. Safari can draw such an SVG before it has laid it out, which
-// comes out one colour: callers draw again after a pause (REDRAW_MS) until
-// it does not.
+// it into an SVG), for developer notes' screenshots. Safari can draw such an
+// SVG before it has laid it out, which comes out one colour: callers draw
+// again after a pause (REDRAW_MS) until it does not.
 
 /** Pauses before drawing a copy again when it came out one colour (Safari lays it out late). */
 export const REDRAW_MS = [0, 120, 300, 700, 1500];

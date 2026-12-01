@@ -4,9 +4,10 @@ Web app for managing CFOP F2L and PLL algorithms, recording solve times, and
 training recognition with random cases. Guest data lives in `localStorage`.
 Optional Supabase email/password accounts save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
-Next.js has two API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has three API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
-pause, and `/api/dev-note`, which passes a developer-mode note on to a webhook. Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
+pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
+and `/api/share-image`, which draws a solve's share image. Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
 Stack: Next.js (App Router, every page prerendered at build time), React 19,
 TypeScript strict, Tailwind CSS v4, cubing.js for 3D / LL visualisation.
@@ -53,7 +54,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `generateStaticParams`. The top page's groups and entries are data in
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
-  (server routes, `/api/supabase-keepalive`, `/api/dev-note`) everywhere but
+  (server routes, `/api/supabase-keepalive`, `/api/dev-note`,
+  `/api/share-image`) everywhere but
   the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,
@@ -99,7 +101,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   table, outside the account document), wired in `solve-store.ts`;
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
   `docs/solve.md`. A solve's share image (a 4:5 PNG of its result, to
-  the share sheet) is `components/SolveShare.tsx` with `lib/share-image.ts`.
+  the share sheet) is drawn by the server (`/api/share-image`,
+  `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through
