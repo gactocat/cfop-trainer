@@ -168,8 +168,9 @@ Each folder has, in order: `01-home` (the top page), `02-pll-list`,
 Duo's outer display the last stage row runs off the bottom).
 
 All were retaken from `main` on December 1, 2026. They are in the light
-appearance: the sticker colours and the green controls read best on white, the cards and their outlines stay distinct at thumbnail
-size, and the App Store page around them is light for most people. They show
+appearance: the sticker colours and the green controls read best on white,
+the cards and their outlines stay distinct at thumbnail size, and the App
+Store page around them is light for most people. They show
 guest use with developer mode off and no developer cube. The solves and
 practice times are fictional: generated with the app's own CFOP solver and
 scramble code at a plausible pace (about 9 to 13 seconds), with no real
