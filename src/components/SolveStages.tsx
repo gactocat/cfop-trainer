@@ -58,14 +58,16 @@ function StageBar({ stages }: { stages: readonly StageResult[] }) {
 }
 
 /**
- * One table for every row: the number columns as wide as their widest
- * figure (a stage over 10 s or a minute included) and never closer than the
- * gap, the stage's name taking what is left; each row lines up with it
- * (subgrid). On a phone that leaves the name room for stages up to a minute
+ * One table for every row: the stage's name as wide as the longest (Cross),
+ * then the case or colours beside it, starting at one place in every row,
+ * taking what is left; the number columns as wide as their widest figure (a
+ * stage over 10 s or a minute included) and never closer than the gap (a
+ * little less on a phone, so a long case such as Gb Perm still fits). Each
+ * row lines up with it (subgrid). On a phone that leaves the name room for stages up to a minute
  * and more; a table wider still (long times in three columns) scrolls
  * rather than squeezing the names.
  */
-const TABLE = 'grid min-w-max grid-cols-[minmax(2.5rem,1fr)_repeat(5,auto)] items-center gap-x-2';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] items-center gap-x-1.5 sm:gap-x-2';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-[11px] font-medium text-right';
 const CELL = 'font-mono tabular-nums text-right';
@@ -95,7 +97,7 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 function CaseBadge({ met }: { met: LastLayerCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
-  const place = 'relative z-[1] ml-1';
+  const place = 'relative z-[1]';
   if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
   return met.stage === 'oll'
     ? <Badge href={`/oll/${met.id}`} className={place}>{getOLLDefinition(met.id)?.name}</Badge>
@@ -111,7 +113,7 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
  */
 function StageColours({ colours }: { colours: readonly CubeColour[] }) {
   return (
-    <span data-ui="SolveStages.colours" className="relative z-[1] ml-1 flex overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600">
+    <span data-ui="SolveStages.colours" className="relative z-[1] flex w-fit overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600">
       {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} bare className="size-3.5" />)}
     </span>
   );
@@ -156,7 +158,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
         <div data-ui="SolveStages" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
-            <span role="columnheader"><span className="sr-only">{t('solve.stage.title')}</span></span>
+            <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
             <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
@@ -174,21 +176,26 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               return (
                 <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
-                  <span role="rowheader" className="flex min-w-0 items-center gap-1 pl-0.5 text-sm font-medium">
-                    {/* The stage's colour in the row's margin, so the name has the column to itself. */}
-                    <span className="relative self-center">
-                      <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
+                  {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
+                  <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
+                    <span className="flex items-center pl-0.5">
+                      {/* The stage's colour in the row's margin, so the name has the column to itself. */}
+                      <span className="relative self-center">
+                        <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
+                      </span>
+                      {onPick ? (
+                        // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
+                        <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
+                          className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
+                          {name}
+                        </button>
+                      ) : name}
                     </span>
-                    {onPick ? (
-                      // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
-                      <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
-                        className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
-                        {name}
-                      </button>
-                    ) : name}
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    {met && !stage.skipped && <CaseBadge met={met} />}
-                    {!stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                    <span className="flex min-w-0 items-center">
+                      {met && !stage.skipped && <CaseBadge met={met} />}
+                      {!stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                    </span>
                   </span>
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
