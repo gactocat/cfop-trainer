@@ -213,6 +213,21 @@ supports that function, which places it outside Category 5 Part 2 control.
 This is a reading of the rules, not legal advice; the owner answers Apple's
 questions.
 
+### Resubmitted on December 1, 2026
+
+- Build 7 (main `88e2cba`) was archived and uploaded with `xcodebuild archive`
+  and `xcodebuild -exportArchive` (App Store Connect upload, automatic
+  signing).
+- The owner pasted the reviewed listing (`metadata/`, the wording settled in
+  review: speedcubing, CFOP メソッド, アルゴリズム, 接続), the new screenshots
+  (iPhone 6.3 inch, iPhone Duo inner display, iPad 13 inch), the review notes,
+  and the privacy policy URL (now on the App Privacy page).
+- China mainland was removed from availability: App Store Connect now asks
+  apps sold there for a security assessment report and an AI generated content
+  filing.
+- The reply to the rejection was sent and the submission resubmitted. Record
+  the review result here when it arrives.
+
 ## App Privacy answers
 
 Choose that data is collected. Guest practice records stay on-device, but
