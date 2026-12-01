@@ -35,7 +35,10 @@ screen is on and what the timer shows are worked out in
   The solve is the route's layout (`KeptScreen`), so it stays mounted
   behind those pages: back in the header finds the scramble, the result and
   the cube as they were left.
-- Timer: the timer alone, the app header and footer stepped aside. Every
+- Timer: the timer and the 3D cube, the app header and footer stepped
+  aside; the scramble is not shown from the inspection on (a hint once the
+  solve is under way), with a smart cube or without, the digits taking its
+  place and the cube staying where it was. Every
   screen keeps the same room at the top (the scramble there, the timer's
   digits at its foot) and a line at the foot (the DNF button), and a large
   cube takes what is left between them, up to 16rem (20rem on a wider
@@ -114,11 +117,19 @@ screen is on and what the timer shows are worked out in
   larger cube on the left, kept in view, and the time, the figures and the
   stages on the right, so the cube is beside the stage pressed. The
   scramble goes with its cube: over it in the left column, the two kept in
-  view together, where the window is 40rem tall or more (`tall-wide`; the
-  cube as large as fits under the scramble), and at the top of the right
-  column on a phone on its side. Behind it is only the frame's colour, as wide as
-  the column, so nothing shows through; while the page passes under it, a
-  hairline marks its foot. Pressing a row (a skipped one too) takes the
+  view together, where the window is 40rem tall or more (`tall-wide`), and
+  at the top of the right column on a phone on its side. Behind it is only
+  the frame's colour, as wide as the column, so nothing shows through;
+  while the page passes under it, a hairline marks its foot.
+
+  On a `tall-wide` window every screen of a solve (scramble, timer, result,
+  and a solve's page in the records) takes the sizes in `globals.css`'s
+  `--solve-*`: no card and the page's full width, the scramble larger, the
+  cube half the window's height (as far as the window leaves room), the
+  scramble and the cube centred in the window's height. The result's
+  column of scramble and cube is the middle of three, in the scramble
+  screen's place and size, the time, figures and stages beside it, so the
+  cube does not move from the scramble to the timer to the result. Pressing a row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
   others to where the stage before ended (where the cube scrolls away, it
   is scrolled into view, smoothly unless motion is reduced). That stage is

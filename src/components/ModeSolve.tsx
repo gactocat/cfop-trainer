@@ -29,6 +29,7 @@ import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
+import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
 import { buttonClass, Loader } from './ui';
 import { VirtualCube } from './VirtualCube';
@@ -46,8 +47,11 @@ import { VirtualCube } from './VirtualCube';
 // - Timer: with a smart cube, it comes by itself once the cube is scrambled:
 //   the inspection counts up (when on) until the first turn starts the
 //   timer, and the cube reaching the mode's goal stops it (solved, a cross
-//   of any colour, the first two layers); the cube stays as it was on the
-//   scramble screen (same size, same place), with a quiet DNF. Without one, a press held on the scramble screen brings it up: red
+//   of any colour, the first two layers), with a quiet DNF. With a cube or
+//   without, the digits take the scramble's place (the scramble, a hint
+//   once the solve is under way, is not shown from the inspection on) and
+//   the 3D cube stays as it was on the scramble screen (same size, same
+//   place). Without one, a press held on the scramble screen brings it up: red
 //   0.00, green once letting go starts, then the timer runs until a press
 //   anywhere (or Space). With inspection on, a tap starts the inspection
 //   first and the press is held from there. Starting after the inspection's
@@ -71,6 +75,11 @@ import { VirtualCube } from './VirtualCube';
 const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
 
 export function ModeSolve({ mode }: { mode: SolveMode }) {
+  // Its screens take the solve's sizes on a tall wide window.
+  return <SolveScale value><ModeSolveScreens mode={mode} /></SolveScale>;
+}
+
+function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const { t } = useT();
   const mounted = useMounted();
   // Behind its records or one solve of them (see KeptScreen).
@@ -299,7 +308,7 @@ export function ModeSolve({ mode }: { mode: SolveMode }) {
           label={label}
           onPress={press}
           cube={cubeView}
-          cubeSize={withCube ? 'large' : 'hidden'}
+          cubeSize="large"
           head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds} />}
           tail={withCube && <DnfButton onDnf={dnf} />}
         />

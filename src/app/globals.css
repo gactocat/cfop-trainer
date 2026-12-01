@@ -13,6 +13,28 @@
   }
 }
 
+/*
+ * A solve's sizes on a tall wide window (SolveScreens.tsx, SolveScale): the
+ * scramble's room at the top (--solve-head), then the cube, as large as
+ * half the window's height or what the window leaves under the room and
+ * the line kept at the foot, in a column at least 30rem wide
+ * (--solve-column), the whole set as far down as centres it in the window
+ * (--solve-top). The scramble, timer and result screens all start there,
+ * so the cube keeps its size and place from one to the next.
+ */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 40.0625rem) {
+  :root {
+    --solve-head: 13rem;
+    --solve-cube: max(18rem, min(50dvh, calc(100dvh - 30rem)));
+    --solve-column: max(30rem, var(--solve-cube));
+    --solve-top: max(1.5rem, calc((100dvh - 9rem - var(--solve-head) - 5rem - var(--solve-cube)) / 2));
+  }
+  /* A solve on screen spreads across the window, not the pages' width. */
+  main:has([data-solve-scaled]:not(.hidden *)) {
+    max-width: none;
+  }
+}
+
 :root {
   --background: #fafafa;
   --foreground: #18181b;
