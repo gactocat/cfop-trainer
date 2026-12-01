@@ -4,14 +4,15 @@ import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import { LOCALES, LOCALE_LABELS } from '@/i18n/messages';
-import { Segmented } from './ui';
+import { Select } from './ui';
 
-export function LocaleToggle() {
+/** The app's language, each named in itself, from a list that stays one row however many there are. */
+export function LocaleSelect() {
   const { locale, setLocale } = useLocale();
   const { t } = useT();
   const mounted = useMounted();
   return (
-    <Segmented
+    <Select
       label={t('settings.language.title')}
       value={mounted ? locale : null}
       onChange={setLocale}

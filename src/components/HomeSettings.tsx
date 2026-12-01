@@ -16,7 +16,7 @@ import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { AppModal } from './AppModal';
-import { LocaleToggle } from './LocaleToggle';
+import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
 import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
@@ -148,7 +148,7 @@ export function HomeSettings() {
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         <WritableArea>
           <SettingsGroup>
-            <SettingRow label={t('settings.language.title')}><LocaleToggle /></SettingRow>
+            <SettingRow label={t('settings.language.title')}><LocaleSelect /></SettingRow>
             <SettingRow label={t('settings.theme')}><ThemeToggle /></SettingRow>
             {/* Only the iOS app can tap; its first paint waits for the client, so the row never moves the page. */}
             {mounted && isNativeApp() && (

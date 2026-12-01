@@ -153,8 +153,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   before being inverted.
 - Styling is Tailwind utility classes inline, with `dark:` variants for every
   colour. No CSS modules. Controls come from `src/components/ui.tsx`
-  (`buttonClass`, `iconButtonClass`, `Segmented` for a choice, `Switch` for
-  on / off, `SettingsGroup` and `SettingRow` for settings, `Panel` for a
+  (`buttonClass`, `iconButtonClass`, `Segmented` for a choice, `Select` for
+  a choice from a longer list (language), `Switch` for on / off, `SettingsGroup` and `SettingRow` for settings, `Panel` for a
   named group as the top page's, `CARD`, `INPUT`):
   extend those rather than styling a new button or toggle in place.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`

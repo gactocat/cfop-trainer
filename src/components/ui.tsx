@@ -254,7 +254,7 @@ export interface SegmentedOption<T extends string> {
 }
 
 /**
- * One choice among a few, side by side (language, theme, AUF, setup on or
+ * One choice among a few, side by side (theme, AUF, setup on or
  * off). The chosen one is filled. `value` null shows none chosen (before the
  * stored choice is known in the browser). `vertical` stacks long options.
  */
@@ -297,6 +297,48 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
         );
       })}
     </div>
+  );
+}
+
+export interface SelectOption<T extends string> {
+  value: T;
+  label: string;
+  lang?: string;
+}
+
+/**
+ * One value among a list too long to show side by side (language): the
+ * chosen one's name and a chevron, as tall as a md button; a tap opens the
+ * system's list (a menu on iOS). The width is fixed, so a choice, or the
+ * stored choice arriving after hydration, never moves the row. `value` null
+ * shows no name until the stored choice is known in the browser.
+ */
+export function Select<T extends string>({ label, value, options, onChange, className = 'w-32' }: {
+  /** The choice's name, for screen readers. */
+  label: string;
+  value: T | null;
+  options: readonly SelectOption<T>[];
+  onChange: (value: T) => void;
+  /** Its width; wide enough for the longest name. */
+  className?: string;
+}) {
+  const chosen = options.find((option) => option.value === value);
+  return (
+    <span data-ui="Select" className={`relative inline-flex shrink-0 ${className}`}>
+      <select
+        aria-label={label}
+        value={value ?? ''}
+        lang={chosen?.lang}
+        onChange={(event) => onChange(event.target.value as T)}
+        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-base font-medium sm:text-[13px] ${chosen ? '' : 'text-transparent dark:text-transparent'}`}
+      >
+        {!chosen && <option value="" disabled hidden />}
+        {options.map((option) => (
+          <option key={option.value} value={option.value} lang={option.lang}>{option.label}</option>
+        ))}
+      </select>
+      <Icon className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"><path d="m6 9 6 6 6-6" /></Icon>
+    </span>
   );
 }
 

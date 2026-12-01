@@ -166,7 +166,7 @@ which step gave out.
 
 Parts carry `data-ui` with their component's name, so a mark can be searched
 for in `src/`: the shared controls in `components/ui.tsx` (`Segmented`,
-`Switch`, `SettingsGroup`, `SettingRow`), the app frame (`AppHeader`,
+`Select`, `Switch`, `SettingsGroup`, `SettingRow`), the app frame (`AppHeader`,
 `AppMain`, `AppFooter`, `HeaderTitle`, `AppModal`, `TitleBar`) and each
 screen's main blocks (`PllGrid`, `PllGrid.case`, `AlgorithmRow`,
 `SolveFrame`, `ScrambleHead`, `StatusLine`, `SolveRecords`, `AccountPanel`,
