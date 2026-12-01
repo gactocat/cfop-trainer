@@ -192,7 +192,6 @@ export const zhHans: TranslatedMessages = {
   'settings.title': '设置',
   'settings.closeAria': '关闭设置',
   'settings.language.title': '语言',
-  'settings.haptics': '触感反馈',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': '预先转好',
   "settings.aufDisplay.onCubeTitle": "显示已转好 AUF 的情况",
@@ -450,5 +449,4 @@ export const zhHans: TranslatedMessages = {
   "help.smartCube.mac": "魔方用来加密数据的 MAC 地址。\n在 Chrome 中启用 `chrome://flags/#enable-experimental-web-platform-features` 后会自动读取；否则请在这里输入。能连接的地址会保存在此设备上，只需输入一次。\n在 Mac 上：先从 `chrome://bluetooth-internals` 连接一次魔方，在终端中运行 `system_profiler SPBluetoothDataType`，然后复制魔方的 Address。",
   "help.smartCube.macNative": "魔方用来加密数据的 MAC 地址。\n通常在搜索时读取；如果没有读到，请在这里输入。能连接的地址会保存在此设备上，只需输入一次。\n在 Mac 上：先从 `chrome://bluetooth-internals` 连接一次魔方，在终端中运行 `system_profiler SPBluetoothDataType`，然后复制魔方的 Address。",
   "help.smartCube.records": "在情况练习中由智能魔方计时的还原转动，保存在此设备上。\n最多保存 {max} 次还原，超出时先删除最旧的。它们显示在各个情况的页面上，不会同步到你的账号。Random 中的还原只在本次练习中保留。",
-  "help.settings.haptics": "在计时器准备好（按住直到变绿）、开始和停止时，以轻微的振动提示，手动计时和智能魔方都一样。\n不需要振动时可以关闭。仅在应用中提供。",
 };

@@ -51,7 +51,6 @@ export const HELP = {
   'smartCube.mac': { screen: 'Smart cube dialog (web)', ui: 'SmartCubePanel SettingRow (MAC address)' },
   'smartCube.macNative': { screen: 'Smart cube dialog (iOS app)', ui: 'SmartCubePanel SettingRow (MAC address)' },
   'smartCube.records': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (Recorded solves)', sample: { max: 2000 } },
-  'settings.haptics': { screen: '/ (settings, iOS app only)', ui: 'HomeSettings SettingRow (Haptics)' },
   'dev.reset': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Reset everything)' },
   'dev.testCube': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Developer cube)' },
   'dev.testCubeCfop': { screen: 'Developer cube panel', ui: 'TestCubePanel (Solve with CFOP)' },

@@ -72,7 +72,8 @@ plugin and asset changes, including Swift Package resolution files.
   UserDefaults). The launch screen itself follows the system appearance, so a
   theme chosen against it fades in after the launch screen.
 - The timer taps lightly (`lib/haptics.ts`) when ready, at the start and at
-  the stop, by hand or by a smart cube; the top page's settings turn it off.
+  the stop, by hand or by a smart cube. It is always on; there is no setting
+  for it.
 - Safe-area insets protect the header, full-screen trainer and dialogs.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.

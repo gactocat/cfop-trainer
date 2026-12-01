@@ -192,7 +192,6 @@ export const es: TranslatedMessages = {
   'settings.title': 'Ajustes',
   'settings.closeAria': 'Cerrar ajustes',
   'settings.language.title': 'Idioma',
-  'settings.haptics': 'Vibración',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': 'Ya aplicado',
   "settings.aufDisplay.onCubeTitle": "Mostrar el caso con el AUF ya aplicado",
@@ -450,5 +449,4 @@ export const es: TranslatedMessages = {
   "help.smartCube.mac": "La dirección MAC del cubo, con la que cifra sus datos.\nChrome la lee solo si `chrome://flags/#enable-experimental-web-platform-features` está activado; si no, introdúcela aquí. Una que funcione se guarda en este dispositivo, así que solo la introduces una vez.\nEn un Mac: conecta el cubo una vez desde `chrome://bluetooth-internals`, ejecuta `system_profiler SPBluetoothDataType` en Terminal y copia el Address del cubo.",
   "help.smartCube.macNative": "La dirección MAC del cubo, con la que cifra sus datos.\nNormalmente se lee al buscar; si no, introdúcela aquí. Una que funcione se guarda en este dispositivo, así que solo la introduces una vez.\nEn un Mac: conecta el cubo una vez desde `chrome://bluetooth-internals`, ejecuta `system_profiler SPBluetoothDataType` en Terminal y copia el Address del cubo.",
   "help.smartCube.records": "Los giros de las resoluciones que un cubo inteligente cronometró en la práctica de un caso, guardados en este dispositivo.\nSe guardan hasta {max} resoluciones; las más antiguas se van primero. Aparecen en la página de cada caso y no se sincronizan con tu cuenta. Las resoluciones en Random se guardan solo durante la sesión.",
-  "help.settings.haptics": "Un toque suave que notas cuando el cronómetro está listo (mantenido hasta que se pone verde), cuando empieza y cuando se detiene, a mano o con un cubo inteligente.\nDesactívalo si prefieres no notarlo. Solo está en la app.",
 };

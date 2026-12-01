@@ -119,6 +119,9 @@ submissions or alter the dedicated review account while review is pending.
   Gen4 smart cubes, the reworked practice, 3D playback on case pages, the
   20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
   last screen and haptics.
+- Build 7, in review, still has the Haptics switch in the top page's
+  settings; the next build removes it (haptics always on), and
+  `review-notes.txt` is written for that build.
 
 ## Resubmission of 1.0 (build 7)
 

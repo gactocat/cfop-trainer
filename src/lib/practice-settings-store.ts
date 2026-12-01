@@ -40,11 +40,6 @@ export interface PracticeSettings {
    */
   measureRecognition?: boolean;
   /**
-   * The iOS app's taps on the timer (lib/haptics.ts). On unless set; written
-   * only when off, so older versions see the settings they know.
-   */
-  haptics?: false;
-  /**
    * Solves from a scramble, per kind: how the cube is held for the scramble
    * and whether there is inspection. Absent in older versions, which drop it
    * when they save; each kind then starts again from its defaults.
@@ -125,7 +120,6 @@ function validSettings(raw: unknown): Partial<PracticeSettings> {
     ...(typeof value.alignAuf === 'boolean' ? { alignAuf: value.alignAuf } : {}),
     ...(value.colorTheme === 'light' || value.colorTheme === 'dark' ? { colorTheme: value.colorTheme } : {}),
     ...(value.measureRecognition === true ? { measureRecognition: true } : {}),
-    ...(value.haptics === false ? { haptics: false as const } : {}),
     ...validSolves(value.solves),
   };
 }
@@ -186,17 +180,6 @@ export function setMeasureRecognition(on: boolean): void {
     const next = { ...prev };
     if (on) next.measureRecognition = true;
     else delete next.measureRecognition;
-    return next;
-  });
-}
-
-/** The iOS app's taps on the timer, on or off (the field goes away when on). */
-export function setHaptics(on: boolean): void {
-  store.mutate((prev) => {
-    if ((prev.haptics !== false) === on) return prev;
-    const next = { ...prev };
-    if (on) delete next.haptics;
-    else next.haptics = false;
     return next;
   });
 }

@@ -5,13 +5,10 @@ import { useState, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
-import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
-import { isNativeApp } from '@/lib/native';
-import { setHaptics } from '@/lib/practice-settings-store';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { WritableArea } from './AccountBoundary';
@@ -57,8 +54,6 @@ const THEME_ICON = (
     <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
   </Icon>
 );
-// A phone shaking for the timer's haptics.
-const HAPTICS_ICON = <Icon><path d="m2 8 2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2" /><rect width="8" height="14" x="8" y="5" rx="1" /></Icon>;
 // Developer mode's rows: code for the mode itself, a sticky note for the notes,
 // a book for the help texts, a flask for the cube made in software (not the
 // smart cube's own box), and an arrow turning back for the reset.
@@ -161,7 +156,7 @@ function DevModeSettings() {
 }
 
 // The app's settings, on the top page below the F2L / OLL / PLL entries:
-// language, theme (and, in the iOS app, the timer's haptics) in place, and the smart cube and the account in their
+// language and theme in place, and the smart cube and the account in their
 // dialogs. Each list keeps its own AUF display, changed while selecting its
 // cases (see ListHeaderActions).
 export function HomeSettings() {
@@ -169,7 +164,6 @@ export function HomeSettings() {
   const mounted = useMounted();
   const state = usePersistence();
   const cube = useSmartCube();
-  const { settings } = usePracticeSettings();
   const account = state.mode === 'account' ? state.email
     : state.mode === 'guest' ? t('home.settings.guest') : null;
   return (
@@ -179,12 +173,6 @@ export function HomeSettings() {
           <SettingsGroup>
             <SettingRow icon={LANGUAGE_ICON} label={t('settings.language.title')}><LocaleSelect /></SettingRow>
             <SettingRow icon={THEME_ICON} label={t('settings.theme')}><ThemeToggle /></SettingRow>
-            {/* Only the iOS app can tap; its first paint waits for the client, so the row never moves the page. */}
-            {mounted && isNativeApp() && (
-              <SettingRow icon={HAPTICS_ICON} label={t('settings.haptics')} info="settings.haptics">
-                {(labelId) => <Switch checked={settings.haptics !== false} onChange={setHaptics} labelledBy={labelId} />}
-              </SettingRow>
-            )}
           </SettingsGroup>
         </WritableArea>
         <SettingsGroup className="overflow-hidden">
