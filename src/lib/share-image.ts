@@ -8,11 +8,13 @@ import { isNativeApp } from '@/lib/native';
 // to its cache (native-share.ts, loaded only there).
 
 const TIMEOUT_MS = 10_000;
+const IMAGE_WAIT_MS = 3_000;
 
 /** The element as a PNG, `pixels` square, drawn at that size so nothing is scaled up. */
 export async function elementPng(element: HTMLElement, pixels: number): Promise<Blob> {
   await document.fonts.ready;
-  await Promise.all(Array.from(element.querySelectorAll('img'), (image) => image.decode().catch(() => {})));
+  // Its images loaded, each waited for a little at most (one that never loads is drawn without).
+  await Promise.all(Array.from(element.querySelectorAll('img'), (image) => Promise.race([image.decode().catch(() => {}), wait(IMAGE_WAIT_MS)])));
   const { width, height } = element.getBoundingClientRect();
   const background = getComputedStyle(element).backgroundColor;
   const svg = await domToForeignObjectSvg(element, { backgroundColor: background, includeStyleProperties: standardProperties(), timeout: TIMEOUT_MS });

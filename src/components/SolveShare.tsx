@@ -60,7 +60,8 @@ function ShareCard({ record, cube, ref }: { record: SolveRecord; cube: string | 
       className="flex flex-col bg-white px-7 py-6 font-sans text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">
       <div className="flex items-start justify-between">
         <span className="flex shrink-0 items-center gap-1.5" style={{ '--h': '26px' } as CSSProperties}>
-          <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto shrink-0" />
+          {/* Eager: a lazy image out of sight would never load. */}
+          <Image src="/logo.svg" alt="" width={29} height={28} loading="eager" className="h-[var(--h)] w-auto shrink-0" />
           <BrandStack label="CFOP Trainer" />
         </span>
         <div className="flex flex-col items-end gap-1 text-xs text-zinc-500 dark:text-zinc-400">
