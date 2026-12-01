@@ -3,6 +3,7 @@ import { getSupabase } from '@/lib/supabase';
 import { parseAccountData } from '@/lib/account-data';
 import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
+import { awaitSignIn } from '@/lib/app-dialog';
 import {
   getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, setStorageOnline,
   activateAccountStorage, activateGuestStorage, reportGuestStorageError, type AccountBackend,
@@ -32,6 +33,8 @@ export function finishRecovery() {
 export async function startAccountSession() {
   if (started) return;
   started = true;
+  // An email link's session, read before Supabase takes it from the URL.
+  if (!isNativeApp() && /(?:^#|&)access_token=/.test(window.location.hash)) awaitSignIn();
   try { await initializeGuestStorage(); }
   catch { reportGuestStorageError(); return; }
   setStorageOnline(navigator.onLine);

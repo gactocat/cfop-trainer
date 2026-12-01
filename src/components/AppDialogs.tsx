@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { closeAppDialog, getAppDialog, getAppDialogServerSnapshot, openAccountDialog, subscribeAppDialog, type AppDialog } from '@/lib/app-dialog';
+import { closeAppDialog, followSignIn, getAppDialog, getAppDialogServerSnapshot, openAccountDialog, subscribeAppDialog, type AppDialog } from '@/lib/app-dialog';
+import { getRecoveryServerSnapshot, getRecoverySnapshot, subscribeRecovery } from '@/lib/account-session';
 import { AccountPanel } from './AccountPanel';
 import { AppModal } from './AppModal';
 import { SmartCubePanel } from './SmartCubePanel';
@@ -23,10 +24,13 @@ export function AppDialogs() {
   const state = usePersistence();
   const pathname = usePathname();
   const dialog = useSyncExternalStore(subscribeAppDialog, getAppDialog, getAppDialogServerSnapshot);
+  const recovery = useSyncExternalStore(subscribeRecovery, getRecoverySnapshot, getRecoveryServerSnapshot);
 
   useEffect(() => {
     if (pathname === '/account' || pathname === '/account/') openAccountDialog();
   }, [pathname]);
+  // Signing in closes the account dialog by itself, quietly.
+  useEffect(() => { followSignIn(state, recovery); }, [dialog, state, recovery]);
 
   if (!dialog) return null;
   return (
