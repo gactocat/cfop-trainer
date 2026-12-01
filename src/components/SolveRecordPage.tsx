@@ -17,7 +17,7 @@ import { useGoUp } from './HeaderTitle';
 import { TimerBadge, useRecordedAt } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
-import { buttonClass, LoaderArea } from './ui';
+import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
 
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
@@ -36,7 +36,8 @@ function TryAgain({ mode, record }: { mode: SolveMode; record: SolveRecord }) {
 }
 
 /**
- * Delete, quiet at the top right, asked again in a dialog so a stray press
+ * Delete, a bin beside Share at the top right (the app's other deletes are
+ * the same quiet icon), asked again in a dialog so a stray press
  * deletes nothing. Deleted, the solve goes from the device or the account
  * (solve-store.ts) and the page goes back to the records.
  */
@@ -45,8 +46,9 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button data-ui="SolveRecordPage.delete" type="button" onClick={() => setAsking(true)} className={buttonClass('ghostDanger', 'sm')}>
-        {t('common.delete')}
+      <button data-ui="SolveRecordPage.delete" type="button" onClick={() => setAsking(true)}
+        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass('ghost', false, 'sm')}>
+        <DeleteIcon />
       </button>
       {asking && (
         <AppModal title={t('solve.detail.deleteTitle')} onClose={() => setAsking(false)}>
