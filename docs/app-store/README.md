@@ -144,26 +144,31 @@ changed by this preparation. The owner's steps are in
 
 ### Screenshots
 
-Apple currently requires at least one screenshot for "iPhone with Dynamic
-Island (medium display)" and, for an app that runs on iPad, "iPad 13-inch".
-The large iPhone size is optional and is used for the large display class
-instead of scaling. iPhone Duo screenshots become required in April 2027 for
-apps built with the iOS 27.1 SDK or later; they are not needed for this
-submission. Folders:
+App Store Connect now shows four screenshot slots for this app: "iPhone with
+Dynamic Island (medium display)", "iPhone Duo", "iPad 13-inch" and Apple
+Watch (unused). There is no 6.9-inch slot, so the large iPhone size is no
+longer prepared. The iPhone Duo slot accepts 1398 x 2034 or 2034 x 1398 (the
+outer display) and 2007 x 2853 or 2853 x 2007 (the inner display), up to 10
+images; Apple's screenshot specifications list both displays without saying
+which is preferred, and they become required in April 2027 for apps built
+with the iOS 27.1 SDK or later. Both portrait sets are kept; the slot takes
+either, and the inner display shows the app larger. Folders:
 
 | Folder | Device | Pixels |
 | --- | --- | --- |
 | `screenshots/<locale>/iphone-63/` | iPhone 18 Pro, Dynamic Island medium (required) | 1206 x 2622 |
-| `screenshots/<locale>/iphone-69/` | iPhone 18 Pro Max, Dynamic Island large | 1320 x 2868 |
+| `screenshots/<locale>/iphone-duo-inner/` | iPhone Duo, open (inner display, portrait) | 2007 x 2853 |
+| `screenshots/<locale>/iphone-duo-outer/` | iPhone Duo, closed (outer display, portrait) | 1398 x 2034 |
 | `screenshots/<locale>/ipad-13/` | iPad Pro 13-inch (M5), iPad 13-inch (required) | 2064 x 2752 |
 
 Each folder has, in order: `01-home` (the top page), `02-pll-list`,
 `03-case-3d` (T Perm, its starred algorithm playing on the 3D cube),
 `04-practice` (PLL Random with its setup and 3D cube) and
-`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages).
+`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages; on the
+Duo's outer display the last stage row runs off the bottom).
 
-All are in the light appearance: the sticker colours and the green controls
-read best on white, the cards and their outlines stay distinct at thumbnail
+All were retaken from `main` on December 1, 2026. They are in the light
+appearance: the sticker colours and the green controls read best on white, the cards and their outlines stay distinct at thumbnail
 size, and the App Store page around them is light for most people. They show
 guest use with developer mode off and no developer cube. The solves and
 practice times are fictional: generated with the app's own CFOP solver and

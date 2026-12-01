@@ -68,11 +68,12 @@ Organizer の「Archives」で、いま作った CFOP Trainer 1.0 (7) を選ぶ�
 
 | App Store Connect の欄 | フォルダ |
 | --- | --- |
-| iPhone 6.3 インチ ディスプレイ (Dynamic Island、中) | `docs/app-store/screenshots/<言語>/iphone-63/` |
-| iPhone 6.9 インチ ディスプレイ (Dynamic Island、大) | `docs/app-store/screenshots/<言語>/iphone-69/` |
-| iPad 13 インチ ディスプレイ | `docs/app-store/screenshots/<言語>/ipad-13/` |
+| Dynamic Island 搭載 iPhone (中型ディスプレイ) | `docs/app-store/screenshots/<言語>/iphone-63/` |
+| iPhone Duo | `docs/app-store/screenshots/<言語>/iphone-duo-inner/` (内側の画面、2007 × 2853) |
+| iPad 13 インチディスプレイ | `docs/app-store/screenshots/<言語>/ipad-13/` |
+| iPhone 6.9 インチ ディスプレイ | 今の App Store Connect には欄がないので不要 |
 
-`<言語>` は英語が `en-US`、日本語が `ja`。欄の名前は App Store Connect の表示に合わせて読み替える。6.9 インチの欄が見つからない場合は、6.3 インチと iPad 13 インチだけでも提出できる。
+`<言語>` は英語が `en-US`、日本語が `ja`。iPhone Duo の欄は外側の画面の大きさ (1398 × 2034) も受け付けるので、内側の画像が通らないときや外側で見せたいときは `iphone-duo-outer/` の 5 枚を代わりに使う。内側と外側を混ぜずに、どちらか 5 枚にする。Apple Watch の欄は使わない。
 
 ### App Review に関する情報
 
