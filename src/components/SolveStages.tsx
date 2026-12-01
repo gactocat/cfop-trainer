@@ -155,7 +155,14 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} className={`w-full ${className}`}>
       <StageBar stages={stages} />
-      <div className="-mx-2 overflow-x-auto px-2">
+      {/*
+        A wide table scrolls sideways, never up and down: a box that scrolls
+        one way scrolls the other too, and a vertical range, however small
+        (the last row's play reaching past it on a touch screen), takes a
+        finger's vertical drag from the page on iOS. The room below holds
+        that reach, and the hidden overflow keeps the box from ever having one.
+      */}
+      <div className="-mx-2 -mb-2 overflow-x-auto overflow-y-hidden px-2 pb-2">
         <div data-ui="SolveStages" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
