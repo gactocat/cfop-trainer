@@ -66,22 +66,22 @@ const CUBE_SIZE = {
 
 /**
  * A solve's screens on a tall wide window (SolveScale; the sizes are
- * globals.css's --solve-*): no card, the frame as wide as the window, the
- * set of the room at the top, the cube and the line at its foot centred in
- * the window's height (`frame`); the room a fixed height (`head`), so the
- * timer's digits take the scramble's place and the cube stays where it was;
- * the cube as large as the window lets it be (`cube`). The result, with no
- * cube of its own in the frame, has its set centred in the window
- * (`frameResult`). The digits and what is around them grow together
- * (`zoom`). A practice keeps the sizes above.
+ * globals.css's --solve-*): no card, the frame as wide as the window and
+ * grown as a whole by --solve-zoom, so everything in it keeps the phone's
+ * proportions; the window's sizes are divided by the zoom in it (the
+ * --solve-*-in forms). The set of the room at the top, the cube and the line
+ * at its foot is centred in the window's height (`frame`); the room a fixed
+ * height (`head`), so the timer's digits take the scramble's place and the
+ * cube stays where it was; the cube as large as the window lets it be
+ * (`cube`). The result, with no cube of its own in the frame, has its set
+ * centred in the window (`frameResult`). A practice keeps the sizes above.
  */
 const SCALED = {
-  frame: 'tall-wide:max-w-none tall-wide:border-transparent tall-wide:bg-transparent tall-wide:pt-[var(--solve-top)]',
-  frameResult: 'tall-wide:max-w-none tall-wide:border-transparent tall-wide:bg-transparent tall-wide:justify-center tall-wide:py-6',
-  zoom: 'tall-wide:[zoom:var(--solve-zoom)]',
-  head: 'tall-wide:min-h-[var(--solve-head)]',
+  frame: 'tall-wide:[zoom:var(--solve-zoom)] tall-wide:max-w-none tall-wide:min-h-[var(--solve-frame-in)] tall-wide:border-transparent tall-wide:bg-transparent tall-wide:pt-[var(--solve-top-in)]',
+  frameResult: 'tall-wide:[zoom:var(--solve-zoom)] tall-wide:max-w-none tall-wide:min-h-[var(--solve-frame-in)] tall-wide:border-transparent tall-wide:bg-transparent tall-wide:justify-center tall-wide:py-6',
+  head: 'tall-wide:min-h-52',
   place: 'tall-wide:flex-none',
-  cube: 'tall-wide:size-[var(--solve-cube)]',
+  cube: 'tall-wide:size-[var(--solve-cube-in)]',
 };
 
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
@@ -143,7 +143,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, classNa
       <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''}`}>
         <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${large ? SCALED.cube : ''}`}>{cube}</div>
       </div>
-      {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${large ? SCALED.zoom : ''}`}>{tail}</div> : tail}
+      {cubeSize === 'large' ? <div className="flex h-12 w-full shrink-0 items-center justify-center">{tail}</div> : tail}
     </section>
   );
 }
@@ -192,10 +192,8 @@ const MOVES_ROOM: Record<2 | 3, string> = { 2: 'min-h-12', 3: 'min-h-18 sm:min-h
  * so the lines break where they would without it.
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
-  // Larger in a solve on a tall wide window (SolveScale).
-  const scaled = useSolveScale();
   return (
-    <p data-ui="ScrambleMoves" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50 ${scaled ? 'tall-wide:text-xl tall-wide:leading-8' : ''}`}>
+    <p data-ui="ScrambleMoves" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
@@ -281,7 +279,7 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
       {scramble !== undefined && (
         // As wide as a result's Scramble, so the lines break where they do there.
         <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
-          className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column)]' : ''}`}>
+          className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
           <div aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
               failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
@@ -303,12 +301,10 @@ export function ScrambleHead({ toolbar, action, lead, scramble, failed = false, 
  * so its time takes no more room than it needs.
  */
 export function DigitsArea({ children, over, under, room = true }: { children: ReactNode; over?: ReactNode; under: ReactNode; room?: boolean }) {
-  // In a solve on a tall wide window the frame's room is fixed (SCALED.head):
-  // the digits fill it, grown with what is around them (SCALED.zoom; a
-  // result's time grows with its figures, SolveResult).
+  // In a solve on a tall wide window the frame's room is fixed (SCALED.head): the digits fill it.
   const scaled = useSolveScale();
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''} ${room && scaled ? `tall-wide:min-h-0 tall-wide:flex-1 ${SCALED.zoom}` : ''}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''} ${room && scaled ? 'tall-wide:min-h-0 tall-wide:flex-1' : ''}`}>
       {over}
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
@@ -435,7 +431,7 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
  * the right column, so the cube keeps its size. Tall windows keep one column.
  *
  * On a tall wide window the set is in the window's middle, both ways. With
- * stages, two columns about as wide (--solve-column, --solve-side): the
+ * stages, two columns as wide (--solve-column, zoomed with the frame): the
  * scramble over the cube on the left, kept in view (ScrambleCube), and the
  * time, its figures, Next and the stages on the right. Without them (a
  * solve timed by hand) the cube and the time side by side, centred on each
@@ -443,25 +439,25 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
  */
 const WIDE = {
   frame: 'wide:max-w-6xl',
-  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center tall-wide:gap-x-[var(--solve-gap)]',
+  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center tall-wide:gap-x-12',
   // With no head row (the lead and the corner), no empty track and the gap after it above the scramble.
   areas: {
     wide: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages']",
     wideHead: "wide:[grid-template-areas:'head_head'_'cube_scramble'_'cube_time'_'cube_stages']",
     // The left column spans a last row that takes what it has over, so the time's row keeps its own height.
-    tall: "tall-wide:grid-cols-[var(--solve-column)_var(--solve-side)] tall-wide:[grid-template-areas:'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_1fr]",
-    tallHead: "tall-wide:grid-cols-[var(--solve-column)_var(--solve-side)] tall-wide:[grid-template-areas:'head_head'_'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_auto_1fr]",
+    tall: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_1fr]",
+    tallHead: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'head_head'_'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_auto_1fr]",
     // The cube and the time each as wide as they are, so nothing opens up between them.
-    flat: "tall-wide:grid-cols-[var(--solve-cube)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
-    flatHead: "tall-wide:grid-cols-[var(--solve-cube)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
+    flat: "tall-wide:grid-cols-[var(--solve-cube-in)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
+    flatHead: "tall-wide:grid-cols-[var(--solve-cube-in)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
   },
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none tall-wide:self-center',
   // Stacked under the scramble, the scramble screen's size (--solve-cube).
-  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[var(--solve-cube)]',
-  // Grown with the timer's digits (SCALED.zoom); centred on the cube beside it when flat.
-  time: `wide:[grid-area:time] ${SCALED.zoom}`,
+  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[var(--solve-cube-in)]',
+  // Centred on the cube beside it when flat.
+  time: 'wide:[grid-area:time]',
   timeFlat: 'tall-wide:self-center',
   stages: 'wide:[grid-area:stages] wide:max-w-none',
 };
@@ -476,7 +472,7 @@ const WIDE = {
 function ScrambleCube({ scramble, column = true, children }: { scramble: ReactNode; column?: boolean; children: ReactNode }) {
   const top = useHeaderHeight();
   return (
-    <div data-ui="ScrambleCube" style={column ? { top: `calc(${top}px + 1rem)` } : undefined}
+    <div data-ui="ScrambleCube" style={column ? { top: `calc((${top}px + 1rem) / var(--solve-zoom, 1))` } : undefined}
       className={`contents ${column ? 'tall-wide:sticky tall-wide:z-[2] tall-wide:flex tall-wide:flex-col tall-wide:items-center tall-wide:gap-5 tall-wide:self-start tall-wide:[grid-area:cube]' : ''}`}>
       {scramble}
       {children}

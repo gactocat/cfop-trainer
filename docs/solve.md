@@ -127,10 +127,12 @@ screen is on and what the timer shows are worked out in
   `--solve-*`: no card and the page's full width, the scramble larger, the
   cube half the window's height (as far as the window leaves room), the
   scramble and the cube centred in the window's height, so the cube does
-  not move from the scramble to the timer. The timer's digits and what is
-  around them (the inspection's name, the DNF button, a result's figures,
-  +2 / DNF and Next) grow together by `--solve-zoom`, more on a larger
-  window, never the digits alone. The result and a solve's page set their
+  not move from the scramble to the timer. The frame grows as a whole by
+  `--solve-zoom` (text, panels, buttons, the stages and the gaps), so every
+  part keeps the phone's proportions to the others; the zoom steps up with
+  the window, as far as a result's right column fits its height (1 below
+  1035px, 1.175 at 1080, 1.5 at 1356, 1.75 from 1530 high) and its two columns
+  its width. The result and a solve's page set their
   parts in the window's middle, both ways: with stages, two columns about
   as wide, the scramble over the cube on the left (kept in view as the
   stages scroll) and the time, figures, Next and stages on the right;
