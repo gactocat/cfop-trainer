@@ -62,20 +62,23 @@ function save(file: File) {
 }
 
 /**
- * Hands the image to the share sheet: the app's own, or the browser's
- * where it takes files (Web Share API); else it is saved. A share sheet
+ * Hands the image to the share sheet with `text` (a line for the post,
+ * with the site's link, as the image's own text cannot be tapped): the
+ * app's own sheet, or the browser's where it takes files (Web Share API);
+ * else the image is saved, without the text. Where a target takes only
+ * one of them, the sheet's app decides which. A share sheet
  * closed without sharing is nothing; one the browser refuses (the press
  * too long ago, as the image took its time) saves the image instead.
  */
-export async function shareImage(file: File): Promise<void> {
+export async function shareImage(file: File, text: string): Promise<void> {
   if (isNativeApp()) {
     const { shareNative } = await import('@/lib/native-share');
-    await shareNative(file);
+    await shareNative(file, text);
     return;
   }
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file] });
+      await navigator.share({ files: [file], text });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;

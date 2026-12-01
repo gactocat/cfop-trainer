@@ -308,28 +308,35 @@ right after it.
 
 ### Share image
 
-The result and a solve's page share the solve as one square image
-(`components/SolveShare.tsx`, 1080 x 1080): the time large at the top with
-its figures, then the cube as scrambled with the stages' table beside it
-(their figures, not their moves) and the scramble under the cube; a solve
-timed by hand has its time larger and the scramble in its panel beside the
-cube. It has the app's logo, when the solve was recorded and how it was
-timed, and cfop.app at the foot, in the app's theme and language. Share is
-an icon: beside Next on the result (out of the row's flow, so Next stays
-centred) and beside Delete at the top right of a solve's page, where the
-solve's own actions are. Pressed, it shows the loader in the icon's place
-while the image is made, then opens the share sheet.
+The result and a solve's page share the solve as one image
+(`components/SolveShare.tsx`, 1080 x 1350, 4:5 so X's timeline shows it
+whole): the cube as scrambled beside the time, large, and its figures,
+then the scramble in the result's Scramble panel (without Try again) and
+the stages' table with each stage's moves (without play), so every move
+can be read; 1:1 left the table's moves too small to read. A solve timed
+by hand has its time larger above a larger cube and the same Scramble
+panel. It has the app's logo, when the solve was recorded and how it was
+timed, and https://cfop.app at the foot, in the app's theme and language.
+Share is an icon: beside Next on the result (out of the row's flow, so
+Next stays centred) and beside Delete at the top right of a solve's page,
+where the solve's own actions are. Pressed, it shows the loader in the
+icon's place while the image is made, then opens the share sheet with the
+image and a short line for the post (`solve.share.text`: the time and
+https://cfop.app), as the image's own link cannot be tapped.
 
 The image is drawn in the browser from a card of fixed size kept out of
 sight (`lib/share-image.ts`, modern-screenshot as developer notes'
 screenshots, `lib/dom-image.ts`), drawn again after a pause where Safari
 draws it one colour. The cube is a still from a player made for it
 (`cubeStill` in `VirtualCube.tsx`, cubing.js's screenshot), unseen in the
-window while it draws. It goes to the Web Share API with the file where the
-browser takes files, and is saved (downloaded) where it does not, or where
-the browser refuses (the press too long ago); the app writes it to its
-cache and shares it with Capacitor's Share (`lib/native-share.ts`, loaded
-only there). The image made is kept for the same solve, theme and language,
+window while it draws. It goes to the Web Share API with the file and the
+post's line (`text`) where the browser takes files, and is saved
+(downloaded, without the line) where it does not, or where the browser
+refuses (the press too long ago); the app writes it to its cache and
+shares it with the line through Capacitor's Share (`lib/native-share.ts`,
+loaded only there). The sheet hands both to the app chosen; an app that
+takes only one of them (some keep the image and drop the text) decides
+which. The image made is kept for the same solve, theme and language,
 so pressing again shares it at once. Nothing leaves the device until the
 person shares it.
 

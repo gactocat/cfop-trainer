@@ -2,7 +2,8 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
 // The app's share sheet for a file: written to the app's cache first (the
-// Share plugin takes files by their path), then shared. Loaded only in the
+// Share plugin takes files by their path), then shared with the post's text.
+// Loaded only in the
 // app (share-image.ts). A sheet closed without sharing is not an error.
 
 function base64(blob: Blob): Promise<string> {
@@ -14,10 +15,10 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
-export async function shareNative(file: File): Promise<void> {
+export async function shareNative(file: File, text: string): Promise<void> {
   const { uri } = await Filesystem.writeFile({ path: file.name, data: await base64(file), directory: Directory.Cache });
   try {
-    await Share.share({ files: [uri] });
+    await Share.share({ text, files: [uri] });
   } catch (error) {
     if (error instanceof Error && /cancel/i.test(error.message)) return;
     throw error;
