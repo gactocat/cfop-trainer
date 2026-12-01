@@ -192,8 +192,8 @@ export async function flushAccount() {
 /**
  * Empty the signed-in account's document (settings, algorithms and stars,
  * practice records), saved at once; developer mode's reset. Its solves are
- * a table of their own and stay. Resolves once saved; rejects when it was
- * not (offline, a conflict, a failed save).
+ * a table of their own (deleteAccountSolves in solve-store.ts). Resolves
+ * once saved; rejects when it was not (offline, a conflict, a failed save).
  */
 export async function clearAccountData() {
   if (state.mode !== 'account' || !canWriteData()) throw new Error('Account is not writable');

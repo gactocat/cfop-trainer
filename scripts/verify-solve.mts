@@ -686,6 +686,7 @@ function feed(session: CubeSolveSession, alg: string) {
     const outboxes = new Map<string, Outbox>();
     const decisions = new Map<string, ImportDecision>(decision ? [['u1', decision]] : []);
     const failures = { save: 0, load: 0 };
+    const gate: { held: Promise<void> | null } = { held: null };
     let online = true;
     const device: DeviceSolves = {
       load: async (event) => [...deviceRows.values()].filter((r) => r.event === event),
@@ -700,6 +701,7 @@ function feed(session: CubeSolveSession, alg: string) {
         return [...serverRows.values()];
       },
       save: async (_user, records) => {
+        if (gate.held) await gate.held;
         if (failures.save > 0) { failures.save--; throw new Error('network'); }
         for (const r of records) serverRows.set(r.id, JSON.parse(JSON.stringify(r)));
       },
@@ -716,7 +718,7 @@ function feed(session: CubeSolveSession, alg: string) {
       setImportDecision: (user, d) => { decisions.set(user, d); },
     };
     const library = createSolveLibrary({ device, account, memory, online: () => online });
-    return { library, deviceRows, serverRows, outboxes, decisions, failures, setOnline: (v: boolean) => { online = v; } };
+    return { library, deviceRows, serverRows, outboxes, decisions, failures, gate, setOnline: (v: boolean) => { online = v; } };
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const ids = (list: readonly SolveRecord[]) => list.map((r) => r.id.slice(-2));
@@ -842,6 +844,27 @@ function feed(session: CubeSolveSession, alg: string) {
     await settle(); await settle(); await settle();
     const snap = w.library.getSnapshot('cfop');
     ok(snap.status === 'ready' && eqIds(snap.solves, ['02', '01']) && w.serverRows.has(solve(2).id), 'loaded again: the waiting solve is saved and shown with the rest');
+  }
+  // Halted (developer mode's reset): waits for the save on its way, then sends nothing more.
+  {
+    const w = world({ server: [solve(1)] });
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    w.library.getSnapshot('cfop');
+    await settle();
+    let release!: () => void;
+    w.gate.held = new Promise<void>((resolve) => { release = resolve; });
+    await w.library.save(solve(2));
+    let halted = false;
+    const halt = w.library.halt().then(() => { halted = true; });
+    await settle();
+    ok(!halted, 'halt waits while a save is on its way');
+    release();
+    await halt;
+    ok(w.serverRows.has(solve(2).id), 'and resolves once it is done');
+    w.gate.held = null;
+    await w.library.save(solve(3));
+    await settle(); await settle();
+    ok(!w.serverRows.has(solve(3).id) && w.library.unsaved() === 0, 'halted, nothing more is sent to the account');
   }
   eq(applyOutbox([solve(1), solve(2)], { upserts: { [solve(3).id]: solve(3), [solve(1).id]: withPenalty(solve(1), 'dnf') }, deletes: [solve(2).id] }, 'cfop').map((r) => `${r.id.slice(-2)}${r.penalty ?? ''}`),
     ['03', '01dnf'], 'the outbox over a list: added, changed and deleted');

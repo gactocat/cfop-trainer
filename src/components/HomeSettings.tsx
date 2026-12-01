@@ -75,10 +75,10 @@ const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
 const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
 
-// Reset everything this device keeps and, signed in, the account's document
-// (reset-device.ts), asked again in a dialog, then the top page loads again
-// as on a first visit. The sign-in, developer mode and the account's solves
-// stay.
+// Reset everything (reset-everything.ts): signed in, the account's solves and
+// document are deleted and it is signed out; everything on this device goes.
+// Asked again in a dialog, then the top page loads again as for a first
+// visitor.
 function ResetEverything() {
   const { t } = useT();
   const [asking, setAsking] = useState(false);
@@ -88,10 +88,10 @@ function ResetEverything() {
     setBusy(true);
     setFailed(false);
     try {
-      const { resetDeviceData } = await import('@/lib/dev-mode/reset-device');
-      await resetDeviceData({ account: true });
+      const { resetEverything } = await import('@/lib/dev-mode/reset-everything');
+      await resetEverything();
     } catch {
-      // The account's document was not saved empty; nothing was deleted.
+      // The account could not be emptied; nothing on this device was deleted.
       setBusy(false);
       setFailed(true);
       return;

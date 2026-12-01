@@ -19,9 +19,9 @@ user id of a developer is written in the code.
    on, **Developer cube** (デベロッパーキューブ) below connects a smart cube
    made in software, turned from a panel (see `smart-cube.md`). Turning
    developer mode off disconnects it.
-   **Reset everything** (すべてリセット) below it deletes all the app keeps
-   on this device and loads the top page as on a first visit (see
-   [Reset everything](#reset-everything)).
+   **Reset everything** (すべてリセット) below it deletes all the app keeps,
+   on this device and in the account, signs out and loads the top page as
+   for a first visitor (see [Reset everything](#reset-everything)).
 3. Press the pen in the bottom right corner (**Write a note**, メモを書く). The
    pen is hidden while a timer is held or running.
 4. Point at a part of the screen: it lights up with its name. On a phone,
@@ -40,24 +40,27 @@ with replies shows their number beside its comment.
 
 ## Reset everything
 
-`lib/dev-mode/reset-device.ts`, after a confirmation dialog, then the top
-page loads again:
+`lib/dev-mode/reset-everything.ts`, after a confirmation dialog, then the top
+page loads again as for someone visiting for the first time, signed out.
+Nothing is kept.
 
-- Deleted: localStorage keys starting `pll-app:`, `cfop:` or
-  `gan-i4-spike:` (settings, algorithms and stars, practice records, the
-  display hint, the smart cube's settings, practice options), sessionStorage,
+- Signed in, first, in the account: its solves are deleted (the
+  `solves` table, read by id and deleted through `delete_solves` 500 at a
+  time; `deleteAccountSolves` in `solve-store.ts` stops sending solves first
+  and waits for a save on its way), then its document (settings, algorithms
+  and stars, practice records) is emptied and saved (`clearAccountData` in
+  `persistence.ts`), then it is signed out on this device (`scope: 'local'`).
+  If the account could not be emptied, nothing on the device is deleted,
+  the account stays signed in and the dialog says so; trying again finishes
+  it. The account itself, developer notes and the `dev_users` row stay.
+- Then on this device: localStorage keys starting `pll-app:`, `cfop:`,
+  `gan-i4-spike:` or `sb-` (settings, algorithms and stars, practice records,
+  the display hint, the smart cube's settings, practice options, developer
+  mode `cfop:dev-mode:v1`, solves not yet sent `cfop:solve-outbox:v1`, the
+  import choice `cfop:solve-import:v1`, Supabase's session), sessionStorage,
   the IndexedDB databases `cfop-solves`, `cfop-smart-cube` and
-  `gan-i4-spike`, and in the iOS app the Preferences (guest data).
-- Kept: the sign-in (Supabase's `sb-` keys, the iOS Keychain), developer mode
-  (`cfop:dev-mode:v1`), solves not yet sent to the account
-  (`cfop:solve-outbox:v1`) and the import choice (`cfop:solve-import:v1`),
-  and the account's solves (the `solves` table).
-- Signed in, the account's document (settings, algorithms and stars,
-  practice records) is emptied and saved first (`clearAccountData` in
-  `persistence.ts`), after any save already on its way; if that save
-  fails, nothing is deleted and the dialog says so. On the next load the
-  account has a document (an empty one), so it is not offered the guest
-  data to import, and the stores list their first-visit presets in it.
+  `gan-i4-spike`, the service worker and its caches, and in the iOS app the
+  Preferences (guest data; the Keychain session goes with the sign-out).
 
 Every IndexedDB connection closes itself when its database is deleted
 (`onversionchange`); add the same to a new database and list it here.

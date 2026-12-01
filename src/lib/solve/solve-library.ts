@@ -105,6 +105,8 @@ export function createSolveLibrary(deps: {
   const snapshots = new Map<SolveEvent, SolvesSnapshot>();
   const listeners = new Set<() => void>();
   let flushing = false;
+  // Waiting for the save on its way to end (halt).
+  const settled: Array<() => void> = [];
   let failures = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   const cancelRetry = () => {
@@ -289,6 +291,7 @@ export function createSolveLibrary(deps: {
       }, RETRY_MS[Math.min(failures, RETRY_MS.length) - 1]);
     } finally {
       flushing = false;
+      settled.splice(0).forEach((resolve) => resolve());
     }
   }
 
@@ -307,6 +310,17 @@ export function createSolveLibrary(deps: {
     deletes: outbox.deletes.filter((id) => id !== record.id),
   });
 
+  /** Where solves come from now: waiting while the account is decided, the device, or an account. */
+  function setSource(next: SolveSource) {
+    const same = next.kind === source.kind && (next.kind !== 'account' || (source.kind === 'account' && source.userId === next.userId));
+    if (same) return;
+    source = next;
+    generation++;
+    cancelRetry();
+    failures = 0;
+    for (const event of snapshots.keys()) void load(event);
+  }
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -319,15 +333,11 @@ export function createSolveLibrary(deps: {
       }
       return snapshots.get(event)!;
     },
-    /** Where solves come from now: waiting while the account is decided, the device, or an account. */
-    setSource(next: SolveSource) {
-      const same = next.kind === source.kind && (next.kind !== 'account' || (source.kind === 'account' && source.userId === next.userId));
-      if (same) return;
-      source = next;
-      generation++;
-      cancelRetry();
-      failures = 0;
-      for (const event of snapshots.keys()) void load(event);
+    setSource,
+    /** Stop following the account (developer mode's reset); resolves once no save is on its way. */
+    async halt(): Promise<void> {
+      setSource({ kind: 'waiting' });
+      if (flushing) await new Promise<void>((resolve) => settled.push(resolve));
     },
     /** Keep a new solve, or a changed one (a penalty set or taken off). */
     async save(record: SolveRecord): Promise<void> {

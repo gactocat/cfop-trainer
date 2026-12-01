@@ -1,6 +1,7 @@
-// Developer mode's "Reset everything" (lib/dev-mode/reset-device.ts): the
-// device's keys go, the account's document is saved empty first, and the
-// account's solves and what they need from this device stay.
+// Developer mode's "Reset everything" (lib/dev-mode/reset-everything.ts):
+// the account's document is saved empty first, then every key the app keeps
+// on the device goes, developer mode, the outbox and the sign-in included.
+// (The account's solves and the sign-out need Supabase; see docs/dev-mode.md.)
 // Run with Node 24: node --import ./scripts/register-src-alias.mjs scripts/verify-dev-reset.mts
 import assert from 'node:assert/strict';
 import {
@@ -8,7 +9,7 @@ import {
   reloadAccount, setStorageOnline, writeStoredValue, type AccountBackend,
 } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
-import { resetDeviceData } from '@/lib/dev-mode/reset-device';
+import { resetEverything } from '@/lib/dev-mode/reset-everything';
 import type { AccountData } from '@/lib/account-data';
 
 // localStorage as the browser's: its keys are the object's own keys.
@@ -27,11 +28,14 @@ const ALGORITHMS = 'pll-app:algorithms:v1';
 const DEVICE_ONLY = [
   'cfop:dev-mode:v1', 'cfop:solve-outbox:v1', 'cfop:solve-import:v1', 'sb-project-auth-token',
 ];
+// Not the app's: left alone.
+const OTHER = 'other-site-key';
 function fillDevice() {
   local.setItem(SETTINGS, '{"theme":"dark"}');
   local.setItem(ALGORITHMS, '[{"id":"old"}]');
   local.setItem('cfop:smart-cube-settings:v1', '{}');
-  for (const key of DEVICE_ONLY) local.setItem(key, 'kept');
+  for (const key of DEVICE_ONLY) local.setItem(key, 'x');
+  local.setItem(OTHER, 'kept');
   session.setItem('pll-app:session', 'x');
 }
 
@@ -53,11 +57,11 @@ const backend: AccountBackend = {
 };
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-// Guest: the device's keys go, the kept ones stay; nothing is saved anywhere.
+// Guest: the app's keys go, developer mode and the sign-in too; nothing is saved anywhere.
 activateGuestStorage();
 fillDevice();
-await resetDeviceData({ account: true });
-assert.deepEqual(Object.keys(local).sort(), [...DEVICE_ONLY].sort());
+await resetEverything();
+assert.deepEqual(Object.keys(local).sort(), [OTHER]);
 assert.deepEqual(Object.keys(session), []);
 assert.equal(saves.length, 0);
 
@@ -68,10 +72,10 @@ await activateAccountStorage('user-a', null, backend);
 assert.equal(getPersistenceSnapshot().mode, 'account');
 const algorithms = createLocalStore<{ id: string }[]>(ALGORITHMS, [], (raw) => raw as { id: string }[]);
 assert.deepEqual(algorithms.getSnapshot(), [{ id: 'mine' }]);
-await resetDeviceData({ account: true });
+await resetEverything();
 assert.deepEqual(server.data, {});
 assert.equal(server.revision, 5);
-assert.deepEqual(Object.keys(local).sort(), [...DEVICE_ONLY].sort());
+assert.deepEqual(Object.keys(local).sort(), [OTHER]);
 // The stores read the empty document; nothing old is written back.
 await tick();
 assert.deepEqual(algorithms.getSnapshot(), []);
@@ -90,13 +94,13 @@ hold = new Promise((resolve) => { release = resolve; });
 await tick();
 assert.equal(getPersistenceSnapshot().saving, true);
 fillDevice();
-const reset = resetDeviceData({ account: true });
+const reset = resetEverything();
 await tick();
 release();
 hold = null;
 await reset;
 assert.deepEqual(server.data, {});
-assert.deepEqual(Object.keys(local).sort(), [...DEVICE_ONLY].sort());
+assert.deepEqual(Object.keys(local).sort(), [OTHER]);
 
 // A save waiting to be tried again: it is sent, then the empty one.
 fail = true;
@@ -104,7 +108,7 @@ writeStoredValue(SETTINGS, '{"theme":"dark"}');
 await tick();
 assert.equal(getPersistenceSnapshot().dirty, true);
 fail = false;
-await resetDeviceData({ account: true });
+await resetEverything();
 assert.deepEqual(server.data, {});
 
 // A failed save: the reset rejects and nothing on the device is deleted.
@@ -112,7 +116,7 @@ writeStoredValue(SETTINGS, '{"theme":"dark"}');
 await flushAccount();
 fillDevice();
 fail = true;
-await assert.rejects(resetDeviceData({ account: true }));
+await assert.rejects(resetEverything());
 assert.equal(local.getItem(ALGORITHMS), '[{"id":"old"}]');
 assert.equal(session.getItem('pll-app:session'), 'x');
 assert.equal(server.data[SETTINGS], '{"theme":"dark"}');
@@ -120,7 +124,7 @@ fail = false;
 
 // Offline: not writable, so it rejects before anything is touched.
 setStorageOnline(false);
-await assert.rejects(resetDeviceData({ account: true }));
+await assert.rejects(resetEverything());
 assert.equal(local.getItem(SETTINGS), '{"theme":"dark"}');
 setStorageOnline(true);
 

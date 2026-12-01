@@ -165,8 +165,11 @@ const library = createSolveLibrary({
 
 const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
 let started = false;
+// Set by developer mode's reset: the solves no longer follow sign-in.
+let halted = false;
 
 function follow() {
+  if (halted) return;
   const state = getPersistenceSnapshot();
   library.setSource(state.mode === 'guest' ? { kind: 'device' }
     : state.mode === 'account' && state.userId ? { kind: 'account', userId: state.userId }
@@ -199,3 +202,35 @@ export const deleteSolve = (event: SolveEvent, id: string) => library.remove(eve
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
 export const retrySolveSync = (event: SolveEvent) => library.retry(event);
+
+/** After a failed reset: the solves follow sign-in again. */
+export function resumeSolveSync() {
+  halted = false;
+  follow();
+}
+
+/**
+ * Developer mode's reset: stop sending solves to the account, delete every
+ * solve it has (through delete_solves, a batch at a time) and forget its
+ * outbox here. On failure the solves follow sign-in again; on success they
+ * stay stopped (resumeSolveSync), as the page loads again next.
+ */
+export async function deleteAccountSolves(userId: string): Promise<void> {
+  if (!account) return;
+  halted = true;
+  try {
+    await library.halt();
+    const client = getSupabase()!;
+    for (;;) {
+      const { data, error, status } = await client.from('solves').select('id').eq('user_id', userId).limit(500);
+      if (error) throw Object.assign(error, { status });
+      const ids = (data ?? []).map((row) => (row as { id: string }).id);
+      if (ids.length === 0) break;
+      await account.remove(userId, ids);
+    }
+    memory.writeOutbox(userId, EMPTY_OUTBOX);
+  } catch (error) {
+    resumeSolveSync();
+    throw error;
+  }
+}
