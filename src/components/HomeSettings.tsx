@@ -47,6 +47,16 @@ export const SECTION_ICON = {
 
 export const CUBE_ICON = <CubeIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
+// Two scripts for the language; a palette for the theme, so its row does not
+// look like one of the theme's own choices (a screen, a sun, a moon).
+const LANGUAGE_ICON = <Icon><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></Icon>;
+const THEME_ICON = (
+  <Icon>
+    <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+  </Icon>
+);
 
 // Reset everything this device keeps and, signed in, the account's document
 // (reset-device.ts), asked again in a dialog, then the top page loads again
@@ -148,8 +158,8 @@ export function HomeSettings() {
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         <WritableArea>
           <SettingsGroup>
-            <SettingRow label={t('settings.language.title')}><LocaleSelect /></SettingRow>
-            <SettingRow label={t('settings.theme')}><ThemeToggle /></SettingRow>
+            <SettingRow icon={LANGUAGE_ICON} label={t('settings.language.title')}><LocaleSelect /></SettingRow>
+            <SettingRow icon={THEME_ICON} label={t('settings.theme')}><ThemeToggle /></SettingRow>
             {/* Only the iOS app can tap; its first paint waits for the client, so the row never moves the page. */}
             {mounted && isNativeApp() && (
               <SettingRow label={t('settings.haptics')} info="settings.haptics">

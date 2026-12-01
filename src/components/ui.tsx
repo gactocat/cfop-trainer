@@ -408,9 +408,11 @@ export function SettingsGroup({ children, className = '' }: { children: ReactNod
  * that needs saying) on the left, the control on the right, or under the
  * name when the row is too narrow or `stacked` (a control as wide as the row).
  * `children` gets the name's id, for a switch named by it. The detail is
- * cut to one line unless `wrapDetail` (a note to be read in full).
+ * cut to one line unless `wrapDetail` (a note to be read in full). An
+ * `icon` goes before the name, as a dialog's row on the top page has one.
  */
-export function SettingRow({ label, info, infoParams, detail, wrapDetail = false, stacked = false, children }: {
+export function SettingRow({ icon, label, info, infoParams, detail, wrapDetail = false, stacked = false, children }: {
+  icon?: ReactNode;
   label: ReactNode;
   info?: HelpId;
   infoParams?: Record<string, string | number>;
@@ -422,12 +424,15 @@ export function SettingRow({ label, info, infoParams, detail, wrapDetail = false
   const id = useId();
   return (
     <div data-ui="SettingRow" className={`flex min-h-14 gap-x-4 gap-y-2 px-4 py-3 ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
-      <div className="min-w-0">
-        <div className="flex items-center gap-1 text-sm font-medium">
-          <span id={id}>{label}</span>
-          {info && <InfoTip help={info} params={infoParams} />}
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>}
+        <div className="min-w-0">
+          <div className="flex items-center gap-1 text-sm font-medium">
+            <span id={id}>{label}</span>
+            {info && <InfoTip help={info} params={infoParams} />}
+          </div>
+          {detail !== undefined && <div className={`${wrapDetail ? 'break-words' : 'truncate'} text-xs text-zinc-500 dark:text-zinc-400`}>{detail}</div>}
         </div>
-        {detail !== undefined && <div className={`${wrapDetail ? 'break-words' : 'truncate'} text-xs text-zinc-500 dark:text-zinc-400`}>{detail}</div>}
       </div>
       {typeof children === 'function' ? children(id) : children}
     </div>
