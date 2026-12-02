@@ -25,7 +25,7 @@ import {
   WRONG_TURNS_BEFORE_REROUTE,
   type CubeSolveSession,
 } from '@/lib/smart-cube/solve-session';
-import { cfopLevel, cfopMoveCount, cfopStages, crossFace, splitCfop, splitOnFace, type TimedTurn } from '@/lib/solve/cfop-split';
+import { cfopLevel, cfopMoveCount, cfopStages, crossFace, f2lTotal, splitCfop, splitOnFace, type StageResult, type TimedTurn } from '@/lib/solve/cfop-split';
 import { applyMoves, generateScramble, inverseState, movesInHolding, routeBetween, scrambleState, SCRAMBLE_MAX_MOVES } from '@/lib/solve/scramble';
 import { inspectionCall, inspectionPenalty, inspectionShown } from '@/lib/solve/inspection';
 import { solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
@@ -168,6 +168,23 @@ eq(formatSolveTime(DNF, { average: true }), 'DNF', 'a DNF average shows as DNF')
   ok(starred.favorite === true && starred.penalty === 'plus2' && plus2.favorite === undefined, 'a favourite is set on a copy, the penalty kept');
   ok(!('favorite' in withFavorite(starred, false)), 'and taken off again');
   eq(withPenalty(starred, null).favorite, true, 'a penalty taken off keeps the star');
+}
+
+// --- F2L, its pairs together (the stages table's F2L row)
+
+{
+  const stage = (name: StageResult['stage'], ms: number, recognitionMs: number, moves: number, skipped = false): StageResult => ({
+    stage: name, ms, recognitionMs, executionMs: ms - recognitionMs, moves, tps: null, skipped, notation: '',
+  });
+  const cross = stage('cross', 1_400, 0, 5);
+  const pairs = [stage('f2l1', 2_000, 1_100, 3), stage('f2l2', 3_800, 1_300, 6), stage('f2l3', 2_900, 600, 6), stage('f2l4', 4_100, 1_400, 10)];
+  const all = f2lTotal([cross, ...pairs, stage('oll', 3_300, 1_300, 10)])!;
+  ok(all.ms === 12_800 && all.recognitionMs === 4_400 && all.executionMs === 8_400 && all.moves === 25 && !all.skipped, 'F2L sums its four pairs');
+  eq(all.tps, 2.98, 'and its TPS is over their execution, as a stage\'s');
+  const two = f2lTotal([cross, pairs[0], pairs[1]])!;
+  ok(two.ms === 5_800 && two.moves === 9, 'a solve that stopped early sums the pairs it reached');
+  eq(f2lTotal([cross]), null, 'no pairs, no F2L row');
+  ok(f2lTotal([cross, stage('f2l1', 0, 0, 0, true)])!.skipped, 'every pair skipped: F2L is skipped');
 }
 
 // --- Inspection (WCA: over 15 s is +2, over 17 s DNF; calls at 8 and 12 s)

@@ -380,6 +380,7 @@ export const es: TranslatedMessages = {
   'solve.stage.f2l2': 'F2L2',
   'solve.stage.f2l3': 'F2L3',
   'solve.stage.f2l4': 'F2L4',
+  'solve.stage.f2l': 'F2L',
   'solve.stage.oll': 'OLL',
   'solve.stage.pll': 'PLL',
   'solve.stage.skip': 'Skip',
