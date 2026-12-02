@@ -184,8 +184,13 @@ screen is on and what the timer shows are worked out in
   setup or cube) half the window's height with the set centred, its
   controls (Connect and the gear) as wide as what is under them (the
   setup's panel; without one, the cube or the timer's 0.000), so the
-  whole set is centred, and its result and round's end centred in the
-  window, Undo at the corner of the set. Its session's page
+  whole set is centred, and its round's end centred in the window. A
+  practice's result keeps the timer screen's place and size: the time
+  where the timer was, Undo right under it (in the line that says
+  "undone" once it is pressed), the figures as wide as a phone's column,
+  the buttons, and, where the cube shows the case (without a setup or
+  smart cube, or with a setup and no cube), the case below as on the
+  timer screen. Its session's page
   is zoomed by `--solve-zoom` too. What a practice shows is unchanged.
 
   A window held upright from 620px wide and 880px high (a tablet, an
@@ -201,10 +206,13 @@ screen is on and what the timer shows are worked out in
   744x1133, 1.62 at 834x1194. Below that size the zoom
   would be 1, and the phone's card is kept: a phone is unchanged.
 
-  In one column the panels (Scramble, Setup, Stages) and the figures span
-  the column: the card's width on a phone, and on a large window, where
+  In one column the panels (Scramble, Setup, Stages) and a solve's
+  figures span the column: the card's width on a phone, and on a large window, where
   the frame has no card, the page's width to its 16px margins (the frame
   keeps no padding at its sides there). In two columns they span theirs.
+  The stages table spreads over a panel wider than a phone's (24rem, a
+  container query): the room is shared out between the figures' columns
+  so they stand evenly apart, and the figures are a size larger.
 
   On a touch screen (`pointer: coarse`, whatever its size) every button
   reaches past what is drawn to 44 by 44 pt at least (Apple's least touch

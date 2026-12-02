@@ -74,7 +74,7 @@ function PracticeToolbar({ scope }: { scope: PracticeScope }) {
  * The result, laid out as a solve's: the time where the timer was, then
  * small the recognition (with a cube), moves, TPS and the case (not the
  * algorithm, which the case's page shows); the same case again or Next
- * (Space), Undo (Esc) in the corner. Case practice has only its one case,
+ * (Space), Undo (Esc) right under the time. Case practice has only its one case,
  * so Next is the same case again and is the only button, named Retry.
  */
 function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNext, onUndo }: {
@@ -90,20 +90,26 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
   const undone = result?.undone ?? false;
   return (
     <div data-ui="PracticeResultHead" className="flex w-full flex-col items-center gap-5">
-      {/* In the frame's corner; on a large window, where the frame is the whole window, at the corner of the set, in a row kept for it. */}
-      <div className="absolute right-3 top-3 sm:right-4 sm:top-4 large:static large:flex large:min-h-8 large:w-full large:justify-end">
-        {result && !undone && (
-          <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>
-            {t('solve.result.undo')}
-          </button>
-        )}
-      </div>
+      {/*
+        Undo right under the time, in the line kept there, which says the
+        result was taken back once it is: nothing moves either way.
+      */}
       <DigitsArea under={undone
         ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
-        : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
+        : (
+          <span className="flex items-center gap-3">
+            {caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
+            {result && (
+              <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>
+                {t('solve.result.undo')}
+              </button>
+            )}
+          </span>
+        )}>
         <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
       </DigitsArea>
-      <Figures fill>
+      {/* As wide as a phone's column, so the figures stay together with the time over them. */}
+      <Figures fill className="max-w-md">
         {result?.recognitionMs != null && (
           <Figure size="sm" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs)} />
         )}
@@ -301,7 +307,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     // Without either, the case comes as the timer starts, except in case
     // practice: its case is known, so it is there from the start. It is the
     // same 3D cube, held the same way, as with a setup or a smart cube.
-  ) : (state === 'running' || scope === 'case') && caseSetup !== null && (
+  ) : (state !== 'idle' || scope === 'case') && caseSetup !== null && (
     <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
   );
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
@@ -310,7 +316,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     return (
       <>
         {header}
-        <SolveFrame label={t('practice.screen.result')} cube={cube} cubeSize="hidden"
+        {/* The case under the result, as on the timer screen, where the cube shows the case (not the smart cube as it is now, solved). */}
+        <SolveFrame label={t('practice.screen.result')} cube={cube} cubeSize={cube && (flavor === 'standard' || flavor === 'inverse') ? 'medium' : 'hidden'}
           head={(
             <PracticeResultHead result={results[0]} elapsed={elapsed} caseStats={caseStats} single={scope === 'case'}
               onRetry={onRetry} onNext={onNext} onUndo={onUndo} />

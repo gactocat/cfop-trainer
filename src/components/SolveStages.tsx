@@ -59,22 +59,28 @@ function StageBar({ stages }: { stages: readonly StageResult[] }) {
 
 /**
  * One table for every row: the stage's name as wide as the longest (Cross),
- * then the case or colours beside it, starting at one place in every row,
- * taking what is left; the number columns as wide as their widest figure (a
- * stage over 10 s or a minute included) and never closer than the gap (a
- * little less on a phone, so a long case such as Gb Perm still fits). Each
+ * then the case or colours beside it, starting at one place in every row;
+ * the number columns at least as wide as their widest figure (a stage over
+ * 10 s or a minute included) and never closer than the gap (a little less
+ * on a phone, so a long case such as Gb Perm still fits), the case's
+ * column taking what is left. From 24rem across (@sm, a panel wider than a phone's) the
+ * room is shared out instead, two parts to the case's column and one to
+ * each figure's, so the figures stand evenly apart rather than packed at
+ * the right, and they are a size larger. (Below that the table is as wide
+ * as its content allows; shared out there, every figure's column would
+ * grow to the widest's and push the table past a phone's width.) Each
  * row lines up with it (subgrid). On a phone that leaves the name room for stages up to a minute
  * and more; a table wider still (long times in three columns) scrolls
  * rather than squeezing the names.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] items-center gap-x-1.5 sm:gap-x-2';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-1.5 sm:gap-x-2';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium text-right';
+const HEAD = 'text-[11px] font-medium text-right @sm:text-xs';
 const CELL = 'font-mono tabular-nums text-right';
 /** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
-const TIME = `${CELL} text-[13px] font-semibold sm:text-sm`;
+const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs dark:text-zinc-400`;
+const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 /**
  * A stage's moves, the row's second line across the table: quiet, in the
@@ -192,7 +198,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
         finger's vertical drag from the page on iOS. The room below holds
         that reach, and the hidden overflow keeps the box from ever having one.
       */}
-      <div className="-mx-2 -mb-2 overflow-x-auto overflow-y-hidden px-2 pb-2">
+      <div className="@container -mx-2 -mb-2 overflow-x-auto overflow-y-hidden px-2 pb-2">
         <div data-ui="SolveStages" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
