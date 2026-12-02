@@ -91,7 +91,7 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
   return (
     <div data-ui="PracticeResultHead" className="flex w-full flex-col items-center gap-5">
       {/* In the frame's corner; on a large window, where the frame is the whole window, at the corner of the set, in a row kept for it. */}
-      <div className="absolute right-3 top-3 sm:right-4 sm:top-4 large:static large:flex large:min-h-8 large:w-full large:max-w-md large:justify-end">
+      <div className="absolute right-3 top-3 sm:right-4 sm:top-4 large:static large:flex large:min-h-8 large:w-full large:justify-end">
         {result && !undone && (
           <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>
             {t('solve.result.undo')}
@@ -103,7 +103,7 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
         : caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}>
         <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
       </DigitsArea>
-      <Figures fill className="max-w-md">
+      <Figures fill>
         {result?.recognitionMs != null && (
           <Figure size="sm" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs)} />
         )}
@@ -132,7 +132,7 @@ function RoundDone({ results, listHref, onRestart }: {
   const up = useUpLink(listHref);
   return (
     <div data-ui="RoundDone" className="flex w-full flex-col items-center gap-5 py-4 text-center">
-      <SessionStats results={results} heading={false} className="max-w-md" />
+      <SessionStats results={results} heading={false} />
       <div className="flex items-center gap-2">
         <Link href={listHref} onClick={up} className={buttonClass('secondary')}>{t('practice.round.toList')}</Link>
         {/* Focused, so Space or Enter deals the next round. */}

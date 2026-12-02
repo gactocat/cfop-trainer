@@ -83,8 +83,8 @@ const CUBE_SIZE = {
  * foot (--solve-tail) what goes in it.
  */
 const SCALED = {
-  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-0',
-  frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
+  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-0',
+  frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
   head: 'large:min-h-[var(--solve-room)]',
   place: 'large:flex-none',
   cube: 'large:size-[var(--solve-cube-in)]',
@@ -96,14 +96,14 @@ const SCALED = {
  * On a large window, how wide a practice's controls (ScrambleHead's
  * `toolbar`) are: as wide as what is under them, so the set, the row
  * included, sits in the middle of the window as a solve's scramble panel
- * with its controls does. Over the setup's panel, its width (a phone's
- * 28rem on a tablet held upright); without one, the cube's box (`cube`),
+ * with its controls does. Over the setup's panel, its width (the column's
+ * on a tablet held upright); without one, the cube's box (`cube`),
  * the case under the timer's 0.000 (`caseLook`, as wide as the wider of
  * the two), or the 0.000 alone before the case comes (`digits`:
  * 2.6em of the timer's 6rem).
  */
 const TOOLBAR_WIDTH = {
-  panel: 'large:max-w-[var(--solve-column-in,28rem)]',
+  panel: 'large:max-w-[var(--solve-column-in,none)]',
   cube: 'large:max-w-[var(--solve-cube-in)]',
   caseLook: 'large:max-w-[max(var(--solve-cube-in),15.6rem)]',
   digits: 'large:max-w-[15.6rem]',
@@ -250,7 +250,7 @@ export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly 
 function MovesPanel({ title, action, className = '', children }: { title: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <Panel title={title} icon={<span className="flex @max-3xs:hidden">{SCRAMBLE_ICON}</span>} action={action}
-      className={`@container w-full max-w-md ${className}`}>
+      className={`@container w-full ${className}`}>
       {children}
     </Panel>
   );
@@ -417,7 +417,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
     crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
   ].filter(Boolean);
   if (figures.length === 0) return null;
-  return <Figures fill={figures.length > 1} className="max-w-md">{figures}</Figures>;
+  return <Figures fill={figures.length > 1}>{figures}</Figures>;
 }
 
 const SCRAMBLE_ICON = (
@@ -428,9 +428,17 @@ const SCRAMBLE_ICON = (
 );
 
 /** The result's 3D cube: smaller than the scramble screen's, so it and the stages under it fit in a phone's window together. */
+/**
+ * A result's cube in one column: as the panels around it span the column,
+ * it grows with the window's width (40%, from a phone's 10rem to 22rem),
+ * kept within a third of its height as it stays in view over the stages;
+ * the window's sizes divided by the zoom the frame takes on a large window.
+ */
+const RESULT_CUBE = 'size-[calc(clamp(10rem,min(40vw,32dvh),22rem)/var(--solve-zoom,1))]';
+
 function ResultCube({ guide, className = '' }: { guide: CubeGuide; className?: string }) {
   return (
-    <div className={`size-40 shrink-0 overflow-hidden rounded-xl sm:size-48 ${WIDE.cubeSize} ${className}`}>
+    <div className={`${RESULT_CUBE} shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${className}`}>
       <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
     </div>
   );
@@ -656,7 +664,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
       <ScrambleCube scramble={scramble}>
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
-          className={`${KEPT_IN_VIEW} -my-2 flex w-full max-w-md flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
+          className={`${KEPT_IN_VIEW} -my-2 flex w-full flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube guide={guide} />
           <StepButtons step={step} last={last} go={stepTo}>
             {/* As wide as its longest, so the buttons stay where they are. */}
@@ -676,7 +684,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
         </div>
       </ScrambleCube>
       {children}
-      <SolveStages record={record} current={stage} onPick={pick} playing={playing} onPlay={play} className={`max-w-md ${WIDE.stages}`} />
+      <SolveStages record={record} current={stage} onPick={pick} playing={playing} onPlay={play} className={WIDE.stages} />
     </>
   );
 }
@@ -703,7 +711,7 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
         {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
       </ScrambleCube>
       {children}
-      <SolveStages record={record} className={`max-w-md ${WIDE.stages}`} />
+      <SolveStages record={record} className={WIDE.stages} />
     </>
   );
 }

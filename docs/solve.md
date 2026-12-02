@@ -84,7 +84,8 @@ screen is on and what the timer shows are worked out in
   panel of its own as the stages are (`Panel`, named Scramble in both
   languages), with Try again beside its name (in both languages too), the scramble alone in a readable size, its lines balanced;
   under the panel, outside it, a 3D cube (smaller than the scramble
-  screen's, 10rem on a phone and 12rem wider) showing the scrambled cube,
+  screen's: 40% of the window's width, a phone's 10rem to 22rem, within a
+  third of its height) showing the scrambled cube,
   held as for the scramble, as the scramble screen showed it. With a cube,
   buttons under it (and the arrow keys) step through the solve a move at a
   time, each move played as the 3D cube plays a turn, the cube resting
@@ -196,6 +197,11 @@ screen is on and what the timer shows are worked out in
   frame's padding, 31rem) within the width: 1.28 at 669x951, 1.44 at
   744x1133, 1.62 at 834x1194. Below that size the zoom
   would be 1, and the phone's card is kept: a phone is unchanged.
+
+  In one column the panels (Scramble, Setup, Stages) and the figures span
+  the column: the card's width on a phone, and on a large window, where
+  the frame has no card, the page's width to its 16px margins (the frame
+  keeps no padding at its sides there). In two columns they span theirs.
 
   On a touch screen (`pointer: coarse`, whatever its size) every button
   reaches past what is drawn to 44 by 44 pt at least (Apple's least touch
