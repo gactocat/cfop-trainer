@@ -39,6 +39,8 @@ export interface SolveRecord {
   penalty?: Penalty;
   /** Inspection to the start, when there was one. */
   inspectionMs?: number;
+  /** Starred by the user (a favourite); absent when not, as in every older record. */
+  favorite?: true;
   /**
    * How the cube was held while solving, the frame its turns are read in:
    * the scramble's holding turned over to put the cross colour at the
@@ -223,6 +225,13 @@ export function withPenalty(record: SolveRecord, penalty: Penalty | null): Solve
   return penalty ? { ...next, penalty } : next;
 }
 
+/** A record starred as a favourite, or no longer. */
+export function withFavorite(record: SolveRecord, favorite: boolean): SolveRecord {
+  const next = { ...record };
+  delete next.favorite;
+  return favorite ? { ...next, favorite: true } : next;
+}
+
 /**
  * A record read back from storage or the account, or null when it is not one
  * this version can show. Unknown fields are kept, so a newer version's
@@ -237,6 +246,7 @@ export function parseSolveRecord(raw: unknown): SolveRecord | null {
   if (r.timer !== 'hand' && r.timer !== 'cube') return null;
   const record = { ...r } as unknown as SolveRecord;
   if (r.penalty !== undefined && r.penalty !== 'plus2' && r.penalty !== 'dnf') delete record.penalty;
+  if (r.favorite !== undefined && r.favorite !== true) delete record.favorite;
   if (r.inspectionMs !== undefined && (typeof r.inspectionMs !== 'number' || !Number.isFinite(r.inspectionMs))) delete record.inspectionMs;
   return record;
 }

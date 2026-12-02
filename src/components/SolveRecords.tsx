@@ -12,7 +12,8 @@ import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { Figure, Figures } from './Figure';
-import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, LoaderArea, Note, StopwatchIcon } from './ui';
+import { FavoriteButton } from './SolvePenalty';
+import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, LoaderArea, Note, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
 
@@ -42,9 +43,29 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
   return new Intl.DateTimeFormat(intl, options).format(new Date(record.recordedAt));
 }
 
+/**
+ * The top left of a solve's result and of its page: the star (a favourite
+ * or not), then when it was recorded over how it was timed. The star is as
+ * tall as the two lines, so the row is the same height either way.
+ */
+export function RecordLead({ record }: { record: SolveRecord }) {
+  const when = useRecordedAt(record, 'long');
+  return (
+    <div data-ui="RecordLead" className="flex items-center gap-1.5">
+      <FavoriteButton record={record} />
+      <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <span className="tabular-nums">{when}</span>
+        <TimerBadge record={record} />
+      </div>
+    </div>
+  );
+}
+
 // One solve in the list: its number, time (and moves and TPS with a cube),
-// how it was timed and when; the whole row opens its page.
+// how it was timed and when (a small star before it for a favourite); the
+// whole row opens its page.
 function SolveRow({ number, record, href }: { number: number; record: SolveRecord; href: string }) {
+  const { t } = useT();
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
   return (
@@ -60,7 +81,14 @@ function SolveRow({ number, record, href }: { number: number; record: SolveRecor
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <TimerBadge record={record} />
-          <span className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">{when}</span>
+          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            {record.favorite && (
+              <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
+                <StarIcon filled className="size-3" />
+              </span>
+            )}
+            {when}
+          </span>
         </span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>

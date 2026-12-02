@@ -251,6 +251,12 @@ screen is on and what the timer shows are worked out in
   records only shows it.
   A +2 shows as "8.90+" (two seconds added), a DNF as "DNF" with the measured
   time under it. Cube data stays as it was.
+- Favourite: a star at the top left of the result and of a solve's page,
+  before when it was recorded and how it was timed (`RecordLead`), marks
+  the solve as a favourite or takes it off (`favorite: true` on the record,
+  absent otherwise), saved without a word as a penalty is. Filled in the
+  algorithms' star colour when on. In the records a favourite has a small
+  star before its date.
 
 ## Stages
 
@@ -393,8 +399,8 @@ as any other change) and goes back to the records.
 A solve's page (`SolveRecordPage`) shows the solve as its result did
 (`SolveResult`: the scramble, the cube, the time, the figures and the
 stages), so the two read alike; only what can be done differs: when it was
-recorded and how it was timed sit at the top left, Delete quietly at the
-top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
+recorded and how it was timed sit at the top left after its star (as on
+the result), Share and Delete quietly at the top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
 again to solve its scramble once more; a penalty is set on the result,
 right after it.
 

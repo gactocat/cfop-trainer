@@ -9,19 +9,13 @@ import { prefixAuf } from '@/lib/f2l-auf';
 import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
 import { Tokens } from './CubeSteps';
-import { Chip, DeleteIcon, EditIcon, Icon, iconButtonClass, PlayIcon, StopIcon, StopwatchIcon } from './ui';
+import { Chip, DeleteIcon, EditIcon, iconButtonClass, PlayIcon, StarIcon, StopIcon, StopwatchIcon } from './ui';
 
 const STARRED: Record<Practice, MessageKey> = {
   pll: 'algRow.starredOnlyOnePll',
   oll: 'algRow.starredOnlyOneOll',
   f2l: 'algRow.starredOnlyOneF2l',
 };
-
-const StarIcon = ({ filled }: { filled: boolean }) => (
-  <Icon className={`size-4 ${filled ? 'fill-current' : ''}`}>
-    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z" />
-  </Icon>
-);
 
 /**
  * The moves as the cube plays them, one a word, when they can be told

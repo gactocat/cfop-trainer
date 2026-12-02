@@ -14,7 +14,7 @@ import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
 import { useGoUp } from './HeaderTitle';
-import { TimerBadge, useRecordedAt } from './SolveRecords';
+import { RecordLead } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
@@ -72,7 +72,6 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
 
 function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
   const { t } = useT();
-  const when = useRecordedAt(record, 'long');
   return (
     <SolveResult
       record={record}
@@ -84,12 +83,7 @@ function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: Solve
           <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
         </div>
       )}
-      lead={(
-        <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-          <span className="tabular-nums">{when}</span>
-          <TimerBadge record={record} />
-        </div>
-      )}
+      lead={<RecordLead record={record} />}
     />
   );
 }

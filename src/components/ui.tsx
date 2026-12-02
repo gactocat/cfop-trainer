@@ -93,6 +93,8 @@ const ICON_VARIANT = {
   ghost: 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100',
   /** A row's own action among ghost ones (an algorithm's play). */
   ghostAccent: 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300',
+  /** A ghost one that is on, in the star's colour (a favourite solve's star). */
+  ghostStarred: 'text-amber-500 hover:bg-zinc-100 hover:text-amber-600 dark:text-amber-400 dark:hover:bg-zinc-800 dark:hover:text-amber-300',
 } as const;
 
 const ICON_PRESSED = 'border border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-300';
@@ -121,6 +123,13 @@ export const CloseIcon = () => <Icon><path d="M18 6 6 18M6 6l12 12" /></Icon>;
 export const EditIcon = () => <Icon><path d="M12 20h9" /><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Icon>;
 /** A bin: delete (a list item, or all of a list). */
 export const DeleteIcon = () => <Icon><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></Icon>;
+
+/** A star: an algorithm's starred one, a favourite solve; filled when it is one. */
+export const StarIcon = ({ filled, className = 'size-4' }: { filled: boolean; className?: string }) => (
+  <Icon className={`${className} ${filled ? 'fill-current' : ''}`}>
+    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z" />
+  </Icon>
+);
 
 /** Save, as a bookmark: a list's set of cases kept under a name. */
 export const SaveIcon = () => <Icon><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></Icon>;

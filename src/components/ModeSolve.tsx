@@ -25,6 +25,7 @@ import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
+import { RecordLead } from './SolveRecords';
 import { SolveRecordsButton } from './SolveRecordsButton';
 import { cubeSolveStatus, DnfButton, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { PenaltyButtons } from './SolvePenalty';
@@ -57,7 +58,7 @@ import { VirtualCube } from './VirtualCube';
 //   first and the press is held from there. Starting after the inspection's
 //   15 s (or 45 s, as set) adds +2, 2 s more DNF.
 // - Result: the solve as its page in the records shows it (SolveResult):
-//   the scramble, the cube through the solve, the time, its moves, TPS,
+//   its star, date and timing at the top left (RecordLead), the scramble, the cube through the solve, the time, its moves, TPS,
 //   inspection and cross colour (not for the last layer, whose cross was
 //   there before), Try again beside the scramble (the same scramble) and
 //   Next under the figures with Share beside it (the result as an image,
@@ -282,6 +283,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           record={result}
           label={t('solve.result.title')}
           cube={cubeView}
+          lead={<RecordLead record={result} />}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>

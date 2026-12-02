@@ -2,8 +2,8 @@
 
 import { useT } from '@/hooks/useT';
 import { saveSolve } from '@/lib/solve-store';
-import { withPenalty, type Penalty, type SolveRecord } from '@/lib/solve/solve-record';
-import { buttonClass } from './ui';
+import { withFavorite, withPenalty, type Penalty, type SolveRecord } from '@/lib/solve/solve-record';
+import { buttonClass, iconButtonClass, StarIcon } from './ui';
 
 // +2 and DNF, each set or taken off with a tap (one at a time). Cube data
 // stays as it is either way.
@@ -32,5 +32,30 @@ export function PenaltyButtons({ record }: { record: SolveRecord }) {
       {button('plus2', '+2', t('solve.penalty.plus2Aria'))}
       {button('dnf', 'DNF', t('solve.penalty.dnfAria'))}
     </span>
+  );
+}
+
+/**
+ * The star before when a solve was recorded (its result and its page): a
+ * tap makes it a favourite, filled in the algorithms' star colour, and
+ * another takes it off, saved without a word as a penalty is. It is drawn
+ * with the record, so it never shows a state it does not have.
+ */
+export function FavoriteButton({ record }: { record: SolveRecord }) {
+  const { t } = useT();
+  const on = record.favorite === true;
+  const label = t(on ? 'solve.favorite.remove' : 'solve.favorite.add');
+  return (
+    <button
+      data-ui="FavoriteButton"
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      onClick={() => void saveSolve(withFavorite(record, !on)).catch(() => {})}
+      className={iconButtonClass(on ? 'ghostStarred' : 'ghost', false, 'sm')}
+    >
+      <StarIcon filled={on} />
+    </button>
   );
 }

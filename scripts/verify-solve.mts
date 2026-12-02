@@ -34,7 +34,7 @@ import {
   applyOutbox, createSolveLibrary, isMissingOnServer,
   type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SyncMemory,
 } from '@/lib/solve/solve-library';
-import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, recordMoveCount, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
+import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
 import { averageOf, bestAverageOf, countedMs, DNF, formatInspection, formatRecordTime, formatSolveTime, formatTimerTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
@@ -164,6 +164,10 @@ eq(formatSolveTime(DNF, { average: true }), 'DNF', 'a DNF average shows as DNF')
   ok(plus2.penalty === 'plus2' && plus2.ms === 6_900 && record.penalty === undefined, 'a penalty is set on a copy; the time stays as measured');
   ok(withPenalty(plus2, null).penalty === undefined && !('penalty' in withPenalty(plus2, null)), 'and taken off again');
   eq(withPenalty(plus2, 'dnf').penalty, 'dnf', 'one penalty at a time');
+  const starred = withFavorite(plus2, true);
+  ok(starred.favorite === true && starred.penalty === 'plus2' && plus2.favorite === undefined, 'a favourite is set on a copy, the penalty kept');
+  ok(!('favorite' in withFavorite(starred, false)), 'and taken off again');
+  eq(withPenalty(starred, null).favorite, true, 'a penalty taken off keeps the star');
 }
 
 // --- Inspection (WCA: over 15 s is +2, over 17 s DNF; calls at 8 and 12 s)
@@ -668,6 +672,9 @@ function feed(session: CubeSolveSession, alg: string) {
   ok(later.penalty === 'plus2' && later.inspectionMs === 12_000 && (later as unknown as { futureField: unknown }).futureField !== undefined,
     'a later version\'s fields are kept, so saving here does not drop them');
   ok(parseSolveRecord({ ...first, penalty: 'plus3' })!.penalty === undefined, 'an unknown penalty is left off');
+  ok(read.favorite === undefined, 'an older record is not a favourite');
+  eq(parseSolveRecord({ ...first, favorite: true })!.favorite, true, 'a favourite is read back');
+  ok(!('favorite' in parseSolveRecord({ ...first, favorite: 'yes' })!), 'anything else is not a favourite');
   for (const bad of [null, [], { ...first, version: 2 }, { ...first, event: 'skewb' }, { ...first, ms: -1 }, { ...first, recordedAt: 'never' }, { ...first, timer: 'watch' }]) {
     ok(parseSolveRecord(bad) === null, `not a record: ${JSON.stringify(bad)?.slice(0, 40)}`);
   }
