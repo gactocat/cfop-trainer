@@ -77,11 +77,15 @@ const CUBE_SIZE = {
  * (`cube`), and a practice's case as it looks as large as the cube is drawn
  * (`caseLook`). The result, with no cube of
  * its own in the frame, has its set centred in the window (`frameResult`).
+ * The screens around the cube take a zoom of their own (`fit` "set", with
+ * its padding at the foot as globals.css counts it), larger than a
+ * result's, as large as their parts and the cube fit in the window; the
+ * room at the top (--solve-room) is what their head needs.
  */
 const SCALED = {
-  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)]',
+  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-4',
   frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
-  head: 'large:min-h-52',
+  head: 'large:min-h-[var(--solve-room)]',
   place: 'large:flex-none',
   cube: 'large:size-[var(--solve-cube-in)]',
   // A practice's case as it looks (a flat diagram fills its box): as large as the 3D cube is drawn in its own.
@@ -138,9 +142,11 @@ export function useNow(on: boolean): number {
  * the 3D cube in the same place on every screen so one player (one WebGL
  * context) stays mounted (large while scrambling and timing, hidden on the
  * result), and what goes below it (with a large cube, in a line kept for it).
- * Pressing the screen outside its buttons calls `onPress`.
+ * Pressing the screen outside its buttons calls `onPress`. On a large
+ * window, a screen around the cube (`fit` "set", any with a cube in its
+ * frame) takes its own zoom, and a result the result's (globals.css).
  */
-export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, className = '' }: {
+export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
   label: string;
   className?: string;
   head: ReactNode;
@@ -148,11 +154,13 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, classNa
   cubeSize: keyof typeof CUBE_SIZE;
   tail?: ReactNode;
   onPress?: (event: ReactPointerEvent) => void;
+  /** Which zoom the frame takes on a large window: a screen around the cube's or a result's. */
+  fit?: 'set' | 'result';
 }) {
   const scaled = useSolveScale();
   const large = cubeSize === 'large' && scaled;
   return (
-    <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined}
+    <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event)) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
@@ -206,6 +214,15 @@ export function cubeSolveStatus(screen: CubeSolveScreen | null, synced: boolean)
 const MOVES_ROOM: Record<2 | 3, string> = { 2: 'min-h-12', 3: 'min-h-18 sm:min-h-12' };
 
 /**
+ * On a large touch screen (a tablet, an iPhone Duo's inner screen), held
+ * further from the eyes than a phone, the moves are 17 pt at least (Apple's
+ * body text) where the zoom leaves them smaller: a result at a zoom of 1
+ * (an iPad mini on its side). 17 px over the zoom the frame is drawn at,
+ * the line as tall with it. A phone and a mouse keep 15 and 16 px.
+ */
+const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-zoom,1)))] pointer-coarse:large:leading-[max(1.5rem,calc(25.5px/var(--solve-zoom,1)))]';
+
+/**
  * A scramble's moves (or a practice's setup), written the same wherever
  * they are: on the scramble screen, a practice's case screen and in a
  * result's Scramble. With a cube (`done` not null) the moves turned are
@@ -214,7 +231,7 @@ const MOVES_ROOM: Record<2 | 3, string> = { 2: 'min-h-12', 3: 'min-h-18 sm:min-h
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (
-    <p data-ui="ScrambleMoves" className="w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50">
+    <p data-ui="ScrambleMoves" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50 ${MOVES_FLOOR}`}>
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>

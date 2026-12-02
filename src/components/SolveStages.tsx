@@ -86,8 +86,10 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  * A stage's play, before its moves: drawn over the line's own height (the
  * margins take back what the button adds), so the row is as tall as without
  * it, and over the row's press (stretched over the row) so it is its own.
+ * On a touch screen it reaches up into its row and to the sides, not down
+ * past the row's foot into the next row.
  */
-const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5`;
+const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**

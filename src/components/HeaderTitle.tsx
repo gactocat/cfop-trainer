@@ -14,7 +14,7 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { BrandStack } from './BrandName';
-import { iconButtonClass } from './ui';
+import { iconButtonClass, TOUCH_AFTER_GAP, TOUCH_TARGET_Y } from './ui';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
 const RANDOM_TITLE = { f2l: 'trainer.f2lTitle', oll: 'trainer.ollTitle', pll: 'trainer.pllTitle' } as const;
@@ -148,12 +148,12 @@ export function HeaderTitle() {
     <div data-ui="HeaderTitle" className="flex min-w-0 shrink items-center gap-1">
       {!upIsHome && label && (
         <Link href={upHref} onClick={back} aria-label={label} title={label}
-          className={`${iconButtonClass()} -ml-1.5`}>
+          className={`${iconButtonClass()} ${TOUCH_AFTER_GAP} -ml-1.5`}>
           <BackIcon />
         </Link>
       )}
       <Link data-ui="HeaderTitle.logo" href="/" onClick={home} aria-current={page ? undefined : 'page'}
-        className="flex shrink-0 items-center gap-1.5 rounded-md [--h:26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:gap-2 sm:[--h:30px]">
+        className={`${TOUCH_TARGET_Y} flex shrink-0 items-center gap-1.5 rounded-md [--h:26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:gap-2 sm:[--h:30px]`}>
         <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto shrink-0" />
         <BrandStack label={HOME} />
       </Link>

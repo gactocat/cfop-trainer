@@ -336,6 +336,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           onPress={withCube ? (state === 'running' ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
           cube={cube}
           cubeSize={withCube ? 'large' : 'hidden'}
+          // Without a cube, the zoom of the case screen before it, so nothing changes size as the timer starts.
+          fit="set"
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
               <span className="font-mono text-zinc-500 tabular-nums dark:text-zinc-400">{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>

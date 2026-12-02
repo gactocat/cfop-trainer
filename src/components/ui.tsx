@@ -22,14 +22,32 @@ export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zi
 export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 
 /**
- * How far a control reaches past what is drawn on a touch screen: 8 px above
- * and below and 4 px to the sides, an invisible ::after over the gap around
- * it (a 32 px button is 48 px to a finger). The control is `relative` for it.
+ * How far a control reaches past what is drawn on a touch screen, so a
+ * finger has 44 by 44 pt at least (Apple's least touch target): an
+ * invisible ::after over the gap around it, 8 px above and below (more
+ * where the control is lower than 28 px) and to the sides only as far as a
+ * control narrower than 44 px needs (a 32 px icon button is 44 by 48), so
+ * it does not reach over its neighbours in a row. A percentage of the
+ * inset is of the control's own size (it is `relative` for it), so 50%
+ * less 22 px reaches to 44 px. Nothing is drawn, so nothing moves.
  */
-const TOUCH_REACH = "pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-['']";
-const TOUCH = `${TOUCH_REACH} pointer-coarse:after:-inset-x-1`;
+const TOUCH_REACH = "pointer-coarse:after:absolute pointer-coarse:after:inset-y-[min(-0.5rem,calc(50%_-_1.375rem))] pointer-coarse:after:content-['']";
+const TOUCH = `${TOUCH_REACH} pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))]`;
 /** A segmented choice's options touch each other, so they reach only up and down. */
 const TOUCH_Y = `${TOUCH_REACH} pointer-coarse:after:inset-x-0`;
+/** The touch reach for a control styled in place (an (i), the logo): `relative` and TOUCH. */
+export const TOUCH_TARGET = `relative ${TOUCH}`;
+/** A control as wide as it is, reaching only up and down (the logo). */
+export const TOUCH_TARGET_Y = `relative ${TOUCH_Y}`;
+/**
+ * A 32 px icon button that a neighbour stands 4 px from (two icon buttons
+ * with `gap-1`, the back button before the logo): the one before reaches
+ * across that gap and 8 px the other way (`TOUCH_AFTER_GAP`), the one after
+ * reaches 12 px away from it (`TOUCH_BEFORE_END`), so both are 44 px wide
+ * and touch without overlapping.
+ */
+export const TOUCH_AFTER_GAP = 'pointer-coarse:after:left-[-0.5rem] pointer-coarse:after:right-[-0.25rem]';
+export const TOUCH_BEFORE_END = 'pointer-coarse:after:left-0 pointer-coarse:after:right-[-0.75rem]';
 
 const FIELD = 'min-w-0 rounded-md border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100';
 /** A text box or select, as tall as a md button (16 px text on a phone, so it does not zoom). */

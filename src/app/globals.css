@@ -23,16 +23,26 @@
  * A solve's and a practice's sizes on a tall wide window (SolveScreens.tsx, SolveScale). Its
  * frame is the phone's, grown as a whole by --solve-zoom: text, panels,
  * buttons, the stages and the gaps between them keep the phone's proportions.
- * The zoom is as large as the window's height lets a result's right column
- * (time, figures, Next, stages) fit, and its width the two columns, worked
- * out from the window with no steps (below).
+ *
+ * Each screen has the zoom its own parts fit in. A result (a solve's, a
+ * solve's page in the records, a practice's, a practice's session) takes
+ * the zoom on :root: as large as the window's height lets a result's right
+ * column (time, figures, Next, stages) fit, and its width the two columns.
+ * The screens around the cube (a solve's scramble, inspection and timer, a
+ * practice's case and timer: SolveFrame's data-solve-fit="set") hold much
+ * less, the scramble or the setup over the cube and a line at its foot, so
+ * they take a zoom of their own, larger: the room under the header less the
+ * cube's share, over what the frame holds besides the cube (--solve-set).
+ * Each is worked out from the window with no steps (below), so it changes
+ * only from one screen to another, never on one.
  *
  * The other sizes are the window's, in screen pixels; inside the zoomed
- * frame each is divided by the zoom (the --solve-*-in forms). The scramble's
- * room at the top (--solve-head) and the line at the foot (--solve-foot) are
- * the phone's, zoomed; the cube between them is as large as half the
- * window's height or what the window leaves between them (and half its
- * width); the set is as far down as centres it in the window
+ * frame each is divided by the zoom (the --solve-*-in forms), so they are
+ * declared again on each set frame, worked out from its zoom. The scramble's
+ * room at the top (--solve-head, --solve-room zoomed) and the line at the
+ * foot (--solve-foot) are the phone's, zoomed; the cube between them is as
+ * large as half the window's height or what the window leaves between them
+ * (and half its width); the set is as far down as centres it in the window
  * (--solve-top), so the cube keeps its size and place from the scramble to
  * the timer. The result sets its columns side by side in the window's
  * middle: the scramble and the cube (--solve-column, at least 30rem zoomed),
@@ -45,17 +55,22 @@
     /* Half of what the safe area takes from the window's width (a phone's camera), so two columns still fit. */
     --solve-inset: calc((env(safe-area-inset-left) + env(safe-area-inset-right)) / 2);
     /*
-     * The zoom, worked out from the window: as many times as the room under
-     * the header (9rem) holds a result's right column (about 50rem: time,
-     * figures, Next, stages) and the width less the safe area and the
+     * A result's zoom, worked out from the window: as many times as the room
+     * under the header (9rem) holds a result's right column (about 50rem:
+     * time, figures, Next, stages) and the width less the safe area and the
      * margins (4rem) its two columns (66rem with the gaps), the smaller;
      * 1 at least, 1.75 at most. tan(atan2(a, b)) is a / b as a number.
      */
-    --solve-zoom: clamp(1, min(
+    --solve-zoom-result: clamp(1, min(
       tan(atan2(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom), 50rem)),
       tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 66rem))
     ), 1.75);
-    --solve-head: calc(13rem * var(--solve-zoom));
+    --solve-zoom: var(--solve-zoom-result);
+    /* The room kept at the top of a screen around the cube (a result's head has its own). */
+    --solve-room: 13rem;
+  }
+  :root, [data-solve-fit="set"] {
+    --solve-head: calc(var(--solve-room) * var(--solve-zoom));
     --solve-foot: calc(5rem * var(--solve-zoom));
     /* 18rem at least, unless the window is too low for it (an iPhone Duo's inner screen on its side): then what keeps the foot in the window. */
     --solve-cube: max(min(18rem, calc(100dvh - 10rem - var(--solve-foot) - var(--solve-head))), min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem - var(--solve-inset))));
@@ -68,6 +83,31 @@
     --solve-top-in: calc(var(--solve-top) / var(--solve-zoom));
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
+  /*
+   * A screen around the cube. The room under the header (--solve-under, less
+   * the safe area) holds the frame's parts besides the cube (--solve-set: the
+   * room at the top, the gaps, the line at the foot and the padding, 6rem
+   * with them, at a zoom of 1) and the cube. The cube takes 42% of that room,
+   * or as much as is left with the parts at 1.75 when that is more (half the
+   * window's height at most), and the parts are as large as the rest holds:
+   * a solve's scramble 1.26 on an iPad mini on its side, where a result is
+   * 1. No more than 0.3 over a result's, so a large window (1440x900, 1.3)
+   * keeps a cube in step with the panel, and the panel, 30rem wide, within
+   * the window's width. The cube is then what the parts leave, up to half
+   * the window's height, and the set is centred in the room.
+   */
+  [data-solve-fit="set"] {
+    --solve-under: calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --solve-set: calc(var(--solve-room) + 6rem);
+    --solve-zoom: clamp(1, min(
+      tan(atan2(var(--solve-under) - max(0.42 * var(--solve-under), min(50dvh, var(--solve-under) - 1.75 * var(--solve-set))), var(--solve-set))),
+      tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 30rem)),
+      var(--solve-zoom-result) + 0.3
+    ), 1.75);
+    --solve-cube: max(9rem, min(50dvh, calc(var(--solve-under) - var(--solve-set) * var(--solve-zoom)), calc(100vw - 4rem - 2 * var(--solve-inset))));
+    --solve-column: min(calc(30rem * var(--solve-zoom)), calc(100vw - 4rem - 2 * var(--solve-inset)));
+    --solve-top: max(0px, calc((var(--solve-under) - var(--solve-set) * var(--solve-zoom) - var(--solve-cube)) / 2));
+  }
   /* A solve on screen spreads across the window, not the pages' width. */
   main:has([data-solve-scaled]:not(.hidden *)) {
     max-width: none;
@@ -76,26 +116,43 @@
 /*
  * A window held upright (the `large` variant's other half: a tablet, an
  * iPhone Duo's inner screen) keeps a phone's one column, the result's too,
- * grown as a whole by --solve-zoom: as many times as its width holds a
- * phone's frame (38.75rem, 620px) and its height a phone's screen (55rem,
- * 880px), the smaller, less the safe area; 1 at least, 1.75 at most. The
- * cube is as large as the room left between the top and the foot, 45% of
- * the window's height and 70% of its width at most, so it stays in step
- * with a phone's beside the text.
+ * grown as a whole by --solve-zoom: a result as many times as its width
+ * holds a phone's frame (38.75rem, 620px) and its height a phone's screen
+ * (55rem, 880px), the smaller, less the safe area; 1 at least, 1.75 at
+ * most. The cube is as large as the room left between the top and the
+ * foot, 45% of the window's height and 70% of its width at most, so it
+ * stays in step with a phone's beside the text. A screen around the cube
+ * (data-solve-fit="set") takes its own zoom as on a wide window, its panel
+ * (28rem, with the frame's padding 31rem) within the window's width.
  */
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
   :root {
-    --solve-zoom: clamp(1, min(
+    --solve-zoom-result: clamp(1, min(
       tan(atan2(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right), 38.75rem)),
       tan(atan2(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom), 55rem))
     ), 1.75);
-    --solve-head: calc(13rem * var(--solve-zoom));
+    --solve-zoom: var(--solve-zoom-result);
+    --solve-room: 13rem;
+  }
+  :root, [data-solve-fit="set"] {
+    --solve-head: calc(var(--solve-room) * var(--solve-zoom));
     --solve-foot: calc(5rem * var(--solve-zoom));
     --solve-cube: max(18rem, min(45dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), 70vw));
     --solve-top: max(1.5rem, calc((100dvh - 9rem - var(--solve-head) - var(--solve-foot) - var(--solve-cube)) / 2));
     --solve-cube-in: calc(var(--solve-cube) / var(--solve-zoom));
     --solve-top-in: calc(var(--solve-top) / var(--solve-zoom));
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
+  }
+  [data-solve-fit="set"] {
+    --solve-under: calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --solve-set: calc(var(--solve-room) + 6rem);
+    --solve-zoom: clamp(1, min(
+      tan(atan2(var(--solve-under) - max(0.42 * var(--solve-under), min(45dvh, 70vw, var(--solve-under) - 1.75 * var(--solve-set))), var(--solve-set))),
+      tan(atan2(100dvw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right), 31rem)),
+      var(--solve-zoom-result) + 0.3
+    ), 1.75);
+    --solve-cube: max(18rem, min(45dvh, 70vw, calc(var(--solve-under) - var(--solve-set) * var(--solve-zoom))));
+    --solve-top: max(0px, calc((var(--solve-under) - var(--solve-set) * var(--solve-zoom) - var(--solve-cube)) / 2));
   }
 }
 

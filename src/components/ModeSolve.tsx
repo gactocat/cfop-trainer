@@ -74,6 +74,15 @@ import { VirtualCube } from './VirtualCube';
 /** Where the developer cube's CFOP solve stops for each goal. */
 const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
 
+/**
+ * On a large window, the room at the top of a solve's scramble and timer
+ * screens (--solve-room, globals.css): the scramble's panel and the status
+ * line under it, or the timer's digits with their name and the line under
+ * them. Less than a practice's, whose controls have a row of their own, so
+ * a solve grows a little more.
+ */
+const SOLVE_ROOM = 'large:[--solve-room:11.25rem]';
+
 export function ModeSolve({ mode }: { mode: SolveMode }) {
   // Its screens take the solve's sizes on a tall wide window.
   return <SolveScale value><ModeSolveScreens mode={mode} /></SolveScale>;
@@ -309,6 +318,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           onPress={press}
           cube={cubeView}
           cubeSize="large"
+          className={SOLVE_ROOM}
           head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds} />}
           tail={withCube && <DnfButton onDnf={dnf} />}
         />
@@ -329,6 +339,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         onPress={press}
         cube={cubeView}
         cubeSize="large"
+        className={SOLVE_ROOM}
         head={(
           <ScrambleHead
             action={mounted && <SolveToolbar settings={settings} onNewScramble={next} newDisabled={!scramble} />}

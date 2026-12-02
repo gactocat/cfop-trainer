@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
+import { TOUCH_TARGET } from './ui';
 
 const GAP = 6;
 const MARGIN = 8;
@@ -98,7 +99,7 @@ export function InfoTip({ help, params, className = '' }: {
         onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !open) show('hover'); }}
         onPointerLeave={(event) => { if (event.pointerType === 'mouse' && open?.by === 'hover') hide(); }}
         onClick={() => { if (open?.by === 'pin') hide(); else show('pin'); }}
-        className="-m-1.5 inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-full text-zinc-400 hover:text-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 aria-expanded:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 dark:aria-expanded:text-zinc-200">
+        className={`${TOUCH_TARGET} -m-1.5 inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-full text-zinc-400 hover:text-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 aria-expanded:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 dark:aria-expanded:text-zinc-200`}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />

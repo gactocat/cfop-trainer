@@ -129,12 +129,28 @@ screen is on and what the timer shows are worked out in
   scramble and the cube centred in the window's height, so the cube does
   not move from the scramble to the timer. The frame grows as a whole by
   `--solve-zoom` (text, panels, buttons, the stages and the gaps), so every
-  part keeps the phone's proportions to the others. The zoom is worked
-  out from the window in CSS, with no steps: as many times as the room under
-  the header (the height less 9rem) holds a result's right column (50rem)
-  and the width less 4rem its two columns (66rem), the smaller, both less
-  the safe area; 1 at least (1 up to about 944px high), 1.75 at most (1.17
-  at 1920x1080, 1.52 at 2293x1356). The result and a solve's page set their
+  part keeps the phone's proportions to the others. Each screen takes the
+  zoom its own parts fit in, worked out from the window in CSS with no
+  steps, so it changes from one screen to the next, never on one. A result
+  (a solve's, a solve's page in the records, a practice's and its
+  session): as many times as the room under the header (the height less
+  9rem) holds a result's right column (50rem) and the width less 4rem its
+  two columns (66rem), the smaller, both less the safe area; 1 at least
+  (1 up to about 944px high), 1.75 at most (1.17 at 1920x1080, 1.52 at
+  2293x1356). The screens around the cube (a solve's scramble, inspection
+  and timer, a practice's case and timer; `SolveFrame`'s `fit` "set") hold
+  only the scramble or the setup, the cube and a line at its foot, so they
+  take a larger zoom of their own: the cube takes 42% of the room under the
+  header (or what the parts leave at 1.75, up to half the window's height,
+  where that is more), and the parts besides it (the room at the top,
+  `--solve-room`: 11.25rem for a solve, 13rem for a practice with its
+  controls' row, and 6rem of gaps, the foot's line and padding) are as
+  large as the rest holds; at most 0.3 over the result's, so a large
+  window keeps its cube, and within the width (the panel 30rem). A solve's
+  scramble is 1.26 at 1133x744 (an iPad mini on its side, its result 1),
+  1.3 at 1440x900, 1.47 at 1920x1080, 1.75 at 2293x1356; a practice's case
+  a little less (1.14 at 1133x744). The cube is then what the parts leave,
+  up to half the window's height, and the set is centred under the header. The result and a solve's page set their
   parts in the window's middle, both ways: with stages, two columns about
   as wide, the scramble over the cube on the left (kept in view as the
   stages scroll) and the time, figures, Next and stages on the right;
@@ -165,12 +181,29 @@ screen is on and what the timer shows are worked out in
   A window held upright from 620px wide and 880px high (a tablet, an
   iPhone Duo's inner screen; the `large` variant with `tall-wide`) keeps a
   phone's one column for a solve, its result and a practice, grown as a
-  whole by `--solve-zoom`: as many times as its width holds 620px and its
-  height 880px, the smaller (1.08 at 669x951, 1.2 at 744x1133, 1.35 at
-  834x1194), with the cube larger with it (as far as the room between the
-  top and the foot, 45% of the window's height and 70% of its width). Below
-  that size the zoom would be 1, and the phone's card is kept: a phone is
-  unchanged.
+  whole by `--solve-zoom`: a result as many times as its width holds 620px
+  and its height 880px, the smaller (1.08 at 669x951, 1.2 at 744x1133, 1.35
+  at 834x1194), with the cube larger with it (as far as the room between
+  the top and the foot, 45% of the window's height and 70% of its width).
+  The screens around the cube take their own zoom as on a wide window, the
+  panel (28rem with the frame's padding, 31rem) within the width: 1.28 at
+  669x951, 1.44 at 744x1133, 1.62 at 834x1194. Below that size the zoom
+  would be 1, and the phone's card is kept: a phone is unchanged.
+
+  On a touch screen (`pointer: coarse`, whatever its size) every button
+  reaches past what is drawn to 44 by 44 pt at least (Apple's least touch
+  target), an invisible `::after` (`ui.tsx`'s TOUCH): 8px above and below,
+  and to the sides only as far as a control narrower than 44px needs, so it
+  does not reach over a neighbour. Where two icon buttons stand 4px apart
+  (a new scramble and the settings, the back button and the logo), the one
+  before takes the gap and the one after reaches the other way
+  (`TOUCH_AFTER_GAP`, `TOUCH_BEFORE_END`). Nothing drawn moves, so a phone
+  looks as it did. A stage's play reaches up into its row and to the sides,
+  not past the row's foot into the next one (44 by 36: the row is no
+  taller). On a large touch screen (the `large` variant: a tablet, an
+  iPhone Duo's inner screen), held further from the eyes, a scramble's and
+  a setup's moves are 17pt at least (Apple's body text) where the zoom
+  would leave them smaller (a result at a zoom of 1).
 
 - Scramble orientation: each kind of solve has its own (CFOP now; F2L and
   last-layer solves will have theirs), set in the solve settings: the top
