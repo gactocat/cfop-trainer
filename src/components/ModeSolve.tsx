@@ -78,10 +78,12 @@ const SOLVE_UNTIL = { solved: 'solved', cross: 'cross', f2l: 'f2l' } as const;
  * On a large window, the room at the top of a solve's scramble and timer
  * screens (--solve-room, globals.css): the scramble's panel and the status
  * line under it, or the timer's digits with their name and the line under
- * them. Less than a practice's, whose controls have a row of their own, so
- * a solve grows a little more.
+ * them; and the line at the foot (--solve-tail), as tall as the DNF button
+ * that comes in it. Both less than a practice's, whose controls have a row
+ * of their own and whose foot holds the recognition's figure, so a solve
+ * grows a little more.
  */
-const SOLVE_ROOM = 'large:[--solve-room:11.25rem]';
+const SOLVE_ROOM = 'large:[--solve-room:11.25rem] large:[--solve-tail:2.25rem]';
 
 export function ModeSolve({ mode }: { mode: SolveMode }) {
   // Its screens take the solve's sizes on a tall wide window.

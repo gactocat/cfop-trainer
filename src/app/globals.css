@@ -66,8 +66,11 @@
       tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 66rem))
     ), 1.75);
     --solve-zoom: var(--solve-zoom-result);
-    /* The room kept at the top of a screen around the cube (a result's head has its own). */
+    /* The room kept at the top of a screen around the cube (a result's head has its own), and the line at its foot. */
     --solve-room: 13rem;
+    --solve-tail: 3rem;
+    /* The cube at a result's zoom, which a screen around the cube keeps. */
+    --solve-cube-kept: var(--solve-cube);
   }
   :root, [data-solve-fit="set"] {
     --solve-head: calc(var(--solve-room) * var(--solve-zoom));
@@ -84,29 +87,31 @@
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
   /*
-   * A screen around the cube. The room under the header (--solve-under, less
-   * the safe area) holds the frame's parts besides the cube (--solve-set: the
-   * room at the top, the gaps, the line at the foot and the padding, 6rem
-   * with them, at a zoom of 1) and the cube. The cube takes 42% of that room,
-   * or as much as is left with the parts at 1.75 when that is more (half the
-   * window's height at most), and the parts are as large as the rest holds:
-   * a solve's scramble 1.26 on an iPad mini on its side, where a result is
-   * 1. No more than 0.3 over a result's, so a large window (1440x900, 1.3)
-   * keeps a cube in step with the panel, and the panel, 30rem wide, within
-   * the window's width. The cube is then what the parts leave, up to half
-   * the window's height, and the set is centred in the room.
+   * A screen around the cube keeps the cube a result's zoom gives it (as it
+   * was before these screens had a zoom of their own), so only the room the
+   * cube leaves grows the parts. The room is what is really under the
+   * header (--solve-under: the window less the header, the page's padding
+   * and the safe area; 9rem counted a footer the solve pages do not have).
+   * The parts besides the cube (--solve-set) are the room at the top, the
+   * two gaps, the line at the foot and the frame's border, at a zoom of 1; they are as large as
+   * the room left holds, no more than 0.3 over a result's zoom (a large
+   * window's cube stays in step with the panel), the panel (30rem) within
+   * the width. The set is centred in the room, and the frame is as tall as
+   * the room, so nothing is left under the line at the foot but the page's
+   * padding.
    */
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    --solve-set: calc(var(--solve-room) + 6rem);
+    --solve-under: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
+    --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
+    --solve-cube: var(--solve-cube-kept);
     --solve-zoom: clamp(1, min(
-      tan(atan2(var(--solve-under) - max(0.42 * var(--solve-under), min(50dvh, var(--solve-under) - 1.75 * var(--solve-set))), var(--solve-set))),
+      tan(atan2(var(--solve-under) - var(--solve-cube-kept), var(--solve-set))),
       tan(atan2(100dvw - 4rem - 2 * var(--solve-inset), 30rem)),
       var(--solve-zoom-result) + 0.3
     ), 1.75);
-    --solve-cube: max(9rem, min(50dvh, calc(var(--solve-under) - var(--solve-set) * var(--solve-zoom)), calc(100vw - 4rem - 2 * var(--solve-inset))));
     --solve-column: min(calc(30rem * var(--solve-zoom)), calc(100vw - 4rem - 2 * var(--solve-inset)));
     --solve-top: max(0px, calc((var(--solve-under) - var(--solve-set) * var(--solve-zoom) - var(--solve-cube)) / 2));
+    --solve-frame-in: calc(var(--solve-under) / var(--solve-zoom));
   }
   /* A solve on screen spreads across the window, not the pages' width. */
   main:has([data-solve-scaled]:not(.hidden *)) {
@@ -133,6 +138,8 @@
     ), 1.75);
     --solve-zoom: var(--solve-zoom-result);
     --solve-room: 13rem;
+    --solve-tail: 3rem;
+    --solve-cube-kept: var(--solve-cube);
   }
   :root, [data-solve-fit="set"] {
     --solve-head: calc(var(--solve-room) * var(--solve-zoom));
@@ -144,15 +151,16 @@
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    --solve-set: calc(var(--solve-room) + 6rem);
+    --solve-under: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
+    --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
+    --solve-cube: var(--solve-cube-kept);
     --solve-zoom: clamp(1, min(
-      tan(atan2(var(--solve-under) - max(0.42 * var(--solve-under), min(45dvh, 70vw, var(--solve-under) - 1.75 * var(--solve-set))), var(--solve-set))),
+      tan(atan2(var(--solve-under) - var(--solve-cube-kept), var(--solve-set))),
       tan(atan2(100dvw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right), 31rem)),
       var(--solve-zoom-result) + 0.3
     ), 1.75);
-    --solve-cube: max(18rem, min(45dvh, 70vw, calc(var(--solve-under) - var(--solve-set) * var(--solve-zoom))));
     --solve-top: max(0px, calc((var(--solve-under) - var(--solve-set) * var(--solve-zoom) - var(--solve-cube)) / 2));
+    --solve-frame-in: calc(var(--solve-under) / var(--solve-zoom));
   }
 }
 

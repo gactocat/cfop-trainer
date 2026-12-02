@@ -77,13 +77,14 @@ const CUBE_SIZE = {
  * (`cube`), and a practice's case as it looks as large as the cube is drawn
  * (`caseLook`). The result, with no cube of
  * its own in the frame, has its set centred in the window (`frameResult`).
- * The screens around the cube take a zoom of their own (`fit` "set", with
- * its padding at the foot as globals.css counts it), larger than a
- * result's, as large as their parts and the cube fit in the window; the
- * room at the top (--solve-room) is what their head needs.
+ * The screens around the cube take a zoom of their own (`fit` "set", no
+ * padding at the foot: the page's is under it), larger than a result's, as
+ * large as their parts fit in what the cube leaves of the window; the room
+ * at the top (--solve-room) is what their head needs and the line at the
+ * foot (--solve-tail) what goes in it.
  */
 const SCALED = {
-  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-4',
+  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-0',
   frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
   head: 'large:min-h-[var(--solve-room)]',
   place: 'large:flex-none',
@@ -172,7 +173,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, fit = c
       <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''}`}>
         <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''}`}>{cube}</div>
       </div>
-      {cubeSize === 'large' ? <div className="flex h-12 w-full shrink-0 items-center justify-center">{tail}</div> : tail}
+      {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? 'large:h-[var(--solve-tail)]' : ''}`}>{tail}</div> : tail}
     </section>
   );
 }
