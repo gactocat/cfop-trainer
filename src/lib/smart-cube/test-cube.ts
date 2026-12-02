@@ -113,19 +113,23 @@ export function testCubeTurns(alg: string, frame: Frame): { turns: TestCubeTurn[
  * through them (window.__devCube.fault in developer checks):
  *
  * - `silence`: no notification at all, as when the link drops quietly (the
- *   page then reports the cube lost, see SILENCE_MS in smart-cube-store.ts)
+ *   page then counts the link lost, see SILENCE_MS in smart-cube-store.ts,
+ *   and connects again; it stays silent until the fault is turned off)
+ * - `disconnect`: the link ends now, as when the cube goes out of range, and
+ *   connecting fails until the fault is turned off
  * - `drop-move`: the next turn is made but not reported, so the page's state
  *   is wrong until the next state report
  * - `bad-state`: one state report of a state no cube can be in
  * - `wild-gyro`: gyro reports at extreme values
  */
-export type TestCubeFault = 'silence' | 'drop-move' | 'bad-state' | 'wild-gyro';
+export type TestCubeFault = 'silence' | 'disconnect' | 'drop-move' | 'bad-state' | 'wild-gyro';
 
 export class TestCube {
   state: CubeState = SOLVED;
   private faults = new Set<TestCubeFault>();
   private serial = 0;
   private receive: ((raw: Uint8Array) => void) | null = null;
+  private session: { close(reason: string): void } | null = null;
   private keepalive: ReturnType<typeof setInterval> | null = null;
   private reports: ReturnType<typeof setInterval> | null = null;
   private readonly cipher: GanGen4Cipher;
@@ -149,12 +153,14 @@ export class TestCube {
 
   /** Connect: a session like a real cube's, its transport answered here. */
   open(handlers: GanConnectionHandlers): GanGen4Connection {
+    if (this.faults.has('disconnect')) throw new Error('The developer cube is out of reach');
     let link: ReturnType<TestCube['attach']> | null = null;
     const session = startGanGen4Session(TEST_CUBE_NAME, TEST_CUBE_MAC, handlers, {
       write: async (data) => link?.write(data),
       close: () => link?.detach(),
     }, { now: this.now });
     link = this.attach(session.receive);
+    this.session = session;
     return session.connection;
   }
 
@@ -194,6 +200,14 @@ export class TestCube {
   fault(kind: TestCubeFault, on = true) {
     if (!on) {
       this.faults.delete(kind);
+      return;
+    }
+    if (kind === 'disconnect') {
+      this.faults.add(kind);
+      const session = this.session;
+      this.session = null;
+      this.detach();
+      session?.close('the developer cube went out of reach');
       return;
     }
     if (kind === 'bad-state') {

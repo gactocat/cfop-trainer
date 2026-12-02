@@ -15,6 +15,8 @@ export interface FakeWebCube {
   stopHangs: boolean;
   /** The cube stops sending, as one that has gone out of range does before the link times out. */
   silence(): void;
+  /** Out of reach: connecting fails. */
+  away: boolean;
 }
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -35,6 +37,7 @@ export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
     cube,
     stopHangs: false,
     silence: () => { link?.detach(); },
+    away: false,
   };
 
   const requireLink = () => {
@@ -97,6 +100,7 @@ export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
     connect: async () => {
       log.push('connect');
       await delay(10);
+      if (fake.away) throw new DOMException('Bluetooth Device is no longer in range.', 'NetworkError');
       connected = true;
       return gatt;
     },

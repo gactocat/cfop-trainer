@@ -62,7 +62,8 @@ export const PROBLEM: Record<SmartCubeProblem, MessageKey> = {
  * went wrong, what it is waiting for, or that it is connected (with its name).
  * The same words under its setting and in the dialog.
  */
-export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'>): MessageKey {
+export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> & { reconnecting?: boolean }): MessageKey {
+  if (cube.status === 'connected' && cube.reconnecting) return 'smartCube.status.reconnecting';
   const unsupported = cube.status === 'connected' ? null : unsupportedReason();
   if (unsupported) return UNSUPPORTED[unsupported];
   if (cube.problem && cube.status !== 'connected') return PROBLEM[cube.problem];
@@ -70,7 +71,7 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
 }
 
 /** cubeStatusKey's words, with the Loader in place of a wait (reading the MAC, connecting). */
-export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> }) {
+export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> & { reconnecting?: boolean } }) {
   const { t } = useT();
   const key = cubeStatusKey(cube);
   const waiting = (cube.status === 'reading-mac' || cube.status === 'connecting') && key === STATUS[cube.status];

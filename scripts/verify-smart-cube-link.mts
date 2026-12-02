@@ -138,15 +138,51 @@ native(false);
 }
 
 {
-  // A cube gone quiet: the store gives up and must release the link too.
+  // A cube gone quiet: the store releases the link, keeps the screens as they
+  // are (connected, the state kept) and connects again.
   const cube = fakeWebCube();
   chooserDevice = cube.device;
   await store.connect(TEST_CUBE_MAC);
   await ready();
+  const state = store.getSnapshot().state;
   cube.log.length = 0;
   cube.silence();
-  check('web: a silent cube counts as lost', await until(() => store.getSnapshot().problem === 'lost', 5000), store.getSnapshot().status);
-  check('web: ... and its link ends', await until(() => !cube.connected), show(cube.log));
+  check('web: a silent cube is being reconnected', await until(() => store.getSnapshot().reconnecting, 5000), store.getSnapshot().status);
+  check('web: ... still connected, its state kept',
+    store.getSnapshot().status === 'connected' && store.getSnapshot().state === state && store.getSnapshot().problem === null);
+  check('web: ... its link ends first', await until(() => cube.log.includes('disconnect')), show(cube.log));
+  check('web: ... and it is back', await until(() => !store.getSnapshot().reconnecting && cube.connected, 5000), show(cube.log));
+  check('web: ... connected again', store.getSnapshot().status === 'connected' && store.getSnapshot().state !== null);
+
+  // Disconnect between tries stops them.
+  cube.away = true;
+  cube.silence();
+  await until(() => store.getSnapshot().reconnecting, 5000);
+  await until(() => !cube.connected);
+  store.disconnect();
+  check('web: Disconnect while reconnecting shows no cube at once',
+    store.getSnapshot().status === 'idle' && !store.getSnapshot().reconnecting && store.getSnapshot().problem === null);
+  const after = cube.log.length;
+  await delay(SETTLE_MS + 1000);
+  check('web: ... and nothing tries again', cube.log.length === after, show(cube.log.slice(after)));
+  check('web: ... no timer is left running', timers() === 0, `${timers()} timers`);
+}
+
+{
+  // A cube that stays out of reach: after 30 seconds it counts as lost.
+  const cube = fakeWebCube();
+  chooserDevice = cube.device;
+  await store.connect(TEST_CUBE_MAC);
+  await ready();
+  cube.away = true;
+  cube.silence();
+  const started = Date.now();
+  await until(() => store.getSnapshot().reconnecting, 5000);
+  check('web: a cube out of reach counts as lost in the end', await until(() => store.getSnapshot().problem === 'lost', 40000), store.getSnapshot().status);
+  check('web: ... after about 30 seconds', Date.now() - started > 30000, `${Date.now() - started} ms`);
+  check('web: ... with no cube shown', store.getSnapshot().status === 'idle' && store.getSnapshot().state === null && !store.getSnapshot().reconnecting);
+  check('web: ... and tries several times', cube.log.filter((l) => l === 'connect').length > 5, show(cube.log));
+  check('web: ... no timer is left running', timers() === 0, `${timers()} timers`);
 }
 
 {

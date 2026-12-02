@@ -131,7 +131,40 @@ a wrong MAC, the test cube taking over) stop notifications first, waiting a
 second at most as other GAN clients do, and then disconnect: `gatt.disconnect()`
 in the browser, the plugin's disconnect (CoreBluetooth's
 `cancelPeripheralConnection`) in the app. Connecting again waits for that, so
-it cannot end the new link. Nothing reconnects by itself.
+it cannot end the new link. Disconnect and the other ends the page chooses
+(a wrong MAC, the test cube taking over) never reconnect.
+
+## A lost link
+
+A link that drops once it was working (three seconds without any
+notification, or the cube or the system ending it) is made again by itself,
+without the browser's dialog or a scan: the same cube with the same MAC, a try
+every second for 30 seconds (`RECONNECT_MS` in `smart-cube-store.ts`). Meanwhile
+the store keeps `status: 'connected'` and the cube's last state, with
+`reconnecting` set, so no screen changes its layout and the 3D cube stays as
+it is; only the cube button (`CubeConnection`) shows the Loader and
+"Reconnecting" in place of the battery, in a grid cell sized for both so the
+button keeps its width, and the dialog's status line says the connection
+dropped. The timer and result screens have no cube button and show nothing new.
+The link counts as back with the first notification the cube sends; its
+first state report then sets the state (the turns made in between were not
+seen), and anything that follows the state goes on from there as after any
+resync (a solve's guide routes again from it; a practice's setup guide
+follows the turns, so turns made in the gap may need "Mark as solved", as
+after a missed turn).
+
+A timed attempt goes on while the link is down: the timer keeps running, a
+press still stops it by hand (host-timed, as today), and a turn after the cube
+is back stops it at the goal on the cube's clock, which runs on through the
+gap. A goal reached in the gap is not seen; the solver stops it by hand or
+with DNF. After 30 seconds without the cube the store gives up as before:
+`idle`, the problem `lost`, no state, so the screens fall back to no cube and
+the button to Connect. Disconnect while reconnecting stops the tries at once.
+
+In developer mode the loss, the return and the giving up are kept in the
+diagnostics (`smart-cube-lost` with why, `smart-cube-reconnected` and
+`smart-cube-reconnect-failed` with how long it took), and a note's
+`smartCube` context carries `reconnecting` and the time left.
 
 In the browser, closing or reloading the page ends the link too: Chrome ties
 it to the page and keeps pages that use Bluetooth out of the back/forward
@@ -227,7 +260,9 @@ a developer account (scripts, agents) connect it from the console instead:
 `window.__devCube.connect()` (and `.disconnect()`, `.turn('R U')` to turn it
 as the panel does). `.fault(kind, on = true)` makes its link misbehave as a
 real cube's can, for checking the screens through it: `silence` (no
-notification, so the page reports the cube lost after three seconds),
+notification, so the page counts the link lost after three seconds and
+reconnects; the cube stays silent until the fault is off), `disconnect`
+(the link ends now and connecting fails until the fault is off),
 `drop-move` (the next turn made but not reported), `bad-state` (one state
 report no cube can be in), `wild-gyro` (gyro reports at their extremes).
 Once connected it shows as the cube everywhere, named "Developer cube". In the code it is the test cube.
@@ -372,7 +407,8 @@ unchanged, so older app versions are unaffected.
   app always can).
 - `src/lib/smart-cube-store.ts`: the connection. FACELETS events (about once a
   second) resync the tracked state when no turn is in flight; three seconds
-  without any notification counts as a lost link.
+  without any notification counts as a lost link, which is made again (see
+  A lost link).
 - `src/hooks/useSmartCubeTrainer.ts`: connects a trainer to the session.
 - `src/lib/smart-cube/slice-moves.ts`: reported turns read as moves, slices
   and the frame they leave included (see Recorded solves).
@@ -396,4 +432,6 @@ turns matches every FACELETS event. The third connects and disconnects
 through the real store and both transports over stand-in Bluetooth stacks
 (`scripts/fakes/`, a test cube behind Web Bluetooth and behind the plugin's
 calls) and checks that each end of a connection ends the link, in order, and
-that nothing reconnects or keeps running afterwards.
+that nothing reconnects or keeps running afterwards; that a silent cube is
+reconnected with its state kept, that Disconnect stops the tries, and that a
+cube out of reach counts as lost after 30 seconds (this takes about 35 s).

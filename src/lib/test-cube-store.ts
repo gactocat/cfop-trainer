@@ -73,7 +73,8 @@ export async function connectTestCube() {
 
 /** Make the test cube's link misbehave as a real cube's can (see TestCubeFault), for checks. */
 export function faultTestCube(kind: TestCubeFault, on = true): boolean {
-  if (!active()) return false;
+  // Off works while the page reconnects too (the link is down then).
+  if (on ? !active() : !cube || !getCubeSnapshot().virtual) return false;
   cube!.fault(kind, on);
   return true;
 }

@@ -32,11 +32,24 @@ export function CubeConnection() {
   // A connected cube shows even where Bluetooth cannot connect one (the test cube).
   if (cube.status === 'connected') {
     const name = cube.virtual ? t('smartCube.test.title') : cube.deviceName ?? t('smartCube.title');
+    const back = cube.reconnecting;
+    const stateText = t(back ? 'practice.cube.reconnecting' : 'smartCube.status.connected');
+    // Reconnecting puts the Loader and its word in the battery's place. Both
+    // sit in one grid cell, the one not shown kept invisible, so the button
+    // is as wide either way and nothing moves when the link drops.
     return (
-      <button type="button" onClick={() => openAppDialog('smartCube')} title={name} aria-label={`${name}, ${t('smartCube.status.connected')}`} className={chip}>
-        <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
-        {cube.battery === null ? <span className={NARROW_LEVEL}>{t('smartCube.status.connected')}</span>
-          : <BatteryLevel level={cube.battery} levelClassName={NARROW_LEVEL} />}
+      <button data-ui="CubeConnection" type="button" onClick={() => openAppDialog('smartCube')} title={name} aria-label={`${name}, ${stateText}`} className={chip}>
+        <span aria-hidden className={`size-2 rounded-full ${back ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+        <span aria-hidden className="grid items-center justify-items-center">
+          <span className={`col-start-1 row-start-1 inline-flex items-center ${back ? 'invisible' : ''}`}>
+            {cube.battery === null ? <span className={NARROW_LEVEL}>{t('smartCube.status.connected')}</span>
+              : <BatteryLevel level={cube.battery} levelClassName={NARROW_LEVEL} />}
+          </span>
+          <span className={`col-start-1 row-start-1 inline-flex items-center gap-1 ${back ? '' : 'invisible'}`}>
+            {back ? <Loader className="size-3.5 text-[#43bd89]" label={stateText} /> : <span className="size-3.5" />}
+            <span className={NARROW_LEVEL}>{t('practice.cube.reconnecting')}</span>
+          </span>
+        </span>
       </button>
     );
   }

@@ -7,7 +7,7 @@
 // has no such dialog: it scans with the Bluetooth plugin, lists the cubes found
 // and connects the one picked, or the cube it connected last time.
 
-import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
+import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { formatMac, parseMac, type GanCubeEvent } from '@/lib/smart-cube/gan-gen4';
@@ -41,6 +41,12 @@ export interface SmartCubeSnapshot {
   calibration: number;
   /** The cube connected (or connecting) is the test cube, made in software (test-cube.ts). */
   virtual: boolean;
+  /**
+   * The link was lost and is being made again (status stays `connected`
+   * and `state` is kept, so the screens stay as they are). Gives up after
+   * RECONNECT_MS, and only then goes idle with the problem `lost`.
+   */
+  reconnecting: boolean;
 }
 
 export interface SmartCubeTurn {
@@ -57,10 +63,14 @@ export interface SmartCubeTurn {
 
 const INITIAL: SmartCubeSnapshot = {
   status: 'idle', problem: null, deviceName: null, battery: null, model: null, firmware: null, state: null, found: [],
-  calibration: 0, virtual: false,
+  calibration: 0, virtual: false, reconnecting: false,
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
 const SILENCE_MS = 3000;
+/** A lost link is tried again for this long before the cube counts as gone. */
+const RECONNECT_MS = 30000;
+/** The wait before each try to reconnect. */
+const RETRY_MS = 1000;
 /** How long the iOS app scans before it stops by itself. */
 const SCAN_MS = 15000;
 /** After "mark as solved", how long only the cube's solved report counts (an older one may still be on its way). */
@@ -95,6 +105,12 @@ let lastMoveSerial: number | null = null;
 let clockOffset: number | null = null;
 // Until then (performance.now()), FACELETS reports wait for the cube to confirm a reset.
 let resetUntil = 0;
+// While reconnecting: when it gives up (performance.now()), the try waiting,
+// and a number for each try so a late one is dropped.
+let reconnectUntil = 0;
+let lostAt = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let reconnectTry = 0;
 
 // For developer notes (diagnostics.ts): the latest gyro report and turns, kept
 // here only, never shown.
@@ -103,7 +119,9 @@ let recentTurns: { face: Face; amount: 1 | 3; at: number }[] = [];
 const RECENT_TURNS = 12;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 registerNoteContext('smartCube', () => ({
-  status: snapshot.status, problem: snapshot.problem, virtual: snapshot.virtual, deviceName: snapshot.deviceName,
+  status: snapshot.status, problem: snapshot.problem, reconnecting: snapshot.reconnecting,
+  reconnectLeftMs: snapshot.reconnecting ? Math.max(0, Math.round(reconnectUntil - performance.now())) : null,
+  virtual: snapshot.virtual, deviceName: snapshot.deviceName,
   model: snapshot.model, firmware: snapshot.firmware, battery: snapshot.battery, stateKnown: snapshot.state !== null,
   lastGyro, recentTurns, now: Math.round(performance.now()),
 }));
@@ -213,6 +231,8 @@ function onEvent(event: GanCubeEvent) {
 function onTraffic(record: GanTrafficRecord) {
   if (record.op !== 'notify') return;
   lastNotification = performance.now();
+  // The cube talks again: the link is back.
+  if (snapshot.reconnecting && connection && record.valid) reconnected();
   if (record.valid) valid++;
   else invalid++;
   // Noise from a wrong MAC fails the packet check most of the time.
@@ -228,6 +248,19 @@ function stopHeartbeat() {
   heartbeat = null;
 }
 
+function startHeartbeat() {
+  lastNotification = performance.now();
+  heartbeat = setInterval(() => {
+    // A hidden page (the app in the background) runs no timers and may get
+    // notifications late; it is not silence.
+    if (document.hidden) lastNotification = performance.now();
+    if (connection && performance.now() - lastNotification > SILENCE_MS) {
+      endReason = 'lost';
+      connection.disconnect();
+    }
+  }, 1000);
+}
+
 function onDisconnect() {
   connection = null;
   stopHeartbeat();
@@ -235,14 +268,94 @@ function onDisconnect() {
   endReason = null;
   lastMoveSerial = null;
   resetUntil = 0;
+  // Lost (silent, or dropped by the cube or the system) once it was working:
+  // keep the screens as they are and connect again.
+  const lost = reason === 'lost' || reason === null;
+  if (lost && chosen && pendingMac && (snapshot.reconnecting || (snapshot.status === 'connected' && snapshot.state !== null))) {
+    startReconnect(reason ? 'silence' : 'dropped');
+    return;
+  }
+  endConnection(reason === 'wrong-mac' ? 'needs-mac' : 'idle', reason === 'user' ? null : reason ?? 'lost');
+}
+
+function endConnection(status: SmartCubeStatus, problem: SmartCubeProblem | null) {
+  stopReconnect();
   // The test cube is not offered again as the cube to reconnect.
   if (snapshot.virtual) chosen = null;
-  update({
-    status: reason === 'wrong-mac' ? 'needs-mac' : 'idle',
-    problem: reason === 'user' ? null : reason ?? 'lost',
-    state: null,
-    virtual: false,
-  });
+  update({ status, problem, state: null, virtual: false, reconnecting: false });
+}
+
+function stopReconnect() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  reconnectTry++;
+  reconnectUntil = 0;
+}
+
+function startReconnect(why: 'silence' | 'dropped') {
+  if (!snapshot.reconnecting) {
+    lostAt = performance.now();
+    reconnectUntil = lostAt + RECONNECT_MS;
+    noteDiagnostic('smart-cube-lost', { why, virtual: snapshot.virtual, deviceName: snapshot.deviceName, retryForMs: RECONNECT_MS });
+    update({ reconnecting: true, problem: null });
+  }
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => void reconnectOnce(), RETRY_MS);
+}
+
+/** One try to connect the lost cube again, within what is left of RECONNECT_MS. */
+async function reconnectOnce() {
+  retryTimer = null;
+  const cube = chosen;
+  const mac = pendingMac;
+  const left = reconnectUntil - performance.now();
+  if (!snapshot.reconnecting || connection) return;
+  if (!cube || !mac || left <= 0) {
+    noteDiagnostic('smart-cube-reconnect-failed', { virtual: snapshot.virtual, afterMs: Math.round(performance.now() - lostAt) });
+    endConnection('idle', 'lost');
+    return;
+  }
+  const attempt = ++reconnectTry;
+  let link: GanGen4Connection | null = null;
+  // A link from an earlier try, or one that came too late, talks to no one.
+  const mine = () => link !== null && connection === link;
+  const handlers: GanConnectionHandlers = {
+    onEvent: (event) => { if (mine()) onEvent(event); },
+    onTraffic: (record) => { if (mine()) onTraffic(record); },
+    onDisconnect: () => { if (mine()) onDisconnect(); },
+  };
+  const opening = cube.open(mac, handlers);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    link = await Promise.race([
+      opening,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timed out')), left); }),
+    ]);
+  } catch {
+    // Opened after all, too late: let it go.
+    opening.then((late) => late.disconnect(), () => {});
+    if (attempt === reconnectTry) startReconnect('dropped');
+    return;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (attempt !== reconnectTry || !snapshot.reconnecting || connection) {
+    link.disconnect();
+    return;
+  }
+  connection = link;
+  startHeartbeat();
+  // The cube's state since: the first report counts (lastMoveSerial is null).
+  for (const type of ['REQUEST_FACELETS', 'REQUEST_BATTERY'] as const) {
+    await link.sendCommand({ type }).catch(() => {});
+  }
+}
+
+function reconnected() {
+  const afterMs = Math.round(performance.now() - lostAt);
+  stopReconnect();
+  noteDiagnostic('smart-cube-reconnected', { virtual: snapshot.virtual, afterMs });
+  update({ reconnecting: false });
 }
 
 async function connectWith(mac: string) {
@@ -262,16 +375,7 @@ async function connectWith(mac: string) {
     update({ status: 'idle', problem: problemOf(error) });
     return;
   }
-  lastNotification = performance.now();
-  heartbeat = setInterval(() => {
-    // A hidden page (the app in the background) runs no timers and may get
-    // notifications late; it is not silence.
-    if (document.hidden) lastNotification = performance.now();
-    if (connection && performance.now() - lastNotification > SILENCE_MS) {
-      endReason = 'lost';
-      connection.disconnect();
-    }
-  }, 1000);
+  startHeartbeat();
   update({ status: 'connected', battery: null, model: null, firmware: null, state: null, found: [] });
   // Turns count only after the cube has reported its state, so ask for it first.
   for (const type of ['REQUEST_FACELETS', 'REQUEST_HARDWARE', 'REQUEST_BATTERY'] as const) {
@@ -338,6 +442,11 @@ export async function connectChosen(typedMac = '') {
 }
 
 export function disconnect() {
+  // Between tries to reconnect there is no link to end.
+  if (snapshot.reconnecting && !connection) {
+    endConnection('idle', null);
+    return;
+  }
   if (!connection) return;
   endReason = 'user';
   connection.disconnect();
