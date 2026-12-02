@@ -101,7 +101,10 @@ screen is on and what the timer shows are worked out in
   setting has it. The stepping and its buttons are `CubeSteps`. Then the
   time (with its penalty), +2 and DNF under it for a solve timed by hand
   (the result's alone; a smart cube's solve needs neither), moves, TPS, inspection and the cross colour read
-  (a dash where there is none) as a row of figures (`Figures`, as
+  (a square of the colour, named in English in every language as the
+  figures' names are, White or Green, on hover and for screen readers, as
+  the stages' colours are; the scramble orientation's setting names
+  colours in the reader's language) (a dash where there is none) as a row of figures (`Figures`, as
   practice's result and the records show theirs: the labels, a rule, the
   values, with no fill or frame) spread over the column the stages below
   take, then Next. Try again is the same scramble again (back to the

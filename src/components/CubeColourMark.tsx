@@ -5,6 +5,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
+/** A colour's name in the reader's language: a choice of colour (the scramble orientation). */
 export const COLOUR_LABEL: Record<CubeColour, MessageKey> = {
   white: 'solve.colour.white',
   yellow: 'solve.colour.yellow',
@@ -14,16 +15,30 @@ export const COLOUR_LABEL: Record<CubeColour, MessageKey> = {
   blue: 'solve.colour.blue',
 };
 
-// A small square of a cube colour, named for screen readers: the cross's
-// colour beside a solve's Cross. `bare` leaves out its own frame and
+/**
+ * A colour's name as a solve's figures give it, in English in every
+ * language (White), as the figures' own names are (Cross, Moves, TPS).
+ */
+const COLOUR_NAME: Record<CubeColour, MessageKey> = {
+  white: 'solve.colourName.white',
+  yellow: 'solve.colourName.yellow',
+  red: 'solve.colourName.red',
+  orange: 'solve.colourName.orange',
+  green: 'solve.colourName.green',
+  blue: 'solve.colourName.blue',
+};
+
+// A small square of a cube colour, named (in English, COLOUR_NAME) for
+// screen readers and on hover: the cross's colour beside a solve's Cross,
+// the colours a stage was built in. `bare` leaves out its own frame and
 // rounding, for squares joined into one shape that has them.
 export function CubeColourMark({ colour, bare = false, className = 'size-2.5' }: { colour: CubeColour; bare?: boolean; className?: string }) {
   const { t } = useT();
   return (
     <span
       role="img"
-      aria-label={t(COLOUR_LABEL[colour])}
-      title={t(COLOUR_LABEL[colour])}
+      aria-label={t(COLOUR_NAME[colour])}
+      title={t(COLOUR_NAME[colour])}
       className={`inline-block shrink-0 ${bare ? '' : 'rounded-sm ring-1 ring-zinc-300 dark:ring-zinc-600'} ${className}`}
       style={{ backgroundColor: STICKER_COLOURS[colour] }}
     />
