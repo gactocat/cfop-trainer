@@ -129,7 +129,16 @@ names the note by that key.
 }
 ```
 
-`kind` is `element` (a part picked) or `area` (dragged). `rect` is in window
+`kind` is `element` (a part picked) or `area` (dragged). `context` is the
+screen's state when the part was picked (`lib/dev-mode/diagnostics.ts`), at
+most 9,000 characters (`cut: true` when shortened): `screen`, what the
+screens registered (`practice`: the practice, scope, mode, trainer state,
+screen, setup, holding, the case with its AUF and setup, the virtual or
+guided cube; `smartCube`: status, problem, device, model, firmware,
+battery, whether its state is known, the latest gyro report and the last 12
+turns), `players`, every cubing.js player on the page with its mark, size
+and whether it shows its cube (`lib/player-watch.ts`), and `events`, the
+latest 10 events kept in developer mode (see [Events](#events)). `rect` is in window
 CSS pixels. `part` is the part picked, widened to the control or drawing it
 belongs to (a button, a link, an SVG), or for an area the smallest element
 holding all of it. `ui` is its `data-ui` mark, `text` the start of its text,
@@ -164,6 +173,25 @@ and the iOS Simulator drew the same copies, so the cause could not be seen
 locally; the size of what was drawn and Safari's late layout are the known
 causes of this, and both are avoided now. If it happens again, `shot` shows
 which step gave out.
+
+## Events
+
+Some fixes happen without a word to the person using the app. In developer
+mode each is kept as an event: in the console (`[diagnostic]`) and the last
+30 in localStorage (`cfop:diagnostics:v1`, removed by Reset everything), so
+a note written later, even after a reload, carries the latest ten
+(`noteDiagnostic` in `lib/dev-mode/diagnostics.ts`). Out of developer mode
+nothing is kept.
+
+- `cube-redrawn`: a cube that should be on screen stayed empty (an empty or
+  detached canvas, a lost WebGL context, a 2D view with no drawing, a player
+  that never started), so its component made it again
+  (`lib/player-watch.ts`, `hooks/usePlayerWatch.ts`: `VirtualCube`,
+  `LastLayerPlayer`, `F2L3DPlayer` but the F2L grid's cards). The `detail`
+  says which component, why, which attempt it was and what it showed. After
+  three, `cube-still-blank` is kept instead and the cube is left.
+- `scramble-worker-restarted`: the scramble worker did not answer in time
+  and a new one was started (see `solve.md`, Scrambles).
 
 ## Marks
 

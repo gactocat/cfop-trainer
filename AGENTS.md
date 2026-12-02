@@ -128,7 +128,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   passed to a webhook by `/api/dev-note`; the list at `/dev-notes`, with the
   replies the developers' bot writes through `scripts/reply-dev-note.mjs`
   (a token from the macOS Keychain; the database keeps only its hash). Its
-  code loads only while it is on. See `docs/dev-mode.md`.
+  code loads only while it is on. A note also carries the screen's state and
+  the fixes made without a word (a cube drawn again, `lib/player-watch.ts`),
+  kept in developer mode only (`lib/dev-mode/diagnostics.ts`). See
+  `docs/dev-mode.md`.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 

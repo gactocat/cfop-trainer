@@ -7,7 +7,7 @@
 
 import { FACES, stateEquals, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFace, FACE_COLOUR, holdingFrame, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
-import { TEST_CUBE_MAC, TEST_CUBE_NAME, TestCube, testCubeTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
+import { TEST_CUBE_MAC, TEST_CUBE_NAME, TestCube, testCubeTurns, type TestCubeFault, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
 import { connectVirtual, getSnapshot as getCubeSnapshot } from '@/lib/smart-cube-store';
 import { getSolveContext, type TestCubeHint } from '@/lib/test-cube-hints';
 import { getSnapshot as getSettings } from '@/lib/smart-cube-settings-store';
@@ -69,6 +69,13 @@ export async function connectTestCube() {
   grip = null;
   update({ rotated: false });
   await connectVirtual(TEST_CUBE_NAME, TEST_CUBE_MAC, (handlers) => next.open(handlers));
+}
+
+/** Make the test cube's link misbehave as a real cube's can (see TestCubeFault), for checks. */
+export function faultTestCube(kind: TestCubeFault, on = true): boolean {
+  if (!active()) return false;
+  cube!.fault(kind, on);
+  return true;
 }
 
 /** Make `alg` at once, in the user's notation from the current grip. False when it cannot be read. */

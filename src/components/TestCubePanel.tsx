@@ -10,7 +10,7 @@ import { TEST_CUBE_KEYS, moveForKey } from '@/lib/smart-cube/test-cube';
 import type { TestCubeHintKind } from '@/lib/test-cube-hints';
 import { disconnect } from '@/lib/smart-cube-store';
 import {
-  connectTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
+  connectTestCube, faultTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
 } from '@/lib/test-cube-store';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
@@ -70,9 +70,10 @@ export function TestCubePanel() {
   }, [on, open]);
 
   // Checks made without a developer account (scripts, agents) connect it from
-  // the console: window.__devCube.connect(). Nothing on screen offers it.
+  // the console: window.__devCube.connect(), turn it with turn('R U'), and
+  // make its link misbehave with fault('silence'). Nothing on screen offers it.
   useEffect(() => {
-    (window as Window & { __devCube?: unknown }).__devCube = { connect: connectTestCube, disconnect };
+    (window as Window & { __devCube?: unknown }).__devCube = { connect: connectTestCube, disconnect, turn: turnTestCube, fault: faultTestCube };
   }, []);
 
   // Keys turn the cube anywhere, except while typing or with a modifier held.

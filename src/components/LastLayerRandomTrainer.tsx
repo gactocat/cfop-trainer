@@ -298,6 +298,10 @@ export function LastLayerRandomTrainer<Id extends string>({
       onRetry={retry}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}
+      describeCase={() => current && {
+        id: current.id, draw: current.draw, auf: { align: current.settings.alignAuf ?? false, random: current.settings.randomAuf },
+        effectiveAuf: current.setup.effectiveAuf, scramble: current.setup.scramble, solution: current.setup.solution, again,
+      }}
     />
   );
 }

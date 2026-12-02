@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
 import { showHiddenTopRows } from '@/lib/hidden-top-rows';
@@ -29,6 +30,8 @@ export function LastLayerPlayer({
   // Read through a ref, so a new callback does not make a new player.
   const tell = useRef(onPlayer);
   useEffect(() => { tell.current = onPlayer; });
+  // A player that stays empty on screen is made again (usePlayerWatch).
+  const { generation, watch } = usePlayerWatch('LastLayerPlayer', () => ({ practice, setupAlg, algorithm, view }));
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -36,6 +39,7 @@ export function LastLayerPlayer({
     let player: import('cubing/twisty').TwistyPlayer | undefined;
     let unwatch = () => {};
     let unfollow = () => {};
+    let unguard = () => {};
     void loadRecolouredTwisty().then(({ TwistyPlayer }) => {
       if (cancelled) return;
       player = new TwistyPlayer({
@@ -56,16 +60,18 @@ export function LastLayerPlayer({
       if (view === '3d') unfollow = showHiddenTopRows(shown, practice === 'oll' ? OLL_STICKERING_MASK : null);
       host.appendChild(player);
       if (view === '3d') void recolour3DPlayer(player);
+      unguard = watch(player);
       tell.current?.(player as unknown as PlayedPlayer);
     });
     return () => {
       cancelled = true;
       unwatch();
       unfollow();
+      unguard();
       player?.remove();
       if (player) tell.current?.(null);
     };
-  }, [practice, setupAlg, algorithm, view]);
+  }, [practice, setupAlg, algorithm, view, generation, watch]);
   return (
     <div
       ref={hostRef}

@@ -4,6 +4,7 @@
 // main thread after a paint, so the page still works (it may pause while the
 // tables are built).
 
+import { noteDiagnostic } from '@/lib/dev-mode/diagnostics';
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { scrambleFitsMode } from '@/lib/solve/solve-goal';
@@ -17,7 +18,30 @@ type Body = ScrambleRequest extends infer R ? (R extends ScrambleRequest ? Omit<
 
 let worker: Worker | null | undefined;
 let nextId = 1;
-const pending = new Map<number, { body: Body; resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+interface Pending {
+  body: Body;
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  /** Times it has been sent to a worker. */
+  tries: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+const pending = new Map<number, Pending>();
+
+/**
+ * A request not answered in this long, from when it was sent, is sent again
+ * to a new worker: the worker may have stopped answering (a page in the
+ * background for long, a search that never ends). The worker answers in
+ * order, so the time counts any requests before it (the tables built first
+ * take a few hundred milliseconds, more on a slow phone).
+ */
+function timeoutOf(body: Body): number {
+  if (body.type === 'route') return body.timeLimitMs + 8000;
+  if (body.type === 'practice-setup') return 8000;
+  return 20000;
+}
+/** Sent this many times to a worker without an answer, a request is made on this thread instead. */
+const MAX_TRIES = 2;
 
 /** Run a request on this thread: the fallback when no worker can run. */
 async function runHere(body: Body): Promise<unknown> {
@@ -36,42 +60,70 @@ async function runHere(body: Body): Promise<unknown> {
   return routeBetween(body.from, body.to, body.timeLimitMs);
 }
 
+/** Take the requests waiting on the worker, their timers stopped. */
+function takePending(): Pending[] {
+  const waiting = [...pending.values()];
+  pending.clear();
+  for (const entry of waiting) if (entry.timer) clearTimeout(entry.timer);
+  return waiting;
+}
+
 function failOver() {
   worker?.terminate();
   worker = null;
-  const waiting = [...pending.values()];
-  pending.clear();
-  for (const { body, resolve, reject } of waiting) runHere(body).then(resolve, reject);
+  for (const { body, resolve, reject } of takePending()) runHere(body).then(resolve, reject);
+}
+
+/** The worker did not answer in time: start a new one and send it what is waiting (made here after MAX_TRIES). */
+function restartWorker() {
+  worker?.terminate();
+  worker = undefined;
+  noteDiagnostic('scramble-worker-restarted', { waiting: [...pending.values()].map((entry) => ({ type: entry.body.type, tries: entry.tries })) });
+  for (const entry of takePending()) {
+    if (entry.tries >= MAX_TRIES) runHere(entry.body).then(entry.resolve, entry.reject);
+    else send(entry.body, entry.resolve, entry.reject, entry.tries);
+  }
 }
 
 function startWorker(): Worker | null {
   if (worker !== undefined) return worker;
+  let started: Worker;
   try {
-    worker = new Worker(new URL('./scramble-worker.ts', import.meta.url), { type: 'module' });
+    started = new Worker(new URL('./scramble-worker.ts', import.meta.url), { type: 'module' });
   } catch {
     worker = null;
     return null;
   }
-  worker.addEventListener('message', (event: MessageEvent<ScrambleResponse>) => {
+  worker = started;
+  started.addEventListener('message', (event: MessageEvent<ScrambleResponse>) => {
     const entry = pending.get(event.data.id);
     if (!entry) return;
     pending.delete(event.data.id);
+    if (entry.timer) clearTimeout(entry.timer);
     if (event.data.error !== undefined) entry.reject(new Error(event.data.error));
     else entry.resolve(event.data.result);
   });
-  // The worker script failed to load or crashed: finish its requests here.
-  worker.addEventListener('error', failOver);
-  return worker;
+  // The worker script failed to load or crashed: finish its requests here
+  // (unless it has been replaced since).
+  started.addEventListener('error', () => { if (worker === started) failOver(); });
+  return started;
+}
+
+function send(body: Body, resolve: Pending['resolve'], reject: Pending['reject'], tries: number) {
+  const target = typeof Worker === 'undefined' ? null : startWorker();
+  if (!target) {
+    runHere(body).then(resolve, reject);
+    return;
+  }
+  const id = nextId++;
+  const entry: Pending = { body, resolve, reject, tries: tries + 1, timer: null };
+  entry.timer = setTimeout(() => { if (pending.get(id) === entry) restartWorker(); }, timeoutOf(body));
+  pending.set(id, entry);
+  target.postMessage({ ...body, id });
 }
 
 function call(body: Body): Promise<unknown> {
-  const target = typeof Worker === 'undefined' ? null : startWorker();
-  if (!target) return runHere(body);
-  return new Promise((resolve, reject) => {
-    const id = nextId++;
-    pending.set(id, { body, resolve, reject });
-    target.postMessage({ ...body, id });
-  });
+  return new Promise((resolve, reject) => send(body, resolve, reject, 0));
 }
 
 // --- The scramble on screen, with the next one made ahead (one feed per kind)

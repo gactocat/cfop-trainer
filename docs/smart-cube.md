@@ -224,8 +224,13 @@ app too), developer mode (see `dev-mode.md`) has a "Developer cube" row
 (デベロッパーキューブ) with its Connect button while it is on; nobody else sees
 it, and turning developer mode off disconnects the cube. Checks made without
 a developer account (scripts, agents) connect it from the console instead:
-`window.__devCube.connect()` (and `.disconnect()`). Once connected it shows as
-the cube everywhere, named "Developer cube". In the code it is the test cube.
+`window.__devCube.connect()` (and `.disconnect()`, `.turn('R U')` to turn it
+as the panel does). `.fault(kind, on = true)` makes its link misbehave as a
+real cube's can, for checking the screens through it: `silence` (no
+notification, so the page reports the cube lost after three seconds),
+`drop-move` (the next turn made but not reported), `bad-state` (one state
+report no cube can be in), `wild-gyro` (gyro reports at their extremes).
+Once connected it shows as the cube everywhere, named "Developer cube". In the code it is the test cube.
 The test cube (`lib/smart-cube/test-cube.ts`) stands where the Bluetooth stack
 would: it answers the session's encrypted commands and sends encrypted
 notifications (turns with its own clock, state reports, asked for and about

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { showHiddenTopRows } from '@/lib/hidden-top-rows';
+import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
@@ -134,11 +135,16 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   // The guide's state on screen (the end of any turn playing) and how far its hint has turned.
   const shown = useRef<{ state: CubeState; frame: Frame } | null>(null);
   const hint = useRef<{ alg: string; share: number } | null>(null);
+  // A player that stays empty on screen is made again (usePlayerWatch).
+  const { generation, watch } = usePlayerWatch('VirtualCube', () => ({
+    practice, holding, setupAlg, moves: moves.length, resetKey, guide: guide !== null,
+  }));
 
   useEffect(() => {
     let cancelled = false;
     let element: PlayerElement | null = null;
     let unwatch = () => {};
+    let unguard = () => {};
     loadRecolouredTwisty().then(() => {
       const host = hostRef.current;
       if (cancelled || !host) return;
@@ -149,21 +155,25 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       if (still) element.setAttribute('experimental-drag-input', 'none');
       element.style.width = '100%';
       element.style.height = '100%';
-      const shown = element;
-      unwatch = drawOnPage(shown);
+      const made = element;
+      unwatch = drawOnPage(made);
       host.appendChild(element);
       void recolour3DPlayer(element as unknown as import('cubing/twisty').TwistyPlayer);
       applied.current = null;
+      shown.current = null;
+      hint.current = null;
+      unguard = watch(element);
       setPlayer(element);
     });
     return () => {
       cancelled = true;
       unwatch();
+      unguard();
       element?.remove();
     };
-    // Created once; `still` is fixed for a player's life.
+    // Created once (again only when found empty); `still` is fixed for a player's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [generation]);
 
   // A practice shows an algorithm's case, and with it the hidden top rows
   // row; a solve shows no hidden sticker.

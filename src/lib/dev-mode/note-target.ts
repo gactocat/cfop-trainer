@@ -52,6 +52,12 @@ export interface NoteTarget {
   shot?: ShotInfo;
   /** A help text's note: which text to change. */
   help?: HelpNoteTarget;
+  /**
+   * The screen's state when the part was picked (diagnostics.ts NoteContext):
+   * what the screen registered (a practice's case and settings, the smart
+   * cube), the cubes on the page and the latest events kept in developer mode.
+   */
+  context?: unknown;
 }
 
 export interface ShotInfo {

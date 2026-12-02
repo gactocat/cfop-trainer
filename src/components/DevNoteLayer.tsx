@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { COMMENT_MAX, saveDevNote, type NewDevNote } from '@/lib/dev-mode/dev-notes';
+import { collectNoteContext, type NoteContext } from '@/lib/dev-mode/diagnostics';
 import { areaTarget, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
 import { isNativeApp } from '@/lib/native';
@@ -32,6 +33,8 @@ interface Draft {
   viewport: NewDevNote['viewport'];
   theme: NewDevNote['theme'];
   shot: ReturnType<typeof captureArea>;
+  /** The screen's state when the part was picked (diagnostics.ts). */
+  context: Promise<NoteContext | null>;
 }
 
 type Lit = { rect: Rect; name: string };
@@ -166,6 +169,7 @@ export default function DevNoteLayer() {
       viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio || 1 },
       theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
       shot: captureArea(area, mark),
+      context: collectNoteContext().catch(() => null),
     });
   };
 
@@ -224,10 +228,11 @@ export default function DevNoteLayer() {
     setFailed(false);
     try {
       const { screenshot, info } = await draft.shot;
+      const context = await draft.context;
       await saveDevNote({
         id: draft.id, page: draft.page, viewport: draft.viewport, theme: draft.theme, locale,
         appVersion: process.env.NEXT_PUBLIC_APP_VERSION || 'unknown', platform: isNativeApp() ? 'ios' : 'web',
-        target: { ...draft.target, shot: info }, comment: text, screenshot,
+        target: { ...draft.target, shot: info, ...(context ? { context } : {}) }, comment: text, screenshot,
       });
       stop();
       setSaved(true);

@@ -7,6 +7,7 @@
 // has no such dialog: it scans with the Bluetooth plugin, lists the cubes found
 // and connects the one picked, or the cube it connected last time.
 
+import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { formatMac, parseMac, type GanCubeEvent } from '@/lib/smart-cube/gan-gen4';
@@ -95,6 +96,18 @@ let clockOffset: number | null = null;
 // Until then (performance.now()), FACELETS reports wait for the cube to confirm a reset.
 let resetUntil = 0;
 
+// For developer notes (diagnostics.ts): the latest gyro report and turns, kept
+// here only, never shown.
+let lastGyro: { x: number; y: number; z: number; w: number; at: number } | null = null;
+let recentTurns: { face: Face; amount: 1 | 3; at: number }[] = [];
+const RECENT_TURNS = 12;
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+registerNoteContext('smartCube', () => ({
+  status: snapshot.status, problem: snapshot.problem, virtual: snapshot.virtual, deviceName: snapshot.deviceName,
+  model: snapshot.model, firmware: snapshot.firmware, battery: snapshot.battery, stateKnown: snapshot.state !== null,
+  lastGyro, recentTurns, now: Math.round(performance.now()),
+}));
+
 function update(patch: Partial<SmartCubeSnapshot>) {
   snapshot = { ...snapshot, ...patch };
   listeners.forEach((l) => l());
@@ -151,6 +164,11 @@ function onEvent(event: GanCubeEvent) {
     case 'BATTERY':
       update({ battery: event.batteryLevel });
       break;
+    case 'GYRO': {
+      const { x, y, z, w } = event.quaternion;
+      lastGyro = { x: round3(x), y: round3(y), z: round3(z), w: round3(w), at: Math.round(performance.now()) };
+      break;
+    }
     case 'FACELETS': {
       // The cube's own state, reported on request and about once a second.
       // Resync to it only when no turn is in flight (the turns applied are
@@ -184,6 +202,7 @@ function onEvent(event: GanCubeEvent) {
       if (event.cubeTimestamp !== null && event.localTimestamp !== null) clockOffset = event.cubeTimestamp - event.localTimestamp;
       const cubeTime = event.cubeTimestamp ?? event.timestamp + (clockOffset ?? 0);
       update({ state });
+      recentTurns = [...recentTurns, { face, amount: amount as 1 | 3, at: Math.round(performance.now()) }].slice(-RECENT_TURNS);
       const turn: SmartCubeTurn = { face, amount, cubeTime, hostTime: event.localTimestamp ?? event.timestamp, state };
       turnListeners.forEach((l) => l(turn));
       break;

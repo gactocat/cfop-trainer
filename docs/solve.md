@@ -355,7 +355,13 @@ which is how the WCA's scramble programs make random-state scrambles.
 The tables take about 0.25 s to build and a scramble about 15 ms (Node on a
 Mac); both run in a module worker (`lib/solve/scramble-worker.ts`), with one
 scramble made ahead. Without a worker the same code runs on the page.
-`routeBetween` uses the same search for the smart cube's routes.
+`routeBetween` uses the same search for the smart cube's routes. A request
+the worker does not answer in time (8 s for a practice's setup, a route's
+own limit plus 8 s, 20 s for the rest; the worker answers in order, so the
+time counts the requests before it) is sent to a new worker; one sent twice
+without an answer is made on the page. The screen only shows its loading
+state meanwhile; developer mode keeps a record (`scramble-worker-restarted`,
+see `dev-mode.md`).
 
 Practice setups (F2L, OLL, PLL, with setup) are made the same way
 (`lib/solve/practice-setup.ts`): the state the algorithm's inverse leaves,

@@ -59,6 +59,8 @@ export function faceletsPacket(state: CubeState, serial: number): Uint8Array {
 
 const batteryPacket = (level: number) => packBits([[8, 0xef], [8, 0x01], [8, level]]);
 const gyroPacket = () => packBits([[8, 0xec], [8, 0x0c], [16, 0x7fff]]);
+/** A gyro report with every quaternion field at its extreme (a real cube's noise at worst). */
+const wildGyroPacket = () => packBits([[8, 0xec], [8, 0x0c], [16, 0xffff], [16, 0xffff], [16, 0xffff], [16, 0xffff]]);
 const hardwarePackets = () => [
   packBits([[8, 0xfa], [8, 0x05], [8, 0], [16, 2026], [8, 11], [8, 26]], [3]),
   packBits([[8, 0xfc], [8, MODEL.length + 1], [8, 0], ...[...MODEL].map((c) => [8, c.charCodeAt(0)] as const)]),
@@ -106,8 +108,22 @@ export function testCubeTurns(alg: string, frame: Frame): { turns: TestCubeTurn[
   return { turns: plan.steps.flatMap((step) => stepTurns(step.turns)), frame: plan.finalFrame };
 }
 
+/**
+ * Faults a real cube's link can show, made on purpose to check the screens
+ * through them (window.__devCube.fault in developer checks):
+ *
+ * - `silence`: no notification at all, as when the link drops quietly (the
+ *   page then reports the cube lost, see SILENCE_MS in smart-cube-store.ts)
+ * - `drop-move`: the next turn is made but not reported, so the page's state
+ *   is wrong until the next state report
+ * - `bad-state`: one state report of a state no cube can be in
+ * - `wild-gyro`: gyro reports at extreme values
+ */
+export type TestCubeFault = 'silence' | 'drop-move' | 'bad-state' | 'wild-gyro';
+
 export class TestCube {
   state: CubeState = SOLVED;
+  private faults = new Set<TestCubeFault>();
   private serial = 0;
   private receive: ((raw: Uint8Array) => void) | null = null;
   private keepalive: ReturnType<typeof setInterval> | null = null;
@@ -150,7 +166,7 @@ export class TestCube {
   attach(notify: (raw: Uint8Array) => void): { write(data: Uint8Array): void; detach(): void } {
     this.detach();
     this.receive = notify;
-    this.keepalive = setInterval(() => this.send(gyroPacket()), KEEPALIVE_MS);
+    this.keepalive = setInterval(() => this.send(this.faults.has('wild-gyro') ? wildGyroPacket() : gyroPacket()), KEEPALIVE_MS);
     this.reports = setInterval(() => this.send(faceletsPacket(this.state, this.serial)), REPORT_MS);
     return {
       write: (data) => { if (this.receive === notify) this.command(this.cipher.decrypt(data)); },
@@ -170,10 +186,27 @@ export class TestCube {
   turn(face: Face, amount: 1 | 3) {
     this.state = applyTurn(this.state, face, amount);
     this.serial = (this.serial + 1) & 0xffff;
+    if (this.faults.delete('drop-move')) return;
     this.send(movePacket(face, amount, this.serial, this.clock));
   }
 
-  private send(plain: Uint8Array) {
+  /** Start (or with `on` false, stop) a fault; `drop-move` and `bad-state` happen once. */
+  fault(kind: TestCubeFault, on = true) {
+    if (!on) {
+      this.faults.delete(kind);
+      return;
+    }
+    if (kind === 'bad-state') {
+      // Every corner twisted the same way: their twists cannot add up to a multiple of three.
+      const twisted = { ...this.state, co: this.state.co.map(() => 1) };
+      this.send(faceletsPacket(twisted, this.serial), true);
+      return;
+    }
+    this.faults.add(kind);
+  }
+
+  private send(plain: Uint8Array, always = false) {
+    if (this.faults.has('silence') && !always) return;
     // Notifications arrive after the write that asked for them, as over Bluetooth.
     const receive = this.receive;
     if (receive) queueMicrotask(() => receive(this.cipher.encrypt(plain)));

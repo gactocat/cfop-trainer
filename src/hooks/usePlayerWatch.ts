@@ -1,0 +1,30 @@
+'use client';
+
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { noteDiagnostic } from '@/lib/dev-mode/diagnostics';
+import { watchPlayer } from '@/lib/player-watch';
+
+/** A component makes its player again at most this many times; after that it only keeps a record. */
+const MAX_RENEWALS = 3;
+
+/**
+ * Making a cubing.js player again when it stays empty on screen (see
+ * player-watch.ts). `generation` goes in the dependencies of the effect that
+ * makes the player, and `watch(player)` (in that effect, its result returned
+ * with the cleanup) starts the watch; a player found empty bumps the
+ * generation, so the effect makes a new one. Developer mode keeps a record of
+ * each, with `describe()` (what the player was showing).
+ */
+export function usePlayerWatch(name: string, describe: () => Record<string, unknown> = () => ({})) {
+  const [generation, renew] = useReducer((n: number) => n + 1, 0);
+  const renewals = useRef(0);
+  const describeRef = useRef(describe);
+  useEffect(() => { describeRef.current = describe; });
+  const watch = useCallback((player: HTMLElement) => watchPlayer(player, (reason) => {
+    renewals.current += 1;
+    const renewing = renewals.current <= MAX_RENEWALS;
+    noteDiagnostic(renewing ? 'cube-redrawn' : 'cube-still-blank', { component: name, reason, renewal: renewals.current, ...describeRef.current() });
+    if (renewing) renew();
+  }), [name]);
+  return { generation, watch };
+}

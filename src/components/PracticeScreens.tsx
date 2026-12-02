@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
@@ -10,6 +10,7 @@ import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
+import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
@@ -173,6 +174,8 @@ export interface PracticeScreensProps {
   onRetry: () => void;
   onStopByHand: () => void;
   onReset: () => void;
+  /** The case on screen and how it was drawn, for a developer note (diagnostics.ts). */
+  describeCase?: () => Record<string, unknown> | null;
 }
 
 // A practice's three screens, built from the solve's (SolveScreens), so
@@ -212,6 +215,21 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   const withCube = isCubeFlavor(flavor);
   const screen = practiceScreenOf({ state, hold: hold.phase });
   const hidden = useScreenHidden();
+
+  // A developer note written on this screen says what it was showing.
+  const noteContext = useRef<() => unknown>(() => null);
+  useEffect(() => {
+    noteContext.current = () => ({
+      practice, scope, flavor, state, screen, hold: hold.phase, hidden, holding,
+      setup, case: props.describeCase?.() ?? null,
+      virtual: virtual && {
+        phase: virtual.phase, holding: virtual.holding, setupAlg: virtual.setupAlg,
+        moves: virtual.moves.slice(-20), moveCount: virtual.moves.length, resetKey: virtual.resetKey,
+      },
+      guided: guided && { phase: guided.phase, doneTokens: guided.doneTokens, tokens: guided.plan.tokens.length },
+    });
+  });
+  useEffect(() => registerNoteContext('practice', () => noteContext.current()), []);
 
   // The timer screen has the page to itself: the header and the rest step
   // aside (after the hold timer's own effect, so this one has the last word).

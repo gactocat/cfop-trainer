@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
@@ -51,6 +52,9 @@ export function F2L3DPlayer({
   useEffect(() => { tell.current = onPlayer; });
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
   const hostRef = useRef<HTMLDivElement | null>(null);
+  // A player that stays empty on screen is made again (usePlayerWatch); the
+  // grid's many cards (no hidden top rows) are not watched.
+  const { generation, watch } = usePlayerWatch('F2L3DPlayer', () => ({ algorithm, setupAlg, auf, uOffset }));
 
   // Each twisty-player holds a WebGL context, and browsers keep only ~16 alive
   // at once. The 41-case grid would blow past that limit and the overflow
@@ -135,16 +139,18 @@ export function F2L3DPlayer({
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
+    const unguard = hiddenTopRows ? watch(player) : () => {};
     tell.current?.(player as unknown as PlayedPlayer);
 
     return () => {
       unwatch();
       unfollow();
+      unguard();
       player.remove();
       setMounted(false);
       tell.current?.(null);
     };
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, hiddenTopRows]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, hiddenTopRows, generation, watch]);
 
   return (
     <div

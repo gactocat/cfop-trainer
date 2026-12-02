@@ -357,6 +357,10 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       onRetry={retry}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}
+      describeCase={() => current && shown && {
+        id: current, seed: setupSeed, auf: shown.auf, effectiveAuf: shown.effectiveAuf, uOffset: shown.setup.uOffset,
+        scramble: shown.setup.scramble, body: shown.body,
+      }}
     />
   );
 }
