@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
+import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
 import { solveTps } from '@/lib/solve/cfop-split';
 import { modeMoveCount } from '@/lib/solve/mode-record';
@@ -13,7 +15,7 @@ import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { Figure, Figures } from './Figure';
 import { FavoriteButton } from './SolvePenalty';
-import { buttonClass, CARD, ChevronIcon, CubeIcon, LINK, LoaderArea, Note, StarIcon, StopwatchIcon } from './ui';
+import { buttonClass, CARD, ChevronIcon, CubeIcon, iconButtonClass, LINK, LoaderArea, Note, Segmented, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
 
@@ -126,16 +128,32 @@ function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
   );
 }
 
+/**
+ * The solves as the list shows them, each with its number in the order they
+ * were solved (1 the first): newest first, or fastest first (a +2 with its
+ * two seconds, DNFs last, newest first among equal times), all of them or
+ * only the favourites.
+ */
+function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean) {
+  const numbered = solves.map((record, i) => ({ record, number: solves.length - i, ms: countedMs(record) }));
+  const kept = favoritesOnly ? numbered.filter(({ record }) => record.favorite) : numbered;
+  return order === 'time' ? [...kept].sort((a, b) => (a.ms === b.ms ? b.number - a.number : a.ms - b.ms)) : kept;
+}
+
 // A kind of solve's records, a page under its solve: best single, the
 // latest ao5 and ao12 (with the best of each), counting +2 and DNF as the
-// WCA does, and every solve, newest first, each opening its own page
-// (SolveRecordPage).
+// WCA does, all of them whatever the list shows, and every solve, newest
+// first or fastest first (Date / Time) and all or only the favourites (the
+// star beside them), kept for next time on this device; each row keeps
+// its number and opens its own page (SolveRecordPage).
 export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
   const event = SOLVE_MODE[mode].event;
   const snapshot = useSolves(mode);
   const { t } = useT();
   const { solves, status } = snapshot;
   const stats = useMemo(() => solveStats(solves.map(countedMs)), [solves]);
+  const { order, favoritesOnly, setView } = useSolveRecordsView();
+  const listed = useMemo(() => listedSolves(solves, order, favoritesOnly), [solves, order, favoritesOnly]);
   const [shown, setShown] = useState(PAGE);
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
@@ -158,19 +176,40 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
       ) : solves.length === 0 ? (
         <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{t('solve.records.empty')}</p>
       ) : (
-        <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
-          {solves.slice(0, shown).map((record, i) => (
-            <SolveRow key={record.id} number={solves.length - i} record={record} href={solveRecordPath(mode, record.id)} />
-          ))}
-        </ol>
+        <>
+          {/* The order and the favourites filter, quiet between the figures and the list. */}
+          <div data-ui="SolveRecords.view" className="mt-3 flex items-center justify-between gap-3">
+            <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => setView({ order: next })}
+              options={[
+                { value: 'date', label: t('solve.records.sortDate') },
+                { value: 'time', label: t('solve.time') },
+              ]} />
+            <button type="button" data-ui="SolveRecords.favorites" aria-pressed={favoritesOnly}
+              aria-label={t('solve.records.favoritesOnly')} title={t('solve.records.favoritesOnly')}
+              onClick={() => setView({ favoritesOnly: !favoritesOnly })}
+              className={iconButtonClass(favoritesOnly ? 'ghostStarred' : 'ghost')}>
+              <StarIcon filled={favoritesOnly} />
+            </button>
+          </div>
+          {listed.length === 0 ? (
+            // Only favourites, and none yet: where the list would start, saying how to make one.
+            <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">{t('solve.records.noFavorites')}</p>
+          ) : (
+            <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+              {listed.slice(0, shown).map(({ record, number }) => (
+                <SolveRow key={record.id} number={number} record={record} href={solveRecordPath(mode, record.id)} />
+              ))}
+            </ol>
+          )}
+        </>
       )}
-      {solves.length > shown && (
+      {listed.length > shown && (
         <button
           type="button"
           onClick={() => setShown((n) => n + PAGE)}
           className={`${LINK} mt-2 text-xs`}
         >
-          {t('solve.records.more', { count: Math.min(PAGE, solves.length - shown) })}
+          {t('solve.records.more', { count: Math.min(PAGE, listed.length - shown) })}
         </button>
       )}
       {status === 'error' && <LoadFailed event={event} />}

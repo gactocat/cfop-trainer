@@ -410,7 +410,14 @@ table is the record as it is), and every version keeps fields it does not
 know when it saves one again (a penalty), so new fields need no migration.
 The stats count +2 with its two seconds and DNF as slower than any time: the best single leaves DNFs out,
 and ao5 / ao12 drop the best and the worst (a DNF is the worst), so two DNFs
-make the average a DNF. The best ao5 and ao12 are shown too. The result has
+make the average a DNF. The best ao5 and ao12 are shown too, always of
+every solve, whatever the list shows. Between them and the list, the
+list's order (Date, newest first, the default; Time, fastest first, a +2
+with its two seconds and DNFs last: `Segmented`) and a star that shows
+only the favourites; both are kept on this device for every kind of solve
+(`cfop:solve-records-view:v1`, never the account). A row keeps its number
+(the order solved) in any order. With only favourites and none yet, a line
+where the list starts says how to make one. The result has
 no Undo; a solve is deleted from its page in the records (Delete, asked
 again in a dialog), which takes it from the device or the account (synced
 as any other change) and goes back to the records.
