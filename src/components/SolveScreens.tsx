@@ -74,9 +74,8 @@ const CUBE_SIZE = {
  * at its foot is centred in the window's height (`frame`); the room a fixed
  * height (`head`), so the timer's digits take the scramble's place and the
  * cube stays where it was; the cube as large as the window lets it be
- * (`cube`), and a practice's case as it looks as large as the cube is drawn
- * (`caseLook`). The result, with no cube of
- * its own in the frame, has its set centred in the window (`frameResult`).
+ * (`cube`), and a practice's case under the timer as large (`caseLook`).
+ * The result, with no cube of its own in the frame, has its set centred in the window (`frameResult`).
  * The screens around the cube take a zoom of their own (`fit` "set", no
  * padding at the foot: the page's is under it), larger than a result's, as
  * large as their parts fit in what the cube leaves of the window; the room
@@ -89,8 +88,8 @@ const SCALED = {
   head: 'large:min-h-[var(--solve-room)]',
   place: 'large:flex-none',
   cube: 'large:size-[var(--solve-cube-in)]',
-  // A practice's case as it looks (a flat diagram fills its box): as large as the 3D cube is drawn in its own.
-  caseLook: 'large:size-[calc(var(--solve-cube-in)*0.8)]',
+  // A practice's case under the timer (no setup or cube): the same 3D cube, as large as on the case screen.
+  caseLook: 'large:size-[var(--solve-cube-in)]',
 };
 
 /**
@@ -99,14 +98,14 @@ const SCALED = {
  * included, sits in the middle of the window as a solve's scramble panel
  * with its controls does. Over the setup's panel, its width (a phone's
  * 28rem on a tablet held upright); without one, the cube's box (`cube`),
- * the case as it looks under the timer's 0.000 (`caseLook`, as wide as the
- * wider of the two), or the 0.000 alone before the case comes (`digits`:
+ * the case under the timer's 0.000 (`caseLook`, as wide as the wider of
+ * the two), or the 0.000 alone before the case comes (`digits`:
  * 2.6em of the timer's 6rem).
  */
 const TOOLBAR_WIDTH = {
   panel: 'large:max-w-[var(--solve-column-in,28rem)]',
   cube: 'large:max-w-[var(--solve-cube-in)]',
-  caseLook: 'large:max-w-[max(calc(var(--solve-cube-in)*0.8),15.6rem)]',
+  caseLook: 'large:max-w-[max(var(--solve-cube-in),15.6rem)]',
   digits: 'large:max-w-[15.6rem]',
 } as const;
 

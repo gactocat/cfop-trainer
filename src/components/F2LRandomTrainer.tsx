@@ -33,7 +33,6 @@ import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { F2L_IDS, type F2LAlgorithmRecord, type F2LId } from '@/types/f2l';
 import type { Auf } from '@/types/pll';
 import type { TrainerState } from '@/lib/practice-screen';
-import { F2L3DPlayer } from './F2L3DPlayer';
 import { PracticeScreens } from './PracticeScreens';
 import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 
@@ -326,15 +325,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       hold={hold}
       elapsed={elapsed}
       setup={inverse ? setup : null}
-      caseLook={shown && (
-        <F2L3DPlayer
-          algorithm={shown.body}
-          setupAlg={shown.def?.setupAlg ?? ''}
-          auf={shown.auf}
-          uOffset={shown.setup.uOffset}
-                    className="w-full h-full"
-        />
-      )}
+      caseSetup={shown ? shown.setup.scramble : null}
       virtual={virtual.view}
       guided={guided.view}
       results={results}

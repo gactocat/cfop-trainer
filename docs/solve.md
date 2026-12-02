@@ -176,12 +176,12 @@ screen is on and what the timer shows are worked out in
 
   A practice (random or one case, PracticeScreens) grows the same way on a
   `tall-wide` window, by the same `--solve-*` sizes (SolveScale): its case
-  screen and timer keep the cube (or the case as it looks, as large as the
-  cube is drawn) half the window's height with the set centred, its
+  screen and timer keep the cube (the case under the timer too, without a
+  setup or cube) half the window's height with the set centred, its
   controls (Connect and the gear) as wide as what is under them (the
-  setup's panel; without one, the cube, the case as it looks or the timer's
-  0.000), so the whole set is centred, and its result and round's end
-  centred in the window, Undo at the corner of the set. Its session's page
+  setup's panel; without one, the cube or the timer's 0.000), so the
+  whole set is centred, and its result and round's end centred in the
+  window, Undo at the corner of the set. Its session's page
   is zoomed by `--solve-zoom` too. What a practice shows is unchanged.
 
   A window held upright from 620px wide and 880px high (a tablet, an

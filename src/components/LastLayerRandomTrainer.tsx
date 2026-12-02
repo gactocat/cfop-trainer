@@ -29,7 +29,6 @@ import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
 import { deleteSmartSolve } from '@/lib/smart-solve-store';
 import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
-import { LastLayerPlayer } from './LastLayerPlayer';
 import { PracticeScreens } from './PracticeScreens';
 import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 
@@ -275,7 +274,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       hold={hold}
       elapsed={elapsed}
       setup={inverse ? setup : null}
-      caseLook={current && <LastLayerPlayer practice={practice} setupAlg={current.setup.scramble} className="h-full w-full" />}
+      caseSetup={current ? current.setup.scramble : null}
       virtual={virtual.view}
       guided={guided.view}
       results={results}

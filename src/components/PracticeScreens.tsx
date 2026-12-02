@@ -152,8 +152,12 @@ export interface PracticeScreensProps {
   elapsed: number;
   /** The setup to make on the cube (with setup); null without one or before a case is drawn. */
   setup: string | null;
-  /** The case as it looks, shown as the timer starts without a setup or cube. */
-  caseLook: ReactNode;
+  /**
+   * The moves that make the case on a solved cube (the algorithm's inverse,
+   * with the practice's AUF), for the case shown without a setup or cube;
+   * null before a case is drawn.
+   */
+  caseSetup: string | null;
   /** No setup with a cube: the case on the virtual cube. */
   virtual: NoScrambleView | null;
   /** With setup and a cube: the setup guided on the cube. */
@@ -205,7 +209,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
 
 function PracticeScreensIn(props: PracticeScreensProps) {
   const {
-    practice, scope, flavor, state, hold, elapsed, setup, caseLook, virtual, guided, results,
+    practice, scope, flavor, state, hold, elapsed, setup, caseSetup, virtual, guided, results,
     caseStats, progress, recognition, empty, roundDone, onNext, onUndo, onRetry, onStopByHand, onReset,
   } = props;
   const { t } = useT();
@@ -295,8 +299,11 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     // The case the setup makes, held as the smart cube would be.
     <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
     // Without either, the case comes as the timer starts, except in case
-    // practice: its case is known, so it is there from the start.
-  ) : state === 'running' || scope === 'case' ? caseLook : null;
+    // practice: its case is known, so it is there from the start. It is the
+    // same 3D cube, held the same way, as with a setup or a smart cube.
+  ) : (state === 'running' || scope === 'case') && caseSetup !== null && (
+    <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
+  );
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
 
   if (screen === 'result') {
