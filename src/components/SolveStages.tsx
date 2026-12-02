@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import { f2lTotal, isF2lStage, type CfopStage, type StageResult } from '@/lib/solve/cfop-split';
+import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
@@ -127,29 +127,6 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
   );
 }
 
-/** A row of the stages table: a stage, or F2L, its pairs together. */
-export type StageRowKey = CfopStage | 'f2l';
-
-type StageRow =
-  | { kind: 'stage'; stage: StageResult; child: boolean }
-  | { kind: 'group'; total: NonNullable<ReturnType<typeof f2lTotal>> };
-
-/**
- * The table's rows: each stage, and in a CFOP solve an F2L row before the
- * pairs it reached, their figures summed, the pairs set under it. A solve
- * of F2L alone has no such row: its pairs are the whole solve.
- */
-function stageRows(record: SolveRecord, stages: readonly StageResult[]): StageRow[] {
-  const total = record.event === 'cfop' ? f2lTotal(stages) : null;
-  const rows: StageRow[] = [];
-  for (const stage of stages) {
-    const child = total !== null && isF2lStage(stage.stage);
-    if (child && !rows.some((row) => row.kind === 'group')) rows.push({ kind: 'group', total });
-    rows.push({ kind: 'stage', stage, child });
-  }
-  return rows;
-}
-
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a thin bar of their shares of the
@@ -167,26 +144,21 @@ function stageRows(record: SolveRecord, stages: readonly StageResult[]): StageRo
 // met (last-layer-case.ts); the cross and each F2L pair, the colours they
 // were built in (stage-colours.ts). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
-// stops it while that stage (`playing`) plays. In a CFOP solve an F2L row
-// comes before the pairs (stageRows), their figures summed, the pairs set a
-// step in under it; it is pressed and played as a stage is (from F2L1's
-// start to the last pair's end), its play beside its name. The same on a
-// result and on the solve's page in the records (the share image draws
-// the stages a row each, without the F2L row, lib/share-image/card.tsx);
-// nothing without a cube.
+// stops it while that stage (`playing`) plays. The same on a result and on
+// the solve's page in the records (the share image draws the same table,
+// lib/share-image/card.tsx); nothing without a cube.
 export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
   record: SolveRecord;
-  current?: StageRowKey | null;
-  onPick?: (stage: StageRowKey) => void;
-  playing?: StageRowKey | null;
-  onPlay?: (stage: StageRowKey) => void;
+  current?: CfopStage | null;
+  onPick?: (stage: CfopStage) => void;
+  playing?: CfopStage | null;
+  onPlay?: (stage: CfopStage) => void;
   className?: string;
 }) {
   const { t } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordLastLayerCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
-  const rows = useMemo(() => stageRows(record, stages), [record, stages]);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} className={`w-full ${className}`}>
@@ -211,65 +183,57 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
-            {rows.map((row) => {
-              const key = row.kind === 'group' ? 'f2l' : row.stage.stage;
-              const figures = row.kind === 'group' ? row.total : row.stage;
-              const stage = row.kind === 'stage' ? row.stage : null;
-              const tone = figures.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
+            {stages.map((stage) => {
+              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
               // The stage the cube is in has the fill a row has under the pointer.
-              const marked = !!onPick && key === current;
-              const name = t(row.kind === 'group' ? 'solve.stage.f2l' : STAGE_LABEL[row.stage.stage]);
-              const met = stage && (stage.stage === 'oll' || stage.stage === 'pll') ? cases[stage.stage] : undefined;
-              const play = onPlay && (
-                <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(key)} aria-pressed={key === playing}
-                  aria-label={`${t(key === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
-                  title={t(key === playing ? 'solve.stage.stop' : 'solve.stage.play')} className={PLAY}>
-                  {key === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
-                </button>
-              );
+              const marked = !!onPick && stage.stage === current;
+              const name = t(STAGE_LABEL[stage.stage]);
+              const met = stage.stage === 'oll' || stage.stage === 'pll' ? cases[stage.stage] : undefined;
               return (
-                <div key={key} role="row" data-ui={row.kind === 'group' ? 'SolveStages.f2l' : undefined}
+                <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
-                  <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center text-sm ${row.kind === 'group' ? 'font-semibold' : 'font-medium'}`}>
-                    {/* A pair under F2L is set in a step, within the name's column. */}
+                  <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
                     <span className="flex items-center pl-0.5">
-                      {/* The stage's colour in the row's margin, so the name has the column to itself; F2L has its pairs'. */}
-                      {stage && (
-                        <span className="relative self-center">
-                          <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
-                        </span>
-                      )}
+                      {/* The stage's colour in the row's margin, so the name has the column to itself. */}
+                      <span className="relative self-center">
+                        <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
+                      </span>
                       {onPick ? (
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
-                        <button type="button" aria-current={marked || undefined} onClick={() => onPick(key)}
-                          className={`text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600 ${row.kind === 'stage' && row.child ? 'ml-3' : ''}`}>
+                        <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
+                          className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
                           {name}
                         </button>
-                      ) : <span className={row.kind === 'stage' && row.child ? 'ml-3' : ''}>{name}</span>}
+                      ) : name}
                     </span>
-                    {/* A stage skipped in the table has its SKIP chip already. F2L has its play here, having no moves of its own. */}
+                    {/* A stage skipped in the table has its SKIP chip already. */}
                     <span className="flex min-w-0 items-center">
-                      {met && !figures.skipped && <CaseBadge met={met} />}
-                      {stage && !stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
-                      {row.kind === 'group' && !figures.skipped && play}
+                      {met && !stage.skipped && <CaseBadge met={met} />}
+                      {!stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
                     </span>
                   </span>
-                  {figures.skipped ? (
+                  {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
                     <span role="cell" aria-colspan={5} className="col-span-5 flex">
                       <Chip>{t('solve.stage.skip')}</Chip>
                     </span>
                   ) : (
                     <>
-                      <span role="cell" className={TIME}>{formatStageTime(figures.ms)}</span>
-                      <span role="cell" className={NUM}>{figures.moves}</span>
-                      <span role="cell" className={NUM}>{formatStageTime(figures.recognitionMs)}</span>
-                      <span role="cell" className={NUM}>{formatStageTime(figures.executionMs)}</span>
-                      <span role="cell" className={NUM}>{figures.tps === null ? '-' : figures.tps.toFixed(2)}</span>
-                      {stage?.notation && (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${play ? 'flex items-start gap-1' : ''}`}>
-                          {play}
+                      <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
+                      <span role="cell" className={NUM}>{stage.moves}</span>
+                      <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
+                      <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
+                      <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
+                      {stage.notation && (
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
+                          {onPlay && (
+                            <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
+                              aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
+                              title={t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')} className={PLAY}>
+                              {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
+                            </button>
+                          )}
                           <span className="min-w-0">{stage.notation}</span>
                         </span>
                       )}

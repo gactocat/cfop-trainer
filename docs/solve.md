@@ -302,17 +302,7 @@ algorithms fit, so one listed under the wrong case does not decide it). The
 stage's name takes the row's press, stretched over the row, so the badge
 beside it is pressed on its own. F2L pairs have no case: a pair in a real
 solve is often not one of the 41 (other slots open, pieces in other
-slots). In a CFOP solve an F2L row comes before the pairs, their
-figures summed (`f2lTotal`: the time, moves, recognition and execution of
-the pairs the solve reached; TPS over that execution, as a stage's), its
-name a little bolder and the pairs' names set a step in under it within
-the name column, so the figures stay in their columns. It has no colour
-mark (its pairs keep theirs) and no moves line: its play, beside its
-name where a badge would be, plays from where F2L1 began to where the last
-pair ended, and pressing it takes the cube to where F2L1 began, as a
-stage's row does. A solve of F2L alone has no F2L row (its pairs are the
-whole solve), and a solve with no pair reached has none either. The share
-image keeps the stages as they were, a row each. Each stage has a colour from the app icon's cube, in the order of a
+slots). Each stage has a colour from the app icon's cube, in the order of a
 solve: the cross blue, the pairs green, OLL yellow, PLL red, in the bar, in
 a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart

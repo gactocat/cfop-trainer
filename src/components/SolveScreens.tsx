@@ -8,7 +8,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
-import { isF2lStage, solveTps } from '@/lib/solve/cfop-split';
+import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -19,7 +19,7 @@ import { StepButtons, Tokens, useCubeSteps } from './CubeSteps';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
-import { SolveStages, STAGE_LABEL, StageMark, type StageRowKey } from './SolveStages';
+import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
@@ -586,12 +586,6 @@ function bringIntoView(element: HTMLElement) {
   if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-/** Where a row of the stages begins and ends on the steps: F2L from its first pair's start to its last pair's end. */
-function rowSpan(spans: SolveReplay['stages'], name: StageRowKey): { from: number; to: number } | undefined {
-  const of = spans.filter((s) => (name === 'f2l' ? isF2lStage(s.stage) : s.stage === name));
-  return of.length ? { from: of[0].from, to: of[of.length - 1].to } : undefined;
-}
-
 /** A stage played on the cube: a pause on where it began, then a move each this long (a turn takes 240 ms, then rests). */
 const PLAY_LEAD_MS = 500;
 const PLAY_MOVE_MS = 400;
@@ -616,20 +610,20 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
   const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.
-  const [picked, setPicked] = useState<StageRowKey | null>(null);
+  const [picked, setPicked] = useState<CfopStage | null>(null);
   const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
   const box = useRef<HTMLDivElement | null>(null);
   const held = useHeld(box, top);
   // The stage being played on the cube, a move at a time, to where it ended.
-  const [playing, setPlaying] = useState<StageRowKey | null>(null);
+  const [playing, setPlaying] = useState<CfopStage | null>(null);
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     setPicked(null);
     setPlaying(null);
     go(to);
   };
-  const pick = (name: StageRowKey) => {
-    const span = rowSpan(replay.stages, name);
+  const pick = (name: CfopStage) => {
+    const span = replay.stages.find((s) => s.stage === name);
     if (!span) return;
     setPicked(name);
     setPlaying(null);
@@ -637,7 +631,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
     if (box.current) bringIntoView(box.current);
   };
   // A stage's play: from where it began, as its row takes it; again while it plays, stop.
-  const play = (name: StageRowKey) => {
+  const play = (name: CfopStage) => {
     if (playing === name) {
       setPlaying(null);
       return;
@@ -645,7 +639,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
     pick(name);
     setPlaying(name);
   };
-  const span = useMemo(() => (playing ? rowSpan(replay.stages, playing) : undefined), [playing, replay.stages]);
+  const span = playing ? replay.stages.find((s) => s.stage === playing) : undefined;
   useEffect(() => {
     if (!span) return;
     const timer = window.setTimeout(() => {
@@ -675,8 +669,8 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
               </span>
               {stage && (
                 <span className="flex items-center gap-1.5">
-                  <StageMark stage={stage === 'f2l' ? 'f2l1' : stage} className="h-3" />
-                  {t(stage === 'f2l' ? 'solve.stage.f2l' : STAGE_LABEL[stage])}
+                  <StageMark stage={stage} className="h-3" />
+                  {t(STAGE_LABEL[stage])}
                 </span>
               )}
             </p>

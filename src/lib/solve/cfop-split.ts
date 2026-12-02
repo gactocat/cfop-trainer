@@ -255,20 +255,3 @@ export function cfopMoveCount(turns: readonly TimedTurn[], split: CfopSplit): nu
 }
 
 export const solveTps = tpsOf;
-
-/** The F2L pairs' stages, taken together as one row of a CFOP solve's stages. */
-export const F2L_STAGES: readonly CfopStage[] = ['f2l1', 'f2l2', 'f2l3', 'f2l4'];
-export const isF2lStage = (stage: CfopStage) => F2L_STAGES.includes(stage);
-
-/** The figures of the F2L pairs a solve reached, together: each summed, TPS over the execution as a stage's own; null with none. */
-export function f2lTotal(stages: readonly StageResult[]): Omit<StageResult, 'stage' | 'notation'> | null {
-  const pairs = stages.filter((s) => isF2lStage(s.stage));
-  if (pairs.length === 0) return null;
-  const sum = (pick: (s: StageResult) => number) => pairs.reduce((total, s) => total + pick(s), 0);
-  const moves = sum((s) => s.moves);
-  const executionMs = sum((s) => s.executionMs);
-  return {
-    ms: sum((s) => s.ms), recognitionMs: sum((s) => s.recognitionMs), executionMs, moves,
-    tps: tpsOf(moves, executionMs), skipped: pairs.every((s) => s.skipped),
-  };
-}
