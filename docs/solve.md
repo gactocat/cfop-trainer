@@ -293,11 +293,12 @@ of the stage before to its own end: recognition up to its first turn, then
 execution (the cross starts the timer, so it has no recognition). Its TPS is
 over the execution, as practice counts it. The result and the solve's page
 show the stages in a panel of their own, as the top page shows its groups
-(`Panel`, its name Stages): a thin bar of each stage's share of the solve,
-then each stage's time, moves, recognition, execution and TPS, a row each
-(`SolveStages`); the time is the main figure (in the row's colour, bold and
-a size over the rest, which are muted), and the times are in seconds to the
-tenth ("4.4s"); under each stage's figures, a second line gives the moves
+(`Panel`, its name Stages): each stage's time, moves, recognition,
+execution and TPS, a row each (`SolveStages`); the time is the main figure
+(in the row's colour, bold and a size over the rest, which are muted), with
+its share of the solve under it (11 px, quiet; the replay's line draws the
+shares, so the panel has no bar of its own), and the times are in seconds
+to the tenth ("4.4s"); under each stage's figures, a second line gives the moves
 it was solved with (quiet, in the moves' monospaced face, wrapping within
 the table so a long F2L does not widen it; none for a skipped stage), and
 they are stepped through on the cube above it. OLL and PLL have a badge
@@ -311,7 +312,7 @@ stage's name takes the row's press, stretched over the row, so the badge
 beside it is pressed on its own. F2L pairs have no case: a pair in a real
 solve is often not one of the 41 (other slots open, pieces in other
 slots). Each stage has a colour from the app icon's cube, in the order of a
-solve: the cross blue, the pairs green, OLL yellow, PLL red, in the bar, in
+solve: the cross blue, the pairs green, OLL yellow, PLL red, on the replay's line, in
 a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart
 and the names whole on a phone. Stages finished on the same
@@ -609,16 +610,35 @@ one F2L). The same data gives the same image, so it is cached for a year
 point at https://cfop.app.
 
 Under every result's cube (the result, a solve's page, a shared solve),
-`ReplayControls` is the replay's own row: a round green play button, the
-solve's time as a line in its stages' colours with their names over it,
-where the steps stand, and quiet step buttons at its ends. Play (or a tap
-on the cube) plays the solve at the pace it was made: each move when it
-was made on the solve's clock (its last turn's time,
-`SolveReplay.moves[].t`), each turn cut short to the time before the next
-(`made.ms` in `VirtualCube`), after half a second on the scrambled cube.
-From its first move to its last it takes as long as the solve did. Pressed
-again it pauses, at the end it plays again; the step buttons and a stage's
-row stop it. The line lights up to where the replay is and, pressed, takes
+`ReplayControls` is the replay's own two rows, so the line has the
+column's width on a phone too: first the solve's time as a line in its
+stages' colours with their names over it; under it, in the middle, a round
+green play button between quiet buttons a move back and on, and outside
+those a stage back and on, as a video's chapters (in a stage, to its head;
+at a head, to the one before's; after the last, to the end; while it
+plays, it plays on from there). The pace is on the left, where the steps
+stand on the right, the two columns as wide so the play stays in the
+middle. Play (or a tap on the cube) plays the solve at the pace it was
+made: each move when it was made on the solve's clock (its last turn's
+time, `SolveReplay.moves[].t`), each turn cut short to the time before the
+next (`made.ms` in `VirtualCube`), after half a second on the scrambled
+cube. From its first move to its last it takes as long as the solve did,
+over the pace chosen: 0.5x, 0.75x, 1x, 2x or 5x, a small pill opening the
+system's list (`Select`, `quiet`), kept on the device
+(`lib/replay-speed-store.ts`, never the account; a shared solve's viewer
+keeps their own). A pace chosen while it plays takes over where the clock
+is. Pressed again it pauses, at the end it plays again; the step buttons
+and a stage's row stop it.
+
+The big time follows the replay (`ReplayClock`): running a frame at a time
+on the same clock as the moves while it plays, then where the cube stands
+(the time its last move was made) when paused, stepped, sought, sent to a
+stage or a stage's row plays; a shade lighter (zinc-500) all that time, so
+a time on the way does not read as the result. Before the replay is first
+used, and at its end, it shows the time recorded, in its own colour. The
+recorded time is laid under it unseen, so the digits keep its width and
+place. A time with +2 or DNF, a solve timed by hand and a shortest cross
+on the cube (no times) keep the time recorded. The line lights up to where the replay is and, pressed, takes
 the cube to the move made then. The names are centred over their stages,
 kept inside the line; where they would touch, the four pairs share one F2L,
 and where even that does not fit, the shortest stages' names are left out.

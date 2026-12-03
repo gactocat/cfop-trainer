@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import type { CfopStage, StageResult } from '@/lib/solve/cfop-split';
+import type { CfopStage } from '@/lib/solve/cfop-split';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
@@ -43,21 +43,6 @@ export function StageMark({ stage, faint = false, className = '' }: { stage: Cfo
 }
 
 /**
- * The stages' times as one thin bar, each stage's share of the solve in its
- * colour; a skipped stage takes none. A picture of the table under it, so
- * hidden from screen readers.
- */
-function StageBar({ stages }: { stages: readonly StageResult[] }) {
-  return (
-    <div data-ui="StageBar" aria-hidden className="mb-3 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
-      {stages.filter((stage) => !stage.skipped && stage.ms > 0).map((stage) => (
-        <span key={stage.stage} className="h-full min-w-0.5 basis-0" style={{ flexGrow: stage.ms, backgroundColor: STAGE_COLOUR[stage.stage] }} />
-      ))}
-    </div>
-  );
-}
-
-/**
  * One table for every row: the stage's name as wide as the longest (Cross),
  * then the case or colours beside it, starting at one place in every row;
  * the number columns at least as wide as their widest figure (a stage over
@@ -82,6 +67,8 @@ const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
 const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
+/** A stage's share of the solve under its time, quiet, at the labels' size; it takes no height of its own from the row. */
+const SHARE = '-mb-1 text-[11px] font-normal leading-3 text-zinc-400 dark:text-zinc-500';
 /**
  * A stage's moves, the row's second line across the table: quiet, in the
  * moves' own face, wrapping within the table's width (it adds none of its
@@ -127,13 +114,13 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
-// their own as the top page's groups are: a thin bar of their shares of the
-// solve, then a table of each stage's time (the main figure, in the row's
-// colour and bold, the rest muted), moves, recognition (from the stage
+// their own as the top page's groups are: a table of each stage's time (the
+// main figure, in the row's colour and bold, its share of the solve under it,
+// the rest muted), moves, recognition (from the stage
 // before to its first turn), execution and TPS, the times in seconds to the
 // tenth ("4.4s", cut as the timer is), and under each stage's figures, a
 // second line, the moves it was solved with. Each stage is
-// marked in its colour, as in the bar; stages that ended on the same turn as
+// marked in its colour, as on the replay's line; stages that ended on the same turn as
 // the one before show a SKIP chip in place of their figures. With `onPick`
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
@@ -157,10 +144,11 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordLastLayerCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
+  // Each stage's share of the solve's time (the replay's line draws it; the table gives the figure).
+  const total = stages.reduce((sum, s) => sum + (s.skipped ? 0 : s.ms), 0);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} className={`w-full ${className}`}>
-      <StageBar stages={stages} />
       {/*
         A wide table scrolls sideways, never up and down: a box that scrolls
         one way scrolls the other too, and a vertical range, however small
@@ -218,7 +206,10 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     </span>
                   ) : (
                     <>
-                      <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
+                      <span role="cell" className={`${TIME} flex flex-col items-end`}>
+                        {formatStageTime(stage.ms)}
+                        <span className={SHARE}>{Math.round((stage.ms / Math.max(1, total)) * 100)}%</span>
+                      </span>
                       <span role="cell" className={NUM}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>

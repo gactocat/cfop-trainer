@@ -17,10 +17,12 @@ const segments = localFont({
   fallback: ['ui-monospace', 'monospace'],
 });
 
-const TONE: Record<TimerTone, string> = {
+const TONE: Record<TimerTone | 'replay', string> = {
   held: 'text-rose-600 dark:text-rose-400',
   ready: 'text-emerald-600 dark:text-emerald-400',
   plain: 'text-zinc-900 dark:text-zinc-50',
+  /** A replay's clock on the way, a shade lighter than the time recorded (ReplayClock). */
+  replay: 'text-zinc-500 dark:text-zinc-400',
 };
 
 // The big timer, the same wherever a timer runs (practice and solves) and
@@ -39,7 +41,7 @@ export function TimerDigits({ ms, text, suffix, tone = 'plain', undone = false }
   ms?: number;
   text?: string;
   suffix?: string;
-  tone?: TimerTone;
+  tone?: TimerTone | 'replay';
   undone?: boolean;
 }) {
   const parts = ms === undefined ? null : timerParts(ms);

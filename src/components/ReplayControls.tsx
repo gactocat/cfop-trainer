@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { CfopStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
+import { REPLAY_SPEEDS, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { StepButtons } from './CubeSteps';
 import { STAGE_COLOUR, STAGE_LABEL } from './SolveStages';
-import { PauseIcon, PlayIcon, ReplayIcon } from './ui';
+import { iconButtonClass, PauseIcon, PlayIcon, ReplayIcon, Select, SkipIcon } from './ui';
 
 /** Where the replay is, and what its play button does. */
 export interface ReplayState {
@@ -24,6 +25,16 @@ export interface ReplayState {
   timed: boolean;
   /** In the names' place (the shortest cross on the cube). */
   over?: ReactNode;
+  /**
+   * As a video's chapters: to the head of the stage it is in, or of the one
+   * before at a head; to the next stage's head (the end after the last).
+   * Playing, it plays on from there. None while a shortest cross is on.
+   */
+  prevStage?: () => void;
+  nextStage?: () => void;
+  /** The pace it plays at (replay-speed-store), the cube's and the clock's. */
+  speed: ReplaySpeed;
+  setSpeed: (speed: ReplaySpeed) => void;
 }
 
 /** The solve's clock at a step: 0 before the first move, then when each move was made. */
@@ -34,11 +45,11 @@ const clockAt = (replay: SolveReplay, step: number) => step === 0 ? 0 : replay.m
  * getting there: while it plays, on to the next move's time in the time
  * until it is made (`leadMs` before the first), so it runs evenly.
  */
-function progress(replay: SolveReplay, step: number, live: boolean, leadMs: number) {
+function progress(replay: SolveReplay, step: number, live: boolean, leadMs: number, speed: number) {
   const last = replay.moves.length;
   const total = Math.max(1, clockAt(replay, last));
   if (!live || step >= last) return { share: clockAt(replay, step) / total, ms: 150, ease: 'ease-out' };
-  return { share: clockAt(replay, step + 1) / total, ms: step === 0 ? leadMs : replay.moves[step].t - replay.moves[step - 1].t, ease: 'linear' };
+  return { share: clockAt(replay, step + 1) / total, ms: step === 0 ? leadMs : (replay.moves[step].t - replay.moves[step - 1].t) / speed, ease: 'linear' };
 }
 
 const F2L: readonly CfopStage[] = ['f2l1', 'f2l2', 'f2l3', 'f2l4'];
@@ -75,19 +86,23 @@ function placeNames(names: readonly Name[], grouped: readonly Name[], track: num
 }
 
 /**
- * A solve's replay controls under its cube: a round green play button
- * (pause while it plays, play again at the end), the solve's time as a line
- * in its stages' colours (as the stages' bar) lit up to where it has
- * played, the stages' names over it (placeNames; the one the cube is in
- * stronger), and where the steps stand, between quiet step buttons. The
- * line pressed takes the cube to the move made then. Until the solve is
- * first played, the button breathes out a ring a few times (replay-invite).
+ * A solve's replay controls under its cube, in two rows so the line has the
+ * column's width on a phone too. First the solve's time as a line in its
+ * stages' colours, lit up to where it has played, the stages' names over
+ * it (placeNames; the one the cube is in stronger); pressed, it takes the
+ * cube to the move made then. Under it, in the middle, a round green play
+ * button (pause while it plays, play again at the end) between quiet
+ * buttons a move back and on, and outside those, a stage back and on (as a
+ * video's chapters); the pace it plays at on the left, where the steps
+ * stand on the right, the two as wide so the play stays in the middle.
+ * Until the solve is first played, the play button breathes out a ring a
+ * few times (replay-invite).
  */
 export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; replay: SolveReplay; leadMs: number }) {
   const { t } = useT();
   const { step, last, live } = state;
   const phase = live ? 'playing' : step >= last ? 'ended' : 'paused';
-  const { share, ms, ease } = state.timed ? progress(replay, step, live, leadMs) : { share: 0, ms: 150, ease: 'ease-out' };
+  const { share, ms, ease } = state.timed ? progress(replay, step, live, leadMs, state.speed) : { share: 0, ms: 150, ease: 'ease-out' };
   const total = Math.max(1, clockAt(replay, last));
   const spans = useMemo(() => replay.stages.filter((s) => s.to > s.from).map((s) => ({
     stage: s.stage, from: clockAt(replay, s.from) / total, to: clockAt(replay, s.to) / total,
@@ -137,14 +152,15 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     </span>
   );
   const label = t(phase === 'playing' ? 'solve.steps.pause' : 'solve.steps.play');
+  const stageButton = (to: (() => void) | undefined, disabled: boolean, name: string, icon: ReactNode) => (
+    <button type="button" data-ui="ReplayControls.stage" onClick={to} disabled={!to || disabled} aria-label={name} title={name} className={iconButtonClass('ghost')}>
+      {icon}
+    </button>
+  );
   return (
-    <StepButtons step={step} last={last} go={state.go} quiet className="w-full max-w-md">
-      <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}
-        className={`relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${state.invite ? 'replay-invite' : ''}`}>
-        {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
-      </button>
+    <div data-ui="ReplayControls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
       {/* The names on a row of their own over the line, its room kept from the first paint; all of it presses. */}
-      <div data-ui="ReplayControls.timeline" ref={track} className="relative h-11 min-w-0 flex-1 cursor-pointer"
+      <div data-ui="ReplayControls.timeline" ref={track} className="relative col-span-full h-11 min-w-0 cursor-pointer"
         onClick={(event) => seek(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth)}>
         <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[7px] h-3.5 text-[11px] font-medium leading-3.5">
           {state.over ?? names.map((name) => (
@@ -159,11 +175,22 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
         <span aria-hidden className="absolute top-[29px] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
           style={{ left: `${share * 100}%`, opacity: state.timed && (step > 0 || live) ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
       </div>
+      {/* A list of a few paces (the system's menu), as a chip as small as the steps' count across. */}
+      <Select label={t('solve.steps.speed')} value={String(state.speed)} quiet className="justify-self-start"
+        options={REPLAY_SPEEDS.map((v) => ({ value: String(v), label: `${v}×` }))} onChange={(v) => state.setSpeed(Number(v) as ReplaySpeed)} />
+      <StepButtons step={step} last={last} go={state.go} quiet gap="gap-3"
+        before={stageButton(state.prevStage, step === 0, t('solve.steps.prevStage'), <SkipIcon className="size-4 rotate-180" />)}
+        after={stageButton(state.nextStage, step >= last, t('solve.steps.nextStage'), <SkipIcon />)}>
+        <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}
+          className={`relative inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${state.invite ? 'replay-invite' : ''}`}>
+          {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
+        </button>
+      </StepButtons>
       {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
-      <p data-ui="ReplayControls.position" aria-live="polite" className="w-12 text-center font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+      <p data-ui="ReplayControls.position" aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
         <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
         {state.stage && <span className="sr-only"> {t(STAGE_LABEL[state.stage])}</span>}
       </p>
-    </StepButtons>
+    </div>
   );
 }
