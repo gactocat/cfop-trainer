@@ -58,7 +58,8 @@ export const INPUT_SM = `${FIELD} h-7 px-2 text-xs`;
 export const TEXTAREA = `${FIELD} block w-full resize-none px-2.5 py-1.5 text-base sm:text-[13px]`;
 
 const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
-const BUTTON_SIZE = { md: 'h-8 px-3.5 text-[13px]', sm: 'h-7 px-2.5 text-xs' } as const;
+/** `lg`: one of a few choices stacked in a dialog (where to share), a finger's 44 px tall. */
+const BUTTON_SIZE = { md: 'h-8 px-3.5 text-[13px]', sm: 'h-7 px-2.5 text-xs', lg: 'h-11 px-4 text-sm' } as const;
 const BUTTON_VARIANT = {
   /** The screen's action: Next, Save, Connect. One per place. */
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700',

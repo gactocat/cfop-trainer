@@ -84,7 +84,7 @@ table in step with them.
 | `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
-| `share_image` | A solve's share image is made and offered to share | `mode`, `from` (`result`, `record`) |
+| `share_image` | A solve's share image is made and offered to share | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, `image`: Share image; chosen on a phone or tablet, absent on a computer, which has no choice) |
 | `try_again` | Try again on a result or a record | `mode`, `from` |
 | `case_detail_viewed` | A case page is opened | `practice`, `case_id` |
 | `algorithm_starred` | An algorithm is starred | `practice`, `case_id` |

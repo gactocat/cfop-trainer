@@ -58,25 +58,34 @@ function macOsDesktop(): boolean {
   return /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints <= 1;
 }
 
+/** A device that shares through a share sheet, so asks where first: the app, or a touch browser that shares files. */
+export function sharesToSheet(): boolean {
+  if (isNativeApp()) return true;
+  if (typeof navigator.canShare !== 'function' || macOsDesktop() || !matchMedia('(pointer: coarse)').matches) return false;
+  return navigator.canShare({ files: [new File([''], 'probe.png', { type: 'image/png' })] });
+}
+
 /**
- * Hands the image to the share sheet with `text` (a line for the post,
- * with the site's link, as the image's own text cannot be tapped): the
- * app's own sheet, or the browser's where it takes files (Web Share API);
- * else the image is saved, without the text. Where a target takes only
- * one of them, the sheet's app decides which. On a Mac the text is left
- * out (macOsDesktop). A share sheet
- * closed without sharing is nothing; one the browser refuses (the press
- * too long ago, as the image took its time) saves the image instead.
+ * Hands the image to the share sheet, with `text` when given (a line for
+ * the post, with the site's link, as the image's own text cannot be
+ * tapped): the app's own sheet, or the browser's where it takes files (Web
+ * Share API); else the image is saved, without the text. Where a target
+ * takes only one of them, the sheet's app decides which. On a Mac the text
+ * is left out (macOsDesktop), as it is where the browser would not take it
+ * with the file. A share sheet closed without sharing is nothing; one the
+ * browser refuses (the press too long ago, as the image took its time)
+ * saves the image instead.
  */
-export async function shareImage(file: File, text: string): Promise<void> {
+export async function shareImage(file: File, text?: string): Promise<void> {
   if (isNativeApp()) {
     const { shareNative } = await import('@/lib/native-share');
     await shareNative(file, text);
     return;
   }
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+    const withText = text !== undefined && !macOsDesktop() && navigator.canShare({ files: [file], text });
     try {
-      await navigator.share(macOsDesktop() ? { files: [file] } : { files: [file], text });
+      await navigator.share(withText ? { files: [file], text } : { files: [file] });
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;

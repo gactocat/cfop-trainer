@@ -460,9 +460,23 @@ card on a dark room or a white card on pale paper, one design in two
 palettes; an app that sends no theme (one from before it) gets the dark. Share is an icon: beside Next on the result (out of the row's
 flow, so Next stays centred) and beside Delete at the top right of a
 solve's page, where the solve's own actions are. Pressed, it shows the
-loader in the icon's place while the image is made, then opens the share
-sheet with the image and a short line for the post (`solve.share.text`:
-the time and https://cfop.app), as the image's own link cannot be tapped.
+loader in the icon's place while the image is made. On a computer it then
+opens the share sheet with the image and a short line for the post
+(`solve.share.text`: the time and https://cfop.app), as the image's own
+link cannot be tapped, or saves the image where there is no sheet.
+
+Where sharing is a share sheet (the iOS app; a phone's or tablet's browser
+that shares files, `sharesToSheet`) a small dialog (`AppModal`) asks first:
+Post to X or Share image. The image is asked for as the dialog opens, so it
+is mostly ready by the choice, and the share runs from that tap (Safari
+shares only soon after one). Post to X gives the sheet the image with the
+post's text, the time as the big timer writes it and the site on the next
+line (`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app`), in
+every language; X then takes both when chosen in the sheet. No app takes an
+image straight from a web page (X's own `x.com/intent/post` and the app's
+URL scheme take text only), so the sheet is the way in. Share image gives
+the sheet the image alone. A browser that will not take the text with the
+file gets the file alone.
 
 The server draws the image (`POST /api/share-image`, `lib/share-image/`),
 so it is the same from every device and window: an image drawn on the
