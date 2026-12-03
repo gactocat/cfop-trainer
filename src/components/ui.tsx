@@ -423,9 +423,10 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
  * the solves, the settings) and a solve's stages. What is inside keeps its
  * own cards or rows. The names are English in every language (as the
  * stages' are), so the heading says so for screen readers. `action` sits at
- * the right of the name (a case's 2D / 3D, Add).
+ * the right of the name (a case's 2D / 3D, Add); `aside`, something quiet
+ * there that keeps the head's height.
  */
-export function Panel({ id, title, info, icon, action, as: Tag = 'section', className = '', children }: {
+export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section', className = '', children }: {
   /** The panel's id, for a link to it (the top page's sections); a screen kept behind another may show the same panel twice, so it is optional. */
   id?: string;
   title: ReactNode;
@@ -433,6 +434,8 @@ export function Panel({ id, title, info, icon, action, as: Tag = 'section', clas
   info?: HelpId;
   icon: ReactNode;
   action?: ReactNode;
+  /** Quiet at the head's right, no taller than its line (unlike `action`, a control's height): the stages' Exec share. */
+  aside?: ReactNode;
   as?: 'section' | 'nav';
   className?: string;
   children: ReactNode;
@@ -440,7 +443,7 @@ export function Panel({ id, title, info, icon, action, as: Tag = 'section', clas
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} lang="en" className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action ? '' : 'mb-2.5 sm:mb-3'}`}>
+    <h2 id={heading} lang="en" className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
       <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}
@@ -449,7 +452,8 @@ export function Panel({ id, title, info, icon, action, as: Tag = 'section', clas
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
       className={`rounded-2xl border border-zinc-200 bg-surface-inset p-3 sm:p-4 dark:border-zinc-800 ${className}`}>
-      {action ? <div className="mb-2.5 flex min-h-7 items-center justify-between gap-2 sm:mb-3">{name}{action}</div> : name}
+      {action ? <div className="mb-2.5 flex min-h-7 items-center justify-between gap-2 sm:mb-3">{name}{action}</div>
+        : aside ? <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">{name}{aside}</div> : name}
       {children}
     </Tag>
   );
