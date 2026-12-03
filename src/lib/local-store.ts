@@ -51,5 +51,7 @@ export function createLocalStore<T>(
       return () => { listeners.delete(listener); };
     },
     mutate,
+    // Tells the listeners of a change kept beside the stored value.
+    notify: () => listeners.forEach((listener) => listener()),
   };
 }

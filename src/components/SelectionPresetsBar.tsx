@@ -4,13 +4,16 @@ import { useState, type FormEvent } from 'react';
 import { useT } from '@/hooks/useT';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
 import { AppModal } from './AppModal';
-import { buttonClass, DeleteIcon, iconButtonClass, INPUT, SaveIcon, Select } from './ui';
+import { buttonClass, DeleteIcon, iconButtonClass, INPUT, SaveIcon, Segmented, Select } from './ui';
 
 interface SelectionPresetsBarProps<Id extends string> {
   presets: SelectionPreset<Id>[];
+  /** The set loaded or saved last (the store's current), if any. */
+  current: string | null;
   selected: Set<Id>;
-  onLoad: (ids: Id[]) => void;
+  onLoad: (preset: SelectionPreset<Id>) => void;
   onSave: (name: string, ids: Id[]) => void;
+  onUpdate: (presetId: string, name: string, ids: Id[]) => void;
   onDelete: (presetId: string) => void;
   className?: string;
 }
@@ -24,34 +27,44 @@ function sameSet<Id>(a: Set<Id>, b: Id[]): boolean {
 // there, disabled when they have nothing to act on, so the row keeps its
 // shape with or without sets. Naming a set and deleting one are asked in the
 // app's dialogs.
+//
+// The set loaded (or saved) last stays chosen while cases are added to the
+// selection or taken out, marked by a dot after its count, so Save updates
+// it (or saves a new set, a choice in the dialog) and Delete deletes it.
+// With none loaded, the set whose cases are the selection is the one chosen.
 export function SelectionPresetsBar<Id extends string>({
   presets,
+  current,
   selected,
   onLoad,
   onSave,
+  onUpdate,
   onDelete,
   className = '',
 }: SelectionPresetsBarProps<Id>) {
   const { t } = useT();
   const [dialog, setDialog] = useState<'save' | 'delete' | null>(null);
 
-  // The set whose cases are exactly the current selection, if any. Drives the
-  // Select's value and which set Delete targets, with no local state to fall
-  // out of sync.
-  const active = presets.find((p) => sameSet(selected, p.ids));
+  const active = presets.find((p) => p.id === current)
+    ?? (selected.size > 0 ? presets.find((p) => sameSet(selected, p.ids)) : undefined);
+  const changed = !!active && !sameSet(selected, active.ids);
   const deleteLabel = active ? t('selection.deleteSet', { name: active.name }) : t('selection.deleteTitle');
+  const selectLabel = t('selection.savedSetsAria');
 
   return (
     <div data-ui="SelectionPresetsBar" className={`flex items-center gap-2 ${className}`}>
       <Select
-        label={t('selection.savedSetsAria')}
+        label={changed ? t('selection.changed', { label: selectLabel }) : selectLabel}
         value={active?.id ?? null}
         placeholder={t('selection.savedSets')}
         disabled={presets.length === 0}
-        options={presets.map((p) => ({ value: p.id, label: `${p.name} (${p.ids.length})` }))}
+        options={presets.map((p) => ({
+          value: p.id,
+          label: `${p.name} (${p.ids.length})${changed && p.id === active.id ? ' •' : ''}`,
+        }))}
         onChange={(id) => {
           const preset = presets.find((p) => p.id === id);
-          if (preset) onLoad(preset.ids);
+          if (preset) onLoad(preset);
         }}
         className="min-w-0 flex-1 sm:w-44 sm:flex-none"
       />
@@ -67,12 +80,16 @@ export function SelectionPresetsBar<Id extends string>({
       </button>
       {dialog === 'save' && (
         <SaveDialog
-          initialName={active?.name ?? ''}
+          set={active ?? null}
           names={presets.map((p) => p.name)}
           onClose={() => setDialog(null)}
           onSave={(name) => {
             setDialog(null);
             onSave(name, [...selected]);
+          }}
+          onUpdate={(presetId, name) => {
+            setDialog(null);
+            onUpdate(presetId, name, [...selected]);
           }}
         />
       )}
@@ -95,36 +112,66 @@ export function SelectionPresetsBar<Id extends string>({
   );
 }
 
-// The selected cases' name, typed in the app's dialog. A name already in use
-// replaces that set (the store's save), which the line under the box says,
-// in a place kept for it.
-function SaveDialog({ initialName, names, onClose, onSave }: {
-  initialName: string;
+// The selected cases' name, typed in the app's dialog. With a set chosen it
+// updates that set by default, its name ready to keep or change (a rename,
+// never a new set); "Save as a new set" leaves it as it is. A name already
+// used by another set replaces that set (the store's save and update). The
+// line under the box says what will happen, in a place kept for it.
+function SaveDialog({ set, names, onClose, onSave, onUpdate }: {
+  set: { id: string; name: string } | null;
   names: string[];
   onClose: () => void;
   onSave: (name: string) => void;
+  onUpdate: (presetId: string, name: string) => void;
 }) {
   const { t } = useT();
-  const [name, setName] = useState(initialName);
+  const [mode, setMode] = useState<'update' | 'new'>(set ? 'update' : 'new');
+  const [name, setName] = useState(set?.name ?? '');
   const trimmed = name.trim();
+  const updating = !!set && mode === 'update';
+  const replaces = names.includes(trimmed) && !(updating && trimmed === set.name);
+  const note = replaces
+    ? t('selection.saveReplaces')
+    : updating && trimmed && trimmed !== set.name ? t('selection.renames', { name: set.name }) : '';
+  const changeMode = (next: 'update' | 'new') => {
+    setMode(next);
+    // The set's own name would replace the set itself; a new set wants its own.
+    if (set && next === 'new' && trimmed === set.name) setName('');
+    if (set && next === 'update' && !trimmed) setName(set.name);
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (trimmed) onSave(trimmed);
+    if (!trimmed) return;
+    if (updating) onUpdate(set.id, trimmed);
+    else onSave(trimmed);
   };
   return (
-    <AppModal title={t('selection.saveTitle')} onClose={onClose}>
+    <AppModal title={t(set ? 'selection.updateTitle' : 'selection.saveTitle')} onClose={onClose}>
       <form data-ui="SelectionPresetsBar.saveDialog" onSubmit={submit}>
+        {set && (
+          <Segmented
+            label={t('selection.saveModeAria')}
+            value={mode}
+            vertical
+            options={[
+              { value: 'update', label: t('selection.updateThis', { name: set.name }) },
+              { value: 'new', label: t('selection.saveAsNew') },
+            ]}
+            onChange={changeMode}
+            className="mb-3"
+          />
+        )}
         <label className="block text-sm font-medium">
           {t('selection.name')}
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
             value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT} mt-1 font-normal`} />
         </label>
-        <p className={`mt-1.5 min-h-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400 ${names.includes(trimmed) ? '' : 'invisible'}`}>
-          {t('selection.saveReplaces')}
+        <p className={`mt-1.5 min-h-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400 ${note ? '' : 'invisible'}`}>
+          {note || t('selection.saveReplaces')}
         </p>
         <div className="mt-3 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonClass('secondary')}>{t('common.cancel')}</button>
-          <button type="submit" disabled={!trimmed} className={buttonClass('primary')}>{t('common.save')}</button>
+          <button type="submit" disabled={!trimmed} className={buttonClass('primary')}>{t(updating ? 'common.update' : 'common.save')}</button>
         </div>
       </form>
     </AppModal>

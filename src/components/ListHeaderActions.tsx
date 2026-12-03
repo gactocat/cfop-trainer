@@ -40,7 +40,10 @@ export function ListHeaderActions<Id extends string>({
   presets: {
     presets: SelectionPreset<Id>[];
     save: (name: string, ids: Iterable<Id>) => unknown;
+    update: (presetId: string, name: string, ids: Iterable<Id>) => void;
     remove: (presetId: string) => void;
+    current: string | null;
+    setCurrent: (presetId: string | null) => void;
   };
   selectionMode: boolean;
   onSelectionModeChange: (selecting: boolean) => void;
@@ -101,13 +104,18 @@ export function ListHeaderActions<Id extends string>({
               {t('grid.shown', { count: selection.count, total })}
             </span>
             <button type="button" onClick={selection.selectAll} className={buttonClass('secondary')}>{t('common.selectAll')}</button>
-            <button type="button" onClick={selection.clear} className={buttonClass('secondary')}>{t('common.clear')}</button>
+            <button type="button" onClick={() => { selection.clear(); presets.setCurrent(null); }} className={buttonClass('secondary')}>{t('common.clear')}</button>
           </div>
           <SelectionPresetsBar
             presets={presets.presets}
+            current={presets.current}
             selected={selection.selected}
-            onLoad={selection.replace}
+            onLoad={(preset) => {
+              selection.replace(preset.ids);
+              presets.setCurrent(preset.id);
+            }}
             onSave={presets.save}
+            onUpdate={presets.update}
             onDelete={presets.remove}
             className="order-3 w-full sm:order-2 sm:w-auto"
           />

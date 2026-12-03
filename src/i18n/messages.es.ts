@@ -153,6 +153,12 @@ export const es: TranslatedMessages = {
   'selection.deleteSet': 'Eliminar “{name}”',
   'selection.deleteTitle': 'Eliminar un grupo guardado',
   'selection.confirmDelete': '¿Eliminar el grupo guardado “{name}”?',
+  'selection.changed': '{label} (con cambios)',
+  'selection.updateTitle': 'Actualizar el grupo guardado',
+  'selection.saveModeAria': 'Actualizar el grupo o guardar uno nuevo',
+  'selection.updateThis': 'Actualizar “{name}”',
+  'selection.saveAsNew': 'Guardar como grupo nuevo',
+  'selection.renames': 'Cambia el nombre de “{name}”.',
 
   'pll.detail.notFound': 'No se encontró el PLL: {id}',
   'pll.detail.backToAll': '← Volver a todos los PLL',

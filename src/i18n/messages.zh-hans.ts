@@ -153,6 +153,12 @@ export const zhHans: TranslatedMessages = {
   'selection.deleteSet': '删除“{name}”',
   'selection.deleteTitle': '删除已保存的组合',
   'selection.confirmDelete': '要删除已保存的组合“{name}”吗？',
+  'selection.changed': '{label}（已更改）',
+  'selection.updateTitle': '更新已保存的组合',
+  'selection.saveModeAria': '更新组合或另存为新组合',
+  'selection.updateThis': '更新“{name}”',
+  'selection.saveAsNew': '另存为新组合',
+  'selection.renames': '将重命名“{name}”。',
 
   'pll.detail.notFound': '找不到 PLL：{id}',
   'pll.detail.backToAll': '← 返回 PLL 一览',
