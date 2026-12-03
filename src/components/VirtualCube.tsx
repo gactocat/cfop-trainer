@@ -44,6 +44,8 @@ export interface CubeGuide {
    * the next turn soon after).
    */
   made?: { from: CubeState; alg: string; ms?: number };
+  /** The move shown as an invitation, not an instruction: slower, a little way and back, long rests between. */
+  calm?: boolean;
 }
 
 // PLL shows every colour. cubing.js only repaints the pieces a mask lists, so
@@ -57,6 +59,10 @@ const FULL_COLOUR_MASK = { orbits: { CORNERS: allRegular(8, 3), EDGES: allRegula
 const GUIDE_TEMPO = 0.8;
 const REST_BEFORE_MS = 500;
 const REST_AFTER_MS = 900;
+/** A calm hint turns a third of the way, this slowly each way, then rests this long. */
+const CALM_SHARE = 1 / 3;
+const CALM_TURN_MS = 1100;
+const CALM_REST_MS = 2400;
 /**
  * A turn made on the cube plays to its end in this long (a half turn half
  * as long again), less from where the hint stood but never under half, so
@@ -222,6 +228,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   const frame = guide?.move.frame ?? null;
   const next = guide?.move.alg ?? '';
   const made = guide?.made ?? null;
+  const calm = !!guide?.calm;
   // Keyed by content: a new object for the same cube (a state report, a
   // view made again) must not start the hint over.
   const stateKey = state && [state.cp, state.co, state.ep, state.eo].join('|');
@@ -269,6 +276,19 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       hint.current = null;
       const stop = guideHint(next);
       if (cancelled || !stop) return;
+      if (calm) {
+        // Its last move only, a little way over and back again, slowly.
+        const begin = Math.max(start, end - stop.lastDuration);
+        const turnTo = (from: number, to: number) => animate(CALM_TURN_MS, (u) => {
+          const share = from + (to - from) * smoothStep(u);
+          hint.current = { alg: next, share };
+          at(begin + moveTimeAt(share) * stop.lastDuration);
+        }, stopped);
+        at(begin);
+        for (;;) {
+          if (!await sleep(CALM_REST_MS, stopped) || !await turnTo(0, CALM_SHARE) || !await sleep(300, stopped) || !await turnTo(CALM_SHARE, 0)) return;
+        }
+      }
       // Rotations before the move in full, then the move part of the way, eased in and out.
       const lastStart = Math.max(start, end - stop.lastDuration);
       for (;;) {
@@ -288,7 +308,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     return () => { cancelled = true; };
     // `made` goes with the state it leads to; state and frame by their keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, stateKey, frameKey, next]);
+  }, [player, stateKey, frameKey, next, calm]);
 
   return <div data-ui="VirtualCube" ref={hostRef} className={className} />;
 }

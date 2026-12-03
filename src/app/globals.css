@@ -242,3 +242,17 @@ html[data-timer-focus] body > footer {
 .loader-page {
   min-height: max(12rem, calc(100dvh - var(--loader-top, calc(3.75rem + 1px + env(safe-area-inset-top) + 1.5rem)) - var(--loader-below, 1.5rem)));
 }
+
+/* A replay's play button before it is first pressed (ReplayControls): a
+   soft ring breathes out from it a few times, then it holds still. None
+   with reduced motion. */
+@keyframes replay-invite {
+  0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.45); }
+  70%, 100% { box-shadow: 0 0 0 14px rgb(16 185 129 / 0); }
+}
+.replay-invite {
+  animation: replay-invite 2.2s ease-out 0.8s 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay-invite { animation: none; }
+}

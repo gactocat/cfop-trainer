@@ -608,13 +608,25 @@ one F2L). The same data gives the same image, so it is cached for a year
 (`immutable`). Both are web only (`.web.tsx`, `.web.ts`); the app's links
 point at https://cfop.app.
 
-Play, between the step buttons of every result's cube (the result, a
-solve's page, a shared solve), plays the solve at the pace it was made:
-each move when it was made on the solve's clock (its last turn's time,
+Under every result's cube (the result, a solve's page, a shared solve),
+`ReplayControls` is the replay's own row: a round green play button, the
+solve's time as a line in its stages' colours with their names over it,
+where the steps stand, and quiet step buttons at its ends. Play (or a tap
+on the cube) plays the solve at the pace it was made: each move when it
+was made on the solve's clock (its last turn's time,
 `SolveReplay.moves[].t`), each turn cut short to the time before the next
 (`made.ms` in `VirtualCube`), after half a second on the scrambled cube.
 From its first move to its last it takes as long as the solve did. Pressed
-again it pauses; the step buttons and a stage's row stop it.
+again it pauses, at the end it plays again; the step buttons and a stage's
+row stop it. The line lights up to where the replay is and, pressed, takes
+the cube to the move made then. The names are centred over their stages,
+kept inside the line; where they would touch, the four pairs share one F2L,
+and where even that does not fit, the shortest stages' names are left out.
+The stage the cube is in has its name darker, as its row is lit in the
+stages. Until the solve is first played, the play button breathes out a
+ring a few times and the cube turns its first face turn (past any rotation
+that leads it) a little way and back, slowly (`calm` in `CubeGuide`).
+Nothing plays by itself, a shared solve's page included.
 
 A stage's figures and moves are on the solve's own page: pressing its row
 takes the cube under the scramble to where the stage began, and the arrows

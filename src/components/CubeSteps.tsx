@@ -81,12 +81,14 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
  * pause button stands before the next. All are the same outline icon
  * buttons, so the solve's and a case's read as one control.
  */
-export function StepButtons({ step, last, go, ends = false, play, children, className = '' }: {
+export function StepButtons({ step, last, go, ends = false, play, quiet = false, children, className = '' }: {
   step: number;
   last: number;
   go: (to: number) => void;
   ends?: boolean;
   play?: { playing: boolean; toggle: () => void; disabled?: boolean };
+  /** Ghost step buttons, kept back beside a larger control between them. */
+  quiet?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
@@ -110,12 +112,12 @@ export function StepButtons({ step, last, go, ends = false, play, children, clas
   }, []);
   const button = (to: number, disabled: boolean, label: string, key: string, icon: ReactNode) => (
     <button type="button" onClick={() => go(to)} disabled={disabled}
-      aria-label={label} title={`${label} (${key})`} className={iconButtonClass('outline')}>
+      aria-label={label} title={`${label} (${key})`} className={iconButtonClass(quiet ? 'ghost' : 'outline')}>
       {icon}
     </button>
   );
   return (
-    <div data-ui="StepButtons" ref={box} className={`flex items-center gap-3 ${className}`}>
+    <div data-ui="StepButtons" ref={box} className={`flex items-center ${quiet ? 'gap-2' : 'gap-3'} ${className}`}>
       {ends && button(0, step === 0, t('solve.steps.first'), 'Home', <SkipIcon className="size-4 rotate-180" />)}
       {button(step - 1, step === 0, t('solve.stage.previous'), '←', <ChevronIcon className="size-4 rotate-180" />)}
       {children}

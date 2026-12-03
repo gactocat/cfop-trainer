@@ -271,6 +271,8 @@ export const ChevronIcon = ({ className = 'size-4' }: { className?: string }) =>
 export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m7 6 6 6-6 6M17 6v12" /></Icon>;
 /** Pause (moves playing). */
 export const PauseIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></Icon>;
+/** An arrow round to its start: play again from the beginning. */
+export const ReplayIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></Icon>;
 
 export interface SegmentedOption<T extends string> {
   value: T;

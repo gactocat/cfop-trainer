@@ -7,7 +7,8 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
+import { turnBetween } from '@/lib/smart-cube/guide-cube';
+import { FACE_COLOUR, userNotation, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
@@ -15,12 +16,13 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { CubeColourMark, JoinedColours } from './CubeColourMark';
-import { StepButtons, Tokens, useCubeSteps } from './CubeSteps';
+import { Tokens, useCubeSteps } from './CubeSteps';
+import { ReplayControls, type ReplayState } from './ReplayControls';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
-import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
+import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
@@ -460,9 +462,21 @@ const SCRAMBLE_ICON = (
  */
 const RESULT_CUBE = 'size-[calc(clamp(10rem,min(40vw,32dvh),22rem)/var(--solve-zoom,1))]';
 
-function ResultCube({ guide, className = '', ref }: { guide: CubeGuide; className?: string; ref?: RefObject<HTMLDivElement | null> }) {
+function ResultCube({ guide, className = '', ref, onTap }: {
+  guide: CubeGuide;
+  className?: string;
+  ref?: RefObject<HTMLDivElement | null>;
+  /** A tap on the cube (not a drag turning it). */
+  onTap?: () => void;
+}) {
+  const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div ref={ref} className={`${RESULT_CUBE} shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${className}`}>
+    <div ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
+      onPointerDown={onTap && ((event) => { down.current = { x: event.clientX, y: event.clientY }; })}
+      onClick={onTap && ((event) => {
+        const from = down.current;
+        if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 8) onTap();
+      })}>
       <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
     </div>
   );
@@ -619,12 +633,12 @@ const PLAY_MOVE_MS = 400;
  * scramble: the scrambled cube first, then each move played, the first
  * after the rotation that turned the cube over to solve (recordReplay). The
  * buttons (and the arrow keys) step it, the cube resting between steps;
- * Play between them plays the solve from where it is (from the start at
- * its end) at the pace it was made, each move when it was made on the
- * solve's clock (its turn cut to the time before the next), so it ends
- * as long after the first move as the solve took; again, it pauses;
- * between them, where the steps stand (moves made / moves) and the stage
- * the cube is in. `children` (the time and the figures) come next, then
+ * Play (ReplayControls, or a tap on the cube) plays the solve from where
+ * it is (from the start at its end) at the pace it was made, each move
+ * when it was made on the solve's clock (its turn cut to the time before
+ * the next), so it ends as long after the first move as the solve took;
+ * again, it pauses. Until it is first played, the cube hints at its first
+ * turn. `children` (the time and the figures) come next, then
  * the stages (SolveStages), and the cube with its buttons stays in view
  * above them as the page scrolls (KEPT_IN_VIEW). A stage pressed takes the
  * cube to where it began (the scrambled cube for the first, where the one
@@ -645,6 +659,13 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
+  // The first turn as the cube is held before it, past any rotation that leads it (x2 R: the R, as it is turned then).
+  const firstTurn = useMemo(() => {
+    const first = replay.moves[0]?.move ?? '';
+    if (!/(^|\s)[xyz]/.test(first)) return first;
+    const turn = turnBetween(replay.points[0].state, replay.points[1].state);
+    return turn ? userNotation(replay.points[0].frame, turn.face, turn.amount) : '';
+  }, [replay]);
   const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.
   const [picked, setPicked] = useState<CfopStage | null>(null);
@@ -657,6 +678,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const crossOn = !!crossPlay?.guide;
   // The whole solve playing at its own pace: when (performance.now) its clock read 0.
   const [live, setLive] = useState<number | null>(null);
+  // Play pressed on this solve (the invitation stops).
+  const [touched, setTouched] = useState(false);
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     crossPlay?.clear();
@@ -686,6 +709,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   };
   // The whole solve at its own pace, from where the cube is (from the start at the end); again, pause.
   const playLive = () => {
+    setTouched(true);
     if (live !== null || last === 0) {
       setLive(null);
       return;
@@ -718,6 +742,24 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t - performance.now()));
     return () => window.clearTimeout(timer);
   }, [live, crossOn, step, last, replay, go]);
+  const liveOn = live !== null && !crossOn;
+  const shownStep = crossOn ? crossPlay!.step : step;
+  const shownLast = crossOn ? crossPlay!.last : last;
+  // Nothing else on the cube: not stepped to a stage, a stage or a shortest cross not playing.
+  const resting = !liveOn && !crossOn && picked === null && playing === null;
+  const state: ReplayState = {
+    step: shownStep, last: shownLast, go: crossOn ? crossPlay!.go : stepTo, live: liveOn, toggle: playLive,
+    invite: !touched && resting && step === 0, stage: crossOn ? null : stage, timed: !crossOn,
+    over: crossOn ? (
+      <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+        {t(STAGE_LABEL.cross)}
+        {crossPlay!.colour && <JoinedColours colours={[crossPlay!.colour]} className="[&>*]:size-2.5" />}
+      </span>
+    ) : undefined,
+  };
+  // Until the solve is first played, the scrambled cube hints at its first turn, calmly.
+  const cubeGuide = crossOn ? crossPlay!.guide!
+    : state.invite && firstTurn ? { ...guide, move: { ...guide.move, alg: firstTurn }, calm: true } : guide;
   return (
     <>
       {/*
@@ -729,24 +771,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-2 flex w-full flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
-          <ResultCube guide={crossOn ? crossPlay!.guide! : guide} />
-          <StepButtons step={crossOn ? crossPlay!.step : step} last={crossOn ? crossPlay!.last : last} go={crossOn ? crossPlay!.go : stepTo}
-            play={{ playing: live !== null && !crossOn, toggle: playLive }}>
-            {/* As wide as its longest, so the buttons stay where they are. */}
-            <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-              {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
-              <span className="font-mono">
-                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{crossOn ? crossPlay!.step : step}</span>/<span className="text-[10px]">{crossOn ? crossPlay!.last : last}</span>
-              </span>
-              {crossOn && crossPlay!.colour && <JoinedColours colours={[crossPlay!.colour]} />}
-              {!crossOn && stage && (
-                <span className="flex items-center gap-1.5">
-                  <StageMark stage={stage} className="h-3" />
-                  {t(STAGE_LABEL[stage])}
-                </span>
-              )}
-            </p>
-          </StepButtons>
+          <ResultCube guide={cubeGuide} onTap={playLive} />
+          <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />
         </div>
       </ScrambleCube>
       {children}
