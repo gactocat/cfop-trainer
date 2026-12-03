@@ -57,22 +57,32 @@ type Target = 'x' | 'image' | 'link';
 /** The solve's link: to the website from the app, else to where the page is (cfop.app, or a preview). */
 const linkOf = (record: SolveRecord) => solveLink(record, isNativeApp() ? SITE : window.location.origin);
 
+/** X's post, with `text` in it: X's app where it is installed (x.com claims the path), else the site. */
+const xPostUrl = (text: string) => `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+
+/** The link's card image (the /s page's og:image), asked for once so the CDN has it when X reads the card. */
+function warmCard(link: string) {
+  const url = new URL(link);
+  void fetch(`${url.origin}/api/solve-card${url.search}`, { mode: 'no-cors' }).catch(() => {});
+}
+
 /**
  * Shares a solve's result: an icon button that opens a small dialog of
- * three. Where sharing is a share sheet (the app, a phone's or tablet's
- * browser): Post to X gives the sheet the image with the time and the
- * solve's link as the post's text (no app takes an image straight from a
- * web page, X included, so the sheet is the way in), Share image gives it
- * the image alone. On a computer: Post to X opens X's post in a new tab
- * with the same text (the link's card shows the image), Save image saves
- * it. Copy link, on both, copies the solve's link (its icon a check for a
- * moment, so nothing moves). The image is asked of the server as the
- * dialog opens where it goes to a sheet, so it is mostly there by the
- * choice, and the share runs from that tap (a browser shares only soon
- * after one); on a computer when Save is chosen. Offline, or when the
- * image cannot be had, a short note shows under the button for a moment,
- * over what is below rather than moving it. The image got is kept for the
- * same solve and language, so it is shared again at once.
+ * three. Post to X, on every device, is a link to X's post with the time
+ * and the solve's link as its text, opened from the tap itself (no wait
+ * for the image, no share sheet): X's app where it is installed, else
+ * x.com in a new tab (the app: Safari); the link's card shows the image.
+ * Where sharing is a share sheet (the app, a phone's or tablet's browser),
+ * Share image gives it the image; on a computer, Save image saves it. Copy
+ * link, on both, copies the solve's link (its icon a check for a moment,
+ * so nothing moves). The image is asked of the server as the dialog opens
+ * where it goes to a sheet, so it is mostly there by the choice, and the
+ * share runs from that tap (a browser shares only soon after one); on a
+ * computer when Save is chosen. The link's card is asked for as the dialog
+ * opens too. Offline, or when the image cannot be had, a short note shows
+ * under the button for a moment, over what is below rather than moving it.
+ * The image got is kept for the same solve and language, so it is shared
+ * again at once.
  */
 export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
   const { t, locale } = useT();
@@ -129,7 +139,9 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   const press = () => {
     setNote(null);
     const sheet = sharesToSheet();
-    setChoosing({ sheet, link: linkOf(record) });
+    const link = linkOf(record);
+    setChoosing({ sheet, link });
+    if (link && navigator.onLine !== false) warmCard(link);
     // Asked for now where the share must follow the tap closely; a failure shows when it is chosen.
     if (sheet && navigator.onLine !== false) image().catch(() => {});
   };
@@ -142,16 +154,16 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     });
   };
 
-  const choose = async (target: Target) => {
+  /** Post to X: the link opens X as the tap's own navigation; the dialog closes after it has gone. */
+  const post = () => {
+    track('share_image', { mode: record.event, from, target: 'x' });
+    setTimeout(close);
+  };
+
+  const choose = async (target: Exclude<Target, 'x'>) => {
     if (!choosing || waiting.current) return;
-    const { sheet, link } = choosing;
-    if (target === 'link') return link && copy(link);
-    if (target === 'x' && !sheet) {
-      // A computer's X takes no image from here: the post's text, the link's card showing the image.
-      track('share_image', { mode: record.event, from, target });
-      window.open(`https://x.com/intent/post?text=${encodeURIComponent(postText(link))}`, '_blank', 'noopener');
-      return close();
-    }
+    const { sheet } = choosing;
+    if (target === 'link') return choosing.link && copy(choosing.link);
     waiting.current = target;
     setChosen(target);
     let file: File;
@@ -166,10 +178,10 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     close();
     track('share_image', { mode: record.event, from, target });
     if (!sheet) return saveImage(file);
-    void shareImage(file, target === 'x' ? postText(link) : undefined).catch((error) => console.warn('The share image could not be shared', error));
+    void shareImage(file).catch((error) => console.warn('The share image could not be shared', error));
   };
 
-  const option = (target: Target, icon: ReactNode, label: MessageKey) => (
+  const option = (target: Exclude<Target, 'x'>, icon: ReactNode, label: MessageKey) => (
     <button type="button" data-ui={`SolveShare.${target}`} onClick={() => void choose(target)} aria-busy={chosen === target || undefined}
       className={`${buttonClass('secondary', 'lg')} w-full justify-start`}>
       <span className="inline-flex size-4 items-center justify-center">
@@ -192,7 +204,12 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
       {choosing && (
         <AppModal title={t('solve.share.title')} onClose={close}>
           <div data-ui="SolveShare.choice" className="flex flex-col gap-2">
-            {option('x', X_LOGO, 'solve.share.x')}
+            {/* A link, not a button: a tap on one is what hands x.com to X's app (a universal / app link). */}
+            <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
+              className={`${buttonClass('secondary', 'lg')} w-full justify-start`}>
+              <span className="inline-flex size-4 items-center justify-center">{X_LOGO}</span>
+              {t('solve.share.x')}
+            </a>
             {choosing.sheet ? option('image', SHARE_ICON, 'solve.share.image') : option('image', SAVE_ICON, 'solve.share.save')}
             {choosing.link && option('link', copied ? CHECK_ICON : LINK_ICON, 'solve.share.link')}
             <span role="status" className="sr-only">{copied ? t('solve.share.copied') : ''}</span>

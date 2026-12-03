@@ -462,27 +462,41 @@ flow, so Next stays centred) and beside Delete at the top right of a
 solve's page, where the solve's own actions are. Pressed, it opens a small
 dialog (`AppModal`) of three, on every device.
 
+Post to X, on every device, opens X's post with its text filled in and
+nothing else: no share sheet and no wait for the image. The text is the
+time as the big timer writes it and the solve's link on the next line
+(`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app/s?d=…`, see
+Share link below; the site's address for a record that has no link), in
+every language; X counts the link as 23 characters however long it is,
+and shows its card (the solve's image, 1.91:1) under the post. The option
+is a link to `https://x.com/intent/post?text=…` opened in a new tab, so the
+tap itself opens it (no popup blocker) and the dialog closes after. x.com
+claims every path but `/intent/sessions` for X's app (its
+`apple-app-site-association` and Android `assetlinks.json`), so where the
+app is installed a tap on the link opens the app's composer (a universal
+link on iOS, an app link on Android); else x.com's composer opens in the
+browser. In the iOS app the link leaves the web view for the system
+(Capacitor opens a new window's URL with `UIApplication.open`), which
+hands it to X's app or to Safari the same way; X's `twitter://post` URL
+scheme is not needed, so no `LSApplicationQueriesSchemes`. X's composer
+takes text only from a link: to attach the image itself, Share image and
+choose X in the sheet. As the dialog opens, the link's card image
+(`/api/solve-card`) is asked for once, so the CDN has it when X reads the
+card (the CDN keeps it per region, so this helps most where X's crawler
+reads from the same region).
+
 Where sharing is a share sheet (the iOS app; a phone's or tablet's browser
 that shares files, `sharesToSheet`): Post to X, Share image and Copy link.
 The image is asked for as the dialog opens, so it is mostly ready by the
 choice, and the share runs from that tap (Safari shares only soon after
-one). Post to X gives the sheet the image with the post's text, the time as
-the big timer writes it and the solve's link on the next line (`12.345`,
-`14.345+` with +2, `DNF`, then `https://cfop.app/s?d=…`, see Share link
-below; the site's address for a record that has no link), in every
-language; X then takes both when chosen in the sheet, and counts the link
-as 23 characters however long it is. No app takes an image straight from a
-web page (X's own `x.com/intent/post` and the app's URL scheme take text
-only), so the sheet is the way in. Share image gives the sheet the image
-alone. A browser that will not take the text with the file gets the file
-alone.
+one). Share image gives the sheet the image alone. Before, Post to X gave
+the sheet the image with the post's text; X then took both, but one more
+step and the image's wait stood between the tap and X.
 
-On a computer: Post to X, Save image and Copy link. Post to X opens
-`x.com/intent/post` in a new tab with the same text (a computer's X takes
-no image from a page; the link's card shows the solve's image), Save image
-downloads the image (the loader in its icon's place while it is made).
-Before the link, a computer's Share went straight to the share sheet or a
-download, with no dialog.
+On a computer: Post to X, Save image and Copy link. Save image downloads
+the image (the loader in its icon's place while it is made). Before the
+link, a computer's Share went straight to the share sheet or a download,
+with no dialog.
 
 Copy link, on both, copies the solve's link; its icon turns to a check for
 a moment and the dialog stays, so nothing moves.
@@ -514,13 +528,11 @@ the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
 `capacitor://localhost`).
 
-On a phone the image goes to the Web Share API with the file and the post's line
-(`text`) where the browser takes files, and is saved (downloaded, without
-the line) where it does not, or where the browser refuses (the press too
-long ago); the app writes it to its cache and shares it with the line
-through Capacitor's Share (`lib/native-share.ts`, loaded only there). The
-sheet hands both to the app chosen; an app that takes only one of them
-(some keep the image and drop the text) decides which. The image got is
+On a phone the image goes to the Web Share API with the file where the
+browser takes files, and is saved (downloaded) where it does not, or where
+the browser refuses (the press too long ago); the app writes it to its
+cache and shares it through Capacitor's Share (`lib/native-share.ts`,
+loaded only there). The image got is
 kept for the same payload, so pressing again shares it at once. Offline,
 or when the server cannot draw it, a short note shows under the button
 for a few seconds, over what is below, so nothing moves.
