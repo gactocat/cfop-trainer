@@ -60,10 +60,14 @@ const linkOf = (record: SolveRecord) => solveLink(record, isNativeApp() ? SITE :
 /** X's post, with `text` in it: X's app where it is installed (x.com claims the path), else the site. */
 const xPostUrl = (text: string) => `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
 
-/** The link's card image (the /s page's og:image), asked for once so the CDN has it when X reads the card. */
+/**
+ * The link's card image (the /s page's og:image), asked for once so the CDN
+ * has it when X reads the card. Kept alive, as a request cut off (the page
+ * left for X) is not cached.
+ */
 function warmCard(link: string) {
   const url = new URL(link);
-  void fetch(`${url.origin}/api/solve-card${url.search}`, { mode: 'no-cors' }).catch(() => {});
+  void fetch(`${url.origin}/api/solve-card${url.search}`, { mode: 'no-cors', keepalive: true }).catch(() => {});
 }
 
 /**

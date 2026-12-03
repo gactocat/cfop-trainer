@@ -481,9 +481,11 @@ hands it to X's app or to Safari the same way; X's `twitter://post` URL
 scheme is not needed, so no `LSApplicationQueriesSchemes`. X's composer
 takes text only from a link: to attach the image itself, Share image and
 choose X in the sheet. As the dialog opens, the link's card image
-(`/api/solve-card`) is asked for once, so the CDN has it when X reads the
-card (the CDN keeps it per region, so this helps most where X's crawler
-reads from the same region).
+(`/api/solve-card`) is asked for once (`keepalive`, as a request cut off
+when the page is left is not cached), so the CDN has it when X reads the
+card: drawing it takes 1.2 to 1.8 s, a cached one about 50 ms. Vercel's
+CDN keeps it in the region that asked, so this helps most where X's
+crawler reads through the same region.
 
 Where sharing is a share sheet (the iOS app; a phone's or tablet's browser
 that shares files, `sharesToSheet`): Post to X, Share image and Copy link.
