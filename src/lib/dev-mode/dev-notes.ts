@@ -5,8 +5,9 @@ import { groupReplies, type DevNoteReply } from '@/lib/dev-mode/note-replies';
 import type { NoteTarget } from '@/lib/dev-mode/note-target';
 
 // Developer mode's notes, kept in the account's database (`dev_notes`):
-// saved through save_dev_note, read back by their writer only, marked done
-// through set_dev_note_status. Once saved, a note is announced to the
+// saved through save_dev_note in the writer's name, read by every developer
+// (20261203000000_dev_notes_shared.sql; before it, by their writer only),
+// marked done through set_dev_note_status. Once saved, a note is announced to the
 // server's /api/dev-note, which tells the developers' webhook.
 
 export type NoteStatus = 'open' | 'done';
@@ -29,6 +30,8 @@ export interface NewDevNote {
 /** A saved note as the list shows it (its screenshot is loaded on its own). */
 export interface DevNote {
   id: string;
+  /** The writer. */
+  user_id: string;
   created_at: string;
   page: string;
   viewport: NewDevNote['viewport'];
@@ -40,6 +43,8 @@ export interface DevNote {
   comment: string;
   status: NoteStatus;
   resolved_at: string | null;
+  /** Who marked it done; null when not known (before the shared notes' migration, or earlier). */
+  resolved_by?: string | null;
   has_screenshot: boolean;
 }
 
@@ -86,16 +91,46 @@ export async function notifyDevNote(id: string): Promise<void> {
 }
 
 // Everything but the screenshot, which each row loads when it is shown.
-const LIST_COLUMNS = 'id, created_at, page, viewport, theme, locale, app_version, platform, target, comment, status, resolved_at, has_screenshot';
+const LIST_COLUMNS = 'id, user_id, created_at, page, viewport, theme, locale, app_version, platform, target, comment, status, resolved_at, has_screenshot';
 export const NOTES_PAGE = 50;
+let withoutResolvedBy = false;
 
-/** The account's latest notes with this status, newest first. */
+/**
+ * The latest notes with this status, newest first: every developer's once
+ * the shared notes' migration is applied, else the account's own.
+ */
 export async function listDevNotes(status: NoteStatus): Promise<DevNote[]> {
   const { client } = account();
-  const { data, error } = await client.from('dev_notes').select(LIST_COLUMNS)
+  const list = (columns: string) => client.from('dev_notes').select(columns)
     .eq('status', status).order('created_at', { ascending: false }).limit(NOTES_PAGE);
+  if (!withoutResolvedBy) {
+    const { data, error } = await list(`${LIST_COLUMNS}, resolved_by`);
+    if (!error) return data as unknown as DevNote[];
+    // Before the migration there is no resolved_by (PostgREST's code for that
+    // differs between versions, so any refusal is asked again without it,
+    // and while this page lives it is not asked for again).
+  }
+  const { data, error } = await list(LIST_COLUMNS);
   if (error) throw error;
+  if (!withoutResolvedBy) withoutResolvedBy = true;
   return data as unknown as DevNote[];
+}
+
+/**
+ * Short names (an email address's part before the @) of the notes' writers
+ * and of those who marked them done, by user id. None before the shared
+ * notes' migration.
+ */
+export async function listDevNotePeople(): Promise<Record<string, string>> {
+  const { client } = account();
+  const { data, error, status } = await client.rpc('dev_note_people');
+  if (error) {
+    if (isMissingOnServer({ ...error, status })) return {};
+    throw error;
+  }
+  const names: Record<string, string> = {};
+  for (const row of (data ?? []) as { user_id: string; name: string }[]) names[row.user_id] = row.name;
+  return names;
 }
 
 export async function loadDevNoteScreenshot(id: string): Promise<string | null> {

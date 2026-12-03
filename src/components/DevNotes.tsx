@@ -5,13 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
-import { listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
+import { listDevNotePeople, listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
 import type { DevNoteReply } from '@/lib/dev-mode/note-replies';
 import { partName } from '@/lib/dev-mode/note-target';
 import { buttonClass, CARD, Icon, LINK, LoaderArea, Segmented } from './ui';
 
-// The notes a developer wrote in developer mode (/dev-notes): the open ones
-// or those done, newest first, each with what it points at, its screenshot,
+// The notes developers wrote in developer mode (/dev-notes), every
+// developer's (each with its writer's short name) once the shared notes'
+// migration is applied: the open ones or those done, newest first, each with
+// what it points at, its screenshot,
 // the replies saying what was done about it (scripts/reply-dev-note.mjs),
 // and a button to mark it done or open it again. Anyone else is sent to the
 // top page.
@@ -69,16 +71,21 @@ function NoteShot({ id }: { id: string }) {
   );
 }
 
-function NoteRow({ note, replies, status, onMoved }: {
+function NoteRow({ note, replies, people, status, onMoved }: {
   note: DevNote;
   replies: readonly DevNoteReply[];
+  /** Short names by user id; empty before the shared notes' migration. */
+  people: Readonly<Record<string, string>>;
   status: NoteStatus;
   onMoved: (status: NoteStatus) => void;
 }) {
   const { t, tn, intl } = useT();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const when = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(note.created_at));
+  const format = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = format.format(new Date(note.created_at));
+  const writer = people[note.user_id];
+  const resolver = note.resolved_by ? people[note.resolved_by] : undefined;
   const { target, viewport } = note;
   const part = partName(target);
   const next: NoteStatus = status === 'open' ? 'done' : 'open';
@@ -105,6 +112,7 @@ function NoteRow({ note, replies, status, onMoved }: {
         )}
       </div>
       <p className="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400">
+        {writer ? <><span data-ui="DevNotes.writer" className="font-medium text-zinc-700 dark:text-zinc-300">{writer}</span> · </> : null}
         {when} · <span className="font-mono">{note.page}</span>{part ? <> · <span className="font-mono">{part}</span></> : null}
       </p>
       <p className="truncate font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
@@ -113,7 +121,13 @@ function NoteRow({ note, replies, status, onMoved }: {
       {note.has_screenshot && <NoteShot id={note.id} />}
       {replies.length > 0 && <NoteReplies replies={replies} />}
       <div className="mt-2 flex items-center justify-end gap-2">
-        <span role="status" className="mr-auto min-w-0 truncate text-xs text-rose-600 dark:text-rose-400">{failed ? t('devNotes.changeFailed') : ''}</span>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          {failed ? t('devNotes.changeFailed')
+            : status === 'done' && note.status === 'done' && note.resolved_at
+              ? (resolver ? t('devNotes.doneBy', { name: resolver, when: format.format(new Date(note.resolved_at)) })
+                : t('devNotes.doneAt', { when: format.format(new Date(note.resolved_at)) }))
+              : ''}
+        </span>
         <button type="button" disabled={busy} onClick={() => void change()} className={buttonClass(status === 'open' ? 'ghostAccent' : 'ghost', 'sm')}>
           {t(status === 'open' ? 'devNotes.markDone' : 'devNotes.reopen')}
         </button>
@@ -132,7 +146,12 @@ export function DevNotes() {
   // Notes marked done or opened again here, which leave the list they were in.
   const [moved, setMoved] = useState<Readonly<Record<string, NoteStatus>>>({});
   const key = `${userId}:${status}:${attempt}`;
-  const [result, setResult] = useState<{ key: string; notes: DevNote[] | null; replies: Record<string, DevNoteReply[]> } | null>(null);
+  const [result, setResult] = useState<{
+    key: string;
+    notes: DevNote[] | null;
+    replies: Record<string, DevNoteReply[]>;
+    people: Record<string, string>;
+  } | null>(null);
 
   useEffect(() => {
     if (known && !developer) router.replace('/');
@@ -144,13 +163,20 @@ export function DevNotes() {
     listDevNotes(status).then(
       async (notes) => {
         // Replies that cannot be loaded leave the notes as they are; the console says why.
-        const replies = await listDevNoteReplies(notes.map((note) => note.id)).catch((error: unknown) => {
-          console.warn('Developer note replies were not loaded', error);
-          return {};
-        });
-        if (live) setResult({ key, notes, replies });
+        // So are names that cannot be loaded.
+        const [replies, people] = await Promise.all([
+          listDevNoteReplies(notes.map((note) => note.id)).catch((error: unknown) => {
+            console.warn('Developer note replies were not loaded', error);
+            return {};
+          }),
+          listDevNotePeople().catch((error: unknown) => {
+            console.warn('Developer note writers were not loaded', error);
+            return {};
+          }),
+        ]);
+        if (live) setResult({ key, notes, replies, people });
       },
-      () => { if (live) setResult({ key, notes: null, replies: {} }); },
+      () => { if (live) setResult({ key, notes: null, replies: {}, people: {} }); },
     );
     return () => { live = false; };
   }, [developer, status, key]);
@@ -174,7 +200,7 @@ export function DevNotes() {
       ) : (
         <ul className="space-y-2">
           {notes.map((note) => (
-            <NoteRow key={note.id} note={note} replies={loaded.replies[note.id] ?? []} status={status}
+            <NoteRow key={note.id} note={note} replies={loaded.replies[note.id] ?? []} people={loaded.people} status={status}
               onMoved={(next) => setMoved((current) => ({ ...current, [note.id]: next }))} />
           ))}
         </ul>

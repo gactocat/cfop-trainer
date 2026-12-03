@@ -92,7 +92,9 @@ export function createDevNoteHandler(options: DevNoteHandlerOptions) {
       });
       if (!developer.ok || (await developer.json()) !== true) return reply(403, { ok: false, reason: 'not a developer' });
 
-      // Row-level security returns the note only to its writer.
+      // Row-level security returns the note only to a developer (only to its
+      // writer before 20261203000000_dev_notes_shared.sql); only the writer's
+      // own note is passed on.
       const found = await fetcher(`${supabase}/rest/v1/dev_notes?select=${NOTE_COLUMNS}&id=eq.${id}`, {
         headers: asUser, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
       });

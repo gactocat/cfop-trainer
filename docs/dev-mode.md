@@ -34,7 +34,11 @@ user id of a developer is written in the code.
 While choosing, the page does not scroll and its own buttons, keys and
 timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
 **Open** or **Done**, newest first (the latest 50), with **Mark done** and
-**Reopen**. A screenshot opens at full size when tapped. Under a note are the
+**Reopen**. The notes are shared: every developer sees every developer's
+notes, each with its writer's short name (the email address's part before
+the @), and may mark any of them done or open again; a note done says who
+marked it done and when (see [Shared notes](#shared-notes)). A screenshot
+opens at full size when tapped. Under a note are the
 replies saying what was done about it (see [Replies](#replies)), and a note
 with replies shows their number beside its comment.
 
@@ -106,6 +110,7 @@ names the note by that key.
 | `screenshot` | A JPEG data URL, at most 400,000 characters (about 290 KiB); the app aims for 250,000. Null when it could not be drawn. |
 | `has_screenshot` | Generated from `screenshot`, so lists can leave the image out. |
 | `status`, `resolved_at` | `open` or `done`, and when it was marked done. |
+| `resolved_by` | Who marked it done; null while open, for notes done before the shared notes' migration, and once that account is deleted. |
 
 `target`:
 
@@ -218,7 +223,8 @@ The route:
    `DEV_NOTE_WEBHOOK_URL` is not set (the note is saved either way);
 2. checks the token with Supabase Auth (`/auth/v1/user`), then that the
    account is a developer (`is_developer()`), then reads the note back as that
-   account (row-level security returns only its own);
+   account and passes it on only when that account wrote it (row-level
+   security lets every developer read every note);
 3. posts the note to `DEV_NOTE_WEBHOOK_URL`, with
    `Authorization: Bearer <DEV_NOTE_WEBHOOK_SECRET>` when that is set, and
    answers `200 {"ok":true,"sent":true}`, or `502` when the webhook fails.
@@ -292,7 +298,8 @@ applied) or 2 (wrong use, no token in the Keychain, no settings). With
 `--json` it prints `{"ok":true,"noteId","replyId"}` or
 `{"ok":false,"status","code","message","hint"}`.
 
-Replies are plain text, up to 4000 characters, shown oldest first with their
+It replies to any developer's note: `reply_dev_note()` checks only that the
+note exists, not who wrote it. Replies are plain text, up to 4000 characters, shown oldest first with their
 author (the token's, `Cube Coach`) and time. Limits: 10 replies a minute per
 token and 100 per note.
 
@@ -375,11 +382,75 @@ How it is guarded, as for `account_data` and `solves`:
   read or change it; only the SQL Editor (or the service role) can.
 - `is_developer()`: security definer, answers for the signed-in account only.
 - `dev_notes`: clients may only select, and the policy returns a developer's
-  own rows. Writes go through `save_dev_note()` and `set_dev_note_status()`
+  own rows (every developer's after the shared notes' migration below).
+  Writes go through `save_dev_note()` and `set_dev_note_status()`
   (security definer), which take the owner from the JWT, refuse accounts not
   in `dev_users` (`42501`) and check every field; the table's checks bound
   each column, including the screenshot's size and kind.
 - Deleting an account deletes its notes and its `dev_users` row.
+
+## Shared notes
+
+The migration is
+[`20261203000000_dev_notes_shared.sql`](../supabase/migrations/20261203000000_dev_notes_shared.sql),
+on top of the notes' and the replies'. It lets every developer read every
+note and its replies, and mark any note done or open again:
+
+- `dev_notes`: the select policy is now `is_developer()` alone (it was the
+  writer's own rows); writing is unchanged, through `save_dev_note()` in the
+  writer's own name. A new column `resolved_by` keeps who marked a note done,
+  and an index `(status, created_at desc)` serves the list.
+- `dev_note_replies`: the select policy is `is_developer()` alone.
+- `set_dev_note_status()`: any note, by a developer; sets `resolved_by`
+  (kept when a note done is marked done again, cleared when reopened).
+- `dev_note_people()`: security definer; to a developer, the short name
+  (`split_part(email, '@', 1)`) of each account that is a developer or wrote
+  or marked done a note; to anyone else, nothing. `auth.users` stays
+  unreadable.
+
+Accounts not in `dev_users` and guests still read and change nothing. The
+app works either side of it: before, the list shows the account's own notes
+without names (it asks again without `resolved_by` and takes no names when
+`dev_note_people()` is missing); after, every developer's.
+
+To apply it, open **SQL Editor** in Supabase Studio for `cfop-trainer`, paste
+the whole file and run it once (running it again is harmless). Then check:
+
+```sql
+-- The policies: "Developers read all notes" and "Developers read all replies".
+select tablename, policyname, qual from pg_policies
+where tablename in ('dev_notes', 'dev_note_replies');
+-- The column and the function exist.
+select column_name from information_schema.columns
+where table_name = 'dev_notes' and column_name = 'resolved_by';
+select has_function_privilege('authenticated', 'public.dev_note_people()', 'EXECUTE'),
+       has_function_privilege('anon', 'public.dev_note_people()', 'EXECUTE');  -- true, false
+-- Every note, with its writer (run in the SQL Editor, which reads as an admin).
+select n.created_at, split_part(u.email, '@', 1) as writer, n.status, left(n.comment, 40)
+from public.dev_notes n join auth.users u on u.id = n.user_id
+order by n.created_at desc limit 10;
+```
+
+Then reload **Developer notes** in the app: each note shows its writer, and
+another developer's notes are listed.
+
+To undo it (notes stay; each developer sees only their own again):
+
+```sql
+drop function public.dev_note_people();
+drop policy "Developers read all notes" on public.dev_notes;
+create policy "Developers read own notes" on public.dev_notes
+  for select to authenticated using ((select auth.uid()) = user_id and (select public.is_developer()));
+drop policy "Developers read all replies" on public.dev_note_replies;
+create policy "Developers read replies to own notes" on public.dev_note_replies
+  for select to authenticated using (
+    (select public.is_developer())
+    and exists (select 1 from public.dev_notes as note where note.id = dev_note_replies.note_id and note.user_id = (select auth.uid()))
+  );
+-- Then run set_dev_note_status from 20261128000000_dev_notes.sql again, and:
+drop index public.dev_notes_by_status;
+alter table public.dev_notes drop column resolved_by;
+```
 
 To undo it (this deletes every note):
 
@@ -419,6 +490,15 @@ removal from `dev_users`, and the cascade on account deletion. The replies'
 migration likewise: the right token writes with the public key, a wrong,
 short or missing one writes nothing, nobody reads the tokens or writes the
 replies directly, each developer reads only the replies to their own notes,
-the limits, and a replaced token keeps its replies. The screens
+the limits, and a replaced token keeps its replies. The shared notes'
+migration likewise, with two developers and one other account, before and
+after it (and run twice): each developer lists, opens the screenshot of and
+reads the replies to the other's notes, marks them done and reopens them
+(who and when kept, cleared on reopen); the other account and guests read,
+write and change nothing and get no names; nobody saves in another's name,
+overwrites another's note or changes a note directly; the bot's
+`reply_dev_note()` replies to either developer's note; a developer taken off
+`dev_users` sees nothing; deleting an account clears `resolved_by` on
+others' notes. The screens
 were checked against a local stand-in for Auth and PostgREST running the same
 migrations in PGlite, with a local webhook receiver.
