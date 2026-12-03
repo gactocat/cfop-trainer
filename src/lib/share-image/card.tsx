@@ -10,6 +10,9 @@
 // Satori lays out flexbox only, so the stages' table has columns of fixed
 // widths worked out from its figures, the moves' size is picked from their
 // counted lines (NarrowStages), and the scramble's from its length.
+// A share link's card (linkCard) is the same card wide, 1.91:1 as Open
+// Graph and X's large card show it: the scramble across the top, the cube
+// beside the time, its figures and the stages' times as a band (LinkCard).
 
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
@@ -17,7 +20,7 @@ import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { CfopStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
-import { CARD_MARGIN, colourOfLetter, SHARE_IMAGE, shareImageSize, SITE, type SharePayload, type ShareStage } from './payload';
+import { CARD_MARGIN, colourOfLetter, LINK_CARD_MARGIN, LINK_IMAGE, SHARE_IMAGE, shareImageSize, SITE, type SharePayload, type ShareStage } from './payload';
 import { shareText, type ShareTextKey } from './text';
 
 /**
@@ -453,6 +456,65 @@ function HandCard({ payload, text }: { payload: SharePayload; text: Text }) {
   );
 }
 
+/** The stages' times, the four pairs as one F2L: a band in the stages' colours, each part as long as its time, its name and time under it. */
+function StageBand({ payload, text, width }: { payload: SharePayload; text: Text; width: number }) {
+  const groups: { key: string; label: string; colour: string; ms: number }[] = [];
+  for (const stage of payload.stages) {
+    const pair = stage.stage.startsWith('f2l');
+    const last = groups[groups.length - 1];
+    const ms = stage.skipped ? 0 : stage.ms;
+    if (pair && last?.key === 'f2l') last.ms += ms;
+    else groups.push({ key: pair ? 'f2l' : stage.stage, label: pair ? 'F2L' : text[STAGE_LABEL[stage.stage]], colour: STAGE_COLOUR[stage.stage], ms });
+  }
+  const total = groups.reduce((sum, g) => sum + g.ms, 0);
+  if (groups.length < 2 || total <= 0) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', width: u(width), gap: u(6) }}>
+      <div style={{ display: 'flex', width: '100%', height: u(6), gap: u(2), borderRadius: u(3), overflow: 'hidden' }}>
+        {groups.filter((g) => g.ms > 0).map((g) => (
+          <div key={g.key} style={{ display: 'flex', height: '100%', flexGrow: g.ms / total, flexBasis: 0, minWidth: u(2), backgroundColor: g.colour }} />
+        ))}
+      </div>
+      <div style={{ display: 'flex', width: '100%' }}>
+        {groups.map((g) => (
+          <div key={g.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+            <span style={{ fontFamily: SANS, fontWeight: 500, fontSize: u(11), color: T[400] }}>{g.label}</span>
+            <span style={{ fontFamily: MONO, fontWeight: 600, fontSize: u(14), color: g.ms > 0 ? T[100] : T[500] }}>{g.ms > 0 ? formatStageTime(g.ms) : '-'}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A share link's card: the scramble across the top as a solve with no stages has it; the cube beside the time, its figures and the stages' band. */
+function LinkCard({ payload, text, inner }: { payload: SharePayload; text: Text; inner: number }) {
+  const fit = scrambleFit(payload.scramble, inner - 34 - BAND_TITLE);
+  const spring = <div style={{ display: 'flex', flex: 1 }} />;
+  const right = 400;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, width: '100%', gap: u(12) }}>
+      <div style={{ display: 'flex', alignItems: 'center', width: '100%', height: u(20 + fit.lines * BAND_LINE), borderRadius: u(16), border: rule(), padding: `0 ${u(16)}px 0 ${u(20)}px`, backgroundColor: T.panel }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(6), width: u(BAND_TITLE), flexShrink: 0, fontFamily: SANS, fontWeight: 600, fontSize: u(14), color: T[300] }}>
+          {SCRAMBLE_ICON}
+          <span>{text['solve.scramble.section']}</span>
+        </div>
+        <Moves scramble={payload.scramble} fit={fit} grow />
+      </div>
+      {spring}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(48), width: '100%' }}>
+        {payload.cube && <Cube stickers={payload.cube} height={fit.lines > 1 ? 168 : 192} />}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: u(18) }}>
+          <Time payload={payload} size={Math.min(payload.penalty === 'dnf' ? 80 : 104, right / timeWidth(payload))} />
+          <Figures payload={payload} text={text} width={right} />
+          <StageBand payload={payload} text={text} width={right} />
+        </div>
+      </div>
+      {spring}
+    </div>
+  );
+}
+
 /** The six sticker colours as rgba at `a`, for the backdrop's faint washes. */
 function sticker(colour: CubeColour, a: number) {
   const hex = STICKER_COLOURS[colour].replace('#', '');
@@ -495,20 +557,22 @@ function TopBand() {
   );
 }
 
-/** The share image's card, shareImageSize in pixels. `logo` is public/logo.svg as a data URL. */
-function ShareCard({ payload, logo }: { payload: SharePayload; logo: string }) {
+/** The card on its backdrop: the share image's (shareImageSize) or a link's (LINK_IMAGE, `link`). `logo` is public/logo.svg as a data URL. */
+function ShareCard({ payload, logo, link = false }: { payload: SharePayload; logo: string; link?: boolean }) {
   const look = LOOKS[payload.theme];
-  const size = shareImageSize(payload);
+  const size = link ? LINK_IMAGE : shareImageSize(payload);
+  const margin = link ? LINK_CARD_MARGIN : CARD_MARGIN;
   const text = shareText(payload.locale);
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', backgroundColor: look.backdrop, backgroundImage: backdropWash(look.wash, payload.theme === 'light') }}>
       <div style={{
-        display: 'flex', flexDirection: 'column', position: 'relative', width: size.width - CARD_MARGIN * 2, height: size.height - CARD_MARGIN * 2,
+        display: 'flex', flexDirection: 'column', position: 'relative', width: size.width - margin * 2, height: size.height - margin * 2,
         gap: u(12), padding: u(PAD), borderRadius: 44, border: `1.5px solid ${look.border}`, boxShadow: look.shadow,
         backgroundColor: T[900], color: T[100], fontFamily: SANS,
       }}>
         <TopBand />
-        {payload.stages.length > 0 ? <StagedCard payload={payload} text={text} /> : <HandCard payload={payload} text={text} />}
+        {link ? <LinkCard payload={payload} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} />
+          : payload.stages.length > 0 ? <StagedCard payload={payload} text={text} /> : <HandCard payload={payload} text={text} />}
         <Footer logo={logo} />
       </div>
     </div>
@@ -529,4 +593,10 @@ function expand(node: ReactNode): ReactNode {
 export function shareCard(payload: SharePayload, logo: string): ReactNode {
   T = LOOKS[payload.theme].palette;
   return expand(<ShareCard payload={payload} logo={logo} />);
+}
+
+/** A share link's card (LINK_IMAGE), for its page's Open Graph and X card. */
+export function linkCard(payload: SharePayload, logo: string): ReactNode {
+  T = LOOKS[payload.theme].palette;
+  return expand(<ShareCard payload={payload} logo={logo} link />);
 }

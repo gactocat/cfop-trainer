@@ -99,6 +99,12 @@ export function formatTimerTime(ms: number): string {
   return `${whole}${fraction}`;
 }
 
+/** A solve's time as a post or a link's card gives it: 12.345, 15.872+ with +2, DNF. */
+export function formatShareTime({ ms, penalty }: { ms: number; penalty?: Penalty }): string {
+  if (penalty === 'dnf') return 'DNF';
+  return penalty === 'plus2' ? `${formatTimerTime(ms + 2000)}+` : formatTimerTime(ms);
+}
+
 /**
  * A time in the stages table: seconds to the tenth with their unit ("4.4s",
  * "62.3s" past a minute), cut as a timer is, with the same hair as

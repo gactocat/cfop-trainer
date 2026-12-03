@@ -23,15 +23,16 @@ import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
  * starting again from this scramble, guided on a smart cube as any other.
- * Solved, it is recorded as any other solve.
+ * Solved, it is recorded as any other solve. From a shared solve's page
+ * (`from` link), the viewer's own solve screen, with their own settings.
  */
-function TryAgain({ mode, record }: { mode: SolveMode; record: SolveRecord }) {
+export function TryAgain({ mode, record, from = 'record' }: { mode: SolveMode; record: SolveRecord; from?: 'record' | 'link' }) {
   const { t } = useT();
   const spec = useModeScrambleSpec(mode);
   return (
     <Link data-ui="SolveRecordPage.tryAgain" href={SOLVE_MODE[mode].href}
       onClick={() => {
-        track('try_again', { mode, from: 'record' });
+        track('try_again', { mode, from });
         scrambleFeed(spec).give(record.scramble);
       }} className={buttonClass('secondary', 'sm')}>
       {t('solve.tryAgain')}

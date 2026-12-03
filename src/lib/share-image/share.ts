@@ -36,7 +36,8 @@ export async function fetchShareImage(payload: SharePayload, name: string): Prom
   return new File([await response.blob()], name, { type: 'image/png' });
 }
 
-function save(file: File) {
+/** Saves the image as a download (a computer's Save image). */
+export function saveImage(file: File) {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -91,5 +92,5 @@ export async function shareImage(file: File, text?: string): Promise<void> {
       if (error instanceof DOMException && error.name === 'AbortError') return;
     }
   }
-  save(file);
+  saveImage(file);
 }

@@ -9,6 +9,7 @@ import { useT } from '@/hooks/useT';
 import { useMounted } from '@/hooks/useMounted';
 import { practicePageOf, practicePathOf, TIMES_SEGMENT } from '@/lib/practice-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
+import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
@@ -42,8 +43,10 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // the records, everything else to the top page. A page under a practice or
 // a solve (its session, its records, one solve of them) has no title of its
 // own: it keeps the title of the page it is under. Null on the top page
-// itself (and on /account, which shows it).
-function pageFor(pathname: string, t: Translate): Page | null {
+// itself (and on /account, which shows it). A shared solve's page (/s) is
+// titled by its kind, read from the query (`search`, known in the browser
+// only), with none for a link that cannot be read.
+function pageFor(pathname: string, t: Translate, search: string): Page | null {
   const [first, id, under] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
@@ -60,6 +63,10 @@ function pageFor(pathname: string, t: Translate): Page | null {
   if (practice?.kind === 'case') {
     const name = caseName(practice.practice, practice.caseId, t);
     return name ? { title: name, up: { href: `/${practice.practice}/${encodeURIComponent(practice.caseId)}`, label: name } } : null;
+  }
+  if (`/${first}` === SOLVE_LINK_PATH && !id) {
+    const event = decodeSolveLink(new URLSearchParams(search).get(SOLVE_LINK_PARAM))?.event;
+    return event ? { title: SOLVE_MODE[event].label, up: home } : null;
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };
@@ -135,8 +142,8 @@ export function HeaderTitle() {
   const { t } = useT();
   const pathname = usePathname() ?? '/';
   useEffect(() => { track(pathname); }, [pathname]);
-  const page = pageFor(pathname, t);
   const mounted = useMounted();
+  const page = pageFor(pathname, t, mounted ? window.location.search : '');
   // The query is known in the browser only.
   const upHref = page ? `${page.up.href}${page.up.keepQuery && mounted ? window.location.search : ''}` : '/';
   const back = useUpLink(upHref);

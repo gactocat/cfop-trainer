@@ -3,7 +3,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
-import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
@@ -55,15 +54,17 @@ export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[];
  * to its end, forward or back; any other is gone to at once. The cube rests
  * between steps. `points` are the cube before the first move and after
  * each; each move is in the notation of how the cube was held before it.
+ * `ms`, for a step played at a solve's own pace, is the most its turn may
+ * take (until the next one).
  */
 export function useCubeSteps(points: readonly StagePoint[], moves: readonly string[]) {
   const [step, setStep] = useState(0);
   // The move just played, from the state shown before (a slice, a rotation or a step back is not read from the states).
-  const [made, setMade] = useState<{ from: CubeState; alg: string } | undefined>(undefined);
-  const go = (to: number) => {
+  const [made, setMade] = useState<CubeGuide['made']>(undefined);
+  const go = (to: number, ms?: number) => {
     if (to < 0 || to > moves.length || to === step) return;
     const alg = to === step + 1 ? moves[step] : to === step - 1 ? invertAlg(moves[to]) : null;
-    setMade(alg ? { from: points[step].state, alg } : undefined);
+    setMade(alg ? { from: points[step].state, alg, ...(ms !== undefined ? { ms } : {}) } : undefined);
     setStep(to);
   };
   const point = points[step];

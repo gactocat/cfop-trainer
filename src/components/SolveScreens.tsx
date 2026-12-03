@@ -610,7 +610,7 @@ function bringIntoView(element: HTMLElement) {
   if (by) window.scrollBy({ top: by, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-/** A stage played on the cube: a pause on where it began, then a move each this long (a turn takes 240 ms, then rests). */
+/** A stage played on the cube: a pause on where it began, then a move each this long (a turn takes 240 ms, then rests). The whole solve played at its own pace pauses as long first. */
 const PLAY_LEAD_MS = 500;
 const PLAY_MOVE_MS = 400;
 
@@ -619,6 +619,10 @@ const PLAY_MOVE_MS = 400;
  * scramble: the scrambled cube first, then each move played, the first
  * after the rotation that turned the cube over to solve (recordReplay). The
  * buttons (and the arrow keys) step it, the cube resting between steps;
+ * Play between them plays the solve from where it is (from the start at
+ * its end) at the pace it was made, each move when it was made on the
+ * solve's clock (its turn cut to the time before the next), so it ends
+ * as long after the first move as the solve took; again, it pauses;
  * between them, where the steps stand (moves made / moves) and the stage
  * the cube is in. `children` (the time and the figures) come next, then
  * the stages (SolveStages), and the cube with its buttons stays in view
@@ -651,11 +655,14 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const [playing, setPlaying] = useState<CfopStage | null>(null);
   // A shortest cross on the cube: the buttons step it, and the solve's stage plays no further.
   const crossOn = !!crossPlay?.guide;
+  // The whole solve playing at its own pace: when (performance.now) its clock read 0.
+  const [live, setLive] = useState<number | null>(null);
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     crossPlay?.clear();
     setPicked(null);
     setPlaying(null);
+    setLive(null);
     go(to);
   };
   const pick = (name: CfopStage) => {
@@ -664,6 +671,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     crossPlay?.clear();
     setPicked(name);
     setPlaying(null);
+    setLive(null);
     go(span.from);
     if (box.current) bringIntoView(box.current);
   };
@@ -676,6 +684,20 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     pick(name);
     setPlaying(name);
   };
+  // The whole solve at its own pace, from where the cube is (from the start at the end); again, pause.
+  const playLive = () => {
+    if (live !== null || last === 0) {
+      setLive(null);
+      return;
+    }
+    const from = step >= last ? 0 : step;
+    crossPlay?.clear();
+    setPicked(null);
+    setPlaying(null);
+    go(from);
+    // From the start, a moment on the scrambled cube before the first move.
+    setLive(performance.now() + (from === 0 ? PLAY_LEAD_MS - replay.moves[0].t : -replay.moves[from - 1].t));
+  };
   const span = playing && !crossOn ? replay.stages.find((s) => s.stage === playing) : undefined;
   useEffect(() => {
     if (!span) return;
@@ -685,6 +707,17 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     }, step === span.from ? PLAY_LEAD_MS : PLAY_MOVE_MS);
     return () => window.clearTimeout(timer);
   }, [span, step, go]);
+  useEffect(() => {
+    if (live === null || crossOn) return;
+    const timer = window.setTimeout(() => {
+      if (step >= last) return setLive(null);
+      // Each turn as long as it has before the next, as the solve was made.
+      const next = replay.moves[step + 1];
+      go(step + 1, next ? next.t - replay.moves[step].t : undefined);
+      if (step + 1 >= last) setLive(null);
+    }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [live, crossOn, step, last, replay, go]);
   return (
     <>
       {/*
@@ -697,7 +730,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-2 flex w-full flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube guide={crossOn ? crossPlay!.guide! : guide} />
-          <StepButtons step={crossOn ? crossPlay!.step : step} last={crossOn ? crossPlay!.last : last} go={crossOn ? crossPlay!.go : stepTo}>
+          <StepButtons step={crossOn ? crossPlay!.step : step} last={crossOn ? crossPlay!.last : last} go={crossOn ? crossPlay!.go : stepTo}
+            play={{ playing: live !== null && !crossOn, toggle: playLive }}>
             {/* As wide as its longest, so the buttons stay where they are. */}
             <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
               {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}

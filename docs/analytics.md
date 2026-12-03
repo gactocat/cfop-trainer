@@ -51,8 +51,8 @@ browsers included).
   (`disable_external_dependency_loading`).
 - `before_send` drops everything while sending is not allowed, and cuts every
   URL (`$current_url`, `$referrer`, links in clicks) to origin and path: the
-  query carries record IDs, and the account page's hash carries sign-in
-  tokens.
+  query carries record IDs and a shared solve's whole data (`/s?d=…`), and
+  the account page's hash carries sign-in tokens.
 
 What this gives: page views and paths between pages, unique visitors and
 sessions as PostHog's cookieless mode counts them, the events below, browser,
@@ -84,8 +84,9 @@ table in step with them.
 | `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
-| `share_image` | A solve's share image is made and offered to share | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, `image`: Share image; chosen on a phone or tablet, absent on a computer, which has no choice) |
-| `try_again` | Try again on a result or a record | `mode`, `from` |
+| `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, the image to the share sheet on a phone or tablet, X's post page with the link on a computer; `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer |
+| `solve_link_viewed` | A solve's share link is opened and read (`/s`) | `mode` |
+| `try_again` | Try again on a result, a record or a shared solve | `mode`, `from` (`result`, `record`, `link`) |
 | `case_detail_viewed` | A case page is opened | `practice`, `case_id` |
 | `algorithm_starred` | An algorithm is starred | `practice`, `case_id` |
 | `case_set_saved` | A set of cases is saved or updated | `practice`, `cases` (how many), `updated` |

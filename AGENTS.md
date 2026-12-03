@@ -4,12 +4,14 @@ Web app for managing CFOP F2L and PLL algorithms, recording solve times, and
 training recognition with random cases. Guest data lives in `localStorage`.
 Optional Supabase email/password accounts save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
-Next.js has three API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has four API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
-and `/api/share-image`, which draws a solve's share image. Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
+`/api/share-image`, which draws a solve's share image, and
+`/api/solve-card`, a shared solve link's card image. Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
-Stack: Next.js (App Router, every page prerendered at build time), React 19,
+Stack: Next.js (App Router, every page prerendered at build time but a shared
+solve's `/s`), React 19,
 TypeScript strict, Tailwind CSS v4, cubing.js for 3D / LL visualisation.
 Capacitor 8 packages a separate static export for iOS 18+. See `docs/ios.md`.
 Native guest data uses Preferences; session credentials use the Keychain.
@@ -48,15 +50,16 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
-  the old stage pages `…/stage` redirect to it in `next.config.ts`),
-  `manifest.ts`. A practice and a solve are their route's layout
+  the old stage pages `…/stage` redirect to it in `next.config.ts`), a
+  solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
+  drawn on request so its card shows the solve), `manifest.ts`. A practice and a solve are their route's layout
   (`KeptScreen`), so they stay as they are behind those pages. Detail routes use
   `generateStaticParams`. The top page's groups and entries are data in
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`,
-  `/api/share-image`) everywhere but
-  the iOS static export.
+  `/api/share-image`, `/api/solve-card`) and `page.web.tsx` (`/s`)
+  everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,
   `RandomTrainer` / `F2LRandomTrainer`, ...); keep them in step when changing
@@ -104,6 +107,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   (`lib/solver/optimal-cross.ts`, in the scramble worker). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
+  Its Share dialog also copies the solve's link, which packs the solve into
+  the URL (no database; format in `docs/solve.md`).
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

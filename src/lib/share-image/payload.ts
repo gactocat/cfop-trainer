@@ -15,6 +15,9 @@ export const SHARE_IMAGE = { width: 1080, height: 1080 } as const;
 const SHARE_IMAGE_SHORT = { width: 1080, height: 720 } as const;
 /** The backdrop round the card, in pixels. */
 export const CARD_MARGIN = 64;
+/** A share link's card (Open Graph, X's large card): 1.91:1, its backdrop narrower. */
+export const LINK_IMAGE = { width: 1200, height: 630 } as const;
+export const LINK_CARD_MARGIN = 36;
 
 /** The image's size for `payload`. */
 export const shareImageSize = (payload: Pick<SharePayload, 'stages'>) => (payload.stages.length > 0 ? SHARE_IMAGE : SHARE_IMAGE_SHORT);

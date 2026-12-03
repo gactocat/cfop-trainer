@@ -7,32 +7,37 @@ import type { MessageKey } from '@/i18n/messages';
 import { track } from '@/lib/analytics';
 import { SITE } from '@/lib/share-image/payload';
 import { sharePayload } from '@/lib/share-image/from-record';
-import { fetchShareImage, shareImage, ShareImageError, sharesToSheet } from '@/lib/share-image/share';
+import { fetchShareImage, saveImage, shareImage, ShareImageError, sharesToSheet } from '@/lib/share-image/share';
+import { isNativeApp } from '@/lib/native';
+import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { formatTimerTime } from '@/lib/solve/solve-stats';
+import { formatShareTime } from '@/lib/solve/solve-stats';
 import { AppModal } from './AppModal';
 import { buttonClass, Icon, iconButtonClass, Loader } from './ui';
 
-// A solve's result as one image to share (X and the like), drawn by the
+// A solve's result to share: as one image (X and the like), drawn by the
 // server from what the result shows (lib/share-image), so it is the same
 // image from every device: the logo and when it was solved, the cube as
 // scrambled beside the time and its figures, the scramble and the stages
-// with each stage's moves, the site at the foot.
+// with each stage's moves, the site at the foot; or as a link to a page
+// that shows the solve itself (lib/solve/solve-link.ts).
 
 const SHARE_ICON = (
   <Icon>
     <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><path d="m16 6-4-4-4 4" /><path d="M12 2v13" />
   </Icon>
 );
+const SAVE_ICON = <Icon><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></Icon>;
+const LINK_ICON = (
+  <Icon>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </Icon>
+);
+const CHECK_ICON = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-5-5" /></Icon>;
 
-/** How long a failure's note stays. */
+/** How long a failure's note stays, and a copied link's check. */
 const NOTE_MS = 4000;
-
-/** The time as the post's text gives it: 12.345, 15.872+ with +2, DNF. */
-function shareTime(record: SolveRecord): string {
-  if (record.penalty === 'dnf') return 'DNF';
-  return record.penalty === 'plus2' ? `${formatTimerTime(record.ms + 2000)}+` : formatTimerTime(record.ms);
-}
+const COPIED_MS = 1500;
 
 /** The image's file name, from when the solve was recorded: cfop-trainer-20261130-2114.png. */
 function fileName(record: SolveRecord): string {
@@ -47,36 +52,39 @@ const X_LOGO = (
   </svg>
 );
 
-type Target = 'x' | 'image';
+type Target = 'x' | 'image' | 'link';
+
+/** The solve's link: to the website from the app, else to where the page is (cfop.app, or a preview). */
+const linkOf = (record: SolveRecord) => solveLink(record, isNativeApp() ? SITE : window.location.origin);
 
 /**
- * Shares a solve's result as an image: an icon button that, pressed, asks
- * the server for the image (the loader in the icon's place meanwhile, so
- * nothing moves). On a computer it goes straight to the share sheet with a
- * short line (the time and the site's link), or is saved where there is
- * none (share-image/share.ts). Where sharing is a share sheet (the app, a
- * phone's or tablet's browser) a small dialog asks first: Post to X gives
- * the sheet the image with the time and the link as the post's text (no
- * app takes an image straight from a web page, X included, so the sheet
- * is the way in), Share image gives it the image alone. The image is asked
- * for as the dialog opens, so it is mostly there by the choice, and the
- * share runs from that tap (a browser shares only soon after one).
- * Offline, or when the image cannot be had, a short note shows under the
- * button for a moment, over what is below rather than moving it. The image
- * got is kept for the same solve and language, so pressing again shares it
- * at once.
+ * Shares a solve's result: an icon button that opens a small dialog of
+ * three. Where sharing is a share sheet (the app, a phone's or tablet's
+ * browser): Post to X gives the sheet the image with the time and the
+ * solve's link as the post's text (no app takes an image straight from a
+ * web page, X included, so the sheet is the way in), Share image gives it
+ * the image alone. On a computer: Post to X opens X's post in a new tab
+ * with the same text (the link's card shows the image), Save image saves
+ * it. Copy link, on both, copies the solve's link (its icon a check for a
+ * moment, so nothing moves). The image is asked of the server as the
+ * dialog opens where it goes to a sheet, so it is mostly there by the
+ * choice, and the share runs from that tap (a browser shares only soon
+ * after one); on a computer when Save is chosen. Offline, or when the
+ * image cannot be had, a short note shows under the button for a moment,
+ * over what is below rather than moving it. The image got is kept for the
+ * same solve and language, so it is shared again at once.
  */
 export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
   const { t, locale } = useT();
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
-  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<MessageKey | null>(null);
-  const [choosing, setChoosing] = useState(false);
+  /** The dialog, open: whether it shares to a sheet, and the solve's link (null when it has none). */
+  const [choosing, setChoosing] = useState<{ sheet: boolean; link: string | null } | null>(null);
   const [chosen, setChosen] = useState<Target | null>(null);
+  const [copied, setCopied] = useState(false);
   const made = useRef<{ key: string; file: Promise<File> } | null>(null);
-  /** The dialog is open, and the choice in it waiting for the image. */
-  const asking = useRef(false);
+  /** The choice waiting for the image. */
   const waiting = useRef<Target | null>(null);
 
   useEffect(() => {
@@ -84,6 +92,11 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     const timer = setTimeout(() => setNote(null), NOTE_MS);
     return () => clearTimeout(timer);
   }, [note]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   /** The image for the solve as shown now: the one asked for already, or asked for now. */
   const image = (): Promise<File> => {
@@ -94,57 +107,51 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     const file = fetchShareImage(payload, fileName(record));
     const entry = { key, file };
     made.current = entry;
-    setBusy(true);
-    file.catch(() => { if (made.current === entry) made.current = null; }).finally(() => setBusy(false));
+    file.catch(() => { if (made.current === entry) made.current = null; });
     return file;
   };
 
-  const failed = (error: unknown) => {
-    console.warn('The share image could not be made', error);
-    setNote(error instanceof ShareImageError && error.reason === 'offline' ? 'solve.share.offline' : 'solve.share.failed');
+  const failed = (error: unknown, what = 'The share image could not be made') => {
+    console.warn(what, error);
+    setNote(error instanceof ShareImageError ? (error.reason === 'offline' ? 'solve.share.offline' : 'solve.share.failed') : 'solve.share.copyFailed');
   };
 
-  const share = (file: File, target: Target | null) => {
-    track('share_image', target ? { mode: record.event, from, target } : { mode: record.event, from });
-    const text = target === 'image' ? undefined
-      : target === 'x' ? `${shareTime(record)}\n${SITE}`
-      : t('solve.share.text', { time: shareTime(record), url: SITE });
-    void shareImage(file, text).catch((error) => console.warn('The share image could not be shared', error));
-  };
+  /** The post's text: the time, and the solve's link (the site's where it has none). */
+  const postText = (link: string | null) => `${formatShareTime(record)}\n${link ?? SITE}`;
 
   const close = () => {
-    asking.current = false;
     waiting.current = null;
     setChosen(null);
-    setChoosing(false);
+    setCopied(false);
+    setChoosing(null);
   };
 
-  const press = async () => {
-    if (busy && !sharesToSheet()) return;
+  const press = () => {
     setNote(null);
-    if (sharesToSheet()) {
-      if (navigator.onLine === false && !made.current) return failed(new ShareImageError('offline'));
-      asking.current = true;
-      setChoosing(true);
-      image().catch((error) => {
-        // Failed before a choice: the dialog gives way to the note.
-        if (!asking.current || waiting.current) return;
-        close();
-        failed(error);
-      });
-      return;
-    }
-    let file: File;
-    try {
-      file = await image();
-    } catch (error) {
-      return failed(error);
-    }
-    share(file, null);
+    const sheet = sharesToSheet();
+    setChoosing({ sheet, link: linkOf(record) });
+    // Asked for now where the share must follow the tap closely; a failure shows when it is chosen.
+    if (sheet && navigator.onLine !== false) image().catch(() => {});
+  };
+
+  const copy = (link: string) => {
+    track('share_image', { mode: record.event, from, target: 'link' });
+    navigator.clipboard.writeText(link).then(() => setCopied(true), (error) => {
+      close();
+      failed(error, 'The link could not be copied');
+    });
   };
 
   const choose = async (target: Target) => {
-    if (waiting.current) return;
+    if (!choosing || waiting.current) return;
+    const { sheet, link } = choosing;
+    if (target === 'link') return link && copy(link);
+    if (target === 'x' && !sheet) {
+      // A computer's X takes no image from here: the post's text, the link's card showing the image.
+      track('share_image', { mode: record.event, from, target });
+      window.open(`https://x.com/intent/post?text=${encodeURIComponent(postText(link))}`, '_blank', 'noopener');
+      return close();
+    }
     waiting.current = target;
     setChosen(target);
     let file: File;
@@ -157,7 +164,9 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     }
     if (waiting.current !== target) return;
     close();
-    share(file, target);
+    track('share_image', { mode: record.event, from, target });
+    if (!sheet) return saveImage(file);
+    void shareImage(file, target === 'x' ? postText(link) : undefined).catch((error) => console.warn('The share image could not be shared', error));
   };
 
   const option = (target: Target, icon: ReactNode, label: MessageKey) => (
@@ -172,9 +181,9 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
 
   return (
     <span className="relative inline-flex">
-      <button data-ui="SolveShare.button" type="button" onClick={() => void press()} aria-busy={busy || undefined}
+      <button data-ui="SolveShare.button" type="button" onClick={press}
         aria-label={t('solve.share')} title={t('solve.share')} className={`${iconButtonClass('ghost', false, size)} ${className}`}>
-        {busy ? <Loader className="size-4 text-[#43bd89]" label={t('solve.share')} /> : SHARE_ICON}
+        {SHARE_ICON}
       </button>
       <span role="status" data-ui="SolveShare.note"
         className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-[11px] leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
@@ -184,7 +193,9 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
         <AppModal title={t('solve.share.title')} onClose={close}>
           <div data-ui="SolveShare.choice" className="flex flex-col gap-2">
             {option('x', X_LOGO, 'solve.share.x')}
-            {option('image', SHARE_ICON, 'solve.share.image')}
+            {choosing.sheet ? option('image', SHARE_ICON, 'solve.share.image') : option('image', SAVE_ICON, 'solve.share.save')}
+            {choosing.link && option('link', copied ? CHECK_ICON : LINK_ICON, 'solve.share.link')}
+            <span role="status" className="sr-only">{copied ? t('solve.share.copied') : ''}</span>
           </div>
         </AppModal>
       )}

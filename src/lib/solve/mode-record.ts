@@ -154,6 +154,8 @@ export interface StagePoint {
 interface StageMoves {
   stage: CfopStage;
   moves: string[];
+  /** When each move was made: its last turn's time. */
+  times: number[];
   points: StagePoint[] | null;
 }
 
@@ -185,7 +187,8 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
       }),
     ];
     frame = read.frame;
-    return { stage: CFOP_STAGES[i], moves: read.moves.map((move) => move.move), points };
+    const times = read.moves.map((move) => turns[Math.min(turns.length - 1, from + 1 + move.end)].t);
+    return { stage: CFOP_STAGES[i], moves: read.moves.map((move) => move.move), times, points };
   });
 }
 
@@ -237,9 +240,10 @@ export interface SolveReplay {
    * was held before it, and the stage it belongs to. The first is led by
    * the whole-cube rotation that turns the scramble's holding over to the
    * solve's (x2 for a white cross scrambled white on top), as the solver
-   * turned it over after the scramble.
+   * turned it over after the scramble. `t` is when it was made, on the
+   * solve's clock (its last turn's time), to play it at its own pace.
    */
-  moves: { move: string; stage: CfopStage }[];
+  moves: { move: string; stage: CfopStage; t: number }[];
   /**
    * Each of the kind's stages and the steps it runs between: `from`, the
    * cube as it began (where the stage before ended; the scrambled cube for
@@ -265,7 +269,7 @@ export function recordReplay(record: ReadableRecord): SolveReplay | null {
   const first = stages[0].points![0];
   if (!stateEquals(first.state, scrambled.state)) return null;
   const rotation = rotationBetween(scrambled.frame, first.frame);
-  const moves = stages.flatMap((s) => s.moves.map((move) => ({ move, stage: s.stage })));
+  const moves = stages.flatMap((s) => s.moves.map((move, i) => ({ move, stage: s.stage, t: s.times[i] })));
   if (rotation && moves.length) moves[0] = { ...moves[0], move: `${rotation} ${moves[0].move}` };
   let step = 0;
   const spans = stages.map((s) => ({ stage: s.stage, from: step, to: (step += s.moves.length) }));

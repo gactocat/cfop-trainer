@@ -2,14 +2,19 @@
 // route): the body checked (payload.ts), then drawn (card.tsx) as a PNG
 // with the app's fonts (src/fonts/share, scripts/share-image-fonts.py) and
 // logo. Nothing is stored and no secret is used. The iOS app calls the
-// website's, from capacitor://localhost.
+// website's, from capacitor://localhost. A share link's card (GET
+// /api/solve-card?d=…) is drawn the same way from the solve in the link
+// (solve-link.ts), the same image for the same link, so it is cached.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { ImageResponse } from 'next/og';
-import { shareCard } from './card';
-import { parseSharePayload, SHARE_PAYLOAD_MAX, shareImageSize, type SharePayload } from './payload';
+import { holdingFrame } from '@/lib/smart-cube/holding';
+import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
+import { linkCard, shareCard } from './card';
+import { sharePayload } from './from-record';
+import { LINK_IMAGE, parseSharePayload, SHARE_PAYLOAD_MAX, shareImageSize, type SharePayload } from './payload';
 
 const APP_ORIGINS = ['capacitor://localhost'];
 
@@ -64,16 +69,39 @@ export async function handleShareImage(request: Request): Promise<Response> {
   if (!payload) return fail(400, 'payload');
 
   try {
-    const { fonts, logo } = await loadAssets();
-    const image = new ImageResponse(shareCard(payload, logo) as ReactElement, {
-      ...shareImageSize(payload),
-      fonts: fonts.filter((f) => !f.locale || f.locale === payload.locale).map(({ name, data, weight }) => ({ name, data, weight, style: 'normal' as const })),
-    });
-    // Drawn here, so a failure is answered as one rather than as a broken stream.
-    const png = await image.arrayBuffer();
+    const png = await draw(payload, (logo) => shareCard(payload, logo), shareImageSize(payload));
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', ...cors } });
   } catch (error) {
     console.error('share image', error);
     return fail(500, 'draw');
+  }
+}
+
+/** The PNG of a card for `payload`, with its language's fonts. Drawn here, so a failure is thrown rather than sent as a broken stream. */
+async function draw(payload: SharePayload, card: (logo: string) => unknown, size: { width: number; height: number }): Promise<ArrayBuffer> {
+  const { fonts, logo } = await loadAssets();
+  const image = new ImageResponse(card(logo) as ReactElement, {
+    ...size,
+    fonts: fonts.filter((f) => !f.locale || f.locale === payload.locale).map(({ name, data, weight }) => ({ name, data, weight, style: 'normal' as const })),
+  });
+  return image.arrayBuffer();
+}
+
+/**
+ * A share link's card: the solve in its `d`, drawn in English and the dark
+ * theme (no viewer's settings are known), a solve timed by hand held white
+ * top, green front. The same data always gives the same image, so browsers
+ * and the CDN keep it.
+ */
+export async function handleSolveCard(request: Request): Promise<Response> {
+  const record = decodeSolveLink(new URL(request.url).searchParams.get(SOLVE_LINK_PARAM));
+  if (!record) return new Response('Not a solve', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
+  const payload = sharePayload(record, holdingFrame('white-green'), 'en', 'dark');
+  try {
+    const png = await draw(payload, (logo) => linkCard(payload, logo), LINK_IMAGE);
+    return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable' } });
+  } catch (error) {
+    console.error('solve card', error);
+    return new Response('Not drawn', { status: 500, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
   }
 }

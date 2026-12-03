@@ -459,24 +459,33 @@ has room. It is in the app's language and in the theme the app shows
 card on a dark room or a white card on pale paper, one design in two
 palettes; an app that sends no theme (one from before it) gets the dark. Share is an icon: beside Next on the result (out of the row's
 flow, so Next stays centred) and beside Delete at the top right of a
-solve's page, where the solve's own actions are. Pressed, it shows the
-loader in the icon's place while the image is made. On a computer it then
-opens the share sheet with the image and a short line for the post
-(`solve.share.text`: the time and https://cfop.app), as the image's own
-link cannot be tapped, or saves the image where there is no sheet.
+solve's page, where the solve's own actions are. Pressed, it opens a small
+dialog (`AppModal`) of three, on every device.
 
 Where sharing is a share sheet (the iOS app; a phone's or tablet's browser
-that shares files, `sharesToSheet`) a small dialog (`AppModal`) asks first:
-Post to X or Share image. The image is asked for as the dialog opens, so it
-is mostly ready by the choice, and the share runs from that tap (Safari
-shares only soon after one). Post to X gives the sheet the image with the
-post's text, the time as the big timer writes it and the site on the next
-line (`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app`), in
-every language; X then takes both when chosen in the sheet. No app takes an
-image straight from a web page (X's own `x.com/intent/post` and the app's
-URL scheme take text only), so the sheet is the way in. Share image gives
-the sheet the image alone. A browser that will not take the text with the
-file gets the file alone.
+that shares files, `sharesToSheet`): Post to X, Share image and Copy link.
+The image is asked for as the dialog opens, so it is mostly ready by the
+choice, and the share runs from that tap (Safari shares only soon after
+one). Post to X gives the sheet the image with the post's text, the time as
+the big timer writes it and the solve's link on the next line (`12.345`,
+`14.345+` with +2, `DNF`, then `https://cfop.app/s?d=…`, see Share link
+below; the site's address for a record that has no link), in every
+language; X then takes both when chosen in the sheet, and counts the link
+as 23 characters however long it is. No app takes an image straight from a
+web page (X's own `x.com/intent/post` and the app's URL scheme take text
+only), so the sheet is the way in. Share image gives the sheet the image
+alone. A browser that will not take the text with the file gets the file
+alone.
+
+On a computer: Post to X, Save image and Copy link. Post to X opens
+`x.com/intent/post` in a new tab with the same text (a computer's X takes
+no image from a page; the link's card shows the solve's image), Save image
+downloads the image (the loader in its icon's place while it is made).
+Before the link, a computer's Share went straight to the share sheet or a
+download, with no dialog.
+
+Copy link, on both, copies the solve's link; its icon turns to a check for
+a moment and the dialog stays, so nothing moves.
 
 The server draws the image (`POST /api/share-image`, `lib/share-image/`),
 so it is the same from every device and window: an image drawn on the
@@ -505,7 +514,7 @@ the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
 `capacitor://localhost`).
 
-The image goes to the Web Share API with the file and the post's line
+On a phone the image goes to the Web Share API with the file and the post's line
 (`text`) where the browser takes files, and is saved (downloaded, without
 the line) where it does not, or where the browser refuses (the press too
 long ago); the app writes it to its cache and shares it with the line
@@ -515,6 +524,83 @@ sheet hands both to the app chosen; an app that takes only one of them
 kept for the same payload, so pressing again shares it at once. Offline,
 or when the server cannot draw it, a short note shows under the button
 for a few seconds, over what is below, so nothing moves.
+
+### Share link
+
+A solve's link, `https://cfop.app/s?d=<data>`, carries the solve itself,
+so whoever opens it sees it without an account and without any database:
+nothing is stored when a link is made, and a link cannot be taken back.
+`lib/solve/solve-link.ts` writes and reads it (`encodeSolveLink`,
+`decodeSolveLink`). The data is bits, most significant first, made into
+bytes (the last filled with zeros) and then base64url without padding. It
+keeps only what the result shows: no record id, account, date, star, or
+smart cube name or address.
+
+Version 1, in order:
+
+| Field | Bits |
+| --- | --- |
+| version | 8: `1` |
+| kind | 2: `cfop`, `cross`, `f2l`, `ll` |
+| timer | 1: hand, cube |
+| penalty | 2: none, +2, DNF |
+| time | Exp-Golomb k=10, ms |
+| inspection | 1: present; then Exp-Golomb k=10, ms |
+| scramble | 1: packed (0) or text (1). Packed: Exp-Golomb k=4 move count, the first move 5 bits (0-17: U, U2, U', R, …, B'), each next 4 bits, one of the 15 moves of the five other faces in the same order. Text (a scramble that is not face moves, no face twice running): Exp-Golomb k=5 length, then 7-bit ASCII |
+| holding | 2: none, colours (then 5 bits, one of the 24 top and front pairs, top in `CUBE_COLOURS` order, then front), a name of older records (then 3 bits, `CUBE_HOLDINGS`) |
+| scramble holding | 1: present; then 5 bits as above |
+| cross colour | 1: present; then 3 bits, `CUBE_COLOURS` |
+| turns | 1: present; then Exp-Golomb k=6 count, 3 bits k, and for each turn 4 bits (face in `FACES` order x 2, + 1 for a counter-clockwise turn) and Exp-Golomb with that k of the time since the turn before (the first: since 0) in 10 ms |
+| split | 1: present; then 3 bits cross face, 3 bits stage count, and for each stage end Exp-Golomb k=2 of how far past the end before it (the first: past -1) |
+
+Exp-Golomb with k low bits writes `v` as `floor(v / 2^k) + 1` in binary,
+after as many zeros as it has bits less one, then the k low bits; the
+turns' k is the one that writes them shortest. Turn times are rounded to
+10 ms, each from the solve's start so the rounding does not add up; the
+time itself is kept to the millisecond. The move count is not kept: it is
+counted again from the turns and stages, as the screens count it.
+
+A newer version keeps the first 8 bits as its number, so a link from it is
+refused here rather than misread; this version reads version 1 only.
+Reading refuses data longer than 4,096 characters, a value out of its range
+(times up to a day, 2,000 turns, 64 packed moves, 200 characters of text),
+bits left over past the last byte's zeros, a scramble that cannot be
+followed, and turns that, made from the scrambled cube, do not end each
+stage where the split says; a record whose turns do not replay to its
+stages (the cube resynced mid-solve) gets no link (Copy link is not
+offered, and Post to X gives the site's address).
+
+The length, from `scripts/verify-solve-link.mts` (developer cube solves,
+machine-paced and human-like, and solves timed by hand): about 2.4
+characters a turn, so a CFOP solve of 60 to 100 turns is 130 to 190
+characters, 150 turns about 300; a cross alone about 40, F2L and LL 70 to
+115; a solve timed by hand 16 to 27. The link adds `https://cfop.app/s?d=`.
+
+The page (`app/s/page.web.tsx`, `SharedSolvePage`) is the result's screen
+(`SolveResult`), with nothing that changes the solve: the scramble with
+Try again (the viewer's own solve of its kind from that scramble, with the
+viewer's settings; a solve timed by hand is shown held as the viewer's
+scramble orientation), the cube with its steps and Play (below), the time,
+its figures and the stages with their play buttons. The header names the
+kind (CFOP, Cross, F2L, LL), read from the link. A link that cannot be
+read shows a short note and the way to the top page. The page is drawn on
+request (the one page not prerendered), so its metadata carries the solve:
+its title is the kind and the time (`CFOP 12.345 — CFOP Trainer`), it is
+not indexed, and its Open Graph and X card image is `/api/solve-card?d=…`,
+the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
+English and the dark theme: the scramble across the top, the cube beside
+the time, its figures and the stages' times as a band (the four pairs as
+one F2L). The same data gives the same image, so it is cached for a year
+(`immutable`). Both are web only (`.web.tsx`, `.web.ts`); the app's links
+point at https://cfop.app.
+
+Play, between the step buttons of every result's cube (the result, a
+solve's page, a shared solve), plays the solve at the pace it was made:
+each move when it was made on the solve's clock (its last turn's time,
+`SolveReplay.moves[].t`), each turn cut short to the time before the next
+(`made.ms` in `VirtualCube`), after half a second on the scrambled cube.
+From its first move to its last it takes as long as the solve did. Pressed
+again it pauses; the step buttons and a stage's row stop it.
 
 A stage's figures and moves are on the solve's own page: pressing its row
 takes the cube under the scramble to where the stage began, and the arrows
@@ -580,6 +666,17 @@ versions, and the move between device and account (offline outbox, failed
 saves, the import offer, a server without the table) with in-memory
 backends. The migration was checked in PGlite with stand-ins for Supabase's
 auth schema and roles.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-solve-link.mts
+```
+
+Share links: solves of every kind by the developer cube (machine-paced and
+human-like), long ones with wasted turns, and solves timed by hand, written
+to a link and read back as the record (turn times to 10 ms), the stages,
+moves and replay the same; the length by turns; and data cut short,
+changed, padded, oversized, random or of another version refused without
+throwing, each read in under 200 ms.
 
 ## Modes
 
