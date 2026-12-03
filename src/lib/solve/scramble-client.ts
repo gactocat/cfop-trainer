@@ -10,6 +10,8 @@ import type { SolveMode } from '@/lib/solve/solve-modes';
 import { scrambleFitsMode } from '@/lib/solve/solve-goal';
 import type { CfopRequest } from '@/lib/solver/cfop-request';
 import type { CfopSolution } from '@/lib/solver/cfop-solver';
+import type { OptimalCross } from '@/lib/solver/optimal-cross';
+import type { Frame } from '@/lib/smart-cube/holding';
 import type { SolverMove } from '@/lib/solver/two-phase';
 import type { PracticeSetupRequest } from '@/lib/solve/practice-setup';
 import type { ScrambleRequest, ScrambleResponse } from '@/lib/solve/scramble-worker';
@@ -57,6 +59,7 @@ async function runHere(body: Body): Promise<unknown> {
   if (body.type === 'scramble') return generateModeScramble(body.mode ?? 'cfop', body.face);
   if (body.type === 'cfop') return (await import('@/lib/solver/cfop-request')).solveCfopRequest(body);
   if (body.type === 'practice-setup') return (await import('@/lib/solve/practice-setup')).computePracticeSetup(body);
+  if (body.type === 'optimal-cross') return (await import('@/lib/solver/optimal-cross')).optimalCrosses(body.state, body.frame);
   return routeBetween(body.from, body.to, body.timeLimitMs);
 }
 
@@ -275,6 +278,18 @@ export function findRoute(from: CubeState, to: CubeState, timeLimitMs = 200): Pr
 /** A CFOP solve of a state as a person makes one (cfop-solver.ts), or null when there is none (an illegal state). */
 export function findCfopSolve(request: CfopRequest): Promise<CfopSolution | null> {
   return call({ type: 'cfop', ...request }) as Promise<CfopSolution | null>;
+}
+
+/** The shortest crosses of a scrambled state held as `frame` (optimal-cross.ts), best first. */
+export async function findOptimalCrosses(state: CubeState, frame: Frame): Promise<OptimalCross[]> {
+  const body: Body = { type: 'optimal-cross', state, frame };
+  try {
+    const value = await call(body);
+    if (Array.isArray(value)) return value as OptimalCross[];
+  } catch {
+    // A worker of an earlier deploy (from a service worker cache) does not know the request.
+  }
+  return runHere(body) as Promise<OptimalCross[]>;
 }
 
 /** Build the solver's tables now, so the first request does not wait for them. */

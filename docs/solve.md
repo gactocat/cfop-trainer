@@ -769,3 +769,46 @@ records of each kind made and read back (CFOP's through cubeSolve and
 readRecord), and records of
 several kinds between the device and an account (lists per kind, the offer
 and import across kinds, the account's copy kept, unsaved changes).
+
+### Optimal cross
+
+A cross solve's result (and its page in the records) has an Optimal Cross
+panel under its stages, where the stages go when it has none (a solve timed
+by hand; such a result is then laid out as one with stages, never `flat`).
+It lists the three shortest crosses of the scramble, with or without a cube,
+worked out from the scramble alone (`lib/solver/optimal-cross.ts`, in the
+scramble worker; `findOptimalCrosses` in `scramble-client.ts`).
+
+- Colour: the cross solve ends on a cross of any colour, so all six colours
+  are searched. Each sequence listed is the fewest moves (HTM, a half turn
+  one) for its own colour's cross, and none makes a cross of any colour
+  before its last move (the solve would have ended there). Each row starts
+  with the colour's square (`JoinedColours`, as the stages draw it).
+- Written as the scramble is held (the record's scramble orientation, or the
+  setting for a solve timed by hand), led by the rotation that puts the
+  cross at the bottom (`turnedDown`: none, x2, x, x', z or z'), shown
+  quieter and not counted in its Moves.
+- Order: fewer moves first. Turns of opposite faces in a row are searched in
+  one order only (U D and D U are one sequence), written R before L, U
+  before D, F before B. Of one length, the easier first: fewest B turns and
+  rotations together, then fewest B turns, then fewest L turns, then the
+  notation's order (so the list is the same every time).
+- Each row's play button plays it on the result's cube from the scrambled
+  cube (`useCrossPlay`), as a stage plays; with a cube the step buttons then
+  step it (the position shows its colour), and a stage's row or the buttons
+  pressed again give the solve back. The cube is brought into view where it
+  is not kept in view.
+- While it is worked out the rows keep their room with a delayed loader, so
+  nothing moves. The tables (one per colour, the four cross edges, 24^4
+  entries) take about 50 ms to build once per worker; each scramble then
+  takes about 0.1 ms (3 ms at worst).
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-cross.mts
+```
+
+1000 random states held in all 24 ways: three listed, the first the fewest
+moves of any colour, shortest first, each as written (its rotation first)
+leaves its colour's cross solved at the bottom, no cross before its last
+move, the fewest moves for its colour (and, on a sample, the same as a
+plain search over the whole cube), 8 moves at most.

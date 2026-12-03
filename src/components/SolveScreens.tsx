@@ -14,11 +14,12 @@ import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordSc
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
-import { CubeColourMark } from './CubeColourMark';
+import { CubeColourMark, JoinedColours } from './CubeColourMark';
 import { StepButtons, Tokens, useCubeSteps } from './CubeSteps';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
+import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
 import { SolveStages, STAGE_LABEL, StageMark } from './SolveStages';
 import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
@@ -459,9 +460,9 @@ const SCRAMBLE_ICON = (
  */
 const RESULT_CUBE = 'size-[calc(clamp(10rem,min(40vw,32dvh),22rem)/var(--solve-zoom,1))]';
 
-function ResultCube({ guide, className = '' }: { guide: CubeGuide; className?: string }) {
+function ResultCube({ guide, className = '', ref }: { guide: CubeGuide; className?: string; ref?: RefObject<HTMLDivElement | null> }) {
   return (
-    <div className={`${RESULT_CUBE} shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${className}`}>
+    <div ref={ref} className={`${RESULT_CUBE} shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${className}`}>
       <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
     </div>
   );
@@ -627,7 +628,16 @@ const PLAY_MOVE_MS = 400;
  * view where it is not kept there; that stage is then the one the cube is
  * in until it is stepped, and the stage of the last move made after.
  */
-function ReplaySteps({ record, replay, scramble, children }: { record: SolveRecord; replay: SolveReplay; scramble: ReactNode; children: ReactNode }) {
+function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
+  record: SolveRecord;
+  replay: SolveReplay;
+  scramble: ReactNode;
+  /** One of the shortest crosses on the cube in place of the solve, while it is on. */
+  crossPlay?: CrossPlay;
+  /** Under the stages (the shortest crosses). */
+  after?: ReactNode;
+  children: ReactNode;
+}) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
@@ -639,8 +649,11 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
   const held = useHeld(box, top);
   // The stage being played on the cube, a move at a time, to where it ended.
   const [playing, setPlaying] = useState<CfopStage | null>(null);
+  // A shortest cross on the cube: the buttons step it, and the solve's stage plays no further.
+  const crossOn = !!crossPlay?.guide;
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
+    crossPlay?.clear();
     setPicked(null);
     setPlaying(null);
     go(to);
@@ -648,6 +661,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
   const pick = (name: CfopStage) => {
     const span = replay.stages.find((s) => s.stage === name);
     if (!span) return;
+    crossPlay?.clear();
     setPicked(name);
     setPlaying(null);
     go(span.from);
@@ -662,7 +676,7 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
     pick(name);
     setPlaying(name);
   };
-  const span = playing ? replay.stages.find((s) => s.stage === playing) : undefined;
+  const span = playing && !crossOn ? replay.stages.find((s) => s.stage === playing) : undefined;
   useEffect(() => {
     if (!span) return;
     const timer = window.setTimeout(() => {
@@ -682,15 +696,16 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
           className={`${KEPT_IN_VIEW} -my-2 flex w-full flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
-          <ResultCube guide={guide} />
-          <StepButtons step={step} last={last} go={stepTo}>
+          <ResultCube guide={crossOn ? crossPlay!.guide! : guide} />
+          <StepButtons step={crossOn ? crossPlay!.step : step} last={crossOn ? crossPlay!.last : last} go={crossOn ? crossPlay!.go : stepTo}>
             {/* As wide as its longest, so the buttons stay where they are. */}
             <p data-ui="ReplayCube.position" aria-live="polite" className="flex w-32 items-center justify-center gap-2 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
               {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
               <span className="font-mono">
-                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{crossOn ? crossPlay!.step : step}</span>/<span className="text-[10px]">{crossOn ? crossPlay!.last : last}</span>
               </span>
-              {stage && (
+              {crossOn && crossPlay!.colour && <JoinedColours colours={[crossPlay!.colour]} />}
+              {!crossOn && stage && (
                 <span className="flex items-center gap-1.5">
                   <StageMark stage={stage} className="h-3" />
                   {t(STAGE_LABEL[stage])}
@@ -701,8 +716,21 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
         </div>
       </ScrambleCube>
       {children}
-      <SolveStages record={record} current={stage} onPick={pick} playing={playing} onPlay={play} className={WIDE.stages} />
+      <StagesArea after={after}>
+        <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} className={after ? '' : WIDE.stages} />
+      </StagesArea>
     </>
+  );
+}
+
+/** The stages' place in the result, with what goes under them (`after`) when there is anything. */
+function StagesArea({ after, children }: { after?: ReactNode; children: ReactNode }) {
+  if (!after) return children;
+  return (
+    <div className={`flex w-full flex-col items-center gap-5 ${WIDE.stages}`}>
+      {children}
+      {after}
+    </div>
   );
 }
 
@@ -721,14 +749,27 @@ function ReplaySteps({ record, replay, scramble, children }: { record: SolveReco
 function ResultBody({ record, fallback, scrambleAction, flat, children }: { record: SolveRecord; fallback: Frame; scrambleAction?: ReactNode; flat: boolean; children: ReactNode }) {
   const replay = useMemo(() => recordReplay(record), [record]);
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
+  // A cross solve's shortest crosses, under its stages, played on its cube.
+  const start = record.event === 'cross' ? (replay?.points[0] ?? scrambled) : null;
+  const crosses = useOptimalCrosses(start);
+  const crossPlay = useCrossPlay(start, crosses);
+  // Played, the cube is brought into view where it is not kept there (a solve timed by hand).
+  const cube = useRef<HTMLDivElement | null>(null);
+  const playCross = (index: number) => {
+    crossPlay.toggle(index);
+    if (cube.current) bringIntoView(cube.current);
+  };
+  const optimal = start && <OptimalCrossPanel key={record.id} crosses={crosses} play={crossPlay} onPlay={playCross} />;
   const scramble = <ScramblePanel scramble={record.scramble} action={scrambleAction} />;
-  return replay ? <ReplaySteps key={record.id} record={record} replay={replay} scramble={scramble}>{children}</ReplaySteps> : (
+  return replay ? <ReplaySteps key={record.id} record={record} replay={replay} scramble={scramble} crossPlay={crossPlay} after={optimal}>{children}</ReplaySteps> : (
     <>
       <ScrambleCube scramble={scramble} column={!flat}>
-        {scrambled && <ResultCube guide={{ state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
+        {scrambled && <ResultCube ref={cube} guide={crossPlay.guide ?? { state: scrambled.state, move: { frame: scrambled.frame, alg: '' } }} className={WIDE.cube} />}
       </ScrambleCube>
       {children}
-      <SolveStages record={record} className={WIDE.stages} />
+      <StagesArea after={optimal}>
+        <SolveStages record={record} className={optimal ? '' : WIDE.stages} />
+      </StagesArea>
     </>
   );
 }
@@ -760,7 +801,8 @@ export function SolveResult({ record, label, cube = null, lead, corner, penalty,
   const { frame } = useSolveSettings(record.event);
   const head = Boolean(lead || corner);
   // With no stages (a solve timed by hand), the cube and the time side by side on a tall wide window (WIDE).
-  const flat = useMemo(() => (modeRecordStages(record) ?? []).length === 0, [record]);
+  // A cross solve has its shortest crosses where the stages go, so it is never flat.
+  const flat = useMemo(() => record.event !== 'cross' && (modeRecordStages(record) ?? []).length === 0, [record]);
   const { areas: A } = WIDE;
   const areas = `${head ? A.wideHead : A.wide} ${flat ? (head ? A.flatHead : A.flat) : head ? A.tallHead : A.tall}`;
   return (

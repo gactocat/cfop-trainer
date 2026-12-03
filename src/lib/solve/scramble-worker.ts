@@ -4,7 +4,9 @@
 // answered in order; see scramble-client.ts.
 
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
+import type { Frame } from '@/lib/smart-cube/holding';
 import { solveCfopRequest, type CfopRequest } from '@/lib/solver/cfop-request';
+import { optimalCrosses } from '@/lib/solver/optimal-cross';
 import { initTwoPhase } from '@/lib/solver/two-phase';
 import { generateModeScramble } from '@/lib/solve/mode-scramble';
 import { computePracticeSetup, type PracticeSetupRequest } from '@/lib/solve/practice-setup';
@@ -19,7 +21,9 @@ export type ScrambleRequest =
   /** A practice case's setup as face turns (practice-setup.ts). */
   | ({ id: number; type: 'practice-setup' } & PracticeSetupRequest)
   /** A CFOP solve of a state, as a person makes one (for the developer cube). */
-  | ({ id: number; type: 'cfop' } & CfopRequest);
+  | ({ id: number; type: 'cfop' } & CfopRequest)
+  /** The shortest crosses of a cross solve's scramble (optimal-cross.ts). */
+  | { id: number; type: 'optimal-cross'; state: CubeState; frame: Frame };
 
 export interface ScrambleResponse {
   id: number;
@@ -36,6 +40,7 @@ addEventListener('message', (event: MessageEvent<ScrambleRequest>) => {
       reply({ result: true });
     } else if (request.type === 'scramble') reply({ result: generateModeScramble(request.mode ?? 'cfop', request.face) });
     else if (request.type === 'cfop') reply({ result: solveCfopRequest(request) });
+    else if (request.type === 'optimal-cross') reply({ result: optimalCrosses(request.state, request.frame) });
     else if (request.type === 'practice-setup') reply({ result: computePracticeSetup(request) });
     else reply({ result: routeBetween(request.from, request.to, request.timeLimitMs) });
   } catch (error) {
