@@ -138,15 +138,15 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
   );
   const label = t(phase === 'playing' ? 'solve.steps.pause' : 'solve.steps.play');
   return (
-    <StepButtons step={step} last={last} go={state.go} quiet>
+    <StepButtons step={step} last={last} go={state.go} quiet className="w-full max-w-md">
       <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}
         className={`relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${state.invite ? 'replay-invite' : ''}`}>
         {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
       </button>
       {/* The names on a row of their own over the line, its room kept from the first paint; all of it presses. */}
-      <div data-ui="ReplayControls.timeline" ref={track} className="relative h-11 w-32 cursor-pointer sm:w-56"
+      <div data-ui="ReplayControls.timeline" ref={track} className="relative h-11 min-w-0 flex-1 cursor-pointer"
         onClick={(event) => seek(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth)}>
-        <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[9px] h-3 text-[10px] font-medium leading-3">
+        <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[7px] h-3.5 text-[11px] font-medium leading-3.5">
           {state.over ?? names.map((name) => (
             <span key={name.text} style={{ left: name.left }}
               className={`absolute top-0 whitespace-nowrap transition-colors ${state.stage && name.stages.includes(state.stage) ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-400 dark:text-zinc-500'}`}>
