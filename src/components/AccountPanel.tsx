@@ -10,6 +10,7 @@ import { initializeAccount, reloadAccount } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
 import { authRedirectUrl } from '@/lib/native';
 import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account';
+import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
 import { BusyLabel, buttonClass, CARD, INPUT, LINK, LoaderArea } from './ui';
@@ -54,7 +55,10 @@ export function AccountPanel() {
     event.preventDefault();
     if (busy || !state.userId || !state.online) return;
     setBusy(true); setError(null); setNotice(null);
-    try { await deleteCurrentAccount(deletePassword, state.userId); }
+    try {
+      await deleteCurrentAccount(deletePassword, state.userId);
+      track('account_deleted', {});
+    }
     catch (error) { setError(error instanceof AccountDeletionError ? error.messageKey : 'account.deleteFailed'); }
     finally { setBusy(false); setDeletePassword(''); }
   };
@@ -80,6 +84,7 @@ export function AccountPanel() {
           setSentTo(email.trim()); setPassword(''); setError('account.unconfirmed'); return;
         }
         if (result.error) throw result.error;
+        track('account_signed_in', {});
       } else if (mode === 'signUp') {
         const result = await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirectTo } });
         if (result.error) throw result.error;
@@ -88,7 +93,10 @@ export function AccountPanel() {
           // user without identities and sends nothing: say so instead of
           // leaving someone to wait for an email.
           setMode('signIn'); setError('account.alreadyRegistered');
-        } else if (!result.data.session) setSentTo(email.trim());
+        } else {
+          track('account_signed_up', {});
+          if (!result.data.session) setSentTo(email.trim());
+        }
       } else {
         const result = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
         if (result.error) throw result.error;

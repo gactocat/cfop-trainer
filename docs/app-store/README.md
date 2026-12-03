@@ -197,8 +197,8 @@ The App Privacy answers below stay as they are.
   the device and are not collected.
 - Developer mode is available only to accounts in `dev_users` (the developer);
   no data is collected from other users through it.
-- Vercel Web Analytics is left out of the iOS export; the app has no
-  analytics or advertising SDK.
+- Vercel Web Analytics and PostHog (docs/analytics.md) are left out of the
+  iOS export; the app has no analytics or advertising SDK.
 - Haptics send nothing.
 
 The privacy manifest needs no change. `@capacitor/haptics`,
@@ -246,7 +246,7 @@ optional account use sends data to Supabase and service providers retain logs.
 | Other Data Types | Security data, including retained IP addresses | App Functionality | Yes | No |
 
 These declarations include provider processing; no advertising or analytics SDK
-is embedded. The website's Vercel Web Analytics is left out of the iOS export. Account-linked authentication logs are not represented as anonymous.
+is embedded. The website's Vercel Web Analytics and PostHog are left out of the iOS export. Account-linked authentication logs are not represented as anonymous.
 Update the answers if provider settings or application data practices change.
 Save each data type, then publish the complete privacy answers in App Store Connect.
 

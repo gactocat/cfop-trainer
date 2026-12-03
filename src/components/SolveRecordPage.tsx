@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useModeScrambleSpec } from '@/hooks/useScramble';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
+import { track } from '@/lib/analytics';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { deleteSolve } from '@/lib/solve-store';
@@ -29,7 +30,10 @@ function TryAgain({ mode, record }: { mode: SolveMode; record: SolveRecord }) {
   const spec = useModeScrambleSpec(mode);
   return (
     <Link data-ui="SolveRecordPage.tryAgain" href={SOLVE_MODE[mode].href}
-      onClick={() => scrambleFeed(spec).give(record.scramble)} className={buttonClass('secondary', 'sm')}>
+      onClick={() => {
+        track('try_again', { mode, from: 'record' });
+        scrambleFeed(spec).give(record.scramble);
+      }} className={buttonClass('secondary', 'sm')}>
       {t('solve.tryAgain')}
     </Link>
   );
@@ -79,7 +83,7 @@ function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: Solve
       scrambleAction={<TryAgain mode={mode} record={record} />}
       corner={(
         <div className="flex items-center gap-1">
-          <ShareButton record={record} size="sm" />
+          <ShareButton record={record} size="sm" from="record" />
           <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
         </div>
       )}
@@ -96,6 +100,10 @@ function RecordById({ mode }: { mode: SolveMode }) {
   // The solve being deleted stays on screen until the records are.
   const [deleted, setDeleted] = useState<SolveRecord | null>(null);
   const record = solves.find((s) => s.id === id) ?? (deleted?.id === id ? deleted : undefined);
+  const shown = record?.id ?? null;
+  useEffect(() => {
+    if (shown) track('solve_record_viewed', { mode });
+  }, [shown, mode]);
   if (record) {
     return <RecordView mode={mode} record={record} onDelete={() => { setDeleted(record); goUp(); }} />;
   }

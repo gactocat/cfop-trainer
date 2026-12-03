@@ -1,6 +1,9 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
+import { track } from '@/lib/analytics';
+import { practicePageOf } from '@/lib/practice-pages';
 import { usePracticeSession } from './KeptScreen';
 import { SessionStats } from './SessionStats';
 
@@ -10,6 +13,12 @@ import { SessionStats } from './SessionStats';
 // practice also records its times to the algorithm.
 export function PracticeSessionPage() {
   const session = usePracticeSession();
+  const page = practicePageOf(usePathname() ?? '');
+  const practice = page?.practice;
+  const scope = page?.kind;
+  useEffect(() => {
+    if (practice && scope) track('practice_session_viewed', { practice, scope });
+  }, [practice, scope]);
   const log = session?.log;
   const snapshot = useSyncExternalStore(
     (listener) => log?.subscribe(listener) ?? (() => {}),

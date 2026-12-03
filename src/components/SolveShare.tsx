@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import { track } from '@/lib/analytics';
 import { SITE } from '@/lib/share-image/payload';
 import { sharePayload } from '@/lib/share-image/from-record';
 import { fetchShareImage, shareImage, ShareImageError } from '@/lib/share-image/share';
@@ -49,7 +50,7 @@ function fileName(record: SolveRecord): string {
  * moving it. The image got is kept for the same solve and language, so
  * pressing again shares it at once.
  */
-export function ShareButton({ record, size = 'md', className = '' }: { record: SolveRecord; size?: 'md' | 'sm'; className?: string }) {
+export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
   const { t, locale } = useT();
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
@@ -83,6 +84,7 @@ export function ShareButton({ record, size = 'md', className = '' }: { record: S
         setBusy(false);
       }
     }
+    track('share_image', { mode: record.event, from });
     await shareImage(file, t('solve.share.text', { time: shareTime(record), url: SITE })).catch((error) => console.warn('The share image could not be shared', error));
   };
 

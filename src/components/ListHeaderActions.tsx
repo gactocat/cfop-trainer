@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
+import { track } from '@/lib/analytics';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import { randomPracticePath } from '@/lib/practice-pages';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
@@ -112,8 +113,14 @@ export function ListHeaderActions<Id extends string>({
               selection.replace(preset.ids);
               presets.setCurrent(preset.id);
             }}
-            onSave={presets.save}
-            onUpdate={presets.update}
+            onSave={(name, ids) => {
+              track('case_set_saved', { practice, cases: ids.length, updated: false });
+              presets.save(name, ids);
+            }}
+            onUpdate={(presetId, name, ids) => {
+              track('case_set_saved', { practice, cases: ids.length, updated: true });
+              presets.update(presetId, name, ids);
+            }}
             onDelete={presets.remove}
             className="order-3 w-full sm:order-2 sm:w-auto"
           />

@@ -7,6 +7,7 @@
 // has no such dialog: it scans with the Bluetooth plugin, lists the cubes found
 // and connects the one picked, or the cube it connected last time.
 
+import { track } from '@/lib/analytics';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
@@ -111,6 +112,8 @@ let reconnectUntil = 0;
 let lostAt = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectTry = 0;
+// Analytics (lib/analytics.ts): a real cube's connection was reported, so its end is too.
+let announced = false;
 
 // For developer notes (diagnostics.ts): the latest gyro report and turns, kept
 // here only, never shown.
@@ -172,6 +175,11 @@ function onEvent(event: GanCubeEvent) {
   switch (event.type) {
     case 'HARDWARE':
       update({ model: event.hardwareName ?? null, firmware: event.softwareVersion ?? null });
+      // Reported once the model is known: the model only, never the cube's name or MAC.
+      if (!announced && !snapshot.virtual) {
+        announced = true;
+        track('smart_cube_connected', { model: event.hardwareName ?? null, screen: window.location.pathname });
+      }
       // A readable model name proves the MAC decrypts the data; remember it.
       if (!confirmed && event.hardwareName?.startsWith('GAN') && chosen?.name && pendingMac) {
         confirmed = true;
@@ -282,6 +290,10 @@ function endConnection(status: SmartCubeStatus, problem: SmartCubeProblem | null
   stopReconnect();
   // The test cube is not offered again as the cube to reconnect.
   if (snapshot.virtual) chosen = null;
+  if (announced) {
+    announced = false;
+    track('smart_cube_disconnected', { reason: problem === null ? 'user' : problem === 'lost' ? 'lost' : 'other' });
+  }
   update({ status, problem, state: null, virtual: false, reconnecting: false });
 }
 
@@ -312,6 +324,7 @@ async function reconnectOnce() {
   if (!snapshot.reconnecting || connection) return;
   if (!cube || !mac || left <= 0) {
     noteDiagnostic('smart-cube-reconnect-failed', { virtual: snapshot.virtual, afterMs: Math.round(performance.now() - lostAt) });
+    if (announced) track('smart_cube_reconnect', { success: false });
     endConnection('idle', 'lost');
     return;
   }
@@ -355,6 +368,7 @@ function reconnected() {
   const afterMs = Math.round(performance.now() - lostAt);
   stopReconnect();
   noteDiagnostic('smart-cube-reconnected', { virtual: snapshot.virtual, afterMs });
+  if (announced) track('smart_cube_reconnect', { success: true });
   update({ reconnecting: false });
 }
 

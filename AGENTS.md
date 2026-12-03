@@ -121,6 +121,13 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   with the query and hash dropped. It renders nothing in the iOS export
   (`NEXT_PUBLIC_NATIVE_APP`), which keeps the library out of the app and the
   App Store privacy answers unchanged; the privacy policy says so too.
+- `src/lib/analytics.ts` — PostHog on the website, cookie-less, started from
+  `WebAnalytics`. Every event the app sends is typed in `AnalyticsEvents` and
+  listed in `docs/analytics.md`; send one with `track(name, properties)` and
+  update both (and the privacy policy's `privacy.analytics.body` when it
+  sends something new). Nothing goes out without `NEXT_PUBLIC_POSTHOG_KEY`,
+  off cfop.app, from a developer, or from the iOS export. Never put an email
+  address, account ID or smart cube name / MAC in an event.
 - `src/lib/dev-mode/`, `components/DevMode.tsx`, `DevNoteLayer.tsx`,
   `DevNotes.tsx` — developer mode: for accounts in the database's `dev_users`
   only (never name anyone in the code), notes on a picked part or area of a

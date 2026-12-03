@@ -6,6 +6,7 @@ import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import type { ThemeChoice } from '@/lib/display-hint';
+import { track } from '@/lib/analytics';
 import { canWriteData } from '@/lib/persistence';
 import { Icon, Segmented } from './ui';
 
@@ -25,7 +26,7 @@ export function ThemeToggle() {
     <Segmented
       label={t('settings.theme')}
       value={mounted ? choice : null}
-      onChange={(next) => { if (canWriteData()) { try { setChoice(next); } catch { /* StorageStatus reports the failure. */ } } }}
+      onChange={(next) => { if (canWriteData()) { try { setChoice(next); track('theme_changed', { theme: next }); } catch { /* StorageStatus reports the failure. */ } } }}
       options={OPTIONS.map((option) => ({ value: option.value, icon: option.icon, name: t(option.name) }))}
     />
   );

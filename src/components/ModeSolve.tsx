@@ -17,7 +17,8 @@ import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
-import { modeHandSolve } from '@/lib/solve/mode-record';
+import { track } from '@/lib/analytics';
+import { modeHandSolve, modeRecordStages } from '@/lib/solve/mode-record';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
@@ -139,10 +140,13 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     stoppedAt.current = performance.now();
     // Shown at once; kept for this visit only when it cannot be stored.
     saveSolve(solve).catch(() => {});
+    track('solve_completed', {
+      mode, smart_cube: solve.timer === 'cube', penalty: solve.penalty ?? 'none', stages: (modeRecordStages(solve)?.length ?? 0) > 0,
+    });
     setLatest(solve);
     setTimer(null);
     setInspecting(null);
-  }, []);
+  }, [mode]);
 
   // The inspection's outcome when the solve starts: its length and any penalty.
   const fromInspection = (ms: number | null) => (ms === null || !inspectionOn ? {} : {
@@ -153,6 +157,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     if (!scramble) return;
     setInspecting(null);
     setTimer({ by, since: performance.now(), scramble, ...fromInspection(inspectionMs) });
+    track('solve_started', { mode, smart_cube: by === 'cube' });
   };
   // Stopped on screen: a cube solve stopped this way is timed on screen too.
   const stopByHand = (penalty?: Penalty) => {
@@ -244,7 +249,10 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   useKeepAwake(connected);
 
   // Result: Try again keeps the scramble, Next (or Space) brings a new one.
-  const retry = useCallback(() => setLatest(null), []);
+  const retry = useCallback(() => {
+    track('try_again', { mode, from: 'result' });
+    setLatest(null);
+  }, [mode]);
   const goNext = useCallback(() => {
     setLatest(null);
     next();
@@ -295,7 +303,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
                 {t('trainer.noScramble.next')}
                 <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
               </button>
-              <span className="absolute top-0 left-full ml-2 flex"><ShareButton record={result} /></span>
+              <span className="absolute top-0 left-full ml-2 flex"><ShareButton record={result} from="result" /></span>
             </div>
           )}
         />

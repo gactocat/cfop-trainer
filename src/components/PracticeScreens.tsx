@@ -6,11 +6,13 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
-import { useF2LSlot, usePracticeHolding } from '@/hooks/usePracticeSettings';
+import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
+import { track } from '@/lib/analytics';
+import { aufStartOf } from '@/lib/auf-start';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
@@ -244,6 +246,26 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     });
   });
   useEffect(() => registerNoteContext('practice', () => noteContext.current()), []);
+
+  // Analytics: the first attempt of the practice as it runs (again when the
+  // way it runs changes), and each solve recorded.
+  const { settings } = usePracticeSettings();
+  const auf = aufStartOf(settings);
+  const startedAs = useRef<string | null>(null);
+  useEffect(() => {
+    if (state !== 'running') return;
+    const as = `${flavor}:${auf}`;
+    if (startedAs.current === as) return;
+    startedAs.current = as;
+    track('practice_started', { practice, scope, setup: flavor === 'inverse' || flavor === 'smart-setup', smart_cube: withCube, auf });
+  }, [state, flavor, auf, practice, scope, withCube]);
+  const latestKey = results[0]?.key ?? null;
+  const reportedKey = useRef(latestKey);
+  useEffect(() => {
+    if (latestKey === null || latestKey === reportedKey.current) return;
+    reportedKey.current = latestKey;
+    track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null });
+  }, [latestKey, results, practice, scope, withCube]);
 
   // The timer screen has the page to itself: the header and the rest step
   // aside (after the hold timer's own effect, so this one has the last word).

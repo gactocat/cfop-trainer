@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { CaseAlgorithm } from '@/lib/algorithm-presets';
+import { track } from '@/lib/analytics';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
@@ -60,6 +61,13 @@ export function CaseDetail<R extends CaseAlgorithm>({
 }) {
   const { t } = useT();
   const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    if (view === 'case') track('case_detail_viewed', { practice, case_id: caseId });
+  }, [view, practice, caseId]);
+  const setStar = (id: string) => {
+    track('algorithm_starred', { practice, case_id: caseId });
+    onSetStar(id);
+  };
   // The record on the 3D cube and how its playback began; the last one, for the controls with none on it.
   const [active, setActive] = useState<{ id: string; begin: PlaybackStart } | null>(null);
   const [lastId, setLastId] = useState<string | null>(null);
@@ -143,7 +151,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
                 playing={record.id === playing?.id}
                 progress={stepping && record.id === playing?.id ? { step: playback.step, last: playback.last } : null}
                 onPlay={() => { if (record.id === playing?.id) setActive(null); else open(record.id, 'play'); }}
-                onSetStar={onSetStar} onRemove={onRemove}
+                onSetStar={setStar} onRemove={onRemove}
                 editForm={(r, done) => form({
                   record: r,
                   onSubmit: (algorithm, auf) => { onUpdate(r.id, { algorithm, auf }); done(); },

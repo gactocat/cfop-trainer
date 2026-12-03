@@ -1,0 +1,113 @@
+# Analytics
+
+The website has two analytics services, both without cookies:
+
+- Vercel Web Analytics (`src/components/WebAnalytics.tsx`): page views only.
+- PostHog (`src/lib/analytics.ts`): page views and leaving pages, clicks,
+  and the app's own events listed below. It answers how people move through
+  the app and how many use a smart cube.
+
+The iOS app has neither. The static export inlines `NEXT_PUBLIC_NATIVE_APP`,
+so `posthog-js` and the key are not in it (check: `grep -r posthog out` after
+`npm run build:ios:web` finds nothing), and the App Store privacy answers stay
+as they are.
+
+## When PostHog sends
+
+All of these must hold, or nothing is sent and `posthog-js` is not loaded:
+
+- `NEXT_PUBLIC_POSTHOG_KEY` (the project API key, `phc_...`, public) is set
+  at build time. `NEXT_PUBLIC_POSTHOG_HOST` is the project's host,
+  `https://us.i.posthog.com` or `https://eu.i.posthog.com` (US by default).
+- The page is on `cfop.app`. Local servers and preview deployments send
+  nothing.
+- The visitor is not a developer: developer mode is off on this device, the
+  signed-in account is not in `dev_users`, and no developer has been signed in
+  on this device before (`cfop:analytics-developer-device:v1`, written the
+  first time one is). While the session is being read, and until the database
+  has answered for a signed-in account, the app's events wait (15 seconds at
+  most) and PostHog's own events are dropped.
+
+PostHog also drops events from browsers that look like bots (headless
+browsers included).
+
+## Settings
+
+- `cookieless_mode: 'always'` with `persistence: 'memory'`: no cookie,
+  localStorage or sessionStorage. PostHog counts visitors with a hash it
+  computes on its servers; the browser sends `$posthog_cookieless` as the
+  distinct ID. The project setting "Enable cookieless tracking" (Settings >
+  Project > Web analytics) must be on, or PostHog discards these events.
+- `person_profiles: 'never'`, and the app never calls `identify`: no one is
+  identified, signed in or not.
+- `capture_pageview: 'history_change'` (every App Router navigation) and
+  `capture_pageleave: true` (on `pagehide`, sent by beacon).
+- Autocapture takes clicks and form submits only, with `mask_all_text` and
+  `mask_all_element_attributes`: an element is its tag and position, no text,
+  no attributes, no input value.
+- Off: session recording, surveys, product tours, conversations, web
+  experiments, feature flags (`advanced_disable_flags`), heatmaps, dead
+  clicks, exceptions, web vitals, and loading any script from PostHog
+  (`disable_external_dependency_loading`).
+- `before_send` drops everything while sending is not allowed, and cuts every
+  URL (`$current_url`, `$referrer`, links in clicks) to origin and path: the
+  query carries record IDs, and the account page's hash carries sign-in
+  tokens.
+
+What this gives: page views and paths between pages, unique visitors and
+sessions as PostHog's cookieless mode counts them, the events below, browser,
+OS, device type, screen size, language and time zone.
+
+What it does not: who anyone is (no identity, signed in or not), a visitor
+followed across devices, IP-based location (PostHog drops the IP of
+cookieless events before enrichment and adds no GeoIP; Vercel Web Analytics
+still has country and city), what was clicked beyond the element's tag, and
+session replays. How long PostHog's cookieless hash keeps counting the same
+browser as one visitor is PostHog's to decide; the documentation does not say.
+
+## Events
+
+Names are snake_case. The types in `AnalyticsEvents` are the source; keep this
+table in step with them.
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `$pageview` | Each page and each client-side navigation | PostHog's own |
+| `$pageleave` | Leaving or closing the page | PostHog's own |
+| `$autocapture` | A click or form submit | PostHog's own, masked |
+| `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's hardware name, such as a GAN model), `screen` (the path it was connected on) |
+| `smart_cube_disconnected` | A connected cube's connection ends | `reason`: `user` (disconnected by hand), `lost` (reconnecting gave up), `other` |
+| `smart_cube_reconnect` | A lost cube comes back, or reconnecting gives up | `success` |
+| `practice_started` | A practice's first attempt starts, and again when the way it runs changes | `practice` (`f2l`, `oll`, `pll`), `scope` (`random`, `case`), `setup` (with a setup), `smart_cube`, `auf` (`pre-applied`, `in-algorithm`, `random`) |
+| `practice_attempt` | Each solve recorded in a practice | `practice`, `scope`, `smart_cube`, `recognition` (recognition was timed) |
+| `practice_session_viewed` | The practice's session page is opened | `practice`, `scope` |
+| `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
+| `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
+| `solve_record_viewed` | One solve of the records is opened | `mode` |
+| `share_image` | A solve's share image is made and offered to share | `mode`, `from` (`result`, `record`) |
+| `try_again` | Try again on a result or a record | `mode`, `from` |
+| `case_detail_viewed` | A case page is opened | `practice`, `case_id` |
+| `algorithm_starred` | An algorithm is starred | `practice`, `case_id` |
+| `case_set_saved` | A set of cases is saved or updated | `practice`, `cases` (how many), `updated` |
+| `account_signed_up` | An account is created | none |
+| `account_signed_in` | Sign-in with a password succeeds | none |
+| `account_deleted` | An account is deleted | none |
+| `language_changed` | The language is chosen in the settings | `language` |
+| `theme_changed` | The theme is chosen in the settings | `theme` (`system`, `light`, `dark`) |
+
+Never send an email address, account ID, record ID, a typed name (a set's
+name), or a smart cube's name or MAC address. A new event or property also
+goes into the privacy policy's `privacy.analytics.body` (every locale) when it
+sends a new kind of information.
+
+## Checking
+
+There is no test suite. To see what is sent, build with a dummy key, serve
+it, and open it as `https://cfop.app` in Playwright with requests to
+`cfop.app` routed to the local server and requests to the PostHog host
+intercepted (their bodies are gzip). Give the browser a normal user agent and
+`--disable-blink-features=AutomationControlled`, or PostHog drops the events
+as a bot's, and replace `navigator.sendBeacon` with `fetch` to see
+`$pageleave`. Check that no cookie and no PostHog key in localStorage or
+sessionStorage is left, and that nothing is sent from `localhost`, with
+developer mode on, or from a build without the key.
