@@ -19,14 +19,16 @@ import type { PracticeResult } from '@/lib/practice-log';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
 import { practicePageOf, practiceSessionPath } from '@/lib/practice-pages';
 import { practiceScreenOf, type TrainerState } from '@/lib/practice-screen';
-import { displayRotation, holdingFrame } from '@/lib/smart-cube/holding';
+import { displayRotation, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
+import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { Figure, Figures } from './Figure';
 import { useUpLink } from './HeaderTitle';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
+import { PracticeResultView } from './PracticeResult';
+import { PracticeShareButton } from './SolveShare';
 import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
 import { SessionStats } from './SessionStats';
@@ -74,15 +76,17 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
 }
 
 /**
- * The result, laid out as a solve's: the time where the timer was, then
- * small the recognition (with a cube), moves, TPS and the case (not the
- * algorithm, which the case's page shows); the same case again or Next
- * (Space), Undo (Esc) right under the time. Case practice has only its one case,
+ * What the result offers under its figures: the same case again or Next
+ * (Space), Share beside it, out of the row's flow so Next stays centred as
+ * a solve's result has it; under them, in the line kept there, the
+ * algorithm's best and ao5 (case practice) and Undo (Esc), which says the
+ * result was taken back once it is. Case practice has only its one case,
  * so Next is the same case again and is the only button, named Retry.
  */
-function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNext, onUndo }: {
+function ResultActions({ result, practice, holding, caseStats, single, onRetry, onNext, onUndo }: {
   result: PracticeResult | undefined;
-  elapsed: number;
+  practice: TrainerPractice;
+  holding: CubeHolding;
   caseStats?: string;
   single: boolean;
   onRetry: () => void;
@@ -92,40 +96,26 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
   const { t } = useT();
   const undone = result?.undone ?? false;
   return (
-    <div data-ui="PracticeResultHead" className="flex w-full flex-col items-center gap-5">
-      {/*
-        Undo right under the time, in the line kept there, which says the
-        result was taken back once it is: nothing moves either way.
-      */}
-      <DigitsArea under={undone
-        ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
-        : (
-          <span className="flex items-center gap-3">
-            {caseStats && <span className="font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
-            {result && (
-              <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>
-                {t('solve.result.undo')}
-              </button>
-            )}
-          </span>
-        )}>
-        <TimerDigits ms={(result?.seconds ?? elapsed) * 1000} undone={undone} />
-      </DigitsArea>
-      {/* As wide as a phone's column, so the figures stay together with the time over them. */}
-      <Figures fill className="max-w-md">
-        {result?.recognitionMs != null && (
-          <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs)}</span>} />
-        )}
-        <Figure size="sm" label={t('solve.moves')} value={result?.moveCount ?? '-'} />
-        <Figure size="sm" label="TPS" value={result?.tps == null ? '-' : result.tps.toFixed(2)} />
-        <Figure size="sm" label={t('trainer.session.case')} value={result?.name ?? '-'} />
-      </Figures>
+    <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
       <div className="flex items-center gap-2">
         {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
-        <button type="button" onClick={onNext} className={buttonClass('primary')}>
-          {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
-          <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-        </button>
+        <div className="relative">
+          <button type="button" onClick={onNext} className={buttonClass('primary')}>
+            {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
+            <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+          </button>
+          {result && !undone && (
+            <span className="absolute top-0 left-full ml-2 flex"><PracticeShareButton result={result} practice={practice} holding={holding} from="result" /></span>
+          )}
+        </div>
+      </div>
+      <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
+        {undone ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span> : (
+          <>
+            {caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
+            {result && <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>}
+          </>
+        )}
       </div>
     </div>
   );
@@ -339,15 +329,17 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
 
   if (screen === 'result') {
+    const actions = (
+      <ResultActions result={results[0]} practice={practice} holding={holding} caseStats={caseStats} single={scope === 'case'}
+        onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
+    );
     return (
       <>
         {header}
-        {/* The case under the result, as on the timer screen, where the cube shows the case (not the smart cube as it is now, solved). */}
-        <SolveFrame label={t('practice.screen.result')} cube={cube} cubeSize={cube && (flavor === 'standard' || flavor === 'inverse') ? 'medium' : 'hidden'}
-          head={(
-            <PracticeResultHead result={results[0]} elapsed={elapsed} caseStats={caseStats} single={scope === 'case'}
-              onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
-          )} />
+        {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
+        <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
+          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} />
+            : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );
   }

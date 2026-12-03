@@ -81,11 +81,13 @@ table in step with them.
 | `practice_started` | A practice's first attempt starts, and again when the way it runs changes | `practice` (`f2l`, `oll`, `pll`), `scope` (`random`, `case`), `setup` (with a setup), `smart_cube`, `auf` (`pre-applied`, `in-algorithm`, `random`) |
 | `practice_attempt` | Each solve recorded in a practice | `practice`, `scope`, `smart_cube`, `recognition` (recognition was timed) |
 | `practice_session_viewed` | The practice's session page is opened | `practice`, `scope` |
+| `practice_attempt_viewed` | One attempt is opened from the practice's session page | `practice`, `scope` |
 | `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
 | `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer |
-| `solve_link_viewed` | A solve's share link is opened and read (`/s`) | `mode` |
+| `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session), `target` (as for a solve) |
+| `solve_link_viewed` | A share link is opened and read (`/s`) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice` |
 | `try_again` | Try again on a result, a record or a shared solve | `mode`, `from` (`result`, `record`, `link`) |
 | `case_detail_viewed` | A case page is opened | `practice`, `case_id` |
 | `algorithm_starred` | An algorithm is starred | `practice`, `case_id` |

@@ -5,13 +5,18 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { track } from '@/lib/analytics';
-import { SITE } from '@/lib/share-image/payload';
+import type { PracticeResult } from '@/lib/practice-log';
+import { attemptOf, resultSharePayload } from '@/lib/practice-share';
+import { practiceLink } from '@/lib/practice-link';
+import { SITE, type AnySharePayload } from '@/lib/share-image/payload';
 import { sharePayload } from '@/lib/share-image/from-record';
 import { fetchShareImage, saveImage, shareImage, ShareImageError, sharesToSheet } from '@/lib/share-image/share';
 import { isNativeApp } from '@/lib/native';
 import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatShareTime } from '@/lib/solve/solve-stats';
+import type { CubeHolding } from '@/lib/smart-cube/holding';
+import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
 import { buttonClass, Icon, iconButtonClass, Loader } from './ui';
 
@@ -40,8 +45,8 @@ const NOTE_MS = 4000;
 const COPIED_MS = 1500;
 
 /** The image's file name, from when the solve was recorded: cfop-trainer-20261130-2114.png. */
-function fileName(record: SolveRecord): string {
-  const at = new Date(record.recordedAt);
+function fileName(recordedAt: string | number): string {
+  const at = new Date(recordedAt);
   const two = (n: number) => String(n).padStart(2, '0');
   return `cfop-trainer-${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}.png`;
 }
@@ -54,8 +59,8 @@ const X_LOGO = (
 
 type Target = 'x' | 'image' | 'link';
 
-/** The solve's link: to the website from the app, else to where the page is (cfop.app, or a preview). */
-const linkOf = (record: SolveRecord) => solveLink(record, isNativeApp() ? SITE : window.location.origin);
+/** Where a link points: to the website from the app, else to where the page is (cfop.app, or a preview). */
+const linkOrigin = () => (isNativeApp() ? SITE : window.location.origin);
 
 /** X's post, with `text` in it: X's app where it is installed (x.com claims the path), else the site. */
 const xPostUrl = (text: string) => `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
@@ -89,9 +94,50 @@ function warmCard(link: string) {
  * again at once.
  */
 export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
-  const { t, locale } = useT();
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
+  return (
+    <ShareDialogButton size={size} className={className} subject={{
+      link: () => solveLink(record, linkOrigin()),
+      payload: (locale, theme) => sharePayload(record, frame, locale, theme),
+      fileName: fileName(record.recordedAt),
+      time: formatShareTime(record),
+      track: (target) => track('share_image', { mode: record.event, from, target }),
+    }} />
+  );
+}
+
+/** A practice attempt's Share: the same dialog, its link and image the attempt's (practice-share.ts). */
+export function PracticeShareButton({ result, practice, holding, from, size = 'md', className = '' }: {
+  result: PracticeResult;
+  practice: TrainerPractice;
+  holding: CubeHolding;
+  from: 'result' | 'session';
+  size?: 'md' | 'sm';
+  className?: string;
+}) {
+  return (
+    <ShareDialogButton size={size} className={className} subject={{
+      link: () => practiceLink(attemptOf(result, practice), linkOrigin()),
+      payload: (locale, theme) => resultSharePayload(result, practice, holding, locale, theme),
+      fileName: fileName(result.at),
+      time: formatShareTime({ ms: result.seconds * 1000 }),
+      track: (target) => track('share_image', { kind: 'practice', practice, from, target }),
+    }} />
+  );
+}
+
+/** What a Share dialog shares: the link, the image's payload (null when it cannot be drawn), its file's name, the post's time. */
+interface ShareSubject {
+  link: () => string | null;
+  payload: (locale: ReturnType<typeof useT>['locale'], theme: 'light' | 'dark') => AnySharePayload | null;
+  fileName: string;
+  time: string;
+  track: (target: Target) => void;
+}
+
+function ShareDialogButton({ subject, size, className }: { subject: ShareSubject; size: 'md' | 'sm'; className: string }) {
+  const { t, locale } = useT();
   const [note, setNote] = useState<MessageKey | null>(null);
   /** The dialog, open: whether it shares to a sheet, and the solve's link (null when it has none). */
   const [choosing, setChoosing] = useState<{ sheet: boolean; link: string | null } | null>(null);
@@ -115,10 +161,11 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   /** The image for the solve as shown now: the one asked for already, or asked for now. */
   const image = (): Promise<File> => {
     // The image in the theme the app shows (<html data-theme>, the system's when that is the choice).
-    const payload = sharePayload(record, frame, locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const payload = subject.payload(locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    if (!payload) return Promise.reject(new ShareImageError('failed'));
     const key = JSON.stringify(payload);
     if (made.current?.key === key) return made.current.file;
-    const file = fetchShareImage(payload, fileName(record));
+    const file = fetchShareImage(payload, subject.fileName);
     const entry = { key, file };
     made.current = entry;
     file.catch(() => { if (made.current === entry) made.current = null; });
@@ -131,7 +178,7 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   };
 
   /** The post's text: the time, and the solve's link (the site's where it has none). */
-  const postText = (link: string | null) => `${formatShareTime(record)}\n${link ?? SITE}`;
+  const postText = (link: string | null) => `${subject.time}\n${link ?? SITE}`;
 
   const close = () => {
     waiting.current = null;
@@ -143,7 +190,7 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   const press = () => {
     setNote(null);
     const sheet = sharesToSheet();
-    const link = linkOf(record);
+    const link = subject.link();
     setChoosing({ sheet, link });
     if (link && navigator.onLine !== false) warmCard(link);
     // Asked for now where the share must follow the tap closely; a failure shows when it is chosen.
@@ -151,7 +198,7 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   };
 
   const copy = (link: string) => {
-    track('share_image', { mode: record.event, from, target: 'link' });
+    subject.track('link');
     navigator.clipboard.writeText(link).then(() => setCopied(true), (error) => {
       close();
       failed(error, 'The link could not be copied');
@@ -160,7 +207,7 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
 
   /** Post to X: the link opens X as the tap's own navigation; the dialog closes after it has gone. */
   const post = () => {
-    track('share_image', { mode: record.event, from, target: 'x' });
+    subject.track('x');
     setTimeout(close);
   };
 
@@ -180,7 +227,7 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
     }
     if (waiting.current !== target) return;
     close();
-    track('share_image', { mode: record.event, from, target });
+    subject.track(target);
     if (!sheet) return saveImage(file);
     void shareImage(file).catch((error) => console.warn('The share image could not be shared', error));
   };

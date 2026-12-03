@@ -2,6 +2,8 @@
 // each back. Kept in memory only: the trainer creates one per session
 // (usePracticeLog), so closing the practice or starting it again begins empty.
 
+import type { PracticeCubeSolve } from '@/lib/practice-replay';
+
 /** What the trainer knows about the case on screen, read when it is solved. */
 export interface PracticeCase {
   caseId: string;
@@ -20,6 +22,8 @@ export interface PracticeResult extends PracticeCase {
   undone: boolean;
   /** Epoch ms it was recorded. */
   at: number;
+  /** Prototype (practice-result-variants): the smart cube's turns, to replay the attempt. */
+  cube?: PracticeCubeSolve | null;
 }
 
 export interface PracticeLogSnapshot {

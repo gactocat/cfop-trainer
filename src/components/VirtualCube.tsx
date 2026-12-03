@@ -121,7 +121,7 @@ function applyMask(element: PlayerElement, mask: object) {
 // one plays cuts it short, so nothing falls behind. Otherwise a new case or
 // a reset (`resetKey`) jumps to `setupAlg + moves`, and each new move is
 // appended so the player animates it.
-export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, className }: {
+export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, hiddenRows = true, className }: {
   /** Null: every colour (a solve from a scramble). */
   practice: TrainerPractice | null;
   holding: CubeHolding | null;
@@ -133,6 +133,8 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   still?: boolean;
   /** Float the back and left faces whole, not only their top rows: an F2L slot elsewhere than front-right. */
   wholeSides?: boolean;
+  /** A practice's hidden top rows floated beside the cube; off where the case is drawn beside it already (a practice's result). */
+  hiddenRows?: boolean;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -193,9 +195,9 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   // shows no hidden sticker.
   useEffect(() => {
     if (!player) return;
-    if (practice !== null) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);
+    if (practice !== null && hiddenRows) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);
     applyMask(player, mask);
-  }, [player, mask, practice, wholeSides]);
+  }, [player, mask, practice, wholeSides, hiddenRows]);
 
   // Moves and setups, when there is no guide.
   useEffect(() => {

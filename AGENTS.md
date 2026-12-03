@@ -110,6 +110,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into
   the URL (no database; format in `docs/solve.md`).
+  A practice attempt's result (`components/PracticeResult.tsx`) is laid out
+  as a solve's and shares the same way: its image and its link (`/s`, its
+  first byte 2, `lib/practice-link.ts`); see `docs/solve.md`.
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

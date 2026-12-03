@@ -658,6 +658,42 @@ characters a turn, so a CFOP solve of 60 to 100 turns is 130 to 190
 characters, 150 turns about 300; a cross alone about 40, F2L and LL 70 to
 115; a solve timed by hand 16 to 27. The link adds `https://cfop.app/s?d=`.
 
+#### A practice attempt's link
+
+One attempt of a practice (F2L, OLL or PLL, a case's practice or random
+practice) is shared the same way, on the same page (`/s?d=…`):
+`lib/practice-link.ts` (`encodePracticeLink`, `decodePracticeLink`) with
+the same bits, Exp-Golomb and base64url. Its first 8 bits are `2`, so a
+solve's link (version 1) reads as before and each reader refuses the
+other's. In order:
+
+| Field | Bits |
+| --- | --- |
+| version | 8: `2` |
+| practice | 2: `f2l`, `oll`, `pll` |
+| case | 6: its index in `F2L_IDS`, `OLL_IDS` or `PLL_IDS` |
+| algorithm | 1: packed (0) or text (1). Packed: Exp-Golomb k=3 move count, each move 7 bits: one of U D R L F B u d r l f b M E S x y z with no suffix, 2, ' or 2'. Text (a move outside those, such as R3): Exp-Golomb k=5 length, then 7-bit ASCII. Brackets are dropped |
+| time | Exp-Golomb k=10, ms |
+| recognition | 1: present; then Exp-Golomb k=10, ms |
+| move count | 1: present; then Exp-Golomb k=3 |
+| smart cube | 1: present; then 3 bits holding (`CUBE_HOLDINGS`), the setup as a solve's scramble is written, Exp-Golomb k=6 turn count, 3 bits k, and for each turn 4 bits (as a solve's) and Exp-Golomb with that k of the ms since the turn before |
+
+Turn times are kept to the millisecond, not 10 ms: whether two turns of
+opposite faces read as a slice (60 ms apart) depends on them, and an
+attempt is short. Reading refuses what a solve's does and an attempt
+whose setup cannot be followed or whose moves do not replay. From
+`scripts/verify-practice-link.mts` (every F2L, OLL and PLL preset in every
+holding, with the developer cube's pace and without): 26 to 172
+characters with a smart cube (87 on average), about 23 without.
+
+The page shows the attempt as its result is shown in the practice
+(`PracticeResultView`, below), to look at only, with **Practice this
+case** (the case's page) under its figures; the header names the case.
+Its title is the case and the time (`T Perm 1.577 — CFOP Trainer`) and its
+card the attempt's image laid out 1200 x 630: the case, its name and the
+algorithm on the left; the time, Moves, TPS and Recog and the moves made
+on the right.
+
 The page (`app/s/page.web.tsx`, `SharedSolvePage`) is the result's screen
 (`SolveResult`), with nothing that changes the solve: the scramble with
 Try again (the viewer's own solve of its kind from that scramble, with the
@@ -756,10 +792,65 @@ beside them: it is not read, and is left out when the settings are saved
 (that version then reads white). Versions older still drop `solves`
 altogether; the solve settings then go back to their defaults.
 
+## A practice attempt's result
+
+An F2L, OLL or PLL practice's result (`components/PracticeResult.tsx`,
+`PracticeResultView`) is laid out as a solve's: the **Algorithm** panel
+where a solve has its scramble (the case as its list draws it, its name
+as a badge, the algorithm as practised, quiet, and a line naming moves not
+in it or not turned), the 3D cube with the solve's controls (pace, to the
+start, a move back, play, a move on, to the end, where it is), the move
+timeline under the cube, the big clock (`ReplayClock`), then Moves, TPS
+and Recog (with a smart cube that timed it) as a solve's figures, and what
+can be done: on the practice's result Retry / Next (Space) with Share
+beside it and the case's best and ao5 and Undo (Esc) under them; on an
+attempt opened from the session Share at the panel's top right; on a
+shared one Practice this case. On a wide window (the `wide` variant) it is
+in two columns as a solve's result: the panel, the cube and its timeline
+on the left, the time, its figures and the actions on the right.
+
+The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
+turns read as moves (slices included) from the case's cube, each at the
+time it was made; without one, the algorithm's moves spread evenly over
+the time, which a note under the controls says. The timeline runs from the
+first move to the last (Exec only: Recog is a figure, not on it): a
+stretch a move, of one width, in order, the notation over each (12 px, 13
+from `sm`); a pause (time before a move over 1.4 times the attempt's
+median) opens a gap before it (6 px from 0.15 s over, 10 from 0.3 s), and
+a thin line under each stretch is as dark as the move took long. The
+stretches are lit in the case's colour (PLL red, OLL yellow, F2L green)
+up to the move the cube is at, whose notation is darker; a press on one
+goes there; a move not in the algorithm is amber. When the moves do not
+fit the width in one row (each stretch as wide as the widest notation and
+2 px, the least gap between them), they wrap into rows as even as they
+can be (25 in rows of 13 and 12), a shorter last row keeping the
+stretches as wide as those above; a pause's gap narrows in a row too full
+for it rather than wrapping. Play starts after the solve's short lead on
+the case and runs the clock over Exec, which is the time a cube-timed
+practice records (first turn to last), so it ends on the time recorded;
+until it is first played the cube hints at its first turn. The result's
+cube shows the case without the hidden top rows a practice floats beside
+it: the panel has the case's figure. An algorithm the cube cannot follow
+(a repeat such as `(r' D r U2)5`) shows the panel, the time and its
+figures without a cube.
+
+The session's page lists its attempts under its figures, the latest
+first (its number, the case, the time and TPS); a row opens the attempt
+(`?attempt=<key>` on the session's page) as its result was shown, with
+Share. Random practice keeps them for the session only.
+
+Its share image (`/api/share-image`, `PracticeSharePayload`) is 3:2 in the
+app's theme: the Algorithm panel (the case drawn as its list draws it: the
+last layer from above for OLL and PLL, the cube with the last layer grey
+for F2L; its name; the algorithm), the time with Moves, TPS and Recog
+beside it, and the moves made as the timeline draws them. Its link is
+under Share link above.
+
 ## Checks
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-practice-link.mts
 ```
 
 Scrambles (face turns, no face twice in a row, 15-21 moves, reach the drawn

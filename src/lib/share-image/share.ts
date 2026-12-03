@@ -1,5 +1,5 @@
 import { isNativeApp } from '@/lib/native';
-import type { SharePayload } from './payload';
+import type { AnySharePayload } from './payload';
 
 // A solve's share image on the device: asked of the server (POST
 // /api/share-image, render.tsx), which draws it the same for every device,
@@ -19,7 +19,7 @@ export class ShareImageError extends Error {
 }
 
 /** The image the server draws for `payload`, as a PNG file named `name`. */
-export async function fetchShareImage(payload: SharePayload, name: string): Promise<File> {
+export async function fetchShareImage(payload: AnySharePayload, name: string): Promise<File> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ShareImageError('offline');
   let response: Response;
   try {

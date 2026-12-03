@@ -60,6 +60,7 @@ export function useSmartSetupPractice({
         recognitionMs: solve?.recognitionMs ?? null,
         moveCount,
         tps: solve && moveCount !== null ? turnsPerSecond(moveCount, solve.executionMs) : null,
+        cube: solve,
       }, undo);
     }
   };

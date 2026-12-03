@@ -20,7 +20,10 @@ import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
-import { CARD_MARGIN, colourOfLetter, LINK_CARD_MARGIN, LINK_IMAGE, SHARE_IMAGE, shareImageSize, SITE, type SharePayload, type ShareStage } from './payload';
+import {
+  CARD_MARGIN, colourOfLetter, isPracticePayload, LINK_CARD_MARGIN, LINK_IMAGE, PRACTICE_SHARE_IMAGE, SHARE_IMAGE, shareImageSize, SITE,
+  type AnySharePayload, type PracticeSharePayload, type SharePayload, type ShareStage,
+} from './payload';
 import { shareText, type ShareTextKey } from './text';
 
 /**
@@ -67,6 +70,10 @@ const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4', layer1: 'solve.stage.layer1', layer2: 'solve.stage.layer2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
+
+/** A sticker's fill: its colour, or grey for one a practice's case leaves out (x). */
+const GREY = '#8b8b94';
+const stickerFill = (letter: string) => (letter === 'x' ? GREY : STICKER_COLOURS[colourOfLetter(letter)]);
 
 /** Lines `text` takes broken at its spaces, `perLine` characters to a line. */
 function lineCount(text: string, perLine: number): number {
@@ -195,7 +202,7 @@ function facePaths(origin: readonly [number, number], across: readonly [number, 
     stickers: [...stickers].map((letter, i) => {
       const r = Math.floor(i / 3);
       const c = i % 3;
-      return { d: quad((c + gap) / 3, (r + gap) / rows, (c + 1 - gap) / 3, (r + 1 - gap) / rows), fill: STICKER_COLOURS[colourOfLetter(letter)] };
+      return { d: quad((c + gap) / 3, (r + gap) / rows, (c + 1 - gap) / 3, (r + 1 - gap) / rows), fill: stickerFill(letter) };
     }),
   };
 }
@@ -521,6 +528,167 @@ function LinkCard({ payload, text, inner }: { payload: SharePayload; text: Text;
   );
 }
 
+
+// --- A practice attempt
+
+const PRACTICE_COLOUR: Record<PracticeSharePayload['practice'], string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
+const AMBER = '#f59e0b';
+const ALGORITHM_ICON = <Icon size={16}><path d="M4 7h16M4 12h16M4 17h10" /></Icon>;
+
+/** The last layer from above, as a case's list draws it: U, each side's top row a thin strip beside it. */
+function LastLayer({ figure, size }: { figure: string; size: number }) {
+  const cell = size / 5.6;
+  const strip = cell * 0.55;
+  const gap = cell * 0.08;
+  const top = figure.slice(0, 9);
+  const [front, right, back, left] = [0, 1, 2, 3].map((i) => figure.slice(9 + i * 3, 12 + i * 3));
+  const o = strip + gap * 2;
+  const rect = (x: number, y: number, w: number, h: number, letter: string, k: string) => (
+    <rect key={k} x={x} y={y} width={w} height={h} rx={cell * 0.1} fill={stickerFill(letter)} />
+  );
+  const side = 3 * cell + 2 * gap;
+  return (
+    <svg width={u(size)} height={u(size)} viewBox={`0 0 ${side + o * 2} ${side + o * 2}`}>
+      <rect x={o - gap} y={o - gap} width={side + gap * 2} height={side + gap * 2} rx={cell * 0.14} fill="#0f172a" />
+      {[...top].map((l, i) => rect(o + (i % 3) * (cell + gap), o + Math.floor(i / 3) * (cell + gap), cell, cell, l, `u${i}`))}
+      {/* Each side's row as seen facing it: back read right to left from above, left from the back down, front left to right, right from the front up. */}
+      {[...back].map((l, i) => rect(o + (2 - i) * (cell + gap), 0, cell, strip, l, `b${i}`))}
+      {[...front].map((l, i) => rect(o + i * (cell + gap), o + side + gap, cell, strip, l, `f${i}`))}
+      {[...left].map((l, i) => rect(0, o + i * (cell + gap), strip, cell, l, `l${i}`))}
+      {[...right].map((l, i) => rect(o + side + gap, o + (2 - i) * (cell + gap), strip, cell, l, `r${i}`))}
+    </svg>
+  );
+}
+
+function CaseFigure({ payload, size }: { payload: PracticeSharePayload; size: number }) {
+  return payload.practice === 'f2l' ? <Cube stickers={payload.figure} height={size} /> : <LastLayer figure={payload.figure} size={size} />;
+}
+
+/** The case's name as the app's badge: a quiet fill. */
+function NameBadge({ name, size }: { name: string; size: number }) {
+  return (
+    <div style={{ display: 'flex', alignSelf: 'flex-start', padding: `${u(2)}px ${u(8)}px`, borderRadius: u(5), backgroundColor: T.chip, fontFamily: SANS, fontWeight: 500, fontSize: u(size), color: T[200] }}>
+      {name}
+    </div>
+  );
+}
+
+/** Moves, TPS and Recog, as the result's figures. */
+function PracticeFigures({ payload, text, width }: { payload: PracticeSharePayload; text: Text; width: number }) {
+  const figures: [string, string][] = [];
+  if (payload.moves !== null) figures.push([text['solve.moves'], String(payload.moves)]);
+  if (payload.tps !== null) figures.push(['TPS', payload.tps.toFixed(2)]);
+  if (payload.recognitionMs !== null) figures.push([text['trainer.cube.recognition'], formatTimerTime(payload.recognitionMs)]);
+  if (figures.length === 0) return null;
+  return (
+    <div style={{ display: 'flex', width: u(width) }}>
+      {figures.map(([label, value]) => (
+        <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', width: '100%', borderBottom: `${u(1)}px solid ${T[800]}`, padding: `0 ${u(4)}px ${u(4)}px`, fontFamily: SANS, fontWeight: 500, fontSize: u(11), color: T[400] }}>{label}</div>
+          <div style={{ display: 'flex', height: u(30), alignItems: 'center', paddingTop: u(6), fontFamily: MONO, fontWeight: 600, fontSize: u(16), color: T[50] }}>{value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The moves made, as the result's timeline: a stretch each, of one width,
+ * its notation over a bar in the case's colour (amber when not in the
+ * algorithm), a gap before a pause, and with a smart cube a thin line
+ * under it as dark as the move was long; in rows as even as they can be
+ * where they do not fit one.
+ */
+function MoveStrip({ payload, width, size = 13 }: { payload: PracticeSharePayload; width: number; size?: number }) {
+  const { sequence } = payload;
+  if (sequence.length === 0) return null;
+  const need = Math.max(...sequence.map((m) => m.move.length)) * MONO_ADVANCE * size + 6;
+  let per = sequence.length;
+  for (let rows = 1; rows <= sequence.length; rows++) {
+    per = Math.ceil(sequence.length / rows);
+    if (per * need + (per - 1) * 2 <= width) break;
+  }
+  const rows: number[][] = [];
+  for (let from = 0; from < sequence.length; from += per) rows.push(Array.from({ length: Math.min(per, sequence.length - from) }, (_, k) => from + k));
+  const colour = PRACTICE_COLOUR[payload.practice];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', width: u(width), gap: u(6) }}>
+      {rows.map((row, r) => (
+        <div key={r} style={{ display: 'flex', width: '100%' }}>
+          {row.map((i, k) => {
+            const m = sequence[i];
+            const gap = k === 0 ? 0 : m.pause === 2 ? 10 : m.pause === 1 ? 6 : 2;
+            return (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexGrow: 1, flexBasis: 0, minWidth: 0, marginLeft: u(gap) }}>
+                <span style={{ fontFamily: MONO, fontWeight: 500, fontSize: u(size), color: m.extra ? AMBER : T[200] }}>{m.move}</span>
+                <div style={{ display: 'flex', width: '100%', height: u(5), marginTop: u(4), borderRadius: u(3), backgroundColor: m.extra ? AMBER : colour }} />
+                {m.shade !== null && <div style={{ display: 'flex', width: '100%', height: u(2), marginTop: u(3), borderRadius: u(1), backgroundColor: T[400], opacity: 0.1 + 0.8 * m.shade }} />}
+              </div>
+            );
+          })}
+          {/* A shorter last row keeps the stretches as wide as those above. */}
+          {Array.from({ length: per - row.length }, (_, k) => <div key={`r${k}`} style={{ display: 'flex', flexGrow: 1, flexBasis: 0, marginLeft: u(2) }} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A practice attempt: the case, its name and the algorithm in a panel across the top; the time and its figures; the moves made. */
+function PracticeCard({ payload, text }: { payload: PracticeSharePayload; text: Text }) {
+  const spring = <div style={{ display: 'flex', flex: 1 }} />;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, width: '100%', gap: u(12) }}>
+      <PanelBox title={text['practice.result.algorithm']} icon={ALGORITHM_ICON}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: u(14), padding: `0 ${u(4)}px` }}>
+          <CaseFigure payload={payload} size={64} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: u(6), flex: 1, minWidth: 0 }}>
+            <NameBadge name={payload.name} size={13} />
+            <span style={{ fontFamily: MONO, fontSize: u(scrambleFit(payload.algorithm, INNER - 120).size), lineHeight: 1.4, color: T[300] }}>{payload.algorithm}</span>
+          </div>
+        </div>
+      </PanelBox>
+      {spring}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: u(40), width: '100%' }}>
+        <PracticeTime payload={payload} size={84} width={300} />
+        <PracticeFigures payload={payload} text={text} width={300} />
+      </div>
+      {spring}
+      <MoveStrip payload={payload} width={INNER} />
+      {spring}
+    </div>
+  );
+}
+
+function PracticeTime({ payload, size, width }: { payload: PracticeSharePayload; size: number; width: number }) {
+  const solveLike = { ms: payload.ms, penalty: null } as SharePayload;
+  return <Time payload={solveLike} size={Math.min(size, width / timeWidth(solveLike))} />;
+}
+
+/** A practice attempt's link card: the case large on the left with its name and algorithm; the time, its figures and the moves made on the right. */
+function PracticeLinkCard({ payload, text, inner }: { payload: PracticeSharePayload; text: Text; inner: number }) {
+  const left = 220;
+  const right = inner - left - 36;
+  const spring = <div style={{ display: 'flex', flex: 1 }} />;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', flex: 1, width: '100%', gap: u(36) }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: u(left), gap: u(14) }}>
+        <CaseFigure payload={payload} size={150} />
+        <NameBadge name={payload.name} size={15} />
+        <span style={{ display: 'flex', textAlign: 'center', fontFamily: MONO, fontSize: u(13), lineHeight: 1.4, color: T[300] }}>{payload.algorithm}</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: u(right), height: '100%', gap: u(16) }}>
+        {spring}
+        <PracticeTime payload={payload} size={96} width={right} />
+        <PracticeFigures payload={payload} text={text} width={Math.min(right, 400)} />
+        {spring}
+        <MoveStrip payload={payload} width={right} size={12} />
+        {spring}
+      </div>
+    </div>
+  );
+}
+
 /** The six sticker colours as rgba at `a`, for the backdrop's faint washes. */
 function sticker(colour: CubeColour, a: number) {
   const hex = STICKER_COLOURS[colour].replace('#', '');
@@ -564,9 +732,10 @@ function TopBand() {
 }
 
 /** The card on its backdrop: the share image's (shareImageSize) or a link's (LINK_IMAGE, `link`). `logo` is public/logo.svg as a data URL. */
-function ShareCard({ payload, logo, link = false }: { payload: SharePayload; logo: string; link?: boolean }) {
+function ShareCard({ payload, logo, link = false }: { payload: AnySharePayload; logo: string; link?: boolean }) {
   const look = LOOKS[payload.theme];
-  const size = link ? LINK_IMAGE : shareImageSize(payload);
+  const practice = isPracticePayload(payload) ? payload : null;
+  const size = link ? LINK_IMAGE : practice ? PRACTICE_SHARE_IMAGE : shareImageSize(payload as SharePayload);
   const margin = link ? LINK_CARD_MARGIN : CARD_MARGIN;
   const text = shareText(payload.locale);
   return (
@@ -577,8 +746,9 @@ function ShareCard({ payload, logo, link = false }: { payload: SharePayload; log
         backgroundColor: T[900], color: T[100], fontFamily: SANS,
       }}>
         <TopBand />
-        {link ? <LinkCard payload={payload} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} />
-          : payload.stages.length > 0 ? <StagedCard payload={payload} text={text} /> : <HandCard payload={payload} text={text} />}
+        {practice ? (link ? <PracticeLinkCard payload={practice} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} /> : <PracticeCard payload={practice} text={text} />)
+          : link ? <LinkCard payload={payload as SharePayload} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} />
+            : (payload as SharePayload).stages.length > 0 ? <StagedCard payload={payload as SharePayload} text={text} /> : <HandCard payload={payload as SharePayload} text={text} />}
         <Footer logo={logo} />
       </div>
     </div>
@@ -596,13 +766,13 @@ function expand(node: ReactNode): ReactNode {
 }
 
 /** The share image's drawing for `payload`, in its theme, ready for Satori. `logo` is public/logo.svg as a data URL. */
-export function shareCard(payload: SharePayload, logo: string): ReactNode {
+export function shareCard(payload: AnySharePayload, logo: string): ReactNode {
   T = LOOKS[payload.theme].palette;
   return expand(<ShareCard payload={payload} logo={logo} />);
 }
 
 /** A share link's card (LINK_IMAGE), for its page's Open Graph and X card. */
-export function linkCard(payload: SharePayload, logo: string): ReactNode {
+export function linkCard(payload: AnySharePayload, logo: string): ReactNode {
   T = LOOKS[payload.theme].palette;
   return expand(<ShareCard payload={payload} logo={logo} link />);
 }

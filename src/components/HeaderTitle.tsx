@@ -9,6 +9,7 @@ import { useT } from '@/hooks/useT';
 import { useMounted } from '@/hooks/useMounted';
 import { practicePageOf, practicePathOf, TIMES_SEGMENT } from '@/lib/practice-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
+import { decodePracticeLink } from '@/lib/practice-link';
 import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
@@ -65,8 +66,13 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
     return name ? { title: name, up: { href: `/${practice.practice}/${encodeURIComponent(practice.caseId)}`, label: name } } : null;
   }
   if (`/${first}` === SOLVE_LINK_PATH && !id) {
-    const event = decodeSolveLink(new URLSearchParams(search).get(SOLVE_LINK_PARAM))?.event;
-    return event ? { title: SOLVE_MODE[event].label, up: home } : null;
+    const data = new URLSearchParams(search).get(SOLVE_LINK_PARAM);
+    const event = decodeSolveLink(data)?.event;
+    if (event) return { title: SOLVE_MODE[event].label, up: home };
+    // A practice attempt's link: its case's name.
+    const attempt = decodePracticeLink(data);
+    const name = attempt && caseName(attempt.practice, attempt.caseId, t);
+    return name ? { title: name, up: home } : null;
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };

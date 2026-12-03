@@ -32,9 +32,11 @@ export interface AnalyticsEvents {
   solve_started: { mode: SolveMode; smart_cube: boolean };
   solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean };
   solve_record_viewed: { mode: SolveMode };
-  share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' };
+  share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }
+    | { kind: 'practice'; practice: Practice; from: 'result' | 'session'; target: 'x' | 'image' | 'link' };
   try_again: { mode: SolveMode; from: From | 'link' };
-  solve_link_viewed: { mode: SolveMode };
+  solve_link_viewed: { mode: SolveMode } | { kind: 'practice'; practice: Practice };
+  practice_attempt_viewed: { practice: Practice; scope: Scope };
   case_detail_viewed: { practice: Practice; case_id: string };
   algorithm_starred: { practice: Practice; case_id: string };
   case_set_saved: { practice: Practice; cases: number; updated: boolean };

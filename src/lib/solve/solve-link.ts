@@ -21,12 +21,12 @@ export const SOLVE_LINK_PARAM = 'd';
 export const SOLVE_LINK_VERSION = 1;
 /** The longest data read, in characters (about 1,500 turns). */
 export const SOLVE_LINK_MAX = 4096;
-const MAX_TURNS = 2000;
+export const MAX_TURNS = 2000;
 const MAX_SCRAMBLE_MOVES = 64;
 const MAX_SCRAMBLE_TEXT = 200;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 /** Turn times are kept to this. */
-const TICK_MS = 10;
+export const TICK_MS = 10;
 /** The id and date a solve read from a link carries (neither is shown). */
 export const SHARED_ID = 'shared';
 const SHARED_AT = new Date(0).toISOString();
@@ -36,7 +36,7 @@ type Shared = Pick<SolveRecord, 'event' | 'timer' | 'ms' | 'penalty' | 'inspecti
 
 // --- Bits
 
-class Writer {
+export class Writer {
   private bits: number[] = [];
   put(value: number, width: number) {
     for (let i = width - 1; i >= 0; i--) this.bits.push(Math.floor(value / 2 ** i) % 2);
@@ -56,7 +56,7 @@ class Writer {
   }
 }
 
-class Reader {
+export class Reader {
   private at = 0;
   private readonly data: Uint8Array;
   constructor(data: Uint8Array) { this.data = data; }
@@ -90,7 +90,7 @@ class Reader {
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
@@ -100,7 +100,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return out;
 }
 
-function fromBase64Url(text: string): Uint8Array | null {
+export function fromBase64Url(text: string): Uint8Array | null {
   if (text.length % 4 === 1) return null;
   const out = new Uint8Array(Math.floor((text.length * 6) / 8));
   let buffer = 0;
@@ -141,7 +141,7 @@ function packedScramble(scramble: string): number[] | null {
   return indices;
 }
 
-function writeScramble(w: Writer, scramble: string) {
+export function writeScramble(w: Writer, scramble: string) {
   const packed = packedScramble(scramble);
   w.put(packed ? 0 : 1, 1);
   if (packed) {
@@ -158,7 +158,7 @@ function writeScramble(w: Writer, scramble: string) {
   }
 }
 
-function readScramble(r: Reader): string {
+export function readScramble(r: Reader): string {
   if (r.get(1) === 0) {
     const count = r.eg(4, MAX_SCRAMBLE_MOVES);
     const moves: number[] = [];
@@ -184,7 +184,7 @@ function readScramble(r: Reader): string {
 }
 
 /** The time steps between turns, from the first (at 0): rounded to TICK_MS, never back. */
-function turnTicks(turns: readonly TimedTurn[]): number[] {
+export function turnTicks(turns: readonly TimedTurn[]): number[] {
   let before = 0;
   return turns.map((turn) => {
     const at = Math.max(before, Math.round(turn.t / TICK_MS));
@@ -195,7 +195,7 @@ function turnTicks(turns: readonly TimedTurn[]): number[] {
 }
 
 /** The Exp-Golomb parameter that writes `values` shortest. */
-function bestK(values: readonly number[]): number {
+export function bestK(values: readonly number[]): number {
   const cost = (k: number) => values.reduce((sum, v) => sum + 2 * Math.floor(Math.log2(Math.floor(v / 2 ** k) + 1)) + 1 + k, 0);
   let best = 0;
   for (let k = 1; k < 8; k++) if (cost(k) < cost(best)) best = k;

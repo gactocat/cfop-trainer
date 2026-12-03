@@ -11,15 +11,17 @@ import { join } from 'node:path';
 import type { ReactElement } from 'react';
 import { ImageResponse } from 'next/og';
 import { holdingFrame } from '@/lib/smart-cube/holding';
+import { decodePracticeLink } from '@/lib/practice-link';
+import { sharedSharePayload } from '@/lib/practice-share';
 import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
 import { linkCard, shareCard } from './card';
 import { sharePayload } from './from-record';
-import { LINK_IMAGE, parseSharePayload, SHARE_PAYLOAD_MAX, shareImageSize, type SharePayload } from './payload';
+import { anyShareImageSize, LINK_IMAGE, parseAnySharePayload, SHARE_PAYLOAD_MAX, type AnySharePayload } from './payload';
 
 const APP_ORIGINS = ['capacitor://localhost'];
 
 type FontWeight = 400 | 500 | 600 | 700 | 800;
-const FONTS: readonly { name: string; file: string; weight: FontWeight; locale?: SharePayload['locale'] }[] = [
+const FONTS: readonly { name: string; file: string; weight: FontWeight; locale?: AnySharePayload['locale'] }[] = [
   { name: 'Geist', file: 'Geist-400.ttf', weight: 400 },
   { name: 'Geist', file: 'Geist-500.ttf', weight: 500 },
   { name: 'Geist', file: 'Geist-600.ttf', weight: 600 },
@@ -65,11 +67,11 @@ export async function handleShareImage(request: Request): Promise<Response> {
   if (raw.length > SHARE_PAYLOAD_MAX) return fail(413, 'too large');
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return fail(400, 'json'); }
-  const payload = parseSharePayload(body);
+  const payload = parseAnySharePayload(body);
   if (!payload) return fail(400, 'payload');
 
   try {
-    const png = await draw(payload, (logo) => shareCard(payload, logo), shareImageSize(payload));
+    const png = await draw(payload, (logo) => shareCard(payload, logo), anyShareImageSize(payload));
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', ...cors } });
   } catch (error) {
     console.error('share image', error);
@@ -78,7 +80,7 @@ export async function handleShareImage(request: Request): Promise<Response> {
 }
 
 /** The PNG of a card for `payload`, with its language's fonts. Drawn here, so a failure is thrown rather than sent as a broken stream. */
-async function draw(payload: SharePayload, card: (logo: string) => unknown, size: { width: number; height: number }): Promise<ArrayBuffer> {
+async function draw(payload: AnySharePayload, card: (logo: string) => unknown, size: { width: number; height: number }): Promise<ArrayBuffer> {
   const { fonts, logo } = await loadAssets();
   const image = new ImageResponse(card(logo) as ReactElement, {
     ...size,
@@ -88,15 +90,18 @@ async function draw(payload: SharePayload, card: (logo: string) => unknown, size
 }
 
 /**
- * A share link's card: the solve in its `d`, drawn in English and the dark
+ * A share link's card: the solve (or practice attempt) in its `d`, drawn in English and the dark
  * theme (no viewer's settings are known), a solve timed by hand held white
  * top, green front. The same data always gives the same image, so browsers
  * and the CDN keep it.
  */
 export async function handleSolveCard(request: Request): Promise<Response> {
-  const record = decodeSolveLink(new URL(request.url).searchParams.get(SOLVE_LINK_PARAM));
-  if (!record) return new Response('Not a solve', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
-  const payload = sharePayload(record, holdingFrame('white-green'), 'en', 'dark');
+  const data = new URL(request.url).searchParams.get(SOLVE_LINK_PARAM);
+  const record = decodeSolveLink(data);
+  // Or a practice attempt's link (practice-link.ts), drawn as its share image is.
+  const attempt = record ? null : decodePracticeLink(data);
+  const payload = record ? sharePayload(record, holdingFrame('white-green'), 'en', 'dark') : attempt && sharedSharePayload(attempt, 'en', 'dark');
+  if (!payload) return new Response('Not a solve', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
   try {
     const png = await draw(payload, (logo) => linkCard(payload, logo), LINK_IMAGE);
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable' } });

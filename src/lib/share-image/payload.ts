@@ -122,3 +122,79 @@ export function parseSharePayload(v: unknown): SharePayload | null {
 export const colourOfLetter = (letter: string): CubeColour => CUBE_COLOUR_LETTERS[letter as ColourLetter];
 export const letterOfColour = (colour: CubeColour): string =>
   (Object.keys(CUBE_COLOUR_LETTERS) as ColourLetter[]).find((k) => CUBE_COLOUR_LETTERS[k] === colour)!;
+
+// --- A practice attempt's share image
+
+/** A practice attempt's image: 3:2, as a solve with no stages. */
+export const PRACTICE_SHARE_IMAGE = SHARE_IMAGE_SHORT;
+
+/** One move of the attempt, as the result's timeline draws it. */
+export interface PracticeShareMove {
+  move: string;
+  /** Not in the algorithm (amber). */
+  extra: boolean;
+  /** The gap before it: 0 none, 1 a pause, 2 a long one. */
+  pause: 0 | 1 | 2;
+  /** How long it took against the attempt's slowest, 0 to 1 (the shade of the line under it); null when not timed. */
+  shade: number | null;
+}
+
+export interface PracticeSharePayload {
+  v: 1;
+  kind: 'practice';
+  locale: Locale;
+  theme: 'light' | 'dark';
+  practice: 'pll' | 'oll' | 'f2l';
+  /** The case as the app's lists name it (T Perm, OLL 21, F2L 37). */
+  name: string;
+  /** The algorithm as practised. */
+  algorithm: string;
+  ms: number;
+  recognitionMs: number | null;
+  moves: number | null;
+  tps: number | null;
+  /**
+   * The case as its list draws it, colour letters (x: a grey sticker):
+   * PLL and OLL, the last layer from above, U row by row from the back,
+   * then the top row of F, R, B and L as each is seen (21); F2L, the cube's
+   * U, F and R as the solve's cube is drawn (27).
+   */
+  figure: string;
+  /** Each move made, in order. */
+  sequence: PracticeShareMove[];
+}
+
+export type AnySharePayload = SharePayload | PracticeSharePayload;
+export const isPracticePayload = (p: AnySharePayload): p is PracticeSharePayload => 'kind' in p && p.kind === 'practice';
+const MOVE = /^[A-Za-z][0-9']{0,3}(?: [A-Za-z][0-9']{0,3}){0,3}$/;
+
+function parsePracticePayload(v: Record<string, unknown>): PracticeSharePayload | null {
+  const { locale, theme, practice, name, algorithm, ms, recognitionMs, moves: count, tps, figure, sequence } = v;
+  if (!LOCALES.includes(locale as Locale) || !(theme === 'light' || theme === 'dark')) return null;
+  if (!(practice === 'pll' || practice === 'oll' || practice === 'f2l')) return null;
+  if (typeof name !== 'string' || !CASE.test(name) || !moves(algorithm, 200)) return null;
+  if (!num(ms, 0, DAY_MS) || !(recognitionMs === null || num(recognitionMs, 0, DAY_MS))) return null;
+  if (!(count === null || int(count, 0, 1000)) || !(tps === null || num(tps, 0, 1000))) return null;
+  const size = practice === 'f2l' ? 27 : 21;
+  if (typeof figure !== 'string' || !new RegExp(`^[wygbrox]{${size}}$`).test(figure)) return null;
+  if (!Array.isArray(sequence) || sequence.length > 64) return null;
+  const parsed: PracticeShareMove[] = [];
+  for (const m of sequence) {
+    if (!isObject(m) || typeof m.move !== 'string' || !MOVE.test(m.move) || typeof m.extra !== 'boolean') return null;
+    if (!(m.pause === 0 || m.pause === 1 || m.pause === 2) || !(m.shade === null || num(m.shade, 0, 1))) return null;
+    parsed.push({ move: m.move, extra: m.extra, pause: m.pause, shade: m.shade });
+  }
+  return {
+    v: 1, kind: 'practice', locale: locale as Locale, theme, practice, name, algorithm: algorithm as string, ms,
+    recognitionMs, moves: count, tps, figure, sequence: parsed,
+  };
+}
+
+/** A solve's or a practice attempt's payload, or null as for parseSharePayload. */
+export function parseAnySharePayload(v: unknown): AnySharePayload | null {
+  if (isObject(v) && v.v === 1 && v.kind === 'practice') return parsePracticePayload(v);
+  return parseSharePayload(v);
+}
+
+/** The image's size for any payload. */
+export const anyShareImageSize = (payload: AnySharePayload) => (isPracticePayload(payload) ? PRACTICE_SHARE_IMAGE : shareImageSize(payload));
