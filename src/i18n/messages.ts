@@ -1049,7 +1049,7 @@ const ja: Messages = {
   'trainer.session.best': 'Best {value}',
   'practice.round.label': '選択中のケースを 1 回ずつ',
   'practice.recognition.label': '認識時間を計測する',
-  'practice.round.progress': '{n}/{total} ケース目',
+  'practice.round.progress': '{n}/{total}',
   'practice.round.done': '全 {total} ケースが終わりました',
   'practice.round.again': 'もう一度',
   'practice.round.toList': '一覧に戻る',

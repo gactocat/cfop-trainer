@@ -343,7 +343,7 @@ export const zhHans: TranslatedMessages = {
   'trainer.session.best': 'Best {value}',
   'practice.round.label': '所选情况各出一次',
   'practice.recognition.label': '测量识别时间',
-  'practice.round.progress': '第 {n}/{total} 个',
+  'practice.round.progress': '{n}/{total}',
   'practice.round.done': '全部 {total} 种情况已完成',
   'practice.round.again': '再来一轮',
   'practice.round.toList': '返回列表',
