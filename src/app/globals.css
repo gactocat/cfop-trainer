@@ -20,6 +20,23 @@
 }
 
 /*
+ * The zoom (below) as a number, 1 where a browser cannot work it out: older
+ * engines (Chromium 131, for one) reject a sum of lengths inside atan2(),
+ * and an unregistered property would then leave every size built on it
+ * invalid, the result's cube drawn at no size at all.
+ */
+@property --solve-zoom-result {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --solve-zoom {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/*
  * A solve's and a practice's sizes on a tall wide window (SolveScreens.tsx, SolveScale). Its
  * frame is the phone's, grown as a whole by --solve-zoom: text, panels,
  * buttons, the stages and the gaps between them keep the phone's proportions.
