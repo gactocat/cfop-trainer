@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { showHiddenTopRows } from '@/lib/hidden-top-rows';
+import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
@@ -110,7 +110,7 @@ function applyMask(element: PlayerElement, mask: object) {
 // one plays cuts it short, so nothing falls behind. Otherwise a new case or
 // a reset (`resetKey`) jumps to `setupAlg + moves`, and each new move is
 // appended so the player animates it.
-export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, className }: {
+export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, className }: {
   /** Null: every colour (a solve from a scramble). */
   practice: TrainerPractice | null;
   holding: CubeHolding | null;
@@ -120,6 +120,8 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   guide?: CubeGuide | null;
   /** Not turned by dragging: where a press on the screen does something else (the solve's timer). */
   still?: boolean;
+  /** Float the back and left faces whole, not only their top rows: an F2L slot elsewhere than front-right. */
+  wholeSides?: boolean;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -176,12 +178,13 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   }, [generation]);
 
   // A practice shows an algorithm's case, and with it the hidden top rows
-  // row; a solve shows no hidden sticker.
+  // (the back and left faces whole for a slot at the back or left); a solve
+  // shows no hidden sticker.
   useEffect(() => {
     if (!player) return;
-    if (practice !== null) return showHiddenTopRows(player, mask);
+    if (practice !== null) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);
     applyMask(player, mask);
-  }, [player, mask, practice]);
+  }, [player, mask, practice, wholeSides]);
 
   // Moves and setups, when there is no guide.
   useEffect(() => {

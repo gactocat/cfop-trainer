@@ -12,8 +12,9 @@
 // Places are the screen's: a holding's rotation is part of the pattern, so
 // "back", "left" and "top" are as the cube is drawn.
 //
-// An F2L case drawn in a slot other than front-right (f2l-slot.ts) also
-// floats that slot's hidden stickers (those facing left or back) there.
+// An F2L practice whose slot is not front-right (f2l-slot.ts) floats the
+// back and left faces whole, their middle and bottom rows too, so the slot
+// the pair goes into can be seen.
 //
 // Piece and facelet order follow cubing.js's 3x3x3 KPuzzle (v0.63):
 //   CORNERS: UFR, URB, UBL, ULF, DRF, DFL, DLB, DBR (facelets in the order of the name)
@@ -39,12 +40,21 @@ const HIDDEN_TOP_ROWS: readonly HiddenSticker[] = [
   ['CORNERS', 3, 1], // ULF, left
 ];
 
-/** The hidden stickers of the F2L slots other than front-right (the cross's, facing down, are left out). */
-export const HIDDEN_SLOT_STICKERS: Readonly<Record<'FL' | 'BL' | 'BR', readonly HiddenSticker[]>> = {
-  FL: [['CORNERS', 5, 2], ['EDGES', 9, 1]], // DFL left, FL left
-  BL: [['CORNERS', 6, 1], ['CORNERS', 6, 2], ['EDGES', 11, 0], ['EDGES', 11, 1]], // DLB left and back, BL back and left
-  BR: [['CORNERS', 7, 1], ['EDGES', 10, 0]], // DBR back, BR back
-};
+/** The back and left faces' middle and bottom rows (a centre's place shows it whatever its facelet). */
+export const HIDDEN_SIDE_ROWS: readonly HiddenSticker[] = [
+  ['EDGES', 10, 0], // BR, back
+  ['CENTERS', 4, 0], // B
+  ['EDGES', 11, 0], // BL, back
+  ['CORNERS', 7, 1], // DBR, back
+  ['EDGES', 6, 1], // DB, back
+  ['CORNERS', 6, 2], // DLB, back
+  ['EDGES', 11, 1], // BL, left
+  ['CENTERS', 1, 0], // L
+  ['EDGES', 9, 1], // FL, left
+  ['CORNERS', 6, 1], // DLB, left
+  ['EDGES', 7, 1], // DL, left
+  ['CORNERS', 5, 2], // DFL, left
+];
 
 const FACELETS: Record<string, [pieces: number, facelets: number]> = { CORNERS: [8, 3], EDGES: [12, 2], CENTERS: [6, 4] };
 
@@ -60,6 +70,10 @@ export function hiddenTopRowsMask(base: StickeringMask | null, pattern: PatternL
   for (const [orbit, place, facelet] of places) {
     const { pieces, orientation } = pattern.patternData[orbit];
     const count = FACELETS[orbit][1];
+    if (orbit === 'CENTERS') {
+      for (let f = 0; f < count; f++) shown.add(`${orbit}:${pieces[place]}:${f}`);
+      continue;
+    }
     // The sticker in a place's facelet f is its piece's facelet (f + orientation),
     // as cubing.js's 3D cube numbers them (checked on twisted corners).
     shown.add(`${orbit}:${pieces[place]}:${(facelet + orientation[place]) % count}`);
@@ -91,13 +105,13 @@ interface ShownPlayer {
 
 /**
  * Shows the hidden top rows' hints on a 3D player, as `base` colours the
- * cube (null: every colour), from now on as the cube turns, with `slot`'s
- * hidden stickers (an F2L slot's). Returns the way to stop; the player keeps
+ * cube (null: every colour), from now on as the cube turns, with `more`
+ * hidden stickers (HIDDEN_SIDE_ROWS). Returns the way to stop; the player keeps
  * its last mask.
  */
-export function showHiddenTopRows(player: HTMLElement, base: StickeringMask | null, slot: readonly HiddenSticker[] = []): () => void {
+export function showHiddenTopRows(player: HTMLElement, base: StickeringMask | null, more: readonly HiddenSticker[] = []): () => void {
   const shown = player as unknown as ShownPlayer;
-  const places = [...HIDDEN_TOP_ROWS, ...slot];
+  const places = [...HIDDEN_TOP_ROWS, ...more];
   const follow = (pattern: PatternLike) => {
     shown.experimentalStickeringMaskOrbits = hiddenTopRowsMask(base, pattern, places);
   };

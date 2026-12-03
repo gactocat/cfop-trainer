@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useKeepAwake } from '@/hooks/useNativeTimer';
-import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { usePracticeHolding } from '@/hooks/usePracticeSettings';
+import { useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
@@ -138,7 +139,7 @@ export function useNoScrambleTrainer({
   next: () => void;
 } {
   const cube = useSmartCube();
-  const { holding } = useSmartCubeSettings();
+  const holding = usePracticeHolding(practice);
   const connected = cube.status === 'connected';
   const [holder] = useState(() => new VirtualHolder());
   const view = useSyncExternalStore(holder.subscribe, holder.getSnapshot, serverView);

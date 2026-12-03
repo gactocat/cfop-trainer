@@ -40,6 +40,7 @@ export const HELP = {
   'practice.settings.setupCase': { screen: 'Case practice settings', ui: 'PracticeSettingsForm SettingRow (Setup)' },
   'practice.settings.setupCube': { screen: 'Practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Setup)' },
   'practice.settings.holding': { screen: 'Practice settings', ui: 'PracticeSettingsForm SettingRow (How you hold the cube for practice)' },
+  'practice.settings.f2lSlot': { screen: 'F2L practice settings', ui: 'PracticeSettingsForm SettingRow (Slot)' },
   'practice.settings.auf': { screen: 'Practice settings', ui: 'PracticeSettingsForm SettingRow (AUF)' },
   'practice.settings.recognition': { screen: 'Random practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Measure recognition time)' },
   'practice.settings.round': { screen: 'Random practice settings', ui: 'PracticeSettingsForm SettingRow (Each selected case once)' },

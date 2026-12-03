@@ -1,7 +1,7 @@
 import { readStoredValue } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
-import { CUBE_COLOURS, fitsTop, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
-import { DEFAULT_F2L_SLOT, isF2LSlotColours, isF2LSlotPlace, type F2LSlot } from '@/lib/f2l-slot';
+import { CUBE_COLOURS, fitsTop, type ColourHolding, type CubeColour, type CubeHolding } from '@/lib/smart-cube/holding';
+import { defaultF2LSlot, isF2LSlotColours, isF2LSlotPlace, type F2LSlot } from '@/lib/f2l-slot';
 import { SOLVE_EVENTS, type SolveEvent } from '@/lib/solve/solve-record';
 import { DEFAULT_INSPECTION_SECONDS, isInspectionSeconds, type InspectionSeconds } from '@/lib/solve/inspection';
 import type { Practice } from '@/types/practice';
@@ -21,9 +21,10 @@ export interface PracticeSettings {
    */
   aufDisplays?: Partial<Record<Practice, AufDisplay>>;
   /**
-   * Where the F2L list and case pages draw a case's pair (see f2l-slot.ts),
-   * chosen while selecting its cases. Absent: blue-red in front-right.
-   * Older versions drop it when they save.
+   * Which slot an F2L case's pair goes into (see f2l-slot.ts): its colours,
+   * chosen on the list or in practice, and its place, chosen in practice.
+   * Absent: the front-right slot of the Practice orientation. Older
+   * versions drop it when they save.
    */
   f2lSlot?: F2LSlot;
   trainerMode: 'standard' | 'inverse';
@@ -213,13 +214,14 @@ export function setAufDisplay(practice: Practice, display: AufDisplay): void {
     : { ...prev, aufDisplays: { ...prev.aufDisplays, [practice]: display } });
 }
 
-/** Where the F2L list and case pages draw a case's pair. */
-export const f2lSlotOf = (settings: Pick<PracticeSettings, 'f2lSlot'>): F2LSlot => settings.f2lSlot ?? DEFAULT_F2L_SLOT;
+/** Which slot an F2L case's pair goes into, for a cube held this way when none was chosen. */
+export const f2lSlotOf = (settings: Pick<PracticeSettings, 'f2lSlot'>, holding: CubeHolding): F2LSlot =>
+  settings.f2lSlot ?? defaultF2LSlot(holding);
 
-/** Choose the F2L slot's colours or place. */
-export function setF2LSlot(patch: Partial<F2LSlot>): void {
+/** Choose the F2L slot's colours or place (the rest as `f2lSlotOf` gives it for this holding). */
+export function setF2LSlot(patch: Partial<F2LSlot>, holding: CubeHolding): void {
   store.mutate((prev) => {
-    const current = f2lSlotOf(prev);
+    const current = f2lSlotOf(prev, holding);
     const next = { ...current, ...patch };
     return next.colours === current.colours && next.place === current.place ? prev : { ...prev, f2lSlot: next };
   });

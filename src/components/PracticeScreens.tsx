@@ -6,7 +6,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
-import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { useF2LSlot, usePracticeHolding } from '@/hooks/usePracticeSettings';
+import { useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
@@ -61,11 +62,11 @@ function RecognitionCount({ since }: { since: number }) {
 }
 
 /** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings. */
-function PracticeToolbar({ scope }: { scope: PracticeScope }) {
+function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
   return (
     <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
       <span className="mr-1"><CubeConnection /></span>
-      <PracticeSettingsButton scope={scope} className={iconButtonClass()} />
+      <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
     </div>
   );
 }
@@ -220,7 +221,10 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   } = props;
   const { t } = useT();
   const mounted = useMounted();
-  const { holding } = useSmartCubeSettings();
+  const holding = usePracticeHolding(practice);
+  // An F2L slot at the back or left: its faces are floated whole beside the cube.
+  const slotPlace = useF2LSlot().slot.place;
+  const wholeSides = practice === 'f2l' && slotPlace !== 'FR';
   const cubeState = useSmartCube().state;
   const withCube = isCubeFlavor(flavor);
   const screen = practiceScreenOf({ state, hold: hold.phase });
@@ -269,7 +273,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     );
   }
 
-  const toolbar = mounted && <PracticeToolbar scope={scope} />;
+  const toolbar = mounted && <PracticeToolbar practice={practice} scope={scope} />;
   if (empty) {
     return (
       <>
@@ -286,11 +290,12 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // holding (a sticker newly shown by the mask would keep cubing.js's colour).
   const done = guided ? guided.plan.tokens.slice(0, guided.doneTokens).join(' ') : '';
   const cube = flavor === 'no-scramble' ? virtual && (
-    <VirtualCube key={`${flavor}:${virtual.holding}`} practice={virtual.practice} holding={virtual.holding} setupAlg={virtual.setupAlg}
+    <VirtualCube key={`${flavor}:${virtual.holding}:${wholeSides}`} wholeSides={wholeSides} practice={virtual.practice} holding={virtual.holding} setupAlg={virtual.setupAlg}
       moves={virtual.moves} resetKey={virtual.resetKey} className="h-full w-full" />
   ) : flavor === 'smart-setup' ? guided && (
     <VirtualCube
-      key={`${flavor}:${holding}`}
+      key={`${flavor}:${holding}:${wholeSides}`}
+      wholeSides={wholeSides}
       practice={practice}
       holding={holding}
       setupAlg={`${displayRotation(holding)} ${done}`.trim()}
@@ -303,12 +308,12 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     />
   ) : flavor === 'inverse' ? setup !== null && (
     // The case the setup makes, held as the smart cube would be.
-    <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
+    <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
     // Without either, the case comes as the timer starts, except in case
     // practice: its case is known, so it is there from the start. It is the
     // same 3D cube, held the same way, as with a setup or a smart cube.
   ) : (state !== 'idle' || scope === 'case') && caseSetup !== null && (
-    <VirtualCube key={`${flavor}:${holding}`} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
+    <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
   );
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
 

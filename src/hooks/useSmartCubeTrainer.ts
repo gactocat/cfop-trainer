@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { usePracticeHolding } from '@/hooks/usePracticeSettings';
+import { useSmartCube } from '@/hooks/useSmartCube';
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { lastLayerFace, type CubeHolding } from '@/lib/smart-cube/holding';
@@ -136,7 +137,7 @@ export function useSmartCubeTrainer({ practice, scramble, trainerState, onStart,
   onTurnAfterStop?: () => void;
 }): SmartTrainerView | null {
   const cube = useSmartCube();
-  const { holding } = useSmartCubeSettings();
+  const holding = usePracticeHolding(practice);
   const connected = cube.status === 'connected';
   const synced = cube.state !== null;
   // Bumped by "mark as solved": a guide in progress starts again from solved.

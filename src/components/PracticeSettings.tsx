@@ -11,8 +11,10 @@ import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
 import { setMeasureRecognition } from '@/lib/practice-settings-store';
 import { fitsTop, holdingColours, holdingOf, HOLDING_TOPS } from '@/lib/smart-cube/holding';
 import { setHolding } from '@/lib/smart-cube-settings-store';
+import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
 import { AufStartToggle } from './AufStartToggle';
+import { F2LSlotColours, F2LSlotPlaces } from './F2LSlotSetting';
 import { CubeStatusText } from './SmartCubePanel';
 import { Swatches } from './SolveSettings';
 import { CubeConnection } from './SolveToolbar';
@@ -26,9 +28,10 @@ export type PracticeScope = 'random' | 'case';
  * How the cube is held while practising, chosen as the solve's scramble
  * orientation is: the top colour (the last layer: yellow or white) and the front
  * colour beside it. A top that no longer fits the front keeps the front's
- * side, so changing the top never leaves no holding.
+ * side, so changing the top never leaves no holding. F2L chooses the top
+ * only: its slot turns the cube about it (F2LSlotChoice).
  */
-function HoldingSwatches() {
+function HoldingSwatches({ topOnly }: { topOnly: boolean }) {
   const { t } = useT();
   const { holding } = useSmartCubeSettings();
   const { top, front } = holdingColours(holding);
@@ -36,19 +39,32 @@ function HoldingSwatches() {
     <div className="space-y-3">
       <Swatches label={t('solve.settings.top')} value={top} allowed={(colour) => HOLDING_TOPS.includes(colour)}
         onPick={(next) => setHolding(holdingOf({ top: next, front: fitsTop(next, front) ? front : 'blue' }) ?? holding)} />
-      <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
-        onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
+      {!topOnly && (
+        <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
+          onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
+      )}
+    </div>
+  );
+}
+
+/** F2L's slot: its colours (shared with the list) and its place on the cube as it is held. */
+function F2LSlotChoice() {
+  return (
+    <div data-ui="F2LSlotChoice" className="flex flex-wrap items-center gap-2">
+      <F2LSlotColours />
+      <F2LSlotPlaces />
     </div>
   );
 }
 
 // How to practise, as setting rows like the top page's: the smart cube, the
-// mode (with or without setup), how the cube is held, the AUF, and for random practice, with a
+// mode (with or without setup), how the cube is held (for F2L, the top and
+// the slot), the AUF, and for random practice, with a
 // cube whether recognition is timed apart and whether to take each selected
 // case once. Kept as chosen (mode, AUF and recognition in the practice settings,
 // the holding and each-once on this device); a change
 // takes effect with the next case (at once while a case waits).
-function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
+function PracticeSettingsForm({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
   const { t } = useT();
   const mounted = useMounted();
   const mode = usePracticeMode();
@@ -74,8 +90,13 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
       </SettingRow>
       {/* Always shown: the setup, the 3D cube and a smart cube's turns all follow it. */}
       <SettingRow label={t('smartCube.holding.title')} info="practice.settings.holding" stacked>
-        <HoldingSwatches />
+        <HoldingSwatches topOnly={practice === 'f2l'} />
       </SettingRow>
+      {practice === 'f2l' && (
+        <SettingRow label={t('settings.f2lSlot.title')} info="practice.settings.f2lSlot" stacked>
+          <F2LSlotChoice />
+        </SettingRow>
+      )}
       <SettingRow label={t('practice.auf.title')} info="practice.settings.auf">
         <AufStartToggle />
       </SettingRow>
@@ -97,7 +118,7 @@ function PracticeSettingsForm({ scope }: { scope: PracticeScope }) {
 
 // The practice's settings, behind a gear on the case screen as the solve's
 // are beside its scramble. The dialog holds the timers back (data-app-overlay).
-export function PracticeSettingsButton({ scope, className }: { scope: PracticeScope; className: string }) {
+export function PracticeSettingsButton({ practice, scope, className }: { practice: TrainerPractice; scope: PracticeScope; className: string }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -108,7 +129,7 @@ export function PracticeSettingsButton({ scope, className }: { scope: PracticeSc
       </button>
       {open && (
         <AppModal title={t('trainer.setup.title')} onClose={() => setOpen(false)}>
-          <PracticeSettingsForm scope={scope} />
+          <PracticeSettingsForm practice={practice} scope={scope} />
         </AppModal>
       )}
     </>

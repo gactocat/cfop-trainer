@@ -7,7 +7,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
-import { usePracticeSettings } from '@/hooks/usePracticeSettings';
+import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
 import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
@@ -16,12 +16,12 @@ import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { useSmartSetupPractice } from '@/hooks/useSmartSetupPractice';
-import { useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { usePracticeFlavor } from '@/hooks/useTrainerMode';
 import { usePracticeSetup } from '@/hooks/usePracticeSetup';
 import { useT } from '@/hooks/useT';
 import { combineAuf, invertAuf, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
+import { algorithmInPlace } from '@/lib/f2l-slot';
 import { aufStartOf } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
 import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
@@ -81,6 +81,8 @@ export function F2LCaseTrainer({ record }: { record: F2LAlgorithmRecord }) {
 export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTrainerProps) {
   const { t, tn } = useT();
   const { settings: scrambleSettings } = usePracticeSettings();
+  // Where the case's pair goes on the cube as it is held (its colours turn the holding, usePracticeHolding).
+  const slotPlace = useF2LSlot().slot.place;
   const single = caseTimes !== undefined;
   const [state, setState] = useState<TrainerState>('idle');
   // As the settings and the cube say between cases, kept through an attempt
@@ -216,12 +218,17 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     const star = algorithmFor(current);
     const primary = splitF2LAuf(def?.primaryAlg ?? '');
     const auf: Auf = star?.auf ?? primary.auf;
-    const body = star?.algorithm ?? primary.rest;
-    const setup = buildF2LSetup(current, { auf, body }, aufStartOf(scrambleSettings), seededRandom(setupSeed));
+    const written = star?.algorithm ?? primary.rest;
+    const made = buildF2LSetup(current, { auf, body: written }, aufStartOf(scrambleSettings), seededRandom(setupSeed));
+    // The slot's place (f2l-slot.ts): the case is set up there and the
+    // algorithm shown for it, both conjugated by the same y (U turns, and so
+    // the AUF, stay as they are).
+    const setup = { ...made, scramble: algorithmInPlace(made.scramble, slotPlace) };
+    const body = algorithmInPlace(written, slotPlace);
     // The U turn needed from the shown orientation before the body.
     const effectiveAuf = combineAuf(invertAuf(setup.uOffset), auf);
     return { def, auf, body, setup, effectiveAuf };
-  }, [current, algorithmFor, scrambleSettings, setupSeed]);
+  }, [current, algorithmFor, scrambleSettings, setupSeed, slotPlace]);
   // The setup to make, as face turns worked out from the case's state (varied
   // in random practice); the plain setup only fixes that state.
   const setup = usePracticeSetup(inverse && shown
@@ -253,7 +260,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
 
   // With a smart cube, either flow runs from the cube: solves are recorded in
   // this session's log as they stop, and the next case follows on Next.
-  const { holding: cubeHolding } = useSmartCubeSettings();
+  const cubeHolding = usePracticeHolding('f2l');
   const cubeFlow = {
     practice: 'f2l' as const,
     scramble: shown ? shown.setup.scramble : null,
@@ -350,7 +357,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       onReset={virtual.reset}
       describeCase={() => current && shown && {
         id: current, seed: setupSeed, auf: shown.auf, effectiveAuf: shown.effectiveAuf, uOffset: shown.setup.uOffset,
-        scramble: shown.setup.scramble, body: shown.body,
+        scramble: shown.setup.scramble, body: shown.body, slotPlace, holding: cubeHolding,
       }}
     />
   );
