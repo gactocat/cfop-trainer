@@ -540,17 +540,18 @@ const ends = (record: SolveRecord) => record.split!.ends;
   ok(oll.from === f2l4.to, 'it begins where F2L4 ended');
 
   // The whole solve, stepped through on its result: the scrambled cube held
-  // as for the scramble, the turn over to the solve's holding with the first
-  // move, then every move of the kind's stages to the end.
-  const stepped = (record: SolveRecord, name: string, rotation: string) => {
+  // from the start as it was solved (the cross at the bottom, the record's
+  // holding), so no move turns the whole cube over, then every move of the
+  // kind's stages to the end.
+  const stepped = (record: SolveRecord, name: string) => {
     const replay = recordReplay(record)!;
     const scrambled = recordScrambled(record, holdingFrame('white-green'))!;
     ok(stateEquals(replay.points[0].state, scrambled.state), `${name}: begins from the scrambled cube`);
-    eq(replay.points[0].frame, colourFrame(record.scrambleHolding!), `${name}: held as for the scramble`);
+    eq(replay.points[0].frame, readModeRecord(record)!.frame, `${name}: held from the start as it was solved`);
     eq(replay.points.length, replay.moves.length + 1, `${name}: the cube before the first move and after each`);
     eq(replay.moves.length, modeMoveCount(record), `${name}: a step for each of the solve's moves`);
     eq(replay.moves.map((m) => m.stage), modeRecordStages(record)!.flatMap((s) => Array<SolveStage>(s.moves).fill(s.stage)), `${name}: each move in its stage`);
-    eq(replay.moves[0].move.split(' ').slice(0, -1).join(' '), rotation, `${name}: the first move led by the turn over to the solve's holding`);
+    ok(!/[xyz]/.test(replay.moves[0].move), `${name}: the first move not led by a turn of the whole cube (${replay.moves[0].move})`);
     replay.moves.forEach(({ move }, k) => {
       const plan = planSetup(move, replay.points[k].frame)!;
       ok(stateEquals(applyPlan(replay.points[k].state, plan), replay.points[k + 1].state), `${name}: ${move} takes the cube to the next step`);
@@ -558,9 +559,9 @@ const ends = (record: SolveRecord) => record.split!.ends;
     });
     ok(stateEquals(replay.points[replay.points.length - 1].state, SOLVED), `${name}: ends solved`);
   };
-  stepped(cfop, 'CFOP replay', turnedDown(colourFrame({ top: 'yellow', front: 'blue' })!, 'green').rotation);
-  stepped(ll, 'LL replay', 'x2');
-  stepped(skipped, 'CFOP replay with a skipped OLL', turnedDown(colourFrame({ top: 'yellow', front: 'blue' })!, 'white').rotation);
+  stepped(cfop, 'CFOP replay');
+  stepped(ll, 'LL replay');
+  stepped(skipped, 'CFOP replay with a skipped OLL');
   ok(recordReplay({ ...cfop, scramble: 'R U R\' U\'' }) === null, 'turns that do not replay: no steps');
   const byHand = modeHandSolve('cfop', 'R U F\'', 9_000);
   ok(recordReplay(byHand) === null, 'a hand-timed solve has no steps');

@@ -48,11 +48,13 @@ export function StageMark({ stage, faint = false, className = '' }: { stage: Sol
 }
 
 /**
- * One table for every row: the stage's name as wide as the longest (Cross),
+ * One table for every row: the stage's name as wide as the longest (Cross, or
+ * Layer 1 and 2 for a solve made a layer at a time),
  * then the case or colours beside it, starting at one place in every row;
  * the number columns at least as wide as their widest figure (a stage over
  * 10 s or a minute included) and never closer than the gap (a little less
- * on a phone, so a long case such as Gb Perm still fits), the case's
+ * on a phone, 5 px, so a long case such as Gb Perm still fits beside Layer
+ * 2's longer name), the case's
  * column taking what is left. From 24rem across (@sm, a panel wider than a phone's) the
  * room is shared out instead, two parts to the case's column and one to
  * each figure's, so the figures stand evenly apart rather than packed at
@@ -63,7 +65,7 @@ export function StageMark({ stage, faint = false, className = '' }: { stage: Sol
  * and more; a table wider still (long times in three columns) scrolls
  * rather than squeezing the names.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-1.5 sm:gap-x-2';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] sm:gap-x-2';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-[11px] font-medium text-right @sm:text-xs';
 const CELL = 'font-mono tabular-nums text-right';
