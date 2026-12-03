@@ -35,7 +35,7 @@ import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, useNow } from './SolveScreens';
 import { CubeConnection } from './SolveToolbar';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, Icon, iconButtonClass } from './ui';
+import { buttonClass, Icon, iconButtonClass, RECOGNITION_TEXT } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 
@@ -57,7 +57,7 @@ function RecognitionCount({ since }: { since: number }) {
   return (
     <div aria-live="off">
       <Figures>
-        <Figure size="sm" label={t('trainer.cube.recognition')} value={formatSolveTime(Math.max(0, now - since))} />
+        <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since))}</span>} />
       </Figures>
     </div>
   );
@@ -114,7 +114,7 @@ function PracticeResultHead({ result, elapsed, caseStats, single, onRetry, onNex
       {/* As wide as a phone's column, so the figures stay together with the time over them. */}
       <Figures fill className="max-w-md">
         {result?.recognitionMs != null && (
-          <Figure size="sm" label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs)} />
+          <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs)}</span>} />
         )}
         <Figure size="sm" label={t('solve.moves')} value={result?.moveCount ?? '-'} />
         <Figure size="sm" label="TPS" value={result?.tps == null ? '-' : result.tps.toFixed(2)} />
@@ -403,7 +403,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           fit="set"
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
-              <span className="font-mono text-zinc-500 tabular-nums dark:text-zinc-400">{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>
+              <span className={`font-mono tabular-nums ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>
             )}>
               <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={withCube ? 'plain' : toneOf(hold.phase)} />
             </DigitsArea>
