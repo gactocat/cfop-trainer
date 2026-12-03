@@ -94,16 +94,11 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   const smartSetup = mode === 'smart-setup';
   const cubeDriven = noScramble || smartSetup;
   const inverse = mode === 'inverse' || smartSetup;
-  // Both setups and no-scramble show the case before timing, so draw it
-  // ahead; so does case practice, whose case is known and needs no recognising.
-  const drawAhead = inverse || noScramble || single;
   // The case with the seed for its setup, drawn together so the setup is
   // stable across re-renders but different on every draw.
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const current = drawn?.id ?? null;
   const setupSeed = drawn?.seed ?? 0;
-  // Same case again: the next start keeps the case on screen instead of drawing one.
-  const [again, setAgain] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const mounted = useMounted();
   const startRef = useRef(0);
@@ -154,32 +149,29 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     };
   }, [state]);
 
-  // In inverse mode the start screen shows the scramble, so a case is drawn as
-  // soon as the trainer is idle without one (first client render, after each
-  // solve, or when the mode is switched); standard mode draws on start. This is
+  // The case screen shows the case (its setup, or the case itself on the
+  // cube), so a case is drawn as soon as the trainer is idle without one
+  // (first client render, after each solve, or when the mode is switched). This is
   // the "adjust state during render" pattern: React re-renders immediately with
   // the new state. Gated on `mounted` so the server markup stays deterministic.
   // A round switched on or dealt again redraws the case from it.
-  if (mounted && state === 'idle' && drawAhead && !noneSelected && !complete &&
+  if (mounted && state === 'idle' && !noneSelected && !complete &&
       (drawn === null || drawn.round !== round.round || !selected.has(drawn.id))) {
     setDrawn(pickRandom());
-    setAgain(false);
   }
 
   const start = useCallback(() => {
     if (!mounted || noneSelected || complete) return;
-    // With setup (or a cube), the case already shown is timed; without, one
-    // is drawn now (unless the same case goes again).
-    if ((!drawAhead && !again) || !current) {
+    // The case already shown is timed (one is drawn now only if none is).
+    if (!current) {
       const next = pickRandom();
       if (!next) return;
       setDrawn(next);
     }
-    setAgain(false);
     startRef.current = Date.now();
     setElapsed(0);
     setState('running');
-  }, [pickRandom, mounted, noneSelected, complete, drawAhead, again, current]);
+  }, [pickRandom, mounted, noneSelected, complete, current]);
 
   // Stop with a time measured elsewhere (the smart cube's clock).
   const stopWith = useCallback((seconds: number) => {
@@ -191,15 +183,13 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
   const next = useCallback(() => {
     setState('idle');
     setElapsed(0);
-    setAgain(false);
     setDrawn(null);
   }, []);
 
-  // The same case again, from the case screen.
+  // The same case again: the case drawn stays for the next start.
   const retry = useCallback(() => {
     setState('idle');
     setElapsed(0);
-    setAgain(true);
   }, []);
 
   // Abandon the attempt but keep the case (a reset while timing, Escape, leaving the app).

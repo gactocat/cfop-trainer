@@ -9,7 +9,6 @@ interface NativeBridgePlugin {
   remove({ key }: { key: string }): Promise<void>;
   keepAwake({ enabled }: { enabled: boolean }): Promise<void>;
   setAppearance({ theme }: { theme: 'light' | 'dark' | 'system' }): Promise<void>;
-  setBackGesture({ enabled }: { enabled: boolean }): Promise<void>;
   ready(): Promise<void>;
 }
 

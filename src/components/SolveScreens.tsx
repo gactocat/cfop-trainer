@@ -121,6 +121,26 @@ const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.c
 const screenPress = (event: ReactPointerEvent<HTMLElement>) =>
   event.currentTarget.contains(event.target as Node) && !ownPress(event.target) && !document.querySelector('[data-app-overlay]');
 
+/** How far round the scramble and the cube a press still counts (CSS px). */
+const NEAR = 24;
+
+/**
+ * A press near what the solver looks at before starting: within the box
+ * that holds the parts marked `data-press-near` (the scramble or setup, the
+ * timer's digits, the cube), widened by NEAR all round. Starting is never in
+ * a hurry, so a press on the frame's margins, its header or beside its
+ * controls does nothing; a running timer still stops anywhere (useHoldTimer).
+ */
+const nearPress = (event: ReactPointerEvent<HTMLElement>) => {
+  const boxes = [...event.currentTarget.querySelectorAll('[data-press-near]')]
+    .map((part) => part.getBoundingClientRect())
+    .filter((box) => box.width > 0 && box.height > 0);
+  if (boxes.length === 0) return false;
+  const { clientX: x, clientY: y } = event;
+  return x >= Math.min(...boxes.map((box) => box.left)) - NEAR && x <= Math.max(...boxes.map((box) => box.right)) + NEAR
+    && y >= Math.min(...boxes.map((box) => box.top)) - NEAR && y <= Math.max(...boxes.map((box) => box.bottom)) + NEAR;
+};
+
 /** Redraws every frame while `on`; returns performance.now(). */
 export function useNow(on: boolean): number {
   const [now, setNow] = useState(0);
@@ -142,11 +162,12 @@ export function useNow(on: boolean): number {
  * the 3D cube in the same place on every screen so one player (one WebGL
  * context) stays mounted (large while scrambling and timing, hidden on the
  * result), and what goes below it (with a large cube, in a line kept for it).
- * Pressing the screen outside its buttons calls `onPress`. On a large
+ * Pressing the screen outside its buttons calls `onPress`; with `pressNear`,
+ * only near the scramble (or digits) and the cube (nearPress). On a large
  * window, a screen around the cube (`fit` "set", any with a cube in its
  * frame) takes its own zoom, and a result the result's (globals.css).
  */
-export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
+export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNear = false, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
   label: string;
   className?: string;
   head: ReactNode;
@@ -154,6 +175,8 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, fit = c
   cubeSize: keyof typeof CUBE_SIZE;
   tail?: ReactNode;
   onPress?: (event: ReactPointerEvent) => void;
+  /** `onPress` starts the timer (or the inspection): only a press near the scramble and the cube counts. */
+  pressNear?: boolean;
   /** Which zoom the frame takes on a large window: a screen around the cube's or a result's. */
   fit?: 'set' | 'result';
 }) {
@@ -162,15 +185,15 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, fit = c
   return (
     <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
-      onPointerDown={onPress ? (event) => { if (screenPress(event)) onPress(event); } : undefined}
+      onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
       className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${scaled ? (cubeSize === 'hidden' ? SCALED.frameResult : SCALED.frame) : ''} ${className} ${onPress
-        ? 'min-h-[calc(100dvh-9rem)] cursor-pointer select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]'
+        ? `min-h-[calc(100dvh-9rem)] ${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : 'min-h-[calc(100dvh-9rem)]'}`}
     >
       <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? SCALED.head : ''}`}>{head}</div>
       <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''}`}>
-        <div className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''}`}>{cube}</div>
+        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''}`}>{cube}</div>
       </div>
       {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? 'large:h-[var(--solve-tail)]' : ''}`}>{tail}</div> : tail}
     </section>
@@ -320,7 +343,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
         // As wide as a result's Scramble, so the lines break where they do there.
         <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
           className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
-          <div aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
+          <div data-press-near aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
               failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
                 : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />

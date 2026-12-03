@@ -62,7 +62,15 @@ screen is on and what the timer shows are worked out in
   inspection on, a tap (or Space) on the scramble screen starts the
   inspection on the timer screen first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour
-  with the count going on under it. Escape ends an inspection.
+  with the count going on under it. Escape ends an inspection. Starting is
+  never in a hurry, so the press that holds (or starts the inspection)
+  counts only near the scramble or digits and the cube (`SolveFrame`'s
+  `pressNear`: their box together, 24 px wider all round); the margins, the
+  header and the controls' row start nothing. Practice starts the same way.
+  The edge swipes back stay on throughout, as on every screen: leaving
+  drops the attempt unrecorded (`useNativeTimer`). While the timer runs, a
+  touch from the screen's side edge stops it on lifting, not on touching,
+  so a swipe taken by the system (pointercancel) stops nothing.
 - The timer, on the timer screen and on the result alike, is one
   part (`TimerDigits`): the time to the thousandth ("12.345", "1:02.345") in
   seven segments, as a stopwatch's display draws it, cut as a timer is, the

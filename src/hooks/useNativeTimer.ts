@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useScreenHidden } from '@/components/KeptScreen';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 
 let activeTimers = 0;
@@ -15,31 +16,30 @@ function holdAwake(): () => void {
   };
 }
 
-let runningTimers = 0;
-
-// No swipe back while timing: an edge touch would leave the attempt mid-way.
-function holdBackGesture(): () => void {
-  runningTimers += 1;
-  void NativeBridge.setBackGesture({ enabled: false }).catch(() => {});
-  return () => {
-    runningTimers -= 1;
-    void NativeBridge.setBackGesture({ enabled: runningTimers === 0 }).catch(() => {});
-  };
-}
-
-// Stop at interruption, leaving the result for the user to record or discard.
-export function useNativeTimer(running: boolean, stop: () => void) {
+/**
+ * An attempt under way (`running`) is dropped, not recorded, by `abandon`
+ * when it is left: the iOS app interrupted, or a page under the screen
+ * opened (KeptScreen), as a swipe forward from the screen's edge can. The
+ * edge swipes stay on while timing, as everywhere: going back unmounts the
+ * screen, which drops the attempt with it.
+ */
+export function useNativeTimer(running: boolean, abandon: () => void) {
   useEffect(() => {
     if (!running || !isNativeApp()) return;
     const release = holdAwake();
-    const releaseBack = holdBackGesture();
-    window.addEventListener('cfop:pause', stop);
+    window.addEventListener('cfop:pause', abandon);
     return () => {
-      window.removeEventListener('cfop:pause', stop);
-      releaseBack();
+      window.removeEventListener('cfop:pause', abandon);
       release();
     };
-  }, [running, stop]);
+  }, [running, abandon]);
+
+  const hidden = useScreenHidden();
+  const latest = useRef(abandon);
+  useEffect(() => { latest.current = abandon; });
+  useEffect(() => {
+    if (running && hidden) latest.current();
+  }, [running, hidden]);
 }
 
 /** Keep the app's screen on while `enabled`, e.g. while practising without touching it. */

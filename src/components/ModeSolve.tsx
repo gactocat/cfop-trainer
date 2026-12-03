@@ -328,6 +328,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
         <SolveFrame
           label={label}
           onPress={press}
+          pressNear={!withCube}
           cube={cubeView}
           cubeSize="large"
           className={SOLVE_ROOM}
@@ -338,8 +339,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     );
   }
 
-  // The scramble screen: without a cube, pressing it starts the inspection
-  // (when on) or the press held that starts the timer.
+  // The scramble screen: without a cube, pressing near the scramble or the
+  // cube starts the inspection (when on) or the press held that starts the timer.
   const press = !mounted || byCube || !scramble ? undefined
     : tapToInspect ? (event: { preventDefault: () => void }) => { event.preventDefault(); startInspection(); }
       : hold.pressProps.onPointerDown;
@@ -349,6 +350,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
       <SolveFrame
         label={t(rerouted ? 'solve.cube.routeTitle' : 'solve.scramble')}
         onPress={press}
+        pressNear
         cube={cubeView}
         cubeSize="large"
         className={SOLVE_ROOM}

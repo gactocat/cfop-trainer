@@ -68,12 +68,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   const cubeDriven = noScramble || smartSetup;
   // A setup to make on the cube (by hand or guided), varied between algorithms.
   const inverse = mode === 'inverse' || smartSetup;
-  // Both setups and no-scramble show the case before timing, so draw it
-  // ahead; so does case practice, whose case is known and needs no recognising.
-  const drawAhead = inverse || noScramble || single;
   const [current, setCurrent] = useState<Pick<Id> | null>(null);
-  // Same case again: the next start keeps the case on screen instead of drawing one.
-  const [again, setAgain] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const mounted = useMounted();
   const startRef = useRef(0);
@@ -131,24 +126,22 @@ export function LastLayerRandomTrainer<Id extends string>({
   // Refresh only while idle when the selection, the settings or the round
   // change: a change made while a case waits takes effect with a new case
   // (the same case again included).
-  if (mounted && state === 'idle' && drawAhead && !noneSelected && !complete &&
+  if (mounted && state === 'idle' && !noneSelected && !complete &&
       (!current || !selected.has(current.id) || current.settings !== settings || current.round !== round.round)) {
     setCurrent(pickRandom());
-    setAgain(false);
   }
 
   const start = useCallback(() => {
     if (!mounted || noneSelected || complete) return;
-    if ((!drawAhead && !again) || !current) {
+    if (!current) {
       const next = pickRandom();
       if (!next) return;
       setCurrent(next);
     }
-    setAgain(false);
     startRef.current = Date.now();
     setElapsed(0);
     setState('running');
-  }, [pickRandom, mounted, noneSelected, complete, drawAhead, again, current]);
+  }, [pickRandom, mounted, noneSelected, complete, current]);
 
   // Stop with a time measured elsewhere (the smart cube's clock).
   const stopWith = useCallback((seconds: number) => {
@@ -166,15 +159,13 @@ export function LastLayerRandomTrainer<Id extends string>({
   const next = useCallback(() => {
     setState('idle');
     setElapsed(0);
-    setAgain(false);
     setCurrent(null);
   }, []);
 
-  // The same case again, from the case screen.
+  // The same case again: the case drawn stays for the next start.
   const retry = useCallback(() => {
     setState('idle');
     setElapsed(0);
-    setAgain(true);
   }, []);
 
   // Without a cube: stopping records the solve in the session at once (and,
@@ -299,7 +290,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       onReset={virtual.reset}
       describeCase={() => current && {
         id: current.id, draw: current.draw, auf: { align: current.settings.alignAuf ?? false, random: current.settings.randomAuf },
-        effectiveAuf: current.setup.effectiveAuf, scramble: current.setup.scramble, solution: current.setup.solution, again,
+        effectiveAuf: current.setup.effectiveAuf, scramble: current.setup.scramble, solution: current.setup.solution,
       }}
     />
   );

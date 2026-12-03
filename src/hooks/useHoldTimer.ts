@@ -5,6 +5,7 @@ import { HOLD_MS, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-ti
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { setTimerFocus } from '@/lib/timer-focus';
+import { useScreenHidden } from '@/components/KeptScreen';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
 
@@ -13,6 +14,8 @@ const typing = (target: EventTarget | null) => {
   const tag = element?.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!element?.isContentEditable;
 };
+/** How near the screen's side a touch may be the edge swipe back (CSS px). */
+const EDGE = 24;
 const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ';
 
 /**
@@ -22,7 +25,7 @@ const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key ==
  * attempt. While armed or running, everything but the timer steps aside
  * (timer-focus.ts).
  */
-export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAbort, onNext }: {
+export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onStop, onAbort, onNext }: {
   active: boolean;
   /** The trainer's own state: running and stopped come from it. */
   state: TrainerState;
@@ -39,6 +42,9 @@ export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAb
     onContextMenu: (event: { preventDefault: () => void }) => void;
   };
 } {
+  // Behind a page of its own (KeptScreen), the screen takes no presses or keys.
+  const hidden = useScreenHidden();
+  const active = wanted && !hidden;
   const [press, setPress] = useState<'idle' | 'pressed' | 'armed'>('idle');
   // A hold left over when the timer is switched off (the press on the last
   // result that ends a round) must not come back with it.
@@ -116,10 +122,7 @@ export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAb
       pointerRef.current = null;
       input(event.type === 'pointercancel' ? 'cancel' : 'release');
     };
-    const onDown = (event: PointerEvent) => {
-      if (!event.isPrimary) return;
-      event.preventDefault();
-      event.stopPropagation();
+    const stop = () => {
       input('press');
       // The result appears under the finger: the click that ends this press
       // must not land on its Next or Undo.
@@ -127,16 +130,40 @@ export function useHoldTimer({ active, state, pressOnNext, onStart, onStop, onAb
       window.addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', swallow, true), 700);
     };
+    // A touch from the screen's side edge may be the swipe back (the iOS
+    // app's, the browser's): it stops on lifting, and when the system takes
+    // it for the swipe (pointercancel), it stops nothing, so leaving drops
+    // the attempt unrecorded.
+    let edgeTouch: number | null = null;
+    const onDown = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.pointerType === 'touch' && (event.clientX < EDGE || event.clientX > window.innerWidth - EDGE)) {
+        edgeTouch = event.pointerId;
+        return;
+      }
+      stop();
+    };
+    const onEdgeEnd = (event: PointerEvent) => {
+      if (event.pointerId !== edgeTouch) return;
+      edgeTouch = null;
+      if (event.type === 'pointerup') stop();
+    };
     if (holding) {
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     } else {
       window.addEventListener('pointerdown', onDown, true);
+      window.addEventListener('pointerup', onEdgeEnd, true);
+      window.addEventListener('pointercancel', onEdgeEnd, true);
     }
     return () => {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('pointerup', onEdgeEnd, true);
+      window.removeEventListener('pointercancel', onEdgeEnd, true);
     };
   }, [holding, running, input]);
 

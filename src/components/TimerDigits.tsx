@@ -34,6 +34,7 @@ const TONE: Record<TimerTone, string> = {
 // DNF, or the inspection's count, in the same segments at the same size).
 // `suffix` follows the time (the + of a +2).
 // `undone` strikes out a time taken back.
+// It is one of the parts a press near which starts the timer (SolveFrame's pressNear).
 export function TimerDigits({ ms, text, suffix, tone = 'plain', undone = false }: {
   ms?: number;
   text?: string;
@@ -43,7 +44,7 @@ export function TimerDigits({ ms, text, suffix, tone = 'plain', undone = false }
 }) {
   const parts = ms === undefined ? null : timerParts(ms);
   return (
-    <div data-ui="TimerDigits" aria-live="off" className={`inline-flex transition-colors ${TONE[tone]} ${undone ? 'opacity-50' : ''}`}>
+    <div data-ui="TimerDigits" data-press-near aria-live="off" className={`inline-flex transition-colors ${TONE[tone]} ${undone ? 'opacity-50' : ''}`}>
       <span className={`relative leading-none tabular-nums ${segments.className} text-[4rem] sm:text-[6rem]`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}

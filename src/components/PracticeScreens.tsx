@@ -199,8 +199,8 @@ export interface PracticeScreensProps {
 //   cube shows the case to make (with a smart cube, the cube as it is,
 //   turning the next move); without setup, on the virtual cube with a
 //   smart cube. Without either, the case screen is the timer at 0.00, the
-//   case coming below it once it starts (in case practice, there from the
-//   start, the same size in the same place). With a cube and recognition
+//   case below it from the start, in the large place as with a setup (the
+//   same size in the same place while it runs). With a cube and recognition
 //   timed, it counts under the cube once the case is ready.
 // - Timer: the digits (red, then green while a press is held, as on the
 //   solve), with a cube the cube as it was on the case screen (same size,
@@ -331,10 +331,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   ) : flavor === 'inverse' ? setup !== null && (
     // The case the setup makes, held as the smart cube would be.
     <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${setup}`.trim()} still className="h-full w-full" />
-    // Without either, the case comes as the timer starts, except in case
-    // practice: its case is known, so it is there from the start. It is the
+    // Without either, the case itself, there before the timer starts: the
     // same 3D cube, held the same way, as with a setup or a smart cube.
-  ) : (state !== 'idle' || scope === 'case') && caseSetup !== null && (
+  ) : caseSetup !== null && (
     <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
   );
   const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
@@ -354,8 +353,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   }
 
   // Without a cube or setup, the case screen is the timer at 0.00 (in the
-  // place it runs in and the result shows the time in), the case to come
-  // below it once it starts: a press held turns it red, then green, and
+  // place it runs in and the result shows the time in), the case below it
+  // from the start: a press held turns it red, then green, and
   // letting go starts it. The case screen's controls sit over the top,
   // out of sight while the timer is held or runs, so nothing moves.
   if (flavor === 'standard') {
@@ -365,8 +364,10 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         <SolveFrame
           label={state === 'running' ? t('trainer.tapToStopAria') : t('trainer.hold.aria')}
           onPress={mounted ? hold.pressProps.onPointerDown : undefined}
+          pressNear
           cube={cube}
-          cubeSize="medium"
+          // Where a setup's case screen has its cube, as large.
+          cubeSize="large"
           head={(
             <>
               {/* On a large window, where the frame is the window, at the top of the set, as wide as the set. */}
@@ -393,6 +394,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           // With a cube, a press stops the solve by hand; without one, the
           // press held starts it and a press anywhere stops it (useHoldTimer).
           onPress={withCube ? (state === 'running' ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
+          pressNear={!withCube}
           cube={cube}
           cubeSize={withCube ? 'large' : 'hidden'}
           // Without a cube, the zoom of the case screen before it, so nothing changes size as the timer starts.
@@ -412,7 +414,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     );
   }
 
-  // The case screen: without a cube, pressing it holds for the timer.
+  // The case screen: without a cube, a press near the setup or the cube holds for the timer.
   const scramble = flavor === 'inverse' ? setup ?? null
     : flavor === 'smart-setup' ? (guided ? guided.plan.tokens.join(' ') : setup ?? null)
       : undefined;
@@ -426,6 +428,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       <SolveFrame
         label={t('practice.screen.case')}
         onPress={withCube || !mounted ? undefined : hold.pressProps.onPointerDown}
+        pressNear
         cube={cube}
         cubeSize="large"
         // Shaped as the standard screen's head (its controls in a box first),
