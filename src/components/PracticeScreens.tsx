@@ -395,8 +395,10 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           // press held starts it and a press anywhere stops it (useHoldTimer).
           onPress={withCube ? (state === 'running' ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
           pressNear={!withCube}
+          // The cube stays as on the case screen: with a setup, the case it makes,
+          // the same size in the same place (only the setup steps aside).
           cube={cube}
-          cubeSize={withCube ? 'large' : 'hidden'}
+          cubeSize={withCube || flavor === 'inverse' ? 'large' : 'hidden'}
           // Without a cube, the zoom of the case screen before it, so nothing changes size as the timer starts.
           fit="set"
           head={(
