@@ -5,8 +5,9 @@ import { useT } from '@/hooks/useT';
 import type { PracticeResult } from '@/lib/practice-log';
 import { summarizeByCase, summarizeSession } from '@/lib/session-stats';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
-import { Figure, Figures } from './Figure';
-import { CARD, LABEL } from './ui';
+import { Figure, Figures, FIGURE_LABEL } from './Figure';
+import { TimerDigits } from './TimerDigits';
+import { CARD, LABEL, RECOGNITION_TEXT } from './ui';
 
 const seconds2 = (value: number | null) => (value === null ? '-' : value.toFixed(2));
 /**
@@ -14,11 +15,11 @@ const seconds2 = (value: number | null) => (value === null ? '-' : value.toFixed
  * solve cut to the hundredth, as the result shows it, a mean of several
  * rounded (`over` is how many solves it is over).
  */
-const time = (value: number | null, over: number) => (value === null ? '-' : formatSolveTime(value * 1000, { average: over > 1 }));
+const time = (value: number | null, over: number) => (value === null ? '-' : `${formatSolveTime(value * 1000, { average: over > 1 })}s`);
 const moves1 = (value: number | null) => (value === null ? '-' : value.toFixed(1));
 
-// This session as a whole (mean recognition when it was timed, time, moves
-// and TPS), then case by case:
+// This session as a whole (the mean time in the timer's digits, then mean
+// recognition when it was timed, moves and TPS), then case by case:
 // recognition and solving (mean, with the best below), moves and TPS, always
 // in sight (the session's page, the end of a round). `heading` is left out
 // where the page's title says it.
@@ -31,25 +32,40 @@ export function SessionStats({ results, heading = true, className = '' }: {
   const totals = useMemo(() => summarizeSession(results), [results]);
   const rows = useMemo(() => summarizeByCase(results), [results]);
   const withRecognition = rows.some((row) => row.recognition !== null);
+  // How many times, only once a case came more than once: where each case
+  // came once (a round), every count is 1 and the total is the rows', so
+  // neither says anything.
+  const showCounts = rows.some((row) => row.count > 1);
   const th = 'px-1 py-1 font-medium';
   const best = (value: number) => (
-    <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: formatSolveTime(value * 1000) })}</span>
+    <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000)}s` })}</span>
   );
   return (
     <section data-ui="SessionStats" className={`w-full ${CARD} p-4 text-sm ${className}`}>
-      <h3 className={`flex items-baseline gap-2 ${LABEL} ${heading ? 'justify-between' : 'justify-end'}`}>
-        {heading && t('trainer.noScramble.session')}
-        {totals.count > 0 && <span className="normal-case tracking-normal">{t('trainer.session.count', { count: totals.count })}</span>}
-      </h3>
+      {(heading || showCounts) && (
+        <h3 className={`mb-3 flex items-baseline gap-2 ${LABEL} ${heading ? 'justify-between' : 'justify-end'}`}>
+          {heading && t('trainer.noScramble.session')}
+          {showCounts && <span className="normal-case tracking-normal">{t('trainer.session.count', { count: totals.count })}</span>}
+        </h3>
+      )}
       {totals.count === 0 ? (
-        <p className={`${heading ? 'mt-3' : ''} text-xs text-zinc-500 dark:text-zinc-400`}>{t('trainer.noScramble.empty')}</p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.empty')}</p>
       ) : (
         <>
-          <Figures className="mt-3">
-            {totals.meanRecognition && (
-              <Figure label={t('trainer.session.meanRecognition')} value={time(totals.meanRecognition.mean, totals.meanRecognition.count)} />
+          {/* The mean time first and largest, in the digits the timer runs in. */}
+          <div data-ui="SessionStats.meanTime" className="flex flex-col items-center">
+            <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('trainer.session.meanTime')}</span>
+            {totals.meanSeconds === null ? <span className="pt-2 text-lg">-</span> : (
+              <span className="flex items-baseline pt-2">
+                <TimerDigits ms={totals.meanSeconds * 1000} mean={totals.count > 1} size="md" />
+                <span className="ml-1 text-2xl font-semibold leading-none text-zinc-500 dark:text-zinc-400">s</span>
+              </span>
             )}
-            <Figure label={t('trainer.session.meanTime')} value={time(totals.meanSeconds, totals.count)} />
+          </div>
+          <Figures className="mt-4">
+            {totals.meanRecognition && (
+              <Figure label={t('trainer.session.meanRecognition')} value={<span className={RECOGNITION_TEXT}>{time(totals.meanRecognition.mean, totals.meanRecognition.count)}</span>} />
+            )}
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={seconds2(totals.meanTps)} />
           </Figures>
@@ -58,7 +74,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
               <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 <tr>
                   <th className={`${th} w-[32%] text-left`}>{t('trainer.session.case')}</th>
-                  {withRecognition && <th className={`${th} text-sky-700 dark:text-sky-300`}>{t('trainer.cube.recognition')}</th>}
+                  {withRecognition && <th className={`${th} ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')}</th>}
                   <th className={th}>{t('trainer.cube.solve')}</th>
                   <th className={th}>{t('trainer.session.moves')}</th>
                   <th className={th}>TPS</th>
@@ -69,10 +85,10 @@ export function SessionStats({ results, heading = true, className = '' }: {
                   <tr key={row.caseId} className="align-top">
                     <td className="px-1 py-1 text-left font-sans">
                       <span className="block truncate text-zinc-700 dark:text-zinc-200">{row.name}</span>
-                      <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.count', { count: row.count })}</span>
+                      {showCounts && <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.count', { count: row.count })}</span>}
                     </td>
                     {withRecognition && (
-                      <td className="px-1 py-1 text-sky-700 dark:text-sky-300">
+                      <td className={`px-1 py-1 ${RECOGNITION_TEXT}`}>
                         {row.recognition ? <>{time(row.recognition.mean, row.recognition.count)}{row.recognition.count > 1 && best(row.recognition.best)}</> : '-'}
                       </td>
                     )}

@@ -21,6 +21,9 @@ export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zi
 /** The small label above a figure or a block on a card. */
 export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 
+/** Recognition's blue, wherever its time is shown: counting, under the timer, the result, the session. */
+export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
+
 /**
  * How far a control reaches past what is drawn on a touch screen, so a
  * finger has 44 by 44 pt at least (Apple's least touch target): an
