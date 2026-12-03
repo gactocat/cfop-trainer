@@ -6,7 +6,7 @@
 // refused. Pure, shared by the app and the server.
 
 import { LOCALES, type Locale } from '@/i18n/messages';
-import type { CfopStage } from '@/lib/solve/cfop-split';
+import type { SolveStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
 /** The image's size in pixels with stages: square, so X and Instagram show it whole. */
@@ -30,7 +30,7 @@ export const CUBE_COLOUR_LETTERS = { w: 'white', y: 'yellow', g: 'green', b: 'bl
 type ColourLetter = keyof typeof CUBE_COLOUR_LETTERS;
 
 export interface ShareStage {
-  stage: CfopStage;
+  stage: SolveStage;
   skipped: boolean;
   ms: number;
   recognitionMs: number;
@@ -71,7 +71,9 @@ export interface SharePayload {
   stages: ShareStage[];
 }
 
-const STAGES: readonly CfopStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'];
+const STAGES: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'layer1', 'layer2', 'oll', 'pll'];
+/** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs). */
+const MOST_STAGES = 7;
 const COLOURS = Object.values(CUBE_COLOUR_LETTERS) as CubeColour[];
 const DAY_MS = 86_400_000;
 /** Moves as written: letters, figures, primes, brackets and single spaces. */
@@ -86,12 +88,12 @@ const moves = (v: unknown, max: number): v is string => typeof v === 'string' &&
 function parseStage(v: unknown): ShareStage | null {
   if (!isObject(v)) return null;
   const { stage, skipped, ms, recognitionMs, executionMs, moves: count, tps, notation, case: met, colours } = v;
-  if (!STAGES.includes(stage as CfopStage) || typeof skipped !== 'boolean') return null;
+  if (!STAGES.includes(stage as SolveStage) || typeof skipped !== 'boolean') return null;
   if (!num(ms, 0, DAY_MS) || !num(recognitionMs, 0, DAY_MS) || !num(executionMs, 0, DAY_MS)) return null;
   if (!int(count, 0, 1000) || !(tps === null || num(tps, 0, 1000)) || !moves(notation, 400)) return null;
   if (!(met === null || (typeof met === 'string' && CASE.test(met)))) return null;
   if (!Array.isArray(colours) || colours.length > 2 || !colours.every((c) => COLOURS.includes(c))) return null;
-  return { stage: stage as CfopStage, skipped, ms, recognitionMs, executionMs, moves: count, tps, notation, case: met, colours };
+  return { stage: stage as SolveStage, skipped, ms, recognitionMs, executionMs, moves: count, tps, notation, case: met, colours };
 }
 
 /** The request's body as a payload, or null when anything in it is not as it should be. */
@@ -108,7 +110,7 @@ export function parseSharePayload(v: unknown): SharePayload | null {
   if (!(inspectionMs === null || num(inspectionMs, 0, DAY_MS)) || !(cross === null || COLOURS.includes(cross as CubeColour))) return null;
   if (!moves(scramble, 200)) return null;
   if (!(cube === null || (typeof cube === 'string' && /^[wygbro]{27}$/.test(cube)))) return null;
-  if (!Array.isArray(stages) || stages.length > STAGES.length) return null;
+  if (!Array.isArray(stages) || stages.length > MOST_STAGES) return null;
   const parsed = stages.map(parseStage);
   if (parsed.some((s) => s === null)) return null;
   return {

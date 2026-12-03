@@ -2,15 +2,15 @@
 // cross's colour, and for each F2L pair the two colours of the slot it went
 // into (the faces either side of it), read from the cube as each stage began
 // and ended. A solve timed by hand has none; one whose turns do not replay
-// to its stages, only the cross's. Pure.
+// to its stages, only the cross's; a layer (LBL, M2L) none. Pure.
 
 import type { Face } from '@/lib/smart-cube/cube-state';
 import { FACE_COLOUR, type CubeColour } from '@/lib/smart-cube/holding';
-import { pairsInPlace, type CfopStage } from '@/lib/solve/cfop-split';
+import { pairsInPlace, type SolveStage } from '@/lib/solve/cfop-split';
 import { readModeRecord, recordStageSpans } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 
-export type StageColours = Partial<Record<CfopStage, readonly CubeColour[]>>;
+export type StageColours = Partial<Record<SolveStage, readonly CubeColour[]>>;
 
 const F2L_STAGES = ['f2l1', 'f2l2', 'f2l3', 'f2l4'] as const;
 const slotKey = ([a, b]: readonly Face[]) => a + b;

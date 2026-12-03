@@ -362,6 +362,56 @@ went equally far go to the one whose two layers were done first, then
 three pairs, and so on down to the cross; then to the bottom of the
 scramble orientation (only a solve decided in one turn gets that far).
 
+### A layer at a time: LBL and M2L
+
+Many solvers do not pair up. LBL (layer by layer) puts the four corners
+round the cross in first, then the four edges between the layers; M2L
+(the middle layer first) the edges first, then the corners. Such a solve shows two stages in place of F2L1 to F2L4: Layer 1
+(the corners) and Layer 2 (the edges), in the order made, so LBL is
+Layer 1, Layer 2 and M2L Layer 2, Layer 1. They are green as the pairs
+are, and have no slot colours beside their names. Everything that shows
+the stages follows: the table (its rows, play, the share under the time),
+the replay's line and its names (where the names would touch, the two
+share one LBL or M2L in place of F2L), the stage buttons, the share image
+and the link's card (its band's F2L reads LBL or M2L). The names are not
+translated.
+
+How it is read (`lib/solve/two-layer-method.ts`): between the end of the
+cross and the end of the first two layers, the first state with the cross
+and all four first-layer corners in place (position and twist, the cross at
+the bottom), and the first with the cross and all four middle edges in
+place. LBL: the corners came first, strictly between the two ends, and at
+that point at most one middle edge was in place. M2L: the same with the
+edges first and at most one corner in. Everything else is F2L, as before:
+pairs go in with their corner and edge together, so when the last corner
+goes in, three edges or more are in too.
+
+- One piece of the other kind in already (a pair made by chance, an
+  X-cross, a pair put in first) still reads as LBL or M2L. Two or more read
+  as F2L: two pairs made and then the rest a layer at a time is a mix,
+  neither one, and it cannot be told from states alone from a layer solve
+  that made a second pair by chance.
+- Only when the first kind was first all in counts, so a piece taken out
+  and put back on the way (an edge algorithm lifts a corner out of the
+  first layer) changes nothing.
+- A first layer done with the cross (nothing between) or with the last
+  pair (nothing after), and a solve that did not finish F2L, read as F2L.
+
+It is read on display from the turns, replayed from the scramble (as the
+cross colour is), so records and share links made before read the same
+way; nothing is stored and neither format changed. A record whose turns do
+not replay to its stages stays F2L1-4. The F2L-only mode reads the same.
+The developer cube makes such solves with its First two layers setting
+(F2L, LBL, M2L; developer mode only): LBL and M2L put in one piece at a
+time, the shortest that keeps the cross and the pieces in (`solveSlotPiece`
+in `lib/solver/cfop-solver.ts`).
+
+Of 240 LBL and 240 M2L developer cube solves (every cross colour, CFOP and
+F2L-only, plain and human-like paced), 231 and 237 read as made; the rest
+had two edges (corners) or more in when the corners (edges) were, by
+chance, and read as F2L as the rule says. All 240 F2L solves (plain, mild
+and strong) read as F2L.
+
 Taking the face whose two layers were done first, as an earlier version
 did, fails when the last layer is skipped: when the last pair ends with,
 say, R', one turn before the end the cube is one R from solved, so the left
@@ -622,7 +672,7 @@ not indexed, and its Open Graph and X card image is `/api/solve-card?d=…`,
 the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
 English and the dark theme: the scramble across the top, the cube beside
 the time, its figures and the stages' times as a band (the four pairs as
-one F2L). The same data gives the same image, so it is cached for a year
+one F2L, the two layers as one LBL or M2L). The same data gives the same image, so it is cached for a year
 (`immutable`). Both are web only (`.web.tsx`, `.web.ts`); the app's links
 point at https://cfop.app.
 
@@ -657,8 +707,8 @@ recorded time is laid under it unseen, so the digits keep its width and
 place. A time with +2 or DNF, a solve timed by hand and a shortest cross
 on the cube (no times) keep the time recorded. The line lights up to where the replay is and, pressed, takes
 the cube to the move made then. The names are centred over their stages,
-kept inside the line; where they would touch, the four pairs share one F2L,
-and where even that does not fit, the shortest stages' names are left out.
+kept inside the line; where they would touch, the four pairs share one F2L
+(the two layers one LBL or M2L, by the one made first), and where even that does not fit, the shortest stages' names are left out.
 The stage the cube is in has its name darker, as its row is lit in the
 stages. Until the solve is first played, the play button breathes out a
 ring a few times and the cube turns its first face turn (past any rotation
@@ -731,6 +781,17 @@ backends. The migration was checked in PGlite with stand-ins for Supabase's
 auth schema and roles.
 
 ```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-two-layer-method.mts
+```
+
+LBL, M2L and F2L read as made (see A layer at a time): developer cube
+solves of each, every cross colour, CFOP and F2L-only, plain and human-like;
+a pair first, two or three pairs first then a layer at a time, two or
+three pieces of a layer then pairs, a slot lifted out and put back on the
+way; the stages, moves and replay with the layers in place of the pairs;
+and a share link of an LBL and an M2L solve read back the same.
+
+```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts
 ```
 
@@ -758,7 +819,7 @@ own. Each goes as a CFOP solve does: the scramble makes the cube as it would
 be just before that part, and the solve ends when that part is done. Their
 pages are CFOP's (`ModeSolve` with the mode): the same three screens,
 settings (per mode), smart cube guide and test cube. The result lists the
-mode's stages only (Cross; F2L1-4; OLL and PLL) with the cross colour's
+mode's stages only (Cross; F2L1-4, or Layer 1 and 2; OLL and PLL) with the cross colour's
 figure for the cross and F2L (not for the last layer, whose cross was
 there before), and the records (a page under it) are the mode's.
 

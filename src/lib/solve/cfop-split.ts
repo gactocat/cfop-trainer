@@ -23,6 +23,32 @@ import { readTurns } from '@/lib/smart-cube/slice-moves';
 export const CFOP_STAGES = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'] as const;
 export type CfopStage = (typeof CFOP_STAGES)[number];
 
+/** The first two layers a layer at a time (two-layer-method.ts): the corners round the cross, the edges between. */
+export const LAYER_STAGES = ['layer1', 'layer2'] as const;
+export type LayerStage = (typeof LAYER_STAGES)[number];
+/** A stage as the screens show it: CFOP's, or a layer in place of the four pairs. */
+export type SolveStage = CfopStage | LayerStage;
+/** The stages in place of the four pairs: the pairs, or the layers. */
+export const isTwoLayerStage = (stage: SolveStage) => stage !== 'cross' && stage !== 'oll' && stage !== 'pll';
+
+/**
+ * How the first two layers were made when not pair by pair: LBL, the four
+ * corners round the cross then the four edges; M2L, the edges then the
+ * corners. `end` is the turn after which the first of the two was done.
+ */
+export interface TwoLayers {
+  method: 'lbl' | 'm2l';
+  end: number;
+}
+
+/** Each stage reached and the turn it ended on: CFOP's, or with `layers` the two layers in place of the pairs. */
+export function stageEnds(split: CfopSplit, layers?: TwoLayers | null): { stage: SolveStage; end: number }[] {
+  const ends = split.ends.map((end, i) => ({ stage: CFOP_STAGES[i] as SolveStage, end }));
+  if (!layers || ends.length < 5) return ends;
+  const order: SolveStage[] = layers.method === 'lbl' ? ['layer1', 'layer2'] : ['layer2', 'layer1'];
+  return [ends[0], { stage: order[0], end: layers.end }, { stage: order[1], end: ends[4].end }, ...ends.slice(5)];
+}
+
 /** Where each stage ended. */
 export interface CfopSplit {
   /** Cube-frame face the cross was built on (in records from before colour-neutral reading, the face set for it). */
@@ -57,7 +83,7 @@ export function facelets(state: CubeState): Face[] {
   return out;
 }
 
-interface FaceParts {
+export interface FaceParts {
   crossEdges: number[];
   /** The F2L pairs around the face: a corner on it and the edge beside it. */
   slots: { corner: number; edge: number }[];
@@ -73,6 +99,9 @@ const PARTS: Record<Face, FaceParts> = Object.fromEntries(FACES.map((face) => {
   });
   return [face, { crossEdges, slots }];
 })) as Record<Face, FaceParts>;
+
+/** The cross edges round `face`, and each F2L slot's corner and edge. */
+export const slotPieces = (face: Face): Readonly<FaceParts> => PARTS[face];
 
 const edgeHome = (s: CubeState, e: number) => s.ep[e] === e && s.eo[e] === 0;
 const cornerHome = (s: CubeState, c: number) => s.cp[c] === c && s.co[c] === 0;
@@ -194,7 +223,7 @@ export interface TimedTurn {
 }
 
 export interface StageResult {
-  stage: CfopStage;
+  stage: SolveStage;
   /** From the end of the stage before (the first turn, for the first stage) to this stage's end: recognition and execution. */
   ms: number;
   /** From the end of the stage before to this stage's first turn; 0 for the first stage, which starts the timer. */
@@ -215,15 +244,16 @@ const tpsOf = (moves: number, ms: number) => (ms > 0 ? Math.round((moves / (ms /
 
 /**
  * Time (recognition and execution apart), moves and TPS of each stage
- * reached, with its moves read from `frame` (how the cube was held at the
- * first turn), and the frame after them. Turns after the last stage reached
- * are left out.
+ * reached (with `layers`, the two layers in place of the pairs), with its
+ * moves read from `frame` (how the cube was held at the first turn), and
+ * the frame after them. Turns after the last stage reached are left out.
  */
-function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame): { stages: StageResult[]; frame: Frame } {
+function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null): { stages: StageResult[]; frame: Frame } {
   const timeAt = (index: number) => (index < 0 ? 0 : turns[index].t);
   let current = frame;
-  const stages = split.ends.map((end, i): StageResult => {
-    const from = i === 0 ? -1 : split.ends[i - 1];
+  const ends = stageEnds(split, layers);
+  const stages = ends.map(({ stage, end }, i): StageResult => {
+    const from = i === 0 ? -1 : ends[i - 1].end;
     const reading = readTurns(turns.slice(from + 1, end + 1), current);
     current = reading.frame;
     const ms = timeAt(end) - timeAt(from);
@@ -232,7 +262,7 @@ function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame)
     const executionMs = ms - recognitionMs;
     const moves = reading.moves.length;
     return {
-      stage: CFOP_STAGES[i], ms, recognitionMs, executionMs, moves, tps: tpsOf(moves, executionMs), skipped,
+      stage, ms, recognitionMs, executionMs, moves, tps: tpsOf(moves, executionMs), skipped,
       notation: reading.moves.map((m) => m.move).join(' '),
     };
   });
@@ -240,7 +270,8 @@ function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame)
 }
 
 /** Time, moves and TPS of each stage reached, its moves read from `frame`. Turns after the last stage reached are left out. */
-export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame: Frame): StageResult[] => readStages(turns, split, frame).stages;
+export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null): StageResult[] =>
+  readStages(turns, split, frame, layers).stages;
 
 /**
  * Moves of a whole solve: the stages' moves added up, so the total matches
@@ -248,9 +279,9 @@ export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame:
  * turns after the last stage reached. The count does not depend on how the
  * cube was held.
  */
-export function cfopMoveCount(turns: readonly TimedTurn[], split: CfopSplit): number {
+export function cfopMoveCount(turns: readonly TimedTurn[], split: CfopSplit, layers?: TwoLayers | null): number {
   const last = split.ends.length > 0 ? split.ends[split.ends.length - 1] : -1;
-  const { stages, frame } = readStages(turns, split, holdingFrame('white-green'));
+  const { stages, frame } = readStages(turns, split, holdingFrame('white-green'), layers);
   return stages.reduce((sum, stage) => sum + stage.moves, 0) + readTurns(turns.slice(last + 1), frame).moves.length;
 }
 

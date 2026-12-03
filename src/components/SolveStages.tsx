@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import type { CfopStage } from '@/lib/solve/cfop-split';
+import type { SolveStage } from '@/lib/solve/cfop-split';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
@@ -17,29 +17,33 @@ import { formatStageTime } from '@/lib/solve/solve-stats';
 import { JoinedColours } from './CubeColourMark';
 import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
 
-export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
+export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
   f2l1: 'solve.stage.f2l1',
   f2l2: 'solve.stage.f2l2',
   f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4',
+  layer1: 'solve.stage.layer1',
+  layer2: 'solve.stage.layer2',
   oll: 'solve.stage.oll',
   pll: 'solve.stage.pll',
 };
 
-/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs green, OLL yellow, PLL red. */
-export const STAGE_COLOUR: Record<CfopStage, string> = {
+/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs (or the layers) green, OLL yellow, PLL red. */
+export const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue,
   f2l1: STICKER_COLOURS.green,
   f2l2: STICKER_COLOURS.green,
   f2l3: STICKER_COLOURS.green,
   f2l4: STICKER_COLOURS.green,
+  layer1: STICKER_COLOURS.green,
+  layer2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow,
   pll: STICKER_COLOURS.red,
 };
 
 /** A stage's colour as a short upright bar before its name. */
-export function StageMark({ stage, faint = false, className = '' }: { stage: CfopStage; faint?: boolean; className?: string }) {
+export function StageMark({ stage, faint = false, className = '' }: { stage: SolveStage; faint?: boolean; className?: string }) {
   return <span aria-hidden className={`h-3.5 w-1 shrink-0 rounded-full ${faint ? 'opacity-30' : ''} ${className}`} style={{ backgroundColor: STAGE_COLOUR[stage] }} />;
 }
 
@@ -165,10 +169,10 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // the whole sits at the right of the head (ExecShare).
 export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
   record: SolveRecord;
-  current?: CfopStage | null;
-  onPick?: (stage: CfopStage) => void;
-  playing?: CfopStage | null;
-  onPlay?: (stage: CfopStage) => void;
+  current?: SolveStage | null;
+  onPick?: (stage: SolveStage) => void;
+  playing?: SolveStage | null;
+  onPlay?: (stage: SolveStage) => void;
   className?: string;
 }) {
   const { t } = useT();

@@ -98,7 +98,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   cube's cubie model (written here, no library). `src/lib/solve/` builds on
   it: random-state scrambles made in a module worker, practice setups
   worked out the same way as face turns (`practice-setup.ts`, noisy in
-  random practice), CFOP stage splits,
+  random practice), CFOP stage splits (pairs, or LBL / M2L layers read from
+  the turns, `two-layer-method.ts`),
   solve records, +2 / DNF, inspection and ao5 / ao12; `solve-library.ts`
   moves solves between the device (IndexedDB) and the account (the `solves`
   table, outside the account document), wired in `solve-store.ts`;

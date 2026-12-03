@@ -8,6 +8,7 @@ const KEYS = [
   'solve.scramble.section', 'solve.stage.section',
   'solve.time', 'solve.moves', 'solve.stage.recognition', 'solve.stage.execution', 'solve.inspection',
   'solve.stage.cross', 'solve.stage.f2l1', 'solve.stage.f2l2', 'solve.stage.f2l3', 'solve.stage.f2l4',
+  'solve.stage.layer1', 'solve.stage.layer2', 'solve.stage.lbl', 'solve.stage.m2l',
   'solve.stage.oll', 'solve.stage.pll', 'solve.stage.skip',
 ] as const satisfies readonly MessageKey[];
 export type ShareTextKey = (typeof KEYS)[number];

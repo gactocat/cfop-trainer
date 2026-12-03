@@ -14,7 +14,7 @@ import {
   type CubeHolding,
   type Frame,
 } from '@/lib/smart-cube/holding';
-import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type TimedTurn } from '@/lib/solve/cfop-split';
+import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type TimedTurn, type TwoLayers } from '@/lib/solve/cfop-split';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 
 /** The kind of solve: CFOP, or one of its parts on its own (see solve-modes.ts). */
@@ -143,6 +143,8 @@ export interface RecordReading {
   split: CfopSplit;
   /** The frame its turns are read in. */
   frame: Frame;
+  /** The first two layers made a layer at a time (LBL, M2L), read by mode-record.ts; absent for pairs. */
+  layers?: TwoLayers;
 }
 
 type ReadableRecord = Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns' | 'split'>;

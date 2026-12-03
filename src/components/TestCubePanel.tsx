@@ -12,8 +12,8 @@ import { disconnect } from '@/lib/smart-cube-store';
 import {
   connectTestCube, faultTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
 } from '@/lib/test-cube-store';
-import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel, setStagePace, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
-import { HUMAN_LEVELS, PACE_STAGES, type HumanLevel, type PaceStage } from '@/lib/solver/cfop-solver';
+import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel, setStagePace, setTwoLayerMethod, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
+import { HUMAN_LEVELS, PACE_STAGES, TWO_LAYER_METHODS, type HumanLevel, type PaceStage, type TwoLayerMethod } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { INPUT_SM, Segmented } from './ui';
@@ -187,6 +187,11 @@ export function TestCubePanel() {
       </div>
       <Segmented<PacePreset> label={t('smartCube.test.pace.preset')} value={preset} onChange={applyPacePreset} className="mt-1.5"
         options={(Object.keys(PACE_PRESETS) as PacePreset[]).map((name) => ({ value: name, label: t(`smartCube.test.pace.${name}`) }))} />
+      <div data-ui="TestCubePanel.method" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.method')}</span>
+        <Segmented<TwoLayerMethod> label={t('smartCube.test.method')} value={pace.method} onChange={setTwoLayerMethod}
+          options={TWO_LAYER_METHODS.map((method) => ({ value: method, label: t(`smartCube.test.method.${method}`) }))} />
+      </div>
       <div data-ui="TestCubePanel.human" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.human')}</span>
         <Segmented<HumanLevel> label={t('smartCube.test.human')} value={pace.human} onChange={setHumanLevel}

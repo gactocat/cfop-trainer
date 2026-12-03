@@ -8,7 +8,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
-import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
+import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -663,12 +663,12 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const firstTurn = replay.moves[0]?.move ?? '';
   const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.
-  const [picked, setPicked] = useState<CfopStage | null>(null);
+  const [picked, setPicked] = useState<SolveStage | null>(null);
   const stage = picked ?? (step > 0 ? replay.moves[step - 1].stage : null);
   const box = useRef<HTMLDivElement | null>(null);
   const held = useHeld(box, top);
   // The stage being played on the cube, a move at a time, to where it ended.
-  const [playing, setPlaying] = useState<CfopStage | null>(null);
+  const [playing, setPlaying] = useState<SolveStage | null>(null);
   // A shortest cross on the cube: the buttons step it, and the solve's stage plays no further.
   const crossOn = !!crossPlay?.guide;
   // The whole solve playing at its own pace: when (performance.now) its clock read 0.
@@ -688,7 +688,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     setLive(null);
     go(to);
   };
-  const pick = (name: CfopStage) => {
+  const pick = (name: SolveStage) => {
     const span = replay.stages.find((s) => s.stage === name);
     if (!span) return;
     setTouched(true);
@@ -700,7 +700,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     if (box.current) bringIntoView(box.current);
   };
   // A stage's play: from where it began, as its row takes it; again while it plays, stop.
-  const play = (name: CfopStage) => {
+  const play = (name: SolveStage) => {
     if (playing === name) {
       setPlaying(null);
       return;

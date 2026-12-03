@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import type { CfopStage } from '@/lib/solve/cfop-split';
+import { isTwoLayerStage, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
 import { REPLAY_SPEEDS, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { StepButtons } from './CubeSteps';
@@ -20,7 +20,7 @@ export interface ReplayState {
   /** Not yet played on this solve: the button asks (replay-invite). */
   invite: boolean;
   /** The stage the cube is in: its name stronger over the timeline, as its row in the stages. */
-  stage: CfopStage | null;
+  stage: SolveStage | null;
   /** The steps are the solve's (not a shortest cross's), so the timeline shows where they are. */
   timed: boolean;
   /** In the names' place (the shortest cross on the cube). */
@@ -52,11 +52,10 @@ function progress(replay: SolveReplay, step: number, live: boolean, leadMs: numb
   return { share: clockAt(replay, step + 1) / total, ms: step === 0 ? leadMs : (replay.moves[step].t - replay.moves[step - 1].t) / speed, ease: 'linear' };
 }
 
-const F2L: readonly CfopStage[] = ['f2l1', 'f2l2', 'f2l3', 'f2l4'];
 /** Room kept between two names. */
 const NAME_GAP = 4;
 
-interface Name { text: string; stages: readonly CfopStage[]; from: number; to: number }
+interface Name { text: string; stages: readonly SolveStage[]; from: number; to: number }
 /** How near the line's end a press goes to the end. */
 const SEEK_END_PX = 6;
 
@@ -66,7 +65,8 @@ interface PlacedName extends Name { left: number; width: number }
  * The stages' names over a `track` px timeline, each centred over its
  * stretch (`from` to `to`, shares of the solve's time) but kept inside the
  * line, as many as fit without touching: each stage its own; failing that,
- * the four pairs as one F2L (`grouped`); failing that, the longest
+ * the four pairs as one F2L, or the two layers as one LBL or M2L
+ * (`grouped`); failing that, the longest
  * stretches first and the rest left out.
  */
 function placeNames(names: readonly Name[], grouped: readonly Name[], track: number, measure: (text: string) => number): PlacedName[] {
@@ -120,10 +120,12 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     const context = document.createElement('canvas').getContext('2d');
     if (!line || !row || !context) return;
     const own = spans.map((s) => ({ text: t(STAGE_LABEL[s.stage]), stages: [s.stage], from: s.from, to: s.to }));
-    const pairs = spans.filter((s) => F2L.includes(s.stage));
+    const pairs = spans.filter((s) => isTwoLayerStage(s.stage));
+    // The layers in the order made: Layer 1 first is LBL, Layer 2 first M2L.
+    const joined = pairs[0]?.stage === 'layer1' ? 'solve.stage.lbl' : pairs[0]?.stage === 'layer2' ? 'solve.stage.m2l' : 'solve.mode.f2l.name';
     const grouped = pairs.length < 2 ? own : [
-      ...own.filter((n) => !F2L.includes(n.stages[0])),
-      { text: t('solve.mode.f2l.name'), stages: F2L, from: pairs[0].from, to: pairs[pairs.length - 1].to },
+      ...own.filter((n) => !isTwoLayerStage(n.stages[0])),
+      { text: t(joined), stages: pairs.map((s) => s.stage), from: pairs[0].from, to: pairs[pairs.length - 1].to },
     ].sort((a, b) => a.from - b.from);
     let gone = false;
     const place = () => {

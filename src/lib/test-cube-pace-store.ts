@@ -3,11 +3,14 @@
 // rest of the `cfop:` keys). The defaults make the solve it made before
 // stages had their own pace: 6 TPS, half a second before each stage after
 // the cross. `human` mixes in a person's unevenness and wasted moves
-// (cfop-solver.ts), off by default.
+// (cfop-solver.ts), off by default. `method` makes the first two layers pair
+// by pair (F2L, the default) or a layer at a time (LBL, M2L).
 
-import { HUMAN_LEVELS, PACE_STAGES, type CfopPace, type HumanLevel, type PaceStage, type StagePace } from '@/lib/solver/cfop-solver';
+import {
+  HUMAN_LEVELS, PACE_STAGES, TWO_LAYER_METHODS, type CfopPace, type HumanLevel, type PaceStage, type StagePace, type TwoLayerMethod,
+} from '@/lib/solver/cfop-solver';
 
-export type TestCubePace = CfopPace & { human: HumanLevel };
+export type TestCubePace = CfopPace & { human: HumanLevel; method: TwoLayerMethod };
 
 export const TEST_CUBE_PACE_KEY = 'cfop:test-cube-pace:v1';
 
@@ -27,12 +30,13 @@ export const RECOG_RANGE_MS = { min: 0, max: 10_000 };
 
 const clamp = (n: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, n));
 
-const DEFAULT: TestCubePace = { ...PACE_PRESETS.default, human: 'off' };
+const DEFAULT: TestCubePace = { ...PACE_PRESETS.default, human: 'off', method: 'f2l' };
 
 function normalize(value: unknown): TestCubePace {
   const fallback = PACE_PRESETS.default;
-  const stored = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<PaceStage, Partial<StagePace>>> & { human?: unknown };
+  const stored = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<PaceStage, Partial<StagePace>>> & { human?: unknown; method?: unknown };
   const human = HUMAN_LEVELS.find((level) => level === stored.human) ?? 'off';
+  const method = TWO_LAYER_METHODS.find((m) => m === stored.method) ?? 'f2l';
   const stages = Object.fromEntries(PACE_STAGES.map((stage) => {
     const { tps, recogMs } = stored[stage] ?? {};
     return [stage, {
@@ -40,7 +44,7 @@ function normalize(value: unknown): TestCubePace {
       recogMs: typeof recogMs === 'number' && Number.isFinite(recogMs) ? clamp(Math.round(recogMs), RECOG_RANGE_MS) : fallback[stage].recogMs,
     }];
   })) as CfopPace;
-  return { ...stages, human };
+  return { ...stages, human, method };
 }
 
 let cached: TestCubePace | null = null;
@@ -79,7 +83,10 @@ export function setStagePace(stage: PaceStage, patch: Partial<StagePace>) {
   save({ ...current, [stage]: { ...current[stage], ...patch } });
 }
 
-export const applyPacePreset = (preset: PacePreset) => save({ ...PACE_PRESETS[preset], human: getSnapshot().human });
+export const applyPacePreset = (preset: PacePreset) => save({ ...PACE_PRESETS[preset], human: getSnapshot().human, method: getSnapshot().method });
+
+/** Set how the first two layers are made. */
+export const setTwoLayerMethod = (method: TwoLayerMethod) => save({ ...getSnapshot(), method });
 
 /** Set how human-like the solve is. */
 export const setHumanLevel = (human: HumanLevel) => save({ ...getSnapshot(), human });

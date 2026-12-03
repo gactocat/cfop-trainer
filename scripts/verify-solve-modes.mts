@@ -21,7 +21,7 @@ import { readTurns } from '@/lib/smart-cube/slice-moves';
 import { solvePageOf, solveRecordPath, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { cubeSolveTurn, restartCubeSolve, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { mergeTurns } from '@/lib/smart-cube/solve-record';
-import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type CfopStage, type TimedTurn } from '@/lib/solve/cfop-split';
+import { cfopLevel, cfopStages, CFOP_STAGES, splitCfop, type CfopStage, type SolveStage, type TimedTurn } from '@/lib/solve/cfop-split';
 import {
   generateModeScramble, randomCrossSolvedState, randomLastLayerState, randomModeState, scrambleCrossFace,
 } from '@/lib/solve/mode-scramble';
@@ -505,7 +505,7 @@ const ends = (record: SolveRecord) => record.split!.ends;
       const read = moves.map((m) => m.move);
       if (span.from === 0 && read.length) read[0] = read[0].split(' ').at(-1)!;
       eq(read.join(' '), stage.notation, `${name}, ${stage.stage}: its moves as made`);
-      ok(cfopLevel(replay.points[span.to].state, face) >= CFOP_STAGES.indexOf(stage.stage) + 1, `${name}, ${stage.stage}: ends with the stage done`);
+      ok(cfopLevel(replay.points[span.to].state, face) >= CFOP_STAGES.indexOf(stage.stage as CfopStage) + 1, `${name}, ${stage.stage}: ends with the stage done`);
       at = span.to;
     });
     eq(at, replay.moves.length, `${name}: the last stage ends the solve`);
@@ -549,7 +549,7 @@ const ends = (record: SolveRecord) => record.split!.ends;
     eq(replay.points[0].frame, colourFrame(record.scrambleHolding!), `${name}: held as for the scramble`);
     eq(replay.points.length, replay.moves.length + 1, `${name}: the cube before the first move and after each`);
     eq(replay.moves.length, modeMoveCount(record), `${name}: a step for each of the solve's moves`);
-    eq(replay.moves.map((m) => m.stage), modeRecordStages(record)!.flatMap((s) => Array<CfopStage>(s.moves).fill(s.stage)), `${name}: each move in its stage`);
+    eq(replay.moves.map((m) => m.stage), modeRecordStages(record)!.flatMap((s) => Array<SolveStage>(s.moves).fill(s.stage)), `${name}: each move in its stage`);
     eq(replay.moves[0].move.split(' ').slice(0, -1).join(' '), rotation, `${name}: the first move led by the turn over to the solve's holding`);
     replay.moves.forEach(({ move }, k) => {
       const plan = planSetup(move, replay.points[k].frame)!;

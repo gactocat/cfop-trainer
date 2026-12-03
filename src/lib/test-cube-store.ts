@@ -179,7 +179,7 @@ let unsolvableTimer: ReturnType<typeof setTimeout> | null = null;
  * screen's colour, on a solve page the top of the scramble orientation,
  * which goes to the bottom to solve), the pairs, OLL and PLL with the
  * starred algorithms, made at each stage's `pace` (with `pace.human`, uneven
- * and with wasted moves). It stops where the screen's timer does (a solve page's goal, a practice's) and holds the
+ * and with wasted moves; with `pace.method`, the first two layers a layer at a time). It stops where the screen's timer does (a solve page's goal, a practice's) and holds the
  * cube as the screen's holding turned over to put the cross at the bottom.
  */
 export async function solveTestCubeWithCfop(cross: CfopCross, pace: TestCubePace): Promise<void> {
@@ -201,6 +201,7 @@ export async function solveTestCubeWithCfop(cross: CfopCross, pace: TestCubePace
       until: context.until,
       starred: { oll: starred(getOllRecords(), (r) => r.ollId), pll: starred(getPllRecords(), (r) => r.pllId) },
       human: pace.human,
+      method: pace.method,
     });
   } catch {
     solution = null;

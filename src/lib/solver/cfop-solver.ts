@@ -72,8 +72,19 @@ export interface CfopSolveOptions {
   pll: readonly (readonly string[])[];
   /** Mix in a person's wasted F2L moves (see `humanDetour`); off by default. */
   human?: HumanLevel;
+  /**
+   * How the first two layers are made: pairs (F2L, the default); LBL, the
+   * four corners then the four edges; M2L, the edges then the corners. LBL
+   * and M2L put one piece in at a time, the shortest keeping the cross and
+   * the pieces in, and waste no moves.
+   */
+  method?: TwoLayerMethod;
   random?: () => number;
 }
+
+/** How a solve makes its first two layers (see `CfopSolveOptions.method`). */
+export const TWO_LAYER_METHODS = ['f2l', 'lbl', 'm2l'] as const;
+export type TwoLayerMethod = (typeof TWO_LAYER_METHODS)[number];
 
 /** How much a solve strays from the machine's: off, a little, a lot. */
 export const HUMAN_LEVELS = ['off', 'mild', 'strong'] as const;
@@ -319,6 +330,122 @@ function solvePair(state: CubeState, t: FaceTables, done: readonly boolean[], fr
     return null;
   };
   return pass(MAX_INTUITIVE_MOVES, 1, intuitive) ?? pass(MAX_PAIR_MOVES, 99, () => all);
+}
+
+// --- Layer by layer: one piece at a time (LBL: the corners, then the edges; M2L: the other way round)
+
+interface PieceTables {
+  /** Each slot's corner, then its edge, with three of the cross edges (two tables each, all four edges between them). */
+  corner: [Uint8Array, Uint8Array][];
+  edge: [Uint8Array, Uint8Array][];
+}
+
+const pieceTables = new Map<Face, PieceTables>();
+
+/** Distance tables for one slot piece at a time, built on first use (LBL and M2L only). */
+function pieceTablesFor(face: Face): PieceTables {
+  let p = pieceTables.get(face);
+  if (p) return p;
+  const t = tablesFor(face);
+  const two = (kind: Kind, piece: (slot: Slot) => number) => t.layout.slots.map((slot): [Uint8Array, Uint8Array] => [
+    buildTable([kind, 'e', 'e', 'e'], [piece(slot), slot.near[0], slot.near[1], slot.far[0]], t.f2lMoves),
+    buildTable([kind, 'e', 'e', 'e'], [piece(slot), slot.far[0], slot.far[1], slot.near[0]], t.f2lMoves),
+  ]);
+  p = { corner: two('c', (slot) => slot.corner), edge: two('e', (slot) => slot.edge) };
+  pieceTables.set(face, p);
+  return p;
+}
+
+/** The cross edges' positions each piece table is indexed with, as for `pieceTablesFor`. */
+const pieceCross = (slot: Slot): [[number, number, number], [number, number, number]] => [[slot.near[0], slot.near[1], slot.far[0]], [slot.far[0], slot.far[1], slot.near[0]]];
+
+/** A slot piece: its slot and whether it is the corner or the edge. */
+interface SlotPiece { slot: number; kind: 'c' | 'e' }
+
+/**
+ * The shortest moves that put one of `targets` in, keeping the cross and
+ * the pieces in `keep`; and which. As solvePair: intuitive moves first (the
+ * top face, the piece's slot and a slot it is stuck in, the cross never
+ * more than a turn from whole), then every face but the cross face.
+ */
+function solveSlotPiece(
+  state: CubeState, t: FaceTables, p: PieceTables, targets: readonly SlotPiece[], keep: readonly SlotPiece[], frame: Frame, last: number,
+): { moves: number[]; piece: SlotPiece } | null {
+  const { cross, slots } = t.layout;
+  const crossAt = (edge: number) => cross.indexOf(edge);
+  const codeOf = (piece: SlotPiece) => (piece.kind === 'c' ? cornerCode(state, slots[piece.slot].corner) : edgeCode(state, slots[piece.slot].edge));
+  // Tracked codes: the four cross edges, the kept pieces, then the targets.
+  const tracked = [...keep, ...targets];
+  const start = [...cross.map((e) => edgeCode(state, e)), ...tracked.map(codeOf)];
+  const N = start.length;
+  const tablesOf = tracked.map((piece) => {
+    const [a, b] = (piece.kind === 'c' ? p.corner : p.edge)[piece.slot];
+    const [ca, cb] = pieceCross(slots[piece.slot]).map((edges) => edges.map(crossAt));
+    return { a, b, ca, cb };
+  });
+  const MAX = MAX_PAIR_MOVES;
+  const stack = new Uint8Array(N * (MAX + 1));
+  stack.set(start, 0);
+  const path: number[] = [];
+  const order: Face[] = [frame.U, frame.R, frame.F, frame.L, frame.B];
+  const all = [...t.f2lMoves].sort((a, b) => order.indexOf(FACES[FACE_INDEX(a)]) - order.indexOf(FACES[FACE_INDEX(b)]));
+  const intuitive = (piece: SlotPiece) => {
+    const faces = new Set<Face>([frame.U, ...slots[piece.slot].faces]);
+    const code = start[4 + keep.length + targets.indexOf(piece)];
+    for (const other of slots) {
+      if (piece.kind === 'c' ? other.corner === Math.floor(code / 3) : other.edge === Math.floor(code / 2)) other.faces.forEach((f) => faces.add(f));
+    }
+    // A kept piece of that slot moves too, so its faces may have to turn back: no more faces than these.
+    return all.filter((m) => faces.has(FACES[FACE_INDEX(m)]));
+  };
+  const pieceBound = (base: number, k: number) => {
+    const { a, b, ca, cb } = tablesOf[k];
+    const c = stack[base + 4 + k];
+    return Math.max(
+      a[((c * 24 + stack[base + ca[0]]) * 24 + stack[base + ca[1]]) * 24 + stack[base + ca[2]]],
+      b[((c * 24 + stack[base + cb[0]]) * 24 + stack[base + cb[1]]) * 24 + stack[base + cb[2]]],
+    );
+  };
+  const crossBound = (base: number) => t.cross[((stack[base] * 24 + stack[base + 1]) * 24 + stack[base + 2]) * 24 + stack[base + 3]];
+  const bound = (base: number, target: number) => {
+    let h = Math.max(crossBound(base), pieceBound(base, keep.length + target));
+    for (let k = 0; k < keep.length; k++) h = Math.max(h, pieceBound(base, k));
+    return h;
+  };
+  let crossSlack = 99;
+  const search = (depth: number, togo: number, before: number, target: number, moves: readonly number[]): boolean => {
+    const base = depth * N;
+    if (crossBound(base) > crossSlack) return false;
+    const h = bound(base, target);
+    if (h === 0) return true;
+    if (h > togo) return false;
+    for (const m of moves) {
+      if (before >= 0) {
+        const f = FACE_INDEX(m);
+        const lf = FACE_INDEX(before);
+        if (f === lf || (FACES[f] === OPPOSITE[FACES[lf]] && f < lf)) continue;
+      }
+      const next = base + N;
+      for (let k = 0; k < 4; k++) stack[next + k] = EDGE_MOVE[m][stack[base + k]];
+      for (let k = 0; k < tracked.length; k++) stack[next + 4 + k] = (tracked[k].kind === 'c' ? CORNER_MOVE : EDGE_MOVE)[m][stack[base + 4 + k]];
+      path.push(m);
+      if (search(depth + 1, togo - 1, m, target, moves)) return true;
+      path.pop();
+    }
+    return false;
+  };
+  const pass = (maxDepth: number, slack: number, movesFor: (piece: SlotPiece) => readonly number[]) => {
+    const sets = targets.map(movesFor);
+    crossSlack = slack;
+    for (let d = 0; d <= maxDepth; d++) {
+      for (let k = 0; k < targets.length; k++) {
+        path.length = 0;
+        if (bound(0, k) <= d && search(0, d, last, k, sets[k])) return { moves: [...path], piece: targets[k] };
+      }
+    }
+    return null;
+  };
+  return pass(MAX_INTUITIVE_MOVES, 1, intuitive) ?? pass(MAX, 99, () => all);
 }
 
 // --- Moves joined as a person makes them
@@ -620,6 +747,29 @@ export function solveCfop(state: CubeState, options: CfopSolveOptions): CfopSolu
   const slots = t.layout.slots;
   const isDone = (x: CubeState) => slots.map((slot) => x.cp[slot.corner] === slot.corner && x.co[slot.corner] === 0
     && x.ep[slot.edge] === slot.edge && x.eo[slot.edge] === 0);
+  const method = options.method ?? 'f2l';
+  if (method !== 'f2l') {
+    const p = pieceTablesFor(cross);
+    const home = (x: CubeState, piece: SlotPiece) => {
+      const slot = slots[piece.slot];
+      return piece.kind === 'c' ? x.cp[slot.corner] === slot.corner && x.co[slot.corner] === 0 : x.ep[slot.edge] === slot.edge && x.eo[slot.edge] === 0;
+    };
+    const kinds: ('c' | 'e')[] = method === 'lbl' ? ['c', 'e'] : ['e', 'c'];
+    const kept: SlotPiece[] = [];
+    for (const kind of kinds) {
+      const of = [0, 1, 2, 3].map((slot): SlotPiece => ({ slot, kind }));
+      for (;;) {
+        // Pieces of this kind already in (by chance too) are kept from here on.
+        for (const piece of of) if (home(s, piece) && !kept.some((k) => k.slot === piece.slot && k.kind === kind)) kept.push(piece);
+        const left = of.filter((piece) => !home(s, piece));
+        if (left.length === 0) break;
+        const placed = solveSlotPiece(s, t, p, left, kept, frame, lastMoveIndex(pieces)) ?? solveSlotPiece(s, t, p, left, kept, frame, -1);
+        if (!placed) return null;
+        add(pieceOf('f2l', placed.moves, frame));
+        s = applyMoveList(s, placed.moves);
+      }
+    }
+  }
   for (let done = isDone(s); done.some((d) => !d); done = isDone(s)) {
     const before = lastMoveIndex(pieces);
     const detour = options.human && options.human !== 'off'

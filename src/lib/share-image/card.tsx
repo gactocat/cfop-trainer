@@ -18,7 +18,7 @@ import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
-import type { CfopStage } from '@/lib/solve/cfop-split';
+import type { SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
 import { CARD_MARGIN, colourOfLetter, LINK_CARD_MARGIN, LINK_IMAGE, SHARE_IMAGE, shareImageSize, SITE, type SharePayload, type ShareStage } from './payload';
 import { shareText, type ShareTextKey } from './text';
@@ -58,13 +58,14 @@ const TIMER_ADVANCE = 0.816;
 
 type Text = Record<ShareTextKey, string>;
 
-const STAGE_COLOUR: Record<CfopStage, string> = {
+const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue, f2l1: STICKER_COLOURS.green, f2l2: STICKER_COLOURS.green, f2l3: STICKER_COLOURS.green,
-  f2l4: STICKER_COLOURS.green, oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
+  f2l4: STICKER_COLOURS.green, layer1: STICKER_COLOURS.green, layer2: STICKER_COLOURS.green,
+  oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
 };
-const STAGE_LABEL: Record<CfopStage, ShareTextKey> = {
+const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
-  f2l4: 'solve.stage.f2l4', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
+  f2l4: 'solve.stage.f2l4', layer1: 'solve.stage.layer1', layer2: 'solve.stage.layer2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
 /** Lines `text` takes broken at its spaces, `perLine` characters to a line. */
@@ -255,7 +256,7 @@ const LEFT = 264;
 const CUBE_HEIGHT = 176;
 /** The foot's height: the logo's, and a little room over it. */
 const FOOTER = 8 + 28;
-/** The stages' names' width, and the gap between the table's columns. */
+/** The stages' names' width (a longer name, Layer 1, takes what it needs), and the gap between the table's columns. */
 const NAME_WIDTH = 46;
 const GAP = 8;
 /** The width the card's parts can take, inside its padding. */
@@ -356,7 +357,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
             <div key={stage.stage} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, margin: `0 ${u(-8)}px`, padding: `${u(4)}px ${u(8)}px`, borderTop: row > 0 ? rule() : 'none', color: tone }}>
               <div style={{ display: 'flex', alignItems: 'center', height: u(20) }}>
                 <div style={{ display: 'flex', width: u(4), height: u(14), marginLeft: u(-8), marginRight: u(6), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1 }} />
-                <div style={{ display: 'flex', width: u(NAME_WIDTH), fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>{text[STAGE_LABEL[stage.stage]]}</div>
+                <div style={{ display: 'flex', minWidth: u(NAME_WIDTH), flexShrink: 0, whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>{text[STAGE_LABEL[stage.stage]]}</div>
                 <div style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
                   {!stage.skipped && stage.case && (
                     <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(5)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(10) }}>
@@ -456,15 +457,20 @@ function HandCard({ payload, text }: { payload: SharePayload; text: Text }) {
   );
 }
 
-/** The stages' times, the four pairs as one F2L: a band in the stages' colours, each part as long as its time, its name and time under it. */
+/**
+ * The stages' times, the four pairs as one F2L (the two layers as one LBL
+ * or M2L, by the one made first): a band in the stages' colours, each part
+ * as long as its time, its name and time under it.
+ */
 function StageBand({ payload, text, width }: { payload: SharePayload; text: Text; width: number }) {
   const groups: { key: string; label: string; colour: string; ms: number }[] = [];
   for (const stage of payload.stages) {
-    const pair = stage.stage.startsWith('f2l');
+    const pair = stage.stage.startsWith('f2l') || stage.stage.startsWith('layer');
     const last = groups[groups.length - 1];
     const ms = stage.skipped ? 0 : stage.ms;
+    const joined = stage.stage === 'layer1' ? text['solve.stage.lbl'] : stage.stage === 'layer2' ? text['solve.stage.m2l'] : 'F2L';
     if (pair && last?.key === 'f2l') last.ms += ms;
-    else groups.push({ key: pair ? 'f2l' : stage.stage, label: pair ? 'F2L' : text[STAGE_LABEL[stage.stage]], colour: STAGE_COLOUR[stage.stage], ms });
+    else groups.push({ key: pair ? 'f2l' : stage.stage, label: pair ? joined : text[STAGE_LABEL[stage.stage]], colour: STAGE_COLOUR[stage.stage], ms });
   }
   const total = groups.reduce((sum, g) => sum + g.ms, 0);
   if (groups.length < 2 || total <= 0) return null;

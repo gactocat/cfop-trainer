@@ -23,9 +23,13 @@ import {
 } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { readTurns } from '@/lib/smart-cube/slice-moves';
-import { cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, type CfopSplit, type CfopStage, type StageResult, type TimedTurn } from '@/lib/solve/cfop-split';
+import {
+  cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, stageEnds,
+  type CfopSplit, type SolveStage, type StageResult, type TimedTurn, type TwoLayers,
+} from '@/lib/solve/cfop-split';
 import { solvedCrosses } from '@/lib/solve/solve-goal';
-import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
+import { DEFAULT_MODE_CROSS, modeHasStage, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
+import { readTwoLayers } from '@/lib/solve/two-layer-method';
 import {
   cubeSolve, handSolve, readRecord, recordFrame, recordMoveCount, replayRecord, sameEnds,
   type Penalty, type RecordReading, type SolveRecord,
@@ -116,9 +120,27 @@ type ReadableRecord = Pick<SolveRecord, 'event' | 'scramble' | 'holding' | 'scra
  * the other kinds' as stored.
  */
 export function readModeRecord(record: ReadableRecord): RecordReading | null {
-  if (record.event === 'cfop') return readRecord(record);
-  if (!record.turns || !record.split) return null;
-  return { split: record.split, frame: recordFrame(record) };
+  const reading = record.event === 'cfop' ? readRecord(record)
+    : record.turns && record.split ? { split: record.split, frame: recordFrame(record) } : null;
+  if (!reading) return null;
+  const layers = recordLayers(record, reading.split);
+  return layers ? { ...reading, layers } : reading;
+}
+
+const layerReadings = new WeakMap<object, TwoLayers | null>();
+
+/**
+ * How a cube solve made its first two layers when a layer at a time (LBL,
+ * M2L; two-layer-method.ts), read from its turns replayed; null for pairs,
+ * or turns that do not replay to its stages.
+ */
+function recordLayers(record: ReadableRecord, split: CfopSplit): TwoLayers | null {
+  if (layerReadings.has(record)) return layerReadings.get(record)!;
+  const replay = replayRecord(record);
+  const layers = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends)
+    ? readTwoLayers(replay.start, replay.states, split) : null;
+  layerReadings.set(record, layers);
+  return layers;
 }
 
 /**
@@ -128,8 +150,7 @@ export function readModeRecord(record: ReadableRecord): RecordReading | null {
  * are left out.
  */
 export function modeStages(mode: SolveMode, turns: readonly TimedTurn[], reading: RecordReading): StageResult[] {
-  const stages = SOLVE_MODE[mode].stages;
-  return cfopStages(turns, reading.split, reading.frame).filter((stage) => stages.includes(stage.stage));
+  return cfopStages(turns, reading.split, reading.frame, reading.layers).filter((stage) => modeHasStage(mode, stage.stage));
 }
 
 /** The stages of a recorded cube solve of any kind (its event); null for a solve timed by hand. */
@@ -141,8 +162,9 @@ export function modeRecordStages(record: ReadableRecord): StageResult[] | null {
 
 /** Moves of a recorded solve of any kind as the screens count them (slices once); undefined for a solve timed by hand. */
 export function modeMoveCount(record: ReadableRecord & Pick<SolveRecord, 'moveCount'>): number | undefined {
-  if (record.event === 'cfop') return recordMoveCount(record);
-  return record.turns && record.split ? cfopMoveCount(record.turns, record.split) : record.moveCount;
+  const reading = readModeRecord(record);
+  if (!reading?.layers) return record.event === 'cfop' ? recordMoveCount(record) : record.turns && record.split ? cfopMoveCount(record.turns, record.split) : record.moveCount;
+  return cfopMoveCount(record.turns!, reading.split, reading.layers);
 }
 
 /** The cube at one point of a stage: its state and how it was held. */
@@ -152,7 +174,7 @@ export interface StagePoint {
 }
 
 interface StageMoves {
-  stage: CfopStage;
+  stage: SolveStage;
   moves: string[];
   /** When each move was made: its last turn's time. */
   times: number[];
@@ -175,8 +197,9 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
   const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
   // The frame each stage began in: the solve's, turned by the slices before it.
   let frame = reading.frame;
-  return split.ends.map((end, i): StageMoves => {
-    const from = i === 0 ? -1 : split.ends[i - 1];
+  const ends = stageEnds(split, reading.layers);
+  return ends.map(({ stage, end }, i): StageMoves => {
+    const from = i === 0 ? -1 : ends[i - 1].end;
     const read = readTurns(turns.slice(from + 1, end + 1), frame);
     let last = from;
     const points = states && [
@@ -188,7 +211,7 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
     ];
     frame = read.frame;
     const times = read.moves.map((move) => turns[Math.min(turns.length - 1, from + 1 + move.end)].t);
-    return { stage: CFOP_STAGES[i], moves: read.moves.map((move) => move.move), times, points };
+    return { stage, moves: read.moves.map((move) => move.move), times, points };
   });
 }
 
@@ -197,7 +220,7 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
  * cube face of its cross; null for a solve timed by hand or one whose turns
  * do not replay to its stages.
  */
-export function recordStageStarts(record: ReadableRecord): { cross: Face; starts: Partial<Record<CfopStage, CubeState>> } | null {
+export function recordStageStarts(record: ReadableRecord): { cross: Face; starts: Partial<Record<SolveStage, CubeState>> } | null {
   const reading = readModeRecord(record);
   const read = stageMoves(record);
   if (!reading || !read || read.some((s) => !s.points)) return null;
@@ -208,7 +231,7 @@ export function recordStageStarts(record: ReadableRecord): { cross: Face; starts
  * The cube as each of a recorded cube solve's CFOP stages began and ended,
  * with the cube face of its cross; null as for recordStageStarts.
  */
-export function recordStageSpans(record: ReadableRecord): { cross: Face; spans: Partial<Record<CfopStage, { start: CubeState; end: CubeState }>> } | null {
+export function recordStageSpans(record: ReadableRecord): { cross: Face; spans: Partial<Record<SolveStage, { start: CubeState; end: CubeState }>> } | null {
   const reading = readModeRecord(record);
   const read = stageMoves(record);
   if (!reading || !read || read.some((s) => !s.points)) return null;
@@ -245,14 +268,14 @@ export interface SolveReplay {
    * made, on the solve's clock (its last turn's time), to play it at its
    * own pace.
    */
-  moves: { move: string; stage: CfopStage; t: number }[];
+  moves: { move: string; stage: SolveStage; t: number }[];
   /**
    * Each of the kind's stages and the steps it runs between: `from`, the
    * cube as it began (where the stage before ended; the scrambled cube for
    * the first), and `to`, as it ended. A skipped stage begins and ends on
    * the same step.
    */
-  stages: { stage: CfopStage; from: number; to: number }[];
+  stages: { stage: SolveStage; from: number; to: number }[];
 }
 
 /**
@@ -267,7 +290,7 @@ export function recordReplay(record: ReadableRecord): SolveReplay | null {
   const read = stageMoves(record);
   const scrambled = recordScrambled(record, holdingFrame('white-green'));
   if (!read || !scrambled) return null;
-  const stages = read.filter((s) => SOLVE_MODE[record.event].stages.includes(s.stage));
+  const stages = read.filter((s) => modeHasStage(record.event, s.stage));
   if (stages.length === 0 || stages.some((s) => !s.points)) return null;
   const first = stages[0].points![0];
   if (!stateEquals(first.state, scrambled.state)) return null;
