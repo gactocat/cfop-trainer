@@ -9,6 +9,7 @@ import { randomPracticePath } from '@/lib/practice-pages';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
 import type { Practice } from '@/types/practice';
 import { AufDisplaySetting } from './AufModeToggle';
+import { F2LSlotSetting } from './F2LSlotSetting';
 import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
 import { SelectIcon } from './SelectIcon';
@@ -21,7 +22,7 @@ import { buttonClass, iconButtonClass } from './ui';
 // title, then Select (an icon, with the number of cases shown when some are
 // left out) and Random (the selected cases at random; "Random" in either
 // language, apart from a case's own practice). While selecting, the
-// selection's tools and the list's AUF display take a second header row, so
+// selection's tools and the list's display (AUF, F2L's slot) take a second header row, so
 // they stay in reach down a long list. Random is a page of its own.
 export function ListHeaderActions<Id extends string>({
   practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
@@ -51,6 +52,7 @@ export function ListHeaderActions<Id extends string>({
   const actions = document.getElementById(HEADER_ACTIONS_ID);
   const toolbar = document.getElementById(HEADER_TOOLBAR_ID);
   const leftOut = selection.count < total;
+  const oneRow = practice !== 'f2l';
   const selectLabel = leftOut
     ? t('grid.selectShown', { count: selection.count, total })
     : t('common.select');
@@ -91,7 +93,8 @@ export function ListHeaderActions<Id extends string>({
       {toolbar && selectionMode && createPortal(
         // Every control is 32 px (md buttons, the Select, the AUF choice).
         // Three rows on a phone (the selection and Done; the saved sets; the
-        // AUF display), two from sm (the AUF display below), one from lg.
+        // display), two from sm (the display below), one from lg. F2L's
+        // display adds the slot, too wide for one row, so it stays below.
         <div data-ui="ListHeaderActions.selection" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-3 sm:px-4">
           <div className="order-1 flex items-center gap-2">
             <span className="min-w-[5ch] text-sm tabular-nums text-zinc-500 dark:text-zinc-400" title={t('grid.selectedForRandom', { count: selection.count, total })}>
@@ -108,11 +111,14 @@ export function ListHeaderActions<Id extends string>({
             onDelete={presets.remove}
             className="order-3 w-full sm:order-2 sm:w-auto"
           />
-          <AufDisplaySetting practice={practice} className="order-4 w-full lg:order-3 lg:ml-auto lg:w-auto" />
+          <div className={`order-4 flex w-full flex-wrap items-center gap-x-4 gap-y-2 ${oneRow ? 'lg:order-3 lg:ml-auto lg:w-auto' : ''}`}>
+            <AufDisplaySetting practice={practice} />
+            {practice === 'f2l' && <F2LSlotSetting />}
+          </div>
           <button
             type="button"
             onClick={() => onSelectionModeChange(false)}
-            className={`${buttonClass('primary')} order-2 ml-auto sm:order-3 lg:order-4 lg:ml-0`}
+            className={`${buttonClass('primary')} order-2 ml-auto sm:order-3 ${oneRow ? 'lg:order-4 lg:ml-0' : ''}`}
           >
             {t('common.done')}
           </button>

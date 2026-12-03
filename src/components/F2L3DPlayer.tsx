@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
-import { useAufDisplay } from '@/hooks/usePracticeSettings';
+import { useAufDisplay, useF2LSlot } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
-import { showHiddenTopRows } from '@/lib/hidden-top-rows';
+import { HIDDEN_SLOT_STICKERS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
+import { algorithmInPlace, colourRotation, placeRotation } from '@/lib/f2l-slot';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
 
@@ -51,6 +52,9 @@ export function F2L3DPlayer({
   const tell = useRef(onPlayer);
   useEffect(() => { tell.current = onPlayer; });
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
+  // The slot's colours and place chosen for the list (f2l-slot.ts).
+  const { slot } = useF2LSlot();
+  const { colours: slotColours, place: slotPlace } = slot;
   const hostRef = useRef<HTMLDivElement | null>(null);
   // A player that stays empty on screen is made again (usePlayerWatch); the
   // grid's many cards (no hidden top rows) are not watched.
@@ -105,18 +109,22 @@ export function F2L3DPlayer({
     // offset regardless of the display mode (baking the AUF in would undo the
     // point of the exercise), and the algorithm plays with the combined U turn
     // that gets from the shown orientation back to the algorithm's AUF.
+    // The slot's colours turn the cube (by y) before the case is set up, its
+    // place after, and the algorithm is renamed for that place.
     const aufMove = aufToMove(auf);
     const offsetMove = aufToMove(uOffset);
+    const front = `x2 ${colourRotation(slotColours)} ${setupAlg}`;
     let setupWithAuf: string;
     let playAlg: string;
     if (offsetMove) {
-      setupWithAuf = `x2 ${setupAlg} ${offsetMove}`;
+      setupWithAuf = `${front} ${offsetMove}`;
       playAlg = prefixAuf(combineAuf(invertAuf(uOffset), auf), algorithm);
     } else {
-      setupWithAuf =
-        aufMode === 'cube' && aufMove ? `x2 ${setupAlg} ${aufMove}` : `x2 ${setupAlg}`;
+      setupWithAuf = aufMode === 'cube' && aufMove ? `${front} ${aufMove}` : front;
       playAlg = aufMode === 'prefix' ? prefixAuf(auf, algorithm) : algorithm;
     }
+    setupWithAuf = `${setupWithAuf} ${placeRotation(slotPlace)}`.replace(/\s+/g, ' ').trim();
+    playAlg = algorithmInPlace(playAlg, slotPlace);
     player.setAttribute('experimental-setup-alg', setupWithAuf);
     // `'start'` anchors the setup-alg to the START of the timeline, so the
     // resting (initial) position is the case (adjusted by the AUF in 'cube'
@@ -134,7 +142,9 @@ export function F2L3DPlayer({
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
     let unfollow = () => {};
-    if (hiddenTopRows) unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK);
+    // A slot elsewhere than front-right floats its hidden stickers with
+    // them, where they can be seen (one facing back-left stays behind the cube).
+    if (hiddenTopRows) unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK, slotPlace === 'FR' ? [] : HIDDEN_SLOT_STICKERS[slotPlace]);
     else (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
@@ -150,7 +160,7 @@ export function F2L3DPlayer({
       setMounted(false);
       tell.current?.(null);
     };
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, hiddenTopRows, generation, watch]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, slotPlace, hiddenTopRows, generation, watch]);
 
   return (
     <div

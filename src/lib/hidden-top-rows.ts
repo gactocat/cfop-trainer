@@ -12,9 +12,12 @@
 // Places are the screen's: a holding's rotation is part of the pattern, so
 // "back", "left" and "top" are as the cube is drawn.
 //
+// An F2L case drawn in a slot other than front-right (f2l-slot.ts) also
+// floats that slot's hidden stickers (those facing left or back) there.
+//
 // Piece and facelet order follow cubing.js's 3x3x3 KPuzzle (v0.63):
-//   CORNERS: UFR, URB, UBL, ULF, ... (facelets in the order of the name)
-//   EDGES:   UF, UR, UB, UL, ...
+//   CORNERS: UFR, URB, UBL, ULF, DRF, DFL, DLB, DBR (facelets in the order of the name)
+//   EDGES:   UF, UR, UB, UL, DF, DR, DB, DL, FR, FL, BR, BL
 
 type FaceletMask = string | { mask: string; hintMask?: string };
 interface PieceMask { facelets: (FaceletMask | null)[] }
@@ -23,8 +26,11 @@ export interface StickeringMask { orbits: Record<string, { pieces: (PieceMask | 
 interface PatternOrbit { pieces: number[]; orientation: number[] }
 interface PatternLike { patternData: Record<string, PatternOrbit> }
 
-/** The hidden top rows' places: [orbit, place, facelet of that place that faces back or left]. */
-const HIDDEN_TOP_ROWS: readonly [string, number, number][] = [
+/** A hidden sticker's place: [orbit, place, facelet of that place that faces back or left]. */
+type HiddenSticker = readonly [string, number, number];
+
+/** The hidden top rows' places. */
+const HIDDEN_TOP_ROWS: readonly HiddenSticker[] = [
   ['CORNERS', 1, 2], // URB, back
   ['EDGES', 2, 1], // UB
   ['CORNERS', 2, 1], // UBL, back
@@ -33,17 +39,25 @@ const HIDDEN_TOP_ROWS: readonly [string, number, number][] = [
   ['CORNERS', 3, 1], // ULF, left
 ];
 
+/** The hidden stickers of the F2L slots other than front-right (the cross's, facing down, are left out). */
+export const HIDDEN_SLOT_STICKERS: Readonly<Record<'FL' | 'BL' | 'BR', readonly HiddenSticker[]>> = {
+  FL: [['CORNERS', 5, 2], ['EDGES', 9, 1]], // DFL left, FL left
+  BL: [['CORNERS', 6, 1], ['CORNERS', 6, 2], ['EDGES', 11, 0], ['EDGES', 11, 1]], // DLB left and back, BL back and left
+  BR: [['CORNERS', 7, 1], ['EDGES', 10, 0]], // DBR back, BR back
+};
+
 const FACELETS: Record<string, [pieces: number, facelets: number]> = { CORNERS: [8, 3], EDGES: [12, 2], CENTERS: [6, 4] };
 
 const maskOf = (facelet: FaceletMask | null | undefined) => (facelet == null ? 'regular' : typeof facelet === 'string' ? facelet : facelet.mask);
 
 /**
  * `base` with every hint hidden but those of the stickers in the back and
- * left top rows of `pattern`, which look as `base` has those stickers.
+ * left top rows of `pattern` (or `places`), which look as `base` has
+ * those stickers.
  */
-export function hiddenTopRowsMask(base: StickeringMask | null, pattern: PatternLike): StickeringMask {
+export function hiddenTopRowsMask(base: StickeringMask | null, pattern: PatternLike, places: readonly HiddenSticker[] = HIDDEN_TOP_ROWS): StickeringMask {
   const shown = new Set<string>();
-  for (const [orbit, place, facelet] of HIDDEN_TOP_ROWS) {
+  for (const [orbit, place, facelet] of places) {
     const { pieces, orientation } = pattern.patternData[orbit];
     const count = FACELETS[orbit][1];
     // The sticker in a place's facelet f is its piece's facelet (f + orientation),
@@ -77,13 +91,15 @@ interface ShownPlayer {
 
 /**
  * Shows the hidden top rows' hints on a 3D player, as `base` colours the
- * cube (null: every colour), from now on as the cube turns. Returns the way
- * to stop; the player keeps its last mask.
+ * cube (null: every colour), from now on as the cube turns, with `slot`'s
+ * hidden stickers (an F2L slot's). Returns the way to stop; the player keeps
+ * its last mask.
  */
-export function showHiddenTopRows(player: HTMLElement, base: StickeringMask | null): () => void {
+export function showHiddenTopRows(player: HTMLElement, base: StickeringMask | null, slot: readonly HiddenSticker[] = []): () => void {
   const shown = player as unknown as ShownPlayer;
+  const places = [...HIDDEN_TOP_ROWS, ...slot];
   const follow = (pattern: PatternLike) => {
-    shown.experimentalStickeringMaskOrbits = hiddenTopRowsMask(base, pattern);
+    shown.experimentalStickeringMaskOrbits = hiddenTopRowsMask(base, pattern, places);
   };
   shown.setAttribute('experimental-initial-hint-facelets-animation', 'none');
   shown.setAttribute('hint-facelets', 'floating');

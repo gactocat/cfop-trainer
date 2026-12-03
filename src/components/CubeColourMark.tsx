@@ -19,7 +19,7 @@ export const COLOUR_LABEL: Record<CubeColour, MessageKey> = {
  * A colour's name as a solve's figures give it, in English in every
  * language (White), as the figures' own names are (Cross, Moves, TPS).
  */
-const COLOUR_NAME: Record<CubeColour, MessageKey> = {
+export const COLOUR_NAME: Record<CubeColour, MessageKey> = {
   white: 'solve.colourName.white',
   yellow: 'solve.colourName.yellow',
   red: 'solve.colourName.red',
@@ -42,5 +42,18 @@ export function CubeColourMark({ colour, bare = false, className = 'size-2.5' }:
       className={`inline-block shrink-0 ${bare ? '' : 'rounded-sm ring-1 ring-zinc-300 dark:ring-zinc-600'} ${className}`}
       style={{ backgroundColor: STICKER_COLOURS[colour] }}
     />
+  );
+}
+
+/**
+ * Colours joined into one rounded shape about as tall as a line's letters,
+ * a straight edge between them: the colours a stage was built in, the
+ * slot's colours the F2L list draws its pairs in.
+ */
+export function JoinedColours({ colours, ui, className = '' }: { colours: readonly CubeColour[]; ui?: string; className?: string }) {
+  return (
+    <span data-ui={ui} className={`flex w-fit overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600 ${className}`}>
+      {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} bare className="size-3.5" />)}
+    </span>
   );
 }

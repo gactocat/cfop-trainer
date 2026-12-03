@@ -13,7 +13,7 @@ import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { CubeColourMark } from './CubeColourMark';
+import { JoinedColours } from './CubeColourMark';
 import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
 
 export const STAGE_LABEL: Record<CfopStage, MessageKey> = {
@@ -121,9 +121,7 @@ function CaseBadge({ met }: { met: LastLayerCase }) {
  */
 function StageColours({ colours }: { colours: readonly CubeColour[] }) {
   return (
-    <span data-ui="SolveStages.colours" className="relative z-[1] flex w-fit overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600">
-      {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} bare className="size-3.5" />)}
-    </span>
+    <JoinedColours colours={colours} ui="SolveStages.colours" className="relative z-[1]" />
   );
 }
 

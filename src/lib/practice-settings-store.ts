@@ -1,6 +1,7 @@
 import { readStoredValue } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
 import { CUBE_COLOURS, fitsTop, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
+import { DEFAULT_F2L_SLOT, isF2LSlotColours, isF2LSlotPlace, type F2LSlot } from '@/lib/f2l-slot';
 import { SOLVE_EVENTS, type SolveEvent } from '@/lib/solve/solve-record';
 import { DEFAULT_INSPECTION_SECONDS, isInspectionSeconds, type InspectionSeconds } from '@/lib/solve/inspection';
 import type { Practice } from '@/types/practice';
@@ -19,6 +20,12 @@ export interface PracticeSettings {
    * aufDisplay again.
    */
   aufDisplays?: Partial<Record<Practice, AufDisplay>>;
+  /**
+   * Where the F2L list and case pages draw a case's pair (see f2l-slot.ts),
+   * chosen while selecting its cases. Absent: blue-red in front-right.
+   * Older versions drop it when they save.
+   */
+  f2lSlot?: F2LSlot;
   trainerMode: 'standard' | 'inverse';
   randomAuf: boolean;
   /**
@@ -109,12 +116,19 @@ function validSolves(raw: unknown): Partial<Pick<PracticeSettings, 'solves'>> {
   return Object.keys(solves).length ? { solves } : {};
 }
 
+function validF2LSlot(raw: unknown): Partial<Pick<PracticeSettings, 'f2lSlot'>> {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const { colours, place } = raw as Record<string, unknown>;
+  return isF2LSlotColours(colours) && isF2LSlotPlace(place) ? { f2lSlot: { colours, place } } : {};
+}
+
 function validSettings(raw: unknown): Partial<PracticeSettings> {
   if (typeof raw !== 'object' || raw === null) return {};
   const value = raw as Partial<PracticeSettings>;
   return {
     ...(isAufDisplay(value.aufDisplay) ? { aufDisplay: value.aufDisplay } : {}),
     ...validAufDisplays(value.aufDisplays),
+    ...validF2LSlot(value.f2lSlot),
     ...(value.trainerMode === 'standard' || value.trainerMode === 'inverse' ? { trainerMode: value.trainerMode } : {}),
     ...(typeof value.randomAuf === 'boolean' ? { randomAuf: value.randomAuf } : {}),
     ...(typeof value.alignAuf === 'boolean' ? { alignAuf: value.alignAuf } : {}),
@@ -165,7 +179,7 @@ const store = createLocalStore<PracticeSettings>(
 );
 
 export const { getSnapshot, getServerSnapshot, subscribe } = store;
-export function update(patch: Partial<Omit<PracticeSettings, 'aufDisplays'>>): void {
+export function update(patch: Partial<Omit<PracticeSettings, 'aufDisplays' | 'f2lSlot'>>): void {
   store.mutate((prev) => {
     const next = { ...prev, ...patch };
     return next.aufDisplay === prev.aufDisplay && next.trainerMode === prev.trainerMode &&
@@ -197,6 +211,18 @@ export function setAufDisplay(practice: Practice, display: AufDisplay): void {
   store.mutate((prev) => aufDisplayOf(prev, practice) === display
     ? prev
     : { ...prev, aufDisplays: { ...prev.aufDisplays, [practice]: display } });
+}
+
+/** Where the F2L list and case pages draw a case's pair. */
+export const f2lSlotOf = (settings: Pick<PracticeSettings, 'f2lSlot'>): F2LSlot => settings.f2lSlot ?? DEFAULT_F2L_SLOT;
+
+/** Choose the F2L slot's colours or place. */
+export function setF2LSlot(patch: Partial<F2LSlot>): void {
+  store.mutate((prev) => {
+    const current = f2lSlotOf(prev);
+    const next = { ...current, ...patch };
+    return next.colours === current.colours && next.place === current.place ? prev : { ...prev, f2lSlot: next };
+  });
 }
 
 /**

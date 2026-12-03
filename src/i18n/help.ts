@@ -28,6 +28,7 @@ export const HELP = {
   'list.oll': { screen: '/oll', ui: 'ListHeaderActions (page title)' },
   'list.f2l': { screen: '/f2l', ui: 'ListHeaderActions (page title)' },
   'list.aufDisplay': { screen: '/pll, /oll, /f2l (while selecting)', ui: 'AufDisplaySetting (AUF label)' },
+  'list.f2lSlot': { screen: '/f2l (while selecting)', ui: 'F2LSlotSetting (Slot label)' },
   'case.algorithms': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'CaseDetail Panel (Algorithms title)' },
   'case.smartSolves': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'SmartSolveHistory Panel (title)' },
   'practice.screen.random': { screen: '/pll/random, /oll/random, /f2l/random', ui: 'PracticeScreens header (page title)' },
