@@ -12,8 +12,8 @@ import { disconnect } from '@/lib/smart-cube-store';
 import {
   connectTestCube, faultTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
 } from '@/lib/test-cube-store';
-import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setStagePace, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
-import { PACE_STAGES, type PaceStage } from '@/lib/solver/cfop-solver';
+import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel, setStagePace, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
+import { HUMAN_LEVELS, PACE_STAGES, type HumanLevel, type PaceStage } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { INPUT_SM, Segmented } from './ui';
@@ -43,8 +43,8 @@ const typing = (target: EventTarget | null) => {
 // screen while it is connected: buttons and keys that turn it, a box to run
 // moves one by one, the moves the screen offers (the setup, the solution,
 // the scramble) in one tap, a CFOP solve from where the cube is (its cross
-// colour and each stage's TPS and recognition set beside it, kept on this
-// device), and "mark as solved". It folds down to a small tab.
+// colour, each stage's TPS and recognition and how human-like it is set
+// beside it, kept on this device), and "mark as solved". It folds down to a small tab.
 export function TestCubePanel() {
   const { t } = useT();
   const cube = useSmartCube();
@@ -187,6 +187,11 @@ export function TestCubePanel() {
       </div>
       <Segmented<PacePreset> label={t('smartCube.test.pace.preset')} value={preset} onChange={applyPacePreset} className="mt-1.5"
         options={(Object.keys(PACE_PRESETS) as PacePreset[]).map((name) => ({ value: name, label: t(`smartCube.test.pace.${name}`) }))} />
+      <div data-ui="TestCubePanel.human" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.human')}</span>
+        <Segmented<HumanLevel> label={t('smartCube.test.human')} value={pace.human} onChange={setHumanLevel}
+          options={HUMAN_LEVELS.map((level) => ({ value: level, label: t(`smartCube.test.human.${level}`) }))} />
+      </div>
 
       {run && (
         <div className="mt-2 flex items-center gap-2 text-xs">

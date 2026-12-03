@@ -70,7 +70,14 @@ export interface CfopSolveOptions {
   /** Algorithms to try for OLL and PLL, each case's in order of preference. */
   oll: readonly (readonly string[])[];
   pll: readonly (readonly string[])[];
+  /** Mix in a person's wasted F2L moves (see `humanDetour`); off by default. */
+  human?: HumanLevel;
+  random?: () => number;
 }
+
+/** How much a solve strays from the machine's: off, a little, a lot. */
+export const HUMAN_LEVELS = ['off', 'mild', 'strong'] as const;
+export type HumanLevel = (typeof HUMAN_LEVELS)[number];
 
 // --- Pieces as codes: an edge at position p turned o is p * 2 + o, a corner p * 3 + o (0-23 both)
 
@@ -522,6 +529,58 @@ function lastTurn(state: CubeState, face: Face): Amount | 0 | null {
   return null;
 }
 
+// --- A person's wasted F2L moves
+
+/** Chance per pair of an extra top turn first, and of lifting a slot out first. */
+const DETOUR_ODDS: Record<Exclude<HumanLevel, 'off'>, { adjust: number; lift: number }> = {
+  mild: { adjust: 0.2, lift: 0.12 },
+  strong: { adjust: 0.3, lift: 0.25 },
+};
+
+const moveIndex = (face: Face, amount: Amount) => FACES.indexOf(face) * 3 + amount - 1;
+
+/**
+ * Moves a person wastes before a pair, at random: an extra turn of the top
+ * (the pair then goes in from there, a longer way), or a slot lifted out
+ * and put back (F U F', the pair then put in after). They never put a
+ * pair in or take one out (every state on the way is no further along, so
+ * a result reads the stages where they are), keep the cross whole at the
+ * end, and do not begin with the face of the move before (`last`), so no
+ * move joins across the stages. Empty when none comes up.
+ */
+function humanDetour(
+  state: CubeState, t: FaceTables, done: readonly boolean[], frame: Frame, cross: Face, last: number,
+  level: Exclude<HumanLevel, 'off'>, random: () => number,
+): number[] {
+  const odds = DETOUR_ODDS[level];
+  const roll = random();
+  const top = frame.U;
+  const amount = (): Amount => (1 + Math.floor(random() * 3)) as Amount;
+  let candidates: number[][];
+  if (roll < odds.adjust) candidates = [[moveIndex(top, amount())]];
+  else if (roll < odds.adjust + odds.lift) {
+    const open = t.layout.slots.filter((_, k) => !done[k]);
+    candidates = open.flatMap((slot) => slot.faces.flatMap((f) => ([1, 3] as Amount[]).map((d) =>
+      [moveIndex(f, d), moveIndex(top, amount()), moveIndex(f, (4 - d) as Amount)])));
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+  } else return [];
+  const level0 = cfopLevel(state, cross);
+  return candidates.find((moves) => {
+    if (last >= 0 && FACE_INDEX(moves[0]) === FACE_INDEX(last)) return false;
+    let s = state;
+    for (const m of moves) {
+      s = applyTurn(s, MOVES[m].face, MOVES[m].amount);
+      if (cfopLevel(s, cross) > level0) return false;
+    }
+    const pairs = t.layout.slots.map((slot) => s.cp[slot.corner] === slot.corner && s.co[slot.corner] === 0
+      && s.ep[slot.edge] === slot.edge && s.eo[slot.edge] === 0);
+    return cfopLevel(s, cross) === level0 && pairs.every((p, k) => p === done[k]);
+  }) ?? [];
+}
+
 // --- The solve
 
 function stageOf(piece: Piece): CfopSolvedStage {
@@ -562,10 +621,16 @@ export function solveCfop(state: CubeState, options: CfopSolveOptions): CfopSolu
   const isDone = (x: CubeState) => slots.map((slot) => x.cp[slot.corner] === slot.corner && x.co[slot.corner] === 0
     && x.ep[slot.edge] === slot.edge && x.eo[slot.edge] === 0);
   for (let done = isDone(s); done.some((d) => !d); done = isDone(s)) {
-    const pair = solvePair(s, t, done, frame, lastMoveIndex(pieces)) ?? solvePair(s, t, done, frame, -1);
+    const before = lastMoveIndex(pieces);
+    const detour = options.human && options.human !== 'off'
+      ? humanDetour(s, t, done, frame, cross, before, options.human, options.random ?? Math.random) : [];
+    const from = applyMoveList(s, detour);
+    const last = detour.length ? detour[detour.length - 1] : before;
+    const pair = solvePair(from, t, done, frame, last) ?? solvePair(from, t, done, frame, -1);
     if (!pair) return null;
-    add(pieceOf('f2l', pair.moves, frame));
-    s = applyMoveList(s, pair.moves);
+    const moves = [...detour, ...pair.moves];
+    add(pieceOf('f2l', moves, frame));
+    s = applyMoveList(s, moves);
   }
   if (until === 'f2l') return result();
 
@@ -608,6 +673,9 @@ export type CfopPace = Record<PaceStage, StagePace>;
 /** The stage a turn finishing level `level` (cfopLevel) completes. */
 const paceStage = (level: number): PaceStage => (level <= 1 ? 'cross' : level <= 5 ? 'f2l' : level === 6 ? 'oll' : 'pll');
 
+/** The slowest a stage is made, however its TPS is drawn. */
+const TPS_MIN = 0.5;
+
 /** How far a gap between moves may stray from the stage's mean, either way, as a hand's does. */
 const GAP_SPREAD = 0.35;
 
@@ -626,7 +694,10 @@ const SLICE_LAG_MS = 12;
  * turn starts the timer, so its wait (the first stage's recognition) is
  * not timed.
  */
-export function paceSolution(start: CubeState, solution: CfopSolution, pace: CfopPace, random: () => number = Math.random): { turn: TestCubeTurn; waitMs: number }[] {
+export function paceSolution(
+  start: CubeState, solution: CfopSolution, pace: CfopPace, random: () => number = Math.random, human: HumanLevel = 'off',
+): { turn: TestCubeTurn; waitMs: number }[] {
+  if (human !== 'off') return paceLikeAPerson(start, solution, pace, human, random);
   const turns: TestCubeTurn[] = [];
   /** Whether each turn begins a move. */
   const begins: boolean[] = [];
@@ -672,5 +743,169 @@ export function paceSolution(start: CubeState, solution: CfopSolution, pace: Cfo
     }
     from = end + 1;
   }
+  return out;
+}
+
+// --- Timing as a person's, stage by stage (human-like)
+
+interface Archetype { recog: [number, number]; tps: [number, number] }
+
+/** How a pair goes, as factors of the F2L pace: one of each, shuffled, for the pairs of a solve. */
+const PAIR_KINDS: Archetype[] = [
+  { recog: [0.3, 0.6], tps: [1.15, 1.35] }, // seen at once, in fast
+  { recog: [1.6, 2.4], tps: [0.9, 1.05] }, // looked for
+  { recog: [0.8, 1.2], tps: [0.7, 0.85] }, // a long, awkward case
+  { recog: [0.8, 1.2], tps: [0.92, 1.08] }, // as set
+];
+/** Seen during the pair before: no pause at all. */
+const LOOKAHEAD: Archetype = { recog: [0, 0.08], tps: [1, 1.2] };
+
+const HUMAN: Record<Exclude<HumanLevel, 'off'>, {
+  /** How far the pair kinds go from the pace (1: as listed). */
+  pairs: number;
+  /** Chance that one pair is looked ahead to. */
+  lookahead: number;
+  /** Other stages' factors, either way. */
+  spread: number;
+  /** Chances of a hitch at a gap, a regrip in a stage, an AUF tried before OLL or PLL, a top turn overshot in F2L. */
+  hitch: number;
+  regrip: number;
+  dither: number;
+  overshoot: number;
+}> = {
+  mild: { pairs: 0.7, lookahead: 0.2, spread: 0.3, hitch: 0.05, regrip: 0.15, dither: 0.3, overshoot: 0.12 },
+  strong: { pairs: 1, lookahead: 0.35, spread: 0.5, hitch: 0.1, regrip: 0.35, dither: 0.5, overshoot: 0.25 },
+};
+
+interface PacedTurn {
+  turn: TestCubeTurn;
+  /** Begins a move as a result counts them. */
+  begins: boolean;
+  /** A wasted quarter (an AUF tried, an overshoot) with its own wait; it joins the move beside it. */
+  extraMs?: number;
+}
+
+/**
+ * paceSolution's timing with a person's unevenness: each stage's TPS and
+ * recognition drawn around the pace (the pairs each a different kind, now
+ * and then one looked ahead to; their means kept to the pace), short
+ * hitches, a regrip, triggers (R U R') made fast, and wasted quarter turns
+ * of the top: an AUF tried the wrong way and turned back before OLL or PLL,
+ * an F2L top turn overshot and turned back. A result joins those with the
+ * moves beside them (U U' is nothing), so they cost time only; no state on
+ * the way is further along than the cube was before them.
+ */
+function paceLikeAPerson(start: CubeState, solution: CfopSolution, pace: CfopPace, level: Exclude<HumanLevel, 'off'>, random: () => number): { turn: TestCubeTurn; waitMs: number }[] {
+  const h = HUMAN[level];
+  const between = (lo: number, hi: number) => lo + (hi - lo) * random();
+  const top = OPPOSITE[solution.cross];
+  const all: PacedTurn[] = [];
+  for (const stage of solution.stages) {
+    stage.turns.forEach((turn, i) => all.push({ turn, begins: i === 0 || stage.moveEnds.includes(i - 1) }));
+  }
+
+  // The stages as a result reads them, each with the state it starts from and the highest level reached before it.
+  const segments: { stage: PaceStage; turns: PacedTurn[]; from: CubeState; reached: number }[] = [];
+  let reached = cfopLevel(start, solution.cross);
+  let state = start;
+  let open: PacedTurn[] = [];
+  let from = start;
+  all.forEach((t, i) => {
+    state = applyTurn(state, t.turn[0], t.turn[1]);
+    open.push(t);
+    const lv = cfopLevel(state, solution.cross);
+    if (lv > reached || i === all.length - 1) {
+      segments.push({ stage: paceStage(reached + 1), turns: open, from, reached });
+      reached = Math.max(reached, lv);
+      open = [];
+      from = state;
+    }
+  });
+
+  // Wasted quarters of the top, where they put nothing further along.
+  const quarter = (face: Face, amount: 1 | 3): TestCubeTurn => [face, amount];
+  const fits = (s: CubeState, turns: readonly TestCubeTurn[], most: number) => {
+    let x = s;
+    for (const [f, n] of turns) {
+      x = applyTurn(x, f, n);
+      if (cfopLevel(x, solution.cross) > most) return false;
+    }
+    return true;
+  };
+  for (const seg of segments) {
+    const turns: PacedTurn[] = [];
+    let s = seg.from;
+    if ((seg.stage === 'oll' || seg.stage === 'pll') && seg.turns[0].begins && random() < h.dither) {
+      const n = random() < 0.5 ? 1 : 3;
+      const tried = [quarter(top, n), quarter(top, n === 1 ? 3 : 1)];
+      if (fits(s, tried, seg.reached)) {
+        turns.push({ turn: tried[0], begins: true }, { turn: tried[1], begins: false, extraMs: between(180, 320) });
+        // The tried AUF takes the recognition and counts as the first move (a result joins them).
+        seg.turns[0] = { ...seg.turns[0], begins: false, extraMs: between(150, 280) };
+      }
+    }
+    seg.turns.forEach((t, i) => {
+      turns.push(t);
+      s = applyTurn(s, t.turn[0], t.turn[1]);
+      const lone = t.begins && (seg.turns[i + 1]?.begins ?? false) && t.turn[0] === top && !t.turn[2];
+      if (seg.stage === 'f2l' && lone && random() < h.overshoot) {
+        const over = [quarter(top, t.turn[1] as 1 | 3), quarter(top, t.turn[1] === 1 ? 3 : 1)];
+        if (fits(s, over, seg.reached)) turns.push({ turn: over[0], begins: false, extraMs: between(60, 90) }, { turn: over[1], begins: false, extraMs: between(140, 240) });
+      }
+    });
+    seg.turns = turns;
+  }
+
+  // Each stage's factors: the pairs one kind each, the means kept to the pace.
+  const factor = (spread: number) => 1 + spread * (2 * random() - 1);
+  const f2l = segments.map((seg, i) => (seg.stage === 'f2l' ? i : -1)).filter((i) => i >= 0);
+  const kinds = [...PAIR_KINDS];
+  for (let i = kinds.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
+  if (f2l.length > 1 && random() < h.lookahead) kinds[1 + Math.floor(random() * Math.min(3, f2l.length - 1))] = LOOKAHEAD;
+  const toward = (x: number) => 1 + (x - 1) * h.pairs;
+  const factors = segments.map((seg) => (seg.stage === 'f2l' ? null : { recog: factor(h.spread), tps: factor(h.spread * 0.6) }));
+  f2l.forEach((i, k) => {
+    const kind = kinds[k % kinds.length];
+    factors[i] = { recog: kind === LOOKAHEAD ? between(...kind.recog) : toward(between(...kind.recog)), tps: toward(between(...kind.tps)) };
+  });
+  const timed = f2l.filter((i) => i > 0);
+  const meanOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
+  const recogMean = meanOf(timed.map((i) => factors[i]!.recog));
+  const tpsMean = meanOf(f2l.map((i) => factors[i]!.tps));
+  for (const i of timed) factors[i]!.recog /= recogMean || 1;
+  for (const i of f2l) factors[i]!.tps /= tpsMean || 1;
+
+  const out: { turn: TestCubeTurn; waitMs: number }[] = [];
+  segments.forEach((seg, si) => {
+    const { tps, recogMs } = pace[seg.stage];
+    const f = factors[si]!;
+    const stageTps = Math.max(TPS_MIN, tps * f.tps);
+    const inner = (t: PacedTurn) => t.extraMs ?? (t.turn[2] ? SLICE_LAG_MS : HALF_TURN_MS);
+    const starts = seg.turns.flatMap((t, i) => (i === 0 || t.begins ? [i] : []));
+    const innerTotal = seg.turns.reduce((n, t, i) => n + (i === 0 || t.begins ? 0 : inner(t)), 0);
+    const moves = starts.length;
+    const gap = moves > 1 ? Math.max(40, (moves * 1000 / stageTps - innerTotal) / (moves - 1)) : 0;
+    // Gap weights: uneven, a trigger's quick, a hitch's long, a regrip once at most; the mean kept.
+    const faceOf = (k: number) => seg.turns[starts[k]].turn[0];
+    const weights = starts.slice(1).map((_, g) => {
+      const k = g + 1;
+      let w = 1 + GAP_SPREAD * (2 * random() - 1);
+      const trigger = (k >= 1 && k + 1 < moves && faceOf(k - 1) === faceOf(k + 1) && faceOf(k) !== faceOf(k - 1))
+        || (k >= 2 && faceOf(k - 2) === faceOf(k) && faceOf(k - 1) !== faceOf(k));
+      if (trigger) w *= 0.55;
+      if (random() < h.hitch) w *= between(2, 3.5);
+      return w;
+    });
+    if (weights.length > 2 && random() < h.regrip) weights[1 + Math.floor(random() * (weights.length - 2))] *= between(2.5, 4);
+    const mean = meanOf(weights);
+    let g = 0;
+    seg.turns.forEach((t, i) => {
+      const waitMs = i === 0 ? (si === 0 ? recogMs : recogMs * f.recog) : t.begins ? Math.max(40, gap * weights[g++] / mean) : inner(t);
+      out.push({ turn: t.turn, waitMs: Math.round(waitMs) });
+    });
+  });
   return out;
 }

@@ -6,7 +6,7 @@ import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import type { Frame } from '@/lib/smart-cube/holding';
-import { solveCfop, type CfopSolution } from '@/lib/solver/cfop-solver';
+import { solveCfop, type CfopSolution, type HumanLevel } from '@/lib/solver/cfop-solver';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
@@ -19,6 +19,8 @@ export interface CfopRequest {
   until: 'cross' | 'f2l' | 'oll' | 'pll' | 'solved';
   /** Each case's starred algorithm, tried first. */
   starred: { oll: Partial<Record<OLLId, string>>; pll: Partial<Record<PllId, string>> };
+  /** Mix in a person's wasted moves. */
+  human?: HumanLevel;
 }
 
 /** Each case's algorithms: the starred one, then the presets, once each. */
@@ -33,5 +35,6 @@ export function solveCfopRequest(request: CfopRequest): CfopSolution | null {
     until: request.until,
     oll: cases(OLL_IDS, request.starred.oll, OLL_PRESET_ALGORITHMS),
     pll: cases(PLL_IDS, request.starred.pll, PRESET_ALGORITHMS),
+    human: request.human,
   });
 }

@@ -292,11 +292,23 @@ panel; it folds to a small tab.
 "Solve with CFOP" (CFOP で解く) beside the screen's moves solves the cube from
 where it is, as a person would with CFOP (`lib/solver/cfop-solver.ts`, run in
 the scramble worker), and makes it at a pace chosen beside it: a cross colour
-(Auto, or any of the six), a speed (3 to 12 TPS, 6 until chosen) and a pause
-before each stage after the first (0 to 2 s, 0.5 until chosen), which is
-that stage's recognition. Each stage's moves are spaced so that the result
-reads the speed set, from the stage's first turn to its last; the first turn
-comes at once and starts the timer. The stages:
+(Auto, or any of the six), and for each stage (Cross, F2L shared by the four
+pairs, OLL, PLL) a TPS and a Recog, the pause before it, with presets
+(`lib/test-cube-pace-store.ts`, kept on the device). Each stage's moves are
+spaced so that the result reads the speed set, from the stage's first turn
+to its last; the first turn starts the timer.
+
+"Human-like" (Off, Mild, Strong) makes the solve less even, as a person's:
+the cross, OLL and PLL get a Recog and TPS drawn around the set ones, and
+each pair a kind of its own (seen at once and fast, looked for, long and
+slow, as set; now and then one seen ahead with no pause), the pairs' means
+kept to the pace. Gaps
+get hitches and a regrip, triggers run fast. The worker adds wasted F2L
+moves (an extra U before a pair, or a slot lifted out and put back first,
+`humanDetour`), never putting a pair in or out on the way, and the pacing
+adds U quarters that a result joins away (an AUF tried the wrong way before
+OLL or PLL, a U overshot in F2L), so they cost time only. Mild adds about 6%
+moves, Strong about 10%. The stages:
 
 - Cross: the shortest (8 moves at most, about 6), down a table of the cross
   edges' distances.

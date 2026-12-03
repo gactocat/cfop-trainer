@@ -2,9 +2,12 @@
 // this device only (developer mode's "Reset everything" clears it with the
 // rest of the `cfop:` keys). The defaults make the solve it made before
 // stages had their own pace: 6 TPS, half a second before each stage after
-// the cross.
+// the cross. `human` mixes in a person's unevenness and wasted moves
+// (cfop-solver.ts), off by default.
 
-import { PACE_STAGES, type CfopPace, type PaceStage, type StagePace } from '@/lib/solver/cfop-solver';
+import { HUMAN_LEVELS, PACE_STAGES, type CfopPace, type HumanLevel, type PaceStage, type StagePace } from '@/lib/solver/cfop-solver';
+
+export type TestCubePace = CfopPace & { human: HumanLevel };
 
 export const TEST_CUBE_PACE_KEY = 'cfop:test-cube-pace:v1';
 
@@ -24,43 +27,47 @@ export const RECOG_RANGE_MS = { min: 0, max: 10_000 };
 
 const clamp = (n: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, n));
 
-function normalize(value: unknown): CfopPace {
+const DEFAULT: TestCubePace = { ...PACE_PRESETS.default, human: 'off' };
+
+function normalize(value: unknown): TestCubePace {
   const fallback = PACE_PRESETS.default;
-  const stored = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<PaceStage, Partial<StagePace>>>;
-  return Object.fromEntries(PACE_STAGES.map((stage) => {
+  const stored = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<PaceStage, Partial<StagePace>>> & { human?: unknown };
+  const human = HUMAN_LEVELS.find((level) => level === stored.human) ?? 'off';
+  const stages = Object.fromEntries(PACE_STAGES.map((stage) => {
     const { tps, recogMs } = stored[stage] ?? {};
     return [stage, {
       tps: typeof tps === 'number' && Number.isFinite(tps) ? clamp(tps, TPS_RANGE) : fallback[stage].tps,
       recogMs: typeof recogMs === 'number' && Number.isFinite(recogMs) ? clamp(Math.round(recogMs), RECOG_RANGE_MS) : fallback[stage].recogMs,
     }];
   })) as CfopPace;
+  return { ...stages, human };
 }
 
-let cached: CfopPace | null = null;
+let cached: TestCubePace | null = null;
 const listeners = new Set<() => void>();
 
-function read(): CfopPace {
+function read(): TestCubePace {
   try {
     const raw = window.localStorage.getItem(TEST_CUBE_PACE_KEY);
     return normalize(raw === null ? null : JSON.parse(raw));
   } catch {
-    return PACE_PRESETS.default;
+    return DEFAULT;
   }
 }
 
-export function getSnapshot(): CfopPace {
-  if (typeof window === 'undefined') return PACE_PRESETS.default;
+export function getSnapshot(): TestCubePace {
+  if (typeof window === 'undefined') return DEFAULT;
   cached ??= read();
   return cached;
 }
-export const getServerSnapshot = (): CfopPace => PACE_PRESETS.default;
+export const getServerSnapshot = (): TestCubePace => DEFAULT;
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
-function save(next: CfopPace) {
+function save(next: TestCubePace) {
   cached = normalize(next);
   try { window.localStorage.setItem(TEST_CUBE_PACE_KEY, JSON.stringify(cached)); } catch { /* kept for this page */ }
   listeners.forEach((listener) => listener());
@@ -72,7 +79,10 @@ export function setStagePace(stage: PaceStage, patch: Partial<StagePace>) {
   save({ ...current, [stage]: { ...current[stage], ...patch } });
 }
 
-export const applyPacePreset = (preset: PacePreset) => save(PACE_PRESETS[preset]);
+export const applyPacePreset = (preset: PacePreset) => save({ ...PACE_PRESETS[preset], human: getSnapshot().human });
+
+/** Set how human-like the solve is. */
+export const setHumanLevel = (human: HumanLevel) => save({ ...getSnapshot(), human });
 
 /** The preset the pace is now, or null when it is set by hand. */
 export function presetOf(value: CfopPace): PacePreset | null {

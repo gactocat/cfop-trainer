@@ -381,6 +381,10 @@ const en = {
   'smartCube.test.pace.beginner': 'Beginner',
   'smartCube.test.pace.intermediate': 'Intermediate',
   'smartCube.test.pace.fast': 'Fast',
+  'smartCube.test.human': 'Human-like',
+  'smartCube.test.human.off': 'Off',
+  'smartCube.test.human.mild': 'Mild',
+  'smartCube.test.human.strong': 'Strong',
   'smartCube.test.cfop.unsolvable': 'This cube cannot be solved.',
   "smartCube.unsupported.ios": "Browsers on iPhone and iPad cannot connect to Bluetooth devices. Use Chrome or Edge on a computer or an Android device.",
   "smartCube.unsupported.safari": "Safari cannot connect to Bluetooth devices. Use Chrome or Edge.",
@@ -597,7 +601,7 @@ const en = {
   "help.smartCube.records": "The turns of solves a smart cube timed in a case's practice, kept on this device.\nUp to {max} solves are kept; the oldest go first. They show on each case's page and are not synced to your account. Solves in Random are kept for the session only.",
   "help.dev.reset": "Deletes everything the app keeps, so it opens as for someone visiting for the first time. It cannot be undone.\n- **On this device**: settings (theme, language, holding, practice and solve settings, AUF display), algorithms and stars, practice and solve records, smart cube solves and the cubes it remembers, developer mode, the sign-in and the offline cache.\n- **Signed in**: the account's solves, settings, algorithms and stars and practice records are deleted first, then it is signed out. The account itself stays.",
   "help.dev.testCube": "A smart cube made in software, to try the smart cube screens without one.\nConnect it, and a panel appears to turn it with buttons, keys or a sequence of moves.",
-  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
+  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. **Human-like** makes it less even, as a person's solve: each stage's Recog and TPS drawn around the set ones (each pair differently, now and then one seen ahead), short hitches, fast triggers, and wasted moves (an extra U before a pair, a slot lifted out first, an AUF tried the wrong way); the averages stay near the set values. **Strong** strays further. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -954,6 +958,10 @@ const ja: Messages = {
   'smartCube.test.pace.beginner': '初心者',
   'smartCube.test.pace.intermediate': '中級',
   'smartCube.test.pace.fast': '速い人',
+  'smartCube.test.human': 'Human-like',
+  'smartCube.test.human.off': 'オフ',
+  'smartCube.test.human.mild': '弱め',
+  'smartCube.test.human.strong': '強め',
   'smartCube.test.cfop.unsolvable': 'この状態は解けません。',
   "smartCube.unsupported.ios": "iPhone と iPad のブラウザは Bluetooth の機器に接続できません。パソコンか Android の Chrome または Edge を使ってください。",
   "smartCube.unsupported.safari": "Safari は Bluetooth の機器に接続できません。Chrome か Edge を使ってください。",
@@ -1168,7 +1176,7 @@ const ja: Messages = {
   "help.smartCube.records": "ケースの練習でスマートキューブが計ったソルブの手を、この端末に残したものです。\n最大 {max} 件で、超えると古いものから消します。各ケースのページに出し、アカウントには同期しません。Random のソルブはセッションの中だけです。",
   "help.dev.reset": "アプリが保存しているものをすべて消し、初めて来た人と同じ状態にします。元に戻せません。\n- **この端末**: 設定 (テーマ、言語、持ち方、練習とソルブの設定、AUF の表示)、手順と ★、練習とソルブの記録、スマートキューブのソルブと覚えているキューブ、開発者モード、ログイン、オフライン用のキャッシュ。\n- **ログイン中**: 先にアカウントのソルブの記録、設定、手順と ★、練習の記録を消し、サインアウトします。アカウント自体は残ります。",
   "help.dev.testCube": "本物がなくてもスマートキューブの画面を試せる、ソフトウェアのスマートキューブです。\n接続すると、ボタン、キーボード、手順の入力で回せるパネルが出ます。",
-  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **OLL、PLL**: スター付きの手順 (なければアプリの手順) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
+  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **OLL、PLL**: スター付きの手順 (なければアプリの手順) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
 };
 
 export const MESSAGES: Record<Locale, Messages> = { en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans) };

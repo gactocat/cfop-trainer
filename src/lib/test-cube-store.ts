@@ -15,7 +15,8 @@ import { getSnapshot as getOllRecords } from '@/lib/oll-storage';
 import { getSnapshot as getPllRecords } from '@/lib/storage';
 import { cfopLevel } from '@/lib/solve/cfop-split';
 import { findCfopSolve } from '@/lib/solve/scramble-client';
-import { paceSolution, type CfopPace } from '@/lib/solver/cfop-solver';
+import { paceSolution } from '@/lib/solver/cfop-solver';
+import type { TestCubePace } from '@/lib/test-cube-pace-store';
 
 export interface TestCubeRun {
   done: number;
@@ -177,11 +178,11 @@ let unsolvableTimer: ReturnType<typeof setTimeout> | null = null;
  * (of `cross`; auto: the cross the cube has furthest along, else the
  * screen's colour, on a solve page the top of the scramble orientation,
  * which goes to the bottom to solve), the pairs, OLL and PLL with the
- * starred algorithms, made at each stage's `pace`. It stops where the
- * screen's timer does (a solve page's goal, a practice's) and holds the
+ * starred algorithms, made at each stage's `pace` (with `pace.human`, uneven
+ * and with wasted moves). It stops where the screen's timer does (a solve page's goal, a practice's) and holds the
  * cube as the screen's holding turned over to put the cross at the bottom.
  */
-export async function solveTestCubeWithCfop(cross: CfopCross, pace: CfopPace): Promise<void> {
+export async function solveTestCubeWithCfop(cross: CfopCross, pace: TestCubePace): Promise<void> {
   if (!active() || snapshot.solving) return;
   stopRun();
   const start = cube!.state;
@@ -199,6 +200,7 @@ export async function solveTestCubeWithCfop(cross: CfopCross, pace: CfopPace): P
       state: start, cross: face, frame,
       until: context.until,
       starred: { oll: starred(getOllRecords(), (r) => r.ollId), pll: starred(getPllRecords(), (r) => r.pllId) },
+      human: pace.human,
     });
   } catch {
     solution = null;
@@ -212,7 +214,7 @@ export async function solveTestCubeWithCfop(cross: CfopCross, pace: CfopPace): P
     unsolvableTimer = setTimeout(() => update({ unsolvable: false }), 4000);
     return;
   }
-  runSchedule(paceSolution(start, solution, pace));
+  runSchedule(paceSolution(start, solution, pace, Math.random, pace.human));
 }
 
 export function stopRun() {

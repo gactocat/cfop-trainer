@@ -6,7 +6,8 @@
 // solved, in every cross colour, from each solve mode's start, up to each
 // screen's goal; the starred algorithms first; the pace (recognition and
 // TPS) as the result reads it; the moves read back as made; and how long
-// it takes.
+// it takes; and the human-like solve (uneven, with wasted moves) read back
+// in the right stages, its averages near the pace.
 import assert from 'node:assert/strict';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
@@ -257,6 +258,81 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
       const reached = plan.steps.reduce((s, step) => Object.entries(step.turns).reduce((x, [f, n]) => applyTurn(x, f as Face, n!), s), first.state);
       ok(stateEquals(reached, last.state), `${name}: ${stage.stage}'s moves (${stage.notation}) read back as made`);
     }
+  }
+}
+
+// --- Human-like: wasted F2L moves keep every stage where it is, the waste
+// quarters and the pace's unevenness read back right, the means near the pace.
+{
+  const HUMAN_PACE = stagePace({ tps: 4, recogMs: 0 }, { tps: 5, recogMs: 1000 }, { tps: 6, recogMs: 800 }, { tps: 7, recogMs: 700 });
+  for (const level of ['mild', 'strong'] as const) {
+    let extra = 0;
+    let base = 0;
+    const recog: Record<string, number[]> = {};
+    const tps: Record<string, number[]> = {};
+    let spreadPairs = 0;
+    let solves = 0;
+    for (let i = 0; i < 200; i++) {
+      const random = seeded(40_000 + i);
+      const mode = (['cfop', 'cfop', 'cfop', 'f2l', 'll'] as const)[i % 5];
+      const holding: ColourHolding = i % 2 ? WCA : { top: 'yellow', front: 'blue' };
+      const face = scrambleCrossFace(holding, 'white')!;
+      const scramble = generateModeScramble(mode, face, random);
+      const frame = colourFrame(holding)!;
+      const start = scrambleState(scramble, frame);
+      const cross = mode === 'cfop' ? FACE_COLOUR[frame.U] : 'white';
+      const until = mode === 'f2l' ? 'f2l' : 'solved';
+      const options = { cross: colourFace(cross), frame: turnedDown(frame, cross).frame, until, oll: OLL, pll: PLL } as const;
+      const plain = solveCfop(start, options)!;
+      const solution = solveCfop(start, { ...options, human: level, random })!;
+      const name = `human ${level} ${i} (${mode})`;
+      ok(solution !== null && (mode === 'f2l' ? cfopLevel(play(start, solution), options.cross) >= 5 : stateEquals(play(start, solution), SOLVED)), `${name}: solved as far`);
+      const firstTwo = (x: CfopSolution) => x.stages.map((st) => st.stage).filter((st) => st === 'cross' || st === 'f2l');
+      eq(firstTwo(solution), firstTwo(plain), `${name}: the same cross and pairs (the last layer may differ)`);
+      // Each pair piece puts in a pair more.
+      let s = start;
+      let reached = cfopLevel(s, options.cross);
+      for (const stage of solution.stages) {
+        const before = reached;
+        for (const [f, n] of stage.turns) {
+          s = applyTurn(s, f, n);
+          reached = Math.max(reached, cfopLevel(s, options.cross));
+        }
+        if (stage.stage === 'f2l') ok(reached > before, `${name}: a pair more`);
+      }
+      const count = (x: CfopSolution) => x.stages.reduce((n, st) => n + st.moveCount, 0);
+      extra += count(solution) - count(plain);
+      base += count(plain);
+      // Paced and run as a solve: started and stopped once, the stages read in order.
+      const paced = paceSolution(start, solution, HUMAN_PACE, random, level);
+      let q = start;
+      paced.forEach(({ turn: [f, n] }) => { q = applyTurn(q, f, n); });
+      ok(stateEquals(q, play(start, solution)), `${name}: the paced turns make the same state`);
+      const run = runSession(scramble, holding, modeGoal(mode, 'white'), paced);
+      ok(run.session.phase === 'done' && run.events.join() === 'start,stop', `${name}: started by the first turn, stopped at the goal`);
+      const record = modeCubeSolve(mode, { scramble, scrambleHolding: holding, cross: 'white', start, turns: run.session.turns });
+      const stages = modeRecordStages(record)!.filter((st) => !st.skipped);
+      ok(stages.length > 0 && stages[0].recognitionMs === 0, `${name}: the first stage has no recognition`);
+      if (mode !== 'cfop') continue;
+      solves++;
+      eq(stages.map((st) => st.stage), ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'].filter((st) => stages.some((x) => x.stage === st)), `${name}: stages in order`);
+      for (const st of stages.slice(1)) {
+        const key = st.stage.startsWith('f2l') ? 'f2l' : st.stage;
+        (recog[key] ??= []).push(st.recognitionMs);
+        if (st.moves >= 4) (tps[key] ??= []).push(st.tps!);
+      }
+      const pairs = stages.filter((st) => st.stage.startsWith('f2l') && st.stage !== 'f2l1');
+      if (pairs.length === 3 && Math.max(...pairs.map((p) => p.recognitionMs)) > 1.8 * Math.min(...pairs.map((p) => p.recognitionMs))) spreadPairs++;
+    }
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const report = Object.keys(recog).map((k) => `${k} recog ${mean(recog[k]).toFixed(0)}, TPS ${mean(tps[k] ?? [0]).toFixed(2)}`).join('; ');
+    for (const k of ['f2l', 'oll', 'pll'] as const) {
+      ok(Math.abs(mean(recog[k]) - HUMAN_PACE[k].recogMs) < HUMAN_PACE[k].recogMs * 0.2, `${level}: ${k} recognition near the pace on average (${report})`);
+      ok(Math.abs(mean(tps[k]) - HUMAN_PACE[k].tps) < HUMAN_PACE[k].tps * 0.15, `${level}: ${k} TPS near the pace on average (${report})`);
+    }
+    ok(spreadPairs > solves * 0.6, `${level}: the pairs' recognition differs in most solves (${spreadPairs} of ${solves})`);
+    ok(extra > 0, `${level}: wasted moves`);
+    console.log(`human ${level}: ${(100 * extra / base).toFixed(1)}% more moves; pairs spread in ${spreadPairs} of ${solves}; ${report}.`);
   }
 }
 
