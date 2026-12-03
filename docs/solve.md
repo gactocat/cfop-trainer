@@ -103,7 +103,15 @@ screen is on and what the timer shows are worked out in
   time, each move played as the 3D cube plays a turn, the cube resting
   between them; between the buttons, the moves made out of all of them and
   the stage the cube is in, with its colour (`12 / 47 F2L1`). The last step
-  leaves it as the solve did (solved, for CFOP). The moves are the ones the
+  leaves it as the solve did (solved, for CFOP), held as it began: a slice
+  (M, E, S) turns the cube in the hand, so steps after one are held as the
+  solve was then, and at the end the cube is turned back whole, after a
+  short rest, by the rotation from the last step's holding to the first's
+  (`useCubeSteps` in `components/CubeSteps.tsx`; none when it ends held as
+  it began). Gone to at once (the last-step button, End, the seek bar) it
+  is shown turned back at once; a step back from there undoes the rotation
+  with the move. The rotation is not a move: the count, the clock and the
+  seek bar stay at the solve's end. The moves are the ones the
   stages count (`recordReplay` in `lib/solve/mode-record.ts`), so a solve
   whose turns do not replay to its stages (the cube resynced) shows the
   scrambled cube without them, as a solve timed by hand does; one timed by
@@ -714,6 +722,16 @@ versions, and the move between device and account (offline outbox, failed
 saves, the import offer, a server without the table) with in-memory
 backends. The migration was checked in PGlite with stand-ins for Supabase's
 auth schema and roles.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts
+```
+
+A replay's end turned back: CFOP solves of every cross colour led by
+slices (M', M2, E, S' and a mix), wide turns and neither, each turned back
+by the rotation from its last step's holding to its first to the cross
+colour at the bottom and the first front colour in front, with a rotation
+exactly when the solve turned the cube in the hand.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-solve-link.mts

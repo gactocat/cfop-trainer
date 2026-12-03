@@ -57,6 +57,9 @@ const F2L: readonly CfopStage[] = ['f2l1', 'f2l2', 'f2l3', 'f2l4'];
 const NAME_GAP = 4;
 
 interface Name { text: string; stages: readonly CfopStage[]; from: number; to: number }
+/** How near the line's end a press goes to the end. */
+const SEEK_END_PX = 6;
+
 interface PlacedName extends Name { left: number; width: number }
 
 /**
@@ -90,9 +93,9 @@ function placeNames(names: readonly Name[], grouped: readonly Name[], track: num
  * column's width on a phone too. First the solve's time as a line in its
  * stages' colours, lit up to where it has played, the stages' names over
  * it (placeNames; the one the cube is in stronger); pressed, it takes the
- * cube to the move made then. Under it, in the middle, a round green play
- * button (pause while it plays, play again at the end) between quiet
- * buttons a move back and on, and outside those, a stage back and on (as a
+ * cube to the move made then (at its very end, to the end). Under it, in
+ * the middle, a round green play button (pause while it plays, play
+ * again at the end) between quiet buttons a move back and on, and outside those, a stage back and on (as a
  * video's chapters); the pace it plays at on the left, where the steps
  * stand on the right, the two as wide so the play stays in the middle.
  * Until the solve is first played, the play button breathes out a ring a
@@ -137,7 +140,9 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
       observer.disconnect();
     };
   }, [spans, t]);
+  // A press at the line's very end (its last few pixels) goes to the end of the solve.
   const seek = (x: number, width: number) => {
+    if (x >= width - SEEK_END_PX) return state.go(last);
     const at = Math.max(0, Math.min(1, x / Math.max(1, width))) * total;
     let to = 0;
     while (to < last && clockAt(replay, to + 1) <= at) to++;

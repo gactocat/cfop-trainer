@@ -659,7 +659,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
 }) {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
-  const { step, last, go, guide } = useCubeSteps(replay.points, moves);
+  const { step, last, go, guide } = useCubeSteps(replay.points, moves, true);
   const firstTurn = replay.moves[0]?.move ?? '';
   const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.

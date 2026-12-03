@@ -41,7 +41,8 @@ export interface CubeGuide {
    * to its end like a turn made on the cube. Read from the two states when
    * not given, which finds one face turn only (not a slice, which turns two).
    * `ms`: the most a single turn may take (a solve played at its own pace,
-   * the next turn soon after).
+   * the next turn soon after); for whole-cube rotations alone, how long
+   * they take.
    */
   made?: { from: CubeState; alg: string; ms?: number };
   /** The move shown as an invitation, not an instruction: slower, a little way and back, long rests between. */
@@ -266,7 +267,10 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
         // scramble's holding) plays in turn, each at a turn's pace.
         const tokens = move.split(/\s+/).filter(Boolean);
         const full = tokens.reduce((sum, token) => sum + COMPLETE_MS * (/2'?$/.test(token) ? 1.5 : 1), 0) * Math.max(0.5, 1 - from);
-        const ms = tokens.length === 1 && made?.ms !== undefined ? Math.min(full, Math.max(MIN_TURN_MS, made.ms)) : full;
+        // A whole-cube rotation alone (a replay turned back at its end) takes the time it is given.
+        const turnOver = tokens.every((token) => /^[xyz]/.test(token));
+        const ms = turnOver && made?.ms !== undefined ? made.ms
+          : tokens.length === 1 && made?.ms !== undefined ? Math.min(full, Math.max(MIN_TURN_MS, made.ms)) : full;
         const done = await animate(ms, tokens.length > 1
           ? (u) => at(start + u * (end - start))
           : (u) => at(start + moveTimeAt(from + (1 - from) * smoothStep(u)) * (end - start)), stopped);

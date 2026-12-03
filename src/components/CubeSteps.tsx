@@ -1,8 +1,9 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
+import { rotationBetween } from '@/lib/smart-cube/holding';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
@@ -47,6 +48,10 @@ export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[];
   );
 }
 
+/** The rest after a solve's last move before the cube is turned back to how it was held at the start, and that turn's length. */
+const HOME_REST_MS = 450;
+const HOME_TURN_MS = 650;
+
 /**
  * A cube stepped through moves, a move at a time: the step shown (0, the
  * cube before the first move, to the number of moves) and the guide for
@@ -56,20 +61,44 @@ export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[];
  * each; each move is in the notation of how the cube was held before it.
  * `ms`, for a step played at a solve's own pace, is the most its turn may
  * take (until the next one).
+ *
+ * With `home`, the last step is shown held as the first (a solve whose
+ * slices or rotations turned the cube in the hand ends held as it began):
+ * reached by its move, the cube is turned back whole after a rest; gone to
+ * at once, it is shown so at once. Steps short of the last are held as
+ * they were.
  */
-export function useCubeSteps(points: readonly StagePoint[], moves: readonly string[]) {
+export function useCubeSteps(points: readonly StagePoint[], moves: readonly string[], home = false) {
   const [step, setStep] = useState(0);
   // The move just played, from the state shown before (a slice, a rotation or a step back is not read from the states).
   const [made, setMade] = useState<CubeGuide['made']>(undefined);
+  // The last step shown turned back to the first's holding.
+  const [homed, setHomed] = useState(false);
+  const last = moves.length;
+  // The whole-cube rotation from how the solve ended to how it began ('' when it ends held so).
+  const back = useMemo(() => (home && last > 0 ? rotationBetween(points[last].frame, points[0].frame) : ''), [home, last, points]);
   const go = (to: number, ms?: number) => {
-    if (to < 0 || to > moves.length || to === step) return;
-    const alg = to === step + 1 ? moves[step] : to === step - 1 ? invertAlg(moves[to]) : null;
+    if (to < 0 || to > last || to === step) return;
+    let alg = to === step + 1 ? moves[step] : to === step - 1 ? invertAlg(moves[to]) : null;
+    // From the end turned back, the rotation is undone before the move.
+    if (alg && step === last && homed && back) alg = `${invertAlg(back)} ${alg}`;
     setMade(alg ? { from: points[step].state, alg, ...(ms !== undefined ? { ms } : {}) } : undefined);
+    setHomed(!!back && to === last && !alg);
     setStep(to);
   };
+  // Reached by its move, the end is turned back once the move has played.
+  useEffect(() => {
+    if (!back || step !== last || homed) return;
+    const timer = window.setTimeout(() => {
+      setMade({ from: points[last].state, alg: back, ms: HOME_TURN_MS });
+      setHomed(true);
+    }, HOME_REST_MS);
+    return () => window.clearTimeout(timer);
+  }, [back, step, last, homed, points]);
   const point = points[step];
-  const guide: CubeGuide = { state: point.state, move: { frame: point.frame, alg: '' }, made };
-  return { step, last: moves.length, go, guide };
+  const frame = homed && step === last ? points[0].frame : point.frame;
+  const guide: CubeGuide = { state: point.state, move: { frame, alg: '' }, made };
+  return { step, last, go, guide };
 }
 
 /**
