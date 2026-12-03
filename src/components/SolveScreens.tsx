@@ -7,8 +7,7 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { turnBetween } from '@/lib/smart-cube/guide-cube';
-import { FACE_COLOUR, userNotation, type Frame } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type CfopStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
@@ -632,8 +631,8 @@ const PLAY_MOVE_MS = 400;
 
 /**
  * A cube solve from its scramble to its end, a move at a time, under the
- * scramble: the scrambled cube first, then each move played, the first
- * after the rotation that turned the cube over to solve (recordReplay). The
+ * scramble: the scrambled cube first, held from the start as it was
+ * solved (recordReplay), then each move played. The
  * buttons (and the arrow keys) step it, the cube resting between steps;
  * Play (ReplayControls, or a tap on the cube) plays the solve from where
  * it is (from the start at its end) at the pace it was made, each move
@@ -661,13 +660,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const { t } = useT();
   const moves = useMemo(() => replay.moves.map((m) => m.move), [replay]);
   const { step, last, go, guide } = useCubeSteps(replay.points, moves);
-  // The first turn as the cube is held before it, past any rotation that leads it (x2 R: the R, as it is turned then).
-  const firstTurn = useMemo(() => {
-    const first = replay.moves[0]?.move ?? '';
-    if (!/(^|\s)[xyz]/.test(first)) return first;
-    const turn = turnBetween(replay.points[0].state, replay.points[1].state);
-    return turn ? userNotation(replay.points[0].frame, turn.face, turn.amount) : '';
-  }, [replay]);
+  const firstTurn = replay.moves[0]?.move ?? '';
   const top = useHeaderHeight();
   // The stage pressed, while the cube stays where it took it.
   const [picked, setPicked] = useState<CfopStage | null>(null);

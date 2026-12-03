@@ -105,7 +105,8 @@ const MUTED = 'text-zinc-500 dark:text-zinc-400';
 /**
  * A cross solve's shortest crosses, under its stages (or where they would
  * be), in a panel as they are: each the cross's colour (as the stages give
- * it), its moves as the scramble was held (the rotation that turns the
+ * it), its moves as the result's cube is held (as it was solved, or as the
+ * scramble was held for a solve timed by hand; the rotation that turns the
  * cross to the bottom first, quieter, not counted) and how many, with a
  * play button that plays it on the cube from the scrambled cube. Its rows'
  * room is kept while they are worked out, a loader in it, so nothing moves.

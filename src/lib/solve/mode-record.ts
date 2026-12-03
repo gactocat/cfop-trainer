@@ -18,7 +18,7 @@
 
 import { SOLVED, stateEquals, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import {
-  colourFace, colourFrame, FACE_COLOUR, frameColours, holdingFrame, rotationBetween, turnedDown,
+  colourFace, colourFrame, FACE_COLOUR, frameColours, holdingFrame, turnedDown,
   type ColourHolding, type CubeColour, type Frame,
 } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
@@ -233,15 +233,17 @@ export function recordScrambled(record: Pick<SolveRecord, 'scramble' | 'holding'
 
 /** A recorded cube solve, move by move, from the scrambled cube to its end. */
 export interface SolveReplay {
-  /** The cube before the first move, as it was scrambled, then after each move (one more than the moves). */
+  /**
+   * The cube before the first move, as it was scrambled but held as it was
+   * solved (the cross at the bottom), then after each move (one more than
+   * the moves).
+   */
   points: StagePoint[];
   /**
    * Each move as read (a slice one move), in the notation of how the cube
-   * was held before it, and the stage it belongs to. The first is led by
-   * the whole-cube rotation that turns the scramble's holding over to the
-   * solve's (x2 for a white cross scrambled white on top), as the solver
-   * turned it over after the scramble. `t` is when it was made, on the
-   * solve's clock (its last turn's time), to play it at its own pace.
+   * was held before it, and the stage it belongs to. `t` is when it was
+   * made, on the solve's clock (its last turn's time), to play it at its
+   * own pace.
    */
   moves: { move: string; stage: CfopStage; t: number }[];
   /**
@@ -255,8 +257,9 @@ export interface SolveReplay {
 
 /**
  * The whole of a recorded cube solve of any kind, to step through: the
- * scrambled cube held as for the scramble (recordScrambled), then each move
- * of the mode's stages in turn, held as the solve was. Null for a solve
+ * scrambled cube (recordScrambled) held from the start as it was solved,
+ * so no whole-cube rotation is played, then each move of the mode's stages
+ * in turn, held as the solve was. Null for a solve
  * timed by hand, or one whose turns do not replay to its stages (the cube
  * resynced mid-solve).
  */
@@ -268,10 +271,8 @@ export function recordReplay(record: ReadableRecord): SolveReplay | null {
   if (stages.length === 0 || stages.some((s) => !s.points)) return null;
   const first = stages[0].points![0];
   if (!stateEquals(first.state, scrambled.state)) return null;
-  const rotation = rotationBetween(scrambled.frame, first.frame);
   const moves = stages.flatMap((s) => s.moves.map((move, i) => ({ move, stage: s.stage, t: s.times[i] })));
-  if (rotation && moves.length) moves[0] = { ...moves[0], move: `${rotation} ${moves[0].move}` };
   let step = 0;
   const spans = stages.map((s) => ({ stage: s.stage, from: step, to: (step += s.moves.length) }));
-  return { points: [scrambled, ...stages.flatMap((s) => s.points!.slice(1))], moves, stages: spans };
+  return { points: [first, ...stages.flatMap((s) => s.points!.slice(1))], moves, stages: spans };
 }

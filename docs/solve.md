@@ -93,14 +93,16 @@ screen is on and what the timer shows are worked out in
   languages), with Try again beside its name (in both languages too), the scramble alone in a readable size, its lines balanced;
   under the panel, outside it, a 3D cube (smaller than the scramble
   screen's: 40% of the window's width, a phone's 10rem to 22rem, within a
-  third of its height) showing the scrambled cube,
-  held as for the scramble, as the scramble screen showed it. With a cube,
+  third of its height) showing the scrambled cube. With a cube (a smart
+  cube's solve that replays) it is held from the start as it was solved,
+  the cross at the bottom (the record's `holding`, the scramble orientation
+  turned over by `turnedDown` to the cross colour), so the replay never
+  turns the whole cube over; otherwise as for the scramble, as the scramble
+  screen showed it. With a cube,
   buttons under it (and the arrow keys) step through the solve a move at a
   time, each move played as the 3D cube plays a turn, the cube resting
   between them; between the buttons, the moves made out of all of them and
-  the stage the cube is in, with its colour (`12 / 47 F2L1`). The first
-  step turns the cube over to how it was held to solve (x2 for a white
-  cross scrambled white on top) with the first move, and the last step
+  the stage the cube is in, with its colour (`12 / 47 F2L1`). The last step
   leaves it as the solve did (solved, for CFOP). The moves are the ones the
   stages count (`recordReplay` in `lib/solve/mode-record.ts`), so a solve
   whose turns do not replay to its stages (the cube resynced) shows the
@@ -927,10 +929,11 @@ scramble worker; `findOptimalCrosses` in `scramble-client.ts`).
   one) for its own colour's cross, and none makes a cross of any colour
   before its last move (the solve would have ended there). Each row starts
   with the colour's square (`JoinedColours`, as the stages draw it).
-- Written as the scramble is held (the record's scramble orientation, or the
-  setting for a solve timed by hand), led by the rotation that puts the
-  cross at the bottom (`turnedDown`: none, x2, x, x', z or z'), shown
-  quieter and not counted in its Moves.
+- Written as the result's cube is held before it plays: with a cube, as
+  it was solved (so the cross the solve made needs no rotation); for a
+  solve timed by hand, as the scramble is held (the setting). Led by the
+  rotation that puts the cross at the bottom from there (`turnedDown`:
+  none, x2, x, x', z or z'), shown quieter and not counted in its Moves.
 - Order: fewer moves first. Turns of opposite faces in a row are searched in
   one order only (U D and D U are one sequence), written R before L, U
   before D, F before B. Of one length, the easier first: fewest B turns and
@@ -954,4 +957,9 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-cross.mts
 moves of any colour, shortest first, each as written (its rotation first)
 leaves its colour's cross solved at the bottom, no cross before its last
 move, the fewest moves for its colour (and, on a sample, the same as a
-plain search over the whole cube), 8 moves at most.
+plain search over the whole cube), 8 moves at most, led by the fewest
+rotations (none only for the colour at the bottom). Then cross solves
+recorded by a cube, one from each listed cross of random scrambles: the
+replay starts on the scrambled cube held with the cross made at the bottom,
+plays no rotation, and the crosses written from that holding need none for
+that colour.

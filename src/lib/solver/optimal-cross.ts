@@ -1,8 +1,9 @@
 // The shortest crosses of a scrambled cube, for the cross solve's result:
 // for each colour, every move sequence of the fewest face turns (HTM, a half
 // turn one move) that solves that colour's cross, then the best few of all
-// colours, written as the scramble is held, turned over to put the cross at
-// the bottom first.
+// colours, written as the cube is held where it is shown (as it was solved,
+// or as the scramble is held), turned over to put the cross at the bottom
+// first when it is not there.
 //
 // Each colour's distance is read from a table of its four cross edges
 // (24^4 entries, built once by breadth-first search, about 20 ms each), and
@@ -136,7 +137,7 @@ export function shortestCrosses(state: CubeState, face: Face): CrossTurn[][] {
 /** A shortest cross, as the result shows it. */
 export interface OptimalCross {
   colour: CubeColour;
-  /** The whole-cube rotation from the scramble's holding that puts the cross at the bottom ('' when it is there). */
+  /** The whole-cube rotation from the holding given that puts the cross at the bottom ('' when it is there). */
   rotation: string;
   /** The moves as written from the cube so turned over. */
   moves: string[];
@@ -183,11 +184,11 @@ function compare(a: OptimalCross, b: OptimalCross): number {
 /**
  * The best `limit` shortest crosses of `state` (cube frame), of any colour:
  * each the fewest moves to its own colour's cross, shorter first, then the
- * easier to turn (awkwardness), written from `scrambleFrame` (how the
- * scramble was held) turned over to put the cross at the bottom.
+ * easier to turn (awkwardness), written from `frame` (how the cube is
+ * held where it is shown) turned over to put the cross at the bottom.
  * `colours` limits the colours (all when absent).
  */
-export function optimalCrosses(state: CubeState, scrambleFrame: Frame, limit = 3, colours?: readonly CubeColour[]): OptimalCross[] {
+export function optimalCrosses(state: CubeState, frame: Frame, limit = 3, colours?: readonly CubeColour[]): OptimalCross[] {
   const distances = crossDistances(state);
   const faces = FACES.filter((face) => !colours || colours.includes(FACE_COLOUR[face]))
     .sort((a, b) => distances[FACES.indexOf(a)] - distances[FACES.indexOf(b)]);
@@ -196,8 +197,8 @@ export function optimalCrosses(state: CubeState, scrambleFrame: Frame, limit = 3
     // Faces in order of distance: once `limit` are found, a longer colour cannot get in.
     if (all.length >= limit && distances[FACES.indexOf(face)] > all.sort(compare)[limit - 1].moves.length) break;
     const colour = FACE_COLOUR[face];
-    const { frame, rotation } = turnedDown(scrambleFrame, colour);
-    for (const turns of shortestCrosses(state, face)) all.push({ colour, rotation, ...write(turns, frame) });
+    const down = turnedDown(frame, colour);
+    for (const turns of shortestCrosses(state, face)) all.push({ colour, rotation: down.rotation, ...write(turns, down.frame) });
   }
   const seen = new Set<string>();
   return all.sort(compare).filter((cross) => {
