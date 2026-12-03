@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { clearHints, getHints, getServerHints, setHints, subscribeHints, type CfopSolveContext, type TestCubeHint } from '@/lib/test-cube-hints';
 import { getServerSnapshot, getSnapshot, subscribe } from '@/lib/test-cube-store';
+import { getServerSnapshot as getServerPace, getSnapshot as getPace, subscribe as subscribePace } from '@/lib/test-cube-pace-store';
 
 /** The test cube's controls: the sequence running and the grip. */
 export function useTestCube() {
@@ -25,4 +26,9 @@ export function useOfferTestCubeMoves(hints: readonly TestCubeHint[], solve: Cfo
     setHints(owner, h, s);
   }, [owner, key]);
   useEffect(() => () => clearHints(owner), [owner]);
+}
+
+/** The developer cube's CFOP pace, each stage's TPS and recognition. */
+export function useTestCubePace() {
+  return useSyncExternalStore(subscribePace, getPace, getServerPace);
 }

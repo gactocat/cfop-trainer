@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSmartCube } from '@/hooks/useSmartCube';
-import { useTestCube, useTestCubeHints } from '@/hooks/useTestCube';
+import { useTestCube, useTestCubeHints, useTestCubePace } from '@/hooks/useTestCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { CUBE_COLOURS } from '@/lib/smart-cube/holding';
@@ -12,14 +12,21 @@ import { disconnect } from '@/lib/smart-cube-store';
 import {
   connectTestCube, faultTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
 } from '@/lib/test-cube-store';
+import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setStagePace, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
+import { PACE_STAGES, type PaceStage } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
+import { INPUT_SM, Segmented } from './ui';
 
 const FACE_MOVES = ['U', "U'", 'D', "D'", 'R', "R'", 'L', "L'", 'F', "F'", 'B', "B'"];
 const OTHER_MOVES = ['M', "M'", 'x', "x'", 'y', "y'", 'z', "z'"];
 const GAPS = [100, 250, 500, 1000];
-const CFOP_TPS = [3, 4, 6, 8, 10, 12];
-const CFOP_PAUSES = [0, 250, 500, 1000, 2000];
+const PACE_LABEL: Record<PaceStage, MessageKey> = {
+  cross: 'smartCube.test.pace.cross',
+  f2l: 'smartCube.test.pace.f2l',
+  oll: 'smartCube.test.pace.oll',
+  pll: 'smartCube.test.pace.pll',
+};
 const HINT_LABEL: Record<TestCubeHintKind, MessageKey> = {
   setup: 'smartCube.test.hint.setup',
   solution: 'smartCube.test.hint.solution',
@@ -36,8 +43,8 @@ const typing = (target: EventTarget | null) => {
 // screen while it is connected: buttons and keys that turn it, a box to run
 // moves one by one, the moves the screen offers (the setup, the solution,
 // the scramble) in one tap, a CFOP solve from where the cube is (its cross
-// colour, speed and pause between stages chosen beside it), and "mark as
-// solved". It folds down to a small tab.
+// colour and each stage's TPS and recognition set beside it, kept on this
+// device), and "mark as solved". It folds down to a small tab.
 export function TestCubePanel() {
   const { t } = useT();
   const cube = useSmartCube();
@@ -49,8 +56,8 @@ export function TestCubePanel() {
   const [gap, setGap] = useState(250);
   const [invalid, setInvalid] = useState(false);
   const [cfopCross, setCfopCross] = useState<CfopCross>('auto');
-  const [tps, setTps] = useState(6);
-  const [pause, setPause] = useState(500);
+  const pace = useTestCubePace();
+  const preset = presetOf(pace);
   const box = useRef<HTMLElement | null>(null);
 
   // Pages and the practice screen leave this much room at the bottom, so the
@@ -143,7 +150,7 @@ export function TestCubePanel() {
         {/* The message floats over the panel, so the controls stay where they are. */}
         <span className="relative inline-flex">
           <button type="button" disabled={run !== null || solving} aria-busy={solving} className={offered}
-            onClick={() => void solveTestCubeWithCfop(cfopCross, { tps, pauseMs: pause })}>
+            onClick={() => void solveTestCubeWithCfop(cfopCross, pace)}>
             {t('smartCube.test.cfop')}
           </button>
           <InfoTip help="dev.testCubeCfop" className="ml-1" />
@@ -162,19 +169,24 @@ export function TestCubePanel() {
             {CUBE_COLOURS.map((colour) => <option key={colour} value={colour}>{t(`solve.colour.${colour}`)}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-1">
-          {t('smartCube.test.cfop.speed')}
-          <select value={tps} onChange={(event) => setTps(Number(event.target.value))} className={select}>
-            {CFOP_TPS.map((n) => <option key={n} value={n}>{t('smartCube.test.cfop.tps', { tps: n })}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-1">
-          {t('smartCube.test.cfop.pause')}
-          <select value={pause} onChange={(event) => setPause(Number(event.target.value))} className={select}>
-            {CFOP_PAUSES.map((ms) => <option key={ms} value={ms}>{t('smartCube.test.cfop.seconds', { seconds: ms / 1000 })}</option>)}
-          </select>
-        </label>
       </div>
+      <div data-ui="TestCubePanel.pace" role="group" aria-label={t('smartCube.test.pace')}
+        className="mt-1.5 grid grid-cols-[auto_repeat(4,minmax(0,1fr))] items-center gap-x-1.5 gap-y-1 text-xs">
+        <span />
+        {PACE_STAGES.map((stage) => <span key={stage} className="text-center font-medium text-zinc-600 dark:text-zinc-300">{t(PACE_LABEL[stage])}</span>)}
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.pace.tps')}</span>
+        {PACE_STAGES.map((stage) => (
+          <PaceField key={stage} label={`${t(PACE_LABEL[stage])} ${t('smartCube.test.pace.tps')}`} value={pace[stage].tps}
+            min={TPS_RANGE.min} max={TPS_RANGE.max} onCommit={(tps) => setStagePace(stage, { tps })} />
+        ))}
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.pace.recog')}</span>
+        {PACE_STAGES.map((stage) => (
+          <PaceField key={stage} label={`${t(PACE_LABEL[stage])} ${t('smartCube.test.pace.recog')}`} value={pace[stage].recogMs / 1000}
+            min={RECOG_RANGE_MS.min / 1000} max={RECOG_RANGE_MS.max / 1000} onCommit={(seconds) => setStagePace(stage, { recogMs: Math.round(seconds * 1000) })} />
+        ))}
+      </div>
+      <Segmented<PacePreset> label={t('smartCube.test.pace.preset')} value={preset} onChange={applyPacePreset} className="mt-1.5"
+        options={(Object.keys(PACE_PRESETS) as PacePreset[]).map((name) => ({ value: name, label: t(`smartCube.test.pace.${name}`) }))} />
 
       {run && (
         <div className="mt-2 flex items-center gap-2 text-xs">
@@ -218,5 +230,32 @@ export function TestCubePanel() {
         </dl>
       </details>
     </section>
+  );
+}
+
+/**
+ * A number the pace is set to, typed freely and kept when the field is left
+ * or Enter is pressed (out of range, it is brought into it; unreadable, it
+ * goes back). A preset's new value replaces what is shown.
+ */
+function PaceField({ label, value, min, max, onCommit }: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Number(draft.replace(',', '.'));
+    if (draft.trim() !== '' && Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, Math.round(n * 100) / 100)));
+    setDraft(null);
+  };
+  return (
+    <input type="text" inputMode="decimal" aria-label={label} title={label} value={draft ?? String(value)}
+      onChange={(event) => setDraft(event.target.value)} onBlur={commit}
+      onKeyDown={(event) => { if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }}
+      className={`${INPUT_SM} w-full min-w-0 text-center tabular-nums`} />
   );
 }

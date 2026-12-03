@@ -139,10 +139,18 @@ function runTurns(turns: readonly TestCubeTurn[], frameAfter: Frame, gapMs: numb
   runSchedule(evenly(turns, gapMs));
 }
 
-/** Make each turn after its wait. */
+/**
+ * Make each turn after its wait, the waits counted from the start so a
+ * timer's lateness does not add up over the run (the pace stays as set).
+ */
 function runSchedule(schedule: readonly { turn: TestCubeTurn; waitMs: number }[]) {
   stopRun();
   let i = 0;
+  let due = performance.now();
+  const next = () => {
+    due += schedule[i]?.waitMs ?? 0;
+    runTimer = setTimeout(step, Math.max(0, due - performance.now()));
+  };
   update({ run: { done: 0, total: schedule.length } });
   const step = () => {
     if (!active() || i >= schedule.length) {
@@ -154,9 +162,11 @@ function runSchedule(schedule: readonly { turn: TestCubeTurn; waitMs: number }[]
     cube!.turn(face, amount);
     i++;
     update({ run: { done: i, total: schedule.length } });
-    runTimer = setTimeout(step, schedule[i]?.waitMs ?? 0);
+    next();
   };
-  step();
+  // The first turn waits too when asked (a solve's first recognition).
+  if (schedule[0]?.waitMs) next();
+  else step();
 }
 
 export type CfopCross = CubeColour | 'auto';
@@ -167,9 +177,9 @@ let unsolvableTimer: ReturnType<typeof setTimeout> | null = null;
  * (of `cross`; auto: the cross the cube has furthest along, else the
  * screen's colour, on a solve page the top of the scramble orientation,
  * which goes to the bottom to solve), the pairs, OLL and PLL with the
- * starred algorithms, made at `pace`. It stops where the screen's timer does
- * (a solve page's goal, a practice's) and holds the cube as the screen's
- * holding turned over to put the cross at the bottom.
+ * starred algorithms, made at each stage's `pace`. It stops where the
+ * screen's timer does (a solve page's goal, a practice's) and holds the
+ * cube as the screen's holding turned over to put the cross at the bottom.
  */
 export async function solveTestCubeWithCfop(cross: CfopCross, pace: CfopPace): Promise<void> {
   if (!active() || snapshot.solving) return;

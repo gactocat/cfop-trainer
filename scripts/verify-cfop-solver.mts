@@ -26,7 +26,7 @@ import { scrambleState } from '@/lib/solve/scramble';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import { SOLVE_MODES, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveCfopRequest } from '@/lib/solver/cfop-request';
-import { paceSolution, prepareCfopSolver, solveCfop, type CfopSolution } from '@/lib/solver/cfop-solver';
+import { paceSolution, prepareCfopSolver, solveCfop, type CfopPace, type CfopSolution, type PaceStage, type StagePace } from '@/lib/solver/cfop-solver';
 import { initTwoPhase, randomCubeState } from '@/lib/solver/two-phase';
 
 let checks = 0;
@@ -216,25 +216,33 @@ function runSession(scramble: string, holding: ColourHolding, goal: ReturnType<t
   }
   return { session, events };
 }
+const stagePace = (cross: StagePace, f2l: StagePace, oll: StagePace, pll: StagePace): CfopPace => ({ cross, f2l, oll, pll });
+const PACES: [string, CfopPace][] = [
+  ['6 TPS, 0.5 s', stagePace({ tps: 6, recogMs: 0 }, { tps: 6, recogMs: 500 }, { tps: 6, recogMs: 500 }, { tps: 6, recogMs: 500 })],
+  ['per stage', stagePace({ tps: 3, recogMs: 2000 }, { tps: 9, recogMs: 300 }, { tps: 4, recogMs: 1500 }, { tps: 12, recogMs: 800 })],
+];
+const paceOf = (stage: string) => (p: CfopPace): StagePace => p[stage.startsWith('f2l') ? 'f2l' : stage as PaceStage];
 for (const mode of SOLVE_MODES as SolveMode[]) {
-  for (const [holding, tps, pauseMs] of [[WCA, 6, 500], [{ top: 'yellow', front: 'blue' }, 10, 1000]] as [ColourHolding, number, number][]) {
-    const name = `${mode}, ${holding.top} top, ${tps} TPS, ${pauseMs} ms`;
+  for (const [[holding, seed], [paceName, pace]] of [[[WCA, 6], PACES[0]], [[{ top: 'yellow', front: 'blue' }, 10], PACES[1]]] as [[ColourHolding, number], [string, CfopPace]][]) {
+    const name = `${mode}, ${holding.top} top, ${paceName}`;
     const face = scrambleCrossFace(holding, 'white')!;
-    const scramble = generateModeScramble(mode, face, seeded(600 + tps));
+    const scramble = generateModeScramble(mode, face, seeded(600 + seed));
     const frame = colourFrame(holding)!;
     const start = scrambleState(scramble, frame);
     const cross = mode === 'cfop' || mode === 'cross' ? FACE_COLOUR[frame.U] : 'white';
     const until = mode === 'cross' ? 'cross' : mode === 'f2l' ? 'f2l' : 'solved';
     const solution = solveCfop(start, { cross: colourFace(cross), frame: turnedDown(frame, cross).frame, until, oll: OLL, pll: PLL })!;
-    const paced = paceSolution(start, solution, { tps, pauseMs });
-    eq(paced[0].waitMs, 0, `${name}: the first turn at once (it starts the timer)`);
+    const paced = paceSolution(start, solution, pace, seeded(seed));
+    const level = cfopLevel(start, solution.cross);
+    const first: PaceStage = level === 0 ? 'cross' : level <= 4 ? 'f2l' : level === 5 ? 'oll' : 'pll';
+    eq(paced[0].waitMs, pace[first].recogMs, `${name}: the first turn after its stage's recognition (before the timer starts)`);
     const run = runSession(scramble, holding, modeGoal(mode, 'white'), paced);
     ok(run.session.phase === 'done' && run.events.join() === 'start,stop', `${name}: started by the first turn, stopped at the goal`);
     const record = modeCubeSolve(mode, { scramble, scrambleHolding: holding, cross: 'white', start, turns: run.session.turns });
     const stages = modeRecordStages(record)!.filter((s) => !s.skipped);
     ok(stages.length > 0 && stages[0].recognitionMs === 0, `${name}: the first stage has no recognition`);
-    ok(stages.slice(1).every((s) => s.recognitionMs >= pauseMs && s.recognitionMs <= Math.max(pauseMs, 1000 / tps) + 5), `${name}: each later stage's recognition is the pause: ${stages.map((s) => s.recognitionMs)}`);
-    ok(stages.filter((s) => s.moves >= 3).every((s) => Math.abs(s.tps! - tps) < tps * 0.08), `${name}: TPS as set: ${stages.map((s) => s.tps)}`);
+    ok(stages.slice(1).every((s) => Math.abs(s.recognitionMs - paceOf(s.stage)(pace).recogMs) <= 1), `${name}: each later stage's recognition as set: ${stages.map((s) => `${s.stage} ${s.recognitionMs}`)}`);
+    ok(stages.filter((s) => s.moves >= 3).every((s) => Math.abs(s.tps! - paceOf(s.stage)(pace).tps) < paceOf(s.stage)(pace).tps * 0.08), `${name}: TPS as set: ${stages.map((s) => `${s.stage} ${s.tps}`)}`);
     // The moves read back as made: each stage's steps, made from its frame, take its start to its end
     // (the solve's first led by the turn over to its holding).
     const replay = recordReplay(record);

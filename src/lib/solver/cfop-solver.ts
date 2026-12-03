@@ -592,12 +592,24 @@ export function solveCfop(state: CubeState, options: CfopSolveOptions): CfopSolu
 
 // --- Timing, as a solver would make it
 
-export interface CfopPace {
+/** The stages a pace is set for: the four pairs share one. */
+export const PACE_STAGES = ['cross', 'f2l', 'oll', 'pll'] as const;
+export type PaceStage = (typeof PACE_STAGES)[number];
+
+export interface StagePace {
   /** Moves per second while executing. */
   tps: number;
-  /** The pause before each stage after the first (its recognition), ms. */
-  pauseMs: number;
+  /** The wait before the stage's first turn (its recognition), ms. Before the solve's first turn it is not timed. */
+  recogMs: number;
 }
+
+export type CfopPace = Record<PaceStage, StagePace>;
+
+/** The stage a turn finishing level `level` (cfopLevel) completes. */
+const paceStage = (level: number): PaceStage => (level <= 1 ? 'cross' : level <= 5 ? 'f2l' : level === 6 ? 'oll' : 'pll');
+
+/** How far a gap between moves may stray from the stage's mean, either way, as a hand's does. */
+const GAP_SPREAD = 0.35;
 
 /** The second quarter of a half turn, and the second face of a slice, come this long after the first (as test-cube-store makes them). */
 const HALF_TURN_MS = 60;
@@ -608,11 +620,13 @@ const SLICE_LAG_MS = 12;
  * by the stages as a solve's result reads them (cfop-split.ts: a stage ends
  * at the first turn after which the cube is that far, so an algorithm's
  * trailing AUF or a pair made with the one before counts where it falls):
- * `pauseMs` before each stage's first turn (its recognition), and its moves
- * spaced so that moves over execution, from its first turn to its last, come
- * to `tps`. The first turn has no wait: it starts the timer.
+ * the stage's `recogMs` before its first turn (its recognition), and its
+ * moves spaced unevenly, as a hand makes them, so that moves over
+ * execution, from its first turn to its last, come to its `tps`. The first
+ * turn starts the timer, so its wait (the first stage's recognition) is
+ * not timed.
  */
-export function paceSolution(start: CubeState, solution: CfopSolution, pace: CfopPace): { turn: TestCubeTurn; waitMs: number }[] {
+export function paceSolution(start: CubeState, solution: CfopSolution, pace: CfopPace, random: () => number = Math.random): { turn: TestCubeTurn; waitMs: number }[] {
   const turns: TestCubeTurn[] = [];
   /** Whether each turn begins a move. */
   const begins: boolean[] = [];
@@ -623,22 +637,23 @@ export function paceSolution(start: CubeState, solution: CfopSolution, pace: Cfo
     });
   }
   // Where the stages end, read from the states as a solve's result reads them.
-  const segments: number[] = [];
+  const segments: { end: number; stage: PaceStage }[] = [];
   let reached = cfopLevel(start, solution.cross);
   let state = start;
   turns.forEach(([face, amount], i) => {
     state = applyTurn(state, face, amount);
     const level = cfopLevel(state, solution.cross);
     if (level > reached) {
+      segments.push({ end: i, stage: paceStage(reached + 1) });
       reached = level;
-      segments.push(i);
     }
   });
-  if (segments[segments.length - 1] !== turns.length - 1) segments.push(turns.length - 1);
+  if (turns.length > 0 && segments[segments.length - 1]?.end !== turns.length - 1) segments.push({ end: turns.length - 1, stage: paceStage(reached + 1) });
 
   const out: { turn: TestCubeTurn; waitMs: number }[] = [];
   let from = 0;
-  for (const end of segments) {
+  for (const { end, stage } of segments) {
+    const { tps, recogMs } = pace[stage];
     const inner = (i: number) => (turns[i][2] ? SLICE_LAG_MS : HALF_TURN_MS);
     let moves = 0;
     let innerTotal = 0;
@@ -646,9 +661,13 @@ export function paceSolution(start: CubeState, solution: CfopSolution, pace: Cfo
       if (begins[i] || i === from) moves++;
       else innerTotal += inner(i);
     }
-    const between = moves > 1 ? Math.max(40, (moves * 1000 / pace.tps - innerTotal) / (moves - 1)) : 0;
+    const between = moves > 1 ? Math.max(40, (moves * 1000 / tps - innerTotal) / (moves - 1)) : 0;
+    // Uneven gaps with the mean kept: weights around 1, scaled to average 1.
+    const weights = Array.from({ length: Math.max(0, moves - 1) }, () => 1 + GAP_SPREAD * (2 * random() - 1));
+    const mean = weights.reduce((a, b) => a + b, 0) / (weights.length || 1);
+    let gap = 0;
     for (let i = from; i <= end; i++) {
-      const waitMs = i === 0 ? 0 : i === from ? Math.max(pace.pauseMs, between) : begins[i] ? between : inner(i);
+      const waitMs = i === from ? recogMs : begins[i] ? Math.max(40, between * weights[gap++] / mean) : inner(i);
       out.push({ turn: turns[i], waitMs: Math.round(waitMs) });
     }
     from = end + 1;
