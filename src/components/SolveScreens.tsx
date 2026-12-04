@@ -787,6 +787,13 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const clock = useMemo<ReplayClockMode>(() => record.penalty || crossOn || !touched || (!liveOn && step >= last) ? { kind: 'final' }
     : liveOn ? { kind: 'run', origin: live!, speed } : { kind: 'at', ms: clockAt },
   [record.penalty, crossOn, touched, liveOn, step, last, live, speed, clockAt]);
+  // Where the cube is in each stage's moves, once the replay is used: the move just made (the position's count) underlined.
+  const made = useMemo(() => {
+    if (!touched || crossOn || step === 0) return undefined;
+    const at = step - 1;
+    return Object.fromEntries(replay.stages.filter((s) => s.to > s.from && at >= s.from)
+      .map((s) => [s.stage, Math.min(at - s.from, s.to - s.from)])) as Partial<Record<SolveStage, number>>;
+  }, [touched, crossOn, step, replay]);
   // Until the solve is first played, the scrambled cube hints at its first turn, calmly.
   const cubeGuide = crossOn ? crossPlay!.guide!
     : state.invite && firstTurn ? { ...guide, move: { ...guide.move, alg: firstTurn }, calm: true } : guide;
@@ -807,7 +814,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       </ScrambleCube>
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
       <StagesArea after={after}>
-        <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} className={after ? '' : WIDE.stages} />
+        <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made} className={after ? '' : WIDE.stages} />
       </StagesArea>
     </>
   );

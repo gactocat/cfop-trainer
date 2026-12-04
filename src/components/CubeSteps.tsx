@@ -24,9 +24,10 @@ function ownKeys(element: Element | null): boolean {
  * The moves of a scramble or an algorithm, those already turned dimmed and
  * the next underlined. Turns to take back (`undo`, with a cube) take the
  * next token's place, in red, until they are made, so no line of their own
- * comes and goes.
+ * comes and goes. `offset` is the underline's distance below the letters,
+ * less for smaller text so it stays clear of a wrapped line under it.
  */
-export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[]; done: number | null; undo?: string }) {
+export function Tokens({ tokens, done, undo = '', offset = 'underline-offset-[6px]' }: { tokens: readonly string[]; done: number | null; undo?: string; offset?: string }) {
   const shown = undo && done !== null
     ? [...tokens.slice(0, done), undo, ...tokens.slice(done + 1)]
     : tokens;
@@ -38,7 +39,7 @@ export function Tokens({ tokens, done, undo = '' }: { tokens: readonly string[];
           <Fragment key={i}>
             {i > 0 && ' '}
             <span className={done === null ? '' : i < done ? 'opacity-35'
-              : i === done ? `underline decoration-2 underline-offset-[6px] ${fix ? 'text-rose-600 dark:text-rose-400' : ''}` : ''}>
+              : i === done ? `underline decoration-2 ${offset} ${fix ? 'text-rose-600 dark:text-rose-400' : ''}` : ''}>
               {token}
             </span>
           </Fragment>

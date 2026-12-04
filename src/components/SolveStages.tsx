@@ -15,6 +15,7 @@ import { recogExec, type RecogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { JoinedColours } from './CubeColourMark';
+import { Tokens } from './CubeSteps';
 import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
@@ -119,6 +120,12 @@ function ExecShare({ split }: { split: RecogExec }) {
   );
 }
 
+/** A stage's moves, marked where the replay is (Tokens); plain when the count does not match the moves. */
+function StageMoves({ notation, done }: { notation: string; done: number | null }) {
+  const tokens = useMemo(() => notation.split(' '), [notation]);
+  return <Tokens tokens={tokens} done={done !== null && done <= tokens.length ? done : null} offset="underline-offset-[3px]" />;
+}
+
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
@@ -168,9 +175,14 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
 // lib/share-image/card.tsx); nothing without a cube. Execution's share of
-// the whole sits at the right of the head (ExecShare).
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, className = '' }: {
+// the whole sits at the right of the head (ExecShare). With `made` (the
+// replay stepped or played), each stage's moves are marked as a scramble's
+// on a cube (Tokens): those the cube has passed dimmed, the move it is at
+// underlined; a stage not in `made` is not reached yet and left plain.
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, className = '' }: {
   record: SolveRecord;
+  /** Per stage, how many of its moves come before the one the cube is at (its count: all passed). */
+  made?: Partial<Record<SolveStage, number>>;
   current?: SolveStage | null;
   onPick?: (stage: SolveStage) => void;
   playing?: SolveStage | null;
@@ -262,7 +274,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                               {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                             </button>
                           )}
-                          <span className="min-w-0">{stage.notation}</span>
+                          <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
                         </span>
                       )}
                     </>
