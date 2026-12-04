@@ -90,6 +90,12 @@ export interface DriverOptions {
   deviceName: string;
   /** MACs to try, the most likely first; empty when the protocol needs none. */
   macs: readonly string[];
+  /**
+   * The MACs are guesses (read from the Device Information service): a
+   * protocol that encrypts tries each and keeps the one whose data reads,
+   * instead of taking the first.
+   */
+  probe?: boolean;
 }
 
 /** Any service the protocol uses. */

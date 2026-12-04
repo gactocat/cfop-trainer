@@ -15,7 +15,9 @@ import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId }
 import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
-import { connectCube, requestCube, watchGanMac } from '@/lib/smart-cube/gan-web-bluetooth';
+import { MacNeededError, connectCube, requestCube, watchGanMac } from '@/lib/smart-cube/gan-web-bluetooth';
+import { macCandidatesFromDeviceInfo, macsMatchingName, type DeviceInfoReport } from '@/lib/smart-cube/device-info';
+import { getDevModeSnapshot } from '@/lib/dev-mode/dev-mode-settings';
 import { analyticsModel, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { smartCubeUnsupported, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
@@ -56,6 +58,8 @@ export interface SmartCubeSnapshot {
   firmware: string | null;
   hardware: SmartCubeHardware | null;
   link: SmartCubeLink | null;
+  /** The chosen cube's Device Information, where it was read (developer mode, or to guess the MAC); it may hold the MAC. */
+  deviceInfo: DeviceInfoReport | null;
   /** When the connection came up (performance.now()); kept while it reconnects. */
   connectedAt: number | null;
   /** Tracked cube state in the cube's own frame; null until the cube reports it. */
@@ -88,7 +92,7 @@ export interface SmartCubeTurn {
 
 const INITIAL: SmartCubeSnapshot = {
   status: 'idle', problem: null, deviceName: null, battery: null, batteryAt: null, model: null, firmware: null, hardware: null,
-  link: null, connectedAt: null, state: null, found: [],
+  link: null, deviceInfo: null, connectedAt: null, state: null, found: [],
   calibration: 0, virtual: false, reconnecting: false,
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
@@ -115,8 +119,12 @@ interface ChosenCube {
   virtual?: boolean;
   /** What the cube is, by its name; null for the test cube (a GAN Gen4 cube made in software). */
   family: CubeFamily | null;
-  /** Connect with these MACs to try (none for a cube that needs none). */
-  open(macs: readonly string[], handlers: CubeConnectionHandlers): Promise<CubeConnection>;
+  /**
+   * Connect with these MACs to try (none for a cube that needs none). With
+   * none and `guess` (Web Bluetooth only), the MACs are guessed from the
+   * cube's Device Information.
+   */
+  open(macs: readonly string[], handlers: CubeConnectionHandlers, guess?: (report: DeviceInfoReport) => string[]): Promise<CubeConnection>;
 }
 
 let snapshot = INITIAL;
@@ -131,6 +139,8 @@ let invalid = 0;
 let confirmed = false;
 // The MACs the connection was opened with (empty for a cube that needs none); null before any.
 let pendingMacs: readonly string[] | null = null;
+// The MACs of this attempt are guesses (from Device Information): none that reads asks for the MAC, not "wrong MAC".
+let guessing = false;
 // After "mark as solved" on a cube that cannot be reset, its own reports would bring the old state back.
 let ignoreReports = false;
 let lastPing = 0;
@@ -357,6 +367,8 @@ function startHeartbeat() {
     // A hidden page (the app in the background) runs no timers and may get
     // notifications late; it is not silence.
     if (document.hidden) lastNotification = performance.now();
+    // While MACs are being guessed the cube may answer nothing; the guessing ends by itself.
+    if (guessing && snapshot.state === null) lastNotification = performance.now();
     const quiet = performance.now() - lastNotification;
     if (connection && quiet > SILENCE_MS) {
       endReason = 'lost';
@@ -377,6 +389,15 @@ function onDisconnect(_reason?: string, wrongMac?: boolean) {
   if (wrongMac && endReason !== 'user') {
     // No MAC tried made the cube answer.
     endReason = 'wrong-mac';
+    if (guessing && !confirmed) {
+      // The guesses were only guesses: ask for the MAC without calling one wrong.
+      endReason = null;
+      lastMoveSerial = null;
+      resetUntil = 0;
+      endConnection('needs-mac', null);
+      reportFailure('mac_needed');
+      return;
+    }
   }
   const reason = endReason;
   endReason = null;
@@ -481,11 +502,12 @@ function reconnected() {
   update({ reconnecting: false });
 }
 
-async function connectWith(macs: readonly string[]) {
+async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoReport) => string[]) {
   const cube = chosen;
   if (!cube) return;
   update({ status: 'connecting', problem: null, deviceName: cube.name, virtual: cube.virtual ?? false });
   pendingMacs = macs;
+  guessing = macs.length === 0 && !!guess;
   confirmed = false;
   valid = 0;
   invalid = 0;
@@ -494,8 +516,14 @@ async function connectWith(macs: readonly string[]) {
   clockOffset = null;
   ignoreReports = false;
   try {
-    connection = await cube.open(macs, { onEvent, onTraffic, onDisconnect });
+    connection = await cube.open(macs, { onEvent, onTraffic, onDisconnect }, guess);
   } catch (error) {
+    if (error instanceof MacNeededError) {
+      // Nothing in its Device Information made a MAC: ask for it.
+      update({ deviceInfo: error.deviceInfo });
+      needMac();
+      return;
+    }
     const problem = problemOf(error);
     reportFailure(STAGE_OF[problem] ?? 'failed', error);
     update({ status: 'idle', problem });
@@ -505,6 +533,7 @@ async function connectWith(macs: readonly string[]) {
   update({
     status: 'connected', battery: null, batteryAt: null, model: null, firmware: null, hardware: null, state: null, found: [],
     link: linkOf(connection),
+    deviceInfo: connection.deviceInfo ?? snapshot.deviceInfo,
     connectedAt: performance.now(),
   });
   // Turns count only after the cube has reported its state, so ask for it first.
@@ -585,17 +614,33 @@ export async function connect(typedMac = '') {
     nativeId: null,
     scannedMac: null,
     family,
-    open: (macs, handlers) => connectCube(device, family!.brand, family!.protocols, macs, handlers),
+    open: (macs, handlers, guess) => connectCube(device, family!.brand, family!.protocols, macs, handlers, {
+      readDeviceInfo: getDevModeSnapshot(),
+      guessMacs: guess,
+    }),
   };
-  update({ deviceName: chosen.name });
+  update({ deviceName: chosen.name, deviceInfo: null });
   if (!family) return unknownCube();
-  const macs = macsFor(typedMac);
-  if (macs) return connectWith(macs);
-  if (family.mac !== 'advertised') return needMac();
-  update({ status: 'reading-mac' });
-  const fromAdvertisement = await watchGanMac(device);
-  if (fromAdvertisement) return connectWith([fromAdvertisement]);
-  needMac();
+  if (family.mac === 'none' || knownMac(typedMac)) return connectWith(macsFor(typedMac) ?? []);
+  if (family.mac === 'advertised') {
+    update({ status: 'reading-mac' });
+    const fromAdvertisement = await watchGanMac(device);
+    if (fromAdvertisement) return connectWith([fromAdvertisement]);
+  }
+  return connectWith([], guessFor(family, chosen.name ?? ''));
+}
+
+/**
+ * The MACs to try for a cube in the browser when none is known: those its
+ * Device Information holds that agree with the end of its name (a few at
+ * most), then for MoYu and QiYi those their name gives.
+ */
+function guessFor(family: CubeFamily, name: string) {
+  return (report: DeviceInfoReport) => {
+    const fromInfo = macsMatchingName(macCandidatesFromDeviceInfo(report), name).slice(0, 8);
+    const fromName = family.mac === 'name' ? family.macCandidates?.(name) ?? [] : [];
+    return [...new Set([...fromInfo, ...fromName])];
+  };
 }
 
 /** Connect the cube already chosen, with a typed MAC (or the remembered one when empty). */
@@ -609,9 +654,14 @@ export async function connectChosen(typedMac = '') {
   if (!chosen.family) return unknownCube();
   const macs = macsFor(typedMac);
   // A MAC typed in after one was asked for is a new attempt.
-  if (macs) {
+  if (macs && (chosen.family.mac === 'none' || knownMac(typedMac) || chosen.nativeId)) {
     failureReported = false;
     return connectWith(macs);
+  }
+  // In the browser, nothing typed or remembered: guess again from the cube's Device Information.
+  if (!chosen.nativeId && !chosen.virtual) {
+    failureReported = false;
+    return connectWith([], guessFor(chosen.family, chosen.name ?? ''));
   }
   // Nothing typed and nothing remembered is a request for the MAC, not an error.
   needMac();

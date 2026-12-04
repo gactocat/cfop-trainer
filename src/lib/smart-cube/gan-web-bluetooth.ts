@@ -25,6 +25,13 @@ import {
   type GanTrafficRecord,
 } from '@/lib/smart-cube/gan-gen4-session';
 import { GAN_GEN4 } from '@/lib/smart-cube/gan-protocols';
+import {
+  DEVICE_INFO_CHARACTERISTICS,
+  DEVICE_INFO_SERVICE,
+  deviceInfoError,
+  deviceInfoValue,
+  type DeviceInfoReport,
+} from '@/lib/smart-cube/device-info';
 import { CUBE_NAME_PREFIXES, CUBE_SERVICES } from '@/lib/smart-cube/protocols';
 
 export interface WebBluetoothSupport {
@@ -54,7 +61,8 @@ export function webBluetoothSupport(): WebBluetoothSupport {
 export function requestCube(): Promise<BluetoothDevice> {
   return navigator.bluetooth.requestDevice({
     filters: CUBE_NAME_PREFIXES.map((namePrefix) => ({ namePrefix })),
-    optionalServices: [...CUBE_SERVICES],
+    // Device Information: some cubes' MAC can be read there (device-info.ts).
+    optionalServices: [...CUBE_SERVICES, DEVICE_INFO_SERVICE],
     // Needed to read a GAN cube's MAC from its advertisements.
     optionalManufacturerData: GAN_CIC_LIST,
   });
@@ -179,6 +187,56 @@ async function pickProtocol(
   return null;
 }
 
+/** A cube that needs a MAC, none given and none found in its Device Information. */
+export class MacNeededError extends Error {
+  readonly deviceInfo: DeviceInfoReport | null;
+  constructor(deviceInfo: DeviceInfoReport | null) {
+    super('The cube needs its MAC');
+    this.deviceInfo = deviceInfo;
+  }
+}
+
+export interface WebCubeOptions extends CubeConnectionOptions {
+  /** Read the Device Information service even when no MAC is to be guessed (developer mode's monitor shows it). */
+  readDeviceInfo?: boolean;
+  /**
+   * With no MACs given: the MACs to guess from the Device Information read;
+   * the driver tries each and keeps the one whose data reads.
+   */
+  guessMacs?: (report: DeviceInfoReport) => string[];
+}
+
+/** Each read gives up after this long, so a cube that does not answer one cannot hold the connection. */
+const DEVICE_INFO_READ_MS = 1000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('timed out')), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** What the cube's Device Information service gives, each value or why it could not be read. Never throws. */
+export async function readDeviceInfo(server: BluetoothRemoteGATTServer): Promise<DeviceInfoReport> {
+  let service: BluetoothRemoteGATTService;
+  try {
+    service = await withTimeout(server.getPrimaryService(DEVICE_INFO_SERVICE), DEVICE_INFO_READ_MS);
+  } catch (error) {
+    return { service: deviceInfoError(error), values: {} };
+  }
+  const report: DeviceInfoReport = { values: {} };
+  for (const { key, uuid } of DEVICE_INFO_CHARACTERISTICS) {
+    try {
+      const value = await withTimeout((async () => (await service.getCharacteristic(uuid)).readValue())(), DEVICE_INFO_READ_MS);
+      report.values[key] = deviceInfoValue(new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)));
+    } catch (error) {
+      report.values[key] = { error: deviceInfoError(error) };
+    }
+  }
+  return report;
+}
+
 /**
  * Connect a cube chosen with requestCube(), as the first of `protocols` whose
  * service it has. `macs` are the MACs to try (the protocol's driver decides
@@ -190,9 +248,11 @@ export async function connectCube(
   protocols: readonly CubeProtocol[],
   macs: readonly string[],
   handlers: CubeConnectionHandlers,
-  options: CubeConnectionOptions = {},
+  options: WebCubeOptions = {},
 ): Promise<CubeConnection> {
   if (!device.gatt) throw new Error('This device has no GATT server');
+  const { readDeviceInfo: wantInfo, guessMacs, ...sessionOptions } = options;
+  let deviceInfo: DeviceInfoReport | null = null;
 
   await releasing.get(device);
   const server = await device.gatt.connect();
@@ -212,7 +272,16 @@ export async function connectCube(
       }
       characteristics.set(characteristic, await gattService.getCharacteristic(characteristic));
     }
-    driver = protocol.createDriver({ deviceName: device.name ?? '', macs });
+    const guessing = macs.length === 0 && !!guessMacs;
+    if (wantInfo || guessing) deviceInfo = await readDeviceInfo(server);
+    const guessed = guessing && deviceInfo ? guessMacs(deviceInfo) : [];
+    try {
+      driver = protocol.createDriver({ deviceName: device.name ?? '', macs: guessed.length > 0 ? guessed : macs, probe: guessed.length > 0 });
+    } catch (error) {
+      // A protocol that encrypts with the MAC, and none to use.
+      if (macs.length === 0 && guessed.length === 0 && error instanceof Error && /MAC/.test(error.message)) throw new MacNeededError(deviceInfo);
+      throw error;
+    }
   } catch (error) {
     // Do not leave a half-set-up link open.
     server.disconnect();
@@ -247,7 +316,8 @@ export async function connectCube(
       listeners.forEach(({ char, listener }) => char.removeEventListener('characteristicvaluechanged', listener));
       void release(device, notifying);
     },
-  }, options);
+  }, sessionOptions);
+  Object.assign(session.connection, { deviceInfo });
 
   device.addEventListener('gattserverdisconnected', onGattDisconnected);
   try {

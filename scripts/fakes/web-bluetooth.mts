@@ -28,6 +28,13 @@ export interface FakeWebCubeOptions {
   noServiceList?: boolean;
   /** The MAC the cube advertises, read by watchAdvertisements (Chrome with its flag); none: no watchAdvertisements. */
   advertisedMac?: string;
+  /**
+   * The Device Information service (0x180A): its System ID as read (hex), or
+   * 'blocklisted' (the browser refuses the read), and its firmware string.
+   * Absent: the cube has no such service. Serial Number is always refused,
+   * as Web Bluetooth's blocklist does.
+   */
+  deviceInfo?: { systemId?: string | 'blocklisted'; firmware?: string };
 }
 
 const GEN4_SERVICE = '00000010-0000-fff7-fff6-fff5fff4fff0';
@@ -121,7 +128,25 @@ export function fakeWebCube(name = 'GAN12 ui fake', options: FakeWebCubeOptions 
       throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError');
     },
   };
-  const services = options.gen2Service ? [gen2, service] : [service];
+  const services: { uuid: string; getCharacteristic(uuid: string): Promise<unknown> }[] = options.gen2Service ? [gen2, service] : [service];
+  if (options.deviceInfo) {
+    const info = options.deviceInfo;
+    const readable = (bytes: Uint8Array) => ({ readValue: async () => { requireLink(); log.push('readDeviceInfo'); return new DataView(bytes.buffer); } });
+    services.push({
+      uuid: '0000180a-0000-1000-8000-00805f9b34fb',
+      getCharacteristic: async (uuid: string) => {
+        requireLink();
+        const refused = () => { throw new DOMException(`getCharacteristic(s) called with blocklisted UUID. https://goo.gl/4NeimX`, 'SecurityError'); };
+        if (uuid.startsWith('00002a25')) refused();
+        if (uuid.startsWith('00002a23') && info.systemId !== undefined) {
+          if (info.systemId === 'blocklisted') refused();
+          return readable(Uint8Array.from((info.systemId as string).match(/../g)!, (h) => parseInt(h, 16)));
+        }
+        if (uuid.startsWith('00002a26') && info.firmware !== undefined) return readable(new TextEncoder().encode(info.firmware));
+        throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError');
+      },
+    });
+  }
   const gatt = {
     device,
     get connected() { return connected; },

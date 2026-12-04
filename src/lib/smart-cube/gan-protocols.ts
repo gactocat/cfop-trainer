@@ -28,6 +28,7 @@ import {
   type GanDriverLink,
   type GanMoveEvent,
 } from '@/lib/smart-cube/gan-gen4';
+import { stateFromArrays } from '@/lib/smart-cube/cube-state';
 
 export const MAC_FORMAT_ERROR = 'Enter the MAC as six hex pairs, e.g. AB:12:CD:34:EF:56';
 
@@ -110,7 +111,7 @@ export const GAN_GEN4: CubeProtocol = {
   service: GAN_GEN4_SERVICE,
   notify: [{ service: GAN_GEN4_SERVICE, characteristic: GAN_GEN4_STATE_CHARACTERISTIC }],
   write: [{ service: GAN_GEN4_SERVICE, characteristic: GAN_GEN4_COMMAND_CHARACTERISTIC }],
-  createDriver: (options) => new Gen4Driver(options),
+  createDriver: (options) => ganDriver(options, (o) => new Gen4Driver(o)),
 };
 
 // --- Gen2 (GAN356 i3, i Carry, i Carry S, GAN12 ui, GAN12 ui FreePlay, GAN Mini ui FreePlay, Monster Go 3Ai, MoYu AI 2023)
@@ -249,7 +250,7 @@ export const GAN_GEN2: CubeProtocol = {
   service: GAN_GEN2_SERVICE,
   notify: [{ service: GAN_GEN2_SERVICE, characteristic: GAN_GEN2_STATE_CHARACTERISTIC }],
   write: [{ service: GAN_GEN2_SERVICE, characteristic: GAN_GEN2_COMMAND_CHARACTERISTIC }],
-  createDriver: (options) => new Gen2Driver(options),
+  createDriver: (options) => ganDriver(options, (o) => new Gen2Driver(o)),
 };
 
 // --- Gen3 (GAN356 i Carry 2)
@@ -450,5 +451,100 @@ export const GAN_GEN3: CubeProtocol = {
   service: GAN_GEN3_SERVICE,
   notify: [{ service: GAN_GEN3_SERVICE, characteristic: GAN_GEN3_STATE_CHARACTERISTIC }],
   write: [{ service: GAN_GEN3_SERVICE, characteristic: GAN_GEN3_COMMAND_CHARACTERISTIC }],
-  createDriver: (options) => new Gen3Driver(options),
+  createDriver: (options) => ganDriver(options, (o) => new Gen3Driver(o)),
 };
+
+// --- Several MACs to try (guesses from the Device Information service)
+
+/** How long each guess is given to answer before the next is greeted. */
+const PROBE_MS = 800;
+/** Valid packets in a row that settle a guess (a wrong key passes the packet check about 4% of the time). */
+const PROBE_STREAK = 5;
+
+/** A muted context: a guess's driver reads packets but sends and ends nothing until it is chosen. */
+const MUTED: Omit<DriverContext, 'now'> = { send() {}, emit() {}, disconnect() {}, setTimeout() {} };
+
+/**
+ * One GAN driver per MAC guessed, each fed every notification. A guess is
+ * kept once its data reads: a state report that is a real cube's, after
+ * another valid packet, or PROBE_STREAK valid packets in a row. Each guess
+ * is greeted in turn (hardware and state asked for with its key); when none
+ * reads, the link ends with `wrongMac`.
+ */
+class ProbingDriver implements CubeDriver {
+  private readonly guesses: { mac: string; driver: CubeDriver; streak: number }[];
+  private greeted = 0;
+  private locked: { mac: string; driver: CubeDriver } | null = null;
+  private pending: CubeCommand[] = [];
+
+  constructor(options: DriverOptions, create: (options: DriverOptions) => CubeDriver) {
+    this.guesses = options.macs.flatMap((mac) => {
+      try {
+        return [{ mac, driver: create({ ...options, macs: [mac], probe: false }), streak: 0 }];
+      } catch {
+        return [];
+      }
+    });
+    if (this.guesses.length === 0) throw new Error(MAC_FORMAT_ERROR);
+  }
+
+  get mac() {
+    return (this.locked ?? this.guesses[0]).mac;
+  }
+
+  get capabilities() {
+    return (this.locked ?? this.guesses[0]).driver.capabilities;
+  }
+
+  get stats() {
+    return (this.locked ?? this.guesses[0]).driver.stats;
+  }
+
+  start(ctx: DriverContext) {
+    this.greet(ctx);
+  }
+
+  private greet(ctx: DriverContext) {
+    if (this.locked) return;
+    if (this.greeted >= this.guesses.length) {
+      ctx.setTimeout(() => { if (!this.locked) ctx.disconnect('the cube read with none of the MACs guessed', true); }, PROBE_MS);
+      return;
+    }
+    const guess = this.guesses[this.greeted++];
+    for (const type of ['REQUEST_HARDWARE', 'REQUEST_FACELETS'] as const) {
+      guess.driver.command(ctx, { type }).forEach((write) => ctx.send(write));
+    }
+    ctx.setTimeout(() => this.greet(ctx), PROBE_MS);
+  }
+
+  command(ctx: DriverContext, command: CubeCommand): CubeWrite[] {
+    if (this.locked) return this.locked.driver.command(ctx, command);
+    this.pending.push(command);
+    return [];
+  }
+
+  receive(ctx: DriverContext, characteristic: string, raw: Uint8Array, t: number): Decoded {
+    if (this.locked) return this.locked.driver.receive(ctx, characteristic, raw, t);
+    const muted = { ...MUTED, now: ctx.now };
+    for (const guess of this.guesses) {
+      const decoded = guess.driver.receive(muted, characteristic, raw, t);
+      guess.streak = decoded.valid ? guess.streak + 1 : 0;
+      const realState = decoded.events.some((e) => e.type === 'FACELETS'
+        && stateFromArrays([...e.state.CP], [...e.state.CO], [...e.state.EP], [...e.state.EO]) !== null);
+      if ((realState && guess.streak >= 2) || guess.streak >= PROBE_STREAK) {
+        this.locked = guess;
+        const pending = this.pending;
+        this.pending = [];
+        pending.forEach((command) => guess.driver.command(ctx, command).forEach((write) => ctx.send(write)));
+        return { plain: decoded.plain, valid: true, events: decoded.events };
+      }
+    }
+    // Not known yet: neither valid nor invalid for the store's wrong-MAC count.
+    return { plain: null, events: [] };
+  }
+}
+
+/** A GAN driver, or one per MAC when they are guesses or several. */
+function ganDriver(options: DriverOptions, create: (options: DriverOptions) => CubeDriver): CubeDriver {
+  return options.probe || options.macs.length > 1 ? new ProbingDriver(options, create) : create(options);
+}

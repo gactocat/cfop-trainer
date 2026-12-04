@@ -16,6 +16,7 @@ import type {
   SmartCubeProtocolId,
 } from '@/lib/smart-cube/cube-protocol';
 import { toHex } from '@/lib/smart-cube/cube-protocol';
+import type { DeviceInfoReport } from '@/lib/smart-cube/device-info';
 
 export interface CubeTrafficRecord {
   /** Host time in ms, from the connection's clock (performance.now() by default). */
@@ -48,6 +49,8 @@ export interface CubeConnection {
   readonly protocol: SmartCubeProtocolId;
   readonly capabilities: CubeCapabilities;
   readonly stats: object;
+  /** What the Device Information service gave, where the transport read it (Web Bluetooth). */
+  readonly deviceInfo?: DeviceInfoReport | null;
   sendCommand(command: CubeCommand): Promise<void>;
   disconnect(): void;
 }

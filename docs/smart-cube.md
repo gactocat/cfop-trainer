@@ -44,6 +44,25 @@ Where they differ, the store and the drivers take it in:
   01 / 02 for MoYu, CC:A3:00:00 or CC:A6:00:00 for QiYi), one after another,
   until the cube answers, and keeps the one that worked; a typed MAC is
   tried alone. Giiker and GoCube need none.
+- MAC from Device Information (browser only). Where no MAC is typed, saved
+  or advertised, the app reads the cube's Device Information service
+  (0x180A, `device-info.ts`): System ID (0x2A23), Model, Serial Number
+  (0x2A25, on Web Bluetooth's blocklist, so always refused), Firmware,
+  Hardware, Software, Manufacturer and PnP ID. Guesses: the System ID's 3
+  bytes either side of its 2-byte middle (a MAC's EUI-64, FF:FE or 00:00
+  inserted), its first or last 6, any 6-byte value, and 12 hex digits in a
+  string, each in both byte orders; only those that end as the name does
+  (the last 3 or 4 hex digits of `GANi4_B5F0`, `GAN12ui--B3C`) are kept, 8
+  at most. A GAN driver given guesses (`probe`) greets the cube with each
+  key in turn and keeps the one whose packets read (a real state report
+  after another valid packet, or 5 valid packets in a row; a wrong key
+  passes the packet check about 4% of the time); MoYu and QiYi try the
+  guesses before those their name gives. When none reads, the MAC is asked
+  for as before, with no "wrong MAC". Whether GAN cubes put their MAC there
+  is not known yet: the cube monitor shows what was read and whether the
+  MAC in use is among the guesses. A GAN MAC cannot be worked out from the
+  name alone (the public captures have unrelated first bytes, and the 2^32
+  left would take about 23 hours to try).
 - Battery. Every protocol reports it on request (Giiker on a second
   characteristic, QiYi with its state).
 - State reports. GAN Gen4 reports its state about once a second; the others
@@ -548,7 +567,12 @@ i4 advertises over both stand-in stacks: with a MAC saved by an earlier
 version, one from the advertisement or the scan, and one typed in, none of
 them asked for twice; a cube that also has Gen2's service, or whose Gen4
 service is not ready at once, is never read as Gen2; a wrong MAC typed in
-leaves the saved one in place.
+leaves the saved one in place. In the browser it also takes the MAC from
+Device Information (a System ID holding it, two guesses with the wrong one
+first) without asking, and asks only after trying when the System ID holds
+none, holds a wrong one that fits the name, is blocklisted, or the service
+is absent. It checks the guesses made from System IDs and strings, and a
+GAN Gen4 and Gen2 driver given a wrong and a right MAC over captures.
 
 ## Cube monitor (developer mode)
 

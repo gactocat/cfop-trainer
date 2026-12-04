@@ -87,6 +87,13 @@ const TYPED = TEST_CUBE_MAC.toLowerCase().replaceAll(':', '-');
 /** A MAC that is not the cube's. */
 const OTHER_MAC = 'CF:0D:00:00:12:34';
 
+/** A MAC that ends as the cube's name does but is not its MAC. */
+const WRONG_SUFFIXED = 'CF:0D:00:11:7E:57';
+/** A System ID holding a MAC as TI-style stacks make it: the MAC's bytes little-endian, FF:FE in the middle. */
+const systemIdOf = (mac: string) => {
+  const b = mac.split(':').reverse();
+  return [...b.slice(0, 3), 'fe', 'ff', ...b.slice(3)].join('').toLowerCase();
+};
 /** Settings as a version before this one saved them, read afresh as on a new page load. */
 function savedBefore(macs: Record<string, string>) {
   storage.set(SETTINGS_KEY, JSON.stringify({ holding: 'white-green', macs, autoAdvance: true, noScramble: false }));
@@ -217,6 +224,70 @@ native(false);
   await disconnect(() => cube.connected);
 }
 
+{
+  // Nothing saved or advertised; the cube's Device Information holds its MAC
+  // in the System ID (an EUI-64 with FF:FE in the middle, in the order
+  // little-endian stacks read it): connected without asking.
+  savedBefore({});
+  const cube = fakeWebCube(NAME, { deviceInfo: { systemId: systemIdOf(TEST_CUBE_MAC), firmware: '1.2' } });
+  chooserDevice = cube.device;
+  const { seen, stop } = watchStatuses();
+  await store.connect();
+  check('web System ID: connects without asking for the MAC', await ready(), show());
+  stop();
+  check('web System ID: ... never asked', !seen.has('needs-mac'), [...seen].join());
+  check('web System ID: ... as Gen4 with the MAC from the System ID',
+    store.getSnapshot().link?.protocol === 'gen4' && store.getSnapshot().link?.mac === TEST_CUBE_MAC, JSON.stringify(store.getSnapshot().link));
+  check('web System ID: ... and saves it', await until(() => savedMac() === TEST_CUBE_MAC), String(savedMac()));
+  const info = store.getSnapshot().deviceInfo;
+  check('web System ID: what was read is kept for the monitor',
+    info?.values.systemId?.hex === systemIdOf(TEST_CUBE_MAC) && info.values.serial?.error === 'blocklisted' && info.values.firmware?.text === '1.2',
+    JSON.stringify(info));
+  await disconnect(() => cube.connected);
+  // Next time the saved MAC is used at once.
+  const again = fakeWebCube(NAME);
+  chooserDevice = again.device;
+  await store.connect();
+  check('web System ID: the next connection uses the saved MAC', await ready(), show());
+  await disconnect(() => again.connected);
+}
+
+{
+  // Two guesses that fit the name: a wrong one first (in the System ID), the
+  // right one in the firmware string. The one whose data reads is kept.
+  savedBefore({});
+  const cube = fakeWebCube(NAME, { deviceInfo: { systemId: systemIdOf(WRONG_SUFFIXED), firmware: `v1 ${TEST_CUBE_MAC.replaceAll(':', '')}` } });
+  chooserDevice = cube.device;
+  await store.connect();
+  check('web two guesses: connects with the one whose data reads', await ready() && store.getSnapshot().link?.mac === TEST_CUBE_MAC,
+    `${show()} ${store.getSnapshot().link?.mac}`);
+  check('web two guesses: ... and saves that one', await until(() => savedMac() === TEST_CUBE_MAC), String(savedMac()));
+  await disconnect(() => cube.connected);
+}
+
+for (const [label, deviceInfo] of [
+  ['System ID without the MAC', { systemId: '0102030405060708' }],
+  ['a wrong MAC that fits the name', { systemId: systemIdOf(WRONG_SUFFIXED) }],
+  ['no Device Information service', undefined],
+  ['System ID blocklisted', { systemId: 'blocklisted' as const }],
+] as const) {
+  // Nothing to use: asked for the MAC (not told one is wrong), only after trying, then typed in.
+  savedBefore({});
+  const cube = fakeWebCube(NAME, deviceInfo ? { deviceInfo } : {});
+  chooserDevice = cube.device;
+  const order: string[] = [];
+  const stop = store.subscribe(() => { const s = store.getSnapshot().status; if (order.at(-1) !== s) order.push(s); });
+  await store.connect();
+  check(`web ${label}: asks for the MAC`,
+    await until(() => store.getSnapshot().status === 'needs-mac', 15000) && store.getSnapshot().problem === null, show());
+  stop();
+  check(`web ${label}: ... after trying to connect`, order.indexOf('connecting') !== -1 && order.indexOf('connecting') < order.indexOf('needs-mac'), order.join());
+  check(`web ${label}: ... the link is let go`, await until(() => !cube.connected), show());
+  await store.connectChosen(TYPED);
+  check(`web ${label}: the MAC typed in connects`, await ready(), show());
+  await disconnect(() => cube.connected);
+}
+
 // --- iOS app (Capacitor Bluetooth plugin)
 native(true);
 chooserDevice = null;
@@ -267,6 +338,44 @@ async function scanAndPick(typed = '') {
   await store.connectChosen(TYPED);
   check('app typed: connects with the MAC typed in', await ready(), show());
   await disconnect(() => ble.fakeBle.connected);
+}
+
+// --- pure: guesses from Device Information, and a GAN driver given several MACs
+{
+  const { macCandidatesFromDeviceInfo, macsMatchingName, nameMacSuffix } = await import('@/lib/smart-cube/device-info');
+  const guesses = (hex: string) => macCandidatesFromDeviceInfo({ values: { systemId: { hex } } });
+  check('device info: EUI-64 little-endian gives the MAC', guesses(systemIdOf('AB:12:CD:34:EF:56')).includes('AB:12:CD:34:EF:56'));
+  check('device info: EUI-64 in display order gives the MAC', guesses('ab12cdfffe34ef56').includes('AB:12:CD:34:EF:56'));
+  check('device info: a MAC in text', macCandidatesFromDeviceInfo({ values: { firmware: { hex: '', text: 'SN ab-12-cd-34-ef-56' } } }).includes('AB:12:CD:34:EF:56'));
+  check('device info: nothing from an empty or failed read', macCandidatesFromDeviceInfo({ values: { systemId: { error: 'blocklisted' } } }).length === 0
+    && macCandidatesFromDeviceInfo(null).length === 0 && guesses('0000000000000000').length === 0);
+  check('device info: name suffixes', nameMacSuffix('GANi4_B5F0') === 'B5F0' && nameMacSuffix('GAN12ui--B3C') === 'B3C'
+    && nameMacSuffix('QY-QYSC-S-A0E6') === 'A0E6' && nameMacSuffix('GANicXXX') === null);
+  check('device info: guesses kept by the name', macsMatchingName(guesses(systemIdOf('AB:12:CD:34:EF:56')), 'GANi4_EF56').join() === 'AB:12:CD:34:EF:56',
+    macsMatchingName(guesses(systemIdOf('AB:12:CD:34:EF:56')), 'GANi4_EF56').join());
+
+  const { readFileSync } = await import('node:fs');
+  const { GAN_GEN2, GAN_GEN4 } = await import('@/lib/smart-cube/gan-protocols');
+  for (const [file, protocol] of [['gan-gen4-GANi4.json', GAN_GEN4], ['gan-gen2-GAN12ui.json', GAN_GEN2]] as const) {
+    const capture = JSON.parse(readFileSync(new URL(`./fixtures/smart-cube/${file}`, import.meta.url), 'utf8'));
+    const right: string = capture.device.mac.toUpperCase();
+    const wrong = `${right.slice(0, 9)}${((parseInt(right.slice(9, 11), 16) + 1) & 0xff).toString(16).padStart(2, '0').toUpperCase()}${right.slice(11)}`;
+    const driver = protocol.createDriver({ deviceName: capture.device.name, macs: [wrong, right], probe: true });
+    const sent: number[] = [];
+    let ended = false;
+    const ctx = { now: () => 0, send: () => { sent.push(1); }, emit() {}, disconnect: () => { ended = true; }, setTimeout() {} };
+    driver.start?.(ctx);
+    const events: string[] = [];
+    for (const r of capture.traffic) {
+      if (r.op !== 'notify') continue;
+      events.push(...driver.receive(ctx, r.characteristic, Uint8Array.from(Buffer.from(r.data, 'hex')), r.t).events.map((e) => e.type));
+    }
+    check(`probe ${file}: keeps the MAC whose data reads`, driver.mac === right, String(driver.mac));
+    check(`probe ${file}: ... and reads the cube with it`, events.includes('MOVE') && !ended, events.slice(0, 5).join());
+    const lone = protocol.createDriver({ deviceName: capture.device.name, macs: [wrong], probe: true });
+    for (const r of capture.traffic) if (r.op === 'notify') lone.receive(ctx, r.characteristic, Uint8Array.from(Buffer.from(r.data, 'hex')), r.t);
+    check(`probe ${file}: a wrong MAC alone is never kept`, lone.mac === wrong && lone.receive(ctx, '', new Uint8Array(20), 0).valid === undefined);
+  }
 }
 
 await delay(50);

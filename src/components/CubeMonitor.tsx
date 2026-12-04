@@ -10,6 +10,7 @@ import * as monitor from '@/lib/dev-mode/cube-monitor';
 import type { MonitorPacket, MonitorSnapshot, MonitorTurn } from '@/lib/dev-mode/cube-monitor';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, stateEquals } from '@/lib/smart-cube/cube-state';
+import { DEVICE_INFO_CHARACTERISTICS, macCandidatesFromDeviceInfo, type DeviceInfoValue } from '@/lib/smart-cube/device-info';
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { readEachTurn } from '@/lib/smart-cube/slice-moves';
 import {
@@ -146,6 +147,7 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
           <SettingRow label={t('cubeMonitor.productDate')}><Value>{reported(hw?.productDate)}</Value></SettingRow>
           <SettingRow label={t('cubeMonitor.features')} detail={<span className={MONO}>{features}</span>} wrapDetail />
         </SettingsGroup>
+        <DeviceInfoGroup cube={cube} />
         <div data-ui="CubeMonitor.actions" className="flex min-h-8 flex-wrap gap-2">
           {cube.status !== 'idle' ? (
             <>
@@ -171,6 +173,40 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
         </div>
       </div>
     </Panel>
+  );
+}
+
+const deviceInfoText = (value: DeviceInfoValue | undefined) =>
+  !value ? DASH : value.error ? `${DASH} (${value.error})` : value.text !== undefined ? `${value.text} (${value.hex})` : value.hex ?? DASH;
+
+/** What the cube's Device Information service gave, and whether it holds the MAC in use. */
+function DeviceInfoGroup({ cube }: { cube: SmartCubeSnapshot }) {
+  const { t } = useT();
+  const info = cube.deviceInfo;
+  const guesses = macCandidatesFromDeviceInfo(info);
+  const mac = cube.link?.mac;
+  const holds = !info ? DASH : !mac
+    ? t('cubeMonitor.deviceInfo.holdsMac.unknown', { count: guesses.length })
+    : t(guesses.includes(mac) ? 'cubeMonitor.deviceInfo.holdsMac.yes' : 'cubeMonitor.deviceInfo.holdsMac.no', { count: guesses.length });
+  return (
+    <div data-ui="CubeMonitor.deviceInfo" className="space-y-1.5">
+      <h3 className="px-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.deviceInfo')}</h3>
+      <SettingsGroup>
+        {!info ? (
+          <SettingRow label={t('cubeMonitor.deviceInfo.service')} detail={t('cubeMonitor.deviceInfo.notRead')} wrapDetail />
+        ) : info.service ? (
+          <SettingRow label={t('cubeMonitor.deviceInfo.service')}><Value>{`${DASH} (${info.service})`}</Value></SettingRow>
+        ) : (
+          <>
+            <SettingRow label={t('cubeMonitor.deviceInfo.holdsMac')} detail={holds} wrapDetail />
+            {DEVICE_INFO_CHARACTERISTICS.map(({ key }) => (
+              <SettingRow key={key} label={t(`cubeMonitor.deviceInfo.${key}`)}
+                detail={<span className={`${MONO} break-all`}>{deviceInfoText(info.values[key])}</span>} wrapDetail />
+            ))}
+          </>
+        )}
+      </SettingsGroup>
+    </div>
   );
 }
 
@@ -312,6 +348,8 @@ function logText(cube: SmartCubeSnapshot, live: MonitorSnapshot, rows: { turn: M
     `model: ${cube.model ?? ''}  firmware: ${cube.firmware ?? ''}  hardware: ${cube.hardware?.hardwareVersion ?? ''}  made: ${cube.hardware?.productDate ?? ''}`,
     `capabilities: ${link ? JSON.stringify(link.capabilities) : ''}  gyro: ${cube.hardware?.gyroSupported ?? ''}`,
     `battery: ${cube.battery ?? ''}`,
+    `device information: ${!cube.deviceInfo ? 'not read' : cube.deviceInfo.service ? cube.deviceInfo.service
+      : DEVICE_INFO_CHARACTERISTICS.map(({ key }) => `${key}=${deviceInfoText(cube.deviceInfo?.values[key])}`).join('  ')}`,
     '',
     `turns (newest first): serial reported read cubeTime received delayMs`,
     ...rows.map(({ turn, move, delay }) =>
