@@ -75,7 +75,10 @@ advertisements only with
 `chrome://flags/#enable-experimental-web-platform-features`. A MAC that works
 (the cube then reports a readable model name) is saved per device name in
 localStorage under `cfop:smart-cube:v1`, together with the holding. It is
-never part of the account document.
+never part of the account document. A saved MAC is looked up by the cube's
+name without regard to case or spaces, and is kept when an attempt reads
+noise (it made that cube answer before, so the link is the likelier fault);
+"Forget saved MAC addresses" clears it.
 
 Practice has two modes, no setup and with setup. A connected cube changes how
 each runs: no setup becomes no scramble (below), and with setup, for F2L, OLL
@@ -473,7 +476,10 @@ unchanged, so older app versions are unaffected.
 - `facelets.ts`: a facelets string back to pieces, for cubes that report stickers.
 - `gan-web-bluetooth.ts`: Web Bluetooth transport for every protocol: one
   chooser listing every known name prefix, then the first protocol whose
-  service the cube has.
+  service the cube has, picked from the cube's service list as the iOS
+  transport does (a GAN Gen4 cube is never taken for Gen3 or Gen2). Where
+  the list cannot be read each service is asked for, and only a missing one
+  moves on to the next protocol.
 - `gan-native-bluetooth.ts`: the iOS app's transport over the Bluetooth plugin:
   scan, reconnect by identifier, connect. The store imports it only in the app,
   so web bundles do not include the plugin.
@@ -512,6 +518,7 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-gan-gen4.mts [capture.json]
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-link.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-protocols.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-mac.mts
 ```
 
 The first compares every F2L, OLL and PLL preset in every holding with
@@ -535,6 +542,13 @@ and QiYi, the MAC found from the name. What no capture shows is built from
 the protocol's fields and read back (GAN Gen3, a scrambled MoYu state, QiYi's
 reset and a turn recovered from its history, MoYu answering only the second
 MAC tried), and the registry's names, MACs and analytics models are checked.
+
+The fifth (`verify-smart-cube-mac`) connects a GAN Gen4 cube named as the
+i4 advertises over both stand-in stacks: with a MAC saved by an earlier
+version, one from the advertisement or the scan, and one typed in, none of
+them asked for twice; a cube that also has Gen2's service, or whose Gen4
+service is not ready at once, is never read as Gen2; a wrong MAC typed in
+leaves the saved one in place.
 
 ## Cube monitor (developer mode)
 

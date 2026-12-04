@@ -14,12 +14,21 @@ export interface FakeBleState {
   /** stopNotifications fails, as the plugin's timeout makes it when the cube does not answer. */
   stopFails: boolean;
   cube: TestCube;
+  /** The name the cube advertises. */
+  name: string;
+  /** The cube also has GAN Gen2's service, listed first. */
+  gen2Service: boolean;
+  /** The MAC in the cube's advertisement (GAN's manufacturer data), or null. */
+  advertisedMac: string | null;
 }
 
 export const FAKE_DEVICE_ID = 'FAKE-CUBE-1';
 export const FAKE_DEVICE_NAME = 'GAN12 ui fake';
 
-export const fakeBle: FakeBleState = { log: [], connected: false, managerAlive: false, stopFails: false, cube: new TestCube() };
+export const fakeBle: FakeBleState = {
+  log: [], connected: false, managerAlive: false, stopFails: false, cube: new TestCube(),
+  name: FAKE_DEVICE_NAME, gen2Service: false, advertisedMac: null,
+};
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 let tail: Promise<unknown> = Promise.resolve();
@@ -57,7 +66,12 @@ export function resetFakeBle({ leftover = false } = {}) {
   fakeBle.cube = new TestCube();
   fakeBle.connected = leftover;
   fakeBle.managerAlive = leftover;
+  fakeBle.name = FAKE_DEVICE_NAME;
+  fakeBle.gen2Service = false;
+  fakeBle.advertisedMac = null;
 }
+
+let scanTimer: ReturnType<typeof setTimeout> | null = null;
 
 const props = (write: boolean, notify: boolean) => ({
   broadcast: false, read: false, writeWithoutResponse: false, write, notify, indicate: false,
@@ -68,9 +82,16 @@ export const BleClient = {
   initialize: () => queue(async () => { fakeBle.log.push('initialize'); fakeBle.managerAlive = true; }),
   isEnabled: () => queue(async () => true),
   openAppSettings: async () => {},
-  requestLEScan: () => queue(async () => {}),
-  stopLEScan: () => queue(async () => {}),
-  getDevices: (ids: string[]) => queue(async () => ids.filter((id) => id === FAKE_DEVICE_ID).map((deviceId) => ({ deviceId, name: FAKE_DEVICE_NAME }))),
+  requestLEScan: (_options: unknown, onResult?: (result: unknown) => void) => queue(async () => {
+    // One advertisement soon after the scan starts, with GAN's manufacturer data (the plugin drops the company ID).
+    const mac = fakeBle.advertisedMac?.split(':').map((h) => parseInt(h, 16)).reverse();
+    const manufacturerData = mac ? { '1': new DataView(new Uint8Array([0, 0, 0, ...mac]).buffer) } : undefined;
+    scanTimer = setTimeout(() => onResult?.({
+      device: { deviceId: FAKE_DEVICE_ID, name: fakeBle.name }, localName: fakeBle.name, manufacturerData,
+    }), 20);
+  }),
+  stopLEScan: () => queue(async () => { if (scanTimer) clearTimeout(scanTimer); scanTimer = null; }),
+  getDevices: (ids: string[]) => queue(async () => ids.filter((id) => id === FAKE_DEVICE_ID).map((deviceId) => ({ deviceId, name: fakeBle.name }))),
   getConnectedDevices: () => queue(async () => {
     fakeBle.log.push('getConnectedDevices');
     if (!fakeBle.managerAlive) throw new Error('Bluetooth LE not initialized.');
@@ -85,13 +106,21 @@ export const BleClient = {
   }),
   getServices: (deviceId: string) => queue(async () => {
     requireLink(deviceId);
-    return [{
+    const gen4 = {
       uuid: '00000010-0000-fff7-fff6-fff5fff4fff0',
       characteristics: [
         { uuid: '0000fff5-0000-1000-8000-00805f9b34fb', properties: props(true, false), descriptors: [] },
         { uuid: '0000fff6-0000-1000-8000-00805f9b34fb', properties: props(false, true), descriptors: [] },
       ],
-    }];
+    };
+    const gen2 = {
+      uuid: '6e400001-b5a3-f393-e0a9-e50e24dc4179',
+      characteristics: [
+        { uuid: '28be4a4a-cd67-11e9-a32f-2a2ae2dbcce4', properties: props(true, false), descriptors: [] },
+        { uuid: '28be4cb6-cd67-11e9-a32f-2a2ae2dbcce4', properties: props(false, true), descriptors: [] },
+      ],
+    };
+    return fakeBle.gen2Service ? [gen2, gen4] : [gen4];
   }),
   write: (deviceId: string, _service: string, _characteristic: string, value: DataView) => queue(async () => {
     requireLink(deviceId);

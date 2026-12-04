@@ -138,6 +138,47 @@ function release(device: BluetoothDevice, notifying: readonly BluetoothRemoteGAT
   return done;
 }
 
+/** The cube does not have this service (or it is not one the page may use). */
+const missingService = (error: unknown) =>
+  error instanceof DOMException && (error.name === 'NotFoundError' || error.name === 'SecurityError');
+
+/**
+ * The first of `protocols` whose service the cube has, picked from the cube's
+ * service list as the iOS transport does, so a GAN Gen4 cube is never taken
+ * for Gen3 or Gen2. Where the list cannot be read, each service is asked for
+ * in turn; only a missing service moves on to the next protocol, and any other
+ * failure (a link not ready yet) ends the attempt instead of falling through
+ * to a protocol the cube does not speak.
+ */
+async function pickProtocol(
+  server: BluetoothRemoteGATTServer,
+  protocols: readonly CubeProtocol[],
+  services: Map<string, BluetoothRemoteGATTService>,
+): Promise<CubeProtocol | null> {
+  let listed: BluetoothRemoteGATTService[] = [];
+  try {
+    listed = typeof server.getPrimaryServices === 'function' ? await server.getPrimaryServices() : [];
+  } catch {
+    // Some stacks fail the full list; ask for each below.
+  }
+  for (const candidate of protocols) {
+    const found = listed.find((s) => sameUuid(s.uuid, candidate.service));
+    if (found) {
+      services.set(candidate.service, found);
+      return candidate;
+    }
+  }
+  for (const candidate of protocols) {
+    try {
+      services.set(candidate.service, await server.getPrimaryService(candidate.service));
+      return candidate;
+    } catch (error) {
+      if (!missingService(error)) throw error;
+    }
+  }
+  return null;
+}
+
 /**
  * Connect a cube chosen with requestCube(), as the first of `protocols` whose
  * service it has. `macs` are the MACs to try (the protocol's driver decides
@@ -160,15 +201,7 @@ export async function connectCube(
   let driver;
   try {
     const services = new Map<string, BluetoothRemoteGATTService>();
-    for (const candidate of protocols) {
-      try {
-        services.set(candidate.service, await server.getPrimaryService(candidate.service));
-        protocol = candidate;
-        break;
-      } catch {
-        // Not this one.
-      }
-    }
+    protocol = await pickProtocol(server, protocols, services);
     if (!protocol) throw new Error(UNSUPPORTED_ERROR);
     for (const { service, characteristic } of [...protocol.write, ...protocol.notify]) {
       if (characteristics.has(characteristic)) continue;

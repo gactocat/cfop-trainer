@@ -336,10 +336,12 @@ function onTraffic(record: CubeTrafficRecord) {
   if (record.valid) valid++;
   else if (record.valid === false) invalid++;
   // Noise from a wrong MAC fails the packet check most of the time (the test cube counts as GAN).
+  // A remembered MAC is kept: it made this cube answer before, so the noise
+  // more likely comes from the link, and forgetting it would ask for the MAC
+  // on every later attempt (Forget saved MAC addresses clears it).
   const usesMac = chosen?.family ? chosen.family.mac !== 'none' : true;
   if (usesMac && !confirmed && valid + invalid >= 20 && valid < (valid + invalid) / 2) {
     endReason = 'wrong-mac';
-    if (chosen?.name) settings.forgetMac(chosen.name);
     connection?.disconnect();
   }
 }
@@ -375,7 +377,6 @@ function onDisconnect(_reason?: string, wrongMac?: boolean) {
   if (wrongMac && endReason !== 'user') {
     // No MAC tried made the cube answer.
     endReason = 'wrong-mac';
-    if (chosen?.name) settings.forgetMac(chosen.name);
   }
   const reason = endReason;
   endReason = null;
@@ -513,11 +514,24 @@ async function connectWith(macs: readonly string[]) {
 }
 
 /** The MAC to use without asking: typed, remembered for the cube, or read from its scan. */
+/**
+ * The MAC remembered for a cube, by its name as the browser or the app
+ * reports it (matched without regard to case or surrounding spaces), in the
+ * form the store writes.
+ */
+function savedMac(name: string): string | null {
+  const macs = settings.getSnapshot().macs;
+  const key = name.trim().toLowerCase();
+  const saved = macs[name] ?? Object.entries(macs).find(([n]) => n.trim().toLowerCase() === key)?.[1];
+  const bytes = saved ? parseMac(saved) : null;
+  return bytes ? formatMac(bytes) : null;
+}
+
 function knownMac(typedMac: string): string | null {
   const typed = parseMac(typedMac);
   if (typed) return formatMac(typed);
-  const saved = chosen?.name ? settings.getSnapshot().macs[chosen.name] : undefined;
-  if (saved && parseMac(saved)) return saved;
+  const saved = chosen?.name ? savedMac(chosen.name) : null;
+  if (saved) return saved;
   return chosen?.scannedMac ?? null;
 }
 

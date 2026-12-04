@@ -19,9 +19,26 @@ export interface FakeWebCube {
   away: boolean;
 }
 
+export interface FakeWebCubeOptions {
+  /** The cube also has GAN Gen2's service (its notifications are the Gen4 ones, which Gen2 cannot read). */
+  gen2Service?: boolean;
+  /** This many lookups of the Gen4 service fail as a link not ready yet does (NetworkError). */
+  gen4LookupFailures?: number;
+  /** The browser cannot list the services (getPrimaryServices fails), so each is asked for. */
+  noServiceList?: boolean;
+  /** The MAC the cube advertises, read by watchAdvertisements (Chrome with its flag); none: no watchAdvertisements. */
+  advertisedMac?: string;
+}
+
+const GEN4_SERVICE = '00000010-0000-fff7-fff6-fff5fff4fff0';
+const GEN2_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dc4179';
+const GEN2_STATE = '28be4cb6-cd67-11e9-a32f-2a2ae2dbcce4';
+const GEN2_COMMAND = '28be4a4a-cd67-11e9-a32f-2a2ae2dbcce4';
+
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
+export function fakeWebCube(name = 'GAN12 ui fake', options: FakeWebCubeOptions = {}): FakeWebCube {
+  let gen4LookupFailures = options.gen4LookupFailures ?? 0;
   const log: string[] = [];
   const cube = new TestCube();
   let connected = false;
@@ -86,7 +103,7 @@ export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
     },
   });
   const service = {
-    uuid: '00000010-0000-fff7-fff6-fff5fff4fff0',
+    uuid: GEN4_SERVICE,
     getCharacteristic: async (uuid: string) => {
       requireLink();
       if (uuid === state.uuid) return state;
@@ -94,6 +111,17 @@ export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
       throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError');
     },
   };
+  // The same characteristics under Gen2's UUIDs: a driver that picks Gen2 reads Gen4 packets as noise.
+  const gen2 = {
+    uuid: GEN2_SERVICE,
+    getCharacteristic: async (uuid: string) => {
+      requireLink();
+      if (uuid === GEN2_STATE) return state;
+      if (uuid === GEN2_COMMAND) return command;
+      throw new DOMException('No Characteristics matching UUID found in Service.', 'NotFoundError');
+    },
+  };
+  const services = options.gen2Service ? [gen2, service] : [service];
   const gatt = {
     device,
     get connected() { return connected; },
@@ -112,10 +140,35 @@ export function fakeWebCube(name = 'GAN12 ui fake'): FakeWebCube {
     },
     getPrimaryService: async (uuid: string) => {
       requireLink();
-      if (uuid === service.uuid) return service;
+      if (uuid === service.uuid && gen4LookupFailures > 0) {
+        gen4LookupFailures--;
+        throw new DOMException('GATT operation failed for unknown reason.', 'NetworkError');
+      }
+      const found = services.find((s) => s.uuid === uuid);
+      if (found) return found;
       throw new DOMException('No Services matching UUID found in Device.', 'NotFoundError');
+    },
+    getPrimaryServices: async () => {
+      requireLink();
+      if (options.noServiceList) throw new DOMException('GATT operation failed for unknown reason.', 'NetworkError');
+      return services;
     },
   };
   Object.assign(device, { name, id: 'fake-web-cube', gatt });
+  if (options.advertisedMac) {
+    // GAN's manufacturer data: company 0x0001 (one of GAN_CIC_LIST), then the MAC reversed in the last 6 of 9 bytes.
+    const mac = options.advertisedMac.split(':').map((h) => parseInt(h, 16));
+    const data = new DataView(new Uint8Array([0x00, 0x00, 0x00, ...mac.reverse()]).buffer);
+    Object.assign(device, {
+      watchAdvertisements: async ({ signal }: { signal?: AbortSignal } = {}) => {
+        log.push('watchAdvertisements');
+        const timer = setTimeout(() => {
+          if (connected) return;
+          device.dispatchEvent(Object.assign(new Event('advertisementreceived'), { manufacturerData: new Map([[0x0001, data]]) }));
+        }, 50);
+        signal?.addEventListener('abort', () => clearTimeout(timer));
+      },
+    });
+  }
   return fake;
 }
