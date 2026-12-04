@@ -55,7 +55,8 @@ Where they differ, the store and the drivers take it in:
   (GAN, QiYi's Sync State, GoCube). MoYu32 and Giiker cubes cannot be reset:
   the app then follows their turns from solved and ignores their own state
   reports until the next connection.
-- Gyro. Only kept for developer notes; nothing uses it.
+- Gyro. Only kept for developer notes and shown in developer mode's cube
+  monitor (below); nothing else uses it.
 - Model sent to analytics: GAN Gen4's hardware name as before; for the others
   the model with any part of the MAC at the end of the name removed.
 
@@ -534,3 +535,36 @@ and QiYi, the MAC found from the name. What no capture shows is built from
 the protocol's fields and read back (GAN Gen3, a scrambled MoYu state, QiYi's
 reset and a turn recovered from its history, MoYu answering only the second
 MAC tried), and the registry's names, MACs and analytics models are checked.
+
+## Cube monitor (developer mode)
+
+`/cube-monitor` (Cube monitor, キューブモニター, under Developer mode in
+Settings while it is on) shows the connected cube as it talks to the app:
+brand, protocol, model, name, MAC, firmware, hardware version and date where
+the protocol reports them, the driver's capabilities, status and uptime, the
+battery and when it was read; the cube as tracked (3D) and whether it is
+solved; the gyro; the turns, newest first (as reported, as read in the
+holding with slices marked, cube clock, arrival, and delay against the
+connection's quickest turn); and every packet in hex, on the air and
+decrypted. Ask battery, Mark as solved, Disconnect and Reconnect use the
+store's own actions. The developer cube's packets are not shown (it has no
+Bluetooth link).
+
+`lib/dev-mode/cube-monitor.ts` listens through the store's `subscribeTap`
+from the moment developer mode is on (`DevMode`), so a connection made
+before the page opens is there too. It keeps the last 400 packets and 200
+turns in memory and tells the page at most every 200 ms, so a cube streaming
+for hours costs the same. Nothing is saved or sent (it has the MAC): Copy
+log puts it on the clipboard as text. Pause stops keeping packets.
+
+What each protocol gives it:
+
+| Protocol | Firmware / hardware | Cube clock | Gyro |
+| --- | --- | --- | --- |
+| GAN Gen4 | firmware, hardware, date | yes | yes |
+| GAN Gen2 / Gen3, MoYu AI 2023 | firmware, hardware | yes | Gen2 when the cube has one |
+| MoYu32 | firmware, hardware | yes | when the cube has one |
+| QiYi | neither (model from the name) | yes | no |
+| Giiker | neither | no | no |
+| GoCube | neither | no | GoCube, not Rubik's Connected |
+

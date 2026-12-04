@@ -20,6 +20,19 @@ export function DevMode() {
     if (wasActive.current && !active && getCubeSnapshot().virtual) disconnect();
     wasActive.current = active;
   }, [active]);
+  // The cube monitor (/cube-monitor) listens from the mode's start, so a
+  // connection made before the page is opened is there too.
+  useEffect(() => {
+    if (!active) return;
+    let stopped = false;
+    let stop = () => {};
+    void import('@/lib/dev-mode/cube-monitor').then((monitor) => {
+      if (stopped) return;
+      monitor.startCubeMonitor();
+      stop = monitor.stopCubeMonitor;
+    });
+    return () => { stopped = true; stop(); };
+  }, [active]);
   if (!mounted || !active) return null;
   return <Suspense fallback={null}><DevNoteLayer /></Suspense>;
 }

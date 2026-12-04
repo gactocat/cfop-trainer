@@ -148,3 +148,20 @@ export const readMoveCount = (turns: readonly ReportedTurn[], frame: Frame): num
  */
 export const liveMoves = (turns: readonly { face: Face; amount: number; cubeTime: number }[], frame: Frame): string[] =>
   readTurns(turns.map((t) => ({ face: t.face, amount: t.amount, t: t.cubeTime })), frame, { merge: false }).moves.map((m) => m.move);
+
+/**
+ * Each reported turn read as the move it is part of, without merging: both
+ * turns of a slice read as the slice ("M"), the others as face turns in the
+ * user's notation. For developer mode's cube monitor.
+ */
+export function readEachTurn(turns: readonly ReportedTurn[], frame: Frame, windowMs = SLICE_WINDOW_MS): { move: string; slice: boolean }[] {
+  const partner = pairSlices(turns, windowMs);
+  const moves = readTurns(turns, frame, { merge: false, windowMs }).moves;
+  const out: { move: string; slice: boolean }[] = [];
+  let next = 0;
+  turns.forEach((_, i) => {
+    const slice = partner[i] >= 0;
+    out.push(slice && partner[i] < i ? out[partner[i]] : { move: moves[next++]?.move ?? '', slice });
+  });
+  return out;
+}

@@ -11,7 +11,7 @@ import { track } from '@/lib/analytics';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import type { CubeEvent } from '@/lib/smart-cube/cube-protocol';
+import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
 import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
@@ -29,13 +29,35 @@ export type SmartCubeProblem =
   // iOS app only.
   | 'none-found' | 'bluetooth-off' | 'bluetooth-denied';
 
+/** The link in use, for developer mode's cube monitor (never sent anywhere: it has the MAC). */
+export interface SmartCubeLink {
+  brand: SmartCubeBrand;
+  protocol: SmartCubeProtocolId;
+  /** Empty when the protocol needs none. */
+  mac: string;
+  capabilities: CubeCapabilities;
+}
+
+/** What the cube says it is beyond model and firmware, where its protocol reports it. */
+export interface SmartCubeHardware {
+  hardwareVersion: string | null;
+  productDate: string | null;
+  gyroSupported: boolean | null;
+}
+
 export interface SmartCubeSnapshot {
   status: SmartCubeStatus;
   problem: SmartCubeProblem | null;
   deviceName: string | null;
   battery: number | null;
+  /** When the battery was last read (performance.now()). */
+  batteryAt: number | null;
   model: string | null;
   firmware: string | null;
+  hardware: SmartCubeHardware | null;
+  link: SmartCubeLink | null;
+  /** When the connection came up (performance.now()); kept while it reconnects. */
+  connectedAt: number | null;
   /** Tracked cube state in the cube's own frame; null until the cube reports it. */
   state: CubeState | null;
   /** iOS app: cubes found by the last scan, to pick from. */
@@ -65,7 +87,8 @@ export interface SmartCubeTurn {
 }
 
 const INITIAL: SmartCubeSnapshot = {
-  status: 'idle', problem: null, deviceName: null, battery: null, model: null, firmware: null, state: null, found: [],
+  status: 'idle', problem: null, deviceName: null, battery: null, batteryAt: null, model: null, firmware: null, hardware: null,
+  link: null, connectedAt: null, state: null, found: [],
   calibration: 0, virtual: false, reconnecting: false,
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
@@ -158,6 +181,17 @@ export function subscribeTurns(listener: (turn: SmartCubeTurn) => void) {
   return () => { turnListeners.delete(listener); };
 }
 
+/** Everything the cube sends and is sent, as it happens: developer mode's cube monitor only. */
+export interface SmartCubeTap {
+  traffic?(record: CubeTrafficRecord): void;
+  event?(event: CubeEvent): void;
+}
+const taps = new Set<SmartCubeTap>();
+export function subscribeTap(tap: SmartCubeTap) {
+  taps.add(tap);
+  return () => { taps.delete(tap); };
+}
+
 /** Why a smart cube cannot be used here, or null when it can. */
 export function unsupportedReason(): SmartCubeUnsupported | null {
   if (typeof window === 'undefined') return 'browser';
@@ -208,10 +242,20 @@ const STAGE_OF: Partial<Record<SmartCubeProblem, FailedStage>> = {
 /** A hardware name made of printable characters: data that decrypted. */
 const readable = (name: string | undefined) => !!name && /^[\x20-\x7e]+$/.test(name);
 
+const linkOf = (link: CubeConnection): SmartCubeLink => ({
+  brand: link.brand, protocol: link.protocol, mac: link.mac, capabilities: link.capabilities,
+});
+
 function onEvent(event: CubeEvent) {
+  taps.forEach((tap) => tap.event?.(event));
   switch (event.type) {
     case 'HARDWARE':
-      update({ model: event.hardwareName ?? null, firmware: event.softwareVersion ?? null });
+      update({
+        model: event.hardwareName ?? null, firmware: event.softwareVersion ?? null,
+        hardware: { hardwareVersion: event.hardwareVersion ?? null, productDate: event.productDate ?? null, gyroSupported: event.gyroSupported ?? null },
+        // The MAC that worked is known by now where several were tried.
+        link: connection ? linkOf(connection) : snapshot.link,
+      });
       // Reported once the model is known: the model, brand and protocol only, never the cube's name or MAC.
       if (!announced && !snapshot.virtual && connection) {
         announced = true;
@@ -234,7 +278,7 @@ function onEvent(event: CubeEvent) {
       }
       break;
     case 'BATTERY':
-      update({ battery: event.batteryLevel });
+      update({ battery: event.batteryLevel, batteryAt: performance.now() });
       break;
     case 'GYRO': {
       const { x, y, z, w } = event.quaternion;
@@ -284,6 +328,7 @@ function onEvent(event: CubeEvent) {
 }
 
 function onTraffic(record: CubeTrafficRecord) {
+  taps.forEach((tap) => tap.traffic?.(record));
   if (record.op !== 'notify') return;
   lastNotification = performance.now();
   // The cube talks again: the link is back.
@@ -357,7 +402,7 @@ function endConnection(status: SmartCubeStatus, problem: SmartCubeProblem | null
     announced = false;
     track('smart_cube_disconnected', { reason: problem === null ? 'user' : problem === 'lost' ? 'lost' : 'other' });
   }
-  update({ status, problem, state: null, virtual: false, reconnecting: false });
+  update({ status, problem, state: null, virtual: false, reconnecting: false, link: null, connectedAt: null });
 }
 
 function stopReconnect() {
@@ -456,7 +501,11 @@ async function connectWith(macs: readonly string[]) {
     return;
   }
   startHeartbeat();
-  update({ status: 'connected', battery: null, model: null, firmware: null, state: null, found: [] });
+  update({
+    status: 'connected', battery: null, batteryAt: null, model: null, firmware: null, hardware: null, state: null, found: [],
+    link: linkOf(connection),
+    connectedAt: performance.now(),
+  });
   // Turns count only after the cube has reported its state, so ask for it first.
   for (const type of ['REQUEST_FACELETS', 'REQUEST_HARDWARE', 'REQUEST_BATTERY'] as const) {
     await connection?.sendCommand({ type }).catch(() => {});
@@ -579,6 +628,17 @@ export async function connectVirtual(name: string, mac: string, open: (handlers:
   if (snapshot.status === 'scanning') await stopScan();
   chosen = { name, nativeId: null, scannedMac: mac, virtual: true, family: null, open: async (_macs, handlers) => open(handlers) };
   await connectWith([mac]);
+}
+
+/** Ask the cube for its battery level now (developer mode's cube monitor). False when it could not be asked. */
+export async function requestBattery(): Promise<boolean> {
+  if (!connection || snapshot.status !== 'connected') return false;
+  try {
+    await connection.sendCommand({ type: 'REQUEST_BATTERY' });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

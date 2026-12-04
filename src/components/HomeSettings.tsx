@@ -55,7 +55,7 @@ const THEME_ICON = (
   </Icon>
 );
 // Developer mode's rows: code for the mode itself, a sticky note for the notes,
-// a book for the help texts, a flask for the cube made in software (not the
+// a book for the help texts, a signal for the cube monitor, a flask for the cube made in software (not the
 // smart cube's own box), and an arrow turning back for the reset.
 const DEV_MODE_ICON = <Icon><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></Icon>;
 const DEV_NOTES_ICON = <Icon><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6" /></Icon>;
@@ -66,6 +66,8 @@ const DEV_CUBE_ICON = (
     <path d="M6.453 15h11.094M8.5 2h7" />
   </Icon>
 );
+// A line of a signal for the cube monitor.
+const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
 const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
@@ -143,6 +145,14 @@ function DevModeSettings() {
         <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
+      {enabled && (
+        <Link href="/cube-monitor" data-ui="DevModeSettings.cubeMonitor"
+          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+          {rowIcon(CUBE_MONITOR_ICON)}
+          <span className="min-w-0 flex-1 text-sm font-medium">{t('cubeMonitor.title')}</span>
+          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        </Link>
+      )}
       {enabled && (
         <SettingRow icon={DEV_CUBE_ICON} label={t('smartCube.test.title')} info="dev.testCube">
           {devCube

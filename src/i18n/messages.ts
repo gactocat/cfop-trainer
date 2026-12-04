@@ -181,6 +181,76 @@ const en = {
   'devNotes.more': 'The latest {count} are shown.',
   'devNotes.doneBy': 'Done by {name} · {when}',
   'devNotes.doneAt': 'Done · {when}',
+  'cubeMonitor.title': 'Cube monitor',
+  'cubeMonitor.intro': 'The connected smart cube as it talks to the app, on this device only: nothing here is saved or sent.',
+  'cubeMonitor.connection': 'Connection',
+  'cubeMonitor.brand': 'Brand',
+  'cubeMonitor.protocol': 'Protocol',
+  'cubeMonitor.model': 'Model',
+  'cubeMonitor.name': 'Name',
+  'cubeMonitor.mac': 'MAC address',
+  'cubeMonitor.firmware': 'Firmware',
+  'cubeMonitor.hardware': 'Hardware',
+  'cubeMonitor.productDate': 'Made',
+  'cubeMonitor.features': 'Features',
+  'cubeMonitor.feature.clock': 'cube clock',
+  'cubeMonitor.feature.noClock': 'no clock',
+  'cubeMonitor.feature.reset': 'reset',
+  'cubeMonitor.feature.noReset': 'no reset',
+  'cubeMonitor.feature.streams': 'streams',
+  'cubeMonitor.feature.asked': 'asked when quiet',
+  'cubeMonitor.feature.gyro': 'gyro',
+  'cubeMonitor.feature.noGyro': 'no gyro',
+  'cubeMonitor.notReported': 'Not reported',
+  'cubeMonitor.notNeeded': 'Not needed',
+  'cubeMonitor.status': 'Status',
+  'cubeMonitor.status.connected': 'Connected',
+  'cubeMonitor.status.reconnecting': 'Reconnecting',
+  'cubeMonitor.status.connecting': 'Connecting',
+  'cubeMonitor.status.disconnected': 'Disconnected',
+  'cubeMonitor.status.idle': 'Not connected',
+  'cubeMonitor.connectedFor': 'Uptime',
+  'cubeMonitor.battery': 'Battery',
+  'cubeMonitor.batteryAt': 'Battery read',
+  'cubeMonitor.ago': '{seconds} s ago',
+  'cubeMonitor.turnCount': 'Turns',
+  'cubeMonitor.packetCount': 'Packets',
+  'cubeMonitor.askBattery': 'Ask battery',
+  'cubeMonitor.connect': 'Connect a cube',
+  'cubeMonitor.connectDevCube': 'Connect developer cube',
+  'cubeMonitor.state': 'Cube state',
+  'cubeMonitor.solved': 'Solved',
+  'cubeMonitor.notSolved': 'Not solved',
+  'cubeMonitor.stateUnknown': 'Not known yet',
+  'cubeMonitor.gyro': 'Gyro',
+  'cubeMonitor.gyro.quaternion': 'Orientation (quaternion)',
+  'cubeMonitor.gyro.velocity': 'Angular velocity',
+  'cubeMonitor.gyro.none': 'This cube reports no gyro.',
+  'cubeMonitor.gyro.waiting': 'No gyro report yet.',
+  'cubeMonitor.turns': 'Turns',
+  'cubeMonitor.turns.reported': 'Turn',
+  'cubeMonitor.turns.read': 'Read',
+  'cubeMonitor.turns.cubeTime': 'Cube ms',
+  'cubeMonitor.turns.received': 'Host s',
+  'cubeMonitor.turns.delay': 'Delay ms',
+  'cubeMonitor.turns.slice': 'slice',
+  'cubeMonitor.turns.recovered': 'from history',
+  'cubeMonitor.turns.empty': 'No turns yet.',
+  'cubeMonitor.turns.note': 'Newest first, the last {limit} kept. #: the cube’s turn number. Turn: as the cube reports it, in its own frame. Read: in your holding, a slice (M, E, S) from the two face turns the cube reports. Cube ms: the cube’s own clock. Host s: the second it arrived on this device (Copy log has the whole time). Delay ms: how much later than this connection’s quickest turn it arrived.',
+  'cubeMonitor.turns.noClock': 'This cube has no clock: turns carry the time they arrived, so there is no cube time or delay.',
+  'cubeMonitor.packets': 'Raw data',
+  'cubeMonitor.packets.pause': 'Pause',
+  'cubeMonitor.packets.resume': 'Resume',
+  'cubeMonitor.packets.copy': 'Copy log',
+  'cubeMonitor.packets.copied': 'Copied',
+  'cubeMonitor.packets.copyFailed': 'Could not copy',
+  'cubeMonitor.packets.clear': 'Clear',
+  'cubeMonitor.packets.kept': '{kept} kept of {total}',
+  'cubeMonitor.packets.skipped': 'Paused: {count} not kept',
+  'cubeMonitor.packets.empty': 'No packets yet.',
+  'cubeMonitor.packets.note': 'Newest first, the last {limit} kept. Each packet as sent over the air, and decrypted under it where the protocol encrypts.',
+  'cubeMonitor.packets.virtual': 'The developer cube is made in software: nothing comes over Bluetooth, so there are no packets to show.',
+  'cubeMonitor.packets.invalid': 'not read',
   'helpTexts.title': 'Help texts',
   'helpTexts.count': 'Every (i) in the app, {count} texts. Their messages are help.<id> in src/i18n/messages.ts.',
   'helpTexts.source': 'Source',
@@ -637,7 +707,7 @@ const en = {
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
 
-const DEV_PREFIXES = ['devMode.', 'devNotes.', 'helpTexts.', 'smartCube.test.', 'help.dev.'] as const;
+const DEV_PREFIXES = ['devMode.', 'devNotes.', 'helpTexts.', 'smartCube.test.', 'help.dev.', 'cubeMonitor.'] as const;
 type DevKey = Extract<MessageKey, `${(typeof DEV_PREFIXES)[number]}${string}`>;
 /** A language that leaves developer-mode text in English. */
 export type TranslatedMessages = Record<Exclude<MessageKey, DevKey>, string>;
@@ -645,6 +715,10 @@ export type TranslatedMessages = Record<Exclude<MessageKey, DevKey>, string>;
 const DEV_TEXT = Object.fromEntries(
   Object.entries(en).filter(([key]) => DEV_PREFIXES.some((prefix) => key.startsWith(prefix))),
 ) as Record<DevKey, string>;
+
+const CUBE_MONITOR_TEXT = Object.fromEntries(
+  Object.entries(en).filter(([key]) => key.startsWith('cubeMonitor.')),
+) as Record<Extract<MessageKey, `cubeMonitor.${string}`>, string>;
 
 const withDevText = (messages: TranslatedMessages): Messages => ({ ...DEV_TEXT, ...messages });
 
@@ -795,6 +869,9 @@ const ja: Messages = {
   'devNotes.more': '新しい {count} 件を表示しています。',
   'devNotes.doneBy': '{name} が対応済みにしました · {when}',
   'devNotes.doneAt': '対応済み · {when}',
+  // The cube monitor's text is left in English, as in the other languages.
+  ...CUBE_MONITOR_TEXT,
+  'cubeMonitor.title': 'キューブモニター',
   'helpTexts.title': '説明一覧',
   'helpTexts.count': 'アプリのすべての (i) の説明で、{count} 件です。文は src/i18n/messages.ts の help.<id> にあります。',
   'helpTexts.source': '原文',

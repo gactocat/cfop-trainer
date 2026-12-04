@@ -19,6 +19,8 @@ user id of a developer is written in the code.
    on, **Developer cube** (デベロッパーキューブ) below connects a smart cube
    made in software, turned from a panel (see `smart-cube.md`). Turning
    developer mode off disconnects it.
+   **Cube monitor** (キューブモニター) shows the connected smart cube's
+   details, turns and raw packets (see `smart-cube.md`).
    **Reset everything** (すべてリセット) below it deletes all the app keeps,
    on this device and in the account, signs out and loads the top page as
    for a first visitor (see [Reset everything](#reset-everything)).

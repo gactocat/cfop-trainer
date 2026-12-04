@@ -48,7 +48,7 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   (`lib/practice-pages.ts`), each practice's session under it
   (`/pll/random/session`), a case's times (`/pll/[id]/times`), `/random` (a redirect), `/account`,
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
-  (`/solve/cfop/records`), one solve of them
+  (`/solve/cfop/records`), `/cube-monitor` (developer mode), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
@@ -149,8 +149,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   (a token from the macOS Keychain; the database keeps only its hash). Its
   code loads only while it is on. A note also carries the screen's state and
   the fixes made without a word (a cube drawn again, `lib/player-watch.ts`),
-  kept in developer mode only (`lib/dev-mode/diagnostics.ts`). See
-  `docs/dev-mode.md`.
+  kept in developer mode only (`lib/dev-mode/diagnostics.ts`). The cube
+  monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
+  `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
+  turns and packets, in memory only. See `docs/dev-mode.md`.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 
