@@ -1,5 +1,5 @@
-// The smart cube connection: one GAN Gen4 cube, its battery and model, and the
-// cube state tracked from its turns. Same store contract as the app's other
+// The smart cube connection: one cube (any protocol in smart-cube/protocols.ts),
+// its battery and model, and the cube state tracked from its turns. Same store contract as the app's other
 // stores; turns are also pushed to `subscribeTurns` listeners so a trainer can
 // follow them one by one.
 //
@@ -11,10 +11,12 @@ import { track } from '@/lib/analytics';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { formatMac, parseMac, type GanCubeEvent } from '@/lib/smart-cube/gan-gen4';
-import type { GanConnectionHandlers, GanGen4Connection, GanTrafficRecord } from '@/lib/smart-cube/gan-gen4-session';
+import type { CubeEvent } from '@/lib/smart-cube/cube-protocol';
+import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
+import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
-import { connectGanGen4, requestGanCube, watchGanMac } from '@/lib/smart-cube/gan-web-bluetooth';
+import { connectCube, requestCube, watchGanMac } from '@/lib/smart-cube/gan-web-bluetooth';
+import { analyticsModel, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { smartCubeUnsupported, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import * as settings from '@/lib/smart-cube-settings-store';
@@ -23,7 +25,7 @@ export type { FoundCube };
 export type SmartCubeStatus = 'idle' | 'choosing' | 'scanning' | 'reading-mac' | 'needs-mac' | 'connecting' | 'connected';
 /** Why the last attempt or connection ended, for the settings panel. */
 export type SmartCubeProblem =
-  | 'not-gen4' | 'invalid-mac' | 'wrong-mac' | 'lost' | 'failed'
+  | 'unsupported' | 'invalid-mac' | 'wrong-mac' | 'lost' | 'failed'
   // iOS app only.
   | 'none-found' | 'bluetooth-off' | 'bluetooth-denied';
 
@@ -68,6 +70,8 @@ const INITIAL: SmartCubeSnapshot = {
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
 const SILENCE_MS = 3000;
+/** A cube that does not stream is asked for its battery when quiet this long, so its answer shows the link is up. */
+const PING_MS = 1000;
 /** A lost link is tried again for this long before the cube counts as gone. */
 const RECONNECT_MS = 30000;
 /** The wait before each try to reconnect. */
@@ -86,20 +90,29 @@ interface ChosenCube {
   scannedMac: string | null;
   /** The test cube rather than a cube over Bluetooth. */
   virtual?: boolean;
-  open(mac: string, handlers: GanConnectionHandlers): Promise<GanGen4Connection>;
+  /** What the cube is, by its name; null for the test cube (a GAN Gen4 cube made in software). */
+  family: CubeFamily | null;
+  /** Connect with these MACs to try (none for a cube that needs none). */
+  open(macs: readonly string[], handlers: CubeConnectionHandlers): Promise<CubeConnection>;
 }
 
 let snapshot = INITIAL;
 const listeners = new Set<() => void>();
 const turnListeners = new Set<(turn: SmartCubeTurn) => void>();
 let chosen: ChosenCube | null = null;
-let connection: GanGen4Connection | null = null;
+let connection: CubeConnection | null = null;
 let heartbeat: ReturnType<typeof setInterval> | null = null;
 let lastNotification = 0;
 let valid = 0;
 let invalid = 0;
 let confirmed = false;
-let pendingMac: string | null = null;
+// The MACs the connection was opened with (empty for a cube that needs none); null before any.
+let pendingMacs: readonly string[] | null = null;
+// After "mark as solved" on a cube that cannot be reset, its own reports would bring the old state back.
+let ignoreReports = false;
+let lastPing = 0;
+// Analytics: a failed attempt is reported once.
+let failureReported = false;
 let endReason: SmartCubeProblem | 'user' | null = null;
 let lastMoveSerial: number | null = null;
 // Cube clock minus host clock, for turns recovered from the cube's history.
@@ -168,22 +181,55 @@ function problemOf(error: unknown): SmartCubeProblem {
   const problem = (error as { problem?: unknown } | null)?.problem;
   if (problem === 'bluetooth-off' || problem === 'bluetooth-denied') return problem;
   const message = error instanceof Error ? error.message : '';
-  return message.includes('Gen4') ? 'not-gen4' : 'failed';
+  return /Gen4|services the app knows/.test(message) ? 'unsupported' : 'failed';
 }
 
-function onEvent(event: GanCubeEvent) {
+/** Where a connection attempt stopped, for analytics. */
+type FailedStage = 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
+
+/** Report a failed attempt once: the cube's brand and protocol when known, never its name or MAC. */
+function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily | null | undefined = chosen?.family) {
+  if (failureReported || chosen?.virtual) return;
+  failureReported = true;
+  const message = error instanceof Error ? error.message : '';
+  const timedOut = /time(d)? ?out/i.test(message);
+  track('smart_cube_connect_failed', {
+    brand: family?.brand ?? null,
+    // The protocol is known once connected, or when the brand has only one.
+    protocol: connection?.protocol ?? (family && family.protocols.length === 1 ? family.protocols[0].id : null),
+    stage: stage === 'failed' && timedOut ? 'timeout' : stage,
+  });
+}
+
+const STAGE_OF: Partial<Record<SmartCubeProblem, FailedStage>> = {
+  unsupported: 'unsupported', 'bluetooth-off': 'bluetooth_off', 'bluetooth-denied': 'bluetooth_denied', failed: 'failed',
+};
+
+/** A hardware name made of printable characters: data that decrypted. */
+const readable = (name: string | undefined) => !!name && /^[\x20-\x7e]+$/.test(name);
+
+function onEvent(event: CubeEvent) {
   switch (event.type) {
     case 'HARDWARE':
       update({ model: event.hardwareName ?? null, firmware: event.softwareVersion ?? null });
-      // Reported once the model is known: the model only, never the cube's name or MAC.
-      if (!announced && !snapshot.virtual) {
+      // Reported once the model is known: the model, brand and protocol only, never the cube's name or MAC.
+      if (!announced && !snapshot.virtual && connection) {
         announced = true;
-        track('smart_cube_connected', { model: event.hardwareName ?? null, screen: window.location.pathname });
+        track('smart_cube_connected', {
+          model: analyticsModel(connection.protocol, event.hardwareName ?? null, connection.deviceName),
+          brand: connection.brand,
+          protocol: connection.protocol,
+          screen: window.location.pathname,
+        });
       }
       // A readable model name proves the MAC decrypts the data; remember it.
-      if (!confirmed && event.hardwareName?.startsWith('GAN') && chosen?.name && pendingMac) {
+      if (!confirmed && readable(event.hardwareName) && chosen?.name && !chosen.virtual && connection) {
         confirmed = true;
-        settings.rememberMac(chosen.name, pendingMac);
+        if (connection.mac) {
+          settings.rememberMac(chosen.name, connection.mac);
+          // Reconnect with the MAC that worked, not every one tried.
+          pendingMacs = [connection.mac];
+        }
         if (chosen.nativeId) settings.rememberLastCube(chosen.nativeId, chosen.name);
       }
       break;
@@ -199,6 +245,7 @@ function onEvent(event: GanCubeEvent) {
       // The cube's own state, reported on request and about once a second.
       // Resync to it only when no turn is in flight (the turns applied are
       // newer) and not while a reset is being confirmed (see markSolved).
+      if (ignoreReports) break;
       const state = stateFromArrays(event.state.CP, event.state.CO, event.state.EP, event.state.EO);
       if (!state) break;
       const decision = faceletsDecision({
@@ -236,15 +283,16 @@ function onEvent(event: GanCubeEvent) {
   }
 }
 
-function onTraffic(record: GanTrafficRecord) {
+function onTraffic(record: CubeTrafficRecord) {
   if (record.op !== 'notify') return;
   lastNotification = performance.now();
   // The cube talks again: the link is back.
   if (snapshot.reconnecting && connection && record.valid) reconnected();
   if (record.valid) valid++;
-  else invalid++;
-  // Noise from a wrong MAC fails the packet check most of the time.
-  if (!confirmed && valid + invalid >= 20 && valid < (valid + invalid) / 2) {
+  else if (record.valid === false) invalid++;
+  // Noise from a wrong MAC fails the packet check most of the time (the test cube counts as GAN).
+  const usesMac = chosen?.family ? chosen.family.mac !== 'none' : true;
+  if (usesMac && !confirmed && valid + invalid >= 20 && valid < (valid + invalid) / 2) {
     endReason = 'wrong-mac';
     if (chosen?.name) settings.forgetMac(chosen.name);
     connection?.disconnect();
@@ -262,16 +310,28 @@ function startHeartbeat() {
     // A hidden page (the app in the background) runs no timers and may get
     // notifications late; it is not silence.
     if (document.hidden) lastNotification = performance.now();
-    if (connection && performance.now() - lastNotification > SILENCE_MS) {
+    const quiet = performance.now() - lastNotification;
+    if (connection && quiet > SILENCE_MS) {
       endReason = 'lost';
       connection.disconnect();
+      return;
+    }
+    // A cube that sends nothing between turns is asked something, so silence still means a lost link.
+    if (connection && !connection.capabilities.streams && quiet > PING_MS && performance.now() - lastPing > PING_MS) {
+      lastPing = performance.now();
+      void connection.sendCommand({ type: 'REQUEST_BATTERY' }).catch(() => {});
     }
   }, 1000);
 }
 
-function onDisconnect() {
+function onDisconnect(_reason?: string, wrongMac?: boolean) {
   connection = null;
   stopHeartbeat();
+  if (wrongMac && endReason !== 'user') {
+    // No MAC tried made the cube answer.
+    endReason = 'wrong-mac';
+    if (chosen?.name) settings.forgetMac(chosen.name);
+  }
   const reason = endReason;
   endReason = null;
   lastMoveSerial = null;
@@ -279,10 +339,13 @@ function onDisconnect() {
   // Lost (silent, or dropped by the cube or the system) once it was working:
   // keep the screens as they are and connect again.
   const lost = reason === 'lost' || reason === null;
-  if (lost && chosen && pendingMac && (snapshot.reconnecting || (snapshot.status === 'connected' && snapshot.state !== null))) {
+  if (lost && chosen && pendingMacs && (snapshot.reconnecting || (snapshot.status === 'connected' && snapshot.state !== null))) {
     startReconnect(reason ? 'silence' : 'dropped');
     return;
   }
+  if (reason === 'wrong-mac') reportFailure('decrypt_failed');
+  // Connected but never heard from (or never told its state).
+  else if (!announced && reason !== 'user' && !snapshot.reconnecting) reportFailure('timeout');
   endConnection(reason === 'wrong-mac' ? 'needs-mac' : 'idle', reason === 'user' ? null : reason ?? 'lost');
 }
 
@@ -319,25 +382,25 @@ function startReconnect(why: 'silence' | 'dropped') {
 async function reconnectOnce() {
   retryTimer = null;
   const cube = chosen;
-  const mac = pendingMac;
+  const macs = pendingMacs;
   const left = reconnectUntil - performance.now();
   if (!snapshot.reconnecting || connection) return;
-  if (!cube || !mac || left <= 0) {
+  if (!cube || !macs || left <= 0) {
     noteDiagnostic('smart-cube-reconnect-failed', { virtual: snapshot.virtual, afterMs: Math.round(performance.now() - lostAt) });
     if (announced) track('smart_cube_reconnect', { success: false });
     endConnection('idle', 'lost');
     return;
   }
   const attempt = ++reconnectTry;
-  let link: GanGen4Connection | null = null;
+  let link: CubeConnection | null = null;
   // A link from an earlier try, or one that came too late, talks to no one.
   const mine = () => link !== null && connection === link;
-  const handlers: GanConnectionHandlers = {
+  const handlers: CubeConnectionHandlers = {
     onEvent: (event) => { if (mine()) onEvent(event); },
     onTraffic: (record) => { if (mine()) onTraffic(record); },
-    onDisconnect: () => { if (mine()) onDisconnect(); },
+    onDisconnect: (reason, wrongMac) => { if (mine()) onDisconnect(reason, wrongMac); },
   };
-  const opening = cube.open(mac, handlers);
+  const opening = cube.open(macs, handlers);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     link = await Promise.race([
@@ -372,21 +435,24 @@ function reconnected() {
   update({ reconnecting: false });
 }
 
-async function connectWith(mac: string) {
+async function connectWith(macs: readonly string[]) {
   const cube = chosen;
   if (!cube) return;
   update({ status: 'connecting', problem: null, deviceName: cube.name, virtual: cube.virtual ?? false });
-  pendingMac = mac;
+  pendingMacs = macs;
   confirmed = false;
   valid = 0;
   invalid = 0;
   endReason = null;
   lastMoveSerial = null;
   clockOffset = null;
+  ignoreReports = false;
   try {
-    connection = await cube.open(mac, { onEvent, onTraffic, onDisconnect });
+    connection = await cube.open(macs, { onEvent, onTraffic, onDisconnect });
   } catch (error) {
-    update({ status: 'idle', problem: problemOf(error) });
+    const problem = problemOf(error);
+    reportFailure(STAGE_OF[problem] ?? 'failed', error);
+    update({ status: 'idle', problem });
     return;
   }
   startHeartbeat();
@@ -407,6 +473,29 @@ function knownMac(typedMac: string): string | null {
 }
 
 /**
+ * The MACs to connect the chosen cube with, or null when one must be found
+ * first: typed or remembered, else for a cube whose MAC follows from its name
+ * the ones its name gives; none for a cube that needs none.
+ */
+function macsFor(typedMac: string): readonly string[] | null {
+  const family = chosen?.family;
+  if (!chosen || !family) return null;
+  const macs = macsToTry(family, chosen.name ?? '', knownMac(typedMac));
+  return family.mac === 'none' || macs.length > 0 ? macs : null;
+}
+
+function needMac(problem: SmartCubeProblem | null = null) {
+  reportFailure('mac_needed');
+  update({ status: 'needs-mac', problem });
+}
+
+/** A cube whose name the app does not know: nothing to connect. */
+function unknownCube() {
+  reportFailure('unsupported');
+  update({ status: 'idle', problem: 'unsupported' });
+}
+
+/**
  * Choose a cube and connect: in the browser, in its dialog (must run from a
  * click); in the iOS app, by starting a scan to pick from. The MAC comes from
  * `typedMac`, then the one remembered for the cube, then the cube's
@@ -420,25 +509,30 @@ export async function connect(typedMac = '') {
   let device: BluetoothDevice;
   try {
     // First await in the handler, so the click still counts as the user's gesture.
-    device = await requestGanCube();
+    device = await requestCube();
   } catch {
     // Closing the dialog without choosing ends up here too; nothing to report.
     update({ status: 'idle' });
     return;
   }
+  const family = cubeFamily(device.name);
+  failureReported = false;
   chosen = {
     name: device.name ?? null,
     nativeId: null,
     scannedMac: null,
-    open: (mac, handlers) => connectGanGen4(device, mac, handlers),
+    family,
+    open: (macs, handlers) => connectCube(device, family!.brand, family!.protocols, macs, handlers),
   };
   update({ deviceName: chosen.name });
-  const known = knownMac(typedMac);
-  if (known) return connectWith(known);
+  if (!family) return unknownCube();
+  const macs = macsFor(typedMac);
+  if (macs) return connectWith(macs);
+  if (family.mac !== 'advertised') return needMac();
   update({ status: 'reading-mac' });
   const fromAdvertisement = await watchGanMac(device);
-  if (fromAdvertisement) return connectWith(fromAdvertisement);
-  update({ status: 'needs-mac' });
+  if (fromAdvertisement) return connectWith([fromAdvertisement]);
+  needMac();
 }
 
 /** Connect the cube already chosen, with a typed MAC (or the remembered one when empty). */
@@ -449,10 +543,15 @@ export async function connectChosen(typedMac = '') {
     update({ status: 'needs-mac', problem: 'invalid-mac' });
     return;
   }
-  const known = knownMac(typedMac);
-  if (known) return connectWith(known);
+  if (!chosen.family) return unknownCube();
+  const macs = macsFor(typedMac);
+  // A MAC typed in after one was asked for is a new attempt.
+  if (macs) {
+    failureReported = false;
+    return connectWith(macs);
+  }
   // Nothing typed and nothing remembered is a request for the MAC, not an error.
-  update({ status: 'needs-mac', problem: null });
+  needMac();
 }
 
 export function disconnect() {
@@ -475,11 +574,11 @@ function dropTestCube() {
  * Connect a cube made in software (the test cube, see test-cube.ts) in place
  * of any cube connected. From here on it is handled like a real one.
  */
-export async function connectVirtual(name: string, mac: string, open: (handlers: GanConnectionHandlers) => GanGen4Connection) {
+export async function connectVirtual(name: string, mac: string, open: (handlers: CubeConnectionHandlers) => CubeConnection) {
   disconnect();
   if (snapshot.status === 'scanning') await stopScan();
-  chosen = { name, nativeId: null, scannedMac: mac, virtual: true, open: async (_mac, handlers) => open(handlers) };
-  await connectWith(mac);
+  chosen = { name, nativeId: null, scannedMac: mac, virtual: true, family: null, open: async (_macs, handlers) => open(handlers) };
+  await connectWith([mac]);
 }
 
 /**
@@ -492,6 +591,14 @@ export async function connectVirtual(name: string, mac: string, open: (handlers:
 export async function markSolved(): Promise<boolean> {
   const link = connection;
   if (!link || snapshot.status !== 'connected') return false;
+  if (!link.capabilities.reset) {
+    // The cube keeps its own state and cannot be told it is solved: follow
+    // its turns from solved and stop taking its reports.
+    ignoreReports = true;
+    lastMoveSerial = null;
+    update({ state: SOLVED, calibration: snapshot.calibration + 1 });
+    return true;
+  }
   try {
     await link.sendCommand({ type: 'REQUEST_RESET' });
   } catch {
@@ -512,22 +619,25 @@ let stopScanning: (() => Promise<void>) | null = null;
 let scanTimer: ReturnType<typeof setTimeout> | null = null;
 
 function nativeCube(id: string, name: string, scannedMac: string | null): ChosenCube {
+  const family = cubeFamily(name);
   return {
     name,
     nativeId: id,
     scannedMac,
-    open: async (mac, handlers) => (await loadNative()).connectNativeGanGen4({ deviceId: id, name }, mac, handlers),
+    family,
+    open: async (macs, handlers) =>
+      (await loadNative()).connectNativeCube({ deviceId: id, name }, family!.brand, family!.protocols, macs, handlers),
   };
 }
 
-/** Scan for GAN cubes nearby; they appear in `found` as they advertise. Stops by itself. */
+/** Scan for the cubes the app knows nearby; they appear in `found` as they advertise. Stops by itself. */
 export async function startScan() {
   dropTestCube();
   if (connection || snapshot.status === 'scanning' || snapshot.status === 'connecting') return;
   update({ status: 'scanning', problem: null, found: [] });
   const found = new Map<string, FoundCube>();
   try {
-    const stop = await (await loadNative()).scanGanCubes((cube) => {
+    const stop = await (await loadNative()).scanCubes((cube) => {
       if (snapshot.status !== 'scanning') return;
       const before = found.get(cube.deviceId);
       const mac = cube.mac ?? before?.mac ?? null;
@@ -545,7 +655,10 @@ export async function startScan() {
     stopScanning = stop;
     scanTimer = setTimeout(() => void stopScan(), SCAN_MS);
   } catch (error) {
-    update({ status: 'idle', problem: problemOf(error) });
+    const problem = problemOf(error);
+    failureReported = false;
+    reportFailure(STAGE_OF[problem] ?? 'failed', error, null);
+    update({ status: 'idle', problem });
   }
 }
 
@@ -555,7 +668,13 @@ export async function stopScan() {
   scanTimer = null;
   const stop = stopScanning;
   stopScanning = null;
-  if (snapshot.status === 'scanning') update({ status: 'idle', problem: snapshot.found.length > 0 ? null : 'none-found' });
+  if (snapshot.status === 'scanning') {
+    if (snapshot.found.length === 0) {
+      failureReported = false;
+      reportFailure('not_found', undefined, null);
+    }
+    update({ status: 'idle', problem: snapshot.found.length > 0 ? null : 'none-found' });
+  }
   await stop?.();
 }
 
@@ -566,10 +685,12 @@ export async function connectFound(deviceId: string, typedMac = '') {
   if (!cube || connection || snapshot.status === 'connecting') return;
   await stopScan();
   chosen = nativeCube(cube.deviceId, cube.name, cube.mac);
+  failureReported = false;
   update({ deviceName: cube.name, problem: null });
-  const known = knownMac(typedMac);
-  if (known) return connectWith(known);
-  update({ status: 'needs-mac' });
+  if (!chosen.family) return unknownCube();
+  const macs = macsFor(typedMac);
+  if (macs) return connectWith(macs);
+  needMac();
 }
 
 /**
@@ -581,20 +702,23 @@ export async function connectLast(typedMac = '') {
   const last = settings.getSnapshot().lastCube;
   if (!last || connection || snapshot.status === 'connecting' || snapshot.status === 'scanning') return;
   update({ status: 'connecting', problem: null, deviceName: last.name });
+  failureReported = false;
   let known: boolean;
   try {
     known = await (await loadNative()).isKnownCube(last.id);
   } catch (error) {
-    update({ status: 'idle', problem: problemOf(error) });
+    const problem = problemOf(error);
+    reportFailure(STAGE_OF[problem] ?? 'failed', error);
+    update({ status: 'idle', problem });
     return;
   }
   chosen = nativeCube(last.id, last.name, null);
-  const mac = knownMac(typedMac);
-  if (!known || !mac) {
+  const macs = macsFor(typedMac);
+  if (!known || !macs) {
     update({ status: 'idle' });
     return startScan();
   }
-  return connectWith(mac);
+  return connectWith(macs);
 }
 
 /**

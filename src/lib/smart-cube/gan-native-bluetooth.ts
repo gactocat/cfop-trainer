@@ -1,30 +1,27 @@
-// iOS app transport for GAN Gen4 cubes, over @capacitor-community/bluetooth-le.
+// iOS app transport for smart cubes, over @capacitor-community/bluetooth-le.
 // WKWebView has no Web Bluetooth, so the app scans and connects through the
-// plugin; the protocol is the same session as in the browser. Loaded only in
-// the app (the store imports it on demand), so web bundles do not carry it.
+// plugin; the protocols and the session are the same as in the browser.
+// Loaded only in the app (the store imports it on demand), so web bundles do
+// not carry it.
 
 import { BleClient } from '@capacitor-community/bluetooth-le';
+import type { CubeProtocol, SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
+import { sameUuid } from '@/lib/smart-cube/cube-protocol';
 import {
-  GAN_GEN4_COMMAND_CHARACTERISTIC,
-  GAN_GEN4_SERVICE,
-  GAN_GEN4_STATE_CHARACTERISTIC,
-  macFromCompanyData,
-  parseMac,
-} from '@/lib/smart-cube/gan-gen4';
-import {
-  MAC_FORMAT_ERROR,
-  NOT_GEN4_ERROR,
-  startGanGen4Session,
-  type GanConnectionHandlers,
-  type GanConnectionOptions,
-  type GanGen4Connection,
-} from '@/lib/smart-cube/gan-gen4-session';
+  startCubeSession,
+  type CubeConnection,
+  type CubeConnectionHandlers,
+  type CubeConnectionOptions,
+  type CubeSession,
+} from '@/lib/smart-cube/cube-session';
+import { macFromCompanyData } from '@/lib/smart-cube/gan-gen4';
+import { CUBE_PRIMARY_SERVICES, cubeFamily } from '@/lib/smart-cube/protocols';
 
 export interface FoundCube {
   /** CoreBluetooth's identifier for the cube, stable for this app installation. */
   deviceId: string;
   name: string;
-  /** Read from the advertisement, when the cube included it. */
+  /** Read from the advertisement, when the cube included it (GAN cubes). */
   mac: string | null;
 }
 
@@ -39,6 +36,9 @@ export class NativeBluetoothError extends Error {
     this.problem = problem;
   }
 }
+
+/** None of the protocols tried has its service on the cube. */
+export const UNSUPPORTED_ERROR = 'The cube has none of the services the app knows; it may use a protocol the app does not support';
 
 let ready: Promise<void> | null = null;
 // Bluetooth is set up (and cubes connected) only once leftovers are released: see releaseLeftoverCubes.
@@ -58,20 +58,21 @@ async function ensureBluetooth(): Promise<void> {
   if (!(await BleClient.isEnabled())) throw new NativeBluetoothError('bluetooth-off', 'Bluetooth is off');
 }
 
-const sameUuid = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
 /**
- * Scan for cubes whose name starts with GAN. `onFound` is called for each
- * advertisement (the same cube repeats, and its MAC may come in a later one).
- * Resolves with a function that stops the scan.
+ * Scan for the cubes the app knows, by name. `onFound` is called for each
+ * advertisement (the same cube repeats, and a GAN cube's MAC may come in a
+ * later one). Resolves with a function that stops the scan.
  */
-export async function scanGanCubes(onFound: (cube: FoundCube) => void): Promise<() => Promise<void>> {
+export async function scanCubes(onFound: (cube: FoundCube) => void): Promise<() => Promise<void>> {
   await ensureBluetooth();
-  await BleClient.requestLEScan({ namePrefix: 'GAN', allowDuplicates: true }, (result) => {
+  // Cubes do not all advertise a service, so the scan takes every device and keeps the names it knows.
+  await BleClient.requestLEScan({ allowDuplicates: true }, (result) => {
     const name = result.localName ?? result.device.name;
-    if (!name?.startsWith('GAN')) return;
+    const family = cubeFamily(name);
+    if (!name || !family) return;
     // GAN puts the MAC at the end of its manufacturer data.
-    onFound({ deviceId: result.device.deviceId, name, mac: macFromCompanyData(result.manufacturerData) });
+    const mac = family.mac === 'advertised' ? macFromCompanyData(result.manufacturerData) : null;
+    onFound({ deviceId: result.device.deviceId, name, mac });
   });
   return () => BleClient.stopLEScan().catch(() => {});
 }
@@ -95,9 +96,11 @@ const releasing = new Map<string, Promise<void>>();
  * cancelPeripheralConnection), even when the stop fails. A linked cube does
  * not advertise, so other apps cannot find it until this is done.
  */
-function release(deviceId: string): Promise<void> {
+function release(deviceId: string, protocol: CubeProtocol): Promise<void> {
   const done = (async () => {
-    await BleClient.stopNotifications(deviceId, GAN_GEN4_SERVICE, GAN_GEN4_STATE_CHARACTERISTIC).catch(() => {});
+    for (const { service, characteristic } of protocol.notify) {
+      await BleClient.stopNotifications(deviceId, service, characteristic).catch(() => {});
+    }
     await BleClient.disconnect(deviceId).catch(() => {});
   })();
   releasing.set(deviceId, done);
@@ -106,7 +109,7 @@ function release(deviceId: string): Promise<void> {
 }
 
 /**
- * Disconnect GAN cubes the plugin still holds for an earlier page. The plugin
+ * Disconnect cubes the plugin still holds for an earlier page. The plugin
  * lives as long as the app and the page does not: iOS ends the web view's
  * process (in the background, for one) and Capacitor loads the page again,
  * while the link stays up. The new page knows nothing of it, so no button
@@ -117,62 +120,78 @@ function release(deviceId: string): Promise<void> {
  */
 export function releaseLeftoverCubes(): Promise<number> {
   leftovers = (async () => {
-    const devices = await BleClient.getConnectedDevices([GAN_GEN4_SERVICE]).catch(() => []);
+    const devices = await BleClient.getConnectedDevices([...CUBE_PRIMARY_SERVICES]).catch(() => []);
     await Promise.all(devices.map((d) => BleClient.disconnect(d.deviceId).catch(() => {})));
     return devices.length;
   })();
   return leftovers;
 }
 
-export async function connectNativeGanGen4(
+/** Connect a found cube as the first of `protocols` whose service it has; `macs` are the MACs to try. */
+export async function connectNativeCube(
   cube: { deviceId: string; name: string },
-  mac: string,
-  handlers: GanConnectionHandlers,
-  options: GanConnectionOptions = {},
-): Promise<GanGen4Connection> {
-  if (!parseMac(mac)) throw new Error(MAC_FORMAT_ERROR);
+  brand: SmartCubeBrand,
+  protocols: readonly CubeProtocol[],
+  macs: readonly string[],
+  handlers: CubeConnectionHandlers,
+  options: CubeConnectionOptions = {},
+): Promise<CubeConnection> {
   await ensureBluetooth();
   const { deviceId } = cube;
   await releasing.get(deviceId);
-  let session: ReturnType<typeof startGanGen4Session> | null = null;
+  let session: CubeSession | null = null;
   await BleClient.connect(
     deviceId,
     () => session?.close('the Bluetooth link dropped (peripheral disconnected)'),
     { timeout: CONNECT_TIMEOUT_MS },
   );
 
-  let withResponse = true;
+  let protocol: CubeProtocol | undefined;
+  const withResponse = new Map<string, boolean>();
+  let driver;
   try {
-    const service = (await BleClient.getServices(deviceId)).find((s) => sameUuid(s.uuid, GAN_GEN4_SERVICE));
-    if (!service) throw new Error(NOT_GEN4_ERROR);
-    const command = service.characteristics.find((c) => sameUuid(c.uuid, GAN_GEN4_COMMAND_CHARACTERISTIC));
-    const state = service.characteristics.find((c) => sameUuid(c.uuid, GAN_GEN4_STATE_CHARACTERISTIC));
-    if (!command || !state) throw new Error(NOT_GEN4_ERROR);
-    withResponse = !(command.properties.writeWithoutResponse && !command.properties.write);
+    const services = await BleClient.getServices(deviceId);
+    protocol = protocols.find((p) => services.some((s) => sameUuid(s.uuid, p.service)));
+    if (!protocol) throw new Error(UNSUPPORTED_ERROR);
+    for (const { service, characteristic } of [...protocol.write, ...protocol.notify]) {
+      const found = services.find((s) => sameUuid(s.uuid, service))?.characteristics.find((c) => sameUuid(c.uuid, characteristic));
+      if (!found) throw new Error(UNSUPPORTED_ERROR);
+      withResponse.set(characteristic, !(found.properties.writeWithoutResponse && !found.properties.write));
+    }
+    driver = protocol.createDriver({ deviceName: cube.name, macs });
   } catch (error) {
     // Do not leave a half-set-up link open.
     await BleClient.disconnect(deviceId).catch(() => {});
     throw error;
   }
 
-  const opened = startGanGen4Session(cube.name, mac, handlers, {
-    write: async (data) => {
+  const chosen = protocol;
+  const serviceOf = (uuid: string) => [...chosen.write, ...chosen.notify].find((c) => sameUuid(c.characteristic, uuid))?.service ?? chosen.service;
+  const opened = startCubeSession(chosen, brand, cube.name, driver, handlers, {
+    write: async (uuid, data) => {
       const value = new DataView(data.buffer, data.byteOffset, data.byteLength);
-      if (withResponse) await BleClient.write(deviceId, GAN_GEN4_SERVICE, GAN_GEN4_COMMAND_CHARACTERISTIC, value);
-      else await BleClient.writeWithoutResponse(deviceId, GAN_GEN4_SERVICE, GAN_GEN4_COMMAND_CHARACTERISTIC, value);
+      if (withResponse.get(uuid) ?? true) await BleClient.write(deviceId, serviceOf(uuid), uuid, value);
+      else await BleClient.writeWithoutResponse(deviceId, serviceOf(uuid), uuid, value);
     },
-    close: () => { void release(deviceId); },
+    read: async (uuid) => {
+      const value = await BleClient.read(deviceId, serviceOf(uuid), uuid);
+      return new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+    },
+    close: () => { void release(deviceId, chosen); },
   }, options);
   session = opened;
 
   try {
-    await BleClient.startNotifications(deviceId, GAN_GEN4_SERVICE, GAN_GEN4_STATE_CHARACTERISTIC, (value) => {
-      opened.receive(new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)));
-    });
+    for (const { service, characteristic } of chosen.notify) {
+      await BleClient.startNotifications(deviceId, service, characteristic, (value) => {
+        opened.receive(characteristic, new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)));
+      });
+    }
   } catch (error) {
     opened.close('notifications could not start', false);
     throw error;
   }
+  opened.start();
   return opened.connection;
 }
 

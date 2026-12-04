@@ -47,7 +47,7 @@ export const STATUS: Record<SmartCubeStatus, MessageKey> = {
   connected: 'smartCube.status.connected',
 };
 export const PROBLEM: Record<SmartCubeProblem, MessageKey> = {
-  'not-gen4': 'smartCube.problem.notGen4',
+  unsupported: 'smartCube.problem.unsupported',
   'invalid-mac': 'smartCube.problem.invalidMac',
   'wrong-mac': 'smartCube.problem.wrongMac',
   lost: 'smartCube.problem.lost',

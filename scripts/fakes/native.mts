@@ -1,3 +1,20 @@
 // Stand-in for @/lib/native in the checks: whether the store runs as the iOS
 // app is a switch the check sets, so one process can try both transports.
 export const isNativeApp = () => (globalThis as { __cfopNative?: boolean }).__cfopNative === true;
+// The rest of the module, unused by the checks but imported through the store.
+export const NATIVE_AUTH_REDIRECT = 'cfoptrainer://auth/callback';
+const kept = new Map<string, string>();
+export const NativeBridge = {
+  get: async ({ key }: { key: string }) => ({ value: kept.get(key) ?? null }),
+  set: async ({ key, value }: { key: string; value: string }) => { kept.set(key, value); },
+  remove: async ({ key }: { key: string }) => { kept.delete(key); },
+  keepAwake: async () => {},
+  setAppearance: async () => {},
+  ready: async () => {},
+};
+export const nativeSessionStorage = {
+  getItem: async (key: string) => kept.get(key) ?? null,
+  setItem: async (key: string, value: string) => { kept.set(key, value); },
+  removeItem: async (key: string) => { kept.delete(key); },
+};
+export const authRedirectUrl = () => (isNativeApp() ? NATIVE_AUTH_REDIRECT : `${(globalThis as { location?: { origin: string } }).location?.origin ?? ''}/account`);

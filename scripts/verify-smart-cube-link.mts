@@ -11,6 +11,7 @@ register(`data:text/javascript,${encodeURIComponent(`
     '@/lib/native': '${fakes}native.mts',
     '@capacitor-community/bluetooth-le': '${fakes}bluetooth-le.mts',
     'fake:web-bluetooth': '${fakes}web-bluetooth.mts',
+    'fake:web-gocube': '${fakes}web-gocube.mts',
   };
   export async function resolve(specifier, context, next) {
     if (specifier in fakes) return { url: fakes[specifier], shortCircuit: true };
@@ -25,6 +26,7 @@ let chooserDevice: BluetoothDevice | null = null;
 Object.assign(globalThis, {
   window: globalThis,
   isSecureContext: true,
+  location: { pathname: '/', origin: 'http://localhost', hostname: 'localhost' },
   document: { hidden: false },
   addEventListener: events.addEventListener.bind(events),
   removeEventListener: events.removeEventListener.bind(events),
@@ -56,6 +58,8 @@ const settings = await import('@/lib/smart-cube-settings-store');
 const testCube = await import('@/lib/test-cube-store');
 const { TEST_CUBE_MAC } = await import('@/lib/smart-cube/test-cube');
 const { fakeWebCube } = await load('fake:web-bluetooth') as typeof import('./fakes/web-bluetooth.mjs');
+const { fakeWebGoCube } = await load('fake:web-gocube') as typeof import('./fakes/web-gocube.mjs');
+const { applyTurn: turnState, stateEquals: sameState, SOLVED: SOLVED_STATE } = await import('@/lib/smart-cube/cube-state');
 const ble = await load('@capacitor-community/bluetooth-le') as typeof import('./fakes/bluetooth-le.mjs');
 
 let failures = 0;
@@ -200,6 +204,38 @@ native(false);
   store.disconnect();
   check('web: ... and is released by Disconnect', await until(() => !cube.connected), show(cube.log));
   await idle();
+}
+
+{
+  // A cube of another protocol: no MAC, no clock, nothing sent between turns.
+  const cube = fakeWebGoCube();
+  chooserDevice = cube.device;
+  const turns: { cubeTime: number; hostTime: number }[] = [];
+  const unsubscribe = store.subscribeTurns((t) => turns.push(t));
+  const statuses = new Set<string>();
+  const unwatch = store.subscribe(() => statuses.add(store.getSnapshot().status));
+  await store.connect();
+  check('web GoCube: connects without a MAC', await ready(), `${store.getSnapshot().status} ${store.getSnapshot().problem}`);
+  check('web GoCube: never asks for or reads a MAC', !statuses.has('needs-mac') && !statuses.has('reading-mac'), [...statuses].join());
+  unwatch();
+  cube.turn('R', 1);
+  cube.turn('U', 3);
+  const expected = turnState(turnState(SOLVED_STATE, 'R', 1), 'U', 3);
+  check('web GoCube: its turns move the state', await until(() => { const s = store.getSnapshot().state; return !!s && sameState(s, expected); }));
+  check('web GoCube: turns carry the time they arrived', turns.length === 2 && turns.every((t) => t.cubeTime === t.hostTime), JSON.stringify(turns));
+  const before = cube.log.filter((l) => l === 'write 32').length;
+  await delay(3500);
+  check('web GoCube: asked for its battery while quiet', cube.log.filter((l) => l === 'write 32').length > before, show(cube.log));
+  check('web GoCube: ... and stays connected', store.getSnapshot().status === 'connected' && !store.getSnapshot().reconnecting && cube.connected);
+  check('web GoCube: battery read', store.getSnapshot().battery === 64, String(store.getSnapshot().battery));
+  check('web GoCube: model', store.getSnapshot().model === 'GoCube', String(store.getSnapshot().model));
+  check('web GoCube: Mark as solved resets the cube', await store.markSolved() && await until(() => sameState(cube.state, SOLVED_STATE)), show(cube.log));
+  unsubscribe();
+  cube.log.length = 0;
+  store.disconnect();
+  check('web GoCube: Disconnect stops notifications, then ends the link', await until(() => !cube.connected) && show(cube.log) === 'stopNotifications, disconnect', show(cube.log));
+  await delay(SETTLE_MS);
+  check('web GoCube: no timer is left running', timers() === 0, `${timers()} timers`);
 }
 
 // --- iOS app (Capacitor Bluetooth plugin)

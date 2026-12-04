@@ -1,27 +1,31 @@
 /// <reference types="web-bluetooth" />
-// Web Bluetooth transport for GAN Gen4 cubes. The protocol lives in gan-gen4.ts
-// and gan-gen4-session.ts, shared with the iOS app's transport.
+// Web Bluetooth transport for smart cubes. The protocols live in their own
+// modules (protocols.ts lists them) and the session in cube-session.ts, shared
+// with the iOS app's transport.
 //
-// Flow: requestGanCube() from a click handler, then resolve the MAC (typed in,
-// or watchGanMac() where Chrome exposes advertisements), then connectGanGen4().
+// Flow: requestCube() from a click handler, then resolve the MAC if the cube's
+// protocol needs one (typed in, or watchGanMac() where Chrome exposes
+// advertisements), then connectCube().
 
+import type { CubeProtocol, SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
+import { sameUuid } from '@/lib/smart-cube/cube-protocol';
 import {
-  GAN_CIC_LIST,
-  GAN_GEN4_COMMAND_CHARACTERISTIC,
-  GAN_GEN4_SERVICE,
-  GAN_GEN4_STATE_CHARACTERISTIC,
-  macFromManufacturerData,
-  parseMac,
-} from '@/lib/smart-cube/gan-gen4';
+  startCubeSession,
+  type CubeConnection,
+  type CubeConnectionHandlers,
+  type CubeConnectionOptions,
+} from '@/lib/smart-cube/cube-session';
+import { GAN_CIC_LIST, macFromManufacturerData, parseMac } from '@/lib/smart-cube/gan-gen4';
 import {
   MAC_FORMAT_ERROR,
   NOT_GEN4_ERROR,
-  startGanGen4Session,
   type GanConnectionHandlers,
   type GanConnectionOptions,
   type GanGen4Connection,
   type GanTrafficRecord,
 } from '@/lib/smart-cube/gan-gen4-session';
+import { GAN_GEN4 } from '@/lib/smart-cube/gan-protocols';
+import { CUBE_NAME_PREFIXES, CUBE_SERVICES } from '@/lib/smart-cube/protocols';
 
 export interface WebBluetoothSupport {
   secureContext: boolean;
@@ -29,6 +33,9 @@ export interface WebBluetoothSupport {
   /** Chrome exposes this only with chrome://flags/#enable-experimental-web-platform-features. */
   watchAdvertisements: boolean;
 }
+
+/** None of the protocols tried has its service on the cube. */
+export const UNSUPPORTED_ERROR = 'The cube has none of the services the app knows; it may use a protocol the app does not support';
 
 // BluetoothDevice is only typed as an interface, but browsers expose the constructor.
 const bluetoothDeviceProto = () =>
@@ -43,15 +50,18 @@ export function webBluetoothSupport(): WebBluetoothSupport {
   };
 }
 
-/** Open the browser's device chooser. Must be called from a user gesture. */
-export function requestGanCube(): Promise<BluetoothDevice> {
+/** Open the browser's device chooser, listing every cube the app knows. Must be called from a user gesture. */
+export function requestCube(): Promise<BluetoothDevice> {
   return navigator.bluetooth.requestDevice({
-    filters: [{ namePrefix: 'GAN' }],
-    optionalServices: [GAN_GEN4_SERVICE],
-    // Needed to read the MAC from advertisements.
+    filters: CUBE_NAME_PREFIXES.map((namePrefix) => ({ namePrefix })),
+    optionalServices: [...CUBE_SERVICES],
+    // Needed to read a GAN cube's MAC from its advertisements.
     optionalManufacturerData: GAN_CIC_LIST,
   });
 }
+
+/** The /dev/gan-i4 spike's name for requestCube. */
+export const requestGanCube = requestCube;
 
 function macFromAdvertisement(data: BluetoothManufacturerData | DataView): string | null {
   // Bluefy hands over the raw manufacturer data instead of a Map.
@@ -66,9 +76,9 @@ function macFromAdvertisement(data: BluetoothManufacturerData | DataView): strin
 }
 
 /**
- * Read the MAC from the cube's advertisements, before connecting (a connected
- * cube may stop advertising). Resolves null when the browser does not support
- * it or nothing arrives within the timeout.
+ * Read a GAN cube's MAC from its advertisements, before connecting (a
+ * connected cube may stop advertising). Resolves null when the browser does
+ * not support it or nothing arrives within the timeout.
  */
 export function watchGanMac(device: BluetoothDevice, timeoutMs = 5000): Promise<string | null> {
   return new Promise((resolve) => {
@@ -112,12 +122,12 @@ const releasing = new WeakMap<BluetoothDevice, Promise<void>>();
  * Windows); a linked cube does not advertise, so other apps cannot find it.
  * The disconnect comes even when the stop fails or does not answer.
  */
-function release(device: BluetoothDevice, stateChar: BluetoothRemoteGATTCharacteristic): Promise<void> {
+function release(device: BluetoothDevice, notifying: readonly BluetoothRemoteGATTCharacteristic[]): Promise<void> {
   const done = (async () => {
     if (!device.gatt?.connected) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
-      stateChar.stopNotifications().catch(() => {}),
+      Promise.all(notifying.map((c) => c.stopNotifications().catch(() => {}))),
       new Promise<void>((resolve) => { timer = setTimeout(resolve, STOP_NOTIFICATIONS_MS); }),
     ]);
     clearTimeout(timer);
@@ -128,7 +138,99 @@ function release(device: BluetoothDevice, stateChar: BluetoothRemoteGATTCharacte
   return done;
 }
 
-/** Connect to a Gen4 cube chosen with requestGanCube(), using its MAC for the keys. */
+/**
+ * Connect a cube chosen with requestCube(), as the first of `protocols` whose
+ * service it has. `macs` are the MACs to try (the protocol's driver decides
+ * what it needs).
+ */
+export async function connectCube(
+  device: BluetoothDevice,
+  brand: SmartCubeBrand,
+  protocols: readonly CubeProtocol[],
+  macs: readonly string[],
+  handlers: CubeConnectionHandlers,
+  options: CubeConnectionOptions = {},
+): Promise<CubeConnection> {
+  if (!device.gatt) throw new Error('This device has no GATT server');
+
+  await releasing.get(device);
+  const server = await device.gatt.connect();
+  let protocol: CubeProtocol | null = null;
+  const characteristics = new Map<string, BluetoothRemoteGATTCharacteristic>();
+  let driver;
+  try {
+    const services = new Map<string, BluetoothRemoteGATTService>();
+    for (const candidate of protocols) {
+      try {
+        services.set(candidate.service, await server.getPrimaryService(candidate.service));
+        protocol = candidate;
+        break;
+      } catch {
+        // Not this one.
+      }
+    }
+    if (!protocol) throw new Error(UNSUPPORTED_ERROR);
+    for (const { service, characteristic } of [...protocol.write, ...protocol.notify]) {
+      if (characteristics.has(characteristic)) continue;
+      let gattService = services.get(service);
+      if (!gattService) {
+        gattService = await server.getPrimaryService(service);
+        services.set(service, gattService);
+      }
+      characteristics.set(characteristic, await gattService.getCharacteristic(characteristic));
+    }
+    driver = protocol.createDriver({ deviceName: device.name ?? '', macs });
+  } catch (error) {
+    // Do not leave a half-set-up link open.
+    server.disconnect();
+    throw error;
+  }
+
+  const notifying = protocol.notify.map((c) => characteristics.get(c.characteristic)!);
+  const listeners = notifying.map((char) => {
+    const listener = (event: Event) => {
+      const value = (event.target as BluetoothRemoteGATTCharacteristic).value;
+      if (value) session.receive(char.uuid, new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)));
+    };
+    return { char, listener };
+  });
+  const onGattDisconnected = () => session.close('the Bluetooth link dropped (gattserverdisconnected)');
+  const find = (uuid: string) => characteristics.get(uuid) ?? [...characteristics.values()].find((c) => sameUuid(c.uuid, uuid));
+
+  const session = startCubeSession(protocol, brand, device.name ?? brand, driver, handlers, {
+    write: async (uuid, data) => {
+      const char = find(uuid);
+      if (!char) throw new Error(`No characteristic ${uuid}`);
+      const { write: withResponse, writeWithoutResponse } = char.properties;
+      if (writeWithoutResponse && !withResponse) await char.writeValueWithoutResponse(data);
+      else await char.writeValueWithResponse(data);
+    },
+    read: async (uuid) => {
+      const value = await find(uuid)!.readValue();
+      return new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength));
+    },
+    close: () => {
+      device.removeEventListener('gattserverdisconnected', onGattDisconnected);
+      listeners.forEach(({ char, listener }) => char.removeEventListener('characteristicvaluechanged', listener));
+      void release(device, notifying);
+    },
+  }, options);
+
+  device.addEventListener('gattserverdisconnected', onGattDisconnected);
+  try {
+    for (const { char, listener } of listeners) {
+      char.addEventListener('characteristicvaluechanged', listener);
+      await char.startNotifications();
+    }
+  } catch (error) {
+    session.close('notifications could not start', false);
+    throw error;
+  }
+  session.start();
+  return session.connection;
+}
+
+/** Connect a Gen4 cube chosen with requestCube(), using its MAC for the keys (the /dev/gan-i4 spike). */
 export async function connectGanGen4(
   device: BluetoothDevice,
   mac: string,
@@ -136,53 +238,9 @@ export async function connectGanGen4(
   options: GanConnectionOptions = {},
 ): Promise<GanGen4Connection> {
   if (!parseMac(mac)) throw new Error(MAC_FORMAT_ERROR);
-  if (!device.gatt) throw new Error('This device has no GATT server');
-
-  await releasing.get(device);
-  const server = await device.gatt.connect();
-  let commandChar: BluetoothRemoteGATTCharacteristic;
-  let stateChar: BluetoothRemoteGATTCharacteristic;
   try {
-    let service: BluetoothRemoteGATTService;
-    try {
-      service = await server.getPrimaryService(GAN_GEN4_SERVICE);
-    } catch {
-      throw new Error(NOT_GEN4_ERROR);
-    }
-    commandChar = await service.getCharacteristic(GAN_GEN4_COMMAND_CHARACTERISTIC);
-    stateChar = await service.getCharacteristic(GAN_GEN4_STATE_CHARACTERISTIC);
+    return await connectCube(device, 'gan', [GAN_GEN4], [mac], handlers, options) as GanGen4Connection;
   } catch (error) {
-    // Do not leave a half-set-up link open.
-    server.disconnect();
-    throw error;
+    throw error instanceof Error && error.message === UNSUPPORTED_ERROR ? new Error(NOT_GEN4_ERROR) : error;
   }
-
-  const onNotification = (event: Event) => {
-    const value = (event.target as BluetoothRemoteGATTCharacteristic).value;
-    if (value) session.receive(new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)));
-  };
-  const onGattDisconnected = () => session.close('the Bluetooth link dropped (gattserverdisconnected)');
-
-  const session = startGanGen4Session(device.name ?? 'GAN', mac, handlers, {
-    write: async (data) => {
-      const { write: withResponse, writeWithoutResponse } = commandChar.properties;
-      if (writeWithoutResponse && !withResponse) await commandChar.writeValueWithoutResponse(data);
-      else await commandChar.writeValueWithResponse(data);
-    },
-    close: () => {
-      device.removeEventListener('gattserverdisconnected', onGattDisconnected);
-      stateChar.removeEventListener('characteristicvaluechanged', onNotification);
-      void release(device, stateChar);
-    },
-  }, options);
-
-  device.addEventListener('gattserverdisconnected', onGattDisconnected);
-  stateChar.addEventListener('characteristicvaluechanged', onNotification);
-  try {
-    await stateChar.startNotifications();
-  } catch (error) {
-    session.close('notifications could not start', false);
-    throw error;
-  }
-  return session.connection;
 }

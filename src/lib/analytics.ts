@@ -17,13 +17,19 @@ import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence'
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { SITE_URL } from '@/lib/site-metadata';
 import type { Practice } from '@/types/practice';
+import type { SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
 
 type Scope = 'random' | 'case';
 type From = 'result' | 'record';
 
 /** Every event the app sends, with its properties. See docs/analytics.md. */
 export interface AnalyticsEvents {
-  smart_cube_connected: { model: string | null; screen: string };
+  smart_cube_connected: { model: string | null; brand: SmartCubeBrand; protocol: SmartCubeProtocolId; screen: string };
+  smart_cube_connect_failed: {
+    brand: SmartCubeBrand | null;
+    protocol: SmartCubeProtocolId | null;
+    stage: 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
+  };
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };
   smart_cube_reconnect: { success: boolean };
   practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart };
