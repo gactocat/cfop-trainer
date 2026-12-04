@@ -304,6 +304,7 @@ export const zhHans: TranslatedMessages = {
   'smartCube.disconnect': '断开连接',
   'smartCube.forgetMacs': '清除已保存的 MAC 地址',
   'smartCube.forgotMacs': '已清除保存的 MAC 地址。',
+  'smartCube.mac.howTo': 'GAN 魔方的 MAC 地址无法从名称推算。要让 Chrome 自动读取，请启用 chrome://flags/#enable-experimental-web-platform-features，重启 Chrome 后再次连接。也可以查一次后输入：在 chrome://bluetooth-internals 的 Devices 中扫描，复制魔方的 Address（在 Mac 上，先在那里连接魔方一次，然后在终端运行 system_profiler SPBluetoothDataType）。首次连接成功后会保存。',
   'smartCube.device': '魔方',
   'smartCube.battery': '电量',
   'smartCube.state': '魔方状态',

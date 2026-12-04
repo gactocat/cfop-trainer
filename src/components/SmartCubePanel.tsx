@@ -200,6 +200,8 @@ export function SmartCubePanel() {
                     <button type="button" className={buttonClass('primary')} onClick={() => void connectChosen(mac)}>{t('practice.cube.connectShort')}</button>
                   )}
                 </div>
+                {/* Always shown in the browser, so asking for the MAC moves nothing. */}
+                {!native && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.howTo')}</p>}
                 {Object.keys(macs).length > 0 && (
                   <button type="button" className={`${LINK} text-xs`} onClick={() => { forgetMac(); setForgot(true); }}>
                     {t('smartCube.forgetMacs')}

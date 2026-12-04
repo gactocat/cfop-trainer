@@ -304,6 +304,7 @@ export const es: TranslatedMessages = {
   'smartCube.disconnect': 'Desconectar',
   'smartCube.forgetMacs': 'Olvidar las direcciones MAC guardadas',
   'smartCube.forgotMacs': 'Se borraron las direcciones MAC guardadas.',
+  'smartCube.mac.howTo': 'La MAC de un cubo GAN no se puede deducir de su nombre. Para que Chrome la lea solo, activa chrome://flags/#enable-experimental-web-platform-features, reinicia Chrome y vuelve a conectar. O búscala una vez: en chrome://bluetooth-internals, busca en Devices y copia el Address del cubo (en un Mac, conecta allí el cubo una vez y ejecuta system_profiler SPBluetoothDataType en Terminal). Se guarda tras la primera conexión.',
   'smartCube.device': 'Cubo',
   'smartCube.battery': 'Batería',
   'smartCube.state': 'Estado del cubo',
