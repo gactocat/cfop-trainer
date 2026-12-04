@@ -1,10 +1,63 @@
 # Smart cube
 
-The app can connect a GAN smart cube that uses the Gen4 protocol (GAN i4,
-GAN12 ui Maglev, GAN14, GAN16): over Web Bluetooth in Chrome and Edge on
-desktop and Android, and through the Bluetooth plugin in the iOS app. iOS
-browsers, Safari and Firefox have no Web Bluetooth; the settings panel says so
-instead of offering a connection.
+The app can connect smart cubes of several brands (see Supported cubes): over
+Web Bluetooth in Chrome and Edge on desktop and Android, and through the
+Bluetooth plugin in the iOS app. iOS browsers, Safari and Firefox have no Web
+Bluetooth; the settings panel says so instead of offering a connection.
+
+## Supported cubes
+
+Only the GAN i4 has been tried on a cube. The others are written from public
+descriptions of their protocols and checked against captures of real cubes
+(below), so they are listed as supported but not yet tested, in the smart
+cube dialog's (i) as here.
+
+| Brand | Protocol | Cubes (names they advertise) | Tested |
+| --- | --- | --- | --- |
+| GAN | Gen4 | GAN i4, GAN12 ui Maglev, GAN14 ui FreePlay, GAN16 (`GAN…`) | GAN i4 only |
+| GAN | Gen3 | GAN356 i Carry 2 (`GAN…`) | no |
+| GAN | Gen2 | GAN356 i3, i Carry, i Carry S, GAN12 ui, GAN12 ui FreePlay, GAN Mini ui FreePlay (`GAN…`), Monster Go 3Ai (`MG…`) | no |
+| MoYu | GAN Gen2 with MoYu's key | MoYu AI 2023 (`AiCube…`) | no |
+| MoYu | MoYu32 | WeiLong V10 AI, MoYu AI (`WCU_MY32_…`, `WCU_MY33_…`) | no |
+| QiYi | QiYi | QiYi AI Smart Cube (`QY-QYSC…`), XMD Tornado V4 AI (`XMD-Tornado…`) | no |
+| Giiker | Giiker | Giiker i3 / i3s / i3SE, Xiaomi Mi Smart Cube, Hi- cubes (`Gi…`, `Mi Smart…`, `Hi-…`) | no |
+| GoCube | GoCube | GoCube, GoCube Edge, Rubik's Connected (`GoCube…`, `Rubik…`) | no |
+
+Not supported: GAN's first generation (the 356i of 2018) and MoYu's older
+WeiLong AI (`MHC…`), for which no description under a permissive licence was
+found (csTimer's implementations are GPL, and nothing was taken from them),
+and 2x2 cubes (GAN 251 UI, MoYu Weipo V5 AI), which this 3x3 app has no use
+for.
+
+Where they differ, the store and the drivers take it in:
+
+- Clock. GAN, MoYu and QiYi cubes time their turns themselves, so a solve's
+  time and TPS leave out Bluetooth's delay. Giiker and GoCube cubes have no
+  clock: their turns carry the time they arrived (`cubeTimestamp` null, the
+  store uses the host time as the cube time), so times and TPS include the
+  delivery jitter, tens of milliseconds a turn. Records are kept the same
+  way either way.
+- MAC. GAN cubes need theirs (Chrome reads it from the advertisements with the
+  flag below, the iOS app from the scan, or it is typed in). MoYu and QiYi
+  cubes need it too, but their names end with its last two bytes and the
+  rest is fixed per model, so the app tries the likely ones (CF:30:16:00 /
+  01 / 02 for MoYu, CC:A3:00:00 or CC:A6:00:00 for QiYi), one after another,
+  until the cube answers, and keeps the one that worked; a typed MAC is
+  tried alone. Giiker and GoCube need none.
+- Battery. Every protocol reports it on request (Giiker on a second
+  characteristic, QiYi with its state).
+- State reports. GAN Gen4 reports its state about once a second; the others
+  on request (GoCube, MoYu, GAN Gen2 / Gen3) or with every turn (Giiker,
+  QiYi). A cube that sends nothing between turns is asked for its battery
+  after a second of quiet, so three seconds of silence still means a lost
+  link (`streams` in the driver's capabilities).
+- Reset. Mark as solved resets the cube's own state where the protocol can
+  (GAN, QiYi's Sync State, GoCube). MoYu32 and Giiker cubes cannot be reset:
+  the app then follows their turns from solved and ignores their own state
+  reports until the next connection.
+- Gyro. Only kept for developer notes; nothing uses it.
+- Model sent to analytics: GAN Gen4's hardware name as before; for the others
+  the model with any part of the MAC at the end of the name removed.
 
 ## Using it
 
@@ -15,11 +68,12 @@ held, and enter the MAC address if Chrome cannot read it. The practice pages
 show the connected cube with its battery; they open the dialog for the MAC
 address and, in the iOS app, for the list of cubes.
 The battery is drawn as a battery icon that fills by fifths (red at 20% or
-less) with its level beside it (`BatteryLevel`), wherever it is shown. The cube's data is
-encrypted with its MAC; Chrome reads it from the cube's advertisements only
-with `chrome://flags/#enable-experimental-web-platform-features`. A MAC that
-works (the cube then reports a readable model name) is saved per device name
-in localStorage under `cfop:smart-cube:v1`, together with the holding. It is
+less) with its level beside it (`BatteryLevel`), wherever it is shown. A GAN
+cube's data is encrypted with its MAC; Chrome reads it from the cube's
+advertisements only with
+`chrome://flags/#enable-experimental-web-platform-features`. A MAC that works
+(the cube then reports a readable model name) is saved per device name in
+localStorage under `cfop:smart-cube:v1`, together with the holding. It is
 never part of the account document.
 
 Practice has two modes, no setup and with setup. A connected cube changes how
@@ -108,10 +162,11 @@ be the same case again.
 The app's WKWebView has no Web Bluetooth, so it uses
 `@capacitor-community/bluetooth-le` (MIT, installed through SPM like the other
 plugins). There is no browser dialog either: "Find cubes" scans for 15 seconds
-and lists the cubes whose name starts with GAN; picking one connects it. The
-MAC is read from the scan's manufacturer data (its last six bytes, reversed),
-so it is usually not typed; when a cube does not include it, the panel asks for
-it as in the browser. Once a connection works, the cube's CoreBluetooth
+and lists the cubes whose name the app knows (`cubeFamily` in
+`lib/smart-cube/protocols.ts`); picking one connects it. A GAN cube's MAC is
+read from the scan's manufacturer data (its last six bytes, reversed), so it is
+usually not typed; when a cube does not include it, the panel asks for it as in
+the browser. Once a connection works, the cube's CoreBluetooth
 identifier and name are kept as `lastCube` in `cfop:smart-cube:v1`, and
 "Connect <name>" connects it again without a scan. If iOS no longer knows that
 identifier, or no MAC is remembered for it, it falls back to a scan.
@@ -124,7 +179,7 @@ The simulator has no Bluetooth, so only builds can be checked there.
 
 ## Disconnecting
 
-A GAN cube does not advertise while it is linked, so no other app can find it
+A cube does not advertise while it is linked, so no other app can find it
 until the link itself is gone. Disconnect (in the smart cube dialog and the
 practice settings) and every other end of a connection (a lost or silent link,
 a wrong MAC, the test cube taking over) stop notifications first, waiting a
@@ -391,11 +446,33 @@ unchanged, so older app versions are unaffected.
 
 ## Code
 
-- `src/lib/smart-cube/gan-gen4.ts`, `aes128.ts`: Gen4 protocol, ported from
+- `src/lib/smart-cube/cube-protocol.ts`: what every protocol provides (the
+  events in GAN's shape, commands, a driver per connection, capabilities).
+- `cube-session.ts`: one connection's work for any protocol (its driver, one
+  GATT operation at a time, traffic log), shared by both transports.
+  `gan-gen4-session.ts` is it with Gen4, for the test cube and the spike.
+- `protocols.ts`: the cubes by advertised name: brand, protocols to look for
+  once connected, where the MAC comes from, the model for analytics.
+- `gan-gen4.ts`, `aes128.ts`: Gen4 protocol, ported from
   smartcube-web-bluetooth (MIT, `LICENSE-smartcube-web-bluetooth.txt`).
-- `gan-gen4-session.ts`: one connection's protocol work (encryption, driver,
-  one write at a time, traffic log), shared by both transports.
-- `gan-web-bluetooth.ts`: Web Bluetooth transport.
+- `gan-protocols.ts`: GAN Gen4 as a protocol, and Gen2 and Gen3 ported from
+  Andy Fedotov's gan-web-bluetooth (MIT, same licence file).
+- `moyu32.ts`: MoYu32, written from Luke Burong's description
+  (github.com/lukeburong/weilong-v10-ai-protocol). The order of the eight
+  stickers within a face in its state report is not described and no
+  capture shows one scrambled: it is read row by row, which only a cube can
+  confirm.
+- `qiyi.ts`: QiYi, written from Simon Schwartz's description (MIT,
+  codeberg.org/Flying-Toast/qiyi_smartcube_protocol).
+- `giiker.ts`: Giiker, the reading of a state ported from hakatashi's giiker
+  (MIT, `LICENSE-giiker.txt`); the table newer firmware obscures its data
+  with was worked out from the i3SE capture (see the file).
+- `gocube.ts`: GoCube, written from oddpetersson's description (MIT,
+  github.com/oddpetersson/gocube-protocol).
+- `facelets.ts`: a facelets string back to pieces, for cubes that report stickers.
+- `gan-web-bluetooth.ts`: Web Bluetooth transport for every protocol: one
+  chooser listing every known name prefix, then the first protocol whose
+  service the cube has.
 - `gan-native-bluetooth.ts`: the iOS app's transport over the Bluetooth plugin:
   scan, reconnect by identifier, connect. The store imports it only in the app,
   so web bundles do not include the plugin.
@@ -433,6 +510,7 @@ unchanged, so older app versions are unaffected.
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-gan-gen4.mts [capture.json]
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-link.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-protocols.mts
 ```
 
 The first compares every F2L, OLL and PLL preset in every holding with
@@ -447,3 +525,12 @@ calls) and checks that each end of a connection ends the link, in order, and
 that nothing reconnects or keeps running afterwards; that a silent cube is
 reconnected with its state kept, that Disconnect stops the tries, and that a
 cube out of reach counts as lost after 30 seconds (this takes about 35 s).
+
+The fourth replays captures of real cubes of every protocol
+(`scripts/fixtures/smart-cube/`, from smartcube-web-bluetooth's `captures`, MIT)
+through each driver and the session: the turns, the states reported along
+the way, the cube's clock between turns, the battery, the model and, for MoYu
+and QiYi, the MAC found from the name. What no capture shows is built from
+the protocol's fields and read back (GAN Gen3, a scrambled MoYu state, QiYi's
+reset and a turn recovered from its history, MoYu answering only the second
+MAC tried), and the registry's names, MACs and analytics models are checked.

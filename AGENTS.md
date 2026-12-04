@@ -83,8 +83,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   by `lib/algorithm-presets.ts` (once for a list from before; records carry
   `v`). Pure helpers (`invert-alg`, `f2l-auf`,
   `stale-weighted-pick`, `stats`) have no React dependency.
-- `src/lib/smart-cube/` — GAN Gen4 smart cube support: protocol ported from
-  smartcube-web-bluetooth (MIT, license kept beside it), a session shared by
+- `src/lib/smart-cube/` — smart cube support: protocols for GAN (Gen2, Gen3,
+  Gen4), MoYu, QiYi, Giiker and GoCube, listed by advertised name in
+  `protocols.ts` (each file names its source; MIT code keeps its license
+  beside it, GPL code such as csTimer's is never used), a session shared by
   the Web Bluetooth transport and the iOS app's transport
   (`@capacitor-community/bluetooth-le`, loaded only in the app), cubie model,
   holdings, setup guide, the trainer state machine and the reading of
