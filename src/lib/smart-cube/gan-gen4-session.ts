@@ -1,52 +1,21 @@
-// One GAN Gen4 connection, independent of the Bluetooth stack: encryption,
-// the protocol driver, one write at a time, and the traffic log. A transport
-// (Web Bluetooth in the browser, the Capacitor plugin in the iOS app) sets up
-// the link, feeds notifications to `receive` and writes what it is given.
+// One GAN Gen4 connection: the generic session (cube-session.ts) with the Gen4
+// protocol, for the test cube, the /dev/gan-i4 spike and the checks, which
+// speak Gen4 only. The store connects every protocol through cube-session.ts.
 
+import type { GanGen4Stats } from '@/lib/smart-cube/gan-gen4';
+import { GAN_GEN4, MAC_FORMAT_ERROR } from '@/lib/smart-cube/gan-protocols';
 import {
-  GanGen4Cipher,
-  GanGen4Driver,
-  isValidGanGen4Packet,
-  parseMac,
-  type GanCubeCommand,
-  type GanCubeEvent,
-  type GanDriverLink,
-  type GanGen4Stats,
-} from '@/lib/smart-cube/gan-gen4';
+  startCubeSession,
+  type CubeConnection,
+  type CubeConnectionHandlers,
+  type CubeConnectionOptions,
+  type CubeTrafficRecord,
+} from '@/lib/smart-cube/cube-session';
 
-export interface GanTrafficRecord {
-  /** Host time in ms, from the connection's clock (performance.now() by default). */
-  t: number;
-  op: 'notify' | 'write';
-  /** Bytes on the air (encrypted), hex. */
-  data: string;
-  /** Decrypted bytes, hex. */
-  plain: string;
-  /** For notifications: whether the decrypted packet passed the structural check. */
-  valid?: boolean;
-  /** For writes: the error message when the write failed. */
-  error?: string;
-}
-
-export interface GanConnectionHandlers {
-  onEvent(event: GanCubeEvent): void;
-  onTraffic?(record: GanTrafficRecord): void;
-  /** Called once when the link closes, for whatever reason. */
-  onDisconnect(reason: string): void;
-}
-
-export interface GanGen4Connection {
-  readonly deviceName: string;
-  readonly mac: string;
-  readonly stats: GanGen4Stats;
-  sendCommand(command: GanCubeCommand): Promise<void>;
-  disconnect(): void;
-}
-
-export interface GanConnectionOptions {
-  /** Host clock in ms for traffic records and move timestamps; defaults to performance.now(). */
-  now?: () => number;
-}
+export type GanTrafficRecord = CubeTrafficRecord;
+export type GanConnectionHandlers = CubeConnectionHandlers;
+export type GanConnectionOptions = CubeConnectionOptions;
+export type GanGen4Connection = CubeConnection & { readonly stats: GanGen4Stats };
 
 /** What a Bluetooth stack provides once the cube's characteristics are ready. */
 export interface GanGen4Transport {
@@ -64,10 +33,8 @@ export interface GanGen4Session {
   close(reason: string, notify?: boolean): void;
 }
 
-export const MAC_FORMAT_ERROR = 'Enter the MAC as six hex pairs, e.g. AB:12:CD:34:EF:56';
+export { MAC_FORMAT_ERROR };
 export const NOT_GEN4_ERROR = 'The GAN Gen4 service was not found; this cube may use another protocol generation';
-
-const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 export function startGanGen4Session(
   deviceName: string,
@@ -76,74 +43,15 @@ export function startGanGen4Session(
   transport: GanGen4Transport,
   options: GanConnectionOptions = {},
 ): GanGen4Session {
-  const macBytes = parseMac(mac);
-  if (!macBytes) throw new Error(MAC_FORMAT_ERROR);
-  const now = options.now ?? (() => performance.now());
-  const cipher = new GanGen4Cipher(macBytes);
-  const driver = new GanGen4Driver();
-  let closed = false;
-
-  // One GATT operation at a time; overlapping writes fail on common stacks.
-  let writeTail: Promise<void> = Promise.resolve();
-  const write = (plain: Uint8Array): Promise<void> => {
-    const run = writeTail.then(async () => {
-      const data = cipher.encrypt(plain);
-      const record: GanTrafficRecord = { t: now(), op: 'write', data: toHex(data), plain: toHex(plain) };
-      try {
-        await transport.write(data);
-      } catch (error) {
-        record.error = error instanceof Error ? error.message : String(error);
-        throw error;
-      } finally {
-        handlers.onTraffic?.(record);
-      }
-    });
-    writeTail = run.catch(() => {});
-    return run;
-  };
-
-  const close = (reason: string, notify = true) => {
-    if (closed) return;
-    closed = true;
-    transport.close();
-    if (notify) handlers.onDisconnect(reason);
-  };
-
-  const link: GanDriverLink = {
-    send: (message) => { if (!closed) write(message).catch(() => {}); },
-    disconnect: close,
-  };
-
-  const receive = (raw: Uint8Array) => {
-    if (closed) return;
-    const t = now();
-    if (raw.length < 16) {
-      handlers.onTraffic?.({ t, op: 'notify', data: toHex(raw), plain: '', valid: false });
-      return;
-    }
-    const plain = cipher.decrypt(raw);
-    const valid = isValidGanGen4Packet(plain);
-    handlers.onTraffic?.({ t, op: 'notify', data: toHex(raw), plain: toHex(plain), valid });
-    if (!valid) return;
-    let events: GanCubeEvent[];
-    try {
-      events = driver.handleStateEvent(link, plain, t);
-    } catch {
-      // A corrupt packet that passed the structural check; it stays in the traffic log.
-      return;
-    }
-    events.forEach((e) => handlers.onEvent(e));
-  };
-
+  const driver = GAN_GEN4.createDriver({ deviceName, macs: [mac] });
+  const session = startCubeSession(GAN_GEN4, 'gan', deviceName, driver, handlers, {
+    write: (_characteristic, data) => transport.write(data),
+    close: () => transport.close(),
+  }, options);
+  const state = GAN_GEN4.notify[0].characteristic;
   return {
-    receive,
-    close,
-    connection: {
-      deviceName,
-      mac,
-      stats: driver.stats,
-      sendCommand: (command) => write(driver.createCommandMessage(command)),
-      disconnect: () => close('disconnected from the page'),
-    },
+    connection: session.connection as GanGen4Connection,
+    receive: (raw) => session.receive(state, raw),
+    close: (reason, notify) => session.close(reason, notify),
   };
 }

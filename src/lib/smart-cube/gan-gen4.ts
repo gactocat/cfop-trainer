@@ -15,7 +15,8 @@
 //
 // Changes from the original:
 // - AES comes from ./aes128 instead of aes-js; no RxJS.
-// - Only the 3x3 Gen4 path is kept (no Gen2/Gen3, no GAN 251 UI 2x2 key).
+// - Only the 3x3 Gen4 path is kept here (Gen2 and Gen3 are in
+//   gan-protocols.ts; no GAN 251 UI 2x2 key).
 // - handleStateEvent is synchronous and takes the notification arrival time.
 //   Commands the driver sends itself (move history requests) are fire and
 //   forget, so a pending GATT write never delays later notifications.
@@ -41,6 +42,13 @@ export const GAN_CIC_LIST: number[] = Array.from({ length: 256 }, (_v, i) => (i 
 /** Key and IV shared by GAN Gen2, Gen3 and Gen4 cubes, salted per cube with its MAC. */
 const GAN_KEY = [0x01, 0x02, 0x42, 0x28, 0x31, 0x91, 0x16, 0x07, 0x20, 0x05, 0x18, 0x54, 0x42, 0x11, 0x12, 0x53];
 const GAN_IV = [0x11, 0x03, 0x32, 0x28, 0x21, 0x01, 0x76, 0x27, 0x20, 0x95, 0x78, 0x14, 0x32, 0x12, 0x02, 0x43];
+
+/** A root key and IV, salted per cube with its MAC. */
+export interface CubeRootKey {
+  key: readonly number[];
+  iv: readonly number[];
+}
+export const GAN_ROOT_KEY: CubeRootKey = { key: GAN_KEY, iv: GAN_IV };
 
 /** Parse "AA:BB:CC:DD:EE:FF" (also "-" or space separated) into 6 bytes in display order. */
 export function parseMac(input: string): Uint8Array | null {
@@ -77,20 +85,24 @@ export function macFromCompanyData(data: Readonly<Record<string, DataView>> | un
   return null;
 }
 
-/** AES-128-CBC with a fixed IV applied to the first and the last 16 bytes of each message. */
+/**
+ * AES-128-CBC with a fixed IV applied to the first and the last 16 bytes of
+ * each message. GAN Gen2, Gen3 and Gen4 use it with GAN's root key; MoYu cubes
+ * use it with their own (`root`).
+ */
 export class GanGen4Cipher {
   private readonly roundKeys: Uint8Array;
   private readonly iv: Uint8Array;
 
-  constructor(mac: Uint8Array) {
+  constructor(mac: Uint8Array, root: CubeRootKey = GAN_ROOT_KEY) {
     if (mac.length !== 6) throw new Error('MAC must be 6 bytes');
     const salt = mac.slice().reverse();
-    const key = new Uint8Array(GAN_KEY);
-    const iv = new Uint8Array(GAN_IV);
+    const key = new Uint8Array(root.key);
+    const iv = new Uint8Array(root.iv);
     for (let i = 0; i < 6; i++) {
       // Modulo 0xFF (not 0x100) is what the cubes expect.
-      key[i] = (GAN_KEY[i] + salt[i]) % 0xff;
-      iv[i] = (GAN_IV[i] + salt[i]) % 0xff;
+      key[i] = (root.key[i] + salt[i]) % 0xff;
+      iv[i] = (root.iv[i] + salt[i]) % 0xff;
     }
     this.roundKeys = expandKey128(key);
     this.iv = iv;
@@ -533,7 +545,7 @@ export class GanGen4Driver {
   }
 }
 
-const CORNER_FACELET_MAP = [
+export const CORNER_FACELET_MAP = [
   [8, 9, 20], // URF
   [6, 18, 38], // UFL
   [0, 36, 47], // ULB
@@ -544,7 +556,7 @@ const CORNER_FACELET_MAP = [
   [35, 17, 51], // DRB
 ];
 
-const EDGE_FACELET_MAP = [
+export const EDGE_FACELET_MAP = [
   [5, 10], // UR
   [7, 19], // UF
   [3, 37], // UL
