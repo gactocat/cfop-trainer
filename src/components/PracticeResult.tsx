@@ -33,25 +33,26 @@ import { movePauses, pauseLevel, practiceReplay, type PracticeReplay } from '@/l
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, REPLAY_SPEEDS, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { formatTimerTime } from '@/lib/solve/solve-stats';
+import { formatStageTime, formatTimerTime } from '@/lib/solve/solve-stats';
 import { StepButtons, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { DigitsArea } from './SolveScreens';
+import { TimeView, useTimeView } from './PracticeTimeViews';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
 import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, Select, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 /** Each practice's colour, as its stage on a solve's line. */
-const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
+export const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
 /** The solve's lead: a moment on the case before the first move. */
-const PLAY_LEAD_MS = 500;
+export const PLAY_LEAD_MS = 500;
 
 // --- The player: the cube stepped through the attempt, played at its pace.
 
-interface Player {
+export interface Player {
   replay: PracticeReplay;
   step: number;
   last: number;
@@ -126,7 +127,7 @@ function usePlayer(replay: PracticeReplay): Player {
 }
 
 /** A move's notation on a timeline: lit while the cube is at it, amber when not in the algorithm. */
-function moveTone(player: Player, i: number): string {
+export function moveTone(player: Player, i: number): string {
   const m = player.replay.moves[i];
   if (i === player.current) return m.extra ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold text-zinc-900 dark:text-zinc-50';
   if (m.extra) return 'text-amber-700/80 dark:text-amber-300/80';
@@ -299,9 +300,9 @@ type Props = PracticeResultViewProps & { replay: PracticeReplay };
 // --- The timeline: a stretch a move, in order
 
 /** Room kept beside the widest notation in a stretch, px: with less, the moves wrap. */
-const NOTATION_ROOM = 2;
+export const NOTATION_ROOM = 2;
 /** The least gap between two moves, px. */
-const MIN_GAP = 2;
+export const MIN_GAP = 2;
 /** The gap before a move: wider after a pause (6 px from 0.15 s over the usual, 10 from 0.3 s). */
 const GAPS = [MIN_GAP, 6, 10] as const;
 const gapOf = (pause: number, first: boolean) => (first ? 0 : GAPS[pauseLevel(pause)]);
@@ -314,7 +315,7 @@ const gapOf = (pause: number, first: boolean) => (first ? 0 : GAPS[pauseLevel(pa
  * for all of it (`squeeze`, each row's share of it kept), so a pause never
  * makes the moves wrap.
  */
-function rowsOf(count: number, width: number, need: number, gaps: readonly number[]): { per: number; squeeze: number[] } {
+export function rowsOf(count: number, width: number, need: number, gaps: readonly number[]): { per: number; squeeze: number[] } {
   let per = 1;
   for (let rows = 1; rows <= count; rows++) {
     per = Math.ceil(count / rows);
@@ -331,7 +332,7 @@ function rowsOf(count: number, width: number, need: number, gaps: readonly numbe
   return { per, squeeze };
 }
 
-function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
+function Timeline({ player, practice, bars = false }: { player: Player; practice: TrainerPractice; bars?: boolean }) {
   const { replay } = player;
   const pauses = useMemo(() => movePauses(replay), [replay]);
   const colour = PRACTICE_COLOUR[practice];
@@ -362,17 +363,21 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
   }, [replay, n, gaps]);
   const rows: number[][] = [];
   for (let from = 0; from < n; from += perRow) rows.push(Array.from({ length: Math.min(perRow, n - from) }, (_, k) => from + k));
+  // Prototype b1: each move's time as a bar over it, the longest few with their time.
+  const showBars = bars && replay.timed;
+  const marked = useMemo(() => (showBars ? notableMoves(replay.moves.map((m) => m.dt)) : new Set<number>()), [showBars, replay]);
   const stretch = (i: number, first: boolean, squeeze: number) => {
     const m = replay.moves[i];
     const lit = i <= player.current;
     return (
       <button key={i} type="button" onClick={() => player.go(i + 1)} title={replay.timed ? `${m.move} · ${formatTimerTime(m.dt)}` : m.move}
         className="group relative flex min-w-0 flex-1 flex-col items-center pt-1 pb-2" style={{ marginLeft: first ? 0 : MIN_GAP + (gaps[i] - MIN_GAP) * squeeze }}>
+        {showBars && <TimeBar ms={m.dt} longest={longest} lit={lit} current={i === player.current} label={marked.has(i)} />}
         <span className={`font-mono text-xs leading-4 whitespace-nowrap transition-colors sm:text-[13px] ${moveTone(player, i)}`}>{m.move}</span>
         <span aria-hidden className="mt-1.5 h-1.5 w-full rounded-full transition-opacity"
           style={{ backgroundColor: m.extra ? '#f59e0b' : colour, opacity: lit ? 1 : replay.timed ? 0.15 + 0.35 * (m.dt / longest) : 0.25 }} />
         {/* Its time, as a thin line under it as dark as the move was long. */}
-        {replay.timed && <span aria-hidden className="mt-1 h-0.5 w-full rounded-full bg-zinc-500 dark:bg-zinc-400" style={{ opacity: 0.1 + 0.8 * (m.dt / longest) }} />}
+        {replay.timed && !showBars && <span aria-hidden className="mt-1 h-0.5 w-full rounded-full bg-zinc-500 dark:bg-zinc-400" style={{ opacity: 0.1 + 0.8 * (m.dt / longest) }} />}
       </button>
     );
   };
@@ -390,6 +395,41 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
   );
 }
 
+/** b1's bars: the room over the notation, px (the time's line over the tallest bar). */
+const BAR_HEIGHT = 28;
+const BAR_LABEL = 14;
+
+/** The moves whose time is written by their bar: the longest, then up to two more that stand out (no two side by side). */
+function notableMoves(dts: readonly number[]): Set<number> {
+  const sorted = dts.slice(1).sort((a, b) => a - b);
+  const usual = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+  const order = dts.map((dt, i) => ({ dt, i })).filter(({ i }) => i > 0).sort((a, b) => b.dt - a.dt);
+  const kept = new Set<number>();
+  for (const { dt, i } of order) {
+    if (kept.size >= 3) break;
+    if (kept.size > 0 && dt < Math.max(200, usual * 2)) break;
+    if (kept.has(i - 1) || kept.has(i + 1)) continue;
+    kept.add(i);
+  }
+  return kept;
+}
+
+/** One move's time as a bar as tall as it was long (gray; ink once played), its time over it when `label`. */
+function TimeBar({ ms, longest, lit, current, label }: { ms: number; longest: number; lit: boolean; current: boolean; label: boolean }) {
+  const height = Math.max(2, Math.round((ms / longest) * BAR_HEIGHT));
+  return (
+    <span aria-hidden className="relative mb-1 flex w-full items-end justify-center" style={{ height: BAR_HEIGHT + BAR_LABEL }}>
+      {label && (
+        <span className={`absolute left-1/2 -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums transition-colors ${lit ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-500 dark:text-zinc-400'} ${current ? 'font-semibold' : ''}`}
+          style={{ bottom: height + 2 }}>
+          {formatStageTime(ms)}
+        </span>
+      )}
+      <span className={`w-[min(10px,60%)] rounded-t-[2px] transition-colors ${lit ? 'bg-zinc-900 dark:bg-zinc-50' : 'bg-zinc-300 dark:bg-zinc-600'}`} style={{ height }} />
+    </span>
+  );
+}
+
 // --- The result
 
 
@@ -399,6 +439,7 @@ const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,m
 function ResultBody({ practice, holding, result, replay, actions, corner }: Props) {
   const { t } = useT();
   const player = usePlayer(replay);
+  const view = useTimeView();
   const h = result.cube?.holding ?? holding;
   return (
     <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-12">
@@ -416,7 +457,7 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
         </Panel>
         <div className="flex w-full flex-col items-center gap-3">
           <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
-          <Timeline player={player} practice={practice} />
+          <TimeView player={player} practice={practice} fallback={<Timeline player={player} practice={practice} bars={view === 'b1'} />} />
           <Controls player={player} />
           <PaceNote replay={replay} />
         </div>
