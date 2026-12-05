@@ -135,8 +135,10 @@ export interface PracticeShareMove {
   extra: boolean;
   /** The gap before it: 0 none, 1 a pause, 2 a long one. */
   pause: 0 | 1 | 2;
-  /** How long it took against the attempt's slowest, 0 to 1 (the shade of the line under it); null when not timed. */
+  /** How long it took against the attempt's slowest, 0 to 1; null when not timed. */
   shade: number | null;
+  /** When it was made, ms from the first move (a smart cube's): the timeline in proportion to time. Null when not timed (and from a page from before). */
+  at: number | null;
 }
 
 export interface PracticeSharePayload {
@@ -182,7 +184,9 @@ function parsePracticePayload(v: Record<string, unknown>): PracticeSharePayload 
   for (const m of sequence) {
     if (!isObject(m) || typeof m.move !== 'string' || !MOVE.test(m.move) || typeof m.extra !== 'boolean') return null;
     if (!(m.pause === 0 || m.pause === 1 || m.pause === 2) || !(m.shade === null || num(m.shade, 0, 1))) return null;
-    parsed.push({ move: m.move, extra: m.extra, pause: m.pause, shade: m.shade });
+    const at = m.at ?? null;
+    if (!(at === null || num(at, 0, DAY_MS))) return null;
+    parsed.push({ move: m.move, extra: m.extra, pause: m.pause, shade: m.shade, at });
   }
   return {
     v: 1, kind: 'practice', locale: locale as Locale, theme, practice, name, algorithm: algorithm as string, ms,

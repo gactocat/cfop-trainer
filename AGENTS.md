@@ -116,7 +116,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   the URL (no database; format in `docs/solve.md`).
   A practice attempt's result (`components/PracticeResult.tsx`) is laid out
   as a solve's and shares the same way: its image and its link (`/s`, its
-  first byte 2, `lib/practice-link.ts`); see `docs/solve.md`.
+  first byte 2, `lib/practice-link.ts`); see `docs/solve.md`. A smart
+  cube's attempt has its moves on a line in proportion to time, in runs
+  between pauses under the pace (`PracticeRuns`, `lib/practice-runs.ts`,
+  also drawn by the share image).
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

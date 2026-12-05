@@ -152,6 +152,7 @@ export function practiceSharePayload(attempt: {
     figure: practiceFigure(attempt.practice, start.state, start.frame),
     sequence: replay.moves.slice(0, 64).map((m, i) => ({
       move: m.move, extra: m.extra, pause: pauseLevel(pauses[i]), shade: replay.timed ? Math.round((m.dt / longest) * 100) / 100 : null,
+      at: replay.timed ? Math.round(m.t) : null,
     })),
   };
 }

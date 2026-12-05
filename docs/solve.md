@@ -813,19 +813,40 @@ The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the
 time it was made; without one, the algorithm's moves spread evenly over
 the time, which a note under the controls says. The timeline runs from the
-first move to the last (Exec only: Recog is a figure, not on it): a
-stretch a move, of one width, in order, the notation over each (12 px, 13
-from `sm`); a pause (time before a move over 1.4 times the attempt's
-median) opens a gap before it (6 px from 0.15 s over, 10 from 0.3 s), and
-a thin line under each stretch is as dark as the move took long. The
-stretches are lit in the case's colour (PLL red, OLL yellow, F2L green)
-up to the move the cube is at, whose notation is darker; a press on one
-goes there; a move not in the algorithm is amber. When the moves do not
-fit the width in one row (each stretch as wide as the widest notation and
-2 px, the least gap between them), they wrap into rows as even as they
-can be (25 in rows of 13 and 12), a shorter last row keeping the
-stretches as wide as those above; a pause's gap narrows in a row too full
-for it rather than wrapping. Play starts after the solve's short lead on
+first move to the last (Exec only: Recog is a figure, not on it).
+
+With a smart cube it is in proportion to time (`components/PracticeRuns.tsx`,
+`lib/practice-runs.ts`): each move a block ending when it was made, at
+most the attempt's usual move (the median time before a move) long, so a
+pause is a gap. A move whose time before it is over twice the usual and
+0.15 s over it starts a new run; each run is a block on a band lit in the
+case's colour (PLL red, OLL yellow, F2L green) up to where the replay is,
+the solve's knob there. Over the band the pace (TPS) is a faint area: each
+move a bell 0.8 of the usual move wide (50 ms at least) summed, divided
+near the first and last moves by the part of the bell inside the attempt,
+so a quick pair is smoothed in, a pause falls to 0 and the ends do not
+sag; gray, the part played in the clock's colour over it. Each pause's
+time (as the stages table writes it, 0.4s) is in its gap where it fits.
+Each run's moves are written over its block as buttons (a press goes to
+the move, the one the cube is at is darker, a move not in the algorithm
+amber); a press on the band goes to the move nearest it. The words stay on
+one row: each as near its block's middle as it can be (the least squared
+shift, WORD_GAP 8 px apart, inside the line) while still covering 12 px
+of its block (or all of a narrower block), in the first of 12 px, 11 px,
+11 px with the moves 0.2 em closer, 10 px so, that fits. Only when none
+does, every other run's words go under the band (a thin line from the
+block to them), and those that fit back over it return; an attempt too
+long to write even so has its runs as a wrapped paragraph over the band.
+
+Without a smart cube it is a stretch a move, of one width, in order, the
+notation over each (12 px, 13 from `sm`), lit in the case's colour up to
+the move the cube is at, which a note under the controls explains. When
+the moves do not fit the width in one row (each stretch as wide as the
+widest notation and 2 px, 2 px between them), they wrap into rows as even
+as they can be (25 in rows of 13 and 12), a shorter last row keeping the
+stretches as wide as those above.
+
+Play starts after the solve's short lead on
 the case and runs the clock over Exec, which is the time a cube-timed
 practice records (first turn to last), so it ends on the time recorded;
 until it is first played the cube hints at its first turn. The result's
@@ -843,7 +864,9 @@ Its share image (`/api/share-image`, `PracticeSharePayload`) is 3:2 in the
 app's theme: the Algorithm panel (the case drawn as its list draws it: the
 last layer from above for OLL and PLL, the cube with the last layer grey
 for F2L; its name; the algorithm), the time with Moves, TPS and Recog
-beside it, and the moves made as the timeline draws them. Its link is
+beside it, and the moves made as the timeline draws them (in proportion
+to time with a smart cube's times, each move's `at` in the payload; even
+stretches without). Its link is
 under Share link above.
 
 ## Checks

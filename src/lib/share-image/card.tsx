@@ -24,6 +24,7 @@ import {
   CARD_MARGIN, colourOfLetter, isPracticePayload, LINK_CARD_MARGIN, LINK_IMAGE, PRACTICE_SHARE_IMAGE, SHARE_IMAGE, shareImageSize, SITE,
   type AnySharePayload, type PracticeSharePayload, type SharePayload, type ShareStage,
 } from './payload';
+import { movesInRuns, paceLine, placeRuns, runScale, smoothPath, type Run, type RunMove, type RunText } from '@/lib/practice-runs';
 import { shareText, type ShareTextKey } from './text';
 
 /**
@@ -634,6 +635,79 @@ function MoveStrip({ payload, width, size = 13 }: { payload: PracticeSharePayloa
   );
 }
 
+/** Card units per px of the screen's timeline: its words a little larger, as the strip's are. */
+const RUN_SCALE = 1.1;
+
+/**
+ * A smart cube's attempt as the result's timeline draws it (PracticeRuns):
+ * the moves in runs between their pauses on a band in proportion to time,
+ * the pace as a faint area over it, each run's moves over its block (every
+ * other run's under the band when they cannot share the row), each pause's
+ * time in its gap where there is room. Null when the moves have no times.
+ */
+function runStrip(payload: PracticeSharePayload, width: number): ReactElement | null {
+  const { sequence } = payload;
+  if (sequence.length < 2 || sequence.some((m) => m.at === null)) return null;
+  const moves: RunMove[] = sequence.map((m, i) => ({ move: m.move, t: m.at!, dt: i === 0 ? 0 : m.at! - sequence[i - 1].at! }));
+  const scale = runScale(moves);
+  const runs = movesInRuns(moves, scale);
+  const words = (run: Run) => moves.slice(run.from, run.to + 1).map((m) => m.move);
+  const measure = (run: Run, text: RunText) => {
+    const list = words(run);
+    const size = text.size * RUN_SCALE;
+    return list.join(' ').length * MONO_ADVANCE * size + (list.length - 1) * text.spacing * size;
+  };
+  const { text, placed } = placeRuns(runs, width, scale, measure);
+  if (!placed) return null;
+  const size = text.size * RUN_SCALE;
+  const line = size * 1.35;
+  const areaTop = line + 6;
+  const areaHeight = 34;
+  const bandTop = areaTop + areaHeight + 6;
+  const below = placed.some((p) => p.below);
+  const belowTop = bandTop + 12;
+  const height = below ? belowTop + line : bandTop + 12;
+  const x = (ms: number) => scale.share(ms) * width;
+  const pace = smoothPath(paceLine(moves, scale, width, areaHeight, 4), 0, areaHeight);
+  const colour = PRACTICE_COLOUR[payload.practice];
+  const timeSize = 10 * RUN_SCALE;
+  return (
+    <div style={{ display: 'flex', position: 'relative', width: u(width), height: u(height) }}>
+      <svg width={u(width)} height={u(areaHeight)} viewBox={`0 0 ${width} ${areaHeight}`} style={{ position: 'absolute', left: 0, top: u(areaTop) }}>
+        <path d={`${pace} L${width},${areaHeight} L0,${areaHeight} Z`} fill={T[400]} fillOpacity={0.1} />
+        <path d={pace} fill="none" stroke={T[400]} strokeOpacity={0.5} strokeWidth={1} />
+      </svg>
+      {runs.map((run) => (
+        <div key={`b${run.from}`} style={{ display: 'flex', position: 'absolute', top: u(bandTop), left: u(x(run.start)), width: u(Math.max(3, x(run.end) - x(run.start) - 1)), height: u(6), borderRadius: u(3), backgroundColor: colour }} />
+      ))}
+      {runs.slice(1).map((run, k) => {
+        const from = x(runs[k].end);
+        const to = x(run.start);
+        const label = formatStageTime(moves[run.from].dt);
+        const w = label.length * MONO_ADVANCE * timeSize;
+        if (w + 6 > to - from) return null;
+        return <span key={`g${run.from}`} style={{ position: 'absolute', top: u(bandTop - 4), left: u((from + to) / 2 - w / 2), fontFamily: MONO, fontSize: u(timeSize), color: T[400] }}>{label}</span>;
+      })}
+      {/* Under the band, a thin line from a run's block to its words, where the two meet. */}
+      {placed.filter((run) => run.below).map((run) => (
+        <div key={`l${run.from}`} style={{ display: 'flex', position: 'absolute', left: u((Math.max(x(run.start), run.left) + Math.min(x(run.end), run.left + run.width)) / 2), top: u(bandTop + 7), width: u(1), height: u(belowTop - bandTop - 6), backgroundColor: T[600] }} />
+      ))}
+      {placed.map((run) => (
+        <div key={`w${run.from}`} style={{ display: 'flex', position: 'absolute', left: u(run.left), top: u(run.below ? belowTop : 0), fontFamily: MONO, fontSize: u(size), lineHeight: 1.35 }}>
+          {words(run).map((move, k) => (
+            <span key={k} style={{ marginLeft: k === 0 ? 0 : u((MONO_ADVANCE + text.spacing) * size), color: sequence[run.from + k].extra ? AMBER : T[200] }}>{move}</span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The moves made: in proportion to time with a smart cube's times, else in even stretches. */
+function MovesMade({ payload, width, size }: { payload: PracticeSharePayload; width: number; size?: number }) {
+  return runStrip(payload, width) ?? <MoveStrip payload={payload} width={width} size={size} />;
+}
+
 /** A practice attempt: the case, its name and the algorithm in a panel across the top; the time and its figures; the moves made. */
 function PracticeCard({ payload, text }: { payload: PracticeSharePayload; text: Text }) {
   const spring = <div style={{ display: 'flex', flex: 1 }} />;
@@ -654,7 +728,7 @@ function PracticeCard({ payload, text }: { payload: PracticeSharePayload; text: 
         <PracticeFigures payload={payload} text={text} width={300} />
       </div>
       {spring}
-      <MoveStrip payload={payload} width={INNER} />
+      <MovesMade payload={payload} width={INNER} />
       {spring}
     </div>
   );
@@ -682,7 +756,7 @@ function PracticeLinkCard({ payload, text, inner }: { payload: PracticeSharePayl
         <PracticeTime payload={payload} size={96} width={right} />
         <PracticeFigures payload={payload} text={text} width={Math.min(right, 400)} />
         {spring}
-        <MoveStrip payload={payload} width={right} size={12} />
+        <MovesMade payload={payload} width={right} size={12} />
         {spring}
       </div>
     </div>

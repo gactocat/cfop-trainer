@@ -11,12 +11,13 @@
 // figures and the actions on the right.
 //
 // The timeline runs from the first move to the last (Exec only; Recog is a
-// figure, not on it): a stretch a move, of one width, in order, the
-// notation over each; a pause shows as a gap before the move, how long each
-// took as the shade of a thin line under it. The move the cube is at is
-// lit, a press on a move goes there; a move not in the algorithm is amber.
-// Too many to fit the width in one row, they wrap into rows as even as they
-// can be. The replay starts at the first move after the solve's short
+// figure, not on it). With a smart cube it is in proportion to time
+// (PracticeRuns): the moves in runs between their pauses, the pace as a
+// faint area, each pause's time in its gap. Without one, a stretch a move,
+// of one width, in order, the notation over each, wrapping into rows as
+// even as they can be when they do not fit. Either way the move the cube is
+// at is lit, a press on a move goes there, and a move not in the algorithm
+// is amber. The replay starts at the first move after the solve's short
 // lead, and its clock runs over Exec, the time a cube-timed practice
 // records (first turn to last), so it ends on the time recorded. Without a
 // smart cube the moves take even stretches over the time, which a note says.
@@ -29,7 +30,7 @@ import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import type { PracticeResult } from '@/lib/practice-log';
-import { movePauses, pauseLevel, practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
+import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, REPLAY_SPEEDS, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
@@ -38,6 +39,7 @@ import { StepButtons, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
+import { PracticeRuns } from './PracticeRuns';
 import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
@@ -45,13 +47,13 @@ import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayI
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 /** Each practice's colour, as its stage on a solve's line. */
-const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
+export const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
 /** The solve's lead: a moment on the case before the first move. */
-const PLAY_LEAD_MS = 500;
+export const PLAY_LEAD_MS = 500;
 
 // --- The player: the cube stepped through the attempt, played at its pace.
 
-interface Player {
+export interface Player {
   replay: PracticeReplay;
   step: number;
   last: number;
@@ -126,7 +128,7 @@ function usePlayer(replay: PracticeReplay): Player {
 }
 
 /** A move's notation on a timeline: lit while the cube is at it, amber when not in the algorithm. */
-function moveTone(player: Player, i: number): string {
+export function moveTone(player: Player, i: number): string {
   const m = player.replay.moves[i];
   if (i === player.current) return m.extra ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold text-zinc-900 dark:text-zinc-50';
   if (m.extra) return 'text-amber-700/80 dark:text-amber-300/80';
@@ -296,53 +298,31 @@ export function PracticeResultView(props: PracticeResultViewProps) {
 
 type Props = PracticeResultViewProps & { replay: PracticeReplay };
 
-// --- The timeline: a stretch a move, in order
+// --- Without a smart cube: a stretch a move, in order
 
 /** Room kept beside the widest notation in a stretch, px: with less, the moves wrap. */
 const NOTATION_ROOM = 2;
-/** The least gap between two moves, px. */
-const MIN_GAP = 2;
-/** The gap before a move: wider after a pause (6 px from 0.15 s over the usual, 10 from 0.3 s). */
-const GAPS = [MIN_GAP, 6, 10] as const;
-const gapOf = (pause: number, first: boolean) => (first ? 0 : GAPS[pauseLevel(pause)]);
+/** The gap between two moves, px. */
+const GAP = 2;
 
-/**
- * How the moves sit in rows: all in one while they fit the width (each
- * stretch as wide as the widest notation and its room, the least gap
- * between them), else in as few rows as fit, split as evenly as they can
- * be (25 in rows of 13 and 12). A pause's gap is narrowed in a row too full
- * for all of it (`squeeze`, each row's share of it kept), so a pause never
- * makes the moves wrap.
- */
-function rowsOf(count: number, width: number, need: number, gaps: readonly number[]): { per: number; squeeze: number[] } {
+/** How many moves a row: all in one while they fit the width, else as few rows as fit, as even as they can be (25 in rows of 13 and 12). */
+function perRowOf(count: number, width: number, need: number): number {
   let per = 1;
   for (let rows = 1; rows <= count; rows++) {
     per = Math.ceil(count / rows);
-    if (per * need + (per - 1) * MIN_GAP <= width) break;
+    if (per * need + (per - 1) * GAP <= width) break;
   }
-  const squeeze: number[] = [];
-  for (let from = 0; from < count; from += per) {
-    const to = Math.min(count, from + per);
-    let extra = 0;
-    for (let i = from + 1; i < to; i++) extra += gaps[i] - MIN_GAP;
-    const left = width - ((to - from) * need + (to - from - 1) * MIN_GAP);
-    squeeze.push(extra <= 0 ? 1 : Math.max(0, Math.min(1, left / extra)));
-  }
-  return { per, squeeze };
+  return per;
 }
 
+/** The moves as even stretches over the time (no smart cube timed them), the notation over each. */
 function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
   const { replay } = player;
-  const pauses = useMemo(() => movePauses(replay), [replay]);
   const colour = PRACTICE_COLOUR[practice];
   const n = replay.moves.length;
-  // How long each move took, as the shade of the line under it (the slowest the darkest).
-  const longest = Math.max(1, ...replay.moves.map((m) => m.dt));
-  const gaps = useMemo(() => pauses.map((pause, i) => gapOf(pause, i === 0)), [pauses]);
   const box = useRef<HTMLDivElement | null>(null);
   const probe = useRef<HTMLSpanElement | null>(null);
-  const [layout, setLayout] = useState<{ per: number; squeeze: number[] }>({ per: n, squeeze: [1] });
-  const perRow = layout.per;
+  const [perRow, setPerRow] = useState(n);
   // Measured in the notation's own font, again when the width changes; the
   // observer reports before the first paint, so the rows never jump.
   useLayoutEffect(() => {
@@ -353,26 +333,24 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
     const place = () => {
       context.font = getComputedStyle(sample).font;
       const need = Math.max(...replay.moves.map((m) => Math.ceil(context.measureText(m.move).width))) + NOTATION_ROOM;
-      setLayout(rowsOf(n, element.clientWidth, need, gaps));
+      setPerRow(perRowOf(n, element.clientWidth, need));
     };
     const observer = new ResizeObserver(place);
     observer.observe(element);
     void document.fonts.ready.then(place);
     return () => observer.disconnect();
-  }, [replay, n, gaps]);
+  }, [replay, n]);
   const rows: number[][] = [];
   for (let from = 0; from < n; from += perRow) rows.push(Array.from({ length: Math.min(perRow, n - from) }, (_, k) => from + k));
-  const stretch = (i: number, first: boolean, squeeze: number) => {
+  const stretch = (i: number, first: boolean) => {
     const m = replay.moves[i];
     const lit = i <= player.current;
     return (
-      <button key={i} type="button" onClick={() => player.go(i + 1)} title={replay.timed ? `${m.move} · ${formatTimerTime(m.dt)}` : m.move}
-        className="group relative flex min-w-0 flex-1 flex-col items-center pt-1 pb-2" style={{ marginLeft: first ? 0 : MIN_GAP + (gaps[i] - MIN_GAP) * squeeze }}>
+      <button key={i} type="button" onClick={() => player.go(i + 1)} title={m.move}
+        className="group relative flex min-w-0 flex-1 flex-col items-center pt-1 pb-2" style={{ marginLeft: first ? 0 : GAP }}>
         <span className={`font-mono text-xs leading-4 whitespace-nowrap transition-colors sm:text-[13px] ${moveTone(player, i)}`}>{m.move}</span>
         <span aria-hidden className="mt-1.5 h-1.5 w-full rounded-full transition-opacity"
-          style={{ backgroundColor: m.extra ? '#f59e0b' : colour, opacity: lit ? 1 : replay.timed ? 0.15 + 0.35 * (m.dt / longest) : 0.25 }} />
-        {/* Its time, as a thin line under it as dark as the move was long. */}
-        {replay.timed && <span aria-hidden className="mt-1 h-0.5 w-full rounded-full bg-zinc-500 dark:bg-zinc-400" style={{ opacity: 0.1 + 0.8 * (m.dt / longest) }} />}
+          style={{ backgroundColor: m.extra ? '#f59e0b' : colour, opacity: lit ? 1 : 0.25 }} />
       </button>
     );
   };
@@ -381,7 +359,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
       <span ref={probe} aria-hidden className="invisible absolute font-mono text-xs sm:text-[13px]" />
       {rows.map((row, r) => (
         <div key={r} className="flex items-end">
-          {row.map((i, k) => stretch(i, k === 0, layout.squeeze[r] ?? 1))}
+          {row.map((i, k) => stretch(i, k === 0))}
           {/* A shorter last row keeps the stretches as wide as those above. */}
           {Array.from({ length: perRow - row.length }, (_, k) => <span key={`rest-${k}`} aria-hidden className="ml-0.5 flex-1" />)}
         </div>
@@ -416,7 +394,7 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
         </Panel>
         <div className="flex w-full flex-col items-center gap-3">
           <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
-          <Timeline player={player} practice={practice} />
+          {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
           <Controls player={player} />
           <PaceNote replay={replay} />
         </div>
