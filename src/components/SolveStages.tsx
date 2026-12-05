@@ -183,9 +183,9 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
 // lib/share-image/card.tsx); nothing without a cube. Recognition's share of
-// the whole sits at the right of the head (RecogShare). With `made` (the
-// replay stepped or played), each stage's moves are marked as a scramble's
-// on a cube (Tokens): those the cube has passed dimmed, the move it is at
+// the whole sits at the right of the head (RecogShare). With `made` (where
+// the replay's cube is), each stage's moves are marked as a scramble's on a
+// cube (Tokens): those the cube has passed dimmed, the next to make
 // underlined; a stage not in `made` is not reached yet and left plain.
 export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, className = '' }: {
   record: SolveRecord;
@@ -194,7 +194,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   onOptimal?: (stage: SolveStage) => void;
   /** A stage whose bulb was pressed before its answer was in: the loader in the bulb's place. */
   optimalWaiting?: SolveStage | null;
-  /** Per stage, how many of its moves come before the one the cube is at (its count: all passed). */
+  /** Per stage, how many of its moves the cube has made (its count: all made). */
   made?: Partial<Record<SolveStage, number>>;
   current?: SolveStage | null;
   onPick?: (stage: SolveStage) => void;
