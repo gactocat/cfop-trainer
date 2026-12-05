@@ -13,6 +13,7 @@ import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/s
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
+import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
@@ -681,6 +682,15 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     return request ? [[name, request] as const] : [];
   })), [record, replay]);
   const optimalStages = useMemo(() => new Set(optimalRequests.keys()), [optimalRequests]);
+  // Every stage's answer worked out in the background as the solve is shown, so a dialog opens at its full size.
+  useEffect(() => {
+    for (const request of optimalRequests.values()) findStageOptimal(request).catch(() => {});
+  }, [optimalRequests]);
+  // A bulb pressed before its answer is in: it shows the loader, and the dialog opens when the answer comes.
+  const [optimalWaiting, setOptimalWaiting] = useState<SolveStage | null>(null);
+  const waitingFor = useRef<SolveStage | null>(null);
+  const optimalShown = optimalOpen ? optimalRequests.get(optimalOpen) : undefined;
+  const optimalAnswer = optimalShown && peekStageOptimal(optimalShown);
   const stageColours = useMemo(() => recordStageColours(record), [record]);
   // The whole solve playing at its own pace: when (performance.now) its clock read 0.
   const [live, setLive] = useState<number | null>(null);
@@ -754,9 +764,20 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   };
   // A stage's dialog opened: what plays on the result's cube stops under it.
   const openOptimal = (name: SolveStage) => {
+    const request = optimalRequests.get(name);
+    if (!request) return;
     setPlaying(null);
     setLive(null);
-    setOptimalOpen(name);
+    const settle = (open: boolean) => {
+      if (waitingFor.current !== name) return;
+      waitingFor.current = null;
+      setOptimalWaiting(null);
+      if (open) setOptimalOpen(name);
+    };
+    waitingFor.current = name;
+    if (peekStageOptimal(request)) return settle(true);
+    setOptimalWaiting(name);
+    findStageOptimal(request).then(() => settle(true), () => settle(false));
   };
   const prevStage = () => jump(heads.findLast((s) => s.from < step) ?? heads[0]);
   const nextStage = () => jump(heads.find((s) => s.from > step));
@@ -832,10 +853,10 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
       <StagesArea after={after}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
-          optimal={optimalStages} onOptimal={openOptimal} className={after ? '' : WIDE.stages} />
+          optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} className={after ? '' : WIDE.stages} />
       </StagesArea>
-      {optimalOpen && optimalRequests.get(optimalOpen) && (
-        <StageOptimalDialog stage={optimalOpen} request={optimalRequests.get(optimalOpen)!} replay={replay}
+      {optimalOpen && optimalShown && optimalAnswer && (
+        <StageOptimalDialog stage={optimalOpen} request={optimalShown} optimal={optimalAnswer} replay={replay}
           colours={stageColours[optimalOpen]} onClose={() => setOptimalOpen(null)} />
       )}
     </>

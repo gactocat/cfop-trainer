@@ -1172,13 +1172,15 @@ have it; nothing is stored.
   corner and edge with the two cross edges beside it and with the two
   opposite), lists every shortest sequence, then writes each from the
   holding turned about the vertical (none, y, y', y2) that is easiest:
-  fewest B, D and rotation together, then B and D, then the rotation, then
-  L, then F. The rotation is quieter and not counted.
-- Worked out when the dialog opens, in the scramble worker
-  (`findStageOptimal`), and kept for the page's life, so it opens again at
-  once. While it is worked out the three rows keep their room with a
-  delayed loader; rows not filled (fewer than three of the fewest) stay
-  blank room, without rules.
+  fewest turns of any face but R and U (a y before R U turns beats F or L
+  turns), then no rotation, then fewest B and D. The rotation is quieter and not counted.
+- Every stage's answer is worked out in the background as the solve is
+  shown (result, record, shared solve), in the scramble worker
+  (`findStageOptimal`), and kept for the page's life. The dialog opens with
+  its answer in, as large as it stays: as many rows as there are of the
+  fewest (one to three), never room kept for more. A bulb pressed before its
+  answer is in shows the loader in its place, and the dialog opens when the
+  answer comes. `stage_optimal_opened` is sent once per opening.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-f2l.mts

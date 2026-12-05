@@ -212,15 +212,14 @@ function write(turns: readonly PairTurn[], frame: Frame): { moves: string[]; tur
 }
 
 /**
- * How awkward a pair is to turn, lower easier: B and D turns and a rotation
- * before it one each; then the B and D turns alone; then the rotation; then
- * L turns, then F turns (R and U are the easiest).
+ * How awkward a pair is to turn, lower easier: first the turns of any face
+ * but R and U (a y before R U turns is easier than F or L turns); then the
+ * rotation about the vertical; then the B and D turns.
  */
 function awkwardness(pair: OptimalPair): number[] {
-  const count = (face: string) => pair.moves.filter((m) => m[0] === face).length;
-  const hard = count('B') + count('D');
+  const count = (faces: string) => pair.moves.filter((m) => faces.includes(m[0])).length;
   const rotation = /y/.test(pair.rotation) ? 1 : 0;
-  return [hard + rotation, hard, rotation, count('L'), count('F')];
+  return [count('LFBD'), rotation, count('BD')];
 }
 
 function compare(a: OptimalPair, b: OptimalPair): number {

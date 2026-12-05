@@ -1,38 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
-import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
 import { JoinedColours } from './CubeColourMark';
 import { rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
-import { Icon, iconButtonClass, Loader, PlayIcon, StopIcon } from './ui';
+import { Icon, iconButtonClass, PlayIcon, StopIcon } from './ui';
 import { VirtualCube } from './VirtualCube';
 
-/** A stage's shortest moves, from the scramble worker (once per request); null while they are worked out. */
-function useStageOptimal(request: StageOptimalRequest): StageOptimal | null {
-  const [found, setFound] = useState<{ request: StageOptimalRequest; answer: StageOptimal } | null>(null);
-  const known = peekStageOptimal(request);
-  useEffect(() => {
-    if (known) return;
-    let live = true;
-    findStageOptimal(request).then(
-      (answer) => { if (live) setFound({ request, answer }); },
-      () => { if (live) setFound({ request, answer: { solutions: [], fewest: 0 } }); },
-    );
-    return () => { live = false; };
-  }, [request, known]);
-  return known ?? (found && found.request === request ? found.answer : null);
-}
-
-/** The shortest shown (stage-optimal.ts's STAGE_OPTIMAL_SHOWN; not imported, which would bring the solver into the page). */
-const SHOWN = 3;
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-[11px] font-medium @sm:text-xs text-zinc-500 dark:text-zinc-400';
 const MOVES = 'min-w-0 font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100';
@@ -50,19 +31,19 @@ const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - m
  * moves and how many, and the shortest (stage-optimal.ts) each with how many
  * and how many fewer than the stage's, a check by the stage's own when they
  * were already the fewest. Each has a play that plays it on the cube from
- * where the stage began. The rows' room is kept while they are worked out,
- * a loader in it, so nothing moves when they come.
+ * where the stage began. It opens with its answer in (`optimal`, worked out
+ * before), so it is as large as it stays from the first frame.
  */
-export function StageOptimalDialog({ stage, request, replay, colours, onClose }: {
+export function StageOptimalDialog({ stage, request, optimal, replay, colours, onClose }: {
   stage: SolveStage;
   request: StageOptimalRequest;
+  optimal: StageOptimal;
   replay: SolveReplay;
   /** The stage's colours, as its row shows them. */
   colours?: readonly CubeColour[];
   onClose: () => void;
 }) {
   const { t } = useT();
-  const optimal = useStageOptimal(request);
   const span = replay.stages.find((s) => s.stage === stage)!;
   const start = replay.points[span.from];
   const yours = useMemo<PlaySteps>(() => ({
@@ -70,16 +51,16 @@ export function StageOptimalDialog({ stage, request, replay, colours, onClose }:
     moves: replay.moves.slice(span.from, span.to).map((m) => m.move),
   }), [replay, span]);
   const count = yours.moves.length;
-  const solutions = useMemo(() => optimal?.solutions ?? [], [optimal]);
+  const solutions = optimal.solutions;
   const steps = useMemo(() => [yours, ...solutions.map((s) => rotatedSteps(start, s.frame, s))], [yours, solutions, start]);
   const play = useStepsPlay(request, steps);
-  const shortest = !!optimal && optimal.solutions.length > 0 && count <= optimal.fewest;
+  const shortest = solutions.length > 0 && count <= optimal.fewest;
   const cross = request.stage === 'cross';
 
-  // Opened, once its answer is in: how many moves over the fewest the stage took.
+  // Opened: how many moves over the fewest the stage took, once.
   const sent = useRef(false);
   useEffect(() => {
-    if (!optimal || sent.current || optimal.solutions.length === 0) return;
+    if (sent.current || optimal.solutions.length === 0) return;
     sent.current = true;
     track('stage_optimal_opened', { stage: cross ? 'cross' : 'f2l', moves_over_optimal: Math.max(0, count - optimal.fewest) });
   }, [optimal, cross, count]);
@@ -105,7 +86,7 @@ export function StageOptimalDialog({ stage, request, replay, colours, onClose }:
         <div data-ui="StageOptimal.cube" className="size-44 shrink-0 overflow-hidden rounded-xl sm:size-52">
           <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
         </div>
-        <div role="table" aria-label={t(STAGE_LABEL[stage])} aria-busy={!optimal} className={`@container relative grid w-full items-center gap-x-2 ${columns}`}>
+        <div role="table" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             <span role="columnheader" className={`${span2} ${HEAD}`}>{t('solve.stageOptimal.yours')}</span>
             <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.moves')}</span>
@@ -124,14 +105,9 @@ export function StageOptimalDialog({ stage, request, replay, colours, onClose }:
             <span role="columnheader" className={`${span2} ${HEAD}`}>{t('solve.stageOptimal.optimal')}</span>
             <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></span>
           </div>
-          {/* Rules between the rows there are; the room of rows not there (fewer than three of the fewest) stays blank. */}
-          <div role="rowgroup" className={ROW}>
-            {Array.from({ length: SHOWN }, (_, i) => {
-              const solution = solutions[i];
-              return (
-                <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${solution ? marked(i + 1) : ''} ${solution && i > 0 ? 'border-t border-zinc-200 dark:border-zinc-800' : ''}`}>
-                  {solution && (
-                    <>
+          <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
+            {solutions.map((solution, i) => (
+                <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${marked(i + 1)}`}>
                       <span role="cell" className="flex">{playButton(i + 1, 'StageOptimal.play')}</span>
                       {cross && <span role="cell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
                       <span role="cell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
@@ -140,17 +116,9 @@ export function StageOptimalDialog({ stage, request, replay, colours, onClose }:
                       </span>
                       <span role="cell" className={COUNT}>{solution.moves.length}</span>
                       <span role="cell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
-                    </>
-                  )}
                 </div>
-              );
-            })}
+            ))}
           </div>
-          {!optimal && (
-            <div className="absolute inset-x-0 bottom-0 h-30 flex items-center justify-center">
-              <Loader delayed />
-            </div>
-          )}
         </div>
       </div>
     </AppModal>

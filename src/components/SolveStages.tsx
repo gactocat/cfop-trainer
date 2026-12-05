@@ -16,7 +16,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { JoinedColours } from './CubeColourMark';
 import { Tokens } from './CubeSteps';
-import { Badge, Chip, Icon, iconButtonClass, Panel, PlayIcon, StopIcon } from './ui';
+import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -189,11 +189,13 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // replay stepped or played), each stage's moves are marked as a scramble's
 // on a cube (Tokens): those the cube has passed dimmed, the move it is at
 // underlined; a stage not in `made` is not reached yet and left plain.
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, className = '' }: {
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, className = '' }: {
   record: SolveRecord;
   /** The stages whose shortest moves can be shown (the cross and the pairs that were made), with `onOptimal`. */
   optimal?: ReadonlySet<SolveStage>;
   onOptimal?: (stage: SolveStage) => void;
+  /** A stage whose bulb was pressed before its answer was in: the loader in the bulb's place. */
+  optimalWaiting?: SolveStage | null;
   /** Per stage, how many of its moves come before the one the cube is at (its count: all passed). */
   made?: Partial<Record<SolveStage, number>>;
   current?: SolveStage | null;
@@ -285,8 +287,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                           <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
                           {onOptimal && optimal?.has(stage.stage) && (
                             <button type="button" data-ui="SolveStages.optimal" onClick={() => onOptimal(stage.stage)}
-                              aria-label={`${t('solve.stageOptimal.open')}: ${name}`} title={t('solve.stageOptimal.open')} className={OPTIMAL}>
-                              {OPTIMAL_ICON}
+                              aria-label={`${t('solve.stageOptimal.open')}: ${name}`} title={t('solve.stageOptimal.open')} aria-busy={optimalWaiting === stage.stage || undefined} className={OPTIMAL}>
+                              {optimalWaiting === stage.stage ? <Loader className="size-4 text-[#43bd89]" /> : OPTIMAL_ICON}
                             </button>
                           )}
                         </span>

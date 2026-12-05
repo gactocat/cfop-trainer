@@ -120,6 +120,13 @@ function checkCase({ state, frame, cross, target, keep }: Case, plainMax = 0) {
     for (let k = 1; k < plan!.steps.length; k++) ok(!goal(applyPlan(state, plan!, k), cross, [...keep, target]), 'not done before its end');
   }
   ok(new Set(pairs.map((p) => p.turns.map((t) => t.face + t.amount).join(''))).size === pairs.length, 'no sequence twice');
+  // Easiest first: fewest turns but R and U, then no rotation about the vertical, then fewest B and D.
+  const key = (p: (typeof pairs)[number]) => [p.moves.filter((m) => !/^[RU]/.test(m)).length, /y/.test(p.rotation) ? 1 : 0, p.moves.filter((m) => /^[BD]/.test(m)).length];
+  for (let i = 1; i < pairs.length; i++) {
+    const [a, b] = [key(pairs[i - 1]), key(pairs[i])];
+    const k = a.findIndex((x, j) => x !== b[j]);
+    ok(k < 0 || a[k] < b[k], 'easiest first');
+  }
   if (plainMax) ok(plainDistance(state, cross, [...keep, target], plainMax) === length, `shortest by a plain search (${length})`);
   return length;
 }
