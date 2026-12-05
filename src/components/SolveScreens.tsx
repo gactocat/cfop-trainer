@@ -12,6 +12,8 @@ import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
+import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
@@ -24,6 +26,7 @@ import { InfoTip } from './InfoTip';
 import { PROBLEM } from './SmartCubePanel';
 import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
 import { SolveStages, STAGE_LABEL } from './SolveStages';
+import { StageOptimalDialog } from './StageOptimal';
 import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
@@ -671,6 +674,14 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const [playing, setPlaying] = useState<SolveStage | null>(null);
   // A shortest cross on the cube: the buttons step it, and the solve's stage plays no further.
   const crossOn = !!crossPlay?.guide;
+  // The stage whose shortest moves are shown in a dialog, and the stages that have them.
+  const [optimalOpen, setOptimalOpen] = useState<SolveStage | null>(null);
+  const optimalRequests = useMemo(() => new Map(OPTIMAL_STAGES.flatMap((name) => {
+    const request = stageOptimalRequest(record, replay, name);
+    return request ? [[name, request] as const] : [];
+  })), [record, replay]);
+  const optimalStages = useMemo(() => new Set(optimalRequests.keys()), [optimalRequests]);
+  const stageColours = useMemo(() => recordStageColours(record), [record]);
   // The whole solve playing at its own pace: when (performance.now) its clock read 0.
   const [live, setLive] = useState<number | null>(null);
   // Play pressed on this solve (the invitation stops).
@@ -740,6 +751,12 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       setLive(now - ((now - live) * speed) / next);
     }
     setReplaySpeed(next);
+  };
+  // A stage's dialog opened: what plays on the result's cube stops under it.
+  const openOptimal = (name: SolveStage) => {
+    setPlaying(null);
+    setLive(null);
+    setOptimalOpen(name);
   };
   const prevStage = () => jump(heads.findLast((s) => s.from < step) ?? heads[0]);
   const nextStage = () => jump(heads.find((s) => s.from > step));
@@ -814,8 +831,13 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       </ScrambleCube>
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
       <StagesArea after={after}>
-        <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made} className={after ? '' : WIDE.stages} />
+        <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
+          optimal={optimalStages} onOptimal={openOptimal} className={after ? '' : WIDE.stages} />
       </StagesArea>
+      {optimalOpen && optimalRequests.get(optimalOpen) && (
+        <StageOptimalDialog stage={optimalOpen} request={optimalRequests.get(optimalOpen)!} replay={replay}
+          colours={stageColours[optimalOpen]} onClose={() => setOptimalOpen(null)} />
+      )}
     </>
   );
 }

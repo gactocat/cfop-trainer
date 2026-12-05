@@ -11,6 +11,7 @@ import { scrambleFitsMode } from '@/lib/solve/solve-goal';
 import type { CfopRequest } from '@/lib/solver/cfop-request';
 import type { CfopSolution } from '@/lib/solver/cfop-solver';
 import type { OptimalCross } from '@/lib/solver/optimal-cross';
+import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import type { Frame } from '@/lib/smart-cube/holding';
 import type { SolverMove } from '@/lib/solver/two-phase';
 import type { PracticeSetupRequest } from '@/lib/solve/practice-setup';
@@ -60,6 +61,7 @@ async function runHere(body: Body): Promise<unknown> {
   if (body.type === 'cfop') return (await import('@/lib/solver/cfop-request')).solveCfopRequest(body);
   if (body.type === 'practice-setup') return (await import('@/lib/solve/practice-setup')).computePracticeSetup(body);
   if (body.type === 'optimal-cross') return (await import('@/lib/solver/optimal-cross')).optimalCrosses(body.state, body.frame);
+  if (body.type === 'stage-optimal') return (await import('@/lib/solver/stage-optimal')).stageOptimal(body.request);
   return routeBetween(body.from, body.to, body.timeLimitMs);
 }
 
@@ -290,6 +292,30 @@ export async function findOptimalCrosses(state: CubeState, frame: Frame): Promis
     // A worker of an earlier deploy (from a service worker cache) does not know the request.
   }
   return runHere(body) as Promise<OptimalCross[]>;
+}
+
+/** Answers given, kept for the page's life: a stage's dialog opened again shows them at once. */
+const stageOptimals = new Map<string, Promise<StageOptimal>>();
+const stageOptimalsGiven = new Map<string, StageOptimal>();
+
+/** A stage's answer already given, at once; undefined before. */
+export const peekStageOptimal = (request: StageOptimalRequest): StageOptimal | undefined => stageOptimalsGiven.get(JSON.stringify(request));
+
+/** A solve's stage in the fewest moves (stage-optimal.ts), worked out once per request. */
+export function findStageOptimal(request: StageOptimalRequest): Promise<StageOptimal> {
+  const key = JSON.stringify(request);
+  let answer = stageOptimals.get(key);
+  if (!answer) {
+    const body: Body = { type: 'stage-optimal', request };
+    answer = call(body).then(
+      (value) => (value && typeof value === 'object' && 'solutions' in value ? value as StageOptimal : runHere(body) as Promise<StageOptimal>),
+      // A worker of an earlier deploy (from a service worker cache) does not know the request.
+      () => runHere(body) as Promise<StageOptimal>,
+    );
+    answer.then((value) => { stageOptimalsGiven.set(key, value); }, () => { stageOptimals.delete(key); });
+    stageOptimals.set(key, answer);
+  }
+  return answer;
 }
 
 /** Build the solver's tables now, so the first request does not wait for them. */

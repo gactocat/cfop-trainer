@@ -46,6 +46,7 @@ export const HELP = {
   'practice.settings.round': { screen: 'Random practice settings', ui: 'PracticeSettingsForm SettingRow (Each selected case once)' },
   'solve.screen': { screen: '/solve/cfop, /solve/cross, /solve/f2l, /solve/ll', ui: 'ModeSolve header (page title)' },
   'solve.optimalCross': { screen: '/solve/cross result, /solve/cross/records/detail', ui: 'OptimalCrossPanel Panel (title)' },
+  'solve.stageOptimal': { screen: 'A solve\'s result, record or shared solve: a Cross or F2L row\'s light bulb', ui: 'StageOptimalDialog AppModal TitleBar (stage name)' },
   'solve.reroute': { screen: '/solve/* with a smart cube', ui: 'ScrambleHead (after Scramble, on turns to the scramble)', sample: { scramble: "R U R' U' F2 D B2 L' U2" } },
   'solve.settings.scramble': { screen: 'Solve settings', ui: 'SolveSettingsForm SettingRow (Scramble orientation)' },
   'solve.settings.inspection': { screen: 'Solve settings', ui: 'SolveSettingsForm SettingRow (Inspection)' },

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
-import { applyTurn, type CubeState } from '@/lib/smart-cube/cube-state';
+import { applyTurn, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { turnedDown } from '@/lib/smart-cube/holding';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { findOptimalCrosses } from '@/lib/solve/scramble-client';
@@ -33,16 +33,21 @@ export function useOptimalCrosses(start: StagePoint | null): OptimalCross[] | nu
   return found && found.start === start ? found.crosses : null;
 }
 
+/** Moves played on a cube: the cube before them, then after each (one more point than moves). */
+export interface PlaySteps {
+  points: StagePoint[];
+  moves: string[];
+}
+
 /** A cross played on the cube: the scrambled cube, then after each move, the first led by its rotation. */
-function crossSteps(start: StagePoint, cross: OptimalCross): { points: StagePoint[]; moves: string[] } {
-  const frame = turnedDown(start.frame, cross.colour).frame;
+export function rotatedSteps(start: StagePoint, frame: StagePoint['frame'], solution: { rotation: string; moves: readonly string[]; turns: readonly { face: Face; amount: Amount }[] }): PlaySteps {
   const points: StagePoint[] = [start];
   let state: CubeState = start.state;
-  for (const turn of cross.turns) {
+  for (const turn of solution.turns) {
     state = applyTurn(state, turn.face, turn.amount);
     points.push({ state, frame });
   }
-  const moves = cross.moves.map((move, i) => (i === 0 && cross.rotation ? `${cross.rotation} ${move}` : move));
+  const moves = solution.moves.map((move, i) => (i === 0 && solution.rotation ? `${solution.rotation} ${move}` : move));
   return { points, moves };
 }
 
@@ -51,18 +56,17 @@ const PLAY_LEAD_MS = 500;
 const PLAY_MOVE_MS = 400;
 
 /**
- * One of the shortest crosses played or stepped on the result's cube, in
- * place of what it shows otherwise: `index` the cross, `guide` the cube
- * while one is on (null otherwise). `toggle` plays one from the scrambled
- * cube, or stops it while it plays (the cube staying where it is); `go`
- * steps the one on, a step to the next or the one before played; `clear`
- * gives the cube back.
+ * One of `steps` played or stepped on a cube, in place of what it shows
+ * otherwise: `index` the one on, `guide` the cube while one is on (null
+ * otherwise). `toggle` plays one from its start, or stops it while it plays
+ * (the cube staying where it is); `go` steps the one on, a step to the next
+ * or the one before played; `clear` gives the cube back. `owner` is what
+ * the steps belong to (a solve's start): another one's are not on.
  */
-export function useCrossPlay(start: StagePoint | null, crosses: readonly OptimalCross[] | null) {
-  const [state, setOn] = useState<{ start: StagePoint | null; index: number; step: number; made?: { from: CubeState; alg: string }; playing: boolean } | null>(null);
+export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[]) {
+  const [state, setOn] = useState<{ owner: unknown; index: number; step: number; made?: { from: CubeState; alg: string }; playing: boolean } | null>(null);
   // Another solve's (a record's page gone to the next) is not this one's.
-  const on = state && state.start === start ? state : null;
-  const steps = useMemo(() => (start && crosses ? crosses.map((cross) => crossSteps(start, cross)) : []), [start, crosses]);
+  const on = state && state.owner === owner ? state : null;
   const sequence = on ? steps[on.index] : undefined;
   const go = (to: number) => {
     if (!on || !sequence || to < 0 || to > sequence.moves.length || to === on.step) return;
@@ -71,7 +75,7 @@ export function useCrossPlay(start: StagePoint | null, crosses: readonly Optimal
   };
   const toggle = (index: number) => {
     if (on?.index === index && on.playing) setOn({ ...on, playing: false });
-    else setOn({ start, index, step: 0, playing: true });
+    else setOn({ owner, index, step: 0, playing: true });
   };
   useEffect(() => {
     if (!on?.playing || !sequence) return;
@@ -88,12 +92,18 @@ export function useCrossPlay(start: StagePoint | null, crosses: readonly Optimal
     playing: on?.playing ? on.index : null,
     step: on?.step ?? 0,
     last: sequence?.moves.length ?? 0,
-    colour: on && crosses ? crosses[on.index]?.colour ?? null : null,
     guide,
     go,
     toggle,
     clear: () => setOn(null),
   };
+}
+
+/** One of the shortest crosses played or stepped on the result's cube (useStepsPlay), with its colour. */
+export function useCrossPlay(start: StagePoint | null, crosses: readonly OptimalCross[] | null) {
+  const steps = useMemo(() => (start && crosses ? crosses.map((cross) => rotatedSteps(start, turnedDown(start.frame, cross.colour).frame, cross)) : []), [start, crosses]);
+  const play = useStepsPlay(start, steps);
+  return { ...play, colour: play.index !== null && crosses ? crosses[play.index]?.colour ?? null : null };
 }
 
 export type CrossPlay = ReturnType<typeof useCrossPlay>;

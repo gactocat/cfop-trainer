@@ -107,7 +107,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   table, outside the account document), wired in `solve-store.ts`;
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
   `docs/solve.md`. A cross solve's result lists the shortest crosses
-  (`lib/solver/optimal-cross.ts`, in the scramble worker). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
+  (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
+  and F2L rows open their fewest moves in a dialog
+  (`lib/solver/optimal-f2l.ts`, `stage-optimal.ts`, `StageOptimal.tsx`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into

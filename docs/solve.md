@@ -1140,3 +1140,53 @@ recorded by a cube, one from each listed cross of random scrambles: the
 replay starts on the scrambled cube held with the cross made at the bottom,
 plays no rotation, and the crosses written from that holding need none for
 that colour.
+
+### A stage's shortest moves
+
+In Stages, the Cross row and each F2L pair's row have a light bulb at the
+end of their moves' line (`SolveStages.optimal`; the same place and size in
+each row, reaching up into the figures' line on a touch screen for 44 pt).
+It opens a dialog (`StageOptimalDialog`) with the stage's name, its colour
+mark and colours, the cube as the stage began (held as the replay holds it,
+the cross at the bottom), the stage's own moves and count (Yours), then up
+to three of the fewest moves with how many fewer than the stage's ("−3",
+"±0"; a check by Yours when they were already the fewest). Each row's play
+plays it on the dialog's cube from where the stage began. A layer (LBL,
+M2L), OLL, PLL, a skipped stage and a solve whose turns do not replay have
+none. Everything is read from the turns as shown, so old records and links
+have it; nothing is stored.
+
+- Moves are HTM face turns (a half turn one move, slices not searched); the
+  stage's own count is its Moves as the table reads it (a slice one move).
+- Cross (`stageOptimal` in `lib/solver/stage-optimal.ts`): the three best
+  of any colour, as Optimal Cross orders them, from the scrambled cube; when
+  none is the solve's colour, the last is that colour's best. In a CFOP
+  solve another colour's cross on the way does not end the stage, so it is
+  not excluded (in a cross solve it is). "Fewer" and the event compare with
+  the solve's colour's fewest.
+- F2L (`lib/solver/optimal-f2l.ts`): the slot the stage's pair went into
+  (as its colours name it, `stage-optimal-request.ts`), keeping the cross
+  and every pair in place when the stage began; any face may turn (D and B
+  too) if the rest is whole at the end. An iterative-deepening search over
+  all 18 moves, bounded by 24^4 tables (the cross edges, and each slot's
+  corner and edge with the two cross edges beside it and with the two
+  opposite), lists every shortest sequence, then writes each from the
+  holding turned about the vertical (none, y, y', y2) that is easiest:
+  fewest B, D and rotation together, then B and D, then the rotation, then
+  L, then F. The rotation is quieter and not counted.
+- Worked out when the dialog opens, in the scramble worker
+  (`findStageOptimal`), and kept for the page's life, so it opens again at
+  once. While it is worked out the three rows keep their room with a
+  delayed loader; rows not filled (fewer than three of the fewest) stay
+  blank room, without rules.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-f2l.mts
+```
+
+Random states with the cross and 0 to 3 pairs in place, held every way:
+each sequence as written puts the pair in and keeps the rest, only at its
+end, never turns the cube over, and is the fewest (against a plain search
+of the whole cube on states up to 5 moves from the goal). The last pair
+(three kept) takes about 1 ms (16 ms at worst), its 9 tables about 0.2 s the
+first time on a Mac.

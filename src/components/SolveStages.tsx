@@ -89,6 +89,12 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  * past the row's foot into the next row.
  */
 const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
+/**
+ * A stage's shortest moves (its dialog), at the end of the moves' line: in
+ * the same place and size in every row that has it. On a touch screen it
+ * reaches up into the figures' line for its 44 pt, not down past the row.
+ */
+const OPTIMAL = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -mr-1.5 ml-auto pointer-coarse:after:top-[-1rem] pointer-coarse:after:bottom-0`;
 const RING = 20;
 const RING_STROKE = 3;
 const RING_R = (RING - RING_STROKE) / 2;
@@ -123,6 +129,13 @@ function StageMoves({ notation, done }: { notation: string; done: number | null 
   const tokens = useMemo(() => notation.split(' '), [notation]);
   return <Tokens tokens={tokens} done={done !== null && done <= tokens.length ? done : null} offset="underline-offset-[3px]" />;
 }
+
+/** The stage dialog's button: a light bulb, the better way. */
+const OPTIMAL_ICON = (
+  <Icon className="size-4">
+    <path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />
+  </Icon>
+);
 
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
@@ -176,8 +189,11 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // replay stepped or played), each stage's moves are marked as a scramble's
 // on a cube (Tokens): those the cube has passed dimmed, the move it is at
 // underlined; a stage not in `made` is not reached yet and left plain.
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, className = '' }: {
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, className = '' }: {
   record: SolveRecord;
+  /** The stages whose shortest moves can be shown (the cross and the pairs that were made), with `onOptimal`. */
+  optimal?: ReadonlySet<SolveStage>;
+  onOptimal?: (stage: SolveStage) => void;
   /** Per stage, how many of its moves come before the one the cube is at (its count: all passed). */
   made?: Partial<Record<SolveStage, number>>;
   current?: SolveStage | null;
@@ -258,7 +274,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                       {stage.notation && (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || onOptimal ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
@@ -267,6 +283,12 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                             </button>
                           )}
                           <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
+                          {onOptimal && optimal?.has(stage.stage) && (
+                            <button type="button" data-ui="SolveStages.optimal" onClick={() => onOptimal(stage.stage)}
+                              aria-label={`${t('solve.stageOptimal.open')}: ${name}`} title={t('solve.stageOptimal.open')} className={OPTIMAL}>
+                              {OPTIMAL_ICON}
+                            </button>
+                          )}
                         </span>
                       )}
                     </>
