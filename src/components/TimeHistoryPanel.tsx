@@ -92,9 +92,9 @@ function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttempt; nam
           {summary && <span className="block font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span>}
           {algorithm && <span className="block truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{algorithm}</span>}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+          {formatRecordedAt(time.recordedAt, intl)}
           <TimerBadge record={{ timer: cube ? 'cube' : 'hand' }} />
-          <span className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">{formatRecordedAt(time.recordedAt, intl)}</span>
         </span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>

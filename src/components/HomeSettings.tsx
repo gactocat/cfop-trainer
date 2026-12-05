@@ -15,7 +15,7 @@ import { WritableArea } from './AccountBoundary';
 import { AppModal } from './AppModal';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, CubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, BluetoothIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -42,7 +42,7 @@ export const SECTION_ICON = {
   settings: <GearIcon />,
 } as const;
 
-export const CUBE_ICON = <CubeIcon />;
+export const CUBE_ICON = <BluetoothIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
 // Two scripts for the language; a palette for the theme, so its row does not
 // look like one of the theme's own choices (a screen, a sun, a moon).

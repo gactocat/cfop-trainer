@@ -65,7 +65,7 @@ function Recorded({ attempt }: { attempt: CaseAttempt }) {
   const { intl } = useT();
   const when = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(attempt.time.recordedAt));
   return (
-    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
       <span className="tabular-nums">{when}</span>
       <TimerBadge record={{ timer: attempt.cube ? 'cube' : 'hand' }} />
     </p>

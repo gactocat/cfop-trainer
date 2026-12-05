@@ -15,16 +15,24 @@ import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { Figure, Figures } from './Figure';
 import { FavoriteButton } from './SolvePenalty';
-import { buttonClass, CARD, ChevronIcon, CubeIcon, iconButtonClass, LINK, LoaderArea, Note, Segmented, StarIcon, StopwatchIcon } from './ui';
+import { BluetoothIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
 
-/** How the solve was timed, as a note: by the smart cube, or with the on-screen timer. */
+/**
+ * How the solve was timed, as an icon beside its date: Bluetooth for the
+ * smart cube, a stopwatch for the on-screen timer; its name only for screen
+ * readers and on hover.
+ */
 export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer'> }) {
   const { t } = useT();
-  return record.timer === 'cube'
-    ? <Note icon={<CubeIcon className="size-3.5" />}>{t('solve.timer.cube')}</Note>
-    : <Note icon={<StopwatchIcon className="size-3.5" />}>{t('solve.timer.hand')}</Note>;
+  const cube = record.timer === 'cube';
+  const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
+  return (
+    <span data-ui="TimerBadge" role="img" aria-label={name} title={name} className="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400">
+      {cube ? <BluetoothIcon className="size-3.5" /> : <StopwatchIcon className="size-3.5" />}
+    </span>
+  );
 }
 
 /** Moves and TPS of a cube solve, e.g. "54 moves · 4.38 TPS"; null for a hand-timed one. */
@@ -47,15 +55,14 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
 
 /**
  * The top left of a solve's result and of its page: the star (a favourite
- * or not), then when it was recorded over how it was timed. The star is as
- * tall as the two lines, so the row is the same height either way.
+ * or not), then when it was recorded with how it was timed beside it.
  */
 export function RecordLead({ record }: { record: SolveRecord }) {
   const when = useRecordedAt(record, 'long');
   return (
     <div data-ui="RecordLead" className="flex items-center gap-1.5">
       <FavoriteButton record={record} />
-      <div className="flex flex-col items-start gap-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
         <span className="tabular-nums">{when}</span>
         <TimerBadge record={record} />
       </div>
@@ -64,7 +71,7 @@ export function RecordLead({ record }: { record: SolveRecord }) {
 }
 
 // One solve in the list: its time (and moves and TPS with a cube),
-// how it was timed and when (a small star before it for a favourite); the
+// when and, beside it, how it was timed (a small star before it for a favourite); the
 // whole row opens its page.
 function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
@@ -80,16 +87,14 @@ function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
           </span>
           {summary && <span className="block font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span>}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+          {record.favorite && (
+            <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
+              <StarIcon filled className="size-3" />
+            </span>
+          )}
+          {when}
           <TimerBadge record={record} />
-          <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-            {record.favorite && (
-              <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
-                <StarIcon filled className="size-3" />
-              </span>
-            )}
-            {when}
-          </span>
         </span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>

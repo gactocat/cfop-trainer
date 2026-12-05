@@ -21,7 +21,7 @@ import { connectTestCube } from '@/lib/test-cube-store';
 import { BatteryLevel } from './BatteryLevel';
 import { Figure, Figures } from './Figure';
 import { cubeStatusKey } from './SmartCubePanel';
-import { buttonClass, CubeIcon, Icon, Panel, SettingRow, SettingsGroup } from './ui';
+import { buttonClass, BluetoothIcon, Icon, Panel, SettingRow, SettingsGroup } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // Developer mode's cube monitor (/cube-monitor): the connected smart cube as
@@ -117,7 +117,7 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
   const canReconnect = cube.status === 'idle' && (native || hasChosenDevice());
   const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
   return (
-    <Panel title={t('cubeMonitor.connection')} icon={<CubeIcon />} className="min-w-0">
+    <Panel title={t('cubeMonitor.connection')} icon={<BluetoothIcon />} className="min-w-0">
       <div data-ui="CubeMonitor.connection" className="space-y-3">
         <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           <Figure size="sm" label={t('cubeMonitor.connectedFor')} value={cube.connectedAt === null ? DASH : duration(now - cube.connectedAt)} />

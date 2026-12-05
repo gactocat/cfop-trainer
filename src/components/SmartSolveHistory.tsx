@@ -6,7 +6,7 @@ import { useT } from '@/hooks/useT';
 import { readSolve, turnsPerSecond, type SmartSolveRecord } from '@/lib/smart-cube/solve-record';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { clearSmartSolves, deleteSmartSolve } from '@/lib/smart-solve-store';
-import { CARD, CloseIcon, CubeIcon, DeleteIcon, iconButtonClass, LINK, Note, Panel } from './ui';
+import { CARD, CloseIcon, BluetoothIcon, DeleteIcon, iconButtonClass, LINK, Note, Panel } from './ui';
 
 const SHOWN = 10;
 
@@ -22,7 +22,7 @@ export function SmartSolveHistory({ practice, caseId }: { practice: TrainerPract
   const date = new Intl.DateTimeFormat(intl, { dateStyle: 'short', timeStyle: 'short' });
 
   return (
-    <Panel title={t('smartCube.history.title')} info="case.smartSolves" icon={<CubeIcon />} action={(
+    <Panel title={t('smartCube.history.title')} info="case.smartSolves" icon={<BluetoothIcon />} action={(
       <button
         type="button"
         onClick={() => {

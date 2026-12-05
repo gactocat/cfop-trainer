@@ -9,9 +9,9 @@ import { connect, connectLast, startScan, unsupportedReason } from '@/lib/smart-
 import { BatteryLevel } from './BatteryLevel';
 import { cubeStatusKey } from './SmartCubePanel';
 import { SolveSettingsButton } from './SolveSettings';
-import { BusyLabel, buttonClass, CubeIcon, Icon, iconButtonClass, Loader, TOUCH_AFTER_GAP, TOUCH_BEFORE_END } from './ui';
+import { BusyLabel, buttonClass, BluetoothIcon, Icon, iconButtonClass, Loader, TOUCH_AFTER_GAP, TOUCH_BEFORE_END } from './ui';
 
-export const CUBE_ICON = <CubeIcon className="size-3.5" />;
+export const CUBE_ICON = <BluetoothIcon className="size-3.5" />;
 
 const BUSY = ['choosing', 'scanning', 'reading-mac', 'connecting'];
 
