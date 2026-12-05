@@ -100,10 +100,12 @@ noise (it made that cube answer before, so the link is the likelier fault);
 "Forget saved MAC addresses" clears it.
 
 When the MAC is asked for in the browser, the field has a guide under it
-(`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), closed until one of
-three ways is picked, easiest first: let the browser read it (the flag's
-address to copy, as a site cannot open `chrome://` pages, then Enabled,
-restart and connect again), copy it from the iOS app, or look it up
+(`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), with two tabs,
+closed until one is picked: let the browser read it (the flag's address to
+copy, as a site cannot open `chrome://` pages, then Enabled, restart and
+connect again) or copy it from the iOS app. Under them a small "Still can't
+connect?" opens the way to look it up, for a Chrome whose flags are locked
+with no iPhone at hand, or a MoYu / QiYi cube whose name gave no MAC
 (`chrome://bluetooth-internals`; on a Mac, `system_profiler
 SPBluetoothDataType` in Terminal after connecting there once). Edge gets
 `edge://` addresses, and the steps for the system in use come first. While a

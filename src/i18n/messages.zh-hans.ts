@@ -309,7 +309,7 @@ export const zhHans: TranslatedMessages = {
   "smartCube.mac.guide": "如何查找 MAC 地址",
   "smartCube.mac.guide.auto": "自动读取",
   "smartCube.mac.guide.app": "iOS 应用",
-  "smartCube.mac.guide.lookup": "自己查找",
+  "smartCube.mac.guide.more": "仍然无法连接？",
   "smartCube.mac.guide.system": "系统",
   "smartCube.mac.auto.intro": "让 {browser} 读取魔方的 MAC 地址。只需在第一次设置。",
   "smartCube.mac.step.paste": "将下面的 URL 粘贴到地址栏并打开",
@@ -524,7 +524,7 @@ export const zhHans: TranslatedMessages = {
   "help.solve.settings.inspection": "还原前观察魔方的时间：与 WCA 相同的 15 秒，或 45 秒。\n- 超时开始会 **+2**；再过 2 秒则记为 **DNF**。在结束前 7 秒和 3 秒提示（15 秒时为第 8 秒和第 12 秒）。\n- 不用智能魔方时，点按打乱开始观察，然后按住再松开开始还原。\n- 使用智能魔方时，打乱完成后开始，你的第一次转动结束。",
   "help.smartCube.dialog": "连接智能魔方，可在 Chrome 或 Edge（电脑和 Android）或 iOS 应用中使用。\n可用于练习和还原：第一次转动开始计时，还原魔方后停止。不用打乱步骤时，情况出现在随你转动的虚拟魔方上；使用打乱步骤时，会一步一步引导。\n**已验证**：GAN i4\n**支持（尚未验证）**：\n- GAN Gen4：GAN12 ui Maglev、GAN14 ui FreePlay、GAN16\n- GAN Gen2 和 Gen3：GAN356 i3、i Carry、i Carry 2、GAN12 ui FreePlay、GAN Mini ui FreePlay、Monster Go 3Ai\n- 魔域（MoYu）：威龙 V10 AI、MoYu AI 2023\n- 奇艺（QiYi）AI 智能魔方、XMD Tornado V4 AI\n- 计客（Giiker）、小米智能魔方\n- GoCube、Rubik's Connected",
   "help.smartCube.state": "应用从魔方读取到的状态。\n如果屏幕与你手中的魔方不再一致，请还原魔方后按 **标记为已还原**：魔方和应用都会重新把它当作已还原。",
-  "help.smartCube.mac": "GAN、魔域（MoYu）和奇艺（QiYi）魔方用来加密数据的 MAC 地址；其他魔方不需要。\n魔域和奇艺魔方的地址会从名称推算；启用一个选项后，Chrome 会自动读取 GAN 魔方的地址。否则请用下面的方法之一查到后输入到这里。\n能连接的地址会保存在此设备上，只需输入一次。",
+  "help.smartCube.mac": "GAN、魔域（MoYu）和奇艺（QiYi）魔方用来加密数据的 MAC 地址；其他魔方不需要。\n魔域和奇艺魔方的地址会从名称推算；启用一个选项后，Chrome 会自动读取 GAN 魔方的地址。否则请按下面的说明启用该选项，或从 iOS 应用复制。两者都不行时，**仍然无法连接？** 会说明如何在这台电脑上查到地址并输入到这里。\n能连接的地址会保存在此设备上，只需输入一次。",
   "help.smartCube.macNative": "GAN、魔域（MoYu）和奇艺（QiYi）魔方用来加密数据的 MAC 地址；其他魔方不需要。\n应用在搜索时自动读取，连接期间显示在这里：复制后可在网页版（Chrome 等）中连接这个魔方。\n如果没有读取到，请在这里输入。能连接的地址会保存在此设备上。",
   "help.smartCube.records": "在情况练习中由智能魔方计时的还原转动，保存在此设备上。\n最多保存 {max} 次还原，超出时先删除最旧的。它们显示在各个情况的页面上，不会同步到你的账号。Random 中的还原只在本次练习中保留。",
 };
