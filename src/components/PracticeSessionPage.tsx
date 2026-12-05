@@ -21,8 +21,8 @@ import { CARD, ChevronIcon, LABEL } from './ui';
 export const ATTEMPT_PARAM = 'attempt';
 
 /**
- * This session's attempts, the latest first, a row each (its number in
- * the session, the case, the time and TPS) that opens it as its result
+ * This session's attempts, the latest first, a row each (the case, the
+ * time and TPS) that opens it as its result
  * (`?attempt=`): taken back ones are left out.
  */
 function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
@@ -40,11 +40,10 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
     <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-4 text-sm`}>
       <h3 className={`mb-2 ${LABEL}`}>{t('practice.session.attempts')}</h3>
       <ol className="-mx-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-        {kept.map((result, i) => (
+        {kept.map((result) => (
           <li key={result.key}>
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
               className="flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-              <span className="w-7 shrink-0 font-mono text-xs tabular-nums text-zinc-400 dark:text-zinc-500">{kept.length - i}</span>
               <span className="min-w-0 flex-1 truncate text-zinc-700 dark:text-zinc-200">{result.name}</span>
               <span className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatTimerTime(result.seconds * 1000)}</span>
               <span className="w-16 text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{result.tps == null ? '-' : `${result.tps.toFixed(2)} TPS`}</span>

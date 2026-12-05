@@ -63,17 +63,16 @@ export function RecordLead({ record }: { record: SolveRecord }) {
   );
 }
 
-// One solve in the list: its number, time (and moves and TPS with a cube),
+// One solve in the list: its time (and moves and TPS with a cube),
 // how it was timed and when (a small star before it for a favourite); the
 // whole row opens its page.
-function SolveRow({ number, record, href }: { number: number; record: SolveRecord; href: string }) {
+function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
   return (
     <li data-ui="SolveRow">
       <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
-        <span className="w-8 shrink-0 text-right font-mono text-xs tabular-nums text-zinc-400 dark:text-zinc-500">{number}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
             {formatRecordTime(record)}
@@ -129,23 +128,27 @@ function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
 }
 
 /**
- * The solves as the list shows them, each with its number in the order they
- * were solved (1 the first): newest first, or fastest first (a +2 with its
- * two seconds, DNFs last, newest first among equal times), all of them or
- * only the favourites.
+ * The solves as the list shows them: newest first, or fastest first (a +2
+ * with its two seconds, DNFs last, newest first among equal times), all of
+ * them or only the favourites.
  */
-function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean) {
-  const numbered = solves.map((record, i) => ({ record, number: solves.length - i, ms: countedMs(record) }));
-  const kept = favoritesOnly ? numbered.filter(({ record }) => record.favorite) : numbered;
-  return order === 'time' ? [...kept].sort((a, b) => (a.ms === b.ms ? b.number - a.number : a.ms - b.ms)) : kept;
+function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean): SolveRecord[] {
+  const kept = favoritesOnly ? solves.filter((record) => record.favorite) : [...solves];
+  if (order !== 'time') return kept;
+  // A stable sort keeps the newest first among equal times.
+  const ms = new Map(kept.map((record) => [record, countedMs(record)]));
+  return kept.sort((a, b) => {
+    const [x, y] = [ms.get(a)!, ms.get(b)!];
+    return x === y ? 0 : x - y;
+  });
 }
 
 // A kind of solve's records, a page under its solve: best single, the
 // latest ao5 and ao12 (with the best of each), counting +2 and DNF as the
 // WCA does, all of them whatever the list shows, and every solve, newest
 // first or fastest first (Date / Time) and all or only the favourites (the
-// star beside them), kept for next time on this device; each row keeps
-// its number and opens its own page (SolveRecordPage).
+// star beside them), kept for next time on this device; each row opens
+// its own page (SolveRecordPage).
 export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
   const event = SOLVE_MODE[mode].event;
   const snapshot = useSolves(mode);
@@ -196,8 +199,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
             <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">{t('solve.records.noFavorites')}</p>
           ) : (
             <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
-              {listed.slice(0, shown).map(({ record, number }) => (
-                <SolveRow key={record.id} number={number} record={record} href={solveRecordPath(mode, record.id)} />
+              {listed.slice(0, shown).map((record) => (
+                <SolveRow key={record.id} record={record} href={solveRecordPath(mode, record.id)} />
               ))}
             </ol>
           )}

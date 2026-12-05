@@ -52,9 +52,8 @@ export function TimeHistoryPanel<R extends CaseAlgorithm>({ practice, ready, rec
               <Figure label={t('detail.solves')} value={times.length} />
             </Figures>
             <ol data-ui="TimeHistoryPanel.times" className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {times.map((time, i) => (
+              {times.map((time) => (
                 <li key={time.id} className="flex items-center gap-3 py-0.5">
-                  <span className="w-6 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">{times.length - i}</span>
                   <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{time.seconds.toFixed(3)}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                     {named && (aufDisplay === 'cube' ? time.record.algorithm : prefixAuf(time.record.auf, time.record.algorithm))}
