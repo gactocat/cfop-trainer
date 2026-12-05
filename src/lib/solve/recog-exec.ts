@@ -11,9 +11,8 @@ import type { StageResult } from '@/lib/solve/cfop-split';
 export interface RecogExec {
   recognitionMs: number;
   executionMs: number;
-  /** Shares of the whole in whole percent, adding up to 100 (execution takes the rounding). */
+  /** Recognition's share of the whole in whole percent (execution has the rest). */
   recognitionPct: number;
-  executionPct: number;
 }
 
 export function recogExec(stages: readonly StageResult[]): RecogExec | null {
@@ -26,6 +25,5 @@ export function recogExec(stages: readonly StageResult[]): RecogExec | null {
   }
   const total = recognitionMs + executionMs;
   if (total <= 0 || recognitionMs <= 0) return null;
-  const recognitionPct = Math.round((recognitionMs / total) * 100);
-  return { recognitionMs, executionMs, recognitionPct, executionPct: 100 - recognitionPct };
+  return { recognitionMs, executionMs, recognitionPct: Math.round((recognitionMs / total) * 100) };
 }

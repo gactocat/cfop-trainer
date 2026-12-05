@@ -99,24 +99,24 @@ const RING_R = (RING - RING_STROKE) / 2;
 const RING_C = 2 * Math.PI * RING_R;
 
 /**
- * Execution's share of the whole solve at the right of the panel's head: a
- * ring as tall as the head's line, the share as its arc from the top round
- * in the timer digits' colour (recognition, the rest, the gray track), and
- * "Exec 68%". From the table's own figures (recog-exec.ts), the final ones
+ * Recognition's share of the whole solve at the right of the panel's head:
+ * a ring as tall as the head's line, the share as its arc from the top round
+ * in the timer digits' colour (execution, the rest, the gray track), and
+ * "Recog 32%". From the table's own figures (recog-exec.ts), the final ones
  * whatever the replay.
  */
-function ExecShare({ split }: { split: RecogExec }) {
+function RecogShare({ split }: { split: RecogExec }) {
   const { t } = useT();
   return (
-    <span data-ui="SolveStages.execShare" className="flex h-5 items-center gap-1.5 px-1">
+    <span data-ui="SolveStages.recogShare" className="flex h-5 items-center gap-1.5 px-1">
       <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className="size-5 shrink-0 -rotate-90">
         <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
         <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
-          strokeDasharray={`${(split.executionPct / 100) * RING_C} ${RING_C}`} />
+          strokeDasharray={`${(split.recognitionPct / 100) * RING_C} ${RING_C}`} />
       </svg>
       <span className="flex items-baseline gap-1">
-        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.execution')}</span>
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{split.executionPct}%</span>
+        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{split.recognitionPct}%</span>
       </span>
     </span>
   );
@@ -182,8 +182,8 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
-// lib/share-image/card.tsx); nothing without a cube. Execution's share of
-// the whole sits at the right of the head (ExecShare). With `made` (the
+// lib/share-image/card.tsx); nothing without a cube. Recognition's share of
+// the whole sits at the right of the head (RecogShare). With `made` (the
 // replay stepped or played), each stage's moves are marked as a scramble's
 // on a cube (Tokens): those the cube has passed dimmed, the move it is at
 // underlined; a stage not in `made` is not reached yet and left plain.
@@ -206,11 +206,11 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordStageCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
-  // Execution's share in the head; none for a DNF or a solve with no recognition.
+  // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   if (stages.length === 0) return null;
   return (
-    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <ExecShare split={split} />} className={`w-full ${className}`}>
+    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} />} className={`w-full ${className}`}>
       {/*
         A wide table scrolls sideways, never up and down: a box that scrolls
         one way scrolls the other too, and a vertical range, however small

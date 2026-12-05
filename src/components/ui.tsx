@@ -472,7 +472,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   info?: HelpId;
   icon: ReactNode;
   action?: ReactNode;
-  /** Quiet at the head's right, no taller than its line (unlike `action`, a control's height): the stages' Exec share. */
+  /** Quiet at the head's right, no taller than its line (unlike `action`, a control's height): the stages' Recog share. */
   aside?: ReactNode;
   as?: 'section' | 'nav';
   className?: string;
