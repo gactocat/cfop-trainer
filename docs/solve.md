@@ -304,8 +304,8 @@ of the stage before to its own end: recognition up to its first turn, then
 execution (the cross starts the timer, so it has no recognition). Its TPS is
 over the execution, as practice counts it. The result and the solve's page
 show the stages in a panel of their own, as the top page shows its groups
-(`Panel`, its name Stages): each stage's time, moves, recognition,
-execution and TPS, a row each (`SolveStages`); the time is the main figure
+(`Panel`, its name Stages): each stage's time, moves, TPS,
+recognition and execution (in that order, the share image's too), a row each (`SolveStages`); the time is the main figure
 (in the row's colour, bold and a size over the rest, which are muted; the
 replay's line draws the stages' shares, so the panel shows no share of its
 own), and the times are in seconds

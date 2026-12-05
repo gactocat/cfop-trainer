@@ -166,8 +166,8 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a table of each stage's time (the
-// main figure, in the row's colour and bold, the rest muted), moves, recognition (from the stage
-// before to its first turn), execution and TPS, the times in seconds to the
+// main figure, in the row's colour and bold, the rest muted), moves, TPS, recognition (from the stage
+// before to its first turn) and execution, the times in seconds to the
 // tenth ("4.4s", cut as the timer is), and under each stage's figures, a
 // second line, the moves it was solved with. Each stage is
 // marked in its colour, as on the replay's line; stages that ended on the same turn as
@@ -225,9 +225,9 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
             <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
             <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
@@ -271,9 +271,9 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     <>
                       <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
                       <span role="cell" className={NUM}>{stage.moves}</span>
+                      <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
-                      <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                       {stage.notation && (
                         <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || onOptimal ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (

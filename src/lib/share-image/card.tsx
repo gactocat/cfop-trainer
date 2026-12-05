@@ -331,10 +331,10 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
   const cells = (stage: ShareStage) => [
-    formatStageTime(stage.ms), String(stage.moves), formatStageTime(stage.recognitionMs), formatStageTime(stage.executionMs),
-    stage.tps === null ? '-' : stage.tps.toFixed(2),
+    formatStageTime(stage.ms), String(stage.moves), stage.tps === null ? '-' : stage.tps.toFixed(2),
+    formatStageTime(stage.recognitionMs), formatStageTime(stage.executionMs),
   ];
-  const heads = [text['solve.time'], text['solve.moves'], text['solve.stage.recognition'], text['solve.stage.execution'], 'TPS'];
+  const heads = [text['solve.time'], text['solve.moves'], 'TPS', text['solve.stage.recognition'], text['solve.stage.execution']];
   const widths = heads.map((head, i) => Math.max(head.length * 11 * 0.6, ...stages.filter((s) => !s.skipped).map((s) => cells(s)[i].length * (i === 0 ? 14 : 12) * MONO_ADVANCE)));
   const inner = width - 34;
   // The moves' size: the largest whose lines all fit the panel's height.
