@@ -18,23 +18,30 @@
 // Framework-free with its storage passed in, so scripts/verify-solve.mts can
 // drive it with in-memory backends; solve-store.ts wires the real ones.
 
-import { SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
+import type { SolveRecord } from '@/lib/solve/solve-record';
 
-export interface DeviceSolves {
-  load(event: SolveEvent): Promise<SolveRecord[]>;
-  put(record: SolveRecord): Promise<void>;
+/** What the library needs of a record: its id, its kind and when it was recorded. */
+export interface LibraryRecord<E extends string = string> {
+  id: string;
+  event: E;
+  recordedAt: string;
+}
+
+export interface DeviceSolves<R extends LibraryRecord = SolveRecord> {
+  load(event: R['event']): Promise<R[]>;
+  put(record: R): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
-export interface AccountSolves {
-  load(userId: string, event: SolveEvent): Promise<SolveRecord[]>;
-  save(userId: string, records: readonly SolveRecord[]): Promise<void>;
+export interface AccountSolves<R extends LibraryRecord = SolveRecord> {
+  load(userId: string, event: R['event']): Promise<R[]>;
+  save(userId: string, records: readonly R[]): Promise<void>;
   remove(userId: string, ids: readonly string[]): Promise<void>;
 }
 
 /** Changes the server does not have yet. */
-export interface Outbox {
-  upserts: Record<string, SolveRecord>;
+export interface Outbox<R = SolveRecord> {
+  upserts: Record<string, R>;
   deletes: string[];
 }
 
@@ -42,20 +49,20 @@ export interface Outbox {
 export type ImportDecision = 'wanted' | 'imported' | 'declined';
 
 /** Small device-local notes kept per user. */
-export interface SyncMemory {
-  readOutbox(userId: string): Outbox;
-  writeOutbox(userId: string, outbox: Outbox): void;
+export interface SyncMemory<R = SolveRecord> {
+  readOutbox(userId: string): Outbox<R>;
+  writeOutbox(userId: string, outbox: Outbox<R>): void;
   importDecision(userId: string): ImportDecision | null;
   setImportDecision(userId: string, decision: ImportDecision): void;
 }
 
 export type SolveSource = { kind: 'waiting' } | { kind: 'device' } | { kind: 'account'; userId: string };
 
-export interface SolvesSnapshot {
+export interface SolvesSnapshot<R = SolveRecord> {
   /** error: the account's solves could not be loaded (new ones are still kept). */
   status: 'loading' | 'ready' | 'unavailable' | 'error';
   /** Newest first. */
-  solves: readonly SolveRecord[];
+  solves: readonly R[];
   /** device: a guest's; account: the account's; device-for-account: signed in, but the server cannot keep solves yet. */
   where: 'device' | 'account' | 'device-for-account';
   /** Account changes the server does not have yet. */
@@ -69,8 +76,8 @@ export interface SolvesSnapshot {
 const SAVE_BATCH = 200;
 /** Waits before saving again after a failed save; the last repeats. */
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
-const LOADING: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
-export const EMPTY_OUTBOX: Outbox = { upserts: {}, deletes: [] };
+const LOADING: SolvesSnapshot<never> = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
+export const EMPTY_OUTBOX: Outbox<never> = { upserts: {}, deletes: [] };
 
 /** The server has no `solves` table or functions yet (PostgREST and Postgres codes for a missing relation or function). */
 export function isMissingOnServer(error: unknown): boolean {
@@ -79,30 +86,32 @@ export function isMissingOnServer(error: unknown): boolean {
   return code === 'PGRST205' || code === 'PGRST202' || code === '42P01' || code === '42883' || status === 404;
 }
 
-const newestFirst = (a: SolveRecord, b: SolveRecord) => b.recordedAt.localeCompare(a.recordedAt);
+const newestFirst = (a: LibraryRecord, b: LibraryRecord) => b.recordedAt.localeCompare(a.recordedAt);
 
 /** A list with the outbox's changes applied: saved records replaced or added, deleted ones gone. */
-export function applyOutbox(solves: readonly SolveRecord[], outbox: Outbox, event: SolveEvent): SolveRecord[] {
+export function applyOutbox<R extends LibraryRecord>(solves: readonly R[], outbox: Outbox<R>, event: R['event']): R[] {
   const deleted = new Set(outbox.deletes);
   const changed = Object.values(outbox.upserts).filter((r) => r.event === event && !deleted.has(r.id));
   const ids = new Set(changed.map((r) => r.id));
   return [...changed, ...solves.filter((r) => !ids.has(r.id) && !deleted.has(r.id))].sort(newestFirst);
 }
 
-export function outboxSize(outbox: Outbox): number {
+export function outboxSize(outbox: Outbox<unknown>): number {
   return Object.keys(outbox.upserts).length + outbox.deletes.length;
 }
 
-export function createSolveLibrary(deps: {
-  device: DeviceSolves | null;
-  account: AccountSolves | null;
-  memory: SyncMemory;
+export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: {
+  device: DeviceSolves<R> | null;
+  account: AccountSolves<R> | null;
+  memory: SyncMemory<R>;
   online: () => boolean;
+  /** Every kind the library keeps: an import takes the device's solves of each. */
+  events: readonly R['event'][];
 }) {
   const { device, account, memory } = deps;
   let source: SolveSource = { kind: 'waiting' };
   let generation = 0;
-  const snapshots = new Map<SolveEvent, SolvesSnapshot>();
+  const snapshots = new Map<R['event'], SolvesSnapshot<R>>();
   const listeners = new Set<() => void>();
   let flushing = false;
   // Waiting for the save on its way to end (halt).
@@ -123,25 +132,25 @@ export function createSolveLibrary(deps: {
   };
   // The kinds whose account solves were loaded while signed in here: their
   // ids are all known.
-  const loadedKinds = new Map<string, Set<SolveEvent>>();
+  const loadedKinds = new Map<string, Set<R['event']>>();
   const loadedFor = (userId: string) => {
     if (!loadedKinds.has(userId)) loadedKinds.set(userId, new Set());
     return loadedKinds.get(userId)!;
   };
   // The device's solves missing from the account, worked out once per sign-in.
-  let missingTask: { userId: string; generation: number; promise: Promise<SolveRecord[]> } | null = null;
+  let missingTask: { userId: string; generation: number; promise: Promise<R[]> } | null = null;
 
-  const set = (event: SolveEvent, patch: Partial<SolvesSnapshot>) => {
+  const set = (event: R['event'], patch: Partial<SolvesSnapshot<R>>) => {
     snapshots.set(event, { ...(snapshots.get(event) ?? LOADING), ...patch });
     listeners.forEach((l) => l());
   };
   const user = () => (source.kind === 'account' ? source.userId : null);
-  const inAccount = (event: SolveEvent) => {
+  const inAccount = (event: R['event']) => {
     const where = snapshots.get(event)?.where;
     return user() !== null && where === 'account';
   };
 
-  async function load(event: SolveEvent) {
+  async function load(event: R['event']) {
     const token = generation;
     const current = source;
     const fresh = () => token === generation;
@@ -166,7 +175,7 @@ export function createSolveLibrary(deps: {
     const userId = current.userId;
     const outbox = memory.readOutbox(userId);
     set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox) });
-    let solves: SolveRecord[];
+    let solves: R[];
     try {
       if (!account) throw Object.assign(new Error('No server'), { code: 'PGRST205' });
       solves = await account.load(userId, event);
@@ -196,11 +205,11 @@ export function createSolveLibrary(deps: {
    * is read from the account first, so an import never writes over what the
    * account has; one that cannot be read is left out until the next time.
    */
-  async function readMissing(userId: string): Promise<SolveRecord[]> {
+  async function readMissing(userId: string): Promise<R[]> {
     if (!device || !account) return [];
-    const missing: SolveRecord[] = [];
-    for (const kind of SOLVE_EVENTS) {
-      const onDevice = await device.load(kind).catch(() => [] as SolveRecord[]);
+    const missing: R[] = [];
+    for (const kind of deps.events) {
+      const onDevice = await device.load(kind).catch(() => [] as R[]);
       if (onDevice.length === 0) continue;
       if (!loadedFor(userId).has(kind)) {
         try {
@@ -215,7 +224,7 @@ export function createSolveLibrary(deps: {
     return missing;
   }
 
-  async function missingFromAccount(userId: string): Promise<SolveRecord[]> {
+  async function missingFromAccount(userId: string): Promise<R[]> {
     if (missingTask?.userId !== userId || missingTask.generation !== generation) {
       missingTask = { userId, generation, promise: readMissing(userId) };
     }
@@ -238,7 +247,7 @@ export function createSolveLibrary(deps: {
     for (const kind of accountKinds()) set(kind, { offer: missing.length });
   }
 
-  async function bringIn(userId: string, records: readonly SolveRecord[]) {
+  async function bringIn(userId: string, records: readonly R[]) {
     const outbox = memory.readOutbox(userId);
     const upserts = { ...outbox.upserts };
     for (const record of records) {
@@ -271,7 +280,7 @@ export function createSolveLibrary(deps: {
       for (let i = 0; i < outbox.deletes.length; i += SAVE_BATCH) await account.remove(userId, outbox.deletes.slice(i, i + SAVE_BATCH));
       if (user() !== userId) return;
       const now = memory.readOutbox(userId);
-      const left: Outbox = {
+      const left: Outbox<R> = {
         // Read back from storage, so compare by content: an edit made while saving stays.
         upserts: Object.fromEntries(Object.entries(now.upserts).filter(([id, record]) => JSON.stringify(outbox.upserts[id]) !== JSON.stringify(record))),
         deletes: now.deletes.filter((id) => !outbox.deletes.includes(id)),
@@ -296,7 +305,7 @@ export function createSolveLibrary(deps: {
   }
 
   /** Change the account's copy: through the outbox, shown at once. */
-  function change(event: SolveEvent, userId: string, id: string, edit: (outbox: Outbox) => Outbox) {
+  function change(event: R['event'], userId: string, id: string, edit: (outbox: Outbox<R>) => Outbox<R>) {
     knownTo(userId).add(id);
     const next = edit(memory.readOutbox(userId));
     memory.writeOutbox(userId, next);
@@ -305,7 +314,7 @@ export function createSolveLibrary(deps: {
     void flush();
   }
 
-  const put = (outbox: Outbox, record: SolveRecord): Outbox => ({
+  const put = (outbox: Outbox<R>, record: R): Outbox<R> => ({
     upserts: { ...outbox.upserts, [record.id]: record },
     deletes: outbox.deletes.filter((id) => id !== record.id),
   });
@@ -326,7 +335,7 @@ export function createSolveLibrary(deps: {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    getSnapshot(event: SolveEvent): SolvesSnapshot {
+    getSnapshot(event: R['event']): SolvesSnapshot<R> {
       if (!snapshots.has(event)) {
         snapshots.set(event, LOADING);
         void load(event);
@@ -340,7 +349,7 @@ export function createSolveLibrary(deps: {
       if (flushing) await new Promise<void>((resolve) => settled.push(resolve));
     },
     /** Keep a new solve, or a changed one (a penalty set or taken off). */
-    async save(record: SolveRecord): Promise<void> {
+    async save(record: R): Promise<void> {
       const userId = user();
       if (userId && (inAccount(record.event) || snapshots.get(record.event)?.status === 'error')) {
         change(record.event, userId, record.id, (outbox) => put(outbox, record));
@@ -350,7 +359,7 @@ export function createSolveLibrary(deps: {
       set(record.event, { solves: [record, ...current.filter((s) => s.id !== record.id)].sort(newestFirst) });
       await device?.put(record);
     },
-    async remove(event: SolveEvent, id: string): Promise<void> {
+    async remove(event: R['event'], id: string): Promise<void> {
       const userId = user();
       if (userId && (inAccount(event) || snapshots.get(event)?.status === 'error')) {
         change(event, userId, id, (outbox) => {
@@ -365,19 +374,19 @@ export function createSolveLibrary(deps: {
       await device?.remove(id);
     },
     /** Bring the device's solves (of every kind) into the account: the offer, from any kind's page. */
-    async importDevice(event: SolveEvent): Promise<void> {
+    async importDevice(event: R['event']): Promise<void> {
       const userId = user();
       if (!userId || !device || !inAccount(event)) return;
       await bringIn(userId, await missingFromAccount(userId));
     },
-    declineImport(event: SolveEvent) {
+    declineImport(event: R['event']) {
       const userId = user();
       if (!userId) return;
       memory.setImportDecision(userId, 'declined');
       for (const kind of new Set([event, ...accountKinds()])) set(kind, { offer: 0 });
     },
     /** Try again now: a failed save, or a failed load. */
-    retry(event: SolveEvent) {
+    retry(event: R['event']) {
       if (snapshots.get(event)?.status === 'error') void load(event);
       else void flush();
     },

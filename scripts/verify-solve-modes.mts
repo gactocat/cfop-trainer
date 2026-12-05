@@ -603,7 +603,7 @@ const ends = (record: SolveRecord) => record.split!.ends;
       importDecision: (user) => decisions.get(user) ?? null,
       setImportDecision: (user, d) => { decisions.set(user, d); },
     };
-    const library = createSolveLibrary({ device, account, memory, online: () => online });
+    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS });
     return { library, deviceRows, serverRows, decisions, loads, setOnline: (v: boolean) => { online = v; } };
   }
   const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };

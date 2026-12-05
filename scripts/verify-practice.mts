@@ -176,17 +176,18 @@ ok(roundPosition(2, 4, false) === 3 && roundPosition(3, 4, true) === 3 && roundP
 // record; random practice nothing (the session only)
 const saved: string[] = [];
 const caseTimes: CaseTimes = {
+  algorithmId: 'a1',
   add: (seconds) => { saved.push(`time ${seconds}`); return 't1'; },
   remove: (id) => { saved.push(`remove ${id}`); },
   best: null, ao5: null, count: 0,
 };
-const smartSaves = { saveSmart: (solve: string) => { saved.push(`smart ${solve}`); return 's1'; }, deleteSmart: (id: string) => { saved.push(`delete ${id}`); } };
+const smartSaves = { saveSmart: (solve: string, timeId: string | null) => { saved.push(`smart ${solve}${timeId ? ` as ${timeId}` : ''}`); return timeId ?? 's1'; }, deleteSmart: (id: string) => { saved.push(`delete ${id}`); } };
 ok(saveCubeSolve({ caseTimes: undefined, seconds: 1.2, solve: 'turns', ...smartSaves }) === null && saved.length === 0,
   'random practice saves neither a time nor the cube record');
 const undoCase = saveCubeSolve({ caseTimes, seconds: 1.2, solve: 'turns', ...smartSaves });
-ok(saved.join() === 'time 1.2,smart turns', 'case practice saves the time and the cube record');
+ok(saved.join() === 'time 1.2,smart turns as t1', 'case practice saves the time and the cube record by the time\'s id');
 undoCase?.();
-ok(saved.join() === 'time 1.2,smart turns,remove t1,delete s1', 'undo takes both back');
+ok(saved.join() === 'time 1.2,smart turns as t1,remove t1,delete t1', 'undo takes both back');
 saved.length = 0;
 saveCubeSolve({ caseTimes, seconds: 2, solve: null, ...smartSaves });
 ok(saved.join() === 'time 2', 'a solve stopped by hand saves its time only');

@@ -39,11 +39,12 @@ export interface AnalyticsEvents {
   solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean };
   solve_record_viewed: { mode: SolveMode };
   share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }
-    | { kind: 'practice'; practice: Practice; from: 'result' | 'session'; target: 'x' | 'image' | 'link' };
+    | { kind: 'practice'; practice: Practice; from: 'result' | 'session' | 'record'; target: 'x' | 'image' | 'link' };
   stage_optimal_opened: { stage: 'cross' | 'f2l'; moves_over_optimal: number };
   try_again: { mode: SolveMode; from: From | 'link' };
   solve_link_viewed: { mode: SolveMode } | { kind: 'practice'; practice: Practice };
   practice_attempt_viewed: { practice: Practice; scope: Scope };
+  practice_time_viewed: { practice: Practice; cube: boolean };
   case_detail_viewed: { practice: Practice; case_id: string };
   algorithm_starred: { practice: Practice; case_id: string };
   case_set_saved: { practice: Practice; cases: number; updated: boolean };

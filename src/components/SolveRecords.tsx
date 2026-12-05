@@ -20,7 +20,7 @@ import { buttonClass, CARD, ChevronIcon, CubeIcon, iconButtonClass, LINK, Loader
 const PAGE = 50;
 
 /** How the solve was timed, as a note: by the smart cube, or with the on-screen timer. */
-export function TimerBadge({ record }: { record: SolveRecord }) {
+export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer'> }) {
   const { t } = useT();
   return record.timer === 'cube'
     ? <Note icon={<CubeIcon className="size-3.5" />}>{t('solve.timer.cube')}</Note>

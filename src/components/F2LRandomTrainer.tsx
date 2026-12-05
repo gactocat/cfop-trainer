@@ -10,7 +10,7 @@ import { useMounted } from '@/hooks/useMounted';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { forgetSmartSolve, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -24,11 +24,10 @@ import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
 import { algorithmInPlace } from '@/lib/f2l-slot';
 import { aufStartOf } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
-import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
+import { saveCubeSolve, type CaseTimes, type PracticeCase } from '@/lib/practice-log';
 import { timesRecognition } from '@/lib/practice-mode';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
-import { deleteSmartSolve } from '@/lib/smart-solve-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { F2L_IDS, type F2LAlgorithmRecord, type F2LId } from '@/types/f2l';
 import type { Auf } from '@/types/pll';
@@ -69,6 +68,7 @@ export function F2LCaseTrainer({ record }: { record: F2LAlgorithmRecord }) {
   const selected = useMemo(() => new Set([f2lId]), [f2lId]);
   const algorithmFor = useCallback(() => ({ auf, algorithm }), [auf, algorithm]);
   const caseTimes = useMemo<CaseTimes>(() => ({
+    algorithmId: id,
     add: (seconds) => addTime(id, seconds),
     remove: (timeId) => removeTime(id, timeId),
     best: bestSeconds(times),
@@ -264,10 +264,11 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     },
     // Random practice keeps its solves in the session only; case practice
     // also saves the time and the cube's record of the solve.
-    record: (caseId: string, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
+    record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
       caseTimes, seconds, solve,
-      saveSmart: (smart) => recordSmartSolve(smart, caseId),
-      deleteSmart: (id) => { void deleteSmartSolve(id); },
+      saveSmart: (smart, timeId) => recordSmartSolve(smart, info.caseId, caseTimes && timeId
+        ? { id: timeId, algorithmId: caseTimes.algorithmId, solution: info.solution, seconds } : null),
+      deleteSmart: (id) => forgetSmartSolve('f2l', id),
     }),
     onStart: start,
     onStop: (seconds: number | null) => {

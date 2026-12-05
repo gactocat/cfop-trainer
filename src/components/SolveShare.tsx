@@ -112,7 +112,7 @@ export function PracticeShareButton({ result, practice, holding, from, size = 'm
   result: PracticeResult;
   practice: TrainerPractice;
   holding: CubeHolding;
-  from: 'result' | 'session';
+  from: 'result' | 'session' | 'record';
   size?: 'md' | 'sm';
   className?: string;
 }) {

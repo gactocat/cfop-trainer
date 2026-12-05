@@ -2,6 +2,9 @@
 // signed-in user's in the account (see solve/solve-library.ts for how they
 // move between the two). Same store contract as the app's other stores: the
 // solves of each event, newest first, read through useSyncExternalStore.
+// Case practice's cube-timed attempts (practice-solve.ts) are kept the same
+// way, by a second library over the same database and table, their own kinds
+// (pll-practice, ...) beside the solves'.
 
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
 import {
@@ -10,11 +13,13 @@ import {
   type AccountSolves,
   type DeviceSolves,
   type ImportDecision,
+  type LibraryRecord,
   type Outbox,
   type SolvesSnapshot,
   type SyncMemory,
 } from '@/lib/solve/solve-library';
-import { parseSolveRecord, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
+import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeSolveRecord } from '@/lib/practice-solve';
+import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
 import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 
@@ -23,6 +28,8 @@ export type { SolvesSnapshot };
 export const SOLVES_DB_NAME = 'cfop-solves';
 const SOLVES = 'solves';
 export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
+const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
+const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
 const PAGE = 1000;
 
@@ -58,7 +65,8 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-const device: DeviceSolves | null = typeof indexedDB === 'undefined' ? null : {
+function deviceSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | null): DeviceSolves<R> | null {
+  return typeof indexedDB === 'undefined' ? null : {
   async load(event) {
     const db = await open();
     const records = await new Promise<unknown[]>((resolve, reject) => {
@@ -67,7 +75,7 @@ const device: DeviceSolves | null = typeof indexedDB === 'undefined' ? null : {
       request.onsuccess = () => resolve(request.result as unknown[]);
       request.onerror = () => reject(request.error);
     });
-    return records.map(parseSolveRecord).filter((r): r is SolveRecord => r !== null);
+    return records.map(parse).filter((r): r is R => r !== null);
   },
   async put(record) {
     const db = await open();
@@ -81,14 +89,16 @@ const device: DeviceSolves | null = typeof indexedDB === 'undefined' ? null : {
     tx.objectStore(SOLVES).delete(id);
     await done(tx);
   },
-};
+  };
+}
 
 // --- The account: the `solves` table, written through its functions
 
-const account: AccountSolves | null = !isAuthConfigured ? null : {
+function accountSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | null): AccountSolves<R> | null {
+  return !isAuthConfigured ? null : {
   async load(userId, event) {
     const client = getSupabase()!;
-    const out: SolveRecord[] = [];
+    const out: R[] = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error, status } = await client.from('solves').select('record')
         .eq('user_id', userId).eq('event', event)
@@ -96,7 +106,7 @@ const account: AccountSolves | null = !isAuthConfigured ? null : {
         .range(from, from + PAGE - 1);
       if (error) throw Object.assign(error, { status });
       for (const row of data ?? []) {
-        const record = parseSolveRecord((row as { record: unknown }).record);
+        const record = parse((row as { record: unknown }).record);
         if (record) out.push(record);
       }
       if ((data?.length ?? 0) < PAGE) return out;
@@ -110,7 +120,11 @@ const account: AccountSolves | null = !isAuthConfigured ? null : {
     const { error, status } = await getSupabase()!.rpc('delete_solves', { p_ids: ids, p_expected_user_id: userId });
     if (error) throw Object.assign(error, { status });
   },
-};
+  };
+}
+
+const device = deviceSolves<SolveRecord>(parseSolveRecord);
+const account = accountSolves<SolveRecord>(parseSolveRecord);
 
 // --- Notes on this device: the outbox and the import choice, per user
 
@@ -126,44 +140,82 @@ function writeJSON(key: string, value: unknown) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: kept in memory only */ }
 }
 
-const outboxes = new Map<string, Outbox>();
+/** Each user's changes the server does not have yet, kept under `key`. */
+function outboxMemory<R>(key: string, parse: (raw: unknown) => R | null): Pick<SyncMemory<R>, 'readOutbox' | 'writeOutbox'> {
+  const outboxes = new Map<string, Outbox<R>>();
+  return {
+    readOutbox(userId) {
+      if (!outboxes.has(userId)) {
+        const stored = readJSON<Record<string, Outbox<unknown>>>(key, {})[userId];
+        const upserts = Object.fromEntries(Object.entries(stored?.upserts ?? {})
+          .map(([id, raw]) => [id, parse(raw)] as const)
+          .filter((entry): entry is readonly [string, R] => entry[1] !== null));
+        outboxes.set(userId, { upserts, deletes: Array.isArray(stored?.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] });
+      }
+      return outboxes.get(userId) ?? EMPTY_OUTBOX;
+    },
+    writeOutbox(userId, outbox) {
+      outboxes.set(userId, outbox);
+      const all = readJSON<Record<string, Outbox<R>>>(key, {});
+      if (Object.keys(outbox.upserts).length === 0 && outbox.deletes.length === 0) delete all[userId];
+      else all[userId] = outbox;
+      writeJSON(key, all);
+    },
+  };
+}
+
+const solveDecision = (userId: string) => readJSON<Record<string, ImportDecision>>(SOLVE_IMPORT_KEY, {})[userId] ?? null;
 
 const memory: SyncMemory = {
-  readOutbox(userId) {
-    if (!outboxes.has(userId)) {
-      const stored = readJSON<Record<string, Outbox>>(OUTBOX_KEY, {})[userId];
-      const upserts = Object.fromEntries(Object.entries(stored?.upserts ?? {})
-        .map(([id, raw]) => [id, parseSolveRecord(raw)] as const)
-        .filter((entry): entry is readonly [string, SolveRecord] => entry[1] !== null));
-      outboxes.set(userId, { upserts, deletes: Array.isArray(stored?.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] });
-    }
-    return outboxes.get(userId) ?? EMPTY_OUTBOX;
-  },
-  writeOutbox(userId, outbox) {
-    outboxes.set(userId, outbox);
-    const all = readJSON<Record<string, Outbox>>(OUTBOX_KEY, {});
-    if (Object.keys(outbox.upserts).length === 0 && outbox.deletes.length === 0) delete all[userId];
-    else all[userId] = outbox;
-    writeJSON(OUTBOX_KEY, all);
-  },
-  importDecision(userId) {
-    return readJSON<Record<string, ImportDecision>>(SOLVE_IMPORT_KEY, {})[userId] ?? null;
-  },
+  ...outboxMemory(OUTBOX_KEY, parseSolveRecord),
+  importDecision: solveDecision,
   setImportDecision(userId, decision) {
     rememberSolveImport(userId, decision);
   },
 };
 
+// Practice attempts follow the solves' choice: brought into the account
+// once when the solves are (or were), never when they were declined, and
+// waiting while it is not made (they have no offer of their own).
+const practiceMemory: SyncMemory<PracticeSolveRecord> = {
+  ...outboxMemory(PRACTICE_OUTBOX_KEY, parsePracticeSolve),
+  importDecision(userId) {
+    const own = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {})[userId];
+    if (own) return own;
+    const solves = solveDecision(userId);
+    return solves === 'imported' ? 'wanted' : solves;
+  },
+  setImportDecision(userId, decision) {
+    const all = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {});
+    all[userId] = decision;
+    writeJSON(PRACTICE_IMPORT_KEY, all);
+  },
+};
+
 // --- The library, following sign-in and the connection
 
-const library = createSolveLibrary({
-  device,
-  account,
-  memory,
-  online: () => typeof navigator === 'undefined' || navigator.onLine,
+const online = () => typeof navigator === 'undefined' || navigator.onLine;
+const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS });
+
+/** The account keeps an attempt by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const practiceAccount = accountSolves<PracticeSolveRecord>(parsePracticeSolve);
+const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
+  device: deviceSolves(parsePracticeSolve),
+  account: practiceAccount && {
+    ...practiceAccount,
+    save: (userId, records) => {
+      const kept = records.filter((r) => UUID.test(r.id));
+      return kept.length > 0 ? practiceAccount.save(userId, kept) : Promise.resolve();
+    },
+  },
+  memory: practiceMemory,
+  online,
+  events: PRACTICE_EVENTS,
 });
 
 const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
+const PRACTICE_LOADING: SolvesSnapshot<PracticeSolveRecord> = { ...LOADING_SNAPSHOT, solves: [] };
 let started = false;
 // Set by developer mode's reset: the solves no longer follow sign-in.
 let halted = false;
@@ -171,9 +223,11 @@ let halted = false;
 function follow() {
   if (halted) return;
   const state = getPersistenceSnapshot();
-  library.setSource(state.mode === 'guest' ? { kind: 'device' }
-    : state.mode === 'account' && state.userId ? { kind: 'account', userId: state.userId }
-      : { kind: 'waiting' });
+  const source = state.mode === 'guest' ? { kind: 'device' as const }
+    : state.mode === 'account' && state.userId ? { kind: 'account' as const, userId: state.userId }
+      : { kind: 'waiting' as const };
+  library.setSource(source);
+  practiceLibrary.setSource(source);
 }
 
 function start() {
@@ -181,10 +235,10 @@ function start() {
   started = true;
   follow();
   subscribePersistence(follow);
-  window.addEventListener('online', () => library.resume());
+  window.addEventListener('online', () => { library.resume(); practiceLibrary.resume(); });
   // Changes the server does not have yet stay on this device; still, say so before leaving.
   window.addEventListener('beforeunload', (event) => {
-    if (library.unsaved() > 0) event.preventDefault();
+    if (library.unsaved() + practiceLibrary.unsaved() > 0) event.preventDefault();
   });
 }
 
@@ -195,6 +249,16 @@ export function getSolvesSnapshot(event: SolveEvent): SolvesSnapshot {
 
 export const getSolvesServerSnapshot = () => LOADING_SNAPSHOT;
 export const subscribeSolves = (listener: () => void) => library.subscribe(listener);
+
+/** A practice's cube-timed attempts, newest first. */
+export function getPracticeSolvesSnapshot(event: PracticeEvent): SolvesSnapshot<PracticeSolveRecord> {
+  start();
+  return practiceLibrary.getSnapshot(event);
+}
+export const getPracticeSolvesServerSnapshot = (): SolvesSnapshot<PracticeSolveRecord> => PRACTICE_LOADING;
+export const subscribePracticeSolves = (listener: () => void) => practiceLibrary.subscribe(listener);
+export const savePracticeSolve = (record: PracticeSolveRecord) => practiceLibrary.save(record);
+export const deletePracticeSolve = (event: PracticeEvent, id: string) => practiceLibrary.remove(event, id);
 
 /** Keep a solve, or keep a change to one (a penalty). It shows at once. */
 export const saveSolve = (record: SolveRecord) => library.save(record);
@@ -219,7 +283,7 @@ export async function deleteAccountSolves(userId: string): Promise<void> {
   if (!account) return;
   halted = true;
   try {
-    await library.halt();
+    await Promise.all([library.halt(), practiceLibrary.halt()]);
     const client = getSupabase()!;
     for (;;) {
       const { data, error, status } = await client.from('solves').select('id').eq('user_id', userId).limit(500);
@@ -229,6 +293,7 @@ export async function deleteAccountSolves(userId: string): Promise<void> {
       await account.remove(userId, ids);
     }
     memory.writeOutbox(userId, EMPTY_OUTBOX);
+    practiceMemory.writeOutbox(userId, EMPTY_OUTBOX);
   } catch (error) {
     resumeSolveSync();
     throw error;

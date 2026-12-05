@@ -6,7 +6,7 @@ import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { forgetSmartSolve, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -20,13 +20,12 @@ import { usePracticeSetup } from '@/hooks/usePracticeSetup';
 import { buildPracticeSetup, type LastLayerAlgorithm, type LastLayerSetup } from '@/lib/last-layer-setup';
 import { aufStartOf, caseOffset } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
-import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
+import { saveCubeSolve, type CaseTimes, type PracticeCase } from '@/lib/practice-log';
 import { timesRecognition } from '@/lib/practice-mode';
 import type { LastLayerPractice } from '@/types/practice';
 import type { PracticeSettings } from '@/lib/practice-settings-store';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
-import { deleteSmartSolve } from '@/lib/smart-solve-store';
 import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
 import { PracticeScreens } from './PracticeScreens';
@@ -206,10 +205,11 @@ export function LastLayerRandomTrainer<Id extends string>({
     describe: () => current && { caseId: current.id, name: nameFor(current.id), solution: current.setup.solution },
     // Random practice keeps its solves in the session only; case practice
     // also saves the time and the cube's record of the solve.
-    record: (caseId: string, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
+    record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
       caseTimes, seconds, solve,
-      saveSmart: (smart) => recordSmartSolve(smart, caseId),
-      deleteSmart: (id) => { void deleteSmartSolve(id); },
+      saveSmart: (smart, timeId) => recordSmartSolve(smart, info.caseId, caseTimes && timeId
+        ? { id: timeId, algorithmId: caseTimes.algorithmId, solution: info.solution, seconds } : null),
+      deleteSmart: (id) => forgetSmartSolve(practice, id),
     }),
     onStart: start,
     onStop: (seconds: number | null) => {

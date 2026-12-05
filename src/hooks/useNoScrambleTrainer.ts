@@ -120,7 +120,7 @@ export function useNoScrambleTrainer({
   /** The case on screen, read when it is solved. */
   describe: () => NoScrambleCase | null;
   /** Record a solve; returns how to take it back, or null when nothing was recorded. */
-  record: (caseId: string, seconds: number, solve: SmartSolve | null) => (() => void) | null;
+  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => (() => void) | null;
   onStart: () => void;
   /**
    * The attempt stopped: seconds on the cube clock, or null when the trainer
@@ -171,7 +171,7 @@ export function useNoScrambleTrainer({
     const timed = holder.getSnapshot()?.solve ?? null;
     const solve = timed && !measured ? { ...timed, recognitionMs: null } : timed;
     if (info && seconds > 0) {
-      const undo = callbacks.current.record(info.caseId, seconds, solve);
+      const undo = callbacks.current.record(info, seconds, solve);
       const moveCount = solve ? timedMoveCount(solve) : null;
       log.add({
         ...info,

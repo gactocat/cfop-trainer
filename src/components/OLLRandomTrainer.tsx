@@ -36,6 +36,7 @@ export function OLLCaseTrainer({ record }: { record: OLLAlgorithmRecord }) {
   const ids = useMemo(() => [ollId], [ollId]);
   const selected = useMemo(() => new Set([ollId]), [ollId]);
   const caseTimes = useMemo<CaseTimes>(() => ({
+    algorithmId: id,
     add: (seconds) => addTime(id, seconds),
     remove: (timeId) => removeTime(id, timeId),
     best: bestSeconds(times),

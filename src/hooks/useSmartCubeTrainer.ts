@@ -21,7 +21,9 @@ import {
   type TrainerSession,
 } from '@/lib/smart-cube/trainer-session';
 import { getSnapshot as getCubeSnapshot, subscribeTurns } from '@/lib/smart-cube-store';
-import { addSmartSolve } from '@/lib/smart-solve-store';
+import { addSmartSolve, deleteSmartSolve } from '@/lib/smart-solve-store';
+import { buildPracticeSolve, practiceEvent } from '@/lib/practice-solve';
+import { deletePracticeSolve, savePracticeSolve } from '@/lib/solve-store';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
 
@@ -59,16 +61,30 @@ export interface SmartSolve {
   mode?: SmartSolveMode;
 }
 
-/** Keep a cube-timed solve on this device (when the user records the time). */
-/** Keeps a cube-timed solve on the device; returns its id (for undoing it). */
-export function recordSmartSolve(solve: SmartSolve, caseId: string): string {
-  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+/**
+ * Keeps a cube-timed solve on the device (the case page's smart cube
+ * solves); with the algorithm's time it was recorded as (`attempt`), by
+ * that time's id, and also beside the time, on the device or in the account
+ * (practice-solve.ts), for the time's page. Returns its id (for undoing it).
+ */
+export function recordSmartSolve(solve: SmartSolve, caseId: string, attempt: { id: string; algorithmId: string; solution: string; seconds: number } | null): string {
+  const id = attempt?.id ?? (typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  addSmartSolve(buildSmartSolve({ ...solve, id, caseId, recordedAt: new Date().toISOString() })).catch(() => {
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+  const now = new Date();
+  addSmartSolve(buildSmartSolve({ ...solve, id, caseId, recordedAt: now.toISOString() })).catch(() => {
     // Storage unavailable or full: the time itself is still recorded.
   });
+  if (attempt) {
+    void savePracticeSolve(buildPracticeSolve({ ...solve, ...attempt, caseId, now })).catch(() => {});
+  }
   return id;
+}
+
+/** Takes back a cube-timed solve: from the device's smart cube solves and from beside its time. */
+export function forgetSmartSolve(practice: TrainerPractice, id: string) {
+  void deleteSmartSolve(id).catch(() => {});
+  void deletePracticeSolve(practiceEvent(practice), id).catch(() => {});
 }
 
 // Per-trainer holder for the current attempt, read with useSyncExternalStore.

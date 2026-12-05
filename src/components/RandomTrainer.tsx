@@ -36,6 +36,7 @@ export function PllCaseTrainer({ record }: { record: AlgorithmRecord }) {
   const ids = useMemo(() => [pllId], [pllId]);
   const selected = useMemo(() => new Set([pllId]), [pllId]);
   const caseTimes = useMemo<CaseTimes>(() => ({
+    algorithmId: id,
     add: (seconds) => addTime(id, seconds),
     remove: (timeId) => removeTime(id, timeId),
     best: bestSeconds(times),

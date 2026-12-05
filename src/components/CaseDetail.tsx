@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
+import { CaseTimePage } from './CaseTimePage';
 import { CASE_CUBE, useCasePlayback, type PlaybackStart, type PlayedPlayer } from './CasePlayback';
 import { StepButtons } from './CubeSteps';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -18,13 +19,13 @@ import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, StopwatchIcon
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
 
-/** A case's page, or the page under it with its times. */
-export type CaseView = 'case' | 'times';
+/** A case's page, the page under it with its times, or one of them. */
+export type CaseView = 'case' | 'times' | 'time';
 
 /**
  * A case's page, the same for PLL, OLL and F2L: in the app header, the
  * case's times (an icon, once it has any, opening them as a page under
- * this one: `view` 'times') and Timer (a stopwatch), which opens the practice of the
+ * this one: `view` 'times', and one of them under those: 'time') and Timer (a stopwatch), which opens the practice of the
  * starred algorithm ("Timer" in every language); the case (Panel,
  * named Case) as its list shows it (`figure`: the last layer from above,
  * an F2L case as a still 3D cube); the case's algorithms (Panel, named
@@ -81,7 +82,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const stepping = playing !== null && playback.ready;
   const stepCount = stepping ? playback.last : target ? Infinity : 0;
 
-  if (view === 'times') return <TimeHistoryPanel practice={practice} ready={ready} records={records} onRemove={onRemoveTime} />;
+  if (view === 'times') return <TimeHistoryPanel practice={practice} caseId={caseId} ready={ready} records={records} />;
+  if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={records} onRemove={onRemoveTime} />;
 
   const timerLabel = t('detail.timer');
   const header = (

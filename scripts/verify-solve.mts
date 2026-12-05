@@ -34,7 +34,7 @@ import {
   applyOutbox, createSolveLibrary, isMissingOnServer,
   type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SyncMemory,
 } from '@/lib/solve/solve-library';
-import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
+import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, SOLVE_EVENTS, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
 import { averageOf, bestAverageOf, countedMs, DNF, formatInspection, formatRecordTime, formatSolveTime, formatTimerTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
@@ -724,7 +724,7 @@ function feed(session: CubeSolveSession, alg: string) {
       importDecision: (user) => decisions.get(user) ?? null,
       setImportDecision: (user, d) => { decisions.set(user, d); },
     };
-    const library = createSolveLibrary({ device, account, memory, online: () => online });
+    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS });
     return { library, deviceRows, serverRows, outboxes, decisions, failures, gate, setOnline: (v: boolean) => { online = v; } };
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

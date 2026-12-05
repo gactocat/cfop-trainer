@@ -883,6 +883,40 @@ first (its number, the case, the time and TPS); a row opens the attempt
 (`?attempt=<key>` on the session's page) as its result was shown, with
 Share. Random practice keeps them for the session only.
 
+### A case's times
+
+Case practice saves each attempt's time to the algorithm (`times`, in the
+account document). A case's times (`/pll/T/times`, `TimeHistoryPanel`)
+list them as the records list solves (`TimeRow`, as `SolveRow`): the time,
+Moves and TPS when a smart cube timed it, how it was timed and when, and
+the algorithm when the case has times of more than one. Every row opens
+the time's page (`/pll/T/times/detail?id=<time id>`, `CaseTimePage`): the
+attempt as its result showed it (`PracticeResultView`), when it was
+recorded and how it was timed, and Share and Delete (asking first) at the
+panel's top right; no Retry or Next. Deleting there takes the time and
+the cube's records of it.
+
+A cube-timed attempt also keeps the cube's record of it beside the time,
+by the time's id (`PracticeSolveRecord`, `lib/practice-solve.ts`): the
+algorithm as practised, the setup, the holding, the turns with their
+times, recognition and execution. These are kept as solves are, by a
+second library (`solve-store.ts`): a guest's in IndexedDB (`cfop-solves`,
+beside the solves), a signed-in user's in the `solves` table with the
+kinds `pll-practice`, `oll-practice` and `f2l-practice` (no migration: the
+table takes any kind), through an outbox of their own
+(`cfop:practice-solve-outbox:v1`). Signing in brings the device's into the
+account when the solves are (or were) brought in, never when that was
+declined (`cfop:practice-solve-import:v1` remembers it once done). An
+attempt whose id is not a UUID (a browser without `randomUUID`) stays on
+the device. The device's smart cube solves (the case page's panel,
+`smart-solve-store.ts`) keep the same id.
+
+A time timed by hand shows the algorithm's moves spread over the time, as
+its result did. A time from before the cube's record was kept beside it
+shows the device's smart cube solve recorded with it (by its time and
+when), when this device has one; else it shows as one timed by hand, with
+the algorithm as it is now.
+
 Its share image (`/api/share-image`, `PracticeSharePayload`) is 3:2 in the
 app's theme: the Algorithm panel (the case drawn as its list draws it: the
 last layer from above for OLL and PLL, the cube with the last layer grey

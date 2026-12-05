@@ -85,9 +85,10 @@ table in step with them.
 | `practice_attempt_viewed` | One attempt is opened from the practice's session page | `practice`, `scope` |
 | `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
+| `practice_time_viewed` | One of a case's times is opened from its times | `practice`, `cube` (whether a smart cube's record of the attempt is shown) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
 | `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer |
-| `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session), `target` (as for a solve) |
+| `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session; `record`: a time opened from the case's times), `target` (as for a solve) |
 | `solve_link_viewed` | A share link is opened and read (`/s`) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice` |
 | `stage_optimal_opened` | A stage's shortest moves are opened from its row in Stages (a solve's result, a record, a shared solve), sent once its answer is shown | `stage` (`cross`, `f2l`: any of the four pairs), `moves_over_optimal` (the stage's moves less the fewest for its goal: the solve's cross colour, or its pair; 0 when it was already the fewest) |
 | `try_again` | Try again on a result, a record or a shared solve | `mode`, `from` (`result`, `record`, `link`) |

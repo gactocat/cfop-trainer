@@ -72,6 +72,8 @@ export class PracticeLog {
  * a time, and the algorithm's figures for the result screen.
  */
 export interface CaseTimes {
+  /** The algorithm practised (its record's id). */
+  algorithmId: string;
   /** Returns the time's id, or null when nothing was saved. */
   add: (seconds: number) => string | null;
   remove: (timeId: string) => void;
@@ -83,7 +85,7 @@ export interface CaseTimes {
 /**
  * What a cube-timed solve saves outside the session, and how to take it back.
  * Case practice saves the time to the algorithm and the cube's record of the
- * solve (shown on the case page); random practice keeps its solves in the
+ * solve (shown on the case page and the time's page), by the time's id; random practice keeps its solves in the
  * session only, so it saves neither. Null when nothing was saved.
  */
 export function saveCubeSolve<Solve>({ caseTimes, seconds, solve, saveSmart, deleteSmart }: {
@@ -91,12 +93,13 @@ export function saveCubeSolve<Solve>({ caseTimes, seconds, solve, saveSmart, del
   seconds: number;
   /** The cube's record of the attempt; null when it was stopped by hand. */
   solve: Solve | null;
-  saveSmart: (solve: Solve) => string;
+  /** Keeps the cube's record, by the time's id when one was saved; returns its id. */
+  saveSmart: (solve: Solve, timeId: string | null) => string;
   deleteSmart: (id: string) => void;
 }): (() => void) | null {
   if (!caseTimes) return null;
   const timeId = caseTimes.add(seconds);
-  const smartId = solve ? saveSmart(solve) : null;
+  const smartId = solve ? saveSmart(solve, timeId) : null;
   if (!timeId && !smartId) return null;
   return () => {
     if (timeId) caseTimes.remove(timeId);

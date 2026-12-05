@@ -23,6 +23,12 @@ export const casePracticePath = (practice: Practice, caseId: string, algorithmId
 export const TIMES_SEGMENT = 'times';
 export const caseTimesPath = (practice: Practice, caseId: string) => `/${practice}/${encodeURIComponent(caseId)}/${TIMES_SEGMENT}`;
 
+/** One of a case's times, a page under them, the time in the query: /pll/T/times/detail?id=<time id>. */
+export const TIME_SEGMENT = 'detail';
+export const TIME_PARAM = 'id';
+export const caseTimePath = (practice: Practice, caseId: string, timeId: string) =>
+  `${caseTimesPath(practice, caseId)}/${TIME_SEGMENT}?${TIME_PARAM}=${encodeURIComponent(timeId)}`;
+
 /** A practice's session (its solves this time), a page under it: /pll/random/session, /pll/T/practice/session?alg=<id>. */
 export const SESSION_SEGMENT = 'session';
 

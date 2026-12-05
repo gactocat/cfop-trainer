@@ -6,7 +6,7 @@ import { useCallback, useEffect, type MouseEvent } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { useMounted } from '@/hooks/useMounted';
-import { practicePageOf, practicePathOf, TIMES_SEGMENT } from '@/lib/practice-pages';
+import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
@@ -38,7 +38,7 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 }
 
 // The page's title and the page one level up: a case and random practice
-// lead to their list, a case's times to the case, a case's practice to the case, a practice's session
+// lead to their list, a case's times to the case and one of them to the times, a case's practice to the case, a practice's session
 // to the practice, a solve's records to the solve and one solve of them to
 // the records, everything else to the top page. A page under a practice or
 // a solve (its session, its records, one solve of them) has no title of its
@@ -47,7 +47,7 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // titled by its kind, read from the query (`search`, known in the browser
 // only), with none for a link that cannot be read.
 function pageFor(pathname: string, t: Translate, search: string): Page | null {
-  const [first, id, under] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const [first, id, under, below] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
   if (practice?.session) {
@@ -80,6 +80,7 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
   if (!isStage(first)) return null;
   const name = id ? caseName(first, id, t) : undefined;
+  if (name && under === TIMES_SEGMENT && below === TIME_SEGMENT) return { title: name, up: { href: caseTimesPath(first, id), label: t('detail.times') } };
   if (name && under === TIMES_SEGMENT) return { title: name, up: { href: `/${first}/${encodeURIComponent(id)}`, label: name } };
   return name
     ? { title: name, up: { href: `/${first}`, label: STAGES[first] } }

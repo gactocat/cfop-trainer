@@ -46,7 +46,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   `/oll`, `/oll/[id]`, random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
-  (`/pll/random/session`), a case's times (`/pll/[id]/times`), `/random` (a redirect), `/account`,
+  (`/pll/random/session`), a case's times (`/pll/[id]/times`) and one of them
+  (`/pll/[id]/times/detail?id=<time id>`, its attempt as the result showed
+  it; a cube-timed attempt is kept beside its time, `lib/practice-solve.ts`), `/random` (a redirect), `/account`,
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), `/cube-monitor` (developer mode), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
@@ -104,7 +106,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
   the turns, `two-layer-method.ts`),
   solve records, +2 / DNF, inspection and ao5 / ao12; `solve-library.ts`
   moves solves between the device (IndexedDB) and the account (the `solves`
-  table, outside the account document), wired in `solve-store.ts`;
+  table, outside the account document), wired in `solve-store.ts`, which
+  keeps case practice's cube-timed attempts the same way (`pll-practice`, ...);
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
   `docs/solve.md`. A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
