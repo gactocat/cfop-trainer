@@ -1199,9 +1199,9 @@ end of their moves' line (`SolveStages.optimal`; the same place and size in
 each row, reaching up into the figures' line on a touch screen for 44 pt).
 It opens a dialog (`StageOptimalDialog`) with the stage's name, its colour
 mark and colours, the cube as the stage began (held as the replay holds it,
-the cross at the bottom), the stage's own moves and count (Yours), then up
+the cross at the bottom), the stage's own moves and count (Your moves), then up
 to three of the fewest moves with how many fewer than the stage's ("−3",
-"±0"; a check by Yours when they were already the fewest). Each row's play
+"±0"; a check by Your moves when they were already the fewest). Each row's play
 plays it on the dialog's cube from where the stage began. A layer (LBL,
 M2L), OLL, PLL, a skipped stage and a solve whose turns do not replay have
 none. Everything is read from the turns as shown, so old records and links

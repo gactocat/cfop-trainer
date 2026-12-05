@@ -436,7 +436,7 @@ export const zhHans: TranslatedMessages = {
   'solve.optimalCross.other': '其他颜色',
   'solve.stageOptimal.open': '最少步骤',
   'solve.stageOptimal.yours': '你的步骤',
-  'solve.stageOptimal.optimal': '最少',
+  'solve.stageOptimal.optimal': '最短步骤',
   'solve.stageOptimal.fewer': '比你少的步数',
   'solve.stageOptimal.shortest': '已是最少',
   'solve.steps.first': '到开头',
