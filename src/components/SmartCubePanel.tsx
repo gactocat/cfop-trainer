@@ -24,11 +24,13 @@ import {
   type SmartCubeStatus,
 } from '@/lib/smart-cube-store';
 import { forgetMac } from '@/lib/smart-cube-settings-store';
+import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
 import { MarkSolvedButton } from './MarkSolvedButton';
-import { buttonClass, INPUT, LINK, Loader, SettingRow, SettingsGroup } from './ui';
+import { SmartCubeMacGuide } from './SmartCubeMacGuide';
+import { buttonClass, CopyButton, INPUT, LINK, Loader, SettingRow, SettingsGroup } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -104,6 +106,9 @@ export function SmartCubePanel() {
   const busy = cube.status === 'choosing' || scanning || cube.status === 'reading-mac' || cube.status === 'connecting';
   const connected = cube.status === 'connected';
   const askMac = cube.status === 'needs-mac';
+  // The connected cube's MAC (read, worked out or typed), to copy to the web: in place of the field, as tall.
+  const linkMac = connected ? parseMac(cube.link?.mac ?? '') : null;
+  const connectedMac = linkMac ? formatMac(linkMac) : null;
   // The developer cube works where Bluetooth does not, so its part shows there too.
   const testCube = cube.virtual && (connected || cube.status === 'connecting');
   // The app offers the last cube by name instead (connectLast).
@@ -192,16 +197,23 @@ export function SmartCubePanel() {
           <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
             {(labelId) => (
               <div className="space-y-2">
-                <div className="flex gap-2">
-                  <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
-                    placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
-                    className={`${INPUT} font-mono`} />
-                  {askMac && (
-                    <button type="button" className={buttonClass('primary')} onClick={() => void connectChosen(mac)}>{t('practice.cube.connectShort')}</button>
-                  )}
-                </div>
-                {/* Always shown in the browser, so asking for the MAC moves nothing. */}
-                {!native && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.howTo')}</p>}
+                {connectedMac ? (
+                  <div className="flex h-8 items-center gap-1">
+                    <span className="select-all font-mono text-[13px]">{connectedMac}</span>
+                    <CopyButton text={connectedMac} />
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
+                      placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
+                      className={`${INPUT} font-mono`} />
+                    {askMac && (
+                      <button type="button" className={buttonClass('primary')} onClick={() => void connectChosen(mac)}>{t('practice.cube.connectShort')}</button>
+                    )}
+                  </div>
+                )}
+                {/* Always there in the browser (closed until a way is picked), so asking for the MAC moves nothing. */}
+                {!native && <SmartCubeMacGuide />}
                 {Object.keys(macs).length > 0 && (
                   <button type="button" className={`${LINK} text-xs`} onClick={() => { forgetMac(); setForgot(true); }}>
                     {t('smartCube.forgetMacs')}

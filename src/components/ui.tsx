@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
@@ -276,6 +276,46 @@ export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <I
 export const PauseIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></Icon>;
 /** An arrow round to its start: play again from the beginning. */
 export const ReplayIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></Icon>;
+
+export const CopyIcon = ({ className = 'size-4' }: { className?: string }) => (
+  <Icon className={className}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></Icon>
+);
+const CheckIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M20 6 9 17l-5-5" /></Icon>;
+/** How long a copy's check stays. */
+const COPIED_MS = 1500;
+
+/** Copies `text` to the clipboard; a check in its place for a moment says it went. Same size either way. */
+export function CopyButton({ text, label }: { text: string; label?: string }) {
+  const { t } = useT();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const name = copied ? t('common.copied') : label ?? t('common.copy');
+  return (
+    <button type="button" data-ui="CopyButton" aria-label={name} title={name} className={iconButtonClass('ghost', false, 'sm')}
+      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}>
+      {copied ? <CheckIcon className="size-4 text-[#43bd89]" /> : <CopyIcon />}
+      <span role="status" className="sr-only">{copied ? t('common.copied') : ''}</span>
+    </button>
+  );
+}
+
+/**
+ * Something to paste elsewhere (an address the site cannot open, a command,
+ * a MAC), in monospace, wrapped where long, with its copy button. Selected
+ * whole on a tap, so it can still be copied by hand.
+ */
+export function CopyText({ text, className = '' }: { text: string; className?: string }) {
+  return (
+    <div data-ui="CopyText" className={`flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
+      <code className="min-w-0 flex-1 select-all break-all font-mono text-xs text-zinc-800 dark:text-zinc-200">{text}</code>
+      <CopyButton text={text} />
+    </div>
+  );
+}
 
 export interface SegmentedOption<T extends string> {
   value: T;

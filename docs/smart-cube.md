@@ -99,6 +99,18 @@ name without regard to case or spaces, and is kept when an attempt reads
 noise (it made that cube answer before, so the link is the likelier fault);
 "Forget saved MAC addresses" clears it.
 
+When the MAC is asked for in the browser, the field has a guide under it
+(`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), closed until one of
+three ways is picked, easiest first: let the browser read it (the flag's
+address to copy, as a site cannot open `chrome://` pages, then Enabled,
+restart, connect again), copy it from the iOS app, or look it up
+(`chrome://bluetooth-internals`; on a Mac, `system_profiler
+SPBluetoothDataType` in Terminal after connecting there once). Edge gets
+`edge://` addresses, and the steps for the system in use come first. While a
+cube that uses a MAC is connected, in the browser and in the app, the field
+gives way to that MAC and a copy button, so the app can hand it to the web.
+The MAC is never sent to analytics.
+
 Practice has two modes, no setup and with setup. A connected cube changes how
 each runs: no setup becomes no scramble (below), and with setup, for F2L, OLL
 and PLL:
@@ -189,7 +201,8 @@ and lists the cubes whose name the app knows (`cubeFamily` in
 `lib/smart-cube/protocols.ts`); picking one connects it. A GAN cube's MAC is
 read from the scan's manufacturer data (its last six bytes, reversed), so it is
 usually not typed; when a cube does not include it, the panel asks for it as in
-the browser. Once a connection works, the cube's CoreBluetooth
+the browser. While connected, the panel shows the MAC with a copy
+button, to connect the same cube on the web. Once a connection works, the cube's CoreBluetooth
 identifier and name are kept as `lastCube` in `cfop:smart-cube:v1`, and
 "Connect <name>" connects it again without a scan. If iOS no longer knows that
 identifier, or no MAC is remembered for it, it falls back to a scan.
@@ -572,7 +585,8 @@ Device Information (a System ID holding it, two guesses with the wrong one
 first) without asking, and asks only after trying when the System ID holds
 none, holds a wrong one that fits the name, is blocklisted, or the service
 is absent. It checks the guesses made from System IDs and strings, and a
-GAN Gen4 and Gen2 driver given a wrong and a right MAC over captures.
+GAN Gen4 and Gen2 driver given a wrong and a right MAC over captures. Last, it checks which browser's addresses and which system's
+steps the MAC guide picks for sample user agents.
 
 ## Cube monitor (developer mode)
 
