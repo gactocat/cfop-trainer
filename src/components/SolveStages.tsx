@@ -5,9 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage } from '@/lib/solve/cfop-split';
-import { getOLLDefinition } from '@/data/oll-definitions';
-import { PLL_DEFINITIONS } from '@/data/pll-definitions';
-import { recordLastLayerCases, type LastLayerCase } from '@/lib/solve/last-layer-case';
+import { isCaseStage, recordStageCases, stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -140,17 +138,16 @@ const OPTIMAL_ICON = (
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
- * The OLL or PLL case the solve met, as a badge beside the stage's name: its
- * name as the app's lists give it, leading to its page, or the skip.
+ * The F2L (the last pair's), OLL or PLL case the solve met, as a badge
+ * beside the stage's name: its name as the app's lists give it, leading to
+ * its page, or the skip.
  */
-function CaseBadge({ met }: { met: LastLayerCase }) {
+function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = 'relative z-[1]';
   if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
-  return met.stage === 'oll'
-    ? <Badge href={`/oll/${met.id}`} className={place}>{getOLLDefinition(met.id)?.name}</Badge>
-    : <Badge href={`/pll/${met.id}`} className={place}>{PLL_DEFINITIONS[met.id].name}</Badge>;
+  return <Badge href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</Badge>;
 }
 
 /**
@@ -178,9 +175,10 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
-// row). OLL and PLL have a badge beside their names with the case the solve
-// met (last-layer-case.ts); the cross and each F2L pair, the colours they
-// were built in (stage-colours.ts). With `onPlay`, a play button before each
+// row). F2L4, OLL and PLL have a badge beside their names with the case the
+// solve met (stage-case.ts); the cross and each F2L pair, the colours they
+// were built in (stage-colours.ts); F2L4 has its case in place of its
+// colours (on a phone both would push the table past its width). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
@@ -206,7 +204,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
 }) {
   const { t } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
-  const cases = useMemo(() => recordLastLayerCases(record), [record]);
+  const cases = useMemo(() => recordStageCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
   // Execution's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
@@ -238,7 +236,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               // The stage the cube is in has the fill a row has under the pointer.
               const marked = !!onPick && stage.stage === current;
               const name = t(STAGE_LABEL[stage.stage]);
-              const met = stage.stage === 'oll' || stage.stage === 'pll' ? cases[stage.stage] : undefined;
+              const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
@@ -258,9 +256,10 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       ) : name}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
+                    {/* A case in place of the colours: F2L4's slot is the one the pairs above left. */}
                     <span className="flex min-w-0 items-center">
-                      {met && !stage.skipped && <CaseBadge met={met} />}
-                      {!stage.skipped && colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                      {stage.skipped ? null : met ? <CaseBadge met={met} />
+                        : colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
                     </span>
                   </span>
                   {stage.skipped ? (

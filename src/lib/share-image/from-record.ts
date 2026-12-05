@@ -4,12 +4,10 @@
 // so the server only draws. Pure.
 
 import type { Locale } from '@/i18n/messages';
-import { getOLLDefinition } from '@/data/oll-definitions';
-import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { FACES, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { facelets, solveTps } from '@/lib/solve/cfop-split';
-import { recordLastLayerCases } from '@/lib/solve/last-layer-case';
+import { isCaseStage, recordStageCases, stageCaseName } from '@/lib/solve/stage-case';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordScrambled } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { recordStageColours } from '@/lib/solve/stage-colours';
@@ -93,13 +91,11 @@ export function sharePayload(record: SolveRecord, fallback: Frame, locale: Local
   const moves = modeMoveCount(record);
   const reading = readModeRecord(record);
   const scrambled = recordScrambled(record, fallback);
-  const cases = recordLastLayerCases(record);
+  const cases = recordStageCases(record);
   const colours = recordStageColours(record);
   const stages = (modeRecordStages(record) ?? []).map((stage) => {
-    const met = stage.stage === 'oll' || stage.stage === 'pll' ? cases[stage.stage] : undefined;
-    const name = !met ? null
-      : 'skip' in met ? 'Skip'
-        : met.stage === 'oll' ? getOLLDefinition(met.id)?.name ?? null : PLL_DEFINITIONS[met.id].name;
+    const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
+    const name = !met ? null : 'skip' in met ? 'Skip' : stageCaseName(met);
     return {
       stage: stage.stage,
       skipped: stage.skipped,

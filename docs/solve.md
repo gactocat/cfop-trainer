@@ -318,17 +318,32 @@ final figures, and not shown for a DNF or a solve with no recognition (the
 cross alone; the first stage's look is the inspection's). Under each stage's figures, a second line gives the moves
 it was solved with (quiet, in the moves' monospaced face, wrapping within
 the table so a long F2L does not widen it; none for a skipped stage), and
-they are stepped through on the cube above it. OLL and PLL have a badge
-(a short name on a quiet fill) beside their names with the case the solve
-met, named as the app's lists name it and leading to its page, or Skip (not
-on a row skipped in the table, whose SKIP chip says it already)
-(`lib/solve/last-layer-case.ts`: the cube as the stage began, matched
-against every case's algorithms after an AUF, the case most of whose
-algorithms fit, so one listed under the wrong case does not decide it). The
-stage's name takes the row's press, stretched over the row, so the badge
-beside it is pressed on its own. F2L pairs have no case: a pair in a real
-solve is often not one of the 41 (other slots open, pieces in other
-slots). Each stage has a colour from the app icon's cube, in the order of a
+they are stepped through on the cube above it. F2L4, OLL and PLL have a
+badge (a short name on a quiet fill) beside their names with the case the
+solve met, named as the app's lists name it (F2L 37, OLL 27, H Perm) and
+leading to its page, or Skip (not on a row skipped in the table, whose SKIP
+chip says it already) (`lib/solve/stage-case.ts`, from the cube as the
+stage began, read from the record's turns each time it is shown, so older
+records and links have it too). OLL and PLL are matched against every
+case's algorithms after an AUF, the case most of whose algorithms fit, so
+one listed under the wrong case does not decide it. F2L4 is matched by
+where its pieces are: with the cross and three pairs in, the last pair's
+corner is in the top layer or its own slot, and so is its edge. Held with
+the cross at the bottom and turned by y so that the open slot is at front
+right, and after an AUF, the two stand exactly as one of the 41 cases'
+setups (`f2l-definitions.ts`, as the F2L list draws them) leaves them, or
+the pair is in (a skip: the pair before put it in too). The count: corner
+in the top layer and edge in the top layer 24, corner in the top layer and
+edge in the slot 6, corner in the slot and edge in the top layer 6, both in
+the slot 6 (solved among them), 42 in all. F2L4's badge takes the place of
+its slot's colours (the slot the three pairs above left; on a phone both
+would push the table past its width), in the column of OLL's and PLL's,
+on the share image too. The first three
+pairs have no case: one of them in a real solve is often not one of the 41
+(other slots open, pieces in other slots).
+`scripts/verify-cfop-solver.mts` sets up every case in each slot after
+each AUF on every cross face, and solves the developer cube's solver made
+(both modes with pairs, human-like) each name their F2L4. Each stage has a colour from the app icon's cube, in the order of a
 solve: the cross blue, the pairs green, OLL yellow, PLL red, on the replay's line, in
 a mark beside its row and beside its name under the cube. The table's number columns are as wide as their
 widest figure, so a stage over 10 s or a minute keeps the figures apart

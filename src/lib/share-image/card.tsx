@@ -372,7 +372,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                       {stage.case}
                     </div>
                   )}
-                  {!stage.skipped && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
+                  {!stage.skipped && !stage.case && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
                 </div>
                 {stage.skipped ? (
                   <div style={{ display: 'flex', width: u(widths.reduce((a, b) => a + b + GAP, 0)) }}>

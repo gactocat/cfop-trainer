@@ -628,7 +628,7 @@ function byAlgorithm(
  * Which of `cases` the state is: the one with the most algorithms that,
  * each after an AUF, make `done` true (so an algorithm listed under the
  * wrong case does not decide it). Null when none fits. The solve's results
- * name their OLL and PLL cases with it (last-layer-case.ts).
+ * name their OLL and PLL cases with it (stage-case.ts).
  */
 export function caseByAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): number | null {
   const fits = (alg: string) => AUFS.some((auf) => {

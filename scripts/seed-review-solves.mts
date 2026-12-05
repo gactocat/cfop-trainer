@@ -34,7 +34,7 @@ import { applyTurn, SOLVED, stateEquals, type Face } from '@/lib/smart-cube/cube
 import { colourFace, colourFrame, turnedDown, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { CFOP_STAGES } from '@/lib/solve/cfop-split';
-import { recordLastLayerCases } from '@/lib/solve/last-layer-case';
+import { recordStageCases } from '@/lib/solve/stage-case';
 import { modeCubeSolve, modeHandSolve, modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
 import { generateScramble, scrambleState } from '@/lib/solve/scramble';
 import { modeGoal } from '@/lib/solve/solve-goal';
@@ -159,7 +159,8 @@ function check(record: SolveRecord, cross: CubeColour): string {
   assert.deepEqual(stages.map((s) => s.stage), [...CFOP_STAGES], 'every stage');
   assert.ok(stages.every((s) => !s.skipped && s.moves > 0), 'none skipped');
   assert.equal(stages[0].recognitionMs, 0, 'the cross starts the timer');
-  const cases = recordLastLayerCases(record);
+  const cases = recordStageCases(record);
+  assert.ok(cases.f2l4 && !('skip' in cases.f2l4), 'the last pair\'s F2L case');
   assert.ok(cases.oll && !('skip' in cases.oll) && cases.pll && !('skip' in cases.pll), 'an OLL and a PLL case');
   const replay = recordReplay(record)!;
   assert.ok(replay, 'can be stepped through');
@@ -167,10 +168,11 @@ function check(record: SolveRecord, cross: CubeColour): string {
   assert.equal(replay.moves.length, record.moveCount, 'a step for each move counted');
   const tps = record.moveCount! / (record.ms / 1000);
   assert.ok(tps > 2.4 && tps < 5, `TPS ${tps.toFixed(2)}`);
+  const f2l = 'id' in cases.f2l4! ? cases.f2l4!.id : '-';
   const oll = 'id' in cases.oll! ? cases.oll!.id : '-';
   const pll = 'id' in cases.pll! ? cases.pll!.id : '-';
   const stageText = stages.map((s) => `${s.stage} ${(s.ms / 1000).toFixed(1)}`).join(', ');
-  return `${cross} cross, ${record.moveCount} moves, ${tps.toFixed(2)} TPS, OLL ${oll}, PLL ${pll} (${stageText})`;
+  return `${cross} cross, ${record.moveCount} moves, ${tps.toFixed(2)} TPS, ${f2l}, OLL ${oll}, PLL ${pll} (${stageText})`;
 }
 
 // --- The solves, oldest first: evenings over the last twelve days, a few at a time

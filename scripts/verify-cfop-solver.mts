@@ -16,7 +16,9 @@ import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, turnedDown, type Co
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
-import { ollCaseOf, pllCaseOf } from '@/lib/solve/last-layer-case';
+import { lastSlotCaseOf, ollCaseOf, pllCaseOf, recordStageCases } from '@/lib/solve/stage-case';
+import { F2L_DEFINITIONS } from '@/data/f2l-definitions';
+import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
@@ -261,6 +263,8 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
   }
 }
 
+const lastSlotCases = new Set<string>();
+
 // --- Human-like: wasted F2L moves keep every stage where it is, the waste
 // quarters and the pace's unevenness read back right, the means near the pace.
 {
@@ -313,6 +317,13 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
       const record = modeCubeSolve(mode, { scramble, scrambleHolding: holding, cross: 'white', start, turns: run.session.turns });
       const stages = modeRecordStages(record)!.filter((st) => !st.skipped);
       ok(stages.length > 0 && stages[0].recognitionMs === 0, `${name}: the first stage has no recognition`);
+      // The last pair is always one of the 41 cases, or a skip when the pair before put it in too.
+      const last = modeRecordStages(record)!.find((st) => st.stage === 'f2l4');
+      if (last) {
+        const met = recordStageCases(record).f2l4;
+        ok(!!met && ('skip' in met) === last.skipped, `${name}: F2L4 named (${JSON.stringify(met)}, skipped ${last.skipped})`);
+        if (met && 'id' in met) lastSlotCases.add(met.id);
+      }
       if (mode !== 'cfop') continue;
       solves++;
       eq(stages.map((st) => st.stage), ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'].filter((st) => stages.some((x) => x.stage === st)), `${name}: stages in order`);
@@ -363,5 +374,32 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
   }
 }
 
+// --- The last pair's F2L case: every case, set up in each of the four slots
+// (turned by y to front-right), after each AUF, on every cross face, is named
+// as itself; with all four pairs in it is a skip; with fewer it is none.
+{
+  const AUF = ['', 'U', 'U2', "U'"];
+  const Y = ['', 'y', 'y2', "y'"];
+  for (const cross of FACES) {
+    const top = OPPOSITE[cross];
+    const front = FACES.find((f) => f !== cross && f !== top)!;
+    const frame = colourFrame({ top: FACE_COLOUR[top], front: FACE_COLOUR[front] })!;
+    const setUp = (alg: string) => applyPlan(SOLVED, planSetup(rotationNeutral(alg), frame)!);
+    for (const id of F2L_IDS) {
+      for (const y of Y) {
+        for (const auf of AUF) {
+          const state = setUp(`${y} ${F2L_DEFINITIONS[id].setupAlg} ${auf}`);
+          eq(lastSlotCaseOf(state, cross), { stage: 'f2l4', id }, `${id} on ${cross}, ${y || 'no y'}, ${auf || 'no AUF'}: named as itself`);
+          // Its own solving algorithm puts the pair in.
+          eq(cfopLevel(setUp(`${y} ${F2L_DEFINITIONS[id].setupAlg} ${auf} ${invertAlg(auf)} ${F2L_DEFINITIONS[id].primaryAlg}`), cross) >= 5, true, `${id} on ${cross}, ${y || 'no y'}: its algorithm solves it`);
+        }
+      }
+    }
+    eq(lastSlotCaseOf(setUp("R U R' U R U2 R'"), cross), { stage: 'f2l4', skip: true }, `four pairs on ${cross} is an F2L4 skip`);
+    eq(lastSlotCaseOf(setUp("R U R' L' U L"), cross), null, `two pairs out on ${cross}: no last pair`);
+  }
+}
+
+ok(lastSlotCases.size >= 30, `the solves' last pairs cover the cases (${lastSlotCases.size} of 41)`);
 initTwoPhase();
-console.log(`verify-cfop-solver: ${checks} checks passed.`);
+console.log(`verify-cfop-solver: ${checks} checks passed; the solves met ${lastSlotCases.size} of the 41 last-pair cases.`);
