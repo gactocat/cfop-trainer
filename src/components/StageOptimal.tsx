@@ -9,7 +9,7 @@ import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optim
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
 import { JoinedColours } from './CubeColourMark';
-import { CROSS_GROUP_LABEL, MovesHead, MovesHeadCell, rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
+import { MovesHead, MovesHeadCell, rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
 import { Icon, iconButtonClass, PlayIcon, StopIcon } from './ui';
 import { VirtualCube } from './VirtualCube';
@@ -20,8 +20,8 @@ const COUNT = 'text-right font-mono text-[13px] font-semibold tabular-nums text-
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const CHECK = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-5-5" /></Icon>;
 
-/** How many fewer than `yours`: "−3", "±0" (never more: these are the fewest). */
-const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - moves}` : '±0');
+/** How many fewer than `yours`: "−3", "±0", or more for a cross of another colour longer than the solve's: "+1". */
+const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - moves}` : yours < moves ? `+${moves - yours}` : '±0');
 
 /**
  * A solve's stage done in the fewest moves, in a dialog from its row in the
@@ -99,32 +99,26 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
               {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
             </span>
           </div>
-          {/* The cross: each group under its own heading. A pair: its fewest under one. */}
-          {(cross ? solutions.map((solution, i) => ({ head: solution.group && t(CROSS_GROUP_LABEL[solution.group]), rows: [i] }))
-            : [{ head: t('solve.stageOptimal.optimal'), rows: solutions.map((_, i) => i) }]).map(({ head, rows }, g) => (
-            <div key={g} role="rowgroup" className={ROW}>
-              <MovesHead label={head ?? ''} span={span2}>
-                <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
-              </MovesHead>
-              <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
-                {rows.map((i) => {
-                  const solution = solutions[i];
-                  return (
-                    <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${marked(i + 1)}`}>
-                      <span role="cell" className="flex">{playButton(i + 1, 'StageOptimal.play')}</span>
-                      {cross && <span role="cell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
-                      <span role="cell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
-                        {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
-                        {solution.moves.join(' ')}
-                      </span>
-                      <span role="cell" className={COUNT}>{solution.moves.length}</span>
-                      <span role="cell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
-                    </div>
-                  );
-                })}
-              </div>
+          {/* The fewest under one heading: a cross's one for each colour, its colour before it; a pair's best few. */}
+          <div role="rowgroup" className={ROW}>
+            <MovesHead label={t('solve.stageOptimal.optimal')} span={span2}>
+              <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+            </MovesHead>
+            <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
+              {solutions.map((solution, i) => (
+                <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${marked(i + 1)}`}>
+                  <span role="cell" className="flex">{playButton(i + 1, 'StageOptimal.play')}</span>
+                  {cross && <span role="cell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
+                  <span role="cell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
+                    {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
+                    {solution.moves.join(' ')}
+                  </span>
+                  <span role="cell" className={COUNT}>{solution.moves.length}</span>
+                  <span role="cell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </AppModal>

@@ -5,17 +5,15 @@ import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { applyTurn, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import type { CubeColour } from '@/lib/smart-cube/holding';
-import type { MessageKey } from '@/i18n/messages';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
-import type { CrossGroup, StageOptimalRequest, StageSolution } from '@/lib/solver/stage-optimal';
+import type { StageOptimalRequest, StageSolution } from '@/lib/solver/stage-optimal';
 import { JoinedColours } from './CubeColourMark';
 import { Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 /**
- * A cross solve's shortest crosses, one for each group (stage-optimal.ts:
- * the colour it made, the colour opposite, the best of the other four),
+ * A cross solve's shortest crosses, one for each colour (stage-optimal.ts),
  * from the scramble worker; null while they are worked out (or with no
  * `start`). `colour` is the cross the solve made (for a solve timed by hand,
  * the one at the bottom as the scramble is held).
@@ -117,13 +115,8 @@ const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const HEAD = `text-[11px] font-medium @sm:text-xs ${MUTED}`;
 
-/** Each cross group's heading (stage-optimal.ts's CROSS_GROUPS). */
-export const CROSS_GROUP_LABEL: Record<CrossGroup, MessageKey> = {
-  used: 'solve.optimalCross.used',
-  opposite: 'solve.optimalCross.opposite',
-  other: 'solve.optimalCross.other',
-};
-const GROUPS: readonly CrossGroup[] = ['used', 'opposite', 'other'];
+/** Crosses there are: one for each colour. */
+const COLOURS = 6;
 
 /**
  * A heading row in a table of moves (a stage's dialog, Optimal Cross): its
@@ -147,14 +140,13 @@ export function MovesHeadCell({ children, className = '' }: { children?: ReactNo
 
 /**
  * A cross solve's shortest crosses, under its stages (or where they would
- * be), in a panel as they are, in three groups each under its heading (the
- * colour the solve made, the colour opposite, the best of the other four):
- * each the cross's colour, its moves as the result's cube is held (as it
- * was solved, or as the scramble was held for a solve timed by hand; the
- * rotation that turns the cross to the bottom first, quieter, not counted)
- * and how many, with a play button that plays it on the cube from the
- * scrambled cube. Its rows' room is kept while they are worked out, a
- * loader over it, so nothing moves.
+ * be), in a panel as they are, one for each of the six colours under one
+ * heading, shortest first: each the cross's colour, its moves as the
+ * result's cube is held (as it was solved, or as the scramble was held for
+ * a solve timed by hand; the rotation that turns the cross to the bottom
+ * first, quieter, not counted) and how many, with a play button that plays
+ * it on the cube from the scrambled cube. Its rows' room is kept while they
+ * are worked out, a loader over it, so nothing moves.
  */
 export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, className = '' }: {
   crosses: readonly StageSolution[] | null;
@@ -164,22 +156,19 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
   className?: string;
 }) {
   const { t } = useT();
-  // While they are worked out, every group's room; then the groups there are.
-  const groups = crosses ? GROUPS.filter((group) => crosses.some((c) => c.group === group)) : GROUPS;
+  // While they are worked out, every colour's room.
+  const rows = crosses ?? Array.from({ length: COLOURS }, () => undefined);
   return (
     <Panel title={t('solve.optimalCross.section')} info="solve.optimalCross" icon={CROSS_ICON} className={`w-full ${className}`}>
       <div data-ui="OptimalCross" role="table" aria-label={t('solve.optimalCross.section')} aria-busy={!crosses}
         className="@container relative grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2">
-        {groups.map((group, g) => {
-          const i = crosses ? crosses.findIndex((c) => c.group === group) : -1;
-          const cross = i >= 0 ? crosses![i] : undefined;
-          const marked = cross && play.index === i;
-          return (
-            <div key={group} role="rowgroup" className={ROW}>
-              <MovesHead label={t(CROSS_GROUP_LABEL[group])} span="col-span-3" first={g === 0}>
-                <MovesHeadCell>{g === 0 ? t('solve.moves') : <span className="sr-only">{t('solve.moves')}</span>}</MovesHeadCell>
-              </MovesHead>
-              <div role="row" data-ui="OptimalCross.row" className={`${ROW} -mx-2 h-10 px-2 ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+        <div role="rowgroup" className={ROW}>
+          <MovesHead label={t('solve.stageOptimal.optimal')} span="col-span-3" first>
+            <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
+          </MovesHead>
+          <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
+            {rows.map((cross, i) => (
+              <div key={i} role="row" data-ui="OptimalCross.row" className={`${ROW} -mx-2 h-10 px-2 ${cross && play.index === i ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                 {cross && (
                   <>
                     <span role="cell" className="flex">
@@ -199,9 +188,9 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
                   </>
                 )}
               </div>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        </div>
         {!crosses && (
           <div className="absolute inset-x-0 bottom-0 top-6 flex items-center justify-center">
             <Loader delayed />

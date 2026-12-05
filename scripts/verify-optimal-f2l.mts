@@ -10,7 +10,7 @@
 // easiest first. Then how long it takes, the last pair (three kept) most.
 import assert from 'node:assert/strict';
 import { applyTurn, FACES, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, fitsTop, oppositeColour, turnedDown, type Frame } from '@/lib/smart-cube/holding';
+import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, fitsTop, turnedDown, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { slotPieces } from '@/lib/solve/cfop-split';
 import { optimalPairs } from '@/lib/solver/optimal-f2l';
@@ -172,7 +172,7 @@ for (let n = 0; n < 120; n++) {
   console.log(`B U B' written as: ${best.rotation} ${best.moves.join(' ')} (${FACE_COLOUR[cross]} cross)`);
 }
 
-// A solve's cross: one row each for its colour, the colour opposite and the best of the other four.
+// A solve's cross: one row for each of the six colours, each at its fewest, shortest first.
 for (let n = 0; n < 300; n++) {
   const frame = pick(FRAMES);
   const colour = FACE_COLOUR[frame.D];
@@ -181,13 +181,13 @@ for (let n = 0; n < 300; n++) {
   const distance = (c: string) => distances[FACES.indexOf(colourFace(c as never))];
   for (const ends of [false, true]) {
     const { solutions, fewest } = stageOptimal({ stage: 'cross', state, frame, colour, ends });
-    ok(solutions.map((s) => s.group).join() === 'used,opposite,other', `three groups in order (${solutions.map((s) => s.group)})`);
+    ok(solutions.map((s) => s.colour).sort().join() === [...CUBE_COLOURS].sort().join(), `six colours (${solutions.map((s) => s.colour)})`);
     ok(fewest === distance(colour), 'the fewest of its colour');
-    const [used, opposite, other] = solutions;
-    ok(used.colour === colour && used.rotation === '' && used.moves.length === fewest, 'its own colour, unturned, at its fewest');
-    ok(opposite.colour === oppositeColour(colour) && opposite.moves.length === distance(opposite.colour!), 'the opposite colour at its fewest');
-    const rest = CUBE_COLOURS.filter((c) => c !== colour && c !== opposite.colour);
-    ok(rest.includes(other.colour!) && other.moves.length === Math.min(...rest.map(distance)), 'the best of the other four');
+    ok(solutions.every((s) => s.moves.length === distance(s.colour!)), 'each colour at its fewest');
+    ok(solutions.every((s, i) => i === 0 || solutions[i - 1].moves.length < s.moves.length
+      || (solutions[i - 1].moves.length === s.moves.length && CUBE_COLOURS.indexOf(solutions[i - 1].colour!) < CUBE_COLOURS.indexOf(s.colour!))), 'shortest first, then by colour');
+    const used = solutions.find((s) => s.colour === colour)!;
+    ok(used.rotation === '', 'its own colour unturned');
     for (const s of solutions) {
       const plan = planSetup([s.rotation, ...s.moves].filter(Boolean).join(' '), frame)!;
       ok(plan.finalFrame.D === s.frame.D && plan.finalFrame.F === s.frame.F, 'held as its frame says');
