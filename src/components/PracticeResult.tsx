@@ -39,7 +39,7 @@ import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { DigitsArea } from './SolveScreens';
-import { TimeView, useTimeView } from './PracticeTimeViews';
+import { PaceArea, TimeView, useTimeLabels, useTimeView } from './PracticeTimeViews';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
 import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, Select, SkipIcon } from './ui';
@@ -332,7 +332,7 @@ export function rowsOf(count: number, width: number, need: number, gaps: readonl
   return { per, squeeze };
 }
 
-function Timeline({ player, practice, bars = false }: { player: Player; practice: TrainerPractice; bars?: boolean }) {
+function Timeline({ player, practice, bars = false, graph = false }: { player: Player; practice: TrainerPractice; bars?: boolean; graph?: boolean }) {
   const { replay } = player;
   const pauses = useMemo(() => movePauses(replay), [replay]);
   const colour = PRACTICE_COLOUR[practice];
@@ -342,7 +342,7 @@ function Timeline({ player, practice, bars = false }: { player: Player; practice
   const gaps = useMemo(() => pauses.map((pause, i) => gapOf(pause, i === 0)), [pauses]);
   const box = useRef<HTMLDivElement | null>(null);
   const probe = useRef<HTMLSpanElement | null>(null);
-  const [layout, setLayout] = useState<{ per: number; squeeze: number[] }>({ per: n, squeeze: [1] });
+  const [layout, setLayout] = useState<{ per: number; squeeze: number[]; width: number }>({ per: n, squeeze: [1], width: 0 });
   const perRow = layout.per;
   // Measured in the notation's own font, again when the width changes; the
   // observer reports before the first paint, so the rows never jump.
@@ -354,7 +354,7 @@ function Timeline({ player, practice, bars = false }: { player: Player; practice
     const place = () => {
       context.font = getComputedStyle(sample).font;
       const need = Math.max(...replay.moves.map((m) => Math.ceil(context.measureText(m.move).width))) + NOTATION_ROOM;
-      setLayout(rowsOf(n, element.clientWidth, need, gaps));
+      setLayout({ ...rowsOf(n, element.clientWidth, need, gaps), width: element.clientWidth });
     };
     const observer = new ResizeObserver(place);
     observer.observe(element);
@@ -365,19 +365,23 @@ function Timeline({ player, practice, bars = false }: { player: Player; practice
   for (let from = 0; from < n; from += perRow) rows.push(Array.from({ length: Math.min(perRow, n - from) }, (_, k) => from + k));
   // Prototype b1: each move's time as a bar over it, the longest few with their time.
   const showBars = bars && replay.timed;
-  const marked = useMemo(() => (showBars ? notableMoves(replay.moves.map((m) => m.dt)) : new Set<number>()), [showBars, replay]);
+  // Prototype b4: the pace (TPS) as a faint area behind the notation.
+  const showGraph = graph && replay.timed;
+  const labels = useTimeLabels();
+  const marked = useMemo(() => ((showBars || (showGraph && labels)) ? notableMoves(replay.moves.map((m) => m.dt)) : new Set<number>()), [showBars, showGraph, labels, replay]);
+  const marginOf = (i: number, first: boolean, squeeze: number) => (first ? 0 : MIN_GAP + (gaps[i] - MIN_GAP) * squeeze);
   const stretch = (i: number, first: boolean, squeeze: number) => {
     const m = replay.moves[i];
     const lit = i <= player.current;
     return (
       <button key={i} type="button" onClick={() => player.go(i + 1)} title={replay.timed ? `${m.move} · ${formatTimerTime(m.dt)}` : m.move}
-        className="group relative flex min-w-0 flex-1 flex-col items-center pt-1 pb-2" style={{ marginLeft: first ? 0 : MIN_GAP + (gaps[i] - MIN_GAP) * squeeze }}>
+        className={`group relative flex min-w-0 flex-1 flex-col items-center pb-2 ${showGraph ? 'pt-9' : 'pt-1'}`} style={{ marginLeft: marginOf(i, first, squeeze) }}>
         {showBars && <TimeBar ms={m.dt} longest={longest} lit={lit} current={i === player.current} label={marked.has(i)} />}
         <span className={`font-mono text-xs leading-4 whitespace-nowrap transition-colors sm:text-[13px] ${moveTone(player, i)}`}>{m.move}</span>
         <span aria-hidden className="mt-1.5 h-1.5 w-full rounded-full transition-opacity"
           style={{ backgroundColor: m.extra ? '#f59e0b' : colour, opacity: lit ? 1 : replay.timed ? 0.15 + 0.35 * (m.dt / longest) : 0.25 }} />
         {/* Its time, as a thin line under it as dark as the move was long. */}
-        {replay.timed && !showBars && <span aria-hidden className="mt-1 h-0.5 w-full rounded-full bg-zinc-500 dark:bg-zinc-400" style={{ opacity: 0.1 + 0.8 * (m.dt / longest) }} />}
+        {replay.timed && !showBars && !showGraph && <span aria-hidden className="mt-1 h-0.5 w-full rounded-full bg-zinc-500 dark:bg-zinc-400" style={{ opacity: 0.1 + 0.8 * (m.dt / longest) }} />}
       </button>
     );
   };
@@ -385,7 +389,11 @@ function Timeline({ player, practice, bars = false }: { player: Player; practice
     <div data-ui="PracticeResult.timeline" ref={box} className="relative flex w-full max-w-md select-none flex-col gap-1">
       <span ref={probe} aria-hidden className="invisible absolute font-mono text-xs sm:text-[13px]" />
       {rows.map((row, r) => (
-        <div key={r} className="flex items-end">
+        <div key={r} className="relative flex items-end">
+          {showGraph && layout.width > 0 && (
+            <PaceArea player={player} row={row} per={perRow} width={layout.width} marked={marked}
+              margins={row.map((i, k) => marginOf(i, k === 0, layout.squeeze[r] ?? 1))} />
+          )}
           {row.map((i, k) => stretch(i, k === 0, layout.squeeze[r] ?? 1))}
           {/* A shorter last row keeps the stretches as wide as those above. */}
           {Array.from({ length: perRow - row.length }, (_, k) => <span key={`rest-${k}`} aria-hidden className="ml-0.5 flex-1" />)}
@@ -400,7 +408,7 @@ const BAR_HEIGHT = 28;
 const BAR_LABEL = 14;
 
 /** The moves whose time is written by their bar: the longest, then up to two more that stand out (no two side by side). */
-function notableMoves(dts: readonly number[]): Set<number> {
+export function notableMoves(dts: readonly number[]): Set<number> {
   const sorted = dts.slice(1).sort((a, b) => a - b);
   const usual = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
   const order = dts.map((dt, i) => ({ dt, i })).filter(({ i }) => i > 0).sort((a, b) => b.dt - a.dt);
@@ -457,7 +465,7 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
         </Panel>
         <div className="flex w-full flex-col items-center gap-3">
           <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
-          <TimeView player={player} practice={practice} fallback={<Timeline player={player} practice={practice} bars={view === 'b1'} />} />
+          <TimeView player={player} practice={practice} fallback={<Timeline player={player} practice={practice} bars={view === 'b1'} graph={view === 'b4'} />} />
           <Controls player={player} />
           <PaceNote replay={replay} />
         </div>

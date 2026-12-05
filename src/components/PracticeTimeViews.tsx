@@ -19,25 +19,31 @@ import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { MIN_GAP, moveTone, NOTATION_ROOM, PLAY_LEAD_MS, PRACTICE_COLOUR, rowsOf, type Player } from './PracticeResult';
 
-export type TimeViewName = 'b1' | 'b2' | 'b3';
+export type TimeViewName = 'b1' | 'b2' | 'b3' | 'b4' | 'b5';
 
 const subscribeNone = () => () => {};
 const readView = (): TimeViewName | null => {
   const value = new URLSearchParams(window.location.search).get('pv');
-  return value === 'b1' || value === 'b2' || value === 'b3' ? value : null;
+  return value === 'b1' || value === 'b2' || value === 'b3' || value === 'b4' || value === 'b5' ? value : null;
 };
+const readLabels = () => new URLSearchParams(window.location.search).get('times') !== '0';
+
+/** Whether b4 / b5 write the longest pauses' times (?times=0 leaves them out, to compare). */
+export function useTimeLabels(): boolean {
+  return useSyncExternalStore(subscribeNone, readLabels, () => true);
+}
 
 /** The prototype picked in the address (?pv=b1|b2|b3), none on the server. */
 export function useTimeView(): TimeViewName | null {
   return useSyncExternalStore(subscribeNone, readView, () => null);
 }
 
-/** b2 or b3 for a timed attempt, else `fallback` (a2's row, b1's bars). */
+/** b2, b3 or b5 for a timed attempt, else `fallback` (a2's row, b1's bars, b4's area). */
 export function TimeView({ player, practice, fallback }: { player: Player; practice: TrainerPractice; fallback: ReactNode }) {
   const view = useTimeView();
   if (!player.replay.timed) return fallback;
   if (view === 'b2') return <BandAndRow player={player} practice={practice} />;
-  if (view === 'b3') return <Runs player={player} practice={practice} />;
+  if (view === 'b3' || view === 'b5') return <Runs player={player} practice={practice} graph={view === 'b5'} />;
   return fallback;
 }
 
@@ -224,6 +230,9 @@ const WORD_GAP = 8;
 const ABOVE_TOP = 2;
 const RUN_BAND_TOP = 24;
 const BELOW_TOP = 36;
+/** b5: the area's top (under the runs' moves), and the band lower to give it room. */
+const AREA_TOP = 22;
+const GRAPH_BAND_TOP = 60;
 
 interface PlacedRun extends Run { left: number; width: number; below: boolean }
 
@@ -252,7 +261,10 @@ function placeRuns(runs: readonly Run[], width: number, scale: Scale, measure: (
   });
 }
 
-function Runs({ player, practice }: { player: Player; practice: TrainerPractice }) {
+function Runs({ player, practice, graph = false }: { player: Player; practice: TrainerPractice; graph?: boolean }) {
+  const labels = useTimeLabels();
+  const bandTop = graph ? GRAPH_BAND_TOP : RUN_BAND_TOP;
+  const belowTop = bandTop + BELOW_TOP - RUN_BAND_TOP;
   const { replay } = player;
   const scale = useMemo(() => scaleOf(replay), [replay]);
   const runs = useMemo(() => runsOf(replay, scale), [replay, scale]);
@@ -276,20 +288,26 @@ function Runs({ player, practice }: { player: Player; practice: TrainerPractice 
   const below = fit?.placed.some((p) => p.below) ?? false;
   return (
     <div data-ui="PracticeResult.timeline" ref={box} className="relative w-full max-w-md cursor-pointer select-none"
-      style={{ height: below ? BELOW_TOP + 18 : RUN_BAND_TOP + 14 }}
+      style={{ height: below ? belowTop + 18 : bandTop + 14 }}
       onClick={(event) => player.go(stepAt(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth, scale))}>
       <span ref={probe} aria-hidden className={`invisible absolute ${RUN_TEXT}`} />
       <span ref={timeProbe} aria-hidden className="invisible absolute font-mono text-[10px]" />
-      <Band player={player} practice={practice} scale={scale} blocks={blocks} top={RUN_BAND_TOP} />
-      {fit?.gaps.map((gap, k) => gap.fits && (
+      {/* b5: the area between the runs' moves and the band, clear of the words and the pauses' times. */}
+      {graph && fit && (
+        <span className="pointer-events-none absolute inset-x-0" style={{ top: AREA_TOP }}>
+          <TimeArea player={player} scale={scale} width={fit.width} height={bandTop - 6 - AREA_TOP} />
+        </span>
+      )}
+      <Band player={player} practice={practice} scale={scale} blocks={blocks} top={bandTop} />
+      {fit?.gaps.map((gap, k) => gap.fits && (!graph || labels) && (
         <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums text-zinc-500 dark:text-zinc-400"
-          style={{ left: gap.centre, top: RUN_BAND_TOP - 3 }}>
+          style={{ left: gap.centre, top: bandTop - 3 }}>
           {gap.label}
         </span>
       ))}
       {fit?.placed.map((run) => (
         <span key={run.from} className={`absolute ${RUN_TEXT}`}
-          style={{ left: run.left, top: run.below ? BELOW_TOP : ABOVE_TOP + 2 }}>
+          style={{ left: run.left, top: run.below ? belowTop : ABOVE_TOP + 2 }}>
           {replay.moves.slice(run.from, run.to + 1).map((m, k) => {
             const i = run.from + k;
             return (
@@ -304,4 +322,150 @@ function Runs({ player, practice }: { player: Player; practice: TrainerPractice 
       ))}
     </div>
   );
+}
+
+// --- b4 / b5: the pace (TPS) as a faint area
+
+/**
+ * The pace between two moves, moves per second: from the time before the
+ * move, weighted with its neighbours' (1/4, 1/2, 1/4) so one quick pair
+ * (a half turn read as two) does not spike it, each at least 40% of the
+ * usual move. A pause makes a deep, narrow valley. The first move has no
+ * time before it: it takes the second's pace.
+ */
+export function movePace(replay: PracticeReplay): number[] {
+  const usual = usualOf(replay);
+  const dts = replay.moves.map((m) => Math.max(m.dt, usual * 0.4));
+  const n = dts.length;
+  const pace = dts.map((dt, i) => {
+    if (i === 0) return 0;
+    const before = i > 1 ? dts[i - 1] : dt;
+    const after = i + 1 < n ? dts[i + 1] : dt;
+    return 1000 / (0.25 * before + 0.5 * dt + 0.25 * after);
+  });
+  if (n > 1) pace[0] = pace[1];
+  return pace;
+}
+
+/** A smooth line through points (Catmull-Rom as cubic Béziers), kept between `top` and `bottom`. */
+function smoothPath(points: readonly { x: number; y: number }[], top: number, bottom: number): string {
+  if (points.length === 0) return '';
+  const clamp = (y: number) => Math.max(top, Math.min(bottom, y));
+  let d = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: clamp(p1.y + (p2.y - p0.y) / 6) };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: clamp(p2.y - (p3.y - p1.y) / 6) };
+    d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+/** The area: gray, and over it the part played in the clock's colour, both faint, a thin line on top. */
+function AreaLayers({ line, width, height, clip, transition }: { line: string; width: number; height: number; clip: string; transition?: string }) {
+  if (!line) return null;
+  const area = `${line} L${width},${height} L0,${height} Z`;
+  const svg = (lit: boolean) => (
+    <svg aria-hidden width={width} height={height} className="absolute inset-0 overflow-visible">
+      <path d={area} className={lit ? 'fill-zinc-900/[0.06] dark:fill-zinc-50/[0.08]' : 'fill-zinc-500/[0.08] dark:fill-zinc-400/[0.09]'} />
+      <path d={line} fill="none" strokeWidth={1} className={lit ? 'stroke-zinc-900/30 dark:stroke-zinc-50/35' : 'stroke-zinc-400/40 dark:stroke-zinc-500/45'} />
+    </svg>
+  );
+  return (
+    <span aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ width, height }}>
+      {svg(false)}
+      <span className="absolute inset-0" style={{ clipPath: clip, transition }}>{svg(true)}</span>
+    </span>
+  );
+}
+
+/** b4's area in one row of a2's stretches: its pace at the gap before each move, the move's time over it for the longest. */
+export function PaceArea({ player, row, per, width, margins, marked }: {
+  player: Player; row: readonly number[]; per: number; width: number; margins: readonly number[]; marked: ReadonlySet<number>;
+}) {
+  const { replay } = player;
+  const pace = useMemo(() => movePace(replay), [replay]);
+  const most = Math.max(1, ...pace);
+  // As the row lays them out: even stretches after their margins, the rest of the row kept for missing ones (2 px each).
+  const stretch = (width - margins.reduce((a, b) => a + b, 0) - (per - row.length) * 2) / per;
+  const lefts: number[] = [];
+  let x = 0;
+  row.forEach((_, k) => {
+    x += margins[k];
+    lefts.push(x);
+    x += stretch;
+  });
+  const right = lefts[lefts.length - 1] + stretch;
+  // The area's room: the row's top to just over the notation (pt-9), so its line never crosses a move.
+  const height = 34;
+  const top = 4;
+  const y = (v: number) => height - (v / most) * (height - top);
+  const points = [{ x: 0, y: y(pace[row[0]]) }];
+  row.forEach((i, k) => {
+    if (k > 0) points.push({ x: lefts[k] - margins[k] / 2, y: y(pace[i]) });
+  });
+  const next = row[row.length - 1] + 1;
+  points.push({ x: right, y: y(next < pace.length ? pace[next] : pace[row[row.length - 1]]) });
+  // Lit to the right edge of the move the cube is at.
+  const k = row.indexOf(player.current);
+  const lit = player.current < row[0] ? 0 : k < 0 ? right : lefts[k] + stretch;
+  return (
+    <>
+      <AreaLayers line={smoothPath(points, 0, height)} width={right} height={height} clip={`inset(0 ${Math.max(0, right - lit)}px 0 0)`} transition="clip-path 150ms ease-out" />
+      {row.map((i, k) => marked.has(i) && (
+        <span key={i} aria-hidden className={`pointer-events-none absolute top-0 -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums ${i <= player.current ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-500 dark:text-zinc-400'}`}
+          style={{ left: k === 0 ? lefts[0] + stretch / 2 : lefts[k] - margins[k] / 2 }}>
+          {formatStageTime(replay.moves[i].dt)}
+        </span>
+      ))}
+    </>
+  );
+}
+
+const erf = (x: number) => {
+  // Abramowitz and Stegun 7.1.26.
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return x >= 0 ? y : -y;
+};
+const normalCdf = (x: number) => 0.5 * (1 + erf(x / Math.SQRT2));
+
+/**
+ * The pace over time, moves per second: each move a bell (a little under
+ * the usual move wide) summed, so a run of quick moves is high and a pause
+ * falls to 0. Near the first and last moves it is divided by the part of
+ * the bell inside the attempt, so the ends do not sag; before the first
+ * move it holds the first move's pace.
+ */
+function timePace(replay: PracticeReplay, usual: number): (ms: number) => number {
+  const sigma = Math.max(50, usual * 0.8);
+  const first = replay.moves[0].t;
+  const last = replay.moves[replay.moves.length - 1].t;
+  return (at: number) => {
+    const ms = Math.max(first, at);
+    let sum = 0;
+    for (const m of replay.moves) sum += Math.exp(-((ms - m.t) ** 2) / (2 * sigma * sigma));
+    const inside = Math.max(0.5, normalCdf((last - ms) / sigma) - normalCdf((first - ms) / sigma));
+    return (sum / (sigma * Math.sqrt(2 * Math.PI)) / inside) * 1000;
+  };
+}
+
+/** b5's area behind the band, over time; lit with the band. */
+function TimeArea({ player, scale, width, height }: { player: Player; scale: Scale; width: number; height: number }) {
+  const { replay } = player;
+  const line = useMemo(() => {
+    const f = timePace(replay, scale.usual);
+    const xs: number[] = [];
+    for (let x = 0; x < width; x += 3) xs.push(x);
+    xs.push(width);
+    const values = xs.map((x) => f(scale.start + (x / width) * scale.span));
+    const most = Math.max(1, ...values);
+    const top = 2;
+    return smoothPath(xs.map((x, i) => ({ x, y: height - (values[i] / most) * (height - top) })), 0, height);
+  }, [replay, scale, width, height]);
+  const { share, ms, ease } = progressOf(player, scale);
+  return <AreaLayers line={line} width={width} height={height} clip={`inset(0 ${(1 - share) * 100}% 0 0)`} transition={`clip-path ${ms}ms ${ease}`} />;
 }
