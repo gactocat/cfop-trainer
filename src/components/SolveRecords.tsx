@@ -128,25 +128,44 @@ function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
 }
 
 /**
- * The solves as the list shows them: newest first, or fastest first (a +2
- * with its two seconds, DNFs last, newest first among equal times), all of
+ * The value a list order sorts by, smallest first; null for a solve without
+ * it (no moves when hand-timed, nothing counted for a DNF), listed last.
+ */
+function orderKey(record: SolveRecord, order: SolveRecordsOrder): number | null {
+  if (order === 'time') return countedMs(record);
+  if (record.penalty === 'dnf') return null;
+  const moves = modeMoveCount(record);
+  if (moves === undefined) return null;
+  if (order === 'moves') return moves;
+  const tps = solveTps(moves, record.ms);
+  return tps === null ? null : -tps;
+}
+
+/**
+ * The solves as the list shows them: newest first, fastest first (a +2
+ * with its two seconds, DNFs last), fewest moves first or highest TPS first
+ * (solves without moves and DNFs last), newest first among equals, all of
  * them or only the favourites.
  */
 function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean): SolveRecord[] {
   const kept = favoritesOnly ? solves.filter((record) => record.favorite) : [...solves];
-  if (order !== 'time') return kept;
-  // A stable sort keeps the newest first among equal times.
-  const ms = new Map(kept.map((record) => [record, countedMs(record)]));
+  if (order === 'date') return kept;
+  // A stable sort keeps the newest first among equal values.
+  const keys = new Map(kept.map((record) => [record, orderKey(record, order)]));
   return kept.sort((a, b) => {
-    const [x, y] = [ms.get(a)!, ms.get(b)!];
-    return x === y ? 0 : x - y;
+    const [x, y] = [keys.get(a)!, keys.get(b)!];
+    if (x === y) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return x - y;
   });
 }
 
 // A kind of solve's records, a page under its solve: best single, the
 // latest ao5 and ao12 (with the best of each), counting +2 and DNF as the
 // WCA does, all of them whatever the list shows, and every solve, newest
-// first or fastest first (Date / Time) and all or only the favourites (the
+// first, fastest first, fewest moves first or highest TPS first (Date /
+// Time / Moves / TPS) and all or only the favourites (the
 // star beside them), kept for next time on this device; each row opens
 // its own page (SolveRecordPage).
 export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
@@ -186,6 +205,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
               options={[
                 { value: 'date', label: t('solve.records.sortDate') },
                 { value: 'time', label: t('solve.time') },
+                { value: 'moves', label: t('solve.moves') },
+                { value: 'tps', label: 'TPS' },
               ]} />
             <button type="button" data-ui="SolveRecords.favorites" aria-pressed={favoritesOnly}
               aria-label={t('solve.records.favoritesOnly')} title={t('solve.records.favoritesOnly')}
