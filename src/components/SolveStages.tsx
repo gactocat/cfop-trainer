@@ -75,8 +75,6 @@ const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
 const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
-/** A stage's share of the solve under its time, quiet, at the labels' size; it takes no height of its own from the row. */
-const SHARE = '-mb-1 text-[11px] font-normal leading-3 text-zinc-400 dark:text-zinc-500';
 /**
  * A stage's moves, the row's second line across the table: quiet, in the
  * moves' own face, wrapping within the table's width (it adds none of its
@@ -158,8 +156,7 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
 // F2L pair, OLL and PLL; a part on its own: its own stages), in a panel of
 // their own as the top page's groups are: a table of each stage's time (the
-// main figure, in the row's colour and bold, its share of the solve under it,
-// the rest muted), moves, recognition (from the stage
+// main figure, in the row's colour and bold, the rest muted), moves, recognition (from the stage
 // before to its first turn), execution and TPS, the times in seconds to the
 // tenth ("4.4s", cut as the timer is), and under each stage's figures, a
 // second line, the moves it was solved with. Each stage is
@@ -195,8 +192,6 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const colours = useMemo(() => recordStageColours(record), [record]);
   // Execution's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
-  // Each stage's share of the solve's time (the replay's line draws it; the table gives the figure).
-  const total = stages.reduce((sum, s) => sum + (s.skipped ? 0 : s.ms), 0);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <ExecShare split={split} />} className={`w-full ${className}`}>
@@ -257,10 +252,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     </span>
                   ) : (
                     <>
-                      <span role="cell" className={`${TIME} flex flex-col items-end`}>
-                        {formatStageTime(stage.ms)}
-                        <span className={SHARE}>{Math.round((stage.ms / Math.max(1, total)) * 100)}%</span>
-                      </span>
+                      <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
                       <span role="cell" className={NUM}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>

@@ -306,15 +306,14 @@ over the execution, as practice counts it. The result and the solve's page
 show the stages in a panel of their own, as the top page shows its groups
 (`Panel`, its name Stages): each stage's time, moves, recognition,
 execution and TPS, a row each (`SolveStages`); the time is the main figure
-(in the row's colour, bold and a size over the rest, which are muted), with
-its share of the solve under it (11 px, quiet; the replay's line draws the
-shares, so the panel has no bar of its own), and the times are in seconds
+(in the row's colour, bold and a size over the rest, which are muted; the
+replay's line draws the stages' shares, so the panel shows no share of its
+own), and the times are in seconds
 to the tenth ("4.4s"). At the right of the panel's head, execution's share
 of the whole solve: a 20 px ring, the share as its arc in the timer
 digits' colour over a gray track (recognition, the rest), and "Exec 68%"
 at 11 px, no taller than the head's line (`Panel`'s `aside`). It is the
-table's recognition and execution added up (`lib/solve/recog-exec.ts`, the
-same whole the stages' % are of; execution takes the rounding), always the
+table's recognition and execution added up (`lib/solve/recog-exec.ts`; execution takes the rounding), always the
 final figures, and not shown for a DNF or a solve with no recognition (the
 cross alone; the first stage's look is the inspection's). Under each stage's figures, a second line gives the moves
 it was solved with (quiet, in the moves' monospaced face, wrapping within
