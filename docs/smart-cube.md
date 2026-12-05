@@ -103,12 +103,8 @@ When the MAC is asked for in the browser, the field has a guide under it
 (`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), with two tabs,
 closed until one is picked: let the browser read it (the flag's address to
 copy, as a site cannot open `chrome://` pages, then Enabled, restart and
-connect again) or copy it from the iOS app. Under them a small "Still can't
-connect?" opens the way to look it up, for a Chrome whose flags are locked
-with no iPhone at hand, or a MoYu / QiYi cube whose name gave no MAC
-(`chrome://bluetooth-internals`; on a Mac, `system_profiler
-SPBluetoothDataType` in Terminal after connecting there once). Edge gets
-`edge://` addresses, and the steps for the system in use come first. While a
+connect again) or copy it from the iOS app. Edge gets the `edge://` address.
+A MAC known some other way is typed into the field. While a
 cube that uses a MAC is connected, in the browser and in the app, the field
 gives way to that MAC and a copy button, so the app can hand it to the web.
 The MAC is never sent to analytics.

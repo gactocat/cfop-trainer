@@ -378,9 +378,9 @@ async function scanAndPick(typed = '') {
   }
 }
 
-// The web's MAC guide: which browser's pages to copy and which system's way comes first.
+// The web's MAC guide: which browser's pages to copy.
 {
-  const { macGuideEnvironment, flagsUrl, bluetoothInternalsUrl } = await import('@/lib/smart-cube/mac-guide');
+  const { macGuideEnvironment, flagsUrl } = await import('@/lib/smart-cube/mac-guide');
   const UA = {
     chromeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     edgeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
@@ -389,15 +389,14 @@ async function scanAndPick(typed = '') {
     chromeAndroid: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
     edgeAndroid: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0',
   };
-  const expect = { chromeMac: ['chrome', 'mac'], edgeMac: ['edge', 'mac'], chromeWindows: ['chrome', 'other'], edgeWindows: ['edge', 'other'], chromeAndroid: ['chrome', 'other'], edgeAndroid: ['edge', 'other'] } as const;
+  const expect = { chromeMac: 'chrome', edgeMac: 'edge', chromeWindows: 'chrome', edgeWindows: 'edge', chromeAndroid: 'chrome', edgeAndroid: 'edge' } as const;
   for (const [name, ua] of Object.entries(UA)) {
     const env = macGuideEnvironment(ua);
-    const [browser, system] = expect[name as keyof typeof expect];
-    check(`guide ${name}: ${browser} on ${system}`, env.browser === browser && env.system === system, JSON.stringify(env));
+    const browser = expect[name as keyof typeof expect];
+    check(`guide ${name}: ${browser}`, env.browser === browser, JSON.stringify(env));
   }
   check('guide: Chrome flag', flagsUrl('chrome') === 'chrome://flags/#enable-experimental-web-platform-features');
   check('guide: Edge flag', flagsUrl('edge') === 'edge://flags/#enable-experimental-web-platform-features');
-  check('guide: Edge internals', bluetoothInternalsUrl('edge') === 'edge://bluetooth-internals');
 }
 
 await delay(50);
