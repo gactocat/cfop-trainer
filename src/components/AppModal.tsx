@@ -12,13 +12,13 @@ import { CloseIcon, iconButtonClass } from './ui';
  * there is more to say about it, and close. `hidden` keeps its place while
  * it steps aside (the timer running).
  */
-export function TitleBar({ title, titleId, lead, after, info, onClose, hidden = false }: {
+export function TitleBar({ title, titleId, lead, underline, info, onClose, hidden = false }: {
   title: string;
   titleId?: string;
   /** Before the title (a stage's colour mark). */
   lead?: ReactNode;
-  /** After the title, before its (i) (a stage's colours). */
-  after?: ReactNode;
+  /** Under the title, as wide as it (an F2L pair's slot colours, ColourUnderline). */
+  underline?: ReactNode;
   info?: HelpId;
   onClose: () => void;
   hidden?: boolean;
@@ -28,8 +28,10 @@ export function TitleBar({ title, titleId, lead, after, info, onClose, hidden = 
     <div data-ui="TitleBar" className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white pl-4 pr-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${hidden ? 'invisible' : ''}`}>
       <h2 id={titleId} className="flex min-w-0 items-center gap-1 text-base font-semibold">
         {lead}
-        <span className="truncate">{title}</span>
-        {after}
+        {underline ? (
+          // The line sits outside the truncated text, which would clip it.
+          <span className="relative min-w-0"><span className="block truncate">{title}</span>{underline}</span>
+        ) : <span className="truncate">{title}</span>}
         {info && <InfoTip help={info} />}
       </h2>
       <button type="button" onClick={onClose} data-readonly-allowed data-dialog-close aria-label={t('common.close')} title={t('common.close')} className={iconButtonClass()}>
@@ -43,11 +45,11 @@ export function TitleBar({ title, titleId, lead, after, info, onClose, hidden = 
 // solve's settings, the smart cube, the account). It holds the page's
 // timers and keys back while open (data-app-overlay). It hangs from the top,
 // so rows that come and go (a cube connecting) move only what is below them.
-export function AppModal({ title, lead, after, info, onClose, children }: {
+export function AppModal({ title, lead, underline, info, onClose, children }: {
   title: string;
-  /** Beside the title, as TitleBar's. */
+  /** Beside and under the title, as TitleBar's. */
   lead?: ReactNode;
-  after?: ReactNode;
+  underline?: ReactNode;
   info?: HelpId;
   onClose: () => void;
   children: ReactNode;
@@ -74,7 +76,7 @@ export function AppModal({ title, lead, after, info, onClose, children }: {
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       className="mx-auto mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
-      <TitleBar title={title} titleId={titleId} lead={lead} after={after} info={info} onClose={onClose} />
+      <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
     </dialog>, document.body,
   );

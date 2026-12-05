@@ -1239,8 +1239,9 @@ that colour.
 In Stages, the Cross row and each F2L pair's row have a light bulb at the
 end of their moves' line (`SolveStages.optimal`; the same place and size in
 each row, reaching up into the figures' line on a touch screen for 44 pt).
-It opens a dialog (`StageOptimalDialog`) with the stage's name, its colour
-mark and colours, the cube as the stage began (held as the replay holds it,
+It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
+mark (a pair's slot colours as a line under the name, as its row has them;
+the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,
 the cross at the bottom), the stage's own moves and count (Your moves), then under Shortest the
 cross's six colours or up to three of the pair's fewest moves, with how many fewer than the stage's ("−3",
 "±0", "+1" for another colour's cross longer than the stage's; a check by Your moves when they were already the fewest). Each row's play

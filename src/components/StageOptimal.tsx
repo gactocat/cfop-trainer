@@ -8,7 +8,7 @@ import type { SolveReplay } from '@/lib/solve/mode-record';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
-import { JoinedColours } from './CubeColourMark';
+import { ColourUnderline, JoinedColours } from './CubeColourMark';
 import { MovesHead, MovesHeadCell, rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
 import { Icon, iconButtonClass, PlayIcon, StopIcon } from './ui';
@@ -25,7 +25,8 @@ const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - m
 
 /**
  * A solve's stage done in the fewest moves, in a dialog from its row in the
- * stages (the cross, each F2L pair): its name and colours at the top, the
+ * stages (the cross, each F2L pair): its name at the top (a pair's slot
+ * colours as a line under it, as its row in the stages has them), the
  * cube as the stage began held as the replay holds it, then the stage's own
  * moves and how many, and the shortest (stage-optimal.ts) each with how many
  * and how many fewer than the stage's, a check by the stage's own when they
@@ -38,7 +39,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
   request: StageOptimalRequest;
   optimal: StageOptimal;
   replay: SolveReplay;
-  /** The stage's colours, as its row shows them. */
+  /** The stage's colours: a pair's slot, underlined as its row has it. */
   colours?: readonly CubeColour[];
   onClose: () => void;
 }) {
@@ -80,7 +81,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
   return (
     <AppModal title={t(STAGE_LABEL[stage])} info="solve.stageOptimal" onClose={onClose}
       lead={<StageMark stage={stage} className="mr-1" />}
-      after={colours && <JoinedColours colours={colours} className="ml-1" />}>
+      underline={!cross && colours?.length === 2 && <ColourUnderline colours={colours} ui="StageOptimal.colours" />}>
       <div data-ui="StageOptimal" className="flex flex-col items-center gap-4">
         <div data-ui="StageOptimal.cube" className="size-44 shrink-0 overflow-hidden rounded-xl sm:size-52">
           <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
