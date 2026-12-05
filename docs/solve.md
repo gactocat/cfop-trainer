@@ -35,8 +35,9 @@ screen is on and what the timer shows are worked out in
   The solve is the route's layout (`KeptScreen`), so it stays mounted
   behind those pages: back in the header finds the scramble, the result and
   the cube as they were left.
-- Timer: the timer and the 3D cube, the app header and footer stepped
-  aside; the scramble is not shown from the inspection on (a hint once the
+- Timer: the timer and the 3D cube, the footer and the header's page
+  icons stepped aside (the header's back and title stay; back leaves the
+  attempt unrecorded, and a press on it never stops the timer); the scramble is not shown from the inspection on (a hint once the
   solve is under way), with a smart cube or without, the digits taking its
   place and the cube staying where it was. Every
   screen keeps the same room at the top (the scramble there, the timer's
@@ -237,7 +238,7 @@ screen is on and what the timer shows are worked out in
   target), an invisible `::after` (`ui.tsx`'s TOUCH): 8px above and below,
   and to the sides only as far as a control narrower than 44px needs, so it
   does not reach over a neighbour. Where two icon buttons stand 4px apart
-  (a new scramble and the settings, the back button and the logo), the one
+  (a new scramble and the settings), the one
   before takes the gap and the one after reaches the other way
   (`TOUCH_AFTER_GAP`, `TOUCH_BEFORE_END`). Nothing drawn moves, so a phone
   looks as it did. A stage's play reaches up into its row and to the sides,

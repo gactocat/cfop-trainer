@@ -218,9 +218,11 @@ html[data-locale-pending] body > * {
   visibility: hidden;
 }
 
-/* While the timer is held or running, the app's header and footer step
-   aside too (set by lib/timer-focus.ts). */
-html[data-timer-focus] body > header,
+/* While the timer is held or running, the footer and what a page adds to
+   the header step aside too (set by lib/timer-focus.ts); the header's back
+   button and title stay. */
+html[data-timer-focus] #header-actions,
+html[data-timer-focus] #header-toolbar,
 html[data-timer-focus] body > footer {
   visibility: hidden;
 }

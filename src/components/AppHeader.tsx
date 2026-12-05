@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, type MouseEvent } from 'react';
@@ -15,8 +14,8 @@ import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
-import { BrandStack } from './BrandName';
-import { iconButtonClass, TOUCH_AFTER_GAP, TOUCH_TARGET_Y } from './ui';
+import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { iconButtonClass } from './ui';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
 const RANDOM_TITLE = { f2l: 'trainer.f2lTitle', oll: 'trainer.ollTitle', pll: 'trainer.pllTitle' } as const;
@@ -43,8 +42,8 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // to the practice, a solve's records to the solve and one solve of them to
 // the records, everything else to the top page. A page under a practice or
 // a solve (its session, its records, one solve of them) has no title of its
-// own: it keeps the title of the page it is under. Null on the top page
-// itself (and on /account, which shows it). A shared solve's page (/s) is
+// own: it keeps the title of the page it is under. Null where no page is
+// known (back then leads to the top page). A shared solve's page (/s) is
 // titled by its kind, read from the query (`search`, known in the browser
 // only), with none for a link that cannot be read.
 function pageFor(pathname: string, t: Translate, search: string): Page | null {
@@ -139,44 +138,53 @@ function BackIcon() {
   );
 }
 
-// The header's left side, on every page: the app's logo (the icon and its
-// name on two lines), which leads to the top page, and the page's title to
-// its right (none on the top page). Where the page one level up is not the
-// top page (a case, a practice, a solve's records), a back button to it
-// comes first; elsewhere the logo is the way back. The title is cut short
-// (…) rather than pushing the page's icons off the row.
-export function HeaderTitle() {
+/** Pages that are the top page: `/account` shows it with the account dialog. */
+const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathname));
+
+// The header's left side: a back button to the page one level up (the top
+// page where that is the top) and the page's title beside it, cut short (…)
+// rather than pushing the page's icons off the row. Pressed while timing,
+// it leaves the attempt unrecorded: the screen goes and its timer with it.
+function HeaderTitle({ pathname }: { pathname: string }) {
   const { t } = useT();
-  const pathname = usePathname() ?? '/';
-  useEffect(() => { track(pathname); }, [pathname]);
   const mounted = useMounted();
   const page = pageFor(pathname, t, mounted ? window.location.search : '');
   // The query is known in the browser only.
   const upHref = page ? `${page.up.href}${page.up.keepQuery && mounted ? window.location.search : ''}` : '/';
   const back = useUpLink(upHref);
-  const home = useUpLink('/');
-  const upIsHome = !page || page.up.href === '/';
-  const label = page && t('nav.backTo', { page: page.up.label });
+  const label = t('nav.backTo', { page: page?.up.label ?? HOME });
 
   return (
     <div data-ui="HeaderTitle" className="flex min-w-0 shrink items-center gap-1">
-      {!upIsHome && label && (
-        <Link href={upHref} onClick={back} aria-label={label} title={label}
-          className={`${iconButtonClass()} ${TOUCH_AFTER_GAP} -ml-1.5`}>
-          <BackIcon />
-        </Link>
-      )}
-      <Link data-ui="HeaderTitle.logo" href="/" onClick={home} aria-current={page ? undefined : 'page'}
-        className={`${TOUCH_TARGET_Y} flex shrink-0 items-center gap-1.5 rounded-md [--h:26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:gap-2 sm:[--h:30px]`}>
-        <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto shrink-0" />
-        <BrandStack label={HOME} />
+      <Link href={upHref} onClick={back} aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
+        className={`${iconButtonClass()} -ml-1.5`}>
+        <BackIcon />
       </Link>
-      {page && (
-        <>
-          <span aria-hidden className="mx-2 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" />
-          <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>
-        </>
-      )}
+      {page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>}
     </div>
+  );
+}
+
+// The app's header, on every page but the top page: back and the page's
+// title, then what the page adds (a list page's Select and Random, and its
+// selection tools below). It stays while timing; only the page's additions
+// step aside then (globals.css). The top page has none, only a strip as
+// tall as the safe area (a phone's notch) that keeps the page from
+// scrolling under the status bar.
+export function AppHeader() {
+  const pathname = usePathname() ?? '/';
+  useEffect(() => { track(pathname); }, [pathname]);
+  if (isHome(pathname)) {
+    return <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
+  }
+  // Opaque, no backdrop-filter: Safari 26+ samples the sticky header's colour for its top edge and may otherwise lay a blur over it that eats taps. The colour is the old 80% tint over the page.
+  return (
+    <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
+      <div className="mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
+        <HeaderTitle pathname={pathname} />
+        <div id={HEADER_ACTIONS_ID} className="flex flex-1 items-center gap-2" />
+      </div>
+      <div id={HEADER_TOOLBAR_ID} />
+    </header>
   );
 }

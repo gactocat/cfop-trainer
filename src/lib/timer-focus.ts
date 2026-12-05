@@ -1,6 +1,7 @@
 // While the timer is held or running, everything but the timer steps aside
-// (the practice's title bar and options too, and the app's header and
-// footer through an attribute on <html>), so the solver sees nothing else.
+// (the practice's title bar and options too, and the footer and the page's
+// header icons through an attribute on <html>; the header's back button and
+// title stay), so the solver sees little else.
 // Set by useHoldTimer and the smart cube solve, read where those parts are.
 
 let focused = false;

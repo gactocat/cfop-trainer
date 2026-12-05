@@ -14,7 +14,7 @@ import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
-import { useGoUp } from './HeaderTitle';
+import { useGoUp } from './AppHeader';
 import { RecordLead } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';

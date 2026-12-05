@@ -24,7 +24,7 @@ import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { Figure, Figures } from './Figure';
-import { useUpLink } from './HeaderTitle';
+import { useUpLink } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
@@ -257,8 +257,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null });
   }, [latestKey, results, practice, scope, withCube]);
 
-  // The timer screen has the page to itself: the header and the rest step
-  // aside (after the hold timer's own effect, so this one has the last word).
+  // The timer screen has the page to itself but the header's back and
+  // title: the rest steps aside (after the hold timer's own effect, so this one has the last word).
   useEffect(() => { setTimerFocus(screen === 'timer' && !hidden); }, [screen, hold.phase, hidden]);
   useEffect(() => () => setTimerFocus(false), []);
 

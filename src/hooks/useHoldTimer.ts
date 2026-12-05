@@ -6,6 +6,7 @@ import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from '@/components/KeptScreen';
+import { TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
 
@@ -137,6 +138,8 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
     let edgeTouch: number | null = null;
     const onDown = (event: PointerEvent) => {
       if (!event.isPrimary) return;
+      // The header's back button leaves instead (the attempt goes unrecorded).
+      if ((event.target as Element | null)?.closest?.(`[${TIMER_LEAVE_ATTR}]`)) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.pointerType === 'touch' && (event.clientX < EDGE || event.clientX > window.innerWidth - EDGE)) {

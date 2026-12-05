@@ -217,8 +217,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   };
   const on = solveScreenOf(flow);
 
-  // The timer screen has the page to itself: the header and the rest step
-  // aside (after the hold timer's own effect, so this one has the last word).
+  // The timer screen has the page to itself but the header's back and
+  // title: the rest steps aside (after the hold timer's own effect, so this one has the last word).
   useEffect(() => { setTimerFocus(on === 'timer' && !hidden); }, [on, hold.phase, hidden]);
   useEffect(() => () => setTimerFocus(false), []);
 

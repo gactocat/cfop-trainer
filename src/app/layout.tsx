@@ -8,12 +8,11 @@ import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { ColorTheme } from '@/components/ColorTheme';
-import { HeaderTitle } from '@/components/HeaderTitle';
+import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import './globals.css';
 
 const geistSans = Geist({
@@ -81,15 +80,7 @@ export default function RootLayout({
         <HtmlLang />
         <ColorTheme />
         <NativeShell />
-        {/* Opaque, no backdrop-filter: Safari 26+ samples the sticky header's colour for its top edge and may otherwise lay a blur over it that eats taps. The colour is the old 80% tint over the page. */}
-        <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
-          {/* The logo (to the top page), back where the page up is not the top, and the page's title; then what the page adds: a list page's Select and Random, and its selection tools below. */}
-          <div className="mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
-            <HeaderTitle />
-            <div id={HEADER_ACTIONS_ID} className="flex flex-1 items-center gap-2" />
-          </div>
-          <div id={HEADER_TOOLBAR_ID} />
-        </header>
+        <AppHeader />
         <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
           <AccountBoundary>{children}</AccountBoundary>
         </main>

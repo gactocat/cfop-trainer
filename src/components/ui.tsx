@@ -38,13 +38,11 @@ const TOUCH_REACH = "pointer-coarse:after:absolute pointer-coarse:after:inset-y-
 const TOUCH = `${TOUCH_REACH} pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))]`;
 /** A segmented choice's options touch each other, so they reach only up and down. */
 const TOUCH_Y = `${TOUCH_REACH} pointer-coarse:after:inset-x-0`;
-/** The touch reach for a control styled in place (an (i), the logo): `relative` and TOUCH. */
+/** The touch reach for a control styled in place (an (i)): `relative` and TOUCH. */
 export const TOUCH_TARGET = `relative ${TOUCH}`;
-/** A control as wide as it is, reaching only up and down (the logo). */
-export const TOUCH_TARGET_Y = `relative ${TOUCH_Y}`;
 /**
  * A 32 px icon button that a neighbour stands 4 px from (two icon buttons
- * with `gap-1`, the back button before the logo): the one before reaches
+ * with `gap-1`, a toolbar's new scramble before its settings): the one before reaches
  * across that gap and 8 px the other way (`TOUCH_AFTER_GAP`), the one after
  * reaches 12 px away from it (`TOUCH_BEFORE_END`), so both are 44 px wide
  * and touch without overlapping.
