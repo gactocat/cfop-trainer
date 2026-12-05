@@ -10,7 +10,7 @@
 // easiest first. Then how long it takes, the last pair (three kept) most.
 import assert from 'node:assert/strict';
 import { applyTurn, FACES, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { colourFrame, CUBE_COLOURS, FACE_COLOUR, fitsTop, turnedDown, type Frame } from '@/lib/smart-cube/holding';
+import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, fitsTop, oppositeColour, turnedDown, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { slotPieces } from '@/lib/solve/cfop-split';
 import { optimalPairs } from '@/lib/solver/optimal-f2l';
@@ -66,6 +66,7 @@ function randomWith(corners: readonly number[], edges: readonly number[]): CubeS
 
 const edgeHome = (s: CubeState, e: number) => s.ep[e] === e && s.eo[e] === 0;
 const cornerHome = (s: CubeState, c: number) => s.cp[c] === c && s.co[c] === 0;
+const crossSolvedOn = (s: CubeState, face: Face) => slotPieces(face).crossEdges.every((e) => edgeHome(s, e));
 function goal(s: CubeState, cross: Face, slots: readonly number[]): boolean {
   const parts = slotPieces(cross);
   return parts.crossEdges.every((e) => edgeHome(s, e)) && slots.every((k) => cornerHome(s, parts.slots[k].corner) && edgeHome(s, parts.slots[k].edge));
@@ -171,19 +172,27 @@ for (let n = 0; n < 120; n++) {
   console.log(`B U B' written as: ${best.rotation} ${best.moves.join(' ')} (${FACE_COLOUR[cross]} cross)`);
 }
 
-// A CFOP solve's cross stage: three of any colour, the solve's own always among them, and its fewest.
+// A solve's cross: one row each for its colour, the colour opposite and the best of the other four.
 for (let n = 0; n < 300; n++) {
   const frame = pick(FRAMES);
   const colour = FACE_COLOUR[frame.D];
   const state = randomCubeState(random);
-  const { solutions, fewest } = stageOptimal({ stage: 'cross', state, frame, colour, ends: false });
-  ok(solutions.length === 3, 'three crosses');
-  ok(fewest === crossDistances(state)[FACES.indexOf(frame.D)], 'the fewest of its colour');
-  const own = solutions.filter((s) => s.colour === colour);
-  ok(own.length > 0 && own[0].moves.length === fewest && own[0].rotation === '', 'its own colour, unturned, at its fewest');
-  for (const s of solutions) {
-    const plan = planSetup([s.rotation, ...s.moves].filter(Boolean).join(' '), frame)!;
-    ok(plan.finalFrame.D === s.frame.D && plan.finalFrame.F === s.frame.F, 'held as its frame says');
+  const distances = crossDistances(state);
+  const distance = (c: string) => distances[FACES.indexOf(colourFace(c as never))];
+  for (const ends of [false, true]) {
+    const { solutions, fewest } = stageOptimal({ stage: 'cross', state, frame, colour, ends });
+    ok(solutions.map((s) => s.group).join() === 'used,opposite,other', `three groups in order (${solutions.map((s) => s.group)})`);
+    ok(fewest === distance(colour), 'the fewest of its colour');
+    const [used, opposite, other] = solutions;
+    ok(used.colour === colour && used.rotation === '' && used.moves.length === fewest, 'its own colour, unturned, at its fewest');
+    ok(opposite.colour === oppositeColour(colour) && opposite.moves.length === distance(opposite.colour!), 'the opposite colour at its fewest');
+    const rest = CUBE_COLOURS.filter((c) => c !== colour && c !== opposite.colour);
+    ok(rest.includes(other.colour!) && other.moves.length === Math.min(...rest.map(distance)), 'the best of the other four');
+    for (const s of solutions) {
+      const plan = planSetup([s.rotation, ...s.moves].filter(Boolean).join(' '), frame)!;
+      ok(plan.finalFrame.D === s.frame.D && plan.finalFrame.F === s.frame.F, 'held as its frame says');
+      ok(crossSolvedOn(applyPlan(state, plan), colourFace(s.colour!)), 'makes its cross');
+    }
   }
 }
 

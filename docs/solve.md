@@ -1097,15 +1097,20 @@ and import across kinds, the account's copy kept, unsaved changes).
 A cross solve's result (and its page in the records) has an Optimal Cross
 panel under its stages, where the stages go when it has none (a solve timed
 by hand; such a result is then laid out as one with stages, never `flat`).
-It lists the three shortest crosses of the scramble, with or without a cube,
-worked out from the scramble alone (`lib/solver/optimal-cross.ts`, in the
-scramble worker; `findOptimalCrosses` in `scramble-client.ts`).
+It lists the scramble's shortest crosses in three groups, each under its
+heading, one row each, with or without a cube, worked out from the scramble
+alone (`stageOptimal` in `lib/solver/stage-optimal.ts` on
+`lib/solver/optimal-cross.ts`, in the scramble worker; `findStageOptimal` in
+`scramble-client.ts`, the same answer as the Cross stage's dialog):
 
-- Colour: the cross solve ends on a cross of any colour, so all six colours
-  are searched. Each sequence listed is the fewest moves (HTM, a half turn
-  one) for its own colour's cross, and none makes a cross of any colour
-  before its last move (the solve would have ended there). Each row starts
-  with the colour's square (`JoinedColours`, as the stages draw it).
+- Groups: Your colour (the cross the solve made; for a solve timed by hand,
+  the colour at the bottom as the scramble is held), Opposite (the colour
+  opposite it), Others (the best of the other four, one row: of several as
+  short, the easiest to turn). Each row is the fewest moves (HTM, a half
+  turn one) for its colour's cross, and none makes a cross of any colour
+  before its last move (the solve would have ended there) where there is
+  one such. Each row starts with the colour's square (`JoinedColours`, as
+  the stages draw it).
 - Written as the result's cube is held before it plays: with a cube, as
   it was solved (so the cross the solve made needs no rotation); for a
   solve timed by hand, as the scramble is held (the setting). Led by the
@@ -1158,12 +1163,12 @@ have it; nothing is stored.
 
 - Moves are HTM face turns (a half turn one move, slices not searched); the
   stage's own count is its Moves as the table reads it (a slice one move).
-- Cross (`stageOptimal` in `lib/solver/stage-optimal.ts`): the three best
-  of any colour, as Optimal Cross orders them, from the scrambled cube; when
-  none is the solve's colour, the last is that colour's best. In a CFOP
-  solve another colour's cross on the way does not end the stage, so it is
-  not excluded (in a cross solve it is). "Fewer" and the event compare with
-  the solve's colour's fewest.
+- Cross (`stageOptimal` in `lib/solver/stage-optimal.ts`): the three groups
+  of Optimal Cross (Your colour, Opposite, Others), each under its heading
+  with one row, from the scrambled cube. In a CFOP solve another colour's
+  cross on the way does not end the stage, so it is not excluded (in a
+  cross solve it is). "Fewer" and the event compare with the solve's
+  colour's fewest.
 - F2L (`lib/solver/optimal-f2l.ts`): the slot the stage's pair went into
   (as its colours name it, `stage-optimal-request.ts`), keeping the cross
   and every pair in place when the stage began; any face may turn (D and B

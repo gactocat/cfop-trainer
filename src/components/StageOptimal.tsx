@@ -9,13 +9,12 @@ import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optim
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
 import { JoinedColours } from './CubeColourMark';
-import { rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
+import { CROSS_GROUP_LABEL, MovesHead, MovesHeadCell, rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
 import { Icon, iconButtonClass, PlayIcon, StopIcon } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium @sm:text-xs text-zinc-500 dark:text-zinc-400';
 const MOVES = 'min-w-0 font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100';
 const COUNT = 'text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-800 sm:text-sm dark:text-zinc-100';
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
@@ -87,11 +86,10 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
           <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
         </div>
         <div role="table" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
-          <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
-            <span role="columnheader" className={`${span2} ${HEAD}`}>{t('solve.stageOptimal.yours')}</span>
-            <span role="columnheader" className={`${HEAD} text-right`}>{t('solve.moves')}</span>
-            <span role="columnheader"><span className="sr-only">{t('solve.stageOptimal.fewer')}</span></span>
-          </div>
+          <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first>
+            <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
+            <MovesHeadCell><span className="sr-only">{t('solve.stageOptimal.fewer')}</span></MovesHeadCell>
+          </MovesHead>
           <div data-ui="StageOptimal.yours" role="row" className={`${ROW} -mx-2 min-h-10 px-2 py-1.5 ${marked(0)}`}>
             <span role="cell" className="flex self-start">{playButton(0, 'StageOptimal.yoursPlay')}</span>
             {cross && <span role="cell"><JoinedColours colours={[request.colour]} /></span>}
@@ -101,13 +99,18 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
               {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
             </span>
           </div>
-          <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pt-2 pb-1 dark:border-zinc-800`}>
-            <span role="columnheader" className={`${span2} ${HEAD}`}>{t('solve.stageOptimal.optimal')}</span>
-            <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></span>
-          </div>
-          <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
-            {solutions.map((solution, i) => (
-                <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${marked(i + 1)}`}>
+          {/* The cross: each group under its own heading. A pair: its fewest under one. */}
+          {(cross ? solutions.map((solution, i) => ({ head: solution.group && t(CROSS_GROUP_LABEL[solution.group]), rows: [i] }))
+            : [{ head: t('solve.stageOptimal.optimal'), rows: solutions.map((_, i) => i) }]).map(({ head, rows }, g) => (
+            <div key={g} role="rowgroup" className={ROW}>
+              <MovesHead label={head ?? ''} span={span2}>
+                <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+              </MovesHead>
+              <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
+                {rows.map((i) => {
+                  const solution = solutions[i];
+                  return (
+                    <div key={i} role="row" className={`${ROW} -mx-2 h-10 px-2 ${marked(i + 1)}`}>
                       <span role="cell" className="flex">{playButton(i + 1, 'StageOptimal.play')}</span>
                       {cross && <span role="cell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
                       <span role="cell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
@@ -116,9 +119,12 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
                       </span>
                       <span role="cell" className={COUNT}>{solution.moves.length}</span>
                       <span role="cell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
-                </div>
-            ))}
-          </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </AppModal>

@@ -4,7 +4,7 @@
 // cube is held there. Worked out in the scramble worker.
 
 import { FACES, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { colourFace, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
+import { colourFace, CUBE_COLOURS, oppositeColour, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import { crossDistances, optimalCrosses, type OptimalCross } from '@/lib/solver/optimal-cross';
 import { optimalPairs } from '@/lib/solver/optimal-f2l';
 
@@ -29,7 +29,12 @@ export interface StageSolution {
   turns: { face: Face; amount: Amount }[];
   /** A cross's colour. */
   colour?: CubeColour;
+  /** A cross's group: the solve's colour, the one opposite, or the best of the other four. */
+  group?: CrossGroup;
 }
+
+export const CROSS_GROUPS = ['used', 'opposite', 'other'] as const;
+export type CrossGroup = (typeof CROSS_GROUPS)[number];
 
 export interface StageOptimal {
   /** The best few, shortest first. */
@@ -41,12 +46,17 @@ export interface StageOptimal {
 /** How many are shown. */
 export const STAGE_OPTIMAL_SHOWN = 3;
 
-const crossSolution = (cross: OptimalCross, frame: Frame): StageSolution => ({ ...cross, frame: turnedDown(frame, cross.colour).frame });
+const crossSolution = (cross: OptimalCross, frame: Frame, group: CrossGroup): StageSolution => ({ ...cross, frame: turnedDown(frame, cross.colour).frame, group });
+
+/** The easiest of the fewest moves among `colours`, as optimalCrosses orders them; with `ends`, ending on no cross of another colour on the way when there is one such. */
+function bestCross(state: CubeState, frame: Frame, colours: readonly CubeColour[], ends: boolean): OptimalCross | undefined {
+  return optimalCrosses(state, frame, 1, colours, ends)[0] ?? (ends ? optimalCrosses(state, frame, 1, colours, false)[0] : undefined);
+}
 
 /**
- * The cross: the best few of any colour (as the cross solve's Optimal
- * Cross), the last of them the solve's own colour's best when none of them
- * is its colour. The pair: the best few for its slot.
+ * The cross: one row for each group (the solve's colour, the colour
+ * opposite, the best of the other four), each the easiest of its fewest
+ * moves. The pair: the best few for its slot.
  */
 export function stageOptimal(request: StageOptimalRequest): StageOptimal {
   const { state, frame } = request;
@@ -55,11 +65,16 @@ export function stageOptimal(request: StageOptimalRequest): StageOptimal {
     return { solutions, fewest: solutions[0]?.moves.length ?? 0 };
   }
   const { colour, ends } = request;
-  let crosses = optimalCrosses(state, frame, STAGE_OPTIMAL_SHOWN, undefined, ends);
-  if (!crosses.some((c) => c.colour === colour)) {
-    const own = optimalCrosses(state, frame, 1, [colour], ends);
-    crosses = [...crosses.slice(0, STAGE_OPTIMAL_SHOWN - own.length), ...own];
-  }
+  const opposite = oppositeColour(colour);
+  const colours: Record<CrossGroup, CubeColour[]> = {
+    used: [colour],
+    opposite: [opposite],
+    other: CUBE_COLOURS.filter((c) => c !== colour && c !== opposite),
+  };
+  const solutions = CROSS_GROUPS.flatMap((group) => {
+    const cross = bestCross(state, frame, colours[group], ends);
+    return cross ? [crossSolution(cross, frame, group)] : [];
+  });
   const fewest = crossDistances(state)[FACES.indexOf(colourFace(colour))];
-  return { solutions: crosses.map((c) => crossSolution(c, frame)), fewest };
+  return { solutions, fewest };
 }

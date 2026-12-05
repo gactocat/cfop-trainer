@@ -891,7 +891,8 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
   const scrambled = useMemo(() => (replay ? null : recordScrambled(record, fallback)), [replay, record, fallback]);
   // A cross solve's shortest crosses, under its stages, played on its cube.
   const start = record.event === 'cross' ? (replay?.points[0] ?? scrambled) : null;
-  const crosses = useOptimalCrosses(start);
+  // Grouped by the colour the solve made (as the scramble is held for one timed by hand: the bottom).
+  const crosses = useOptimalCrosses(start, record.crossColour ?? (start ? FACE_COLOUR[start.frame.D] : 'white'));
   const crossPlay = useCrossPlay(start, crosses);
   // Played, the cube is brought into view where it is not kept there (a solve timed by hand).
   const cube = useRef<HTMLDivElement | null>(null);
