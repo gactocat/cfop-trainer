@@ -244,10 +244,23 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
 
   return (
     <span className="relative inline-flex">
-      <button data-ui="SolveShare.button" type="button" onClick={press}
-        aria-label={t('solve.share')} title={t('solve.share')} className={`${iconButtonClass('ghost', false, size)} ${className}`}>
-        {SHARE_ICON}
-      </button>
+      {(() => {
+        // Comparison only: which look the share button takes (?share=a|b|c|d).
+        const v = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('share') ?? '';
+        const label = v === 'b';
+        const cls = v === 'a' ? `${iconButtonClass('ghost', false, size)} !text-zinc-800 dark:!text-zinc-100 [&_svg]:size-[18px]`
+          : v === 'b' ? buttonClass('secondary', 'sm')
+          : v === 'c' ? iconButtonClass('ghostAccent', false, size)
+          : v === 'd' ? `${iconButtonClass('outline', false, size)} !rounded-full`
+          : iconButtonClass('ghost', false, size);
+        return (
+          <button data-ui="SolveShare.button" type="button" onClick={press} suppressHydrationWarning
+            aria-label={t('solve.share')} title={t('solve.share')} className={`${cls} ${className}`}>
+            {SHARE_ICON}
+            {label && <span>{t('solve.share')}</span>}
+          </button>
+        );
+      })()}
       <span role="status" data-ui="SolveShare.note"
         className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-[11px] leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
         {note ? t(note) : ''}
