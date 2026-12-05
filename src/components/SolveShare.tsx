@@ -18,7 +18,7 @@ import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
-import { buttonClass, Icon, iconButtonClass, Loader } from './ui';
+import { buttonClass, Icon, Loader } from './ui';
 
 // A solve's result to share: as one image (X and the like), drawn by the
 // server from what the result shows (lib/share-image), so it is the same
@@ -244,9 +244,10 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
 
   return (
     <span className="relative inline-flex">
-      <button data-ui="SolveShare.button" type="button" onClick={press}
-        aria-label={t('solve.share')} title={t('solve.share')} className={`${iconButtonClass('ghost', false, size)} ${className}`}>
+      {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
+      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary', size)} ${className}`}>
         {SHARE_ICON}
+        {t('solve.share')}
       </button>
       <span role="status" data-ui="SolveShare.note"
         className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-[11px] leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>

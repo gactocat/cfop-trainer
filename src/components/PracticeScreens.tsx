@@ -99,15 +99,14 @@ function ResultActions({ result, practice, holding, caseStats, single, onRetry, 
     <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
       <div className="flex items-center gap-2">
         {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
-        <div className="relative">
-          <button type="button" onClick={onNext} className={buttonClass('primary')}>
-            {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
-            <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-          </button>
-          {result && !undone && (
-            <span className="absolute top-0 left-full ml-2 flex"><PracticeShareButton result={result} practice={practice} holding={holding} from="result" /></span>
-          )}
-        </div>
+        <button type="button" onClick={onNext} className={buttonClass('primary')}>
+          {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
+          <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+        </button>
+        {/* In the row, so the row stays centred and inside the card; kept in place (hidden) once undone, so nothing moves. */}
+        {result && (
+          <span className={`flex ${undone ? 'invisible' : ''}`}><PracticeShareButton result={result} practice={practice} holding={holding} from="result" /></span>
+        )}
       </div>
       <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
         {undone ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span> : (

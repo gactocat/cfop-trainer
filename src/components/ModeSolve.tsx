@@ -297,13 +297,13 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>
           )}
           actions={(
-            // Share beside Next, out of the row's flow, so Next stays centred where it was.
-            <div className="relative">
+            // Next and Share as one centred row, as in a practice's result.
+            <div className="flex items-center gap-2">
               <button type="button" onClick={goNext} className={buttonClass('primary')}>
                 {t('trainer.noScramble.next')}
                 <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
               </button>
-              <span className="absolute top-0 left-full ml-2 flex"><ShareButton record={result} from="result" /></span>
+              <ShareButton record={result} from="result" />
             </div>
           )}
         />
