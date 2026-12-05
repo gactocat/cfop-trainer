@@ -376,8 +376,12 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
           const tone = stage.skipped ? T[500] : T[100];
           return (
             <div key={stage.stage} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, margin: `0 ${u(-8)}px`, padding: `${u(4)}px ${u(8)}px`, borderTop: row > 0 ? rule() : 'none', color: tone }}>
+              {/* The stage's colour in the row's margin, down its every line (its moves' too), as the app's table draws it; one line, as tall as its name. */}
+              <div style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
+              <div style={{ display: 'flex', position: 'absolute', left: u(-8), width: u(4), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1,
+                ...(!stage.skipped && stage.notation ? { top: 0, bottom: 0 } : { top: u(3), height: u(14) }) }} />
               <div style={{ display: 'flex', alignItems: 'center', height: u(20) }}>
-                <div style={{ display: 'flex', width: u(4), height: u(14), marginLeft: u(-8), marginRight: u(6), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1 }} />
+                <div style={{ display: 'flex', width: u(2), flexShrink: 0 }} />
                 <div style={{ display: 'flex', minWidth: u(NAME_WIDTH), flexShrink: 0, whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>
                   {slotOf(stage) ? (
                     // A pair's slot as a line under its name, as the app's table draws it.
@@ -410,6 +414,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                   {stage.notation}
                 </div>
               )}
+              </div>
             </div>
           );
         })}

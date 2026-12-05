@@ -41,9 +41,12 @@ export const STAGE_COLOUR: Record<SolveStage, string> = {
   pll: STICKER_COLOURS.red,
 };
 
-/** A stage's colour as a short upright bar before its name. */
-export function StageMark({ stage, faint = false, className = '' }: { stage: SolveStage; faint?: boolean; className?: string }) {
-  return <span aria-hidden className={`h-3.5 w-1 shrink-0 rounded-full ${faint ? 'opacity-30' : ''} ${className}`} style={{ backgroundColor: STAGE_COLOUR[stage] }} />;
+/**
+ * A stage's colour as a short upright bar before its name; `tall`, as tall
+ * as its placing makes it (the table's: down a row's every line).
+ */
+export function StageMark({ stage, faint = false, tall = false, className = '' }: { stage: SolveStage; faint?: boolean; tall?: boolean; className?: string }) {
+  return <span aria-hidden className={`${tall ? '' : 'h-3.5'} w-1 shrink-0 rounded-full ${faint ? 'opacity-30' : ''} ${className}`} style={{ backgroundColor: STAGE_COLOUR[stage] }} />;
 }
 
 /**
@@ -252,18 +255,23 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const marked = !!onPick && stage.stage === current;
               const name = t(STAGE_LABEL[stage.stage]);
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
+              // A row with its moves under its figures: two lines or more.
+              const lines = !stage.skipped && !!stage.notation;
               // A pair's slot, under its name; the cross's one colour stays beside it.
               const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  {/*
+                    The stage's colour in the row's margin, so the name has the column to itself:
+                    down the row's every line, its moves' too (wrapped or not), the row's padding
+                    above and below it, so the next stage's starts apart; a row of one line, as tall as its name.
+                  */}
+                  <StageMark stage={stage.stage} faint={stage.skipped} tall={!!lines}
+                    className={`absolute left-0 ${lines ? 'inset-y-1.5' : 'top-1/2 -translate-y-1/2'}`} />
                   {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
                   <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
                     <span className="flex items-center pl-0.5">
-                      {/* The stage's colour in the row's margin, so the name has the column to itself. */}
-                      <span className="relative self-center">
-                        <StageMark stage={stage.stage} faint={stage.skipped} className="absolute -left-2.5 top-1/2 -translate-y-1/2" />
-                      </span>
                       {onPick ? (
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                         <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
