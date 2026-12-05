@@ -74,6 +74,13 @@ const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base`;
 const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 /**
+ * The moves, a count of one or two digits under a wider name, centred under
+ * it: right-aligned, they sat against the TPS beside them, a gap less than a
+ * digit apart, and read as one figure. From @sm the columns share out the
+ * room and stand well apart, so the moves stay right-aligned there.
+ */
+const MOVES = '@max-sm:text-center';
+/**
  * A stage's moves, the row's second line across the table: quiet, in the
  * moves' own face, wrapping within the table's width (it adds none of its
  * own, so a long F2L does not widen the columns).
@@ -224,7 +231,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
             <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
             <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.moves')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
@@ -270,7 +277,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                   ) : (
                     <>
                       <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
-                      <span role="cell" className={NUM}>{stage.moves}</span>
+                      <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
