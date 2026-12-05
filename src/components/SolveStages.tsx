@@ -142,12 +142,55 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * beside the stage's name: its name as the app's lists give it, leading to
  * its page, or the skip.
  */
-function CaseBadge({ met }: { met: StageCase }) {
+// COMPARE ONLY: which way a pair's slot colours go with its chip (localStorage 'debug:f2l-variant').
+export type F2LVariant = 'now' | 'A' | 'B' | 'C' | 'D' | 'E';
+function f2lVariant(): F2LVariant {
+  try { return (localStorage.getItem('debug:f2l-variant') as F2LVariant) || 'now'; } catch { return 'now'; }
+}
+
+/** Two colours side by side, each half of the box (B, C). */
+function halves(colours: readonly CubeColour[]) {
+  const [a, b = a] = colours;
+  return `linear-gradient(90deg, ${STICKER_COLOURS[a]} 50%, ${STICKER_COLOURS[b]} 50%)`;
+}
+
+export function CaseBadge({ met, colours, variant = 'now' }: { met: StageCase; colours?: readonly CubeColour[]; variant?: F2LVariant }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = 'relative z-[1]';
   if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
-  return <Badge href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</Badge>;
+  const name = stageCaseName(met);
+  if (!colours || colours.length < 2) return <Badge href={stageCaseHref(met)} className={place}>{name}</Badge>;
+  if (variant === 'B') {
+    // A frame over the chip's edge, the left half in the slot's left colour, the right half in its right.
+    const [a, b = a] = colours;
+    return (
+      <Badge href={stageCaseHref(met)} className={place}>
+        {name}
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-l border-[1.5px] border-r-0" style={{ borderColor: STICKER_COLOURS[a] }} />
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-1/2 rounded-r border-[1.5px] border-l-0" style={{ borderColor: STICKER_COLOURS[b] }} />
+      </Badge>
+    );
+  }
+  if (variant === 'C') {
+    return (
+      <span className={`${place} inline-flex`}>
+        <Badge href={stageCaseHref(met)}>{name}</Badge>
+        <span aria-hidden className="absolute inset-x-0 -bottom-[4px] h-[3px] rounded-full" style={{ background: halves(colours) }} />
+      </span>
+    );
+  }
+  if (variant === 'D' || variant === 'E') {
+    return (
+      <Badge href={stageCaseHref(met)} className={`${place} gap-1 !pl-1`}>
+        <span className="flex overflow-hidden rounded-[2px] ring-1 ring-zinc-400/60 dark:ring-zinc-500/60">
+          {colours.map((c, i) => <span key={i} className="size-2.5" style={{ backgroundColor: STICKER_COLOURS[c] }} />)}
+        </span>
+        {variant === 'E' && met.stage !== 'oll' && met.stage !== 'pll' ? name.replace(/^F2L /, '') : name}
+      </Badge>
+    );
+  }
+  return <Badge href={stageCaseHref(met)} className={place}>{name}</Badge>;
 }
 
 /**
@@ -206,6 +249,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordStageCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
+  const variant = useMemo(() => (typeof window === 'undefined' ? 'now' : f2lVariant()), []);
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   if (stages.length === 0) return null;
@@ -258,7 +302,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     {/* A stage skipped in the table has its SKIP chip already. */}
                     {/* A pair's case in place of its colours. */}
                     <span className="flex min-w-0 items-center">
-                      {stage.skipped ? null : met ? <CaseBadge met={met} />
+                      {variant === 'A' || stage.skipped ? null : met ? <CaseBadge met={met} colours={colours[stage.stage]} variant={variant} />
                         : colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
                     </span>
                   </span>
@@ -274,6 +318,13 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
+                      {variant === 'A' && (colours[stage.stage] || met) && (
+                        // A: a line of its own under the name, the colours then the case.
+                        <span className="col-span-full flex items-center gap-1.5 pt-1">
+                          {colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                          {met && <CaseBadge met={met} />}
+                        </span>
+                      )}
                       {stage.notation && (
                         <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || onOptimal ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (
