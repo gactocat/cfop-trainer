@@ -12,7 +12,7 @@ import { modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec, type RecogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { JoinedColours } from './CubeColourMark';
+import { ColourUnderline, JoinedColours } from './CubeColourMark';
 import { Tokens } from './CubeSteps';
 import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
 
@@ -158,16 +158,24 @@ function CaseBadge({ met }: { met: StageCase }) {
 }
 
 /**
- * The colours a stage was built in, beside its name where OLL and PLL have
- * their case: the cross's, or the two of the slot an F2L pair went into
- * (left, right, with the cross at the bottom), as one rounded shape about
- * as tall as the name's letters, a pair's two colours joined in it with a
- * straight edge between them.
+ * The cross's colour, beside its name where OLL and PLL have their case: a
+ * rounded square about as tall as the name's letters. (A pair's two colours
+ * go under its name, StageName.)
  */
 function StageColours({ colours }: { colours: readonly CubeColour[] }) {
   return (
     <JoinedColours colours={colours} ui="SolveStages.colours" className="relative z-[1]" />
   );
+}
+
+/**
+ * A stage's name, and under an F2L pair's the two colours of the slot it
+ * went into (left, right, with the cross at the bottom) as a line, so the
+ * column beside it is the case's alone.
+ */
+function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] }) {
+  if (!slot) return <>{name}</>;
+  return <span className="relative inline-block">{name}<ColourUnderline colours={slot} ui="SolveStages.colours" /></span>;
 }
 
 // A cube solve stage by stage, the stages of its kind (CFOP: the cross, each
@@ -184,8 +192,8 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // has its row marked (the stage's name takes the press, stretched over the
 // row). F2L4, OLL and PLL have a badge beside their names with the case the
 // solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one;
-// the cross and each F2L pair, the colours they were built in
-// (stage-colours.ts); a pair with a case has it in place of its colours (on a phone both would push the table past its width). With `onPlay`, a play button before each
+// the cross, its colour beside its name, and each F2L pair the two colours
+// of its slot as a line under its name (stage-colours.ts). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
@@ -244,6 +252,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const marked = !!onPick && stage.stage === current;
               const name = t(STAGE_LABEL[stage.stage]);
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
+              // A pair's slot, under its name; the cross's one colour stays beside it.
+              const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
@@ -258,15 +268,14 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                         <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
                           className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
-                          {name}
+                          <StageName name={name} slot={slot} />
                         </button>
-                      ) : name}
+                      ) : <StageName name={name} slot={slot} />}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    {/* A pair's case in place of its colours. */}
                     <span className="flex min-w-0 items-center">
                       {stage.skipped ? null : met ? <CaseBadge met={met} />
-                        : colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                        : stage.stage === 'cross' && colours.cross && <StageColours colours={colours.cross} />}
                     </span>
                   </span>
                   {stage.skipped ? (

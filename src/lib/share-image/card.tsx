@@ -167,6 +167,18 @@ function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: n
   );
 }
 
+/** An F2L pair's two slot colours, which go under its name; none for the cross (beside it) or a skipped stage. */
+const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage.startsWith('f2l') && stage.colours.length === 2 ? stage.colours : null);
+
+/** Two colours as a 3 px line under a name, left half and right half, in the colour squares' frame (the app's ColourUnderline). */
+function SlotLine({ colours }: { colours: readonly CubeColour[] }) {
+  return (
+    // One gradient with a hard stop rather than two boxes, which Satori draws with a seam between them.
+    <div style={{ display: 'flex', position: 'absolute', left: u(-1), right: u(-1), bottom: u(-2), height: u(5), border: `${u(1)}px solid ${T[600]}`, borderRadius: u(2),
+      backgroundImage: `linear-gradient(90deg, ${STICKER_COLOURS[colours[0]]} 50%, ${STICKER_COLOURS[colours[1] ?? colours[0]]} 50%)` }} />
+  );
+}
+
 /** Moves, TPS, inspection and the cross's colour, as a row of labels over a rule over their values (Figures). */
 function Figures({ payload, text, width }: { payload: SharePayload; text: Record<ShareTextKey, string>; width: number }) {
   const figures: [string, ReactNode][] = [];
@@ -327,7 +339,7 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
   );
 }
 
-/** The stages as a narrow table: the name, its case or colours, then the figures close by; the moves under them, wrapped. */
+/** The stages as a narrow table: the name (a pair's slot colours under it), its case or the cross's colour, then the figures close by; the moves under them, wrapped. */
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
   const cells = (stage: ShareStage) => [
@@ -366,14 +378,22 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
             <div key={stage.stage} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, margin: `0 ${u(-8)}px`, padding: `${u(4)}px ${u(8)}px`, borderTop: row > 0 ? rule() : 'none', color: tone }}>
               <div style={{ display: 'flex', alignItems: 'center', height: u(20) }}>
                 <div style={{ display: 'flex', width: u(4), height: u(14), marginLeft: u(-8), marginRight: u(6), borderRadius: u(2), backgroundColor: STAGE_COLOUR[stage.stage], opacity: stage.skipped ? 0.3 : 1 }} />
-                <div style={{ display: 'flex', minWidth: u(NAME_WIDTH), flexShrink: 0, whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>{text[STAGE_LABEL[stage.stage]]}</div>
+                <div style={{ display: 'flex', minWidth: u(NAME_WIDTH), flexShrink: 0, whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 500, fontSize: u(14) }}>
+                  {slotOf(stage) ? (
+                    // A pair's slot as a line under its name, as the app's table draws it.
+                    <div style={{ display: 'flex', position: 'relative' }}>
+                      {text[STAGE_LABEL[stage.stage]]}
+                      <SlotLine colours={slotOf(stage)!} />
+                    </div>
+                  ) : text[STAGE_LABEL[stage.stage]]}
+                </div>
                 <div style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
                   {!stage.skipped && stage.case && (
                     <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(5)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(10) }}>
                       {stage.case}
                     </div>
                   )}
-                  {!stage.skipped && !stage.case && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
+                  {!stage.skipped && !stage.case && !slotOf(stage) && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
                 </div>
                 {stage.skipped ? (
                   <div style={{ display: 'flex', width: u(widths.reduce((a, b) => a + b + GAP, 0)) }}>

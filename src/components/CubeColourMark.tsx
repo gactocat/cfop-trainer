@@ -57,3 +57,20 @@ export function JoinedColours({ colours, ui, className = '' }: { colours: readon
     </span>
   );
 }
+
+/**
+ * Two colours as a line under a word, left half and right half: the slot an
+ * F2L pair went into, under the stage's name. 3 px in the squares' faint
+ * frame, so white and yellow show on a light surface. Named for screen
+ * readers as the squares are. Its parent is `relative` and as wide as the word.
+ */
+export function ColourUnderline({ colours, ui }: { colours: readonly CubeColour[]; ui?: string }) {
+  const { t } = useT();
+  const label = colours.map((colour) => t(COLOUR_NAME[colour])).join(', ');
+  return (
+    <span data-ui={ui} role="img" aria-label={label} title={label}
+      className="pointer-events-none absolute inset-x-0 -bottom-px flex h-[3px] overflow-hidden rounded-[1px] ring-1 ring-zinc-300 dark:ring-zinc-600">
+      {colours.map((colour, i) => <span key={i} className="flex-1" style={{ backgroundColor: STICKER_COLOURS[colour] }} />)}
+    </span>
+  );
+}

@@ -345,11 +345,14 @@ same way (`pairCaseOf`), for the pair the stage put in (the slot of its
 colours, `recordStageSlots` in `stage-colours.ts`), but only when, as the
 stage began, its corner is in the top layer or that slot and so is its
 edge: with a piece in another open slot (or anywhere else) the pair is not
-one of the 41 and the row keeps its colours. A pair in place as the stage
-began is never the one it put in, so has none. A pair's badge takes the
-place of its slot's colours (on a phone both would push the table past its
-width), in the column of OLL's and PLL's, on the share image too; a pair
-with no case keeps them. `scripts/verify-cfop-solver.mts` sets up every
+one of the 41 and the row has no case. A pair in place as the stage
+began is never the one it put in, so has none. A pair's badge goes in the
+column of OLL's and PLL's; its slot's two colours go under its name, as a
+3 px line split left and right in the colour squares' faint frame (so
+white and yellow show on a light surface), whether or not it has a case,
+so the column is the case's alone (a phone has no room for both there).
+The cross keeps its colour's square beside its name. The share image
+draws the same. `scripts/verify-cfop-solver.mts` sets up every
 case in each slot after each AUF on every cross face, as the last pair and
 with two other slots open, and pieces in another slot (none); solves the
 developer cube's solver made (both modes with pairs, human-like) each name
@@ -395,7 +398,7 @@ round the cross in first, then the four edges between the layers; M2L
 (the middle layer first) the edges first, then the corners. Such a solve shows two stages in place of F2L1 to F2L4: Layer 1
 (the corners) and Layer 2 (the edges), in the order made, so LBL is
 Layer 1, Layer 2 and M2L Layer 2, Layer 1. They are green as the pairs
-are, and have no slot colours beside their names. Everything that shows
+are, and have no slot colours under their names. Everything that shows
 the stages follows: the table (its rows, play, the share under the time),
 the replay's line and its names (where the names would touch, the two
 share one LBL or M2L in place of F2L), the stage buttons, the share image
