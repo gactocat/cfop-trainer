@@ -309,7 +309,11 @@ recognition and execution (in that order, the share image's too), a row each (`S
 (in the row's colour, bold and a size over the rest, which are muted; the
 replay's line draws the stages' shares, so the panel shows no share of its
 own), and the times are in seconds
-to the tenth ("4.4s"). At the right of the panel's head, recognition's share
+to the tenth ("4.4s"). The figures are right-aligned but the moves: on a
+phone (the share image too) their one or two digits are centred under the
+wider Moves, or they sit a gap from the TPS beside them and read as one
+figure; from @sm, where the columns share the room out, they are
+right-aligned with the rest. At the right of the panel's head, recognition's share
 of the whole solve: a 20 px ring, the share as its arc in the timer
 digits' colour over a gray track (execution, the rest), and "Recog 32%"
 at 11 px, no taller than the head's line (`Panel`'s `aside`). It is the

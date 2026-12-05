@@ -343,8 +343,9 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
     const lines = !s.skipped && s.notation ? lineCount(s.notation, Math.floor(inner / (size * MONO_ADVANCE))) : 0;
     return sum + 1 + 8 + 20 + (lines ? 2 + lines * size * 1.3 : 0);
   }, 0) <= height) ?? 10;
+  // The moves centred under their wider name, as the app's table does: right-aligned, a one or two digit count sat a gap from the TPS beside it and read as one figure.
   const columns = (values: ReactNode[], styles: (i: number) => object) => values.map((value, i) => (
-    <div key={i} style={{ display: 'flex', justifyContent: 'flex-end', width: u(widths[i]), marginLeft: u(GAP), ...styles(i) }}>{value}</div>
+    <div key={i} style={{ display: 'flex', justifyContent: i === 1 ? 'center' : 'flex-end', width: u(widths[i]), marginLeft: u(GAP), ...styles(i) }}>{value}</div>
   ));
   const total = stages.reduce((sum, s) => sum + (s.skipped ? 0 : s.ms), 0);
   return (
