@@ -103,7 +103,7 @@ When the MAC is asked for in the browser, the field has a guide under it
 (`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), closed until one of
 three ways is picked, easiest first: let the browser read it (the flag's
 address to copy, as a site cannot open `chrome://` pages, then Enabled,
-restart, connect again), copy it from the iOS app, or look it up
+restart and connect again), copy it from the iOS app, or look it up
 (`chrome://bluetooth-internals`; on a Mac, `system_profiler
 SPBluetoothDataType` in Terminal after connecting there once). Edge gets
 `edge://` addresses, and the steps for the system in use come first. While a

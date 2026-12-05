@@ -45,7 +45,6 @@ export function SmartCubeMacGuide() {
             </li>
             <li>{t('smartCube.mac.step.enable')}</li>
             <li>{t('smartCube.mac.step.restart', { browser })}</li>
-            <li>{t('smartCube.mac.step.again')}</li>
           </ol>
         </div>
       )}
