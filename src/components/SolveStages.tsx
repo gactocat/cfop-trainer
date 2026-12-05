@@ -143,7 +143,25 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * its page, or the skip.
  */
 // COMPARE ONLY: which way a pair's slot colours go with its chip (localStorage 'debug:f2l-variant').
-export type F2LVariant = 'now' | 'A' | 'B' | 'C' | 'D' | 'E';
+export type F2LVariant = 'now' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F1' | 'F2';
+export type UnderlineLook = 'thin' | 'plain' | 'ring';
+
+/**
+ * F: the slot's two colours as a line under the stage's name, left half and
+ * right half. 'ring' (the one shown in the table) is 3 px in a faint frame,
+ * as the colour squares have, so white and yellow show on a light surface.
+ */
+export function NameUnderline({ colours, look = 'ring' }: { colours: readonly CubeColour[]; look?: UnderlineLook }) {
+  const [a, b = a] = colours;
+  const h = look === 'thin' ? 'h-[2px]' : 'h-[3px]';
+  const frame = look === 'ring' ? 'ring-1 ring-zinc-300 dark:ring-zinc-600' : '';
+  return (
+    <span aria-hidden className={`pointer-events-none absolute inset-x-0 -bottom-px flex overflow-hidden rounded-[1px] ${h} ${frame}`}>
+      <span className="flex-1" style={{ backgroundColor: STICKER_COLOURS[a] }} />
+      <span className="flex-1" style={{ backgroundColor: STICKER_COLOURS[b] }} />
+    </span>
+  );
+}
 function f2lVariant(): F2LVariant {
   try { return (localStorage.getItem('debug:f2l-variant') as F2LVariant) || 'now'; } catch { return 'now'; }
 }
@@ -281,6 +299,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const marked = !!onPick && stage.stage === current;
               const name = t(STAGE_LABEL[stage.stage]);
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
+              // F: a pair's slot colours under its name (not the cross's: one colour, shown by its square).
+              const underlined = (variant === 'F1' || variant === 'F2') && stage.stage.startsWith('f2l') && !stage.skipped && (colours[stage.stage]?.length ?? 0) >= 2;
               return (
                 <div key={stage.stage} role="row"
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
@@ -295,15 +315,15 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                         <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
                           className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
-                          {name}
+                          {underlined ? <span className="relative inline-block">{name}<NameUnderline colours={colours[stage.stage]!} /></span> : name}
                         </button>
-                      ) : name}
+                      ) : underlined ? <span className="relative inline-block">{name}<NameUnderline colours={colours[stage.stage]!} /></span> : name}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
                     {/* A pair's case in place of its colours. */}
                     <span className="flex min-w-0 items-center">
                       {variant === 'A' || stage.skipped ? null : met ? <CaseBadge met={met} colours={colours[stage.stage]} variant={variant} />
-                        : colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}
+                        : colours[stage.stage] && !(variant === 'F1' && underlined) && <StageColours colours={colours[stage.stage]!} />}
                     </span>
                   </span>
                   {stage.skipped ? (
