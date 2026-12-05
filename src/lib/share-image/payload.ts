@@ -41,7 +41,7 @@ export interface ShareStage {
   notation: string;
   /** The OLL or PLL case met, as the app's lists name it (OLL 27, Ub Perm), or Skip. */
   case: string | null;
-  /** The cross's colour, or an F2L slot's two. */
+  /** An F2L pair's slot's two colours; none for another stage. */
   colours: CubeColour[];
 }
 

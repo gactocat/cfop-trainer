@@ -167,7 +167,7 @@ function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: n
   );
 }
 
-/** An F2L pair's two slot colours, which go under its name; none for the cross (beside it) or a skipped stage. */
+/** An F2L pair's two slot colours, which go under its name; none for a skipped stage. */
 const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage.startsWith('f2l') && stage.colours.length === 2 ? stage.colours : null);
 
 /** Two colours as a 3 px line under a name, left half and right half, in the colour squares' frame (the app's ColourUnderline). */
@@ -339,7 +339,7 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
   );
 }
 
-/** The stages as a narrow table: the name (a pair's slot colours under it), its case or the cross's colour, then the figures close by; the moves under them, wrapped. */
+/** The stages as a narrow table: the name (a pair's slot colours under it), its case, then the figures close by; the moves under them, wrapped. */
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
   const cells = (stage: ShareStage) => [
@@ -397,7 +397,6 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                       {stage.case}
                     </div>
                   )}
-                  {!stage.skipped && !stage.case && !slotOf(stage) && stage.colours.length > 0 && <ColourMark colours={stage.colours} size={12} />}
                 </div>
                 {stage.skipped ? (
                   <div style={{ display: 'flex', width: u(widths.reduce((a, b) => a + b + GAP, 0)) }}>

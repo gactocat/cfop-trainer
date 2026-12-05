@@ -29,7 +29,7 @@ export const COLOUR_NAME: Record<CubeColour, MessageKey> = {
 };
 
 // A small square of a cube colour, named (in English, COLOUR_NAME) for
-// screen readers and on hover: the cross's colour beside a solve's Cross,
+// screen readers and on hover: the cross's colour in a solve's figures,
 // the colours a stage was built in. `bare` leaves out its own frame and
 // rounding, for squares joined into one shape that has them.
 export function CubeColourMark({ colour, bare = false, className = 'size-2.5' }: { colour: CubeColour; bare?: boolean; className?: string }) {

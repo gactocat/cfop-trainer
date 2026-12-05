@@ -106,7 +106,8 @@ export function sharePayload(record: SolveRecord, fallback: Frame, locale: Local
       tps: stage.tps,
       notation: stage.notation,
       case: name,
-      colours: [...(colours[stage.stage] ?? [])],
+      // An F2L pair's slot only; the cross's colour is the figures' (`cross`).
+      colours: stage.stage.startsWith('f2l') ? [...(colours[stage.stage] ?? [])] : [],
     };
   });
   return {

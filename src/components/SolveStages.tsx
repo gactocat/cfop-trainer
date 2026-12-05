@@ -12,7 +12,7 @@ import { modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec, type RecogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { ColourUnderline, JoinedColours } from './CubeColourMark';
+import { ColourUnderline } from './CubeColourMark';
 import { Tokens } from './CubeSteps';
 import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
 
@@ -52,7 +52,7 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
 /**
  * One table for every row: the stage's name as wide as the longest (Cross, or
  * Layer 1 and 2 for a solve made a layer at a time),
- * then the case or colours beside it, starting at one place in every row;
+ * then the case beside it, starting at one place in every row;
  * the number columns at least as wide as their widest figure (a stage over
  * 10 s or a minute included) and never closer than the gap (a little less
  * on a phone, 5 px, so a long case such as Gb Perm still fits beside Layer
@@ -161,17 +161,6 @@ function CaseBadge({ met }: { met: StageCase }) {
 }
 
 /**
- * The cross's colour, beside its name where OLL and PLL have their case: a
- * rounded square about as tall as the name's letters. (A pair's two colours
- * go under its name, StageName.)
- */
-function StageColours({ colours }: { colours: readonly CubeColour[] }) {
-  return (
-    <JoinedColours colours={colours} ui="SolveStages.colours" className="relative z-[1]" />
-  );
-}
-
-/**
  * A stage's name, and under an F2L pair's the two colours of the slot it
  * went into (left, right, with the cross at the bottom) as a line, so the
  * column beside it is the case's alone.
@@ -195,8 +184,8 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // has its row marked (the stage's name takes the press, stretched over the
 // row). F2L4, OLL and PLL have a badge beside their names with the case the
 // solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one;
-// the cross, its colour beside its name, and each F2L pair the two colours
-// of its slot as a line under its name (stage-colours.ts). With `onPlay`, a play button before each
+// each F2L pair has the two colours of its slot as a line under its name
+// (stage-colours.ts); the cross's colour is the figures' above, not here. With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
@@ -257,7 +246,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
               // A row with its moves under its figures: two lines or more.
               const lines = !stage.skipped && !!stage.notation;
-              // A pair's slot, under its name; the cross's one colour stays beside it.
+              // A pair's slot, under its name.
               const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row"
@@ -282,8 +271,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
                     <span className="flex min-w-0 items-center">
-                      {stage.skipped ? null : met ? <CaseBadge met={met} />
-                        : stage.stage === 'cross' && colours.cross && <StageColours colours={colours.cross} />}
+                      {!stage.skipped && met && <CaseBadge met={met} />}
                     </span>
                   </span>
                   {stage.skipped ? (
