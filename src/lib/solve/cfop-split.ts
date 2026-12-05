@@ -67,8 +67,8 @@ export const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F:
 const CORNER_FACELETS = [[8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11], [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]];
 const EDGE_FACELETS = [[5, 10], [7, 19], [3, 37], [1, 46], [32, 16], [28, 25], [30, 43], [34, 52], [23, 12], [21, 41], [50, 39], [48, 14]];
 // The faces of each corner and edge, as in cube-state.ts.
-const CORNER_FACES: Face[][] = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
-const EDGE_FACES: Face[][] = [['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'], ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'], ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']];
+export const CORNER_FACES: readonly Face[][] = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
+export const EDGE_FACES: readonly Face[][] = [['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'], ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'], ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']];
 
 /** The 54 stickers, each as the face whose colour it has (centres fixed, in Kociemba's order). */
 export function facelets(state: CubeState): Face[] {
@@ -130,15 +130,15 @@ export function cfopLevel(state: CubeState, cross: Face): number {
 }
 
 /**
- * The F2L slots around `cross` whose pair is in place, each as the two side
+ * The F2L slots around `cross` whose pair is in place, each with the two side
  * faces it sits between, left then right as seen from outside with the
  * cross at the bottom (the corner's faces clockwise from the cross's).
  */
-export function pairsInPlace(state: CubeState, cross: Face): [Face, Face][] {
-  return PARTS[cross].slots.filter(({ corner, edge }) => cornerHome(state, corner) && edgeHome(state, edge)).map(({ corner }) => {
+export function slotsInPlace(state: CubeState, cross: Face): { corner: number; edge: number; sides: [Face, Face] }[] {
+  return PARTS[cross].slots.filter(({ corner, edge }) => cornerHome(state, corner) && edgeHome(state, edge)).map(({ corner, edge }) => {
     const faces = CORNER_FACES[corner];
     const at = faces.indexOf(cross);
-    return [faces[(at + 1) % 3], faces[(at + 2) % 3]];
+    return { corner, edge, sides: [faces[(at + 1) % 3], faces[(at + 2) % 3]] };
   });
 }
 

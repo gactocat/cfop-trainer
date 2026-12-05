@@ -138,7 +138,7 @@ const OPTIMAL_ICON = (
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
- * The F2L (the last pair's), OLL or PLL case the solve met, as a badge
+ * The F2L (a pair's), OLL or PLL case the solve met, as a badge
  * beside the stage's name: its name as the app's lists give it, leading to
  * its page, or the skip.
  */
@@ -176,9 +176,9 @@ function StageColours({ colours }: { colours: readonly CubeColour[] }) {
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
 // row). F2L4, OLL and PLL have a badge beside their names with the case the
-// solve met (stage-case.ts); the cross and each F2L pair, the colours they
-// were built in (stage-colours.ts); F2L4 has its case in place of its
-// colours (on a phone both would push the table past its width). With `onPlay`, a play button before each
+// solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one;
+// the cross and each F2L pair, the colours they were built in
+// (stage-colours.ts); a pair with a case has it in place of its colours (on a phone both would push the table past its width). With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
@@ -256,7 +256,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       ) : name}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    {/* A case in place of the colours: F2L4's slot is the one the pairs above left. */}
+                    {/* A pair's case in place of its colours. */}
                     <span className="flex min-w-0 items-center">
                       {stage.skipped ? null : met ? <CaseBadge met={met} />
                         : colours[stage.stage] && <StageColours colours={colours[stage.stage]!} />}

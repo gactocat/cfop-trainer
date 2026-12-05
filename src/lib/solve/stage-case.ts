@@ -1,16 +1,17 @@
-// Which case a recorded cube solve met at its last F2L pair, OLL and PLL,
-// read from the cube as each stage began, so a case is named as the app's
-// lists name it (F2L 37, OLL 27, H Perm). A stage begun already done is a
-// skip: the four pairs in for F2L4, the last layer oriented for OLL, the
-// cube solved but for an AUF for PLL. Pure, see
-// scripts/verify-cfop-solver.mts.
+// Which case a recorded cube solve met at its F2L pairs, OLL and PLL, read
+// from the cube as each stage began, so a case is named as the app's lists
+// name it (F2L 37, OLL 27, H Perm). A stage begun already done is a skip:
+// the four pairs in for F2L4, the last layer oriented for OLL, the cube
+// solved but for an AUF for PLL. Pure, see scripts/verify-cfop-solver.mts.
 //
 // OLL and PLL are matched against the app's algorithms for every case (each
-// after an AUF, as the developer cube's solver picks them). The last pair
-// is matched by where its pieces are: with the cross and three pairs in,
-// its corner and edge are each in the top layer or its own slot, and turned
-// about the vertical to put the slot at front-right and with an AUF, they
-// stand as one of the 41 cases' setups leaves them (or solved).
+// after an AUF, as the developer cube's solver picks them). A pair is
+// matched by where its pieces are: when its corner and edge are each in the
+// top layer or its own slot, turned about the vertical to put the slot at
+// front-right and with an AUF, they stand as one of the 41 cases' setups
+// leaves them. The last pair's always are (the other slots are full); an
+// earlier pair's only sometimes, and with a piece anywhere else (another
+// open slot) it has no case.
 
 import { F2L_DEFINITIONS } from '@/data/f2l-definitions';
 import { getOLLDefinition } from '@/data/oll-definitions';
@@ -21,8 +22,9 @@ import { rotationNeutral } from '@/lib/cube-rotation';
 import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
-import { cfopLevel, OPPOSITE, slotPieces } from '@/lib/solve/cfop-split';
+import { cfopLevel, CORNER_FACES, EDGE_FACES, OPPOSITE, slotPieces } from '@/lib/solve/cfop-split';
 import { recordStageStarts } from '@/lib/solve/mode-record';
+import { recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { caseByAlgorithm, solvedButFor } from '@/lib/solver/cfop-solver';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
@@ -30,23 +32,23 @@ import { OLL_IDS, type OLLId } from '@/types/oll';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
 export type StageCase =
-  | { stage: 'f2l4'; id: F2LId }
+  | { stage: F2LStage; id: F2LId }
   | { stage: 'oll'; id: OLLId }
   | { stage: 'pll'; id: PllId }
   | { stage: 'f2l4' | 'oll' | 'pll'; skip: true };
 
 /** The stages a case is named for. */
 export type CaseStage = StageCase['stage'];
-export const isCaseStage = (stage: string): stage is CaseStage => stage === 'f2l4' || stage === 'oll' || stage === 'pll';
+export const isCaseStage = (stage: string): stage is CaseStage => /^f2l[1-4]$/.test(stage) || stage === 'oll' || stage === 'pll';
 
 /** A case's name as the app's lists give it (F2L 37, OLL 27, H Perm), the same in every language. */
 export function stageCaseName(met: Exclude<StageCase, { skip: true }>): string {
-  if (met.stage === 'f2l4') return `F2L ${F2L_DEFINITIONS[met.id].number}`;
-  return met.stage === 'oll' ? getOLLDefinition(met.id)?.name ?? met.id : PLL_DEFINITIONS[met.id].name;
+  if (met.stage === 'oll') return getOLLDefinition(met.id)?.name ?? met.id;
+  return met.stage === 'pll' ? PLL_DEFINITIONS[met.id].name : `F2L ${F2L_DEFINITIONS[met.id].number}`;
 }
 
 /** A case's page in the app. */
-export const stageCaseHref = (met: Exclude<StageCase, { skip: true }>) => `/${met.stage === 'f2l4' ? 'f2l' : met.stage}/${met.id}`;
+export const stageCaseHref = (met: Exclude<StageCase, { skip: true }>) => `/${met.stage === 'oll' || met.stage === 'pll' ? met.stage : 'f2l'}/${met.id}`;
 
 const OLL_CASES = OLL_IDS.map((id) => OLL_PRESET_ALGORITHMS[id] ?? []);
 const PLL_CASES = PLL_IDS.map((id) => PRESET_ALGORITHMS[id] ?? []);
@@ -104,23 +106,34 @@ export function lastSlotCaseOf(state: CubeState, cross: Face): StageCase | null 
   if (level !== 4) return null;
   const open = slotPieces(cross).slots.find(({ corner, edge }) =>
     state.cp[corner] !== corner || state.co[corner] !== 0 || state.ep[edge] !== edge || state.eo[edge] !== 0);
-  if (!open) return null;
-  // The way of holding it (cross down) that puts this slot at front-right: its corner at DFR.
+  const id = open && pairCaseOf(state, cross, open);
+  return id ? { stage: 'f2l4', id } : null;
+}
+
+/**
+ * The F2L case of the pair for `slot` (its corner and edge, numbered by their
+ * home places) on a cube with the cross on `cross`: null unless the corner
+ * and the edge are each in the top layer or that slot, and not both in place.
+ */
+export function pairCaseOf(state: CubeState, cross: Face, slot: { corner: number; edge: number }): F2LId | null {
   const top = OPPOSITE[cross];
+  const [corner, edge] = [cornerSpot(state, slot.corner), edgeSpot(state, slot.edge)];
+  const cornerFits = corner[0] === slot.corner || CORNER_FACES[corner[0]].includes(top);
+  const edgeFits = edge[0] === slot.edge || EDGE_FACES[edge[0]].includes(top);
+  if (!cornerFits || !edgeFits) return null;
+  // The way of holding it (cross down) that puts this slot at front-right: its corner at DFR.
   const frame = SIDES.filter((f) => f !== cross && f !== top).map((f) => crossDown(cross, f))
-    .find((fr) => cornerIn(open.corner, [cross, fr.F, fr.R]));
+    .find((fr) => cornerIn(slot.corner, [cross, fr.F, fr.R]));
   if (!frame) return null;
-  const spots = spotsFor(frame, open.corner, open.edge);
+  const spots = spotsFor(frame, slot.corner, slot.edge);
   for (let n = 0; n < 4; n++) {
     const s = n ? applyTurn(state, top, n) : state;
-    const id = spots.get(spotKey(cornerSpot(s, open.corner), edgeSpot(s, open.edge)));
-    if (id) return { stage: 'f2l4', id };
+    const id = spots.get(spotKey(cornerSpot(s, slot.corner), edgeSpot(s, slot.edge)));
+    if (id) return id;
   }
   return null;
 }
 
-// The faces of each corner, as in cube-state.ts.
-const CORNER_FACES: Face[][] = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
 const cornerIn = (corner: number, faces: readonly Face[]) => faces.every((f) => CORNER_FACES[corner].includes(f));
 
 /** The OLL case of a cube whose first two layers are done around `cross`; null when none fits. */
@@ -140,13 +153,24 @@ export function pllCaseOf(state: CubeState, cross: Face): StageCase | null {
   return i === null ? null : { stage: 'pll', id: PLL_IDS[i] };
 }
 
-/** The last pair's, OLL and PLL cases of a recorded cube solve, for the stages it has; none for a solve that cannot be replayed. */
+/**
+ * The F2L pairs', OLL and PLL cases of a recorded cube solve, for the stages
+ * it has; none for a solve that cannot be replayed. F2L1 to F2L3 have one
+ * only when their pair stood as a case (pairCaseOf).
+ */
 export function recordStageCases(record: SolveRecord): Partial<Record<CaseStage, StageCase>> {
   const read = recordStageStarts(record);
   if (!read) return {};
   const { cross, starts } = read;
+  const out: Partial<Record<CaseStage, StageCase>> = {};
+  const slots = recordStageSlots(record)?.slots ?? {};
+  for (const stage of ['f2l1', 'f2l2', 'f2l3'] as const) {
+    const slot = slots[stage];
+    const id = slot && pairCaseOf(slot.start, cross, slot);
+    if (id) out[stage] = { stage, id };
+  }
   const f2l4 = starts.f2l4 && lastSlotCaseOf(starts.f2l4, cross);
   const oll = starts.oll && ollCaseOf(starts.oll, cross);
   const pll = starts.pll && pllCaseOf(starts.pll, cross);
-  return { ...(f2l4 ? { f2l4 } : {}), ...(oll ? { oll } : {}), ...(pll ? { pll } : {}) };
+  return { ...out, ...(f2l4 ? { f2l4 } : {}), ...(oll ? { oll } : {}), ...(pll ? { pll } : {}) };
 }

@@ -16,13 +16,14 @@ import { colourFace, colourFrame, CUBE_COLOURS, FACE_COLOUR, turnedDown, type Co
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
-import { lastSlotCaseOf, ollCaseOf, pllCaseOf, recordStageCases } from '@/lib/solve/stage-case';
+import { lastSlotCaseOf, ollCaseOf, pairCaseOf, pllCaseOf, recordStageCases } from '@/lib/solve/stage-case';
+import { recordStageSlots } from '@/lib/solve/stage-colours';
 import { F2L_DEFINITIONS } from '@/data/f2l-definitions';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { cubeSolveTurn, startCubeSolve, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
-import { cfopLevel, crossFace, OPPOSITE, splitOnFace } from '@/lib/solve/cfop-split';
+import { cfopLevel, CORNER_FACES, crossFace, EDGE_FACES, OPPOSITE, slotPieces, splitOnFace } from '@/lib/solve/cfop-split';
 import { modeCubeSolve, modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
 import { generateModeScramble, randomModeState, scrambleCrossFace } from '@/lib/solve/mode-scramble';
 import { scrambleState } from '@/lib/solve/scramble';
@@ -264,6 +265,8 @@ for (const mode of SOLVE_MODES as SolveMode[]) {
 }
 
 const lastSlotCases = new Set<string>();
+// F2L1-3 stages made, and those named a case.
+const earlyPairs = { made: 0, named: 0, byStage: {} as Record<string, [named: number, made: number]> };
 
 // --- Human-like: wasted F2L moves keep every stage where it is, the waste
 // quarters and the pace's unevenness read back right, the means near the pace.
@@ -323,6 +326,35 @@ const lastSlotCases = new Set<string>();
         const met = recordStageCases(record).f2l4;
         ok(!!met && ('skip' in met) === last.skipped, `${name}: F2L4 named (${JSON.stringify(met)}, skipped ${last.skipped})`);
         if (met && 'id' in met) lastSlotCases.add(met.id);
+      }
+      // An earlier pair is named just when its corner and edge are each in the top layer or its own slot.
+      const cases = recordStageCases(record);
+      const slots = recordStageSlots(record)?.slots ?? {};
+      for (const st of modeRecordStages(record)!.filter((x) => ['f2l1', 'f2l2', 'f2l3'].includes(x.stage) && !x.skipped)) {
+        const stage = st.stage as 'f2l1' | 'f2l2' | 'f2l3';
+        const slot = slots[stage];
+        ok(!!slot, `${name}: ${stage} has its slot`);
+        const top = OPPOSITE[colourFace(record.crossColour!)];
+        const c = slot!.start.cp.indexOf(slot!.corner);
+        const e = slot!.start.ep.indexOf(slot!.edge);
+        const fits = (c === slot!.corner || CORNER_FACES[c].includes(top)) && (e === slot!.edge || EDGE_FACES[e].includes(top));
+        const met = cases[stage];
+        ok(fits === !!met, `${name}: ${stage} named (${JSON.stringify(met)}) just when its pieces fit (${fits})`);
+        // The case named is the pair's: its own algorithm, after an AUF, held with the slot at front-right, puts it in.
+        if (met && 'id' in met && met.stage !== 'oll' && met.stage !== 'pll') {
+          const solvedBy = FACES.filter((f) => f !== OPPOSITE[top] && f !== top).some((front) => {
+            const frame = colourFrame({ top: FACE_COLOUR[top], front: FACE_COLOUR[front] })!;
+            return ['', 'U', 'U2', "U'"].some((auf) => {
+              const after = applyPlan(slot!.start, planSetup(rotationNeutral(`${auf} ${F2L_DEFINITIONS[met.id].primaryAlg}`), frame)!);
+              return after.cp[slot!.corner] === slot!.corner && after.co[slot!.corner] === 0 && after.ep[slot!.edge] === slot!.edge && after.eo[slot!.edge] === 0;
+            });
+          });
+          ok(solvedBy, `${name}: ${stage}'s ${met.id} algorithm puts its pair in`);
+        }
+        const tally = (earlyPairs.byStage[stage] ??= [0, 0]);
+        earlyPairs.made++;
+        tally[1]++;
+        if (met) { earlyPairs.named++; tally[0]++; }
       }
       if (mode !== 'cfop') continue;
       solves++;
@@ -400,6 +432,47 @@ const lastSlotCases = new Set<string>();
   }
 }
 
+// --- An earlier pair's F2L case: every case set up in each slot (by y),
+// after each AUF, on every cross face, with two other slots open, is named as
+// itself; with a piece in another open slot it is none.
+{
+  const AUF = ['', 'U', 'U2', "U'"];
+  const Y = ['', 'y', 'y2', "y'"];
+  for (const cross of FACES) {
+    const top = OPPOSITE[cross];
+    const front = FACES.find((f) => f !== cross && f !== top)!;
+    const frame = colourFrame({ top: FACE_COLOUR[top], front: FACE_COLOUR[front] })!;
+    const setUp = (alg: string) => applyPlan(SOLVED, planSetup(rotationNeutral(alg), frame)!);
+    // The slot at front-right after each y: its corner at DFR as held.
+    const slotAfter = (y: string) => {
+      const s = setUp(`${y} R U R'`);
+      return slotPieces(cross).slots.find(({ corner, edge }) => s.cp[corner] !== corner || s.ep[edge] !== edge)!;
+    };
+    for (const y of Y) {
+      const slot = slotAfter(y);
+      for (const id of F2L_IDS) {
+        for (const auf of AUF) {
+          // The back-left and front-left pairs taken out first (L moves leave the front-right slot alone).
+          const state = setUp(`${y} L' U' L U2 L U L' ${F2L_DEFINITIONS[id].setupAlg} ${auf}`);
+          eq(cfopLevel(state, cross) <= 3, true, `${id} on ${cross}, ${y || 'no y'}: two slots more are open`);
+          eq(pairCaseOf(state, cross, slot), id, `${id} on ${cross}, ${y || 'no y'}, ${auf || 'no AUF'}: named as itself with other slots open`);
+        }
+      }
+      // The pair put into the back-left slot: in another open slot, no case.
+      const elsewhere = setUp(`${y} R U R' U' L' U L`);
+      const c = elsewhere.cp.indexOf(slot.corner);
+      ok(!CORNER_FACES[c].includes(top) && c !== slot.corner, `${cross}, ${y || 'no y'}: the corner is in another slot`);
+      eq(pairCaseOf(elsewhere, cross, slot), null, `${cross}, ${y || 'no y'}: a corner in another slot, no case`);
+      const edgeOut = setUp(`${y} R U R' U2 L' U' L U2 R U' R'`);
+      const e = edgeOut.ep.indexOf(slot.edge);
+      ok(!EDGE_FACES[e].includes(top) && e !== slot.edge, `${cross}, ${y || 'no y'}: the edge is in another slot`);
+      eq(pairCaseOf(edgeOut, cross, slot), null, `${cross}, ${y || 'no y'}: an edge in another slot, no case`);
+      eq(pairCaseOf(SOLVED, cross, slot), null, `${cross}, ${y || 'no y'}: a pair in place, no case`);
+    }
+  }
+}
+
+ok(earlyPairs.made > 0 && earlyPairs.named > 0, `the solves' earlier pairs are named sometimes (${earlyPairs.named} of ${earlyPairs.made})`);
 ok(lastSlotCases.size >= 30, `the solves' last pairs cover the cases (${lastSlotCases.size} of 41)`);
 initTwoPhase();
-console.log(`verify-cfop-solver: ${checks} checks passed; the solves met ${lastSlotCases.size} of the 41 last-pair cases.`);
+console.log(`verify-cfop-solver: ${checks} checks passed; the solves met ${lastSlotCases.size} of the 41 last-pair cases; F2L1-3 named in ${earlyPairs.named} of ${earlyPairs.made} (${(100 * earlyPairs.named / earlyPairs.made).toFixed(1)}%; ${Object.entries(earlyPairs.byStage).map(([k, [n, m]]) => `${k} ${n}/${m}`).join(', ')}).`);
