@@ -1,6 +1,6 @@
 'use client';
 
-// Prototype (practice-timeline-time): two more ways to show where an
+// Prototype (practice-timeline-time): more ways to show where an
 // attempt's time went, picked with ?pv= (b1, the bars over a2's stretches,
 // is a2's Timeline with `bars`):
 //
@@ -10,6 +10,9 @@
 // - b3: the moves split at their pauses into runs, the band in proportion
 //   to time, each run's moves written over (or under) its block and the
 //   pause between two runs written in its gap when there is room.
+// - b4 / b5: the pace (TPS) as a faint area, behind a2's row (moves in
+//   order across, b4, drawn by PaceArea in a2's Timeline) or over b3's
+//   band (time across, b5).
 //
 // Only for a smart cube's timed moves; without one, a2's even row and its note.
 
