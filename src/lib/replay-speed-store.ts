@@ -3,10 +3,11 @@
 // as the smart cube's settings are kept.
 const STORAGE_KEY = 'cfop:replay-speed:v1';
 
-export const REPLAY_SPEEDS = [0.5, 0.75, 1, 2, 5] as const;
+export const REPLAY_SPEEDS = [0.2, 0.5, 1, 2, 5] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 
 const DEFAULT: ReplaySpeed = 1;
+// A pace no longer offered (0.75x, once among them) or anything else falls back to the default.
 const decode = (raw: unknown): ReplaySpeed => (REPLAY_SPEEDS as readonly unknown[]).includes(raw) ? raw as ReplaySpeed : DEFAULT;
 
 let cached: ReplaySpeed | null = null;

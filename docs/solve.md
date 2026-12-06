@@ -756,7 +756,8 @@ made: each move when it was made on the solve's clock (its last turn's
 time, `SolveReplay.moves[].t`), each turn cut short to the time before the
 next (`made.ms` in `VirtualCube`), after half a second on the scrambled
 cube. From its first move to its last it takes as long as the solve did,
-over the pace chosen: 0.5x, 0.75x, 1x, 2x or 5x, a small pill opening a
+over the pace chosen: 0.2x, 0.5x, 1x, 2x or 5x (a pace kept from
+before that is no longer offered reads as 1x), a small pill opening a
 vertical slider above it (`ReplaySpeedControl`, snapping to the paces and
 changing it as it is dragged; arrow keys too), kept on the device
 (`lib/replay-speed-store.ts`, never the account; a shared solve's viewer
