@@ -3,9 +3,14 @@
 // on their own (SOLVE_MODE_ENTRIES, from lib/solve/solve-modes.ts). Full
 // Solve takes the whole row of its group, in the same colours. A solve's
 // tile writes the first word of its name large and "Solve" small under it,
-// so the group does not read "Solve" four times over.
+// so the group does not read "Solve" four times over. An algorithm's tile
+// writes its case count the same way ("41 CASES"), in English in every
+// language.
 
 import type { MessageKey } from '@/i18n/messages';
+import { F2L_IDS } from '@/types/f2l';
+import { OLL_IDS } from '@/types/oll';
+import { PLL_IDS } from '@/types/pll';
 import { SOLVE_MODE, SOLVE_MODES, type SolveMode } from '@/lib/solve/solve-modes';
 
 /** What the entry's cube drawing highlights: a stage's stickers (the cross, the first two layers, the last layer), or the whole cube. */
@@ -15,7 +20,7 @@ export interface HomeEntry {
   id: string;
   href: string;
   name: string;
-  /** A smaller word under the name (a solve's "Solve"); `name` is then the name's first word. */
+  /** A smaller word under the name: a solve's "Solve" (`name` is then the name's first word), or an algorithm set's case count. */
   sub?: string;
   art: HomeEntryArt;
   /** Takes the whole row of its group (the same tile otherwise). */
@@ -42,14 +47,16 @@ export const SOLVE_MODE_ENTRIES: readonly HomeEntry[] = SOLVE_MODES.map((mode) =
   ...(mode === 'cfop' ? { wide: true } : {}),
 }));
 
+const cases = (ids: readonly string[]) => `${ids.length} cases`;
+
 export const HOME_GROUPS: readonly HomeGroup[] = [
   {
     id: 'algorithms',
     title: 'landing.group.algorithms',
     entries: [
-      { id: 'f2l', href: '/f2l', name: 'F2L', art: 'f2l' },
-      { id: 'oll', href: '/oll', name: 'OLL', art: 'oll' },
-      { id: 'pll', href: '/pll', name: 'PLL', art: 'pll' },
+      { id: 'f2l', href: '/f2l', name: 'F2L', sub: cases(F2L_IDS), art: 'f2l' },
+      { id: 'oll', href: '/oll', name: 'OLL', sub: cases(OLL_IDS), art: 'oll' },
+      { id: 'pll', href: '/pll', name: 'PLL', sub: cases(PLL_IDS), art: 'pll' },
     ],
   },
   { id: 'solve', title: 'landing.group.solve', entries: SOLVE_MODE_ENTRIES },
