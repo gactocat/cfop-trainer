@@ -4,15 +4,23 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { useT } from '@/hooks/useT';
 import type { DayCount, Period, PeriodPoint } from '@/lib/solve/solve-analysis';
 import { activityLevels, activityWeeks, dayKey } from '@/lib/solve/solve-analysis';
+import { Loader } from './ui';
 
-/** The width of a box, followed as it changes (0 before it is measured). */
+/**
+ * The width of a box, followed as it changes (0 before it is measured).
+ * Read once before the first paint too: a ResizeObserver's first report
+ * waits for a frame, which a tab in the background (or a page captured as
+ * it is drawn) may not give, leaving a chart unmeasured.
+ */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    const measure = (w: number) => { if (w > 0) setWidth(Math.floor(w)); };
+    measure(el.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -139,7 +147,8 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
           </>
         )}
       </p>
-      <div ref={ref} className="mt-1 w-full" style={{ height: (width > 0 ? CHART_H : 150) + COUNT_H }}>
+      <div ref={ref} className="mt-1 flex w-full items-center justify-center" style={{ height: (width > 0 ? CHART_H : 150) + COUNT_H }}>
+        {!chart && <Loader className="size-6 text-[#43bd89]" delayed />}
         {chart && (
           <svg role="img" aria-label={label} width={width} height={CHART_H + COUNT_H} className="block touch-pan-y select-none"
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') setPicked(null); }}>

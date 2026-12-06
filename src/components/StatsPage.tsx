@@ -108,8 +108,9 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
     mean.tps !== null && <Figure key="tps" size="sm" label={t('stats.meanTps')} value={mean.tps.toFixed(2)} />,
   ].filter(Boolean);
   return (
-    <Section area="lg:[grid-area:summary]" title={t('stats.summary')} icon={SUMMARY_ICON}>
-      <div data-ui="StatsSummary" className="flex flex-col gap-5 py-1">
+    <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
+      {/* Three rows (the bests; Solves and Total Time; the means), down the middle of a panel as tall as Records beside it. */}
+      <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-center gap-5 py-1">
         {big.length > 0 && <Figures fill>{big}</Figures>}
         <Figures fill>
           <Figure size="sm" label={t('stats.solves')} value={String(summary.count)} />
