@@ -122,11 +122,11 @@ function ResetEverything() {
 // on or off on this device, the notes written with it and, while it is on,
 // the developer cube (a smart cube made in software; its panel turns it).
 // Nobody else sees it. Turning developer mode off disconnects the cube
-// (DevMode). While it is on, every time can be shown scaled for
-// screenshots (shown-time.ts); off, they show as measured.
+// (DevMode). While it is on, recognition and execution can each be shown
+// scaled for screenshots (shown-time.ts); off, times show as measured.
 function DevModeSettings() {
   const { t } = useT();
-  const { developer, enabled, setEnabled, timePercent, setTimePercent } = useDevMode();
+  const { developer, enabled, setEnabled, timePercents, setTimePercent } = useDevMode();
   const cube = useSmartCube();
   if (!developer) return null;
   const devCube = cube.virtual && cube.status !== 'idle';
@@ -165,8 +165,16 @@ function DevModeSettings() {
       {enabled && (
         <SettingRow icon={<StopwatchIcon />} label={t('devMode.timeScale')} info="dev.timeScale">
           {(labelId) => (
-            <span data-ui="DevModeSettings.timeScale">
-              <Slider values={TIME_PERCENTS} value={timePercent} onChange={setTimePercent} format={(percent) => `${percent}%`} labelledBy={labelId} />
+            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1">
+              {(['recog', 'exec'] as const).map((part) => (
+                <span key={part} className="flex items-center gap-2">
+                  <span id={`${labelId}-${part}`} className="w-11 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t(part === 'recog' ? 'solve.stage.recognition' : 'solve.stage.execution')}
+                  </span>
+                  <Slider values={TIME_PERCENTS} value={timePercents[part]} onChange={(percent) => setTimePercent(part, percent)}
+                    format={(percent) => `${percent}%`} labelledBy={`${labelId} ${labelId}-${part}`} />
+                </span>
+              ))}
             </span>
           )}
         </SettingRow>

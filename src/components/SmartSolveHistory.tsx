@@ -69,7 +69,7 @@ function HistoryRow({ record, date }: { record: SmartSolveRecord; date: Intl.Dat
         </span>
         {record.recognitionMs !== null && (
           <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-            {t('smartCube.trainer.recognition', { seconds: formatSolveTime(record.recognitionMs) })}
+            {t('smartCube.trainer.recognition', { seconds: formatSolveTime(record.recognitionMs, { recog: true }) })}
           </span>
         )}
         <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">{date.format(new Date(record.recordedAt))}</span>

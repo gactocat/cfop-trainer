@@ -15,7 +15,7 @@ import { formatTps } from '@/lib/shown-time';
  * solve cut to the hundredth, as the result shows it, a mean of several
  * rounded (`over` is how many solves it is over).
  */
-const time = (value: number | null, over: number) => (value === null ? '-' : `${formatSolveTime(value * 1000, { average: over > 1 })}s`);
+const time = (value: number | null, over: number, recog = false) => (value === null ? '-' : `${formatSolveTime(value * 1000, { average: over > 1, recog })}s`);
 const moves1 = (value: number | null) => (value === null ? '-' : value.toFixed(1));
 
 // This session as a whole (the mean time in the timer's digits, then mean
@@ -37,8 +37,8 @@ export function SessionStats({ results, heading = true, className = '' }: {
   // neither says anything.
   const showCounts = rows.some((row) => row.count > 1);
   const th = 'px-1 py-1 font-medium';
-  const best = (value: number) => (
-    <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000)}s` })}</span>
+  const best = (value: number, recog = false) => (
+    <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000, { recog })}s` })}</span>
   );
   return (
     <section data-ui="SessionStats" className={`w-full ${CARD} p-4 text-sm ${className}`}>
@@ -64,7 +64,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
           </div>
           <Figures className="mt-4">
             {totals.meanRecognition && (
-              <Figure label={t('trainer.session.meanRecognition')} value={<span className={RECOGNITION_TEXT}>{time(totals.meanRecognition.mean, totals.meanRecognition.count)}</span>} />
+              <Figure label={t('trainer.session.meanRecognition')} value={<span className={RECOGNITION_TEXT}>{time(totals.meanRecognition.mean, totals.meanRecognition.count, true)}</span>} />
             )}
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={formatTps(totals.meanTps)} />
@@ -89,7 +89,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
                     </td>
                     {withRecognition && (
                       <td className={`px-1 py-1 ${RECOGNITION_TEXT}`}>
-                        {row.recognition ? <>{time(row.recognition.mean, row.recognition.count)}{row.recognition.count > 1 && best(row.recognition.best)}</> : '-'}
+                        {row.recognition ? <>{time(row.recognition.mean, row.recognition.count, true)}{row.recognition.count > 1 && best(row.recognition.best, true)}</> : '-'}
                       </td>
                     )}
                     <td className="px-1 py-1">{time(row.solve.mean, row.solve.count)}{row.solve.count > 1 && best(row.solve.best)}</td>

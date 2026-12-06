@@ -16,6 +16,7 @@ import {
 } from '@/lib/smart-cube/holding';
 import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type TimedTurn, type TwoLayers } from '@/lib/solve/cfop-split';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
+import { measuredRecord } from '@/lib/solve/measured-record';
 
 /** The kind of solve: CFOP, or one of its parts on its own (see solve-modes.ts). */
 export type SolveEvent = 'cfop' | 'cross' | 'f2l' | 'll';
@@ -199,7 +200,9 @@ const readings = new WeakMap<object, RecordReading>();
  * top, green front with a white cross: x2). A record whose turns do not
  * replay to its stored stages (the cube resynced mid-solve) keeps them.
  */
-export function readRecord(record: ReadableRecord): RecordReading | null {
+export function readRecord(shown: ReadableRecord): RecordReading | null {
+  // Read from the turns alone, so a solve shown scaled reads as its record measured.
+  const record = measuredRecord(shown);
   const { turns, split } = record;
   if (!turns || !split) return null;
   let reading = readings.get(record);
@@ -220,16 +223,16 @@ export function recordMoveCount(record: ReadableRecord & Pick<SolveRecord, 'move
   return reading && record.turns ? cfopMoveCount(record.turns, reading.split) : record.moveCount;
 }
 
-/** A record with a penalty set or taken off. */
+/** A record with a penalty set or taken off (the record measured, for one shown scaled). */
 export function withPenalty(record: SolveRecord, penalty: Penalty | null): SolveRecord {
-  const next = { ...record };
+  const next = { ...measuredRecord(record) };
   delete next.penalty;
   return penalty ? { ...next, penalty } : next;
 }
 
-/** A record starred as a favourite, or no longer. */
+/** A record starred as a favourite, or no longer (the record measured, for one shown scaled). */
 export function withFavorite(record: SolveRecord, favorite: boolean): SolveRecord {
-  const next = { ...record };
+  const next = { ...measuredRecord(record) };
   delete next.favorite;
   return favorite ? { ...next, favorite: true } : next;
 }

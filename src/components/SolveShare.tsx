@@ -14,6 +14,8 @@ import { shownSharePayload } from '@/lib/share-image/shown';
 import { fetchShareImage, saveImage, shareImage, ShareImageError, sharesToSheet } from '@/lib/share-image/share';
 import { isNativeApp } from '@/lib/native';
 import { solveLink } from '@/lib/solve/solve-link';
+import { measuredRecord } from '@/lib/solve/measured-record';
+import { shownSolve } from '@/lib/solve/shown-solve';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
@@ -97,12 +99,14 @@ function warmCard(link: string) {
 export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
+  // The link and the post as measured; the image as the screen shows it (developer mode can scale it).
+  const measured = measuredRecord(record);
   return (
     <ShareDialogButton size={size} className={className} subject={{
-      link: () => solveLink(record, linkOrigin()),
-      payload: (locale, theme) => sharePayload(record, frame, locale, theme),
+      link: () => solveLink(measured, linkOrigin()),
+      payload: (locale, theme) => sharePayload(shownSolve(measured), frame, locale, theme),
       fileName: fileName(record.recordedAt),
-      time: formatShareTime(record),
+      time: formatShareTime(measured),
       track: (target) => track('share_image', { mode: record.event, from, target }),
     }} />
   );

@@ -5,6 +5,7 @@ import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
+import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
@@ -466,7 +467,13 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
  * 0.00 in the colour of a press held. A press held during the inspection
  * keeps its count under the digits.
  */
-export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: TimerFace; inspectionSince: number | null; inspectionSeconds: InspectionSeconds }) {
+export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (elapsed) => elapsed }: {
+  face: TimerFace;
+  inspectionSince: number | null;
+  inspectionSeconds: InspectionSeconds;
+  /** The running time as shown, before the formatters' scale: a cube's solve stretches its recognition so far (shown-solve.ts); otherwise all execution. */
+  shown?: (elapsed: number) => number;
+}) {
   const { t } = useT();
   const now = useNow(face.kind !== 'zero' || inspectionSince !== null);
   const inspection = inspectionSince === null ? null : inspectionShown(Math.max(0, now - inspectionSince), inspectionSeconds);
@@ -487,7 +494,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds }: { face: 
     <DigitsArea over={over} under={under}>
       {face.kind === 'inspection'
         ? <TimerDigits text={inspectionText} />
-        : <TimerDigits ms={face.kind === 'running' ? Math.max(0, now - face.since) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
+        : <TimerDigits ms={face.kind === 'running' ? shown(Math.max(0, now - face.since)) : 0} tone={face.kind === 'zero' ? face.tone : 'plain'} />}
     </DigitsArea>
   );
 }
@@ -962,7 +969,7 @@ function ResultBody({ record, fallback, scrambleAction, children }: { record: So
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record, label, cube = null, lead, corner, penalty, actions, scrambleAction }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction }: {
   record: SolveRecord;
   label: string;
   cube?: ReactNode;
@@ -973,6 +980,8 @@ export function SolveResult({ record, label, cube = null, lead, corner, penalty,
   actions?: ReactNode;
   scrambleAction?: ReactNode;
 }) {
+  // Its times as developer mode shows them (shown-solve.ts).
+  const record = useShownSolve(measured);
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
   const head = Boolean(lead || corner);

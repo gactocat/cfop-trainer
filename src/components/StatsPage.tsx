@@ -26,6 +26,8 @@ import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
 import { Icon, LoaderArea, Panel, Segmented } from './ui';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
+import { measuredRecord } from '@/lib/solve/measured-record';
+import { shownFacts } from '@/lib/solve/shown-solve';
 
 const SUMMARY_ICON = <Icon><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></Icon>;
 const ACTIVITY_ICON = <Icon><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></Icon>;
@@ -274,9 +276,10 @@ export function StatsPage() {
   const snapshot = useSolves(mode);
   const records = snapshot.solves;
   const version = useSyncExternalStore(subscribeFacts, getFactsVersion, getFactsServerVersion);
-  useEffect(() => { requestFacts(records); }, [records]);
+  // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
+  useEffect(() => { requestFacts(records.map(measuredRecord)); }, [records]);
   const level = useMemo(() => (version >= 0 ? levelRead(records) : -1), [records, version]);
-  const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: factsOf(record.id) })) : []), [records, version]);
+  const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(factsOf(record.id)) })) : []), [records, version]);
   const [opened] = useState(mode);
   useEffect(() => { track('stats_opened', { mode: opened }); }, [opened]);
 

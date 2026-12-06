@@ -5,7 +5,7 @@
 // ao50, five of an ao100. DNFs are dropped as the worst; with more DNFs than
 // are dropped the average is a DNF too. Times are milliseconds, newest first.
 
-import { shownMs } from '@/lib/shown-time';
+import { shownMs, shownRecogMs } from '@/lib/shown-time';
 import type { Penalty } from '@/lib/solve/solve-record';
 
 /** A DNF, as a time: slower than any. */
@@ -65,18 +65,25 @@ export function solveStats(times: readonly number[]): SolveStats {
 }
 
 // Every time below is written as shown (shown-time.ts): scaled in developer
-// mode. `asIs` writes the time given, already shown or to be kept as
-// measured (a post's text, a link's title).
+// mode, as execution, or as recognition with `recog` (a recognition time on
+// its own: a practice's). `asIs` writes the time given, already shown or to
+// be kept as measured (a post's text, a link's title).
+
+interface Shown {
+  asIs?: boolean;
+  recog?: boolean;
+}
+const shown = (ms: number, { asIs = false, recog = false }: Shown) => (asIs ? ms : recog ? shownRecogMs(ms) : shownMs(ms));
 
 /**
  * A time as a timer shows it: seconds with hundredths, minutes when longer
  * ("1:05.32"), DNF as "DNF". Singles are cut to the hundredth as the WCA
  * does; averages are rounded. Null shows as a dash.
  */
-export function formatSolveTime(ms: number | null, { average = false, asIs = false }: { average?: boolean; asIs?: boolean } = {}): string {
+export function formatSolveTime(ms: number | null, { average = false, ...how }: { average?: boolean } & Shown = {}): string {
   if (ms === DNF) return 'DNF';
   if (ms === null || !Number.isFinite(ms)) return '-';
-  if (!asIs) ms = shownMs(ms);
+  ms = shown(ms, how);
   const cs = average ? Math.round(ms / 10) : Math.floor(ms / 10);
   const minutes = Math.floor(cs / 6000);
   const rest = cs - minutes * 6000;
@@ -91,8 +98,8 @@ export function formatSolveTime(ms: number | null, { average = false, asIs = fal
  * milliseconds kept (a solve's, or a practice's seconds times 1000), with a
  * hair added so a sum like 1.23 s (1229.9999…) still shows as .230.
  */
-export function timerParts(ms: number, { asIs = false } = {}): { whole: string; fraction: string } {
-  if (!asIs) ms = shownMs(ms);
+export function timerParts(ms: number, how: Shown = {}): { whole: string; fraction: string } {
+  ms = shown(ms, how);
   const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
   const minutes = Math.floor(total / 60000);
   const rest = total - minutes * 60000;
@@ -108,8 +115,8 @@ export function timerParts(ms: number, { asIs = false } = {}): { whole: string; 
  * ("12.345", "1:02.345"): the result's times beside the timer (a DNF's time
  * measured, the recognition, a stage's figures on its own page).
  */
-export function formatTimerTime(ms: number, { asIs = false } = {}): string {
-  const { whole, fraction } = timerParts(ms, { asIs });
+export function formatTimerTime(ms: number, how: Shown = {}): string {
+  const { whole, fraction } = timerParts(ms, how);
   return `${whole}${fraction}`;
 }
 
@@ -127,8 +134,8 @@ export function formatShareTime({ ms, penalty }: { ms: number; penalty?: Penalty
  * "62.3s" past a minute), cut as a timer is, with the same hair as
  * timerParts.
  */
-export function formatStageTime(ms: number, { asIs = false } = {}): string {
-  if (!asIs) ms = shownMs(ms);
+export function formatStageTime(ms: number, how: Shown = {}): string {
+  ms = shown(ms, how);
   const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
   const tenths = Math.floor(total / 100);
   return `${Math.floor(tenths / 10)}.${tenths % 10}s`;

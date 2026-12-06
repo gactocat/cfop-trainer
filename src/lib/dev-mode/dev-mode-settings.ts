@@ -44,41 +44,57 @@ export function setDevModeEnabled(enabled: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-// The scale developer mode shows times at, for screenshots (shown-time.ts):
-// a percent, 50 to 150 in steps of 5, 100 at first. Kept on this device only,
-// as developer mode is; it matters only while developer mode is on.
+// The scales developer mode shows times at, for screenshots (shown-time.ts):
+// recognition's and execution's, each a percent, 50 to 150 in steps of 5,
+// 100 at first. Kept on this device only, as developer mode is; they matter
+// only while developer mode is on. The key once held one percent for every
+// time (`{ percent }`): read, it is both.
 export const DEV_TIME_SCALE_KEY = 'cfop:dev-time-scale:v1';
 export const TIME_PERCENTS = Array.from({ length: 21 }, (_, i) => 50 + i * 5);
 export const DEFAULT_TIME_PERCENT = 100;
 
-let cachedPercent: number | null = null;
+export interface TimePercents {
+  recog: number;
+  exec: number;
+}
+const DEFAULT_PERCENTS: TimePercents = { recog: DEFAULT_TIME_PERCENT, exec: DEFAULT_TIME_PERCENT };
+
+let cachedPercents: TimePercents | null = null;
 const percentListeners = new Set<() => void>();
 
-function readPercent(): number {
+const percentOf = (value: unknown): number | null => (typeof value === 'number' && TIME_PERCENTS.includes(value) ? value : null);
+
+/** The stored percents: `{ recog, exec }`, or the one `{ percent }` from before as both. */
+export function parseTimePercents(value: unknown): TimePercents {
+  if (typeof value !== 'object' || value === null) return DEFAULT_PERCENTS;
+  const { recog, exec, percent } = value as Record<string, unknown>;
+  const both = percentOf(percent) ?? DEFAULT_TIME_PERCENT;
+  return { recog: percentOf(recog) ?? both, exec: percentOf(exec) ?? both };
+}
+
+function readPercents(): TimePercents {
   try {
     const raw = window.localStorage.getItem(DEV_TIME_SCALE_KEY);
-    const value: unknown = raw === null ? null : JSON.parse(raw);
-    const percent = typeof value === 'object' && value !== null ? (value as { percent?: unknown }).percent : null;
-    return typeof percent === 'number' && TIME_PERCENTS.includes(percent) ? percent : DEFAULT_TIME_PERCENT;
+    return parseTimePercents(raw === null ? null : JSON.parse(raw));
   } catch {
-    return DEFAULT_TIME_PERCENT;
+    return DEFAULT_PERCENTS;
   }
 }
 
-export function getTimePercentSnapshot(): number {
-  if (typeof window === 'undefined') return DEFAULT_TIME_PERCENT;
-  cachedPercent ??= readPercent();
-  return cachedPercent;
+export function getTimePercentsSnapshot(): TimePercents {
+  if (typeof window === 'undefined') return DEFAULT_PERCENTS;
+  cachedPercents ??= readPercents();
+  return cachedPercents;
 }
-export const getTimePercentServerSnapshot = () => DEFAULT_TIME_PERCENT;
+export const getTimePercentsServerSnapshot = () => DEFAULT_PERCENTS;
 
 function onPercentStorage(event: StorageEvent) {
   if (event.key !== null && event.key !== DEV_TIME_SCALE_KEY) return;
-  cachedPercent = null;
+  cachedPercents = null;
   percentListeners.forEach((listener) => listener());
 }
 
-export function subscribeTimePercent(listener: () => void) {
+export function subscribeTimePercents(listener: () => void) {
   if (percentListeners.size === 0 && typeof window !== 'undefined') window.addEventListener('storage', onPercentStorage);
   percentListeners.add(listener);
   return () => {
@@ -87,9 +103,11 @@ export function subscribeTimePercent(listener: () => void) {
   };
 }
 
-export function setTimePercent(percent: number) {
+/** Set one of the two percents (`part`), keeping the other. */
+export function setTimePercent(part: keyof TimePercents, percent: number) {
   if (!TIME_PERCENTS.includes(percent)) return;
-  cachedPercent = percent;
-  try { window.localStorage.setItem(DEV_TIME_SCALE_KEY, JSON.stringify({ percent })); } catch { /* kept for this page */ }
+  const next = { ...getTimePercentsSnapshot(), [part]: percent };
+  cachedPercents = next;
+  try { window.localStorage.setItem(DEV_TIME_SCALE_KEY, JSON.stringify(next)); } catch { /* kept for this page */ }
   percentListeners.forEach((listener) => listener());
 }

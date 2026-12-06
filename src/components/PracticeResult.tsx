@@ -248,7 +248,7 @@ function ResultFigures({ result }: { result: PracticeResult }) {
     <Figures fill>
       <Figure size="sm" label={t('solve.moves')} value={result.moveCount ?? '-'} />
       <Figure size="sm" label="TPS" value={tpsOf(result)} />
-      {result.recognitionMs != null && <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs)}</span>} />}
+      {result.recognitionMs != null && <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs, { recog: true })}</span>} />}
     </Figures>
   );
 }

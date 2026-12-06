@@ -339,7 +339,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           cube={cubeView}
           cubeSize="large"
           className={SOLVE_ROOM}
-          head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds} />}
+          head={<TimerHead face={face} inspectionSince={flow.inspectionSince} inspectionSeconds={inspectionSeconds}
+            shown={timer?.by === 'cube' ? cubeSolve.shownElapsed : undefined} />}
           tail={withCube && <DnfButton onDnf={dnf} />}
         />
       </>

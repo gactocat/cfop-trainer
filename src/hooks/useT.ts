@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { MESSAGES, type Locale, type MessageKey } from '@/i18n/messages';
-import { getShownScale, getShownScaleServer, subscribeShownScale } from '@/lib/shown-time';
+import { getShownScales, getShownScalesServer, subscribeShownScales, type ShownScales } from '@/lib/shown-time';
 
 type Params = Record<string, string | number>;
 
@@ -28,8 +28,8 @@ export interface Translator {
   t: (key: MessageKey, params?: Params) => string;
   // Plural-aware lookup: `tn('common.solves', 3)` -> "3 solves".
   tn: (stem: PluralStem, count: number, params?: Params) => string;
-  /** The scale times are shown at (shown-time.ts); 1 but in developer mode. */
-  scale?: number;
+  /** The scales times are shown at (shown-time.ts); 1 and 1 but in developer mode. */
+  scales?: ShownScales;
 }
 
 const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN' };
@@ -51,6 +51,6 @@ export function makeTranslator(locale: Locale): Translator {
  */
 export function useT(): Translator {
   const { locale } = useLocale();
-  const scale = useSyncExternalStore(subscribeShownScale, getShownScale, getShownScaleServer);
-  return useMemo(() => ({ ...makeTranslator(locale), scale }), [locale, scale]);
+  const scales = useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
+  return useMemo(() => ({ ...makeTranslator(locale), scales }), [locale, scales]);
 }

@@ -62,7 +62,7 @@ function RecognitionCount({ since }: { since: number }) {
   return (
     <div aria-live="off">
       <Figures>
-        <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since))}</span>} />
+        <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since), { recog: true })}</span>} />
       </Figures>
     </div>
   );
@@ -419,7 +419,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           fit="set"
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
-              <span className={`font-mono tabular-nums ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs)}</span>
+              <span className={`font-mono tabular-nums ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs, { recog: true })}</span>
             )}>
               <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={withCube ? 'plain' : toneOf(hold.phase)} />
             </DigitsArea>

@@ -14,12 +14,15 @@ import {
   startCubeSolve,
   withRoute,
   type CubeSolveSession,
+  type CubeSolveTurn,
   type CubeSolveView,
 } from '@/lib/smart-cube/solve-session';
 import { getSnapshot as getCubeSnapshot, subscribe as subscribeCube, subscribeTurns } from '@/lib/smart-cube-store';
 import { findRoute } from '@/lib/solve/scramble-client';
 import { movesInHolding } from '@/lib/solve/scramble';
 import { modeCubeSolve } from '@/lib/solve/mode-record';
+import { runningShownMs } from '@/lib/solve/shown-solve';
+import { recogStretch } from '@/lib/shown-time';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -107,7 +110,12 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
   onStart: (inspectionMs: number) => void;
   /** The mode's part done (solved, for CFOP): the record of the solve, timed on the cube's clock. */
   onStop: (record: SolveRecord) => void;
-}): { screen: CubeSolveScreen | null; restart: () => void } {
+}): {
+  screen: CubeSolveScreen | null;
+  restart: () => void;
+  /** The clock while the cube times a solve, as shown: `elapsed` with its recognition so far scaled as developer mode shows it (shown-solve.ts). */
+  shownElapsed: (elapsed: number) => number;
+} {
   const cube = useSmartCube();
   const synced = cube.status === 'connected' && cube.state !== null;
   const [holder] = useState(() => new SolveHolder());
@@ -178,8 +186,27 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
     };
   }, [holder, on]);
 
+  // The solve as recorded up to its last turn, made again only when a turn comes.
+  const sofar = useRef<{ turns: readonly CubeSolveTurn[]; record: SolveRecord } | null>(null);
+  const shownElapsed = (elapsed: number) => {
+    const session = holder.session;
+    if (recogStretch() === 1 || session?.phase !== 'running' || session.turns.length === 0) return elapsed;
+    if (sofar.current?.turns !== session.turns) {
+      const held = colours.current;
+      sofar.current = {
+        turns: session.turns,
+        record: modeCubeSolve(modeRef.current, {
+          scramble: session.scramble, scrambleHolding: { top: held.top, front: held.front }, cross: crossRef.current,
+          start: session.target, turns: session.turns,
+        }),
+      };
+    }
+    return runningShownMs(sofar.current.record, elapsed);
+  };
+
   return {
     screen: on ? screen : null,
+    shownElapsed,
     // Abandon the attempt: guide from wherever the cube is now.
     restart: () => {
       const session = holder.session;

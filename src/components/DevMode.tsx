@@ -3,7 +3,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
-import { setShownScale } from '@/lib/shown-time';
+import { setShownScales } from '@/lib/shown-time';
 import { disconnect, getSnapshot as getCubeSnapshot } from '@/lib/smart-cube-store';
 
 // Loaded only for a developer with developer mode on, so nobody else
@@ -13,13 +13,14 @@ const DevNoteLayer = lazy(() => import('./DevNoteLayer'));
 /** Developer mode's pen and note tools, over every page while it is on. */
 export function DevMode() {
   const mounted = useMounted();
-  const { active, enabled, known, timePercent } = useDevMode();
+  const { active, enabled, known, timePercents } = useDevMode();
   // Times shown scaled (shown-time.ts) while developer mode is on; at 100 %
   // otherwise. Until the database answers for the account, as this device
   // last had it, so a reload does not flash the measured times. Set after
   // hydration, so the first render matches the prerendered page.
   const scaled = known ? active : enabled;
-  useEffect(() => { setShownScale(scaled ? timePercent / 100 : 1); }, [scaled, timePercent]);
+  const { recog, exec } = timePercents;
+  useEffect(() => { setShownScales(scaled ? { recog: recog / 100, exec: exec / 100 } : { recog: 1, exec: 1 }); }, [scaled, recog, exec]);
   // The developer cube belongs to developer mode: turning it off (or signing
   // out) disconnects it.
   const wasActive = useRef(false);

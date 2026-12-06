@@ -164,9 +164,10 @@ Random in the header, opened directly and from the top page).
   code loads only while it is on. A note also carries the screen's state and
   the fixes made without a word (a cube drawn again, `lib/player-watch.ts`),
   kept in developer mode only (`lib/dev-mode/diagnostics.ts`). It can show
-  every time scaled for screenshots (`lib/shown-time.ts`): write a time or
-  TPS through the formatters or `formatTps`, never a bare `.toFixed`
-  (`scripts/verify-shown-time.mts`). The cube
+  every time scaled for screenshots, Recog and Exec apart (`lib/shown-time.ts`;
+  a solve's record through `useSolves` / `shownSolve`, saved, linked or posted
+  as `measuredRecord`): write a time or TPS through the formatters or
+  `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`.

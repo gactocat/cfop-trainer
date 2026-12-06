@@ -30,6 +30,7 @@ import {
 import { solvedCrosses } from '@/lib/solve/solve-goal';
 import { DEFAULT_MODE_CROSS, modeHasStage, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { readTwoLayers } from '@/lib/solve/two-layer-method';
+import { measuredRecord } from '@/lib/solve/measured-record';
 import {
   cubeSolve, handSolve, readRecord, recordFrame, recordMoveCount, replayRecord, sameEnds,
   type Penalty, type RecordReading, type SolveRecord,
@@ -134,7 +135,8 @@ const layerReadings = new WeakMap<object, TwoLayers | null>();
  * M2L; two-layer-method.ts), read from its turns replayed; null for pairs,
  * or turns that do not replay to its stages.
  */
-function recordLayers(record: ReadableRecord, split: CfopSplit): TwoLayers | null {
+function recordLayers(shown: ReadableRecord, split: CfopSplit): TwoLayers | null {
+  const record = measuredRecord(shown);
   if (layerReadings.has(record)) return layerReadings.get(record)!;
   const replay = replayRecord(record);
   const layers = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends)

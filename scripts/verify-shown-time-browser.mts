@@ -4,18 +4,26 @@
 //   npx playwright install chromium   # once
 //   node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time-browser.mts [base URL] [--shots <dir>]
 //
-// Developer mode's scaled times (lib/shown-time.ts) on the screens. A
-// developer account is played by the browser: its session, its document
-// (a PLL algorithm with practice times), its solves (seed-review-solves.mts)
-// and the database's yes to is_developer are answered here, so nothing
-// reaches a real Supabase. At 80 % and 120 % every time read off a screen
-// is that share of what it is at 100 % (to the rounding of what is shown),
-// every TPS the inverse, and the inspection, the moves and the dates are
-// as at 100 %. With developer mode off, the scale chosen is ignored. A
-// shared practice link's page and its share image's payload are checked
-// too; the link itself is the same at any scale. `--shots` saves the
-// settings row, a solve's result, the records and Stats at 100 % and 80 %
-// at 390 px in light and dark.
+// Developer mode's scaled times (lib/shown-time.ts) on the screens, Recog
+// and Exec each at its own percent. A developer account is played by the
+// browser: its session, its document (a PLL algorithm with practice
+// times), its solves (seed-review-solves.mts) and the database's yes to
+// is_developer are answered here, so nothing reaches a real Supabase.
+//
+// With both at 80 % and at 120 %, every time read off a screen is that
+// share of what it is at 100 % (to the rounding of what is shown), every
+// TPS the inverse, and the inspection, the moves and the dates are as at
+// 100 %. The one percent kept before reads as both. Then Recog alone
+// (60 / 100), Exec alone (100 / 90) and both apart (60 / 90): a Recog
+// column or figure moves with Recog, an Exec column, a practice's time and
+// a hand-timed solve with Exec, TPS with Exec; each stage's Time is its
+// Recog and Exec added, the solve's time the stages', and the records' rows
+// are the solves as shown. With developer mode off, the percents chosen
+// are ignored. A shared practice link's page, a solve's share image's
+// payload and the replays' length are checked too; the link itself is the
+// same at any scale. `--shots` saves the settings row, a solve's result,
+// the records, Stats and a practice's result at 100 / 100 and 60 / 90 at
+// 390 px in light and dark.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -27,9 +35,11 @@ import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import { encodePracticeLink, linkSolution } from '@/lib/practice-link';
 import { exampleCubeSolve, practiceReplay } from '@/lib/practice-replay';
+import { setShownScales, shownMs } from '@/lib/shown-time';
+import { shownSolve } from '@/lib/solve/shown-solve';
 import { decodeSolveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { formatShareTime } from '@/lib/solve/solve-stats';
+import { formatShareTime, formatTimerTime } from '@/lib/solve/solve-stats';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -105,16 +115,21 @@ async function standIn(context: BrowserContext) {
   });
 }
 
-async function open(scheme: 'light' | 'dark', percent: number, devMode: boolean, width = 390) {
+interface Percents { recog: number; exec: number }
+const both = (percent: number): Percents => ({ recog: percent, exec: percent });
+const named = ({ recog, exec }: Percents) => `Recog ${recog} / Exec ${exec}`;
+
+/** A browser context signed in as the developer, with `stored` kept as the percents (the shape before: `{ percent }`). */
+async function open(scheme: 'light' | 'dark', percents: Percents | { percent: number }, devMode: boolean, width = 390) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale: 'en-US' });
   await standIn(context);
-  await context.addInitScript(({ session, percent, devMode }) => {
+  await context.addInitScript(({ session, percents, devMode }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
     localStorage.setItem('cfop:dev-mode:v1', JSON.stringify({ enabled: devMode }));
-    localStorage.setItem('cfop:dev-time-scale:v1', JSON.stringify({ percent }));
-  }, { session, percent, devMode });
+    localStorage.setItem('cfop:dev-time-scale:v1', JSON.stringify(percents));
+  }, { session, percents, devMode });
   return context;
 }
 
@@ -151,7 +166,9 @@ async function readScreen(page: Page): Promise<Map<string, string>> {
       };
       for (const row of table.querySelectorAll('[role="row"], tbody tr')) {
         const name = (row.querySelector('[role="rowheader"], th') ?? row.querySelector('[role="cell"], td'))?.textContent?.trim() ?? '';
-        for (const cell of row.querySelectorAll('[role="cell"], td')) add(`cell:${headOf(cell)}:${name.slice(0, 12)}`, cell.textContent ?? '');
+        // The row's name without its figures (a stage's share beside it moves with the percents).
+        const plain = name.replace(/\d+(\.\d+)?%/g, '').slice(0, 12);
+        for (const cell of row.querySelectorAll('[role="cell"], td')) add(`cell:${headOf(cell)}:${plain}`, cell.textContent ?? '');
       }
     }
     for (const row of document.querySelectorAll('[data-ui="SolveRow"], [data-ui="TimeRow"]')) if (visible(row)) add('row', row.textContent ?? '');
@@ -218,6 +235,100 @@ function compare(where: string, at100: Map<string, string>, scaled: Map<string, 
   return { times, tps };
 }
 
+/** Screens of practice: every time there is execution, but a Recog figure. */
+const PRACTICE_SCREENS = new Set(['case times', 'case time', 'shared practice']);
+
+/**
+ * Each figure read at Recog `r` and Exec `e` (percents apart) against 100 %:
+ * a Recog column or figure at r, an Exec column and a practice's times at
+ * e, TPS at 1 / e. What is made of both (a stage's Time, a solve's time and
+ * TPS, the ring's %, Stats' means) is checked by `sums` and `rows`.
+ */
+function compareSplit(screen: string, at100: Map<string, string>, scaled: Map<string, string>, { recog, exec }: Percents) {
+  const where = `${screen} at ${named({ recog, exec })}`;
+  let times = 0;
+  let tps = 0;
+  for (const [key, text] of at100) {
+    const other = scaled.get(key);
+    // Stats' slowest cases are ordered by their time, which is made of both: one can drop out of the list.
+    // (The stages' rows are there: `sums` reads them.)
+    if (other === undefined && screen === 'stats') continue;
+    assert.ok(other !== undefined, `${where}: ${key} missing`);
+    const part = /cell:Recog|figure:Recog/.test(key) ? recog / 100
+      : /cell:Exec/.test(key) || PRACTICE_SCREENS.has(screen) ? exec / 100
+      : null;
+    const tpsOnly = /cell:TPS/.test(key);
+    if (part === null && !tpsOnly) continue;
+    const a = numbers(key, text);
+    const b = numbers(key, other);
+    assert.equal(b.length, a.length, `${where}: ${key} "${text}" / "${other}"`);
+    a.forEach((n, i) => {
+      const m = b[i];
+      const decimals = (n.raw.split('.')[1] ?? '').replace(/\D/g, '').length;
+      const step = 10 ** -decimals * 2.01;
+      if (n.kind === 'time' && part !== null) {
+        times++;
+        assert.ok(Math.abs(m.value - n.value * part) <= Math.max(step, n.value * part * 0.002),
+          `${where}: ${key} time ${n.raw} → ${m.raw} (expected ~${(n.value * part).toFixed(3)})`);
+      } else if (n.kind === 'tps') {
+        tps++;
+        assert.ok(Math.abs(m.value - n.value / (exec / 100)) <= step + 0.011, `${where}: ${key} TPS ${n.raw} → ${m.raw} (expected ~${(n.value / (exec / 100)).toFixed(2)})`);
+      } else if (n.kind === 'kept') {
+        assert.equal(m.raw, n.raw, `${where}: ${key} kept ${n.raw} → ${m.raw}`);
+      }
+    });
+  }
+  return { times, tps };
+}
+
+/** A stages table's rows: each stage's Time is its Recog and Exec added; with `total`, the big time is the stages' sum. */
+function sums(where: string, read: Map<string, string>, total: boolean) {
+  const value = (key: string) => {
+    const text = read.get(key);
+    return text === undefined || !/\d/.test(text) ? null : Number(/\d+(\.\d+)?/.exec(text)![0]);
+  };
+  let stages = 0;
+  let sum = 0;
+  for (const key of read.keys()) {
+    const m = /^cell:Time:(.*)#(\d+)$/.exec(key);
+    if (!m) continue;
+    const [time, recog, exec] = ['Time', 'Recog', 'Exec'].map((column) => value(`cell:${column}:${m[1]}#${m[2]}`));
+    if (time === null || recog === null || exec === null) continue;
+    // Each cut to the tenth.
+    assert.ok(Math.abs(time - (recog + exec)) <= 0.21, `${where}: ${m[1]} Time ${time} is not Recog ${recog} + Exec ${exec}`);
+    stages++;
+    sum += time;
+  }
+  assert.ok(stages > 0, `${where}: no stage read`);
+  if (total) {
+    const digits = read.get('digits#1')!;
+    const [, minutes, seconds] = /(?:(\d+):)?(\d+\.\d+)/.exec(digits)!;
+    const big = Number(minutes ?? 0) * 60 + Number(seconds);
+    assert.ok(Math.abs(big - sum) <= 0.1 * stages + 0.01, `${where}: the time ${digits} is not the stages' ${sum.toFixed(1)}`);
+  }
+  return stages;
+}
+
+/** The records' rows as the solves shown at `percents`: each row starts with its time as the records list writes it. */
+function rows(where: string, read: Map<string, string>, percents: Percents) {
+  setShownScales({ recog: percents.recog / 100, exec: percents.exec / 100 });
+  const listed = solves.filter((s) => s.event === 'cfop').sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+  let n = 0;
+  for (const [key, text] of read) {
+    const m = /^row#(\d+)$/.exec(key);
+    if (!m) continue;
+    const record = listed[Number(m[1]) - 1];
+    // To the thousandth, as the records list writes it.
+    const shown = shownSolve(record);
+    const want = shown.penalty === 'dnf' ? 'DNF' : shown.penalty === 'plus2' ? `${formatTimerTime(shown.ms + 2000)}+` : formatTimerTime(shown.ms);
+    assert.ok(text.startsWith(want), `${where}: row ${m[1]} (${record.timer}) "${text.slice(0, 24)}" is not ${want}`);
+    n++;
+  }
+  setShownScales({ recog: 1, exec: 1 });
+  assert.ok(n > 0, `${where}: no row read`);
+  return n;
+}
+
 // --- The screens
 
 const SCREENS: { name: string; path: string; ready: string; prepare?: (page: Page) => Promise<void> }[] = [
@@ -250,26 +361,37 @@ const browser = await chromium.launch();
 try {
   const totals = new Map<string, { times: number; tps: number }>();
   for (const screen of SCREENS) {
-    const at = async (percent: number, devMode = true) => {
-      const context = await open('light', percent, devMode);
+    const at = async (percents: Percents | { percent: number }, devMode = true) => {
+      const context = await open('light', percents, devMode);
       try { return await read(context, screen); } finally { await context.close(); }
     };
-    const at100 = await at(100);
+    const at100 = await at(both(100));
     assert.ok(at100.size > 0, `${screen.name}: nothing read`);
     for (const percent of [80, 120]) {
-      const counted = compare(screen.name, at100, await at(percent), percent);
+      const scaled = await at(both(percent));
+      const counted = compare(screen.name, at100, scaled, percent);
       totals.set(`${screen.name} ${percent}`, counted);
       assert.ok(counted.times > 0, `${screen.name}: no time read at ${percent} %`);
+      if (percent === 80) assert.deepEqual([...(await at({ percent }))], [...scaled], `${screen.name}: the one percent kept before is both`);
     }
-    // Developer mode off: the scale chosen is ignored.
-    assert.deepEqual([...(await at(80, false))], [...at100], `${screen.name}: developer mode off shows the times measured`);
+    for (const percents of [{ recog: 60, exec: 100 }, { recog: 100, exec: 90 }, { recog: 60, exec: 90 }]) {
+      const scaled = await at(percents);
+      const where = `${screen.name} at ${named(percents)}`;
+      const counted = compareSplit(screen.name, at100, scaled, percents);
+      if (screen.name === 'solve' || screen.name === 'stats') sums(where, scaled, screen.name === 'solve');
+      if (screen.name === 'records') counted.times += rows(where, scaled, percents);
+      totals.set(`${screen.name} ${percents.recog}/${percents.exec}`, counted);
+      assert.ok(counted.times > 0, `${where}: no time read`);
+    }
+    // Developer mode off: the percents chosen are ignored.
+    assert.deepEqual([...(await at({ recog: 60, exec: 90 }, false))], [...at100], `${screen.name}: developer mode off shows the times measured`);
   }
-  for (const [name, { times, tps }] of totals) console.log(`${name.padEnd(22)} ${String(times).padStart(3)} times, ${String(tps).padStart(3)} TPS`);
+  for (const [name, { times, tps }] of totals) console.log(`${name.padEnd(26)} ${String(times).padStart(3)} times, ${String(tps).padStart(3)} TPS`);
   assert.ok([...totals.values()].some((t) => t.tps > 0), 'no TPS read anywhere');
 
-  // A solve's Share at 80 %: the post's text and the link keep the time measured, the image is drawn as shown.
+  // A solve's Share at Recog 60 / Exec 90: the post's text and the link keep the time measured, the image is drawn as shown.
   {
-    const context = await open('light', 80, true, 1280);
+    const context = await open('light', { recog: 60, exec: 90 }, true, 1280);
     const page = await context.newPage();
     await waitForDevMode(page);
     await page.goto(`${BASE}${SCREENS[1].path}`);
@@ -289,17 +411,19 @@ try {
     await page.waitForResponse((response) => response.url().endsWith('/api/share-image'), { timeout: 20_000 });
     assert.ok(posted, 'the share image was asked for');
     const drawn = posted as { ms: number; penalty: string | null; stages: { ms: number }[] };
-    const counted = cubeSolve.penalty === 'plus2' ? cubeSolve.ms + 2000 : cubeSolve.ms;
-    assert.ok(Math.abs((drawn.penalty === 'plus2' ? drawn.ms + 2000 : drawn.ms) - counted * 0.8) < 1, 'the share image is drawn with the time shown');
+    setShownScales({ recog: 0.6, exec: 0.9 });
+    const shown = shownMs(shownSolve(cubeSolve).ms);
+    setShownScales({ recog: 1, exec: 1 });
+    assert.ok(cubeSolve.penalty !== 'plus2' && Math.abs(drawn.ms - shown) < 1, `the share image is drawn with the time shown (${drawn.ms} / ${shown})`);
     console.log(`share image: ${cubeSolve.ms} ms drawn as ${drawn.ms} ms`);
     await context.close();
   }
 
-  // A replay takes the time shown: the shared practice attempt played through at 100 % and at 80 %.
+  // A replay takes the time shown: the shared practice attempt played through at 100 / 100 and at Recog 60 / Exec 80 (its moves are execution).
   {
     const played: number[] = [];
-    for (const percent of [100, 80]) {
-      const context = await open('light', percent, true);
+    for (const percents of [both(100), { recog: 60, exec: 80 }]) {
+      const context = await open('light', percents, true);
       const page = await context.newPage();
       await waitForDevMode(page);
       await page.goto(`${BASE}/s?d=${practiceData}`);
@@ -319,17 +443,58 @@ try {
     assert.ok(Math.abs(scaled - full * 0.8) < cube.executionMs * 0.1 + 400, 'the replay plays in the time shown');
   }
 
+  // A solve's replay at 5×: each stage's pause before its first turn at Recog's percent, its turns at Exec's.
+  // Timed from the press to its last step, which comes at the lead and the time shown over the pace.
+  {
+    const played: number[] = [];
+    for (const percents of [both(100), { recog: 60, exec: 90 }]) {
+      const context = await open('light', percents, true);
+      const page = await context.newPage();
+      await waitForDevMode(page);
+      await page.evaluate(() => localStorage.setItem('cfop:replay-speed:v1', '5'));
+      await page.goto(`${BASE}${SCREENS[1].path}`);
+      const play = page.locator('[data-ui="ReplayControls.play"]').first();
+      await play.waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(1000);
+      await page.evaluate(() => {
+        const w = window as unknown as { lastStep: number };
+        const position = document.querySelector('[data-ui="ReplayControls.position"]')!;
+        new MutationObserver(() => {
+          const [step, last] = (position.textContent ?? '').split(/[/ ]/).map(Number);
+          if (step > 0 && step === last) w.lastStep ??= performance.now();
+        }).observe(position, { childList: true, subtree: true, characterData: true });
+      });
+      const pressed = await page.evaluate(() => performance.now());
+      await play.click();
+      await page.waitForFunction(() => (window as unknown as { lastStep?: number }).lastStep !== undefined, null, { timeout: 60_000 });
+      played.push(await page.evaluate((from) => (window as unknown as { lastStep: number }).lastStep - from, pressed));
+      // At its end the clock is the result's time, the stages' sum.
+      await page.waitForTimeout(500);
+      sums(`replay's end at ${named(percents)}`, await readScreen(page), true);
+      await context.close();
+    }
+    setShownScales({ recog: 0.6, exec: 0.9 });
+    const shown = shownMs(shownSolve(cubeSolve).ms);
+    setShownScales({ recog: 1, exec: 1 });
+    const LEAD = 500;
+    const [full, scaled] = played;
+    const want = LEAD + (full - LEAD) * (shown / cubeSolve.ms);
+    console.log(`solve replay: last step at ${Math.round(full)} ms at 100 / 100, ${Math.round(scaled)} ms at 60 / 90 (expected about ${Math.round(want)})`);
+    assert.ok(Math.abs(scaled - want) < 200, 'the solve\'s replay plays in the time shown');
+  }
+
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     for (const scheme of ['light', 'dark'] as const) {
-      for (const percent of [100, 80]) {
-        const context = await open(scheme, percent, true);
+      for (const percents of [both(100), { recog: 60, exec: 90 }]) {
+        const tag = `${percents.recog}-${percents.exec}`;
+        const context = await open(scheme, percents, true);
         const page = await context.newPage();
         await waitForDevMode(page);
         const row = page.locator('[data-ui="DevModeSettings.timeScale"]').locator('xpath=ancestor::*[@data-ui="SettingRow"][1]');
         await row.scrollIntoViewIfNeeded();
         await page.waitForTimeout(400);
-        await row.screenshot({ path: join(SHOTS, `settings-${scheme}-${percent}.png`) });
+        await row.screenshot({ path: join(SHOTS, `settings-${scheme}-${tag}.png`) });
         for (const [name, path, ready] of [
           ['result', SCREENS[1].path, SCREENS[1].ready],
           ['records', SCREENS[0].path, SCREENS[0].ready],
@@ -339,7 +504,7 @@ try {
           await page.goto(`${BASE}${path}`);
           await page.locator(ready).first().waitFor({ timeout: 20_000 });
           await page.waitForTimeout(1500);
-          await page.screenshot({ path: join(SHOTS, `${name}-${scheme}-${percent}.png`), fullPage: true });
+          await page.screenshot({ path: join(SHOTS, `${name}-${scheme}-${tag}.png`), fullPage: true });
         }
         await context.close();
       }

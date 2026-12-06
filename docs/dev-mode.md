@@ -48,25 +48,48 @@ with replies shows their number beside its comment.
 
 ## Times shown scaled
 
-For screenshots, developer mode can show every time at 50 to 150 % (steps
-of 5, 100 at first): the settings' **Times shown at** row, there while
+For screenshots, developer mode can show recognition and execution each at
+its own percent, 50 to 150 (steps of 5, 100 at first): the settings' **Times
+shown at** row, with a **Recog** and an **Exec** slider, there while
 developer mode is on. The choice is kept on this device only
-(`cfop:dev-time-scale:v1`, never the account), and off it is ignored: times
-show as measured.
+(`cfop:dev-time-scale:v1` as `{ recog, exec }`, never the account; the one
+`{ percent }` kept before reads as both), and off it is ignored: times show
+as measured.
 
 Only the display changes. Every time the app writes goes through
 `lib/shown-time.ts` (`shownMs`, `formatTps`, ...) and the solve-stats and
-stats formatters built on it: results, records, averages, the session, Stats
-(its charts drawn from scaled values), the stages' Time / Recog / Exec, the
-practice timeline and its TPS, the timer while it runs, and replays, whose
-pace is the speed over the scale so the clock and the cube keep together.
-TPS is the moves over the time shown. The inspection and the dates are not
-scaled. The share image is drawn from a payload scaled on the device
+stats formatters built on it, which scale every time by Exec's percent:
+
+- **A cube solve** is shown from a copy of its record whose turns put each
+  stage's recognition (the time from the stage before's last turn to its
+  first) at Recog's percent over Exec's (`solve/shown-solve.ts`), so through
+  the formatters a stage's Recog is at Recog's percent, its Exec at Exec's
+  and its Time is the two added. The solve's time is its stages' sum, and
+  the recognition's share, TPS, averages, Stats and the replay (its pace the
+  speed over Exec's scale, the pause before each stage stretched with it)
+  follow. `useSolves` and `SolveResult` give the screens these copies; the
+  Stats page reads its facts from the records measured and stretches them
+  the same way (`shownFacts`).
+- **A practice attempt**: its time (the first move to the last) and its
+  timeline at Exec's percent, its recognition at Recog's (the formatters'
+  `recog` option, also the recognition counting before the first move).
+- **A time not split in two** (a solve timed by hand, practice without
+  recognition, a +2's whole time) at Exec's percent.
+- **The timer while it runs**: practice's is execution; a cube's solve
+  reads its stages from the turns so far as its record will
+  (`runningShownMs`), so at its last turn it shows the result's time. A
+  solve timed by hand runs at Exec's. One read a layer at a time (LBL, M2L)
+  splits its first two layers only once they are done, so its clock can
+  move by the difference as the result shows.
+
+The inspection and the dates are not scaled. The share image is drawn from
+a payload made from the solve shown and scaled on the device
 (`share-image/shown.ts`); the solve's link, its card and the post to X keep
-the times measured (`formatShareTime` never scales), so a scaled time is not
-passed on as a real one. The scale is 1 on the server and until `DevMode`
-sets it after hydration; `useT` follows it, so screens render again when it
-changes.
+the times measured (`measuredRecord`, `formatShareTime` never scales), so a
+scaled time is not passed on as a real one, and a penalty or a star saves
+the record measured (`withPenalty`, `withFavorite`). The scales are 1 on the
+server and until `DevMode` sets them after hydration; `useT` follows them,
+so screens render again when they change.
 
 ## Reset everything
 
@@ -494,13 +517,21 @@ drop table public.dev_users;
 node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
 ```
 
-The scaled times' formatters at 80 % and 120 %, the inspection, the post's
-time and the link kept as measured, the share payload, and the components
-read for a time or TPS written with a bare `.toFixed` (CI runs it).
+The setting's two percents (the one kept before read as both), the
+formatters at Recog alone, Exec alone and both, the seed's cube solves shown
+(each stage's Recog and Exec at their percents, Time their sum, the solve's
+time the stages', the ring's %, TPS, Stats' facts, the share payload, and the
+running clock reading the result's time at the last turn), a hand solve at
+Exec's, the inspection, the post's time and the link kept as measured, a
+penalty saving the record measured, and the components read for a time or TPS
+written with a bare `.toFixed` (CI runs it).
 `scripts/verify-shown-time-browser.mts` checks the screens themselves against
 a build with a stand-in Supabase (see its header): records, a solve, Stats, a
-case's times and one of them and a shared practice attempt at 80 % and 120 %
-against 100 %, developer mode off, Share, and a replay's length.
+case's times and one of them and a shared practice attempt at 80 / 80 and
+120 / 120 against 100 / 100, then Recog 60 / 100, Recog 100 / Exec 90 and
+60 / 90 (each column at its percent, Time the sum, the records' rows), the
+one percent kept before, developer mode off, Share, and both replays'
+length.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-dev-notes.mts
