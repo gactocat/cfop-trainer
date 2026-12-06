@@ -147,6 +147,15 @@ screen is on and what the timer shows are worked out in
   the frame's colour, as wide as the column, so nothing shows through;
   while the page passes under it, a hairline marks its foot.
 
+  On a landscape window under 40rem tall (`low-wide`: a phone on its side,
+  a low desktop window) the screens around the cube (a solve's scramble,
+  inspection and timer, a practice's case and timer) are in two columns as
+  well: the scramble (or the digits) and the line at its foot on the left,
+  the cube on the right, as tall as the frame (no more than half its
+  width), so the cube keeps its size and place from the scramble to the
+  timer. In one column the scramble left the cube no more than its 9rem
+  floor there.
+
   On a `tall-wide` window every screen of a solve (scramble, timer, result,
   and a solve's page in the records) takes the sizes in `globals.css`'s
   `--solve-*`: no card and the page's full width, the scramble larger, the

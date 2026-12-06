@@ -12,6 +12,12 @@
     @slot;
   }
 }
+/* A wide window too low to stack the scramble over the cube (a phone on its side, a low desktop window): the screens around the cube set them side by side (SolveFrame); declared after `wide` so its utilities win. */
+@custom-variant low-wide {
+  @media (orientation: landscape) and (max-height: 40rem) {
+    @slot;
+  }
+}
 /* A window a solve and a practice grow on (SolveScale): a tall wide one, or one held upright from where its zoom passes 1 (620px wide, 880px high: a tablet, an iPhone Duo's inner screen), which keeps a phone's one column. */
 @custom-variant large {
   @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem), (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {

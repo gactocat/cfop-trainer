@@ -117,6 +117,27 @@ const TOOLBAR_WIDTH = {
   digits: 'large:max-w-[15.6rem]',
 } as const;
 
+/**
+ * The screens around the cube (a large cube) on a wide window too low to
+ * stack the scramble over it (the `low-wide` variant: a phone on its side, a
+ * low desktop window): in two columns, the head and the line at its foot on
+ * the left and the cube on the right, so the cube takes the frame's whole
+ * height rather than what the scramble leaves under it. The frame is as tall
+ * as the room under the header (the page's padding left under it, as on a
+ * large window); the cube as tall as the frame inside its padding and
+ * border, no more than half its width less the gap, the same on the
+ * scramble, inspection and timer screens.
+ */
+const LOW_WIDE = {
+  frame: 'low-wide:grid low-wide:grid-cols-[minmax(0,1fr)_auto] low-wide:grid-rows-[minmax(0,1fr)_auto] low-wide:gap-x-6 low-wide:gap-y-0 low-wide:items-stretch low-wide:min-h-[calc(100dvh_-_5.3125rem_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom)))]',
+  head: 'low-wide:relative low-wide:col-start-1 low-wide:row-start-1 low-wide:min-h-0',
+  place: 'low-wide:col-start-2 low-wide:row-start-1 low-wide:row-span-2 low-wide:items-center',
+  cube: 'low-wide:size-[min(calc(100dvh_-_8.3125rem_-_2px_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom))),calc(min(100vw_-_max(1rem,env(safe-area-inset-left))_-_max(1rem,env(safe-area-inset-right)),48rem)/2_-_2.5rem))]',
+  tail: 'low-wide:col-start-1 low-wide:row-start-2',
+  // The timer's digits in the middle of the left column, the scramble's place.
+  digits: 'low-wide:in-data-solve-columns:min-h-0 low-wide:in-data-solve-columns:flex-1 low-wide:in-data-solve-columns:justify-center',
+};
+
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
 const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('button, a, input, select, textarea, label, [data-own-press]');
 
@@ -190,20 +211,21 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
 }) {
   const scaled = useSolveScale();
   const large = cubeSize === 'large' && scaled;
+  const columns = cubeSize === 'large';
   return (
-    <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-fit={scaled ? fit : undefined}
+    <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-columns={columns || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${scaled ? (cubeSize === 'hidden' ? SCALED.frameResult : SCALED.frame) : ''} ${className} ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${scaled ? (cubeSize === 'hidden' ? SCALED.frameResult : SCALED.frame) : ''} ${columns ? LOW_WIDE.frame : ''} ${className} ${onPress
         ? `min-h-[calc(100dvh-9rem)] ${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : 'min-h-[calc(100dvh-9rem)]'}`}
     >
-      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? SCALED.head : ''}`}>{head}</div>
-      <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''}`}>
-        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''}`}>{cube}</div>
+      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? SCALED.head : ''} ${columns ? LOW_WIDE.head : ''}`}>{head}</div>
+      <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''} ${columns ? LOW_WIDE.place : ''}`}>
+        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''} ${columns ? LOW_WIDE.cube : ''}`}>{cube}</div>
       </div>
-      {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? 'large:h-[var(--solve-tail)]' : ''}`}>{tail}</div> : tail}
+      {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? 'large:h-[var(--solve-tail)]' : ''} ${LOW_WIDE.tail}`}>{tail}</div> : tail}
     </section>
   );
 }
@@ -346,7 +368,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
         part in the centring) and includes the gap down to the cube (1rem):
         hence its -3.5rem, and its 3.5rem at least so the line stays inside.
       */}
-      <div className="min-h-3 flex-1" />
+      <div className="min-h-3 flex-1 low-wide:min-h-0" />
       {scramble !== undefined && (
         // As wide as a result's Scramble, so the lines break where they do there.
         <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
@@ -375,7 +397,7 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
   // On a large window the frame's room is fixed (SCALED.head): the digits fill it.
   const scaled = useSolveScale();
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? HEAD_ROOM : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? `${HEAD_ROOM} ${LOW_WIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
