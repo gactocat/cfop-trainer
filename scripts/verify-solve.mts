@@ -32,7 +32,7 @@ import { pressStops, solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/so
 import { holdStep, toneOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import {
   applyOutbox, createSolveLibrary, hasSolves, isMissingOnServer,
-  type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SyncMemory,
+  type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SolvesHint, type SyncMemory,
 } from '@/lib/solve/solve-library';
 import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, SOLVE_EVENTS, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
@@ -692,12 +692,22 @@ function feed(session: CubeSolveSession, alg: string) {
     ...handSolve('R U', 10_000 + n), id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
     recordedAt: new Date(Date.UTC(2026, 10, 26, 0, n)).toISOString(), ...extra,
   });
-  function world({ server = [] as SolveRecord[], onDevice = [] as SolveRecord[], missing = false, decision = null as ImportDecision | null } = {}) {
+  /** The device's note of which kinds had solves, kept across worlds as localStorage is across launches. */
+  function seenNotes() {
+    const notes = new Map<string, boolean>();
+    const hint: SolvesHint = {
+      read: (owner, event) => notes.get(`${owner}/${event}`) ?? null,
+      write: (owner, event, has) => { notes.set(`${owner}/${event}`, has); },
+    };
+    return { notes, hint };
+  }
+  function world({ server = [] as SolveRecord[], onDevice = [] as SolveRecord[], missing = false, decision = null as ImportDecision | null, hint = undefined as SolvesHint | undefined } = {}) {
     const deviceRows = new Map(onDevice.map((r) => [r.id, r]));
     const serverRows = new Map(server.map((r) => [r.id, r]));
     const outboxes = new Map<string, Outbox>();
     const decisions = new Map<string, ImportDecision>(decision ? [['u1', decision]] : []);
-    const failures = { save: 0, load: 0, device: 0 };
+    // hang: the account's load never answers (a request WebKit left behind in the background).
+    const failures = { save: 0, load: 0, device: 0, hang: 0 };
     const gate: { held: Promise<void> | null } = { held: null };
     let online = true;
     const device: DeviceSolves = {
@@ -712,6 +722,7 @@ function feed(session: CubeSolveSession, alg: string) {
     const account: AccountSolves = {
       load: async () => {
         if (missing) throw missingError();
+        if (failures.hang > 0) { failures.hang--; return new Promise<never>(() => {}); }
         if (failures.load > 0) { failures.load--; throw Object.assign(new Error('offline'), { status: 0 }); }
         return [...serverRows.values()];
       },
@@ -732,7 +743,7 @@ function feed(session: CubeSolveSession, alg: string) {
       importDecision: (user) => decisions.get(user) ?? null,
       setImportDecision: (user, d) => { decisions.set(user, d); },
     };
-    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS });
+    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS, hint, loadTimeoutMs: 20 });
     return { library, deviceRows, serverRows, outboxes, decisions, failures, gate, setOnline: (v: boolean) => { online = v; } };
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -866,9 +877,9 @@ function feed(session: CubeSolveSession, alg: string) {
     const w = world({ server: [solve(1)] });
     w.failures.load = 1;
     w.library.setSource({ kind: 'account', userId: 'u1' });
-    eq(hasSolves(w.library.getSnapshot('cfop')), null, 'loading: not known yet');
+    eq(hasSolves(w.library.getSnapshot('cfop')), null, 'loading, nothing remembered: not known yet');
     await settle();
-    eq(hasSolves(w.library.getSnapshot('cfop')), null, 'a failed load: not known yet, not "none"');
+    eq(hasSolves(w.library.getSnapshot('cfop')), true, 'a failed load, nothing remembered: the icon, to the page that says why and tries again');
     w.setOnline(false);
     w.library.resume();
     await settle();
@@ -884,6 +895,84 @@ function feed(session: CubeSolveSession, alg: string) {
     eq(hasSolves(empty.library.getSnapshot('cfop')), false, 'loaded, none: no icon');
     eq(hasSolves({ status: 'unavailable', solves: [] }), false, 'no storage: no icon');
     eq(hasSolves({ status: 'error', solves: [solve(2)] }), true, 'a failed load with solves waiting: they are listed');
+  }
+  // The records icon in the iOS app (dev note e159aced): back from the
+  // background, the cube cut off, the account's solves failed to load or
+  // never answered, and the icon stayed away. What this device last found
+  // decides it now, and the solves at hand stay.
+  {
+    const { notes, hint } = seenNotes();
+    const first = world({ server: [solve(1)], hint });
+    first.library.setSource({ kind: 'account', userId: 'u1' });
+    first.library.getSnapshot('cfop');
+    await settle(); await settle();
+    eq(notes.get('u1/cfop'), true, 'loaded with solves: the device notes it');
+    // The next launch: the account's load fails.
+    const failed = world({ server: [solve(1)], hint });
+    failed.failures.load = 1;
+    failed.library.setSource({ kind: 'account', userId: 'u1' });
+    eq(hasSolves(failed.library.getSnapshot('cfop')), true, 'loading, solves last time: the icon at once');
+    await settle();
+    ok(failed.library.getSnapshot('cfop').status === 'error', 'the load failed');
+    eq(hasSolves(failed.library.getSnapshot('cfop')), true, 'a failed load, solves last time: the icon stays');
+    // The next launch: the account's load never answers.
+    const hung = world({ server: [solve(1)], hint });
+    hung.failures.hang = 1;
+    hung.library.setSource({ kind: 'account', userId: 'u1' });
+    hung.library.getSnapshot('cfop');
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    ok(hung.library.getSnapshot('cfop').status === 'error', 'a load with no answer fails after a while, not loading for good');
+    eq(hasSolves(hung.library.getSnapshot('cfop')), true, 'and the icon stays');
+    hung.library.resume();
+    await settle(); await settle();
+    ok(hung.library.getSnapshot('cfop').status === 'ready' && eqIds(hung.library.getSnapshot('cfop').solves, ['01']), 'back in the foreground: loaded again');
+    // In one session: loaded, then a load again (signed in again) fails: the solves loaded stay listed.
+    const again = world({ server: [solve(1)] });
+    again.library.setSource({ kind: 'account', userId: 'u1' });
+    again.library.getSnapshot('cfop');
+    await settle(); await settle();
+    again.failures.load = 1;
+    again.library.setSource({ kind: 'waiting' });
+    again.library.setSource({ kind: 'account', userId: 'u1' });
+    ok(eqIds(again.library.getSnapshot('cfop').solves, ['01']), 'loading again: the solves loaded before show meanwhile');
+    await settle();
+    const kept = again.library.getSnapshot('cfop');
+    ok(kept.status === 'error' && eqIds(kept.solves, ['01']) && hasSolves(kept) === true, 'a failed load again: the solves loaded before stay, with the icon');
+    // None last time: no icon while loading, nor when the load fails.
+    const none = seenNotes();
+    const emptied = world({ server: [], hint: none.hint });
+    emptied.library.setSource({ kind: 'account', userId: 'u1' });
+    emptied.library.getSnapshot('cfop');
+    await settle(); await settle();
+    eq(none.notes.get('u1/cfop'), false, 'loaded, none: noted');
+    const noneFailed = world({ server: [solve(1)], hint: none.hint });
+    noneFailed.failures.load = 1;
+    noneFailed.library.setSource({ kind: 'account', userId: 'u1' });
+    eq(hasSolves(noneFailed.library.getSnapshot('cfop')), false, 'loading, none last time: no icon');
+    await settle();
+    eq(hasSolves(noneFailed.library.getSnapshot('cfop')), false, 'a failed load, none last time: no icon');
+    // Another account on the same device knows nothing of the first one's.
+    const other = world({ server: [solve(1)], hint });
+    other.library.setSource({ kind: 'account', userId: 'u2' });
+    eq(hasSolves(other.library.getSnapshot('cfop')), null, 'another account: not known yet');
+    // A guest whose device did not answer (WebKit's IndexedDB): solves last time, the icon stays.
+    const guestNotes = seenNotes();
+    const guest = world({ onDevice: [solve(1)], hint: guestNotes.hint });
+    guest.library.setSource({ kind: 'device' });
+    guest.library.getSnapshot('cfop');
+    await settle();
+    eq(guestNotes.notes.get('device/cfop'), true, 'a guest\'s solves: noted');
+    const stuck = world({ onDevice: [solve(1)], hint: guestNotes.hint });
+    stuck.failures.device = 1;
+    stuck.library.setSource({ kind: 'device' });
+    stuck.library.getSnapshot('cfop');
+    await settle();
+    ok(stuck.library.getSnapshot('cfop').status === 'unavailable', 'the device did not answer');
+    eq(hasSolves(stuck.library.getSnapshot('cfop')), true, 'solves last time: the icon stays');
+    // Deleting the last solve: no icon, now or next time.
+    await guest.library.remove('cfop', solve(1).id);
+    eq(hasSolves(guest.library.getSnapshot('cfop')), false, 'the last solve deleted: no icon');
+    eq(guestNotes.notes.get('device/cfop'), false, 'and noted');
   }
   // A guest's device that did not answer (WebKit): nothing to wait for, read again back in the foreground.
   {

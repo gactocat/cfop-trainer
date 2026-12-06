@@ -15,6 +15,7 @@ import {
   type ImportDecision,
   type LibraryRecord,
   type Outbox,
+  type SolvesHint,
   type SolvesSnapshot,
   type SyncMemory,
 } from '@/lib/solve/solve-library';
@@ -31,6 +32,8 @@ const SOLVES = 'solves';
 export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
 const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
+/** Whether each kind had solves when last loaded here, per owner (a user's id, or `device`). */
+const SEEN_KEY = 'cfop:solves-seen:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
 const PAGE = 1000;
 
@@ -204,10 +207,23 @@ const practiceMemory: SyncMemory<PracticeSolveRecord> = {
   },
 };
 
+// So the records icon shows at once, and stays when a load fails (hasSolves).
+const hint: SolvesHint = {
+  read(owner, event) {
+    const seen = readJSON<Record<string, Record<string, unknown>>>(SEEN_KEY, {})[owner]?.[event];
+    return typeof seen === 'boolean' ? seen : null;
+  },
+  write(owner, event, has) {
+    const all = readJSON<Record<string, Record<string, boolean>>>(SEEN_KEY, {});
+    all[owner] = { ...all[owner], [event]: has };
+    writeJSON(SEEN_KEY, all);
+  },
+};
+
 // --- The library, following sign-in and the connection
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine;
-const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS });
+const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint });
 
 /** The account keeps an attempt by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -226,7 +242,7 @@ const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   events: PRACTICE_EVENTS,
 });
 
-const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
+const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0, had: null };
 const PRACTICE_LOADING: SolvesSnapshot<PracticeSolveRecord> = { ...LOADING_SNAPSHOT, solves: [] };
 let started = false;
 // Set by developer mode's reset: the solves no longer follow sign-in.

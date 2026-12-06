@@ -71,23 +71,48 @@ export interface SolvesSnapshot<R = SolveRecord> {
   failed: boolean;
   /** Device solves (of every kind) not in the account, offered for import; 0 when none or already decided. */
   offer: number;
+  /**
+   * Whether this device found solves of this kind the last time they were
+   * loaded (for this account, or the guest's), while they are loading or
+   * could not be loaded; null when it never has.
+   */
+  had?: boolean | null;
 }
 
 /**
- * Whether there are solves to list, for the icons that open them: null
- * while that is not known yet (still loading, or a failed load that is
- * tried again), so an icon keeps its place empty instead of showing late or
- * coming and going.
+ * Remembers on the device whether each kind had solves when last loaded,
+ * per owner (a user's id, or `device`), so the icons that open them show at
+ * once and stay when a load fails.
  */
-export function hasSolves(snapshot: Pick<SolvesSnapshot<unknown>, 'status' | 'solves'>): boolean | null {
+export interface SolvesHint {
+  read(owner: string, event: string): boolean | null;
+  write(owner: string, event: string, has: boolean): void;
+}
+
+/**
+ * Whether there are solves to list, for the icons that open them. Solves
+ * at hand (loaded, kept from an earlier load, or waiting to be saved) say
+ * yes. Without them, a finished load says no, and a load still on its way,
+ * or one that failed, goes by what this device last found (`had`). A failed
+ * load this device knows nothing about says yes: the page the icon opens
+ * says what went wrong and tries again. Only a first load with nothing
+ * remembered is not known (null): the icon keeps its place empty, so it
+ * never shows late or comes and goes.
+ */
+export function hasSolves(snapshot: Pick<SolvesSnapshot<unknown>, 'status' | 'solves' | 'had'>): boolean | null {
   if (snapshot.solves.length > 0) return true;
-  return snapshot.status === 'ready' || snapshot.status === 'unavailable' ? false : null;
+  if (snapshot.status === 'ready') return false;
+  if (snapshot.had != null) return snapshot.had;
+  if (snapshot.status === 'unavailable') return false;
+  return snapshot.status === 'error' ? true : null;
 }
 
 const SAVE_BATCH = 200;
+/** How long loading an account's solves may take before it counts as failed (a request WebKit left without an answer). */
+export const ACCOUNT_LOAD_TIMEOUT_MS = 15000;
 /** Waits before saving again after a failed save; the last repeats. */
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
-const LOADING: SolvesSnapshot<never> = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0 };
+const LOADING: SolvesSnapshot<never> = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0, had: null };
 export const EMPTY_OUTBOX: Outbox<never> = { upserts: {}, deletes: [] };
 
 /** The server has no `solves` table or functions yet (PostgREST and Postgres codes for a missing relation or function). */
@@ -95,6 +120,17 @@ export function isMissingOnServer(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const { code, status } = error as { code?: unknown; status?: unknown };
   return code === 'PGRST205' || code === 'PGRST202' || code === '42P01' || code === '42883' || status === 404;
+}
+
+/** Settle with `promise`, or fail after `ms` (a request that never answers). */
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('No answer'), { name: 'TimeoutError' })), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error: unknown) => { clearTimeout(timer); reject(error); },
+    );
+  });
 }
 
 const newestFirst = (a: LibraryRecord, b: LibraryRecord) => b.recordedAt.localeCompare(a.recordedAt);
@@ -118,8 +154,12 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   online: () => boolean;
   /** Every kind the library keeps: an import takes the device's solves of each. */
   events: readonly R['event'][];
+  /** Whether each kind had solves when last loaded here (see hasSolves). */
+  hint?: SolvesHint;
+  loadTimeoutMs?: number;
 }) {
-  const { device, account, memory } = deps;
+  const { device, account, memory, hint } = deps;
+  const loadTimeoutMs = deps.loadTimeoutMs ?? ACCOUNT_LOAD_TIMEOUT_MS;
   let source: SolveSource = { kind: 'waiting' };
   let generation = 0;
   const snapshots = new Map<R['event'], SolvesSnapshot<R>>();
@@ -148,13 +188,29 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     if (!loadedKinds.has(userId)) loadedKinds.set(userId, new Set());
     return loadedKinds.get(userId)!;
   };
+  // Each user's solves as last loaded here (with the changes since), shown
+  // while they load again and when that fails: memory only.
+  const lastLoaded = new Map<string, Map<R['event'], readonly R[]>>();
   // The device's solves missing from the account, worked out once per sign-in.
   let missingTask: { userId: string; generation: number; promise: Promise<R[]> } | null = null;
 
+  /** Whose solves a snapshot shows: a user's (the account's), the device's, or no one's yet. */
+  const ownerOf = (where: SolvesSnapshot['where']) => source.kind === 'waiting' ? null
+    : source.kind === 'account' && where === 'account' ? source.userId : 'device';
   const set = (event: R['event'], patch: Partial<SolvesSnapshot<R>>) => {
-    snapshots.set(event, { ...(snapshots.get(event) ?? LOADING), ...patch });
+    const next = { ...(snapshots.get(event) ?? LOADING), ...patch };
+    snapshots.set(event, next);
+    const owner = ownerOf(next.where);
+    if (next.status === 'ready' && owner !== null) {
+      if (hint && hint.read(owner, event) !== next.solves.length > 0) hint.write(owner, event, next.solves.length > 0);
+      if (next.where === 'account' && source.kind === 'account') {
+        if (!lastLoaded.has(source.userId)) lastLoaded.set(source.userId, new Map());
+        lastLoaded.get(source.userId)!.set(event, next.solves);
+      }
+    }
     listeners.forEach((l) => l());
   };
+  const remembered = (owner: string, event: R['event']) => hint?.read(owner, event) ?? null;
   const user = () => (source.kind === 'account' ? source.userId : null);
   const inAccount = (event: R['event']) => {
     const where = snapshots.get(event)?.where;
@@ -170,7 +226,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       return;
     }
     if (current.kind === 'device') {
-      set(event, { ...LOADING, where: 'device' });
+      set(event, { ...LOADING, where: 'device', had: remembered('device', event) });
       if (!device) {
         set(event, { status: 'unavailable', solves: [] });
         return;
@@ -185,22 +241,24 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     }
     const userId = current.userId;
     const outbox = memory.readOutbox(userId);
-    // What is waiting to be saved is known already (a failed load tried again keeps showing it).
-    set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox), solves: applyOutbox([], outbox, event) });
+    // What is known already shows while loading, and stays if it fails: the
+    // solves last loaded here, and what is waiting to be saved.
+    const atHand = () => applyOutbox(lastLoaded.get(userId)?.get(event) ?? [], memory.readOutbox(userId), event);
+    set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox), solves: atHand(), had: remembered(userId, event) });
     let solves: R[];
     try {
       if (!account) throw Object.assign(new Error('No server'), { code: 'PGRST205' });
-      solves = await account.load(userId, event);
+      solves = await within(account.load(userId, event), loadTimeoutMs);
     } catch (error) {
       if (!fresh()) return;
       if (isMissingOnServer(error)) {
         // Signed in, but the server cannot keep solves yet: the device keeps them.
-        set(event, { where: 'device-for-account', unsaved: 0 });
+        set(event, { where: 'device-for-account', unsaved: 0, had: remembered('device', event) });
         const onDevice = device ? await device.load(event).catch(() => null) : null;
         if (fresh()) set(event, onDevice ? { status: 'ready', solves: [...onDevice].sort(newestFirst) } : { status: 'unavailable' });
         return;
       }
-      set(event, { status: 'error', solves: applyOutbox([], outbox, event) });
+      set(event, { status: 'error', solves: atHand() });
       return;
     }
     if (!fresh()) return;
@@ -349,7 +407,9 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     },
     getSnapshot(event: R['event']): SolvesSnapshot<R> {
       if (!snapshots.has(event)) {
-        snapshots.set(event, LOADING);
+        // What this device last found shows from the first render.
+        const owner = source.kind === 'account' ? source.userId : source.kind === 'device' ? 'device' : null;
+        snapshots.set(event, owner === null ? LOADING : { ...LOADING, had: remembered(owner, event) });
         // After this render: loading tells the listeners at once, and a
         // component must not update another while it renders.
         queueMicrotask(() => { void load(event); });
