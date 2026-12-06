@@ -148,9 +148,37 @@ export const CubeIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><path d="M12 2 21 7v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></Icon>
 );
 /** The Bluetooth rune: the smart cube (its connection, its dialog, a solve it timed). */
-export const BluetoothIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}><path d="m7 7 10 10-5 5V2l5 5L7 17" /></Icon>
-);
+// Comparison only: the variant drawn, chosen at build time (NEXT_PUBLIC_SMART_CUBE_ICON).
+const SMART_CUBE_ICON = process.env.NEXT_PUBLIC_SMART_CUBE_ICON ?? 'now';
+export const BluetoothIcon = ({ className = 'size-4' }: { className?: string }) => {
+  switch (SMART_CUBE_ICON) {
+    // A: the cube, smaller, with a small rune at its lower right.
+    case 'A': return (
+      <Icon className={className}>
+        <path d="M9 2.5 15.5 6.1v7.3L9 17l-6.5-3.6V6.1z" /><path d="M2.5 6.1 9 9.7l6.5-3.6M9 9.7V17" />
+        <path d="m15.8 15.2 5.7 4.6-2.85 2.7V12.6l2.85 2.7-5.7 4.6" />
+      </Icon>
+    );
+    // B: the cube and the rune side by side, as tall as the text.
+    case 'B': return (
+      <svg viewBox="0 0 34 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true" style={{ aspectRatio: '34 / 24' }} className={`shrink-0 ${className.replace(/\bsize-(\S+)/, 'h-$1 w-auto')}`}>
+        <path d="M11 2 19.5 6.75v10.5L11 22l-8.5-4.75V6.75z" /><path d="M2.5 6.75 11 11.5l8.5-4.75M11 11.5V22" />
+        <path d="m23.5 8 7 7-3.5 3.5v-13l3.5 3.5-7 7" />
+      </svg>
+    );
+    // C: the cube's outline with the rune in place of its edges inside.
+    case 'C': return (
+      <Icon className={className}>
+        <path d="M12 2 21 7v10l-9 5-9-5V7z" />
+        <path d="m8.75 9.5 6.5 5-3.25 3V6.5l3.25 3-6.5 5" />
+      </Icon>
+    );
+    // D: the rune, wider and shorter, close to a square.
+    case 'D': return <Icon className={className}><path d="m5.5 7.5 13 9-6.5 4.5V3l6.5 4.5-13 9" /></Icon>;
+    default: return <Icon className={className}><path d="m7 7 10 10-5 5V2l5 5L7 17" /></Icon>;
+  }
+};
 
 /**
  * Waiting (loading, a scramble being made, the cube connecting): a cube's
