@@ -29,8 +29,8 @@ export function useSmartSetupPractice({
   trainerState: TrainerState;
   log: PracticeLog;
   describe: () => PracticeCase | null;
-  /** Record a solve; returns how to take it back, or null when nothing was recorded. */
-  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => (() => void) | null;
+  /** Record a solve outside the session (the algorithm's times, the cube's record). */
+  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => void;
   onStart: () => void;
   /** Stop the trainer: seconds on the cube clock, or null to time it itself. Returns the seconds it settled on. */
   onStop: (seconds: number | null) => number;
@@ -52,7 +52,7 @@ export function useSmartSetupPractice({
     // Recognition not measured is kept nowhere, the cube's record included.
     const solve = timed && !callbacks.current.recognition ? { ...timed, recognitionMs: null } : timed;
     if (info && seconds > 0) {
-      const undo = callbacks.current.record(info, seconds, solve);
+      callbacks.current.record(info, seconds, solve);
       const moveCount = solve ? timedMoveCount(solve) : null;
       log.add({
         ...info,
@@ -61,7 +61,7 @@ export function useSmartSetupPractice({
         moveCount,
         tps: solve && moveCount !== null ? turnsPerSecond(moveCount, solve.executionMs) : null,
         cube: solve,
-      }, undo);
+      });
     }
   };
 

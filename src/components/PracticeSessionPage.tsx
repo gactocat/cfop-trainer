@@ -24,14 +24,13 @@ export const ATTEMPT_PARAM = 'attempt';
 /**
  * This session's attempts, the latest first, a row each (the case, the
  * time and TPS) that opens it as its result
- * (`?attempt=`): taken back ones are left out.
+ * (`?attempt=`).
  */
 function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
   const { t } = useT();
   const pathname = usePathname();
   const query = useSearchParams();
-  const kept = results.filter((r) => !r.undone);
-  if (kept.length === 0) return null;
+  if (results.length === 0) return null;
   const hrefOf = (key: number) => {
     const params = new URLSearchParams(query.toString());
     params.set(ATTEMPT_PARAM, String(key));
@@ -41,7 +40,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
     <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-4 text-sm`}>
       <h3 className={`mb-2 ${LABEL}`}>{t('practice.session.attempts')}</h3>
       <ol className="-mx-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-        {kept.map((result) => (
+        {results.map((result) => (
           <li key={result.key}>
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
               className="flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
@@ -75,7 +74,7 @@ function SessionAttempt({ page, result }: { page: PracticePage; result: Practice
 
 function SessionBody({ page, results }: { page: PracticePage | null; results: readonly PracticeResult[] }) {
   const key = useSearchParams().get(ATTEMPT_PARAM);
-  const opened = key === null ? undefined : results.find((r) => String(r.key) === key && !r.undone);
+  const opened = key === null ? undefined : results.find((r) => String(r.key) === key);
   if (page && opened) return <SessionAttempt page={page} result={opened} />;
   return (
     // Grown on a large window as the practice's screens are (globals.css, --solve-zoom).

@@ -47,8 +47,8 @@ export function usePracticeRound<Id extends string>({ on, pool, results, idle }:
     /** The round's solves, newest first. */
     results: roundResults,
     /** Which case of the round is on screen, e.g. 3/21; undefined without a round. */
-    position: (showingKeptResult: boolean) => round
-      ? { n: roundPosition(doneCases(round.order, roundResults).size, round.order.length, showingKeptResult), total: round.order.length }
+    position: (showingResult: boolean) => round
+      ? { n: roundPosition(doneCases(round.order, roundResults).size, round.order.length, showingResult), total: round.order.length }
       : undefined,
     restart: () => setRound(deal()),
   };

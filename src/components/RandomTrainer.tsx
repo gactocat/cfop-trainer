@@ -16,11 +16,11 @@ const nameFor = (id: PllId) => getPllDefinition(id)?.name ?? id;
 
 // Saves each solve to the times of the algorithm it was solved with.
 function usePllTimes(scope: TimeScope) {
-  const { all, add, addTime, removeTime } = useAlgorithms();
+  const { all, add, addTime } = useAlgorithms();
   return useMemo(() => practiceTimes({
-    scope, records: all, caseOf: (r) => r.pllId, addTime, removeTime,
+    scope, records: all, caseOf: (r) => r.pllId, addTime,
     register: (caseId, used) => add({ pllId: caseId as PllId, auf: used.auf, algorithm: used.algorithm }),
-  }), [scope, all, add, addTime, removeTime]);
+  }), [scope, all, add, addTime]);
 }
 
 export function RandomTrainer() {

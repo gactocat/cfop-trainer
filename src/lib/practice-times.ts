@@ -7,14 +7,13 @@
 import { algorithmKey, type CaseAlgorithm } from '@/lib/algorithm-presets';
 import type { PracticeTimes, TimeScope, UsedAlgorithm } from '@/lib/practice-log';
 
-export function practiceTimes<R extends CaseAlgorithm>({ scope, records, caseOf, register, addTime, removeTime }: {
+export function practiceTimes<R extends CaseAlgorithm>({ scope, records, caseOf, register, addTime }: {
   scope: TimeScope;
   records: readonly R[];
   caseOf: (record: R) => string;
   /** Adds the algorithm to the case's list; returns its record. */
   register: (caseId: string, used: UsedAlgorithm) => R;
   addTime: (algorithmId: string, seconds: number, scope: TimeScope) => string | null;
-  removeTime: (algorithmId: string, timeId: string) => void;
 }): PracticeTimes {
   const recordOf = (caseId: string, used: UsedAlgorithm): R => {
     const byId = used.id ? records.find((r) => r.id === used.id) : undefined;
@@ -31,6 +30,5 @@ export function practiceTimes<R extends CaseAlgorithm>({ scope, records, caseOf,
       const timeId = addTime(algorithmId, seconds, scope);
       return timeId ? { algorithmId, timeId } : null;
     },
-    remove: ({ algorithmId, timeId }) => removeTime(algorithmId, timeId),
   };
 }

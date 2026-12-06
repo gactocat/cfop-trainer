@@ -136,7 +136,7 @@ the practice runs on the three screens every practice has
 guide over a 3D cube and the recognition under it once the case is ready,
 the timer screen from the first turn with the cube as it was (the same
 size, in the same place), and the result,
-recorded as the goal stops it, with Undo, the same case again, Next and the
+recorded as the goal stops it, with the same case again, Next and the
 automatic next case as below (`useSmartSetupPractice`). Space still starts
 the timer by hand; a press or Space stops it only while the cube's link is
 down or gone (`pressStops`), never while the cube is timing it. Without a connected cube, with setup shows the
@@ -170,7 +170,7 @@ starting state and drives its timeline.
 Both cube-driven practices keep this session's solves in one log
 (`lib/practice-log.ts`) and show them per case, most recently solved first:
 recognition and solving, each as a mean and a best (`lib/session-stats.ts`).
-Undone solves do not count. The recognition column is there only when some
+The recognition column is there only when some
 solve of the session has a recognition time; a solve without one (started
 by hand) shows "-" in it.
 
@@ -199,7 +199,7 @@ practice Next is Retry). Its switch and the wait's slider are in the
 practice's settings after recognition, while a cube is connected; the
 slider's row stays, faded, while the switch is off. The wait is drawn as a
 thin line filling along Next's bottom edge (`useAutoNext`). Anything done on
-the result (a press, a key, a wheel or a drag: replay, seek, share, undo,
+the result (a press, a key, a wheel or a drag: replay, seek, share,
 scroll, the session's page) keeps that result until Next; a press on the
 test cube does not, since it turns the cube. A cube turn starts the wait
 again, so the next case comes once the cube rests, and a last AUF or
@@ -310,8 +310,9 @@ WebGL context) on the result. This session's figures are a page under the
 practice (/pll/random/session, /pll/T/practice/session?alg=<id>), from an
 icon in the header; the practice is the route's layout (`KeptScreen`), which
 also keeps the session's log, so going there and back keeps the case and the
-session. The log is in memory only: leaving the practice ends it. A solve is recorded as soon as the goal stops it
-and Undo (or Escape) takes it back. Next (or Space) brings the next case
+session. The log is in memory only: leaving the practice ends it. A solve is recorded as soon as the goal stops it;
+the result has no Undo, and a time is deleted from its page in the case's
+times. Next (or Space) brings the next case
 (versions before could also bring it by itself once the cube had rested,
 `autoAdvance`; that is gone, and a stored value is ignored). Turning one face the same way four
 times in a row (within 2.5 seconds) starts the case again, as "Back to the

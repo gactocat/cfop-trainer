@@ -1,10 +1,9 @@
 // "Each selected case once": the session deals the selected cases in a
-// shuffled order, one at a time. A case is done once it has a solve that was
-// kept; one taken back with undo comes again. Pure, see verify-practice.mts.
+// shuffled order, one at a time. A case is done once it has a solve. Pure,
+// see verify-practice.mts.
 
 export interface RoundSolve {
   caseId: string;
-  undone: boolean;
 }
 
 /** The cases in a random order (Fisher-Yates), drawn with `random`. */
@@ -17,10 +16,10 @@ export function shuffled<T>(items: readonly T[], random: () => number = Math.ran
   return out;
 }
 
-/** The cases of `order` with a kept solve in `results`. */
+/** The cases of `order` with a solve in `results`. */
 export function doneCases<Id extends string>(order: readonly Id[], results: readonly RoundSolve[]): Set<Id> {
-  const kept = new Set(results.filter((r) => !r.undone).map((r) => r.caseId));
-  return new Set(order.filter((id) => kept.has(id)));
+  const solved = new Set(results.map((r) => r.caseId));
+  return new Set(order.filter((id) => solved.has(id)));
 }
 
 /** The next case to deal: the first in `order` not done yet; null once every case is. */
@@ -31,8 +30,8 @@ export function nextRoundCase<Id extends string>(order: readonly Id[], results: 
 
 /**
  * Which case of the round is on screen, counting from 1: the cases done, plus
- * the one being solved. On a result that was kept, that case is already done.
+ * the one being solved. On a result, that case is already done.
  */
-export function roundPosition(done: number, total: number, showingKeptResult: boolean): number {
-  return Math.min(total, done + (showingKeptResult ? 0 : 1));
+export function roundPosition(done: number, total: number, showingResult: boolean): number {
+  return Math.min(total, done + (showingResult ? 0 : 1));
 }

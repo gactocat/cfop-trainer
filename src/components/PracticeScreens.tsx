@@ -81,14 +81,13 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
 /**
  * What the result offers under its figures: the same case again or Next
  * (Space); under them, in the line kept there, the algorithm's best and
- * ao5 (case practice), or that the result was taken back once it is (Share
- * and Undo are at the top right, ResultCorner). Case practice has only its one case,
+ * ao5 (case practice) (Share is at the top right, ResultCorner). Case
+ * practice has only its one case,
  * so Next is the same case again and is the only button, named Retry.
  * With a cube and "Next case by itself", Next comes on its own after the
  * wait (useAutoNext), a thin line filling along its bottom edge meanwhile.
  */
-function ResultActions({ result, caseStats, single, autoNext, onRetry, onNext }: {
-  result: PracticeResult | undefined;
+function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
   caseStats?: string;
   single: boolean;
   autoNext: { seconds: number | null; armed: boolean; paused: boolean };
@@ -96,10 +95,8 @@ function ResultActions({ result, caseStats, single, autoNext, onRetry, onNext }:
   onNext: () => void;
 }) {
   const { t } = useT();
-  const undone = result?.undone ?? false;
   const bar = useRef<HTMLSpanElement>(null);
-  // A result taken back (Undo, Esc) waits for Next, whatever stopped it.
-  const waiting = useAutoNext({ ...autoNext, armed: autoNext.armed && !undone, onNext, bar });
+  const waiting = useAutoNext({ ...autoNext, onNext, bar });
   return (
     <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
       <div className="flex items-center gap-2">
@@ -115,29 +112,25 @@ function ResultActions({ result, caseStats, single, autoNext, onRetry, onNext }:
         </button>
       </div>
       <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
-        {undone ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
-          : caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
+        {caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
       </div>
     </div>
   );
 }
 
 /**
- * Share and Undo (Esc) at the result's top right, as a solve's result and
- * page have Share: they act on the attempt, not on the algorithm in the
- * panel under them. Kept in place (hidden) once undone, so nothing moves.
+ * Share at the result's top right, as a solve's result and page have it: it
+ * acts on the attempt, not on the algorithm in the panel under it. Nothing
+ * else is offered there; a time is deleted from its own page (the case's times).
  */
-function ResultCorner({ result, practice, holding, onUndo }: {
+function ResultCorner({ result, practice, holding }: {
   result: PracticeResult;
   practice: TrainerPractice;
   holding: CubeHolding;
-  onUndo: (key: number) => void;
 }) {
-  const { t } = useT();
   return (
-    <div data-ui="PracticeResult.corner" className={`flex items-center gap-1.5 ${result.undone ? 'invisible' : ''}`}>
+    <div data-ui="PracticeResult.corner" className="flex items-center">
       <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" />
-      <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>
     </div>
   );
 }
@@ -194,7 +187,6 @@ export interface PracticeScreensProps {
   /** "Each selected case once" is done. */
   roundDone?: { total: number; results: readonly PracticeResult[]; listHref: string; onRestart: () => void } | null;
   onNext: () => void;
-  onUndo: (key: number) => void;
   onRetry: () => void;
   onStopByHand: () => void;
   onReset: () => void;
@@ -230,7 +222,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
 function PracticeScreensIn(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseSetup, virtual, guided, results,
-    caseStats, progress, recognition, empty, roundDone, onNext, onUndo, onRetry, onStopByHand, onReset,
+    caseStats, progress, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
   } = props;
   const { t } = useT();
   const mounted = useMounted();
@@ -298,8 +290,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       label={t('trainer.noScramble.session')}
       icon={<SessionIcon />}
       href={`${practiceSessionPath(page)}${mounted ? window.location.search : ''}`}
-      // Only once the session has a solve to show (one taken back does not count).
-      show={results.some((result) => !result.undone)}
+      // Only once the session has a solve to show.
+      show={results.length > 0}
       lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
     />
   );
@@ -359,7 +351,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
 
   if (screen === 'result') {
     const actions = (
-      <ResultActions result={results[0]} caseStats={caseStats} single={scope === 'case'}
+      <ResultActions caseStats={caseStats} single={scope === 'case'}
         autoNext={{ seconds: withCube ? autoNext : null, armed: mounted && connected, paused: hidden }}
         onRetry={onRetry} onNext={onNext} />
     );
@@ -369,7 +361,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
           head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions}
-            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} onUndo={onUndo} />} />
+            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );

@@ -32,7 +32,7 @@ export function sharedResult(attempt: SharedAttempt): PracticeResult {
     key: 0, caseId: attempt.caseId, name: caseNameOf(attempt.practice, attempt.caseId), solution: attempt.solution,
     seconds, recognitionMs: attempt.recognitionMs, moveCount: attempt.moveCount,
     tps: attempt.moveCount === null || seconds <= 0 ? null : Math.round((attempt.moveCount / seconds) * 100) / 100,
-    undone: false, at: 0, cube: attempt.cube,
+    at: 0, cube: attempt.cube,
   };
 }
 

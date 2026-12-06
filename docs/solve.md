@@ -226,8 +226,7 @@ screen is on and what the timer shows are worked out in
   controls (Connect and the gear) at the top of the right column, and its
   round's end centred in the window. A
   practice's result keeps the timer screen's place and size: the time
-  where the timer was, Share and Undo at the top right (and the line
-  under the buttons says "undone" once it is pressed), the figures as wide as a phone's column,
+  where the timer was, Share at the top right, the figures as wide as a phone's column,
   the buttons, and, where the cube shows the case (without a setup or
   smart cube, or with a setup and no cube), the case below as on the
   timer screen. Its session's page
@@ -917,8 +916,9 @@ start, a move back, play, a move on, to the end, where it is), the move
 timeline under the cube, the big clock (`ReplayClock`), then Moves, TPS
 and Recog (with a smart cube that timed it) as a solve's figures, and what
 can be done: on the practice's result Retry / Next (Space) with the
-case's best and ao5 under them, and Share and Undo (Esc) at the top
-right; on an attempt opened from the session Share at the top right; on a
+case's best and ao5 under them, and Share at the top right (no Undo, as
+a solve's result has none: a time is deleted from its page in the case's
+times); on an attempt opened from the session Share at the top right; on a
 shared one Practice this case. The top right is a row of its own over the
 **Algorithm** panel (as a solve's over its scramble), never in the panel,
 so Share and Delete read as the attempt's, not the algorithm's. On a landscape window (the `wide` variant)
@@ -988,8 +988,7 @@ A case with no algorithm left (all deleted) is drawn with its first preset,
 and its first attempt registers that preset (starred, as a case's first
 algorithm is) to take the time. Each time carries the practice it came
 from (`scope`: `random` or `case`; times from before have none), which the
-list does not show. Undo in the session takes the time back with the
-attempt. A case's times (`/pll/T/times`, `TimeHistoryPanel`)
+list does not show. A case's times (`/pll/T/times`, `TimeHistoryPanel`)
 list them as the records list solves (`TimeRow`, as `SolveRow`): the time,
 Moves and TPS when a smart cube timed it, how it was timed and when, and
 the algorithm when the case has times of more than one. Every row opens

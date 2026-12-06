@@ -44,28 +44,24 @@ function meanParts(ms: number): { whole: string; fraction: string } {
 // `ms` is the time; `text` stands in for it where there is none to show (a
 // DNF, or the inspection's count, in the same segments at the same size).
 // `suffix` follows the time (the + of a +2).
-// `undone` strikes out a time taken back.
 // `mean` shows a mean as the figures do, rounded to the hundredth, at
 // `size` 'md', a step smaller, where it heads a card (a session's mean).
 // It is one of the parts a press near which starts the timer (SolveFrame's pressNear).
-export function TimerDigits({ ms, text, suffix, tone = 'plain', undone = false, mean = false, size = 'lg' }: {
+export function TimerDigits({ ms, text, suffix, tone = 'plain', mean = false, size = 'lg' }: {
   ms?: number;
   text?: string;
   suffix?: string;
   tone?: TimerTone | 'replay';
-  undone?: boolean;
   mean?: boolean;
   size?: keyof typeof SIZE;
 }) {
   const parts = ms === undefined ? null : mean ? meanParts(ms) : timerParts(ms);
   return (
-    <div data-ui="TimerDigits" data-press-near aria-live="off" className={`inline-flex transition-colors ${TONE[tone]} ${undone ? 'opacity-50' : ''}`}>
-      <span className={`relative leading-none tabular-nums ${segments.className} ${SIZE[size]}`}>
+    <div data-ui="TimerDigits" data-press-near aria-live="off" className={`inline-flex transition-colors ${TONE[tone]}`}>
+      <span className={`leading-none tabular-nums ${segments.className} ${SIZE[size]}`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}
         {suffix && <span className="text-[0.7em]">{suffix}</span>}
-        {/* One line through the figures' middle, as a strike-through would run at two heights over two sizes. */}
-        {undone && <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-[0.05em] -translate-y-1/2 rounded-full bg-current" />}
       </span>
     </div>
   );

@@ -1,6 +1,6 @@
 // Figures for one practice session: the whole session (mean recognition,
 // time, moves and TPS) and case by case (recognition and solving as a mean and a best, moves
-// and TPS), over the solves that were kept.
+// and TPS).
 
 export interface SessionSolve {
   caseId: string;
@@ -11,8 +11,6 @@ export interface SessionSolve {
   /** Null when the moves are unknown (no algorithm for the case). */
   moveCount: number | null;
   tps: number | null;
-  /** Taken back with undo. */
-  undone: boolean;
 }
 
 export interface MeanBest {
@@ -53,12 +51,10 @@ function meanBest(values: number[]): MeanBest | null {
   return { mean: mean(values)!, best: Math.min(...values), count: values.length };
 }
 
-const kept = (results: readonly SessionSolve[]) => results.filter((r) => !r.undone);
 const known = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
 
-/** The whole session: undone solves do not count. */
-export function summarizeSession(results: readonly SessionSolve[]): SessionTotals {
-  const solves = kept(results);
+/** The whole session. */
+export function summarizeSession(solves: readonly SessionSolve[]): SessionTotals {
   return {
     count: solves.length,
     meanSeconds: mean(solves.map((r) => r.seconds)),
@@ -70,12 +66,12 @@ export function summarizeSession(results: readonly SessionSolve[]): SessionTotal
 
 /**
  * Summarise `results` (newest first) case by case, the most recently solved
- * case first. Undone solves do not count; a case with none left is dropped.
+ * case first.
  */
 export function summarizeByCase(results: readonly SessionSolve[]): CaseSummary[] {
   const order: string[] = [];
   const byCase = new Map<string, SessionSolve[]>();
-  for (const result of kept(results)) {
+  for (const result of results) {
     let entry = byCase.get(result.caseId);
     if (!entry) {
       entry = [];

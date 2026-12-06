@@ -380,9 +380,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner }
         </div>
       </div>
       <div data-ui="PracticeResult.time" className={`flex w-full flex-col items-center gap-5 ${WIDE.time}`}>
-        {result.undone
-          ? <DigitsArea room={false} under={null}><TimerDigits ms={result.seconds * 1000} undone /></DigitsArea>
-          : <BigTime player={player} ms={result.seconds * 1000} />}
+        <BigTime player={player} ms={result.seconds * 1000} />
         <ResultFigures result={result} />
         {actions}
       </div>
@@ -406,7 +404,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner }: Pract
           </div>
         </div>
       </Panel>
-      <DigitsArea room={false} under={null}><TimerDigits ms={result.seconds * 1000} undone={result.undone} /></DigitsArea>
+      <DigitsArea room={false} under={null}><TimerDigits ms={result.seconds * 1000} /></DigitsArea>
       <ResultFigures result={result} />
       {actions}
     </div>

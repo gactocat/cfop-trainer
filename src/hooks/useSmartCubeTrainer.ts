@@ -21,10 +21,10 @@ import {
   type TrainerSession,
 } from '@/lib/smart-cube/trainer-session';
 import { getSnapshot as getCubeSnapshot, subscribeTurns } from '@/lib/smart-cube-store';
-import { addSmartSolve, deleteSmartSolve } from '@/lib/smart-solve-store';
-import { buildPracticeSolve, practiceEvent } from '@/lib/practice-solve';
+import { addSmartSolve } from '@/lib/smart-solve-store';
+import { buildPracticeSolve } from '@/lib/practice-solve';
 import type { TimeScope } from '@/lib/practice-log';
-import { deletePracticeSolve, savePracticeSolve } from '@/lib/solve-store';
+import { savePracticeSolve } from '@/lib/solve-store';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
 
@@ -80,12 +80,6 @@ export function recordSmartSolve(solve: SmartSolve, caseId: string, attempt: { i
     void savePracticeSolve(buildPracticeSolve({ ...solve, ...attempt, caseId, now })).catch(() => {});
   }
   return id;
-}
-
-/** Takes back a cube-timed solve: from the device's smart cube solves and from beside its time. */
-export function forgetSmartSolve(practice: TrainerPractice, id: string) {
-  void deleteSmartSolve(id).catch(() => {});
-  void deletePracticeSolve(practiceEvent(practice), id).catch(() => {});
 }
 
 // Per-trainer holder for the current attempt, read with useSyncExternalStore.

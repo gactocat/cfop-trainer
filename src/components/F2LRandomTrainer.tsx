@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { forgetSmartSolve, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -58,11 +57,11 @@ interface F2LTrainerProps {
 
 // Saves each solve to the times of the algorithm it was solved with.
 function useF2LTimes(scope: TimeScope) {
-  const { all, add, addTime, removeTime } = useF2LAlgorithms();
+  const { all, add, addTime } = useF2LAlgorithms();
   return useMemo(() => practiceTimes({
-    scope, records: all, caseOf: (r) => r.f2lId, addTime, removeTime,
+    scope, records: all, caseOf: (r) => r.f2lId, addTime,
     register: (caseId, used) => add({ f2lId: caseId as F2LId, auf: used.auf, algorithm: used.algorithm }),
-  }), [scope, all, add, addTime, removeTime]);
+  }), [scope, all, add, addTime]);
 }
 
 // Random F2L practice: the cases ticked in the grid, with the starred
@@ -129,7 +128,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   // Cases not solved yet in this session come up more often.
   const lastSolved = useMemo(() => {
     const map = new Map<string, number>();
-    for (const r of results) if (!r.undone && !map.has(r.caseId)) map.set(r.caseId, r.at);
+    for (const r of results) if (!map.has(r.caseId)) map.set(r.caseId, r.at);
     return map;
   }, [results]);
 
@@ -244,13 +243,13 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   };
 
   // Without a cube: stopping records the solve in the session and the
-  // algorithm's times at once; Undo takes it back from both.
+  // algorithm's times at once.
   const stop = useCallback(() => {
     const seconds = (Date.now() - startRef.current) / 1000;
     stopWith(seconds);
     if (!current || !shown || seconds <= 0) return;
     const moveCount = shown.body ? solutionMoves(shown.effectiveAuf, shown.body) : null;
-    const saved = times.add(current, shown.used, seconds);
+    times.add(current, shown.used, seconds);
     log.add({
       caseId: current,
       name: shown.def ? t('common.f2lCase', { number: shown.def.number }) : current,
@@ -259,7 +258,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
-    }, saved ? () => times.remove(saved) : null);
+    });
   }, [current, shown, times, log, t, stopWith]);
 
   // With a smart cube, either flow runs from the cube: solves are recorded in
@@ -281,7 +280,6 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       times, caseId: info.caseId, used: shown?.used ?? null, seconds, solve,
       saveSmart: (smart, saved) => recordSmartSolve(smart, info.caseId, saved
         ? { id: saved.timeId, algorithmId: saved.algorithmId, solution: info.solution, seconds, scope: times.scope } : null),
-      deleteSmart: (id) => forgetSmartSolve('f2l', id),
     }),
     onStart: start,
     onStop: (seconds: number | null) => {
@@ -325,11 +323,9 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
     else cube.next();
   }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
-  // Escape takes back the latest solve on the result screen.
-  useEscapeKey(() => { if (latest && !latest.undone) log.undo(latest.key); }, state === 'stopped');
 
-  const showingKept = state === 'stopped' && !!latest && !latest.undone;
-  const position = round.position(showingKept);
+  const showingResult = state === 'stopped' && !!latest;
+  const position = round.position(showingResult);
 
   return (
     <PracticeScreens
@@ -359,7 +355,6 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
         ? { total: round.round.order.length, results: round.results, listHref: '/f2l', onRestart: round.restart }
         : null}
       onNext={cubeDriven ? cube.next : next}
-      onUndo={(key) => log.undo(key)}
       onRetry={retry}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}

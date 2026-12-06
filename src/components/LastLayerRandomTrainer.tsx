@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useNativeTimer } from '@/hooks/useNativeTimer';
-import { forgetSmartSolve, recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
+import { recordSmartSolve, type SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { useNoScrambleTrainer } from '@/hooks/useNoScrambleTrainer';
 import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
@@ -91,7 +90,7 @@ export function LastLayerRandomTrainer<Id extends string>({
   // Cases not solved yet in this session come up more often.
   const lastSolved = useMemo(() => {
     const map = new Map<string, number>();
-    for (const r of results) if (!r.undone && !map.has(r.caseId)) map.set(r.caseId, r.at);
+    for (const r of results) if (!map.has(r.caseId)) map.set(r.caseId, r.at);
     return map;
   }, [results]);
 
@@ -174,13 +173,13 @@ export function LastLayerRandomTrainer<Id extends string>({
   }, []);
 
   // Without a cube: stopping records the solve in the session and the
-  // algorithm's times at once; Undo takes it back from both.
+  // algorithm's times at once.
   const stop = useCallback(() => {
     const seconds = (Date.now() - startRef.current) / 1000;
     stopWith(seconds);
     if (!current || seconds <= 0) return;
     const moveCount = solutionMoves(current.setup.effectiveAuf, current.setup.body);
-    const saved = times.add(current.id, current.used, seconds);
+    times.add(current.id, current.used, seconds);
     log.add({
       caseId: current.id,
       name: nameFor(current.id),
@@ -189,7 +188,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
-    }, saved ? () => times.remove(saved) : null);
+    });
   }, [current, times, log, nameFor, stopWith]);
 
   // The setup to make, as face turns worked out from the case's state (varied
@@ -214,7 +213,6 @@ export function LastLayerRandomTrainer<Id extends string>({
       times, caseId: info.caseId, used: current?.used ?? null, seconds, solve,
       saveSmart: (smart, saved) => recordSmartSolve(smart, info.caseId, saved
         ? { id: saved.timeId, algorithmId: saved.algorithmId, solution: info.solution, seconds, scope: times.scope } : null),
-      deleteSmart: (id) => forgetSmartSolve(practice, id),
     }),
     onStart: start,
     onStop: (seconds: number | null) => {
@@ -259,11 +257,9 @@ export function LastLayerRandomTrainer<Id extends string>({
     else cube.next();
   }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
-  // Escape takes back the latest solve on the result screen.
-  useEscapeKey(() => { if (latest && !latest.undone) log.undo(latest.key); }, state === 'stopped');
 
-  const showingKept = state === 'stopped' && !!latest && !latest.undone;
-  const position = round.position(showingKept);
+  const showingResult = state === 'stopped' && !!latest;
+  const position = round.position(showingResult);
 
   return (
     <PracticeScreens
@@ -293,7 +289,6 @@ export function LastLayerRandomTrainer<Id extends string>({
         ? { total: round.round.order.length, results: round.results, listHref: `/${practice}`, onRestart: round.restart }
         : null}
       onNext={cubeDriven ? cube.next : next}
-      onUndo={(key) => log.undo(key)}
       onRetry={retry}
       onStopByHand={cube.stopByHand}
       onReset={virtual.reset}

@@ -135,7 +135,6 @@ export function practiceResultOf(input: {
     recognitionMs: cube?.recognitionMs ?? null,
     moveCount,
     tps: figures ? figures.tps : moveCount === null ? null : movesPerSecond(moveCount, input.seconds),
-    undone: false,
     at: Date.parse(input.recordedAt),
     cube: cube ? cubeOf(cube) : null,
   };

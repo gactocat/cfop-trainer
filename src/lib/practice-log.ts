@@ -1,5 +1,4 @@
-// The solves of one practice session, newest first, with the way to take
-// each back. Kept in memory only: the trainer creates one per session
+// The solves of one practice session, newest first. Kept in memory only: the trainer creates one per session
 // (usePracticeLog), so closing the practice or starting it again begins empty.
 
 import type { PracticeCubeSolve } from '@/lib/practice-replay';
@@ -19,8 +18,6 @@ export interface PracticeResult extends PracticeCase {
   recognitionMs: number | null;
   moveCount: number | null;
   tps: number | null;
-  /** Taken back with undo: no longer recorded. */
-  undone: boolean;
   /** Epoch ms it was recorded. */
   at: number;
   /** Prototype (practice-result-variants): the smart cube's turns, to replay the attempt. */
@@ -34,7 +31,6 @@ export interface PracticeLogSnapshot {
 export class PracticeLog {
   private snapshot: PracticeLogSnapshot = { results: [] };
   private resultKeys = 0;
-  private undos = new Map<number, () => void>();
   private listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -48,22 +44,9 @@ export class PracticeLog {
     this.listeners.forEach((l) => l());
   }
 
-  /**
-   * Add a solve; `undo` also takes back what was saved elsewhere (a case
-   * practice's time, a smart cube record), null when nothing was.
-   */
-  add(result: Omit<PracticeResult, 'key' | 'undone' | 'at'>, undo: (() => void) | null) {
+  add(result: Omit<PracticeResult, 'key' | 'at'>) {
     const key = ++this.resultKeys;
-    this.undos.set(key, undo ?? (() => {}));
-    this.publish({ results: [{ ...result, key, undone: false, at: Date.now() }, ...this.snapshot.results] });
-  }
-
-  undo(key: number) {
-    const undo = this.undos.get(key);
-    if (!undo) return;
-    this.undos.delete(key);
-    undo();
-    this.publish({ results: this.snapshot.results.map((r) => (r.key === key ? { ...r, undone: true } : r)) });
+    this.publish({ results: [{ ...result, key, at: Date.now() }, ...this.snapshot.results] });
   }
 }
 
@@ -85,13 +68,12 @@ export interface UsedAlgorithm {
 
 /**
  * How a practice saves each solve to the algorithm it was solved with (that
- * algorithm's times, as the case's times list them), and takes it back.
+ * algorithm's times, as the case's times list them).
  */
 export interface PracticeTimes {
   scope: TimeScope;
   /** Returns where the time went, or null when nothing was saved. */
   add: (caseId: string, used: UsedAlgorithm, seconds: number) => SavedTime | null;
-  remove: (saved: SavedTime) => void;
 }
 
 /** The practised algorithm's figures, for case practice's result screen. */
@@ -102,11 +84,11 @@ export interface CaseTimes {
 }
 
 /**
- * What a cube-timed solve saves outside the session, and how to take it back:
- * the time, to the algorithm, and the cube's record of the solve (shown on
- * the time's page) by the time's id. Null when nothing was saved.
+ * What a cube-timed solve saves outside the session: the time, to the
+ * algorithm, and the cube's record of the solve (shown on the time's page)
+ * by the time's id.
  */
-export function saveCubeSolve<Solve>({ times, caseId, used, seconds, solve, saveSmart, deleteSmart }: {
+export function saveCubeSolve<Solve>({ times, caseId, used, seconds, solve, saveSmart }: {
   times: PracticeTimes;
   caseId: string;
   /** The algorithm solved with; null saves no time. */
@@ -116,13 +98,7 @@ export function saveCubeSolve<Solve>({ times, caseId, used, seconds, solve, save
   solve: Solve | null;
   /** Keeps the cube's record, beside the time when one was saved; returns its id. */
   saveSmart: (solve: Solve, saved: SavedTime | null) => string;
-  deleteSmart: (id: string) => void;
-}): (() => void) | null {
+}): void {
   const saved = used ? times.add(caseId, used, seconds) : null;
-  const smartId = solve ? saveSmart(solve, saved) : null;
-  if (!saved && !smartId) return null;
-  return () => {
-    if (saved) times.remove(saved);
-    if (smartId) deleteSmart(smartId);
-  };
+  if (solve) saveSmart(solve, saved);
 }

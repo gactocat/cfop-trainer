@@ -31,18 +31,17 @@ const ok = (condition: boolean, message: string) => { assert.ok(condition, messa
 const near = (a: number | undefined, b: number, message: string) => ok(a !== undefined && Math.abs(a - b) < 1e-9, `${message}: ${a} vs ${b}`);
 
 // --- Session figures per case
-const solve = (caseId: string, seconds: number, recognitionMs: number | null, undone = false, moveCount: number | null = null): SessionSolve =>
-  ({ caseId, name: `${caseId} Perm`, seconds, recognitionMs, undone, moveCount, tps: moveCount === null ? null : movesPerSecond(moveCount, seconds) });
+const solve = (caseId: string, seconds: number, recognitionMs: number | null, moveCount: number | null = null): SessionSolve =>
+  ({ caseId, name: `${caseId} Perm`, seconds, recognitionMs, moveCount, tps: moveCount === null ? null : movesPerSecond(moveCount, seconds) });
 // Newest first, as the session log keeps them.
 const rows = summarizeByCase([
   solve('T', 1.5, 900),
-  solve('Ua', 3.0, 500, true),
   solve('Aa', 2.0, null),
   solve('T', 2.5, 1100),
   solve('Aa', 1.0, 700),
   solve('Z', 4.0, null),
 ]);
-ok(rows.map((r) => r.caseId).join() === 'T,Aa,Z', 'cases ordered by their latest solve; a case only undone is left out');
+ok(rows.map((r) => r.caseId).join() === 'T,Aa,Z', 'cases ordered by their latest solve');
 const [t, aa, z] = rows;
 ok(t.count === 2 && t.name === 'T Perm', 'T counts its two solves');
 near(t.solve.mean, 2.0, 'T solve mean');
@@ -57,26 +56,22 @@ ok(t.solve.count === 2 && t.recognition?.count === 2 && aa.solve.count === 2 && 
   'each mean knows how many solves it is over (a mean of one shows as that solve)');
 ok(z.recognition === null, 'no recognition at all shows as none');
 ok(summarizeByCase([]).length === 0, 'empty session');
-ok(summarizeByCase([solve('T', 2, 800, true), solve('T', 1, 600)]).map((r) => r.count).join() === '1', 'undone solves are not counted');
-ok(summarizeByCase([solve('T', 2, 800, true), solve('Aa', 1, 600), solve('T', 3, 900)]).map((r) => r.caseId).join() === 'Aa,T',
-  'an undone latest solve does not move its case to the top');
 
-// --- The whole session: mean time, moves and TPS over the kept solves
+// --- The whole session: mean time, moves and TPS
 const session = [
-  solve('T', 2.0, null, false, 14),
-  solve('Ua', 9.0, null, true, 11),
-  solve('Aa', 1.5, null, false, 9),
-  solve('T', 3.0, null, false, null),
+  solve('T', 2.0, null, 14),
+  solve('Aa', 1.5, null, 9),
+  solve('T', 3.0, null, null),
 ];
 const totals = summarizeSession(session);
-ok(totals.count === 3, 'an undone solve is not counted');
-near(totals.meanSeconds ?? undefined, (2.0 + 1.5 + 3.0) / 3, 'mean time over kept solves');
+ok(totals.count === 3, 'every solve is counted');
+near(totals.meanSeconds ?? undefined, (2.0 + 1.5 + 3.0) / 3, 'mean time over the solves');
 near(totals.meanMoves ?? undefined, (14 + 9) / 2, 'mean moves over solves whose moves are known');
 near(totals.meanTps ?? undefined, (7 + 6) / 2, 'mean TPS: the mean of each solve\'s TPS');
 const empty = summarizeSession([]);
 ok(empty.count === 0 && empty.meanSeconds === null && empty.meanMoves === null && empty.meanTps === null, 'an empty session has no figures');
 const byCase = summarizeByCase(session);
-ok(byCase.map((r) => r.caseId).join() === 'T,Aa', 'per case, newest first, undone left out');
+ok(byCase.map((r) => r.caseId).join() === 'T,Aa', 'per case, newest first');
 near(byCase[0].moves ?? undefined, 14, 'per case moves over the known ones');
 near(byCase[0].tps ?? undefined, 7, 'per case TPS');
 ok(byCase[1].recognition === null, 'no recognition without a cube');
@@ -165,12 +160,11 @@ const order = shuffled(cases, seededRandom(7));
 ok([...order].sort().join() === [...cases].sort().join(), 'the round deals every case once');
 const orders = new Set(Array.from({ length: 20 }, (_, i) => shuffled(cases, seededRandom(i + 1)).join()));
 ok(orders.size > 1, 'the order is random');
-const dealt = (caseId: string, undone = false) => ({ caseId, undone });
+const dealt = (caseId: string) => ({ caseId });
 ok(nextRoundCase(order, []) === order[0], 'the round starts with its first case');
 ok(nextRoundCase(order, [dealt(order[0])]) === order[1], 'then the next');
-ok(nextRoundCase(order, [dealt(order[1]), dealt(order[0], true)]) === order[0], 'an undone case comes again');
 ok(doneCases(order, [dealt(order[0]), dealt(order[0]), dealt('Ga')]).size === 1, 'a case counts once, other cases not at all');
-ok(nextRoundCase(order, order.map((id) => dealt(id))) === null, 'done once every case has a kept solve');
+ok(nextRoundCase(order, order.map((id) => dealt(id))) === null, 'done once every case has a solve');
 ok(roundPosition(2, 4, false) === 3 && roundPosition(3, 4, true) === 3 && roundPosition(4, 4, false) === 4, 'which case of the round is on screen');
 
 // --- What a solve saves: its time to the algorithm it was solved with (the
@@ -182,15 +176,12 @@ const timesOf = (scope: TimeScope, records: Rec[]) => practiceTimes({
   scope, records, caseOf: (r) => r.caseId,
   register: (caseId, used) => { saved.push(`register ${caseId} ${used.algorithm}`); return rec('new', caseId, used.algorithm); },
   addTime: (algorithmId, seconds, s) => { saved.push(`time ${seconds} to ${algorithmId} (${s})`); return 't1'; },
-  removeTime: (algorithmId, timeId) => { saved.push(`remove ${timeId} of ${algorithmId}`); },
 });
 const caseTimes = timesOf('case', [rec('a1', 'T', "R U R'")]);
-const smartSaves = { saveSmart: (solve: string, at: SavedTime | null) => { saved.push(`smart ${solve}${at ? ` as ${at.timeId}` : ''}`); return at?.timeId ?? 's1'; }, deleteSmart: (id: string) => { saved.push(`delete ${id}`); } };
+const smartSaves = { saveSmart: (solve: string, at: SavedTime | null) => { saved.push(`smart ${solve}${at ? ` as ${at.timeId}` : ''}`); return at?.timeId ?? 's1'; } };
 const used = { id: 'a1', auf: 'U0' as const, algorithm: "R U R'" };
-const undoCase = saveCubeSolve({ times: caseTimes, caseId: 'T', used, seconds: 1.2, solve: 'turns', ...smartSaves });
+saveCubeSolve({ times: caseTimes, caseId: 'T', used, seconds: 1.2, solve: 'turns', ...smartSaves });
 ok(saved.join() === 'time 1.2 to a1 (case),smart turns as t1', 'case practice saves the time and the cube record by the time\'s id');
-undoCase?.();
-ok(saved.join() === 'time 1.2 to a1 (case),smart turns as t1,remove t1 of a1,delete t1', 'undo takes both back');
 saved.length = 0;
 saveCubeSolve({ times: caseTimes, caseId: 'T', used, seconds: 2, solve: null, ...smartSaves });
 ok(saved.join() === 'time 2 to a1 (case)', 'a solve stopped by hand saves its time only');
