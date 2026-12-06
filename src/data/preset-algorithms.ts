@@ -23,6 +23,14 @@
 //      - repeat notation: "(group)2", "(group)5"
 //    All other parens (move grouping, trailing setup-undo, etc.) are
 //    removed so the algorithm reads as a flat sequence of moves.
+//
+// 3. Wiki entries that do not solve their case are fixed or dropped
+//    (scripts/verify-algorithm-presets.mts checks every one). Records of a
+//    dropped preset that users already hold are kept as their own.
+//      H:  "M2' U2 M2' U' M2' U' M2'" -> "M2' U2 M2' U' M2' U2 M2'"
+//      Gc: dropped "B2 L2 U' B2 D B2 D' R2 U M2 F2 x2" (it solves Gd)
+//      Ja: dropped "(U2) M' D2 M' R U R' F' R U R' U' R' F R2 U' R' M D2 M"
+//          (a Jb conjugated so that it solves no PLL)
 
 import type { PllId } from '@/types/pll';
 
@@ -31,7 +39,7 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'M2\' U M2\' U2 M2\' U M2\'',
     'M2\' U\' M2\' U2\' M2\' U\' M2\'',
     'M2\' U2 M2\' U M2\' U2 M2\'',
-    'M2\' U2 M2\' U\' M2\' U\' M2\'',
+    'M2\' U2 M2\' U\' M2\' U2 M2\'',
     'U R2 F2 B2 L2 D\' R2 F2 B2 L2',
     'M2 D S2 D2 S2 D M2',
     'R L U U R\' L\' F\' B\' U U F B',
@@ -136,7 +144,6 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     '(U2) R\' U\' R U R U\' B\' R\' U\' R\' U R B U\' R U2 R\' y2\'',
     'z U\' R\' U R U R\' F\' U\' R\' U\' R U F R\' U R2 U\' z\'',
     'L\' R\' U2 L R y L U\' R U2 L\' U R\'',
-    'B2 L2 U\' B2 D B2 D\' R2 U M2 F2 x2',
     '(U\') R2\' F2 R U2 R U2 R\' F R U R\' U\' R\' F R2',
     '(U\') l\' U2\' L\' U l F\' U\' L U F R\' F R',
     '(U) U F2 R2 L2 U\' L2 U L2 D\' L2 D R2 F2 U\'',
@@ -181,7 +188,6 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R\' L\' U2 L U L\' U2 R U\' L U',
     'L\' U2 L U L\' U2 R U\' L U R\'',
     'R\' d\' R U R\' U F U F\' U\' R U2 R\' U F U',
-    '(U2) M\' D2 M\' R U R\' F\' R U R\' U\' R\' F R2 U\' R\' M D2 M',
     'L\' U\' L F L\' U\' L U L F\' L2 U L U',
     '(U2) R\' U L\' U2 R U\' L U R\' U L\' U2 R U\' L',
   ],

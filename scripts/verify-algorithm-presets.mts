@@ -3,8 +3,8 @@
 //
 // Every case's preset algorithms are listed: all of them on a first visit,
 // once the ones an earlier list lacks (it keeps its own algorithms, edits,
-// star and times), and never again after that. Every F2L preset solves its
-// case as shown. Each case's default star (its first preset) is starred on a
+// star and times), and never again after that. Every PLL and F2L preset
+// solves its case as shown. Each case's default star (its first preset) is starred on a
 // first visit, is the case it is listed under, and replaces a star nobody chose.
 import assert from 'node:assert/strict';
 import { cube3x3x3 } from 'cubing/puzzles';
@@ -94,6 +94,18 @@ ok(moved.filter((r) => r.pllId === 'T').length === presetKeys('T').size + 1, 'T:
 ok(moved.find((r) => r.pllId === 'T' && r.isStarred)?.updatedAt === 'edited', 'T: the star stays on the edit');
 ok(moved.find((r) => r.pllId === 'H' && r.isStarred)?.algorithm === splitAuf(PRESET_ALGORITHMS.H[0]).rest, 'H: listed again, the first preset starred');
 
+// --- A preset dropped later (it did not solve its case) stays in a list
+// that holds it, with its times: only the preset list loses it.
+{
+  const dropped = record('Gc', "B2 L2 U' B2 D B2 D' R2 U M2 F2 x2", { times, updatedAt: 'later' });
+  ok(!presetKeys('Gc').has(algorithmKey(dropped.auf, dropped.algorithm)), 'Gc: the dropped preset is not listed');
+  const before = [...old, dropped];
+  const kept = list(before)!.find((r) => r.id === dropped.id);
+  ok(!!kept && kept.algorithm === dropped.algorithm && kept.times === times, 'Gc: a list from before keeps it, times and all');
+  const listed = [...fresh, { ...dropped, v: PRESETS_LISTED }];
+  ok(list(listed) === null && (starDefaultPresets(listed, options) ?? listed).some((r) => r.id === dropped.id), 'Gc: a listed list keeps it');
+}
+
 // --- After that, nothing comes back by itself.
 const deleted = moved.filter((r) => !(r.pllId === 'Aa' && r.isStarred === false));
 ok(list(deleted) === null, 'a preset deleted later stays deleted');
@@ -129,10 +141,10 @@ for (const def of ALL_F2LS) {
 }
 
 
-// --- Each PLL's default star is that PLL: from the case as its definition
-// draws it, the AUF and the moves solve the cube (a last U turn allowed).
-// Corners 0=UBL 1=UBR 2=UFR 3=UFL and edges 0=UB 1=UR 2=UF 3=UL are cubing.js's
-// UBL URB UFR ULF and UB UR UF UL.
+// --- Every PLL preset is that PLL: from the case as its definition draws it,
+// the AUF and the moves solve the cube (a last U turn allowed). The first is
+// the default star. Corners 0=UBL 1=UBR 2=UFR 3=UFL and edges 0=UB 1=UR 2=UF
+// 3=UL are cubing.js's UBL URB UFR ULF and UB UR UF UL.
 const LL = [2, 1, 0, 3];
 for (const id of PLL_IDS) {
   const { cornerAt, edgeAt } = getPllPermutation(id);
@@ -142,15 +154,17 @@ for (const id of PLL_IDS) {
     data.EDGES.pieces[LL[i]] = LL[edgeAt[i]];
   }
   const shown = JSON.stringify(data);
-  const { auf, rest } = splitAuf(PRESET_ALGORITHMS[id][0]);
-  // The list draws the case from the starred algorithm (its inverse), so any
-  // U turn before it shows the same case from another side.
-  const solves = AUFS.some((before) => AUFS.some((after) => {
-    const turn = (a: string) => (a === 'U0' ? '' : a);
-    const drawn = solved.applyAlg(turn(before)).applyAlg(invertAlg(rotationNeutral(prefixAuf(auf, rest)))).applyAlg(turn(after));
-    return JSON.stringify(drawn.patternData) === shown;
-  }));
-  ok(solves, `${id}: the default star ${PRESET_ALGORITHMS[id][0]} solves the case`);
+  PRESET_ALGORITHMS[id].forEach((alg, i) => {
+    const { auf, rest } = splitAuf(alg);
+    // The list draws the case from the starred algorithm (its inverse), so any
+    // U turn before it shows the same case from another side.
+    const solves = AUFS.some((before) => AUFS.some((after) => {
+      const turn = (a: string) => (a === 'U0' ? '' : a);
+      const drawn = solved.applyAlg(turn(before)).applyAlg(invertAlg(rotationNeutral(prefixAuf(auf, rest)))).applyAlg(turn(after));
+      return JSON.stringify(drawn.patternData) === shown;
+    }));
+    ok(solves, `${id}: ${i === 0 ? 'the default star' : 'the preset'} ${alg} solves the case`);
+  });
 }
 for (const def of ALL_F2LS) {
   ok(def.primaryAlg === F2L_PRESET_ALGORITHMS[def.id][0], `${def.id}: the definition's algorithm is the default star`);
@@ -193,4 +207,4 @@ ok(starDefaultPresets(restarred, options) === null, 'moved once only');
 const withoutDefault = own.filter((r) => !(r.pllId === 'Y' && algorithmKey(r.auf, r.algorithm) === defaultKey('Y')));
 ok(starredKey(star(withoutDefault), 'Y') === starredKey(own, 'Y'), 'Y with its default deleted: the star stays');
 
-console.log(`Verified ${checks} checks: presets listed on a first visit, once for a list from before, and every F2L preset solving its case, the default stars.`);
+console.log(`Verified ${checks} checks: presets listed on a first visit, once for a list from before, and every PLL and F2L preset solving its case, the default stars.`);
