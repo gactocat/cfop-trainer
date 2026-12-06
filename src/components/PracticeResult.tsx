@@ -5,11 +5,14 @@
 // draws it, its name, the algorithm as practised), the 3D cube with the
 // solve's controls and the move timeline under it, the big clock, then
 // Moves, TPS and Recog as a solve's figures, and what can be done with it
-// (Next on the practice's result, Share on a session's attempt, the way to
-// practise the case on a shared one). On a landscape window, in two columns
-// as a solve's result: the cube on the left where the practice's timer had
-// it, the algorithm, the timeline and controls, the time, its figures and
-// the actions on the right.
+// (Next on the practice's result, the way to practise the case on a shared
+// one). Share and Delete act on the attempt, not on its algorithm, so they
+// sit above the panel as a solve's page has them above its scramble
+// (ResultHead): `lead` at the left (when it was recorded), `corner` at the
+// right. On a landscape window, in two columns as a solve's result: the
+// cube on the left where the practice's timer had it, the head, the
+// algorithm, the timeline and controls, the time, its figures and the
+// actions on the right.
 //
 // The timeline runs from the first move to the last (Exec only; Recog is a
 // figure, not on it). With a smart cube it is in proportion to time
@@ -254,8 +257,21 @@ export interface PracticeResultViewProps {
   result: PracticeResult;
   /** Under the figures: Next on the practice's result, the way to practise the case on a shared attempt. */
   actions?: ReactNode;
-  /** Quietly at the top right (Share on a session's attempt). */
+  /** At the top left, over the panel (when the time was recorded). */
+  lead?: ReactNode;
+  /** At the top right, over the panel (Share and Delete on a recorded attempt). */
   corner?: ReactNode;
+}
+
+/** The lead and the corner in a row of their own over the panel, as a solve's (ResultHead); none when there is neither. */
+function ResultHead({ lead, corner, className = '' }: { lead?: ReactNode; corner?: ReactNode; className?: string }) {
+  if (!lead && !corner) return null;
+  return (
+    <div data-ui="PracticeResult.head" className={`-mx-1 -mt-1 -mb-1 flex min-h-7 items-center justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${className}`}>
+      {lead ?? <span />}
+      {corner}
+    </div>
+  );
 }
 
 export function PracticeResultView(props: PracticeResultViewProps) {
@@ -325,20 +341,22 @@ const CUBE = `size-[clamp(10rem,min(40vw,30dvh),18rem)] ${BESIDE_RESULT.cubeSize
  * time, its figures and the actions.
  */
 const WIDE = {
-  areas: "wide:[grid-template-areas:'cube_.'_'cube_panel'_'cube_replay'_'cube_time'_'cube_.'] wide:grid-rows-[1fr_auto_auto_auto_1fr]",
+  areas: "wide:[grid-template-areas:'cube_.'_'cube_head'_'cube_panel'_'cube_replay'_'cube_time'_'cube_.'] wide:grid-rows-[1fr_auto_auto_auto_auto_1fr]",
+  head: `wide:[grid-area:head] ${BESIDE_RESULT.item}`,
   panel: `wide:[grid-area:panel] ${BESIDE_RESULT.item}`,
   replay: `contents wide:flex wide:flex-col wide:items-center wide:gap-3 wide:[grid-area:replay] ${BESIDE_RESULT.item}`,
   time: `wide:[grid-area:time] ${BESIDE_RESULT.item}`,
 };
 
-function ResultBody({ practice, holding, result, replay, actions, corner }: Props) {
+function ResultBody({ practice, holding, result, replay, actions, lead, corner }: Props) {
   const { t } = useT();
   const player = usePlayer(replay);
   const h = result.cube?.holding ?? holding;
   return (
     <div data-ui="PracticeResult" className={`mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center ${BESIDE_RESULT.grid} ${WIDE.areas}`}>
       <div className="flex w-full flex-col items-center gap-5 wide:contents">
-        <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={corner} className={`w-full ${WIDE.panel}`}>
+        <ResultHead lead={lead} corner={corner} className={WIDE.head} />
+        <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className={`w-full ${WIDE.panel}`}>
           <div className="flex items-start gap-3">
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
@@ -368,12 +386,13 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
 }
 
 /** A result with no replay: the algorithm's panel, the time, its figures and the actions. */
-function PlainResult({ practice, holding, result, actions, corner }: PracticeResultViewProps) {
+function PlainResult({ practice, holding, result, actions, lead, corner }: PracticeResultViewProps) {
   const { t } = useT();
   const h = result.cube?.holding ?? holding;
   return (
     <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center">
-      <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} action={corner} className="w-full">
+      <ResultHead lead={lead} corner={corner} />
+      <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
         <div className="flex items-start gap-3">
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">

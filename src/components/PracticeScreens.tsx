@@ -80,24 +80,20 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
 
 /**
  * What the result offers under its figures: the same case again or Next
- * (Space), Share beside it, out of the row's flow so Next stays centred as
- * a solve's result has it; under them, in the line kept there, the
- * algorithm's best and ao5 (case practice) and Undo (Esc), which says the
- * result was taken back once it is. Case practice has only its one case,
+ * (Space); under them, in the line kept there, the algorithm's best and
+ * ao5 (case practice), or that the result was taken back once it is (Share
+ * and Undo are at the top right, ResultCorner). Case practice has only its one case,
  * so Next is the same case again and is the only button, named Retry.
  * With a cube and "Next case by itself", Next comes on its own after the
  * wait (useAutoNext), a thin line filling along its bottom edge meanwhile.
  */
-function ResultActions({ result, practice, holding, caseStats, single, autoNext, onRetry, onNext, onUndo }: {
+function ResultActions({ result, caseStats, single, autoNext, onRetry, onNext }: {
   result: PracticeResult | undefined;
-  practice: TrainerPractice;
-  holding: CubeHolding;
   caseStats?: string;
   single: boolean;
   autoNext: { seconds: number | null; armed: boolean; paused: boolean };
   onRetry: () => void;
   onNext: () => void;
-  onUndo: (key: number) => void;
 }) {
   const { t } = useT();
   const undone = result?.undone ?? false;
@@ -117,19 +113,31 @@ function ResultActions({ result, practice, holding, caseStats, single, autoNext,
             </span>
           )}
         </button>
-        {/* In the row, so the row stays centred and inside the card; kept in place (hidden) once undone, so nothing moves. */}
-        {result && (
-          <span className={`flex ${undone ? 'invisible' : ''}`}><PracticeShareButton result={result} practice={practice} holding={holding} from="result" /></span>
-        )}
       </div>
       <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
-        {undone ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span> : (
-          <>
-            {caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
-            {result && <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>}
-          </>
-        )}
+        {undone ? <span className="text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.undone')}</span>
+          : caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Share and Undo (Esc) at the result's top right, as a solve's result and
+ * page have Share: they act on the attempt, not on the algorithm in the
+ * panel under them. Kept in place (hidden) once undone, so nothing moves.
+ */
+function ResultCorner({ result, practice, holding, onUndo }: {
+  result: PracticeResult;
+  practice: TrainerPractice;
+  holding: CubeHolding;
+  onUndo: (key: number) => void;
+}) {
+  const { t } = useT();
+  return (
+    <div data-ui="PracticeResult.corner" className={`flex items-center gap-1.5 ${result.undone ? 'invisible' : ''}`}>
+      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" />
+      <button type="button" onClick={() => onUndo(result.key)} title="Esc" className={buttonClass('secondary', 'sm')}>{t('solve.result.undo')}</button>
     </div>
   );
 }
@@ -351,16 +359,17 @@ function PracticeScreensIn(props: PracticeScreensProps) {
 
   if (screen === 'result') {
     const actions = (
-      <ResultActions result={results[0]} practice={practice} holding={holding} caseStats={caseStats} single={scope === 'case'}
+      <ResultActions result={results[0]} caseStats={caseStats} single={scope === 'case'}
         autoNext={{ seconds: withCube ? autoNext : null, armed: mounted && connected, paused: hidden }}
-        onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
+        onRetry={onRetry} onNext={onNext} />
     );
     return (
       <>
         {header}
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
-          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} />
+          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions}
+            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} onUndo={onUndo} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );

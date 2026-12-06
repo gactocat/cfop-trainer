@@ -226,8 +226,8 @@ screen is on and what the timer shows are worked out in
   controls (Connect and the gear) at the top of the right column, and its
   round's end centred in the window. A
   practice's result keeps the timer screen's place and size: the time
-  where the timer was, Undo right under it (in the line that says
-  "undone" once it is pressed), the figures as wide as a phone's column,
+  where the timer was, Share and Undo at the top right (and the line
+  under the buttons says "undone" once it is pressed), the figures as wide as a phone's column,
   the buttons, and, where the cube shows the case (without a setup or
   smart cube, or with a setup and no cube), the case below as on the
   timer screen. Its session's page
@@ -629,9 +629,9 @@ when the solve was recorded and how it was timed are left out, so the time
 has room. It is in the app's language and in the theme the app shows
 (<html data-theme>, the system's when that is the choice): a graphite
 card on a dark room or a white card on pale paper, one design in two
-palettes; an app that sends no theme (one from before it) gets the dark. Share is an icon: beside Next on the result (out of the row's
-flow, so Next stays centred) and beside Delete at the top right of a
-solve's page, where the solve's own actions are. Pressed, it opens a small
+palettes; an app that sends no theme (one from before it) gets the dark. Share is an icon with its name, at the top right of the result and
+of a solve's page (beside Delete there), where the solve's own actions
+are, over the scramble and not in its panel. Pressed, it opens a small
 dialog (`AppModal`) of three, on every device.
 
 Post to X, on every device, opens X's post with its text filled in and
@@ -916,10 +916,12 @@ shown only on the timeline), the 3D cube with the solve's controls (pace, to the
 start, a move back, play, a move on, to the end, where it is), the move
 timeline under the cube, the big clock (`ReplayClock`), then Moves, TPS
 and Recog (with a smart cube that timed it) as a solve's figures, and what
-can be done: on the practice's result Retry / Next (Space) with Share
-beside it and the case's best and ao5 and Undo (Esc) under them; on an
-attempt opened from the session Share at the panel's top right; on a
-shared one Practice this case. On a landscape window (the `wide` variant)
+can be done: on the practice's result Retry / Next (Space) with the
+case's best and ao5 under them, and Share and Undo (Esc) at the top
+right; on an attempt opened from the session Share at the top right; on a
+shared one Practice this case. The top right is a row of its own over the
+**Algorithm** panel (as a solve's over its scramble), never in the panel,
+so Share and Delete read as the attempt's, not the algorithm's. On a landscape window (the `wide` variant)
 it is in two columns as a solve's result: the cube on the left, as large
 and in the same place as on the practice's timer, and on the right the
 panel, the timeline with the controls under it, the time, its figures and
@@ -992,9 +994,9 @@ list them as the records list solves (`TimeRow`, as `SolveRow`): the time,
 Moves and TPS when a smart cube timed it, how it was timed and when, and
 the algorithm when the case has times of more than one. Every row opens
 the time's page (`/pll/T/times/detail?id=<time id>`, `CaseTimePage`): the
-attempt as its result showed it (`PracticeResultView`), when it was
-recorded and how it was timed, and Share and Delete (asking first) at the
-panel's top right; no Retry or Next. Deleting there takes the time and
+attempt as its result showed it (`PracticeResultView`), with a row over
+the panel: when it was recorded and how it was timed at the left, Share
+and Delete (asking first) at the right; no Retry or Next. Deleting there takes the time and
 the cube's records of it.
 
 A cube-timed attempt also keeps the cube's record of it beside the time,

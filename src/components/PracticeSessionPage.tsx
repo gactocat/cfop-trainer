@@ -56,7 +56,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
   );
 }
 
-/** One attempt of the session as its result showed it, Share at the panel's top right. */
+/** One attempt of the session as its result showed it, Share at the top right over the algorithm's panel. */
 function SessionAttempt({ page, result }: { page: PracticePage; result: PracticeResult }) {
   const { t } = useT();
   const holding = usePracticeHolding(page.practice);

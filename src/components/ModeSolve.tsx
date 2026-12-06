@@ -63,8 +63,8 @@ import { VirtualCube } from './VirtualCube';
 //   its star, date and timing at the top left (RecordLead), the scramble, the cube through the solve, the time, its moves, TPS,
 //   inspection and cross colour (not for the last layer, whose cross was
 //   there before), Try again beside the scramble (the same scramble) and
-//   Next under the figures with Share beside it (the result as an image,
-//   SolveShare), then with a cube the
+//   Next under the figures, Share at the top right as on the solve's page
+//   (the result as an image, SolveShare), then with a cube the
 //   mode's stages, each taking the cube to where it began, the cube kept in
 //   view above them. +2 and DNF under the time, here alone and only for a
 //   solve timed by hand: a smart cube's timing needs neither.
@@ -300,19 +300,17 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
+          // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
+          corner={<ShareButton record={result} size="sm" from="result" />}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>
           )}
           actions={(
-            // Next and Share as one centred row, as in a practice's result.
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={goNext} className={buttonClass('primary')}>
-                {t('trainer.noScramble.next')}
-                <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-              </button>
-              <ShareButton record={result} from="result" />
-            </div>
+            <button type="button" onClick={goNext} className={buttonClass('primary')}>
+              {t('trainer.noScramble.next')}
+              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+            </button>
           )}
         />
       </>

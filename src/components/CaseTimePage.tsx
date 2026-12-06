@@ -60,7 +60,7 @@ function DeleteTime({ practice, attempt, onDelete }: { practice: Practice; attem
   );
 }
 
-/** When the time was recorded and how it was timed, quiet under its figures. */
+/** When the time was recorded and how it was timed, at the top left as a solve's page has it (RecordLead). */
 function Recorded({ attempt }: { attempt: CaseAttempt }) {
   const { intl } = useT();
   const when = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(attempt.time.recordedAt));
@@ -95,7 +95,7 @@ function TimeView({ practice, caseId, name, attempt, onDelete }: { practice: Pra
               <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
             </div>
           )}
-          actions={<Recorded attempt={attempt} />} />} />
+          lead={<Recorded attempt={attempt} />} />} />
     </SolveScale>
   );
 }
@@ -137,7 +137,9 @@ interface CaseTimePageProps<R extends CaseAlgorithm> {
 // cube, its moves are replayed at the pace they were made; timed by hand
 // (or from before the cube's record was kept beside the time), the
 // algorithm's moves are spread over the time, as the result does. Share
-// and Delete sit at the algorithm panel's top right, Delete asking first;
+// and Delete act on the attempt, so they sit at the top right over the
+// algorithm's panel (not in it), when it was recorded at the left, as a
+// solve's page has them; Delete asks first;
 // there is no Retry or Next. The time is named in the query, which is only
 // known in the browser.
 export function CaseTimePage<R extends CaseAlgorithm>(props: CaseTimePageProps<R>) {
