@@ -48,6 +48,8 @@ export interface TimeRecord {
   id: string;
   seconds: number;
   recordedAt: string;
+  /** The practice it came from (random or the case's own); missing on times from before it was kept. */
+  scope?: 'random' | 'case';
 }
 
 export interface AlgorithmRecord {

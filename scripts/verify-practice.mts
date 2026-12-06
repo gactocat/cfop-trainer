@@ -15,7 +15,8 @@ import { rotationNeutral } from '@/lib/cube-rotation';
 import { appendUTurn, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
 import { holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
-import { saveCubeSolve, type CaseTimes } from '@/lib/practice-log';
+import { saveCubeSolve, type SavedTime, type TimeScope } from '@/lib/practice-log';
+import { practiceTimes } from '@/lib/practice-times';
 import { casePracticePath, caseTimesPath, practicePageOf, practicePathOf, practiceSessionPath, randomPracticePath } from '@/lib/practice-pages';
 import { practiceScreenOf } from '@/lib/practice-screen';
 import { countMoves, movesPerSecond, solutionMoves } from '@/lib/move-count';
@@ -172,25 +173,39 @@ ok(doneCases(order, [dealt(order[0]), dealt(order[0]), dealt('Ga')]).size === 1,
 ok(nextRoundCase(order, order.map((id) => dealt(id))) === null, 'done once every case has a kept solve');
 ok(roundPosition(2, 4, false) === 3 && roundPosition(3, 4, true) === 3 && roundPosition(4, 4, false) === 4, 'which case of the round is on screen');
 
-// --- What a cube-timed solve saves: case practice its time and the cube's
-// record; random practice nothing (the session only)
+// --- What a solve saves: its time to the algorithm it was solved with (the
+// record's, or a preset registered for it) and the cube's record by the time's id
 const saved: string[] = [];
-const caseTimes: CaseTimes = {
-  algorithmId: 'a1',
-  add: (seconds) => { saved.push(`time ${seconds}`); return 't1'; },
-  remove: (id) => { saved.push(`remove ${id}`); },
-  best: null, ao5: null, count: 0,
-};
-const smartSaves = { saveSmart: (solve: string, timeId: string | null) => { saved.push(`smart ${solve}${timeId ? ` as ${timeId}` : ''}`); return timeId ?? 's1'; }, deleteSmart: (id: string) => { saved.push(`delete ${id}`); } };
-ok(saveCubeSolve({ caseTimes: undefined, seconds: 1.2, solve: 'turns', ...smartSaves }) === null && saved.length === 0,
-  'random practice saves neither a time nor the cube record');
-const undoCase = saveCubeSolve({ caseTimes, seconds: 1.2, solve: 'turns', ...smartSaves });
-ok(saved.join() === 'time 1.2,smart turns as t1', 'case practice saves the time and the cube record by the time\'s id');
+type Rec = { id: string; caseId: string; auf: 'U0'; algorithm: string; times: []; isStarred: boolean; createdAt: string; updatedAt: string };
+const rec = (id: string, caseId: string, algorithm: string): Rec => ({ id, caseId, auf: 'U0', algorithm, times: [], isStarred: true, createdAt: '', updatedAt: '' });
+const timesOf = (scope: TimeScope, records: Rec[]) => practiceTimes({
+  scope, records, caseOf: (r) => r.caseId,
+  register: (caseId, used) => { saved.push(`register ${caseId} ${used.algorithm}`); return rec('new', caseId, used.algorithm); },
+  addTime: (algorithmId, seconds, s) => { saved.push(`time ${seconds} to ${algorithmId} (${s})`); return 't1'; },
+  removeTime: (algorithmId, timeId) => { saved.push(`remove ${timeId} of ${algorithmId}`); },
+});
+const caseTimes = timesOf('case', [rec('a1', 'T', "R U R'")]);
+const smartSaves = { saveSmart: (solve: string, at: SavedTime | null) => { saved.push(`smart ${solve}${at ? ` as ${at.timeId}` : ''}`); return at?.timeId ?? 's1'; }, deleteSmart: (id: string) => { saved.push(`delete ${id}`); } };
+const used = { id: 'a1', auf: 'U0' as const, algorithm: "R U R'" };
+const undoCase = saveCubeSolve({ times: caseTimes, caseId: 'T', used, seconds: 1.2, solve: 'turns', ...smartSaves });
+ok(saved.join() === 'time 1.2 to a1 (case),smart turns as t1', 'case practice saves the time and the cube record by the time\'s id');
 undoCase?.();
-ok(saved.join() === 'time 1.2,smart turns as t1,remove t1,delete t1', 'undo takes both back');
+ok(saved.join() === 'time 1.2 to a1 (case),smart turns as t1,remove t1 of a1,delete t1', 'undo takes both back');
 saved.length = 0;
-saveCubeSolve({ caseTimes, seconds: 2, solve: null, ...smartSaves });
-ok(saved.join() === 'time 2', 'a solve stopped by hand saves its time only');
+saveCubeSolve({ times: caseTimes, caseId: 'T', used, seconds: 2, solve: null, ...smartSaves });
+ok(saved.join() === 'time 2 to a1 (case)', 'a solve stopped by hand saves its time only');
+saved.length = 0;
+const randomTimes = timesOf('random', [rec('a1', 'T', "R U R'"), rec('b1', 'Y', 'F R')]);
+randomTimes.add('Y', { id: 'b1', auf: 'U0', algorithm: 'F R' }, 3);
+ok(saved.join() === 'time 3 to b1 (random)', 'random practice saves to the case\'s starred algorithm');
+saved.length = 0;
+randomTimes.add('Y', { auf: 'U0', algorithm: '(F  R)' }, 3);
+ok(saved.join() === 'time 3 to b1 (random)', 'a preset already listed takes the time');
+saved.length = 0;
+randomTimes.add('Z', { auf: 'U0', algorithm: 'L U' }, 3);
+ok(saved.join() === 'register Z L U,time 3 to new (random)', 'a case without algorithms gets its preset registered');
+saved.length = 0;
+ok(randomTimes.add('T', used, 0) === null && saved.length === 0, 'no time is saved for nothing');
 
 // --- The AUF choice
 ok(aufStartOf({ randomAuf: true }) === 'random', 'saved random AUF reads as random');

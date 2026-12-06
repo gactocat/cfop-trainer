@@ -5,7 +5,7 @@
 // before these were kept) shows its time and the algorithm only.
 
 import { movesPerSecond } from '@/lib/move-count';
-import type { PracticeResult } from '@/lib/practice-log';
+import type { PracticeResult, TimeScope } from '@/lib/practice-log';
 import type { PracticeCubeSolve } from '@/lib/practice-replay';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import { readSolve, turnsPerSecond, type RecordedTurn, type SmartSolveMode, type SmartSolveRecord } from '@/lib/smart-cube/solve-record';
@@ -38,6 +38,8 @@ export interface PracticeSolveRecord {
   recognitionMs: number | null;
   executionMs: number;
   mode?: SmartSolveMode;
+  /** The practice it came from; missing on records from before it was kept. */
+  scope?: TimeScope;
 }
 
 /** A cube-timed attempt, as kept beside its time. */
@@ -54,6 +56,7 @@ export function buildPracticeSolve(input: {
   recognitionMs: number | null;
   executionMs: number;
   mode?: SmartSolveMode;
+  scope?: TimeScope;
   now?: Date;
 }): PracticeSolveRecord {
   const start = input.turns[0]?.cubeTime ?? 0;
@@ -72,6 +75,7 @@ export function buildPracticeSolve(input: {
     recognitionMs: input.recognitionMs,
     executionMs: Math.round(input.executionMs),
     ...(input.mode ? { mode: input.mode } : {}),
+    ...(input.scope ? { scope: input.scope } : {}),
   };
 }
 

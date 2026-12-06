@@ -87,8 +87,8 @@ function SessionBody({ page, results }: { page: PracticePage | null; results: re
 
 // A practice's session, a page under it (/pll/random/session): this
 // session's figures and each case's, then its attempts, read from the
-// practice kept behind it (KeptScreen). Random practice keeps them for the
-// session only; a case's practice also records its times to the algorithm.
+// practice kept behind it (KeptScreen). The figures are this session's only;
+// every attempt is also recorded to its algorithm's times.
 // An attempt opened (?attempt=<key>) is shown as its result was, with Share.
 export function PracticeSessionPage() {
   const session = usePracticeSession();

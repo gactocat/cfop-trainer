@@ -23,6 +23,7 @@ import {
 import { getSnapshot as getCubeSnapshot, subscribeTurns } from '@/lib/smart-cube-store';
 import { addSmartSolve, deleteSmartSolve } from '@/lib/smart-solve-store';
 import { buildPracticeSolve, practiceEvent } from '@/lib/practice-solve';
+import type { TimeScope } from '@/lib/practice-log';
 import { deletePracticeSolve, savePracticeSolve } from '@/lib/solve-store';
 
 type TrainerState = 'idle' | 'running' | 'stopped';
@@ -67,7 +68,7 @@ export interface SmartSolve {
  * that time's id, and also beside the time, on the device or in the account
  * (practice-solve.ts), for the time's page. Returns its id (for undoing it).
  */
-export function recordSmartSolve(solve: SmartSolve, caseId: string, attempt: { id: string; algorithmId: string; solution: string; seconds: number } | null): string {
+export function recordSmartSolve(solve: SmartSolve, caseId: string, attempt: { id: string; algorithmId: string; solution: string; seconds: number; scope: TimeScope } | null): string {
   const id = attempt?.id ?? (typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);

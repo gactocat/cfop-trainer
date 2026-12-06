@@ -6,18 +6,29 @@ import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { splitAuf } from '@/lib/auf-from-algorithm';
-import type { CaseTimes } from '@/lib/practice-log';
+import type { CaseTimes, TimeScope } from '@/lib/practice-log';
+import { practiceTimes } from '@/lib/practice-times';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { OLL_IDS, type OLLAlgorithmRecord, type OLLId } from '@/types/oll';
 import { LastLayerRandomTrainer } from './LastLayerRandomTrainer';
 
 const nameFor = (id: OLLId) => getOLLDefinition(id)?.name ?? id;
 
+// Saves each solve to the times of the algorithm it was solved with.
+function useOllTimes(scope: TimeScope) {
+  const { all, add, addTime, removeTime } = useOLLAlgorithms();
+  return useMemo(() => practiceTimes({
+    scope, records: all, caseOf: (r) => r.ollId, addTime, removeTime,
+    register: (caseId, used) => add({ ollId: caseId as OLLId, auf: used.auf, algorithm: used.algorithm }),
+  }), [scope, all, add, addTime, removeTime]);
+}
+
 export function OLLRandomTrainer() {
   const { starredFor } = useOLLAlgorithms();
   const { selected } = useOLLRandomSelection();
+  const times = useOllTimes('random');
   return <LastLayerRandomTrainer
-    practice="oll" ids={OLL_IDS} selected={selected}
+    practice="oll" ids={OLL_IDS} selected={selected} times={times}
     algorithmFor={(id) => {
       const star = starredFor(id);
       if (star) return star;
@@ -31,21 +42,18 @@ export function OLLRandomTrainer() {
 // Practice of one algorithm from its case page: the same trainer with a
 // single case, timed into that algorithm's times.
 export function OLLCaseTrainer({ record }: { record: OLLAlgorithmRecord }) {
-  const { addTime, removeTime } = useOLLAlgorithms();
   const { id, ollId, auf, algorithm, times } = record;
   const ids = useMemo(() => [ollId], [ollId]);
   const selected = useMemo(() => new Set([ollId]), [ollId]);
+  const saveTo = useOllTimes('case');
   const caseTimes = useMemo<CaseTimes>(() => ({
-    algorithmId: id,
-    add: (seconds) => addTime(id, seconds),
-    remove: (timeId) => removeTime(id, timeId),
     best: bestSeconds(times),
     ao5: averageOfN(times, 5),
     count: times.length,
-  }), [id, times, addTime, removeTime]);
+  }), [times]);
   return <LastLayerRandomTrainer
-    practice="oll" ids={ids} selected={selected} caseTimes={caseTimes}
-    algorithmFor={() => ({ auf, algorithm })}
+    practice="oll" ids={ids} selected={selected} times={saveTo} caseTimes={caseTimes}
+    algorithmFor={() => ({ id, auf, algorithm })}
     nameFor={nameFor}
   />;
 }

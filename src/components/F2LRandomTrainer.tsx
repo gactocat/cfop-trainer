@@ -24,7 +24,8 @@ import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
 import { algorithmInPlace } from '@/lib/f2l-slot';
 import { aufStartOf } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
-import { saveCubeSolve, type CaseTimes, type PracticeCase } from '@/lib/practice-log';
+import { saveCubeSolve, type CaseTimes, type PracticeCase, type PracticeTimes, type TimeScope, type UsedAlgorithm } from '@/lib/practice-log';
+import { practiceTimes } from '@/lib/practice-times';
 import { timesRecognition } from '@/lib/practice-mode';
 import { pickStaleWeighted } from '@/lib/stale-weighted-pick';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
@@ -46,39 +47,48 @@ interface F2LTrainerProps {
   ids: readonly F2LId[];
   selected: ReadonlySet<F2LId>;
   /** The algorithm a case is set up and shown with; null falls back to speedcubedb's primary. */
-  algorithmFor: (id: F2LId) => { auf: Auf; algorithm: string } | null;
-  /** Case practice: one case, its solves saved to the algorithm. Random practice keeps them in the session only. */
+  algorithmFor: (id: F2LId) => UsedAlgorithm | null;
+  /** Where each solve's time is saved: the algorithm's times. */
+  times: PracticeTimes;
+  /** Case practice: one case, with the practised algorithm's figures. */
   caseTimes?: CaseTimes;
 }
 
+// Saves each solve to the times of the algorithm it was solved with.
+function useF2LTimes(scope: TimeScope) {
+  const { all, add, addTime, removeTime } = useF2LAlgorithms();
+  return useMemo(() => practiceTimes({
+    scope, records: all, caseOf: (r) => r.f2lId, addTime, removeTime,
+    register: (caseId, used) => add({ f2lId: caseId as F2LId, auf: used.auf, algorithm: used.algorithm }),
+  }), [scope, all, add, addTime, removeTime]);
+}
+
 // Random F2L practice: the cases ticked in the grid, with the starred
-// algorithms; the solves stay in the session.
+// algorithms; each solve is saved to that algorithm's times.
 export function F2LRandomTrainer() {
   const { starredFor } = useF2LAlgorithms();
   const { selected } = useF2LRandomSelection();
-  return <F2LTrainer ids={F2L_IDS} selected={selected} algorithmFor={starredFor} />;
+  const times = useF2LTimes('random');
+  return <F2LTrainer ids={F2L_IDS} selected={selected} algorithmFor={starredFor} times={times} />;
 }
 
 // Practice of one algorithm from its case page: the same trainer with a
 // single case, timed into that algorithm's times.
 export function F2LCaseTrainer({ record }: { record: F2LAlgorithmRecord }) {
-  const { addTime, removeTime } = useF2LAlgorithms();
   const { id, f2lId, auf, algorithm, times } = record;
   const ids = useMemo(() => [f2lId], [f2lId]);
   const selected = useMemo(() => new Set([f2lId]), [f2lId]);
-  const algorithmFor = useCallback(() => ({ auf, algorithm }), [auf, algorithm]);
+  const algorithmFor = useCallback(() => ({ id, auf, algorithm }), [id, auf, algorithm]);
+  const saveTo = useF2LTimes('case');
   const caseTimes = useMemo<CaseTimes>(() => ({
-    algorithmId: id,
-    add: (seconds) => addTime(id, seconds),
-    remove: (timeId) => removeTime(id, timeId),
     best: bestSeconds(times),
     ao5: averageOfN(times, 5),
     count: times.length,
-  }), [id, times, addTime, removeTime]);
-  return <F2LTrainer ids={ids} selected={selected} algorithmFor={algorithmFor} caseTimes={caseTimes} />;
+  }), [times]);
+  return <F2LTrainer ids={ids} selected={selected} algorithmFor={algorithmFor} times={saveTo} caseTimes={caseTimes} />;
 }
 
-export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTrainerProps) {
+export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2LTrainerProps) {
   const { t, tn } = useT();
   const { settings: scrambleSettings } = usePracticeSettings();
   // Where the case's pair goes on the cube as it is held (its colours turn the holding, usePracticeHolding).
@@ -217,7 +227,9 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     const body = algorithmInPlace(written, slotPlace);
     // The U turn needed from the shown orientation before the body.
     const effectiveAuf = combineAuf(invertAuf(setup.uOffset), auf);
-    return { def, auf, body, setup, effectiveAuf };
+    // The algorithm its time is saved to: the given one, or the primary as a preset.
+    const used: UsedAlgorithm = { id: star?.id, auf, algorithm: written };
+    return { def, auf, body, setup, effectiveAuf, used };
   }, [current, algorithmFor, scrambleSettings, setupSeed, slotPlace]);
   // The setup to make, as face turns worked out from the case's state (varied
   // in random practice); the plain setup only fixes that state.
@@ -229,14 +241,14 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
     return def ? t('common.f2lCase', { number: def.number }) : id;
   };
 
-  // Without a cube: stopping records the solve in the session at once (and,
-  // in case practice, in the algorithm's times); Undo takes it back.
+  // Without a cube: stopping records the solve in the session and the
+  // algorithm's times at once; Undo takes it back from both.
   const stop = useCallback(() => {
     const seconds = (Date.now() - startRef.current) / 1000;
     stopWith(seconds);
     if (!current || !shown || seconds <= 0) return;
     const moveCount = shown.body ? solutionMoves(shown.effectiveAuf, shown.body) : null;
-    const timeId = caseTimes?.add(seconds) ?? null;
+    const saved = times.add(current, shown.used, seconds);
     log.add({
       caseId: current,
       name: shown.def ? t('common.f2lCase', { number: shown.def.number }) : current,
@@ -245,8 +257,8 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
-    }, timeId && caseTimes ? () => caseTimes.remove(timeId) : null);
-  }, [current, shown, caseTimes, log, t, stopWith]);
+    }, saved ? () => times.remove(saved) : null);
+  }, [current, shown, times, log, t, stopWith]);
 
   // With a smart cube, either flow runs from the cube: solves are recorded in
   // this session's log as they stop, and the next case follows on Next.
@@ -262,12 +274,11 @@ export function F2LTrainer({ ids, selected, algorithmFor, caseTimes }: F2LTraine
       name: nameOf(current),
       solution: shown.body ? prefixAuf(shown.effectiveAuf, shown.body) : '',
     },
-    // Random practice keeps its solves in the session only; case practice
-    // also saves the time and the cube's record of the solve.
+    // Each solve also saves its time to the algorithm, with the cube's record of it.
     record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
-      caseTimes, seconds, solve,
-      saveSmart: (smart, timeId) => recordSmartSolve(smart, info.caseId, caseTimes && timeId
-        ? { id: timeId, algorithmId: caseTimes.algorithmId, solution: info.solution, seconds } : null),
+      times, caseId: info.caseId, used: shown?.used ?? null, seconds, solve,
+      saveSmart: (smart, saved) => recordSmartSolve(smart, info.caseId, saved
+        ? { id: saved.timeId, algorithmId: saved.algorithmId, solution: info.solution, seconds, scope: times.scope } : null),
       deleteSmart: (id) => forgetSmartSolve('f2l', id),
     }),
     onStart: start,

@@ -17,10 +17,10 @@ import { usePracticeFlavor } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { usePracticeSetup } from '@/hooks/usePracticeSetup';
-import { buildPracticeSetup, type LastLayerAlgorithm, type LastLayerSetup } from '@/lib/last-layer-setup';
+import { buildPracticeSetup, type LastLayerSetup } from '@/lib/last-layer-setup';
 import { aufStartOf, caseOffset } from '@/lib/auf-start';
 import { movesPerSecond, solutionMoves } from '@/lib/move-count';
-import { saveCubeSolve, type CaseTimes, type PracticeCase } from '@/lib/practice-log';
+import { saveCubeSolve, type CaseTimes, type PracticeCase, type PracticeTimes, type UsedAlgorithm } from '@/lib/practice-log';
 import { timesRecognition } from '@/lib/practice-mode';
 import type { LastLayerPractice } from '@/types/practice';
 import type { PracticeSettings } from '@/lib/practice-settings-store';
@@ -33,6 +33,8 @@ import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 
 interface Pick<Id extends string> {
   id: Id;
+  /** The algorithm it was drawn with, which its time is saved to. */
+  used: UsedAlgorithm;
   setup: LastLayerSetup;
   settings: PracticeSettings;
   // Tells draws apart, so a new draw of the same case gets a new setup.
@@ -44,14 +46,16 @@ interface Props<Id extends string> {
   practice: LastLayerPractice;
   ids: readonly Id[];
   selected: Set<Id>;
-  algorithmFor: (id: Id) => LastLayerAlgorithm;
+  algorithmFor: (id: Id) => UsedAlgorithm;
   nameFor: (id: Id) => string;
-  /** Case practice: one case, its solves saved to the algorithm. Random practice keeps them in the session only. */
+  /** Where each solve's time is saved: the algorithm's times. */
+  times: PracticeTimes;
+  /** Case practice: one case, with the practised algorithm's figures. */
   caseTimes?: CaseTimes;
 }
 
 export function LastLayerRandomTrainer<Id extends string>({
-  practice, ids, selected, algorithmFor, nameFor, caseTimes,
+  practice, ids, selected, algorithmFor, nameFor, times, caseTimes,
 }: Props<Id>) {
   const { t, tn } = useT();
   const { settings } = usePracticeSettings();
@@ -100,7 +104,8 @@ export function LastLayerRandomTrainer<Id extends string>({
     const algorithm = algorithmFor(id);
     const offset = caseOffset(aufStartOf(settings), algorithm.auf);
     const setup = buildPracticeSetup(algorithm, offset);
-    return { id, setup, settings, draw: Math.random(), round: round.round };
+    const used = { id: algorithm.id, auf: algorithm.auf, algorithm: algorithm.algorithm };
+    return { id, used, setup, settings, draw: Math.random(), round: round.round };
   }, [round.round, round.nextCase, pool, ids, lastSolved, settings, algorithmFor]);
 
   const noneSelected = mounted && selected.size === 0;
@@ -167,14 +172,14 @@ export function LastLayerRandomTrainer<Id extends string>({
     setElapsed(0);
   }, []);
 
-  // Without a cube: stopping records the solve in the session at once (and,
-  // in case practice, in the algorithm's times); Undo takes it back.
+  // Without a cube: stopping records the solve in the session and the
+  // algorithm's times at once; Undo takes it back from both.
   const stop = useCallback(() => {
     const seconds = (Date.now() - startRef.current) / 1000;
     stopWith(seconds);
     if (!current || seconds <= 0) return;
     const moveCount = solutionMoves(current.setup.effectiveAuf, current.setup.body);
-    const timeId = caseTimes?.add(seconds) ?? null;
+    const saved = times.add(current.id, current.used, seconds);
     log.add({
       caseId: current.id,
       name: nameFor(current.id),
@@ -183,8 +188,8 @@ export function LastLayerRandomTrainer<Id extends string>({
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
-    }, timeId && caseTimes ? () => caseTimes.remove(timeId) : null);
-  }, [current, caseTimes, log, nameFor, stopWith]);
+    }, saved ? () => times.remove(saved) : null);
+  }, [current, times, log, nameFor, stopWith]);
 
   // The setup to make, as face turns worked out from the case's state (varied
   // in random practice, so the case cannot be read off it); the plain setup
@@ -203,12 +208,11 @@ export function LastLayerRandomTrainer<Id extends string>({
     recognition: recognitionOn,
     log,
     describe: () => current && { caseId: current.id, name: nameFor(current.id), solution: current.setup.solution },
-    // Random practice keeps its solves in the session only; case practice
-    // also saves the time and the cube's record of the solve.
+    // Each solve also saves its time to the algorithm, with the cube's record of it.
     record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => saveCubeSolve({
-      caseTimes, seconds, solve,
-      saveSmart: (smart, timeId) => recordSmartSolve(smart, info.caseId, caseTimes && timeId
-        ? { id: timeId, algorithmId: caseTimes.algorithmId, solution: info.solution, seconds } : null),
+      times, caseId: info.caseId, used: current?.used ?? null, seconds, solve,
+      saveSmart: (smart, saved) => recordSmartSolve(smart, info.caseId, saved
+        ? { id: saved.timeId, algorithmId: saved.algorithmId, solution: info.solution, seconds, scope: times.scope } : null),
       deleteSmart: (id) => forgetSmartSolve(practice, id),
     }),
     onStart: start,

@@ -467,10 +467,10 @@ the TPS of a tap-timed solve and a cube-timed one use the same count. Records
 keep their turns; the screens read them again, so solves recorded before
 slices were read (their stored `moveCount` counts a slice as two) show
 slices too. The live 3D cube shows each quarter as it comes and turns a
-quarter into its slice once the other face arrives. In an algorithm's practice
-on its case page, recording the time also keeps that solve in IndexedDB
-(`cfop-smart-cube`, store `solves`) on this device (random practice keeps its
-solves for the session only and saves none): turns with cube times, recognition, execution, move count, TPS, the
+quarter into its slice once the other face arrives. In practice (an
+algorithm's on its case page, or random practice), recording the time also
+keeps that solve in IndexedDB (`cfop-smart-cube`, store `solves`) on this
+device: turns with cube times, recognition, execution, move count, TPS, the
 setup and the holding. Discarded attempts and hand-started timers are not
 kept. Each case's page lists its solves, newest first, with delete buttons;
 the settings panel shows the total and can delete everything. Beyond 2000

@@ -890,12 +890,21 @@ figures without a cube.
 The session's page lists its attempts under its figures, the latest
 first (its number, the case, the time and TPS); a row opens the attempt
 (`?attempt=<key>` on the session's page) as its result was shown, with
-Share. Random practice keeps them for the session only.
+Share. The session's figures count its own attempts only; each attempt is
+also saved to its case's times (below).
 
 ### A case's times
 
-Case practice saves each attempt's time to the algorithm (`times`, in the
-account document). A case's times (`/pll/T/times`, `TimeHistoryPanel`)
+Practice saves each attempt's time to the algorithm it was solved with
+(`times`, in the account document, or on the device as a guest; built by
+`lib/practice-times.ts`): case practice to the algorithm it practises,
+random practice to the one the case was drawn with, its starred algorithm.
+A case with no algorithm left (all deleted) is drawn with its first preset,
+and its first attempt registers that preset (starred, as a case's first
+algorithm is) to take the time. Each time carries the practice it came
+from (`scope`: `random` or `case`; times from before have none), which the
+list does not show. Undo in the session takes the time back with the
+attempt. A case's times (`/pll/T/times`, `TimeHistoryPanel`)
 list them as the records list solves (`TimeRow`, as `SolveRow`): the time,
 Moves and TPS when a smart cube timed it, how it was timed and when, and
 the algorithm when the case has times of more than one. Every row opens
@@ -908,7 +917,7 @@ the cube's records of it.
 A cube-timed attempt also keeps the cube's record of it beside the time,
 by the time's id (`PracticeSolveRecord`, `lib/practice-solve.ts`): the
 algorithm as practised, the setup, the holding, the turns with their
-times, recognition and execution. These are kept as solves are, by a
+times, recognition and execution, and the practice (`scope`). These are kept as solves are, by a
 second library (`solve-store.ts`): a guest's in IndexedDB (`cfop-solves`,
 beside the solves), a signed-in user's in the `solves` table with the
 kinds `pll-practice`, `oll-practice` and `f2l-practice` (no migration: the
