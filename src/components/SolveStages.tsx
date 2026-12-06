@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import type { SolveStage } from '@/lib/solve/cfop-split';
+import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
 import { isCaseStage, recordStageCases, stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
@@ -109,25 +109,58 @@ const RING_R = (RING - RING_STROKE) / 2;
 const RING_C = 2 * Math.PI * RING_R;
 
 /**
- * Recognition's share of the whole solve at the right of the panel's head:
- * a ring as tall as the head's line, the share as its arc from the top round
- * in the timer digits' colour (execution, the rest, the gray track), and
- * "Recog 32%". From the table's own figures (recog-exec.ts), the final ones
- * whatever the replay.
+ * Recognition's share as a ring: the share as its arc from the top round in
+ * the timer digits' colour (execution, the rest, the gray track).
  */
-function RecogShare({ split }: { split: RecogExec }) {
+export function RecogRing({ pct, className = 'size-5' }: { pct: number; className?: string }) {
+  return (
+    <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
+        strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
+    </svg>
+  );
+}
+
+/**
+ * Recognition's share of the whole solve: the ring and "Recog 32%". At the
+ * right of the stages panel's head, as tall as its line; in a records row
+ * (`ring` smaller), at the end of the stages' bar. From the table's own
+ * figures (recog-exec.ts), the final ones whatever the replay.
+ */
+export function RecogShare({ split, ring, className = 'px-1' }: { split: RecogExec; ring?: string; className?: string }) {
   const { t } = useT();
   return (
-    <span data-ui="SolveStages.recogShare" className="flex h-5 items-center gap-1.5 px-1">
-      <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className="size-5 shrink-0 -rotate-90">
-        <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-        <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
-          strokeDasharray={`${(split.recognitionPct / 100) * RING_C} ${RING_C}`} />
-      </svg>
+    <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
+      <RecogRing pct={split.recognitionPct} className={ring} />
       <span className="flex items-baseline gap-1">
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
         <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{split.recognitionPct}%</span>
       </span>
+    </span>
+  );
+}
+
+/**
+ * A solve's stages as one thin bar across a records row, each stage as long
+ * as its time and in its colour (StageMark's), a hairline apart so the four
+ * pairs (or the two layers) read apart; skipped stages leave no part. `of`
+ * is the whole it is measured against when longer than the stages (a DNF
+ * stopped on the way: the rest is the gray track). Named for screen readers
+ * stage by stage.
+ */
+export function StageBar({ stages, of = 0, className = '' }: { stages: readonly StageResult[]; of?: number; className?: string }) {
+  const { t } = useT();
+  const shown = stages.filter((stage) => !stage.skipped && stage.ms > 0);
+  const whole = Math.max(shown.reduce((sum, stage) => sum + stage.ms, 0), of);
+  if (whole <= 0) return null;
+  const label = shown.map((stage) => `${t(STAGE_LABEL[stage.stage])} ${formatStageTime(stage.ms)}`).join(', ');
+  return (
+    <span data-ui="StageBar" role="img" aria-label={label} title={label}
+      className={`flex h-1 min-w-0 gap-px overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800 ${className}`}>
+      {shown.map((stage) => (
+        <span key={stage.stage} className="h-full" style={{ width: `${(stage.ms / whole) * 100}%`, backgroundColor: STAGE_COLOUR[stage.stage] }} />
+      ))}
     </span>
   );
 }

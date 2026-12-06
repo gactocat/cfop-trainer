@@ -70,3 +70,19 @@ export function TimerDigits({ ms, text, suffix, tone = 'plain', undone = false, 
     </div>
   );
 }
+
+/**
+ * A recorded time in a list ("16.96", "1:02.35", "20.51+", "DNF") in the big
+ * timer's segments, at the size of the text around it: the digits as the
+ * list gives them (hundredths), the point with the gap before the fraction
+ * the timer has; the + at full size, as a size smaller it is lost at a
+ * list's size.
+ */
+export function SegmentTime({ text, className = '' }: { text: string; className?: string }) {
+  const point = text.lastIndexOf('.');
+  return (
+    <span data-ui="SegmentTime" className={`leading-none tabular-nums ${segments.className} ${className}`}>
+      {point < 0 ? text : <>{text.slice(0, point)}<span className="ml-[0.1em]">{text.slice(point)}</span></>}
+    </span>
+  );
+}

@@ -1,20 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
 import { solveTps } from '@/lib/solve/cfop-split';
-import { modeMoveCount } from '@/lib/solve/mode-record';
+import { FACE_COLOUR } from '@/lib/smart-cube/holding';
+import { modeMoveCount, modeRecordStages, readModeRecord } from '@/lib/solve/mode-record';
+import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
-import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
+import { countedMs, formatInspection, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
+import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { FavoriteButton } from './SolvePenalty';
+import { RecogShare, StageBar } from './SolveStages';
+import { SegmentTime } from './TimerDigits';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
@@ -70,33 +75,96 @@ export function RecordLead({ record }: { record: SolveRecord }) {
   );
 }
 
-// One solve in the list: its time (and moves and TPS with a cube),
-// when and, beside it, how it was timed (a small star before it for a favourite); the
-// whole row opens its page.
+/**
+ * What a records row shows of a cube solve beyond its time: its stages (the
+ * bar, of two stages or more), recognition's share (none for a DNF or a solve without recognition,
+ * as the stages panel's head), the cross's colour (not for the last layer,
+ * whose cross was there before) as the solve's figures give it. Nothing of
+ * a solve timed by hand.
+ */
+function useRowStages(record: SolveRecord) {
+  return useMemo(() => {
+    const reading = readModeRecord(record);
+    const stages = reading ? modeRecordStages(record) : null;
+    return {
+      // A lone stage (a cross solve's) would fill the bar with one colour, saying nothing.
+      stages: stages && stages.length > 1 ? stages : null,
+      recog: stages && record.penalty !== 'dnf' ? recogExec(stages) : null,
+      cross: reading && record.event !== 'll' ? FACE_COLOUR[reading.split.cross] : null,
+    };
+  }, [record]);
+}
+
+/** A row's figure after moves and TPS: its name muted, its value as the Recog share's. */
+function RowFigure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{label}</span>
+      {children}
+    </span>
+  );
+}
+
+// One solve in the list, the whole row opening its page. Its time in the
+// big timer's segments (a DNF's own time beside it, smaller), when and how
+// it was timed (a small star before it for a favourite); under them, moves
+// and TPS with a cube, and at the right the inspection (whole seconds) and
+// the cross's colour; then with a cube, the stages as a bar across the row
+// (StageBar) and recognition's share at its end (RecogShare), its place
+// kept when there is none so every bar ends at one place. Only what is
+// known is shown, its line left out when nothing of it is: a solve timed by
+// hand has two lines, or one without inspection.
 function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
+  const { stages, recog, cross } = useRowStages(record);
+  const inspection = record.inspectionMs;
+  const figures = (inspection !== undefined || cross) && (
+    <span className="flex shrink-0 items-center gap-2">
+      {inspection !== undefined && (
+        <RowFigure label={t('solve.inspection')}>
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{formatInspection(inspection)}</span>
+        </RowFigure>
+      )}
+      {cross && <RowFigure label={t('solve.stage.cross')}><CubeColourMark colour={cross} /></RowFigure>}
+    </span>
+  );
   return (
     <li data-ui="SolveRow">
       <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
         <span className="min-w-0 flex-1">
-          <span className="block font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
-            {formatRecordTime(record)}
-            {record.penalty === 'dnf' && <span className="ml-1.5 text-[11px] font-normal text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)})</span>}
+          <span className="flex items-center justify-between gap-3">
+            <span className="flex items-baseline text-zinc-900 dark:text-zinc-50">
+              <SegmentTime text={formatRecordTime(record)} className="text-[15px]" />
+              {record.penalty === 'dnf' && (
+                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">(<SegmentTime text={formatSolveTime(record.ms)} />)</span>
+              )}
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+              {record.favorite && (
+                <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
+                  <StarIcon filled className="size-3" />
+                </span>
+              )}
+              {when}
+              <TimerBadge record={record} />
+            </span>
           </span>
-          {summary && <span className="block font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span>}
-        </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-          {record.favorite && (
-            <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
-              <StarIcon filled className="size-3" />
+          {(summary || figures) && (
+            <span className="mt-1 flex items-center justify-between gap-2">
+              {summary ? <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span> : <span />}
+              {figures}
             </span>
           )}
-          {when}
-          <TimerBadge record={record} />
+          {stages && (
+            <span className="mt-1 flex h-5 items-center gap-3">
+              <StageBar stages={stages} of={record.penalty === 'dnf' ? record.ms : 0} className="flex-1" />
+              <span className="flex w-[5.25rem] shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
+            </span>
+          )}
         </span>
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
       </Link>
     </li>
   );
