@@ -446,7 +446,6 @@ export const es: TranslatedMessages = {
   'solve.steps.nextStage': 'Etapa siguiente',
   'solve.steps.speed': 'Velocidad de reproducción',
   'practice.result.algorithm': 'Algorithm',
-  'practice.result.evenPace': 'Reproducido a ritmo uniforme: sin cubo inteligente no hay tiempo por movimiento.',
   'practice.result.extra': 'Fuera del algoritmo',
   'practice.result.missed': 'No girado',
   'solve.steps.play': 'Reproducir',

@@ -265,12 +265,6 @@ function ResultFigures({ result }: { result: PracticeResult }) {
     </Figures>
   );
 }
-/** Why the replay's pace is not the attempt's: no smart cube timed each move. */
-function PaceNote({ replay }: { replay: PracticeReplay }) {
-  const { t } = useT();
-  if (replay.timed) return null;
-  return <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">{t('practice.result.evenPace')}</p>;
-}
 
 const ALGORITHM_ICON = <Icon><path d="M4 7h16M4 12h16M4 17h10" /></Icon>;
 
@@ -396,7 +390,6 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
           <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
           {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
           <Controls player={player} />
-          <PaceNote replay={replay} />
         </div>
       </div>
       <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-5">

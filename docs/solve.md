@@ -846,7 +846,7 @@ on the left, the time, its figures and the actions on the right.
 The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the
 time it was made; without one, the algorithm's moves spread evenly over
-the time, which a note under the controls says. The timeline runs from the
+the time. The timeline runs from the
 first move to the last (Exec only: Recog is a figure, not on it).
 
 With a smart cube it is in proportion to time (`components/PracticeRuns.tsx`,
