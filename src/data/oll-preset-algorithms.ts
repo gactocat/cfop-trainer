@@ -1,7 +1,8 @@
 import type { OLLId } from '@/types/oll';
 
 // Source: https://www.speedcubedb.com/a/3x3/OLL (2026-09-19).
-// Standard Alg first, followed by the listed alternatives. Leading rotations
+// The case's default star first, its most widely used algorithm (see
+// docs/default-stars.md), followed by the listed alternatives. Leading rotations
 // are intentional: all entries refer to the same canonical case orientation.
 export const OLL_PRESET_ALGORITHMS: Record<OLLId, string[]> = {
   'OLL-1': [
@@ -89,8 +90,8 @@ export const OLL_PRESET_ALGORITHMS: Record<OLLId, string[]> = {
     "y M L' U' L U' L' U2 L U' M'",
   ],
   'OLL-13': [
-    "(r U' r') U' (r U r') (F' U F)",
     "F U R U2 R' U' R U R' F'",
+    "(r U' r') U' (r U r') (F' U F)",
     "F U R U' R2 F' R U R U' R'",
     "r U' r' U' r U r' F' U F",
     "y2 f R U R2 U' R' U R U' f'",
@@ -250,8 +251,8 @@ export const OLL_PRESET_ALGORITHMS: Record<OLLId, string[]> = {
     "y L' U2 L2 F' L' F L' U2 L",
   ],
   'OLL-36': [
-    "y2 (L' U' L U') (L' U L U) (L F' L' F)",
     "y R U R2 F' U' F U R2 U2 R'",
+    "y2 (L' U' L U') (L' U L U) (L F' L' F)",
     "y2 L' U' L U' L' U L U L F' L' F",
     "y2 R U R' F' R U R' U' R' F R U' R' F R F'",
     "R U R' U' F' U2 F U R U R'",
@@ -271,9 +272,9 @@ export const OLL_PRESET_ALGORITHMS: Record<OLLId, string[]> = {
     "y2 L U L' U L U' L' U' L' B L B'",
   ],
   'OLL-39': [
+    "y' R U R' F' U' F U R U2 R'",
     "y L F' (L' U' L U) F U' L'",
     "y' f' r U r' U' r' F r S",
-    "y' R U R' F' U' F U R U2 R'",
     "y L F' L' U' L U F U' L'",
     "y' f' L F L' U' L' U L S",
   ],

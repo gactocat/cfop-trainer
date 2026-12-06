@@ -1,6 +1,7 @@
 // Auto-generated from speedcubedb.com/a/3x3/F2L (Front-Right orientation).
-// The first entry of each list is the top-voted "primary" algorithm; the rest
-// are alternative solutions, all listed on every case page. Entries scraped
+// The first entry of each list is the case's default star, its most widely
+// used algorithm (see docs/default-stars.md); the rest are alternative
+// solutions, all listed on every case page. Entries scraped
 // for the front-left slot lead with the y (y2, y') that turns the slot there,
 // so each one solves the case as shown; repeats were dropped.
 
@@ -21,7 +22,7 @@ export const F2L_PRESET_ALGORITHMS: Record<F2LId, readonly string[]> = {
   'F2L-12': ["R U' R' U R U' R' U2 R U' R'", "R' U2 R2 U R2 U R", "U R U' R' U' R U R' U' R U R'", "R' D' R U2 R' D R2 U R'", "y U L' U2 L U' F U F'", "y U L' U2 L d' L U L'"],
   'F2L-13': ["y' U R' U R U' R' U' R", "M' U' R U R' U2 R U' r'", "d R' U R U' R' U' R", "R U' R' U R' F R F' R U' R'", "y U L' U L U' L' U' L", "R U' R' U2 R U' R' U F' U F"],
   'F2L-14': ["U' R U' R' U R U R'", "R U2 R' U2 R U R' U2 R U' R'", "U' R2 D R' U R D' R2", "U2 R2 U R' U R U2 R2", "y d' L U' L' U L U L'", "y2 U' L U' L' U L U L'"],
-  'F2L-15': ["R' D' R U' R' D R U R U' R'", "M U r U' r' U' M'", "R U R' U2 R U' R' U R U' R'", "F' U F U2 R U R'", "y L' U L U2 F U F'", "y F U2 R U R' U F'"],
+  'F2L-15': ["R U R' U2 R U' R' U R U' R'", "R' D' R U' R' D R U R U' R'", "M U r U' r' U' M'", "F' U F U2 R U R'", "y L' U L U2 F U F'", "y F U2 R U R' U F'"],
   'F2L-16': ["R U' R' U2 F' U' F", "R U' R' U2 y' R' U' R", "U M' U R U' r' U' R U R'", "U F U R U' R' F' R U R'", "y F U' R U' R' U2 F'", "y L' U' L U2 L' U L U' L' U L"],
   'F2L-17': ["R U2 R' U' R U R'", "y2 L U2 L' U' L U L'", "R U R' U' R U2 R' U2 R U R'", "y L F' L' F L' U L U' L' U L"],
   'F2L-18': ["y' R' U2 R U R' U' R", "y L' U2 L U L' U' L", "F' U2 F U F' U' F", "R' F R F' R U' R' U R U' R'"],

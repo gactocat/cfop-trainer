@@ -78,3 +78,36 @@ export function listPresets<R extends CaseAlgorithm, Id extends string>(
   }
   return [...(records ?? []).map((r) => ({ ...r, v: PRESETS_LISTED })), ...added];
 }
+
+/**
+ * The list with the star moved to each case's first preset (its default
+ * star) where the owner never chose one, or null when nothing moves. A case
+ * counts as never chosen when every record in it is as it was made: starring,
+ * editing and recording or deleting a time all stamp `updatedAt`, so a case
+ * practiced or starred by hand keeps its star, and has no times to leave
+ * behind. The star must also be on a preset (one added by hand stays).
+ */
+export function starDefaultPresets<R extends CaseAlgorithm, Id extends string>(
+  records: readonly R[],
+  { ids, caseOf, presets }: {
+    ids: readonly Id[];
+    caseOf: (record: R) => Id;
+    presets: (id: Id) => readonly PresetAlgorithm[];
+  },
+): R[] | null {
+  const moves = new Map<string, boolean>();
+  for (const id of ids) {
+    const mine = records.filter((r) => caseOf(r) === id);
+    const starred = mine.filter((r) => r.isStarred);
+    const list = presets(id);
+    if (starred.length !== 1 || list.length === 0 || mine.some((r) => r.updatedAt !== r.createdAt)) continue;
+    const keys = list.map((p) => algorithmKey(p.auf, p.rest));
+    if (!keys.includes(algorithmKey(starred[0].auf, starred[0].algorithm))) continue;
+    const target = mine.find((r) => algorithmKey(r.auf, r.algorithm) === keys[0]);
+    if (!target || target === starred[0]) continue;
+    moves.set(starred[0].id, false);
+    moves.set(target.id, true);
+  }
+  if (moves.size === 0) return null;
+  return records.map((r) => (moves.has(r.id) ? { ...r, isStarred: moves.get(r.id)! } : r));
+}

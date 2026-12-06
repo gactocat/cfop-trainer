@@ -3,7 +3,7 @@ import { F2L_IDS } from '@/types/f2l';
 
 // Source: speedcubedb.com/a/3x3/F2L (Front-Right orientation).
 // `setupAlg` displays the case from a solved cube; `primaryAlg` is the
-// top-voted solving algorithm. Both are taken verbatim from the site.
+// case's default star, the first of its presets (src/data/f2l-preset-algorithms.ts).
 interface RawDefinition {
   number: number;
   category: F2LCategory;
@@ -26,7 +26,7 @@ const RAW: RawDefinition[] = [
   { number: 12, category: 'connected', setup: "R U R' U2' R U R' U' R U R'", primary: "R U' R' U R U' R' U2 R U' R'" },
   { number: 13, category: 'connected', setup: "r U2' R' U R U' R' U M", primary: "y' U R' U R U' R' U' R" },
   { number: 14, category: 'connected', setup: "R U' R' U' R U R' U", primary: "U' R U' R' U R U R'" },
-  { number: 15, category: 'connected', setup: "R U R' U' R U R' U2' R U' R'", primary: "R' D' R U' R' D R U R U' R'" },
+  { number: 15, category: 'connected', setup: "R U R' U' R U R' U2' R U' R'", primary: "R U R' U2 R U' R' U R U' R'" },
   { number: 16, category: 'connected', setup: "F' U F U2' R U R'", primary: "R U' R' U2 F' U' F" },
   { number: 17, category: 'connected', setup: "R U' R' U R U2' R'", primary: "R U2 R' U' R U R'" },
   { number: 18, category: 'connected', setup: "R U R' U' R U R' F R' F' R", primary: "y' R' U2 R U R' U' R" },

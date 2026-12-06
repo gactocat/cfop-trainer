@@ -1,5 +1,5 @@
 import { readStoredValue } from '@/lib/persistence';
-import { listPresets } from '@/lib/algorithm-presets';
+import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { OLL_IDS, type OLLAlgorithmRecord, type OLLId } from '@/types/oll';
@@ -80,20 +80,27 @@ export function enforceStarInvariant(records: OLLAlgorithmRecord[]): OLLAlgorith
   return changed ? next : records;
 }
 
+const PRESETS = {
+  ids: OLL_IDS,
+  caseOf: (r: OLLAlgorithmRecord) => r.ollId,
+  presets: (id: OLLId) => OLL_PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+};
+
 // Lists every OLL's preset algorithms: all of them on a first visit (storage
 // key never written), and once the ones a list from before lacks (see
 // lib/algorithm-presets.ts). A leading "(U)" / "(U2)" / "(U')" goes to the
 // AUF field. An explicit `[]` is treated as an intentional clear and left alone.
+// A case whose star was never chosen gets its default star (starDefaultPresets).
 export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
   const now = nowIso();
-  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
-    ids: OLL_IDS,
-    caseOf: (r) => r.ollId,
-    presets: (id) => OLL_PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+  const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ...PRESETS,
     create: (ollId, { auf, rest }) => ({
       id: newId(), ollId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
+  const records = enforceStarInvariant(listed ?? getSnapshot());
+  const next = starDefaultPresets(records, PRESETS) ?? listed;
   if (next) mutate(() => next);
 }

@@ -4,17 +4,21 @@
 // Every case's preset algorithms are listed: all of them on a first visit,
 // once the ones an earlier list lacks (it keeps its own algorithms, edits,
 // star and times), and never again after that. Every F2L preset solves its
-// case as shown.
+// case as shown. Each case's default star (its first preset) is starred on a
+// first visit, is the case it is listed under, and replaces a star nobody chose.
 import assert from 'node:assert/strict';
 import { cube3x3x3 } from 'cubing/puzzles';
 import { ALL_F2LS } from '@/data/f2l-definitions';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
-import { addedTo, algorithmKey, listPresets, PRESETS_LISTED } from '@/lib/algorithm-presets';
+import { addedTo, algorithmKey, listPresets, PRESETS_LISTED, starDefaultPresets } from '@/lib/algorithm-presets';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { rotationNeutral } from '@/lib/cube-rotation';
+import { prefixAuf } from '@/lib/f2l-auf';
+import { invertAlg } from '@/lib/invert-alg';
 import { enforceStarInvariant } from '@/lib/storage';
-import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
+import { getPllPermutation } from '@/data/pll-definitions';
+import { AUFS, PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
 
 let checks = 0;
 const ok = (condition: boolean, message: string) => { assert.ok(condition, message); checks++; };
@@ -124,4 +128,69 @@ for (const def of ALL_F2LS) {
   }
 }
 
-console.log(`Verified ${checks} checks: presets listed on a first visit, once for a list from before, and every F2L preset solving its case.`);
+
+// --- Each PLL's default star is that PLL: from the case as its definition
+// draws it, the AUF and the moves solve the cube (a last U turn allowed).
+// Corners 0=UBL 1=UBR 2=UFR 3=UFL and edges 0=UB 1=UR 2=UF 3=UL are cubing.js's
+// UBL URB UFR ULF and UB UR UF UL.
+const LL = [2, 1, 0, 3];
+for (const id of PLL_IDS) {
+  const { cornerAt, edgeAt } = getPllPermutation(id);
+  const data = structuredClone(solved.patternData);
+  for (let i = 0; i < 4; i++) {
+    data.CORNERS.pieces[LL[i]] = LL[cornerAt[i]];
+    data.EDGES.pieces[LL[i]] = LL[edgeAt[i]];
+  }
+  const shown = JSON.stringify(data);
+  const { auf, rest } = splitAuf(PRESET_ALGORITHMS[id][0]);
+  // The list draws the case from the starred algorithm (its inverse), so any
+  // U turn before it shows the same case from another side.
+  const solves = AUFS.some((before) => AUFS.some((after) => {
+    const turn = (a: string) => (a === 'U0' ? '' : a);
+    const drawn = solved.applyAlg(turn(before)).applyAlg(invertAlg(rotationNeutral(prefixAuf(auf, rest)))).applyAlg(turn(after));
+    return JSON.stringify(drawn.patternData) === shown;
+  }));
+  ok(solves, `${id}: the default star ${PRESET_ALGORITHMS[id][0]} solves the case`);
+}
+for (const def of ALL_F2LS) {
+  ok(def.primaryAlg === F2L_PRESET_ALGORITHMS[def.id][0], `${def.id}: the definition's algorithm is the default star`);
+}
+
+// --- A star nobody chose moves to the default star; one chosen stays.
+const star = (records: AlgorithmRecord[]) => {
+  const next = starDefaultPresets(records, options);
+  return next ?? records;
+};
+const starredKey = (records: AlgorithmRecord[], id: PllId) => {
+  const r = records.find((x) => x.pllId === id && x.isStarred)!;
+  return algorithmKey(r.auf, r.algorithm);
+};
+const defaultKey = (id: PllId) => { const { auf, rest } = splitAuf(PRESET_ALGORITHMS[id][0]); return algorithmKey(auf, rest); };
+ok(starDefaultPresets(fresh, options) === null, 'a first visit already stars the default');
+// A list as an earlier version made it: every preset, with another one (the
+// second) listed first and so starred, untouched except where noted.
+const earlier = enforceStarInvariant(PLL_IDS.flatMap((id) => {
+  const [first, second, ...others] = PRESET_ALGORITHMS[id];
+  return [second, first, ...others].map((alg) => record(id, alg, { v: PRESETS_LISTED, createdAt: 'then', updatedAt: 'then' }));
+}));
+const practiced = earlier.map((r) => (r.pllId === 'Na' && r.isStarred ? { ...r, times, updatedAt: 'later' } : r));
+const chosen = (() => {
+  // Jb: starred by hand (both records stamped).
+  const jb = practiced.filter((r) => r.pllId === 'Jb');
+  return practiced.map((r) => (r.pllId !== 'Jb' ? r : r.id === jb[2].id ? { ...r, isStarred: true, updatedAt: 'later' }
+    : r.isStarred ? { ...r, isStarred: false, updatedAt: 'later' } : r));
+})();
+const own = [...chosen.filter((r) => r.pllId !== 'V'), record('V', "R U R' U' R U R'", { isStarred: true, createdAt: 'then', updatedAt: 'then' }),
+  ...chosen.filter((r) => r.pllId === 'V').map((r) => ({ ...r, isStarred: false }))];
+const restarred = star(own);
+for (const id of PLL_IDS) ok(restarred.filter((r) => r.pllId === id && r.isStarred).length === 1, `${id}: one star after the move`);
+ok(starredKey(restarred, 'Y') === defaultKey('Y') && starredKey(own, 'Y') !== defaultKey('Y'), 'Y, never chosen: the star moves to the default');
+ok(starredKey(restarred, 'Na') === starredKey(own, 'Na') && starredKey(own, 'Na') !== defaultKey('Na'), 'Na, practiced: the star stays');
+ok(starredKey(restarred, 'Jb') === starredKey(own, 'Jb'), 'Jb, starred by hand: the star stays');
+ok(starredKey(restarred, 'V') === starredKey(own, 'V'), 'V, an algorithm of their own starred: the star stays');
+ok(restarred.every((r, i) => r.id === own[i].id && r.times === own[i].times && r.updatedAt === own[i].updatedAt), 'nothing else changes');
+ok(starDefaultPresets(restarred, options) === null, 'moved once only');
+const withoutDefault = own.filter((r) => !(r.pllId === 'Y' && algorithmKey(r.auf, r.algorithm) === defaultKey('Y')));
+ok(starredKey(star(withoutDefault), 'Y') === starredKey(own, 'Y'), 'Y with its default deleted: the star stays');
+
+console.log(`Verified ${checks} checks: presets listed on a first visit, once for a list from before, and every F2L preset solving its case, the default stars.`);

@@ -1,5 +1,5 @@
 import { readStoredValue } from '@/lib/persistence';
-import { listPresets } from '@/lib/algorithm-presets';
+import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
@@ -96,20 +96,27 @@ export function enforceStarInvariant(
   return changed ? next : records;
 }
 
+const PRESETS = {
+  ids: F2L_IDS,
+  caseOf: (r: F2LAlgorithmRecord) => r.f2lId,
+  presets: (id: F2LId) => F2L_PRESET_ALGORITHMS[id].map((alg) => splitF2LAuf(alg)),
+};
+
 // Lists every F2L case's preset algorithms: all of them on a first visit
 // (storage key never written), and once the ones a list from before lacks
 // (see lib/algorithm-presets.ts). A leading U turn goes to the AUF field. An
-// explicit `[]` is treated as an intentional clear and left alone.
+// explicit `[]` is treated as an intentional clear and left alone. A case
+// whose star was never chosen gets its default star (starDefaultPresets).
 export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
   const now = nowIso();
-  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
-    ids: F2L_IDS,
-    caseOf: (r) => r.f2lId,
-    presets: (id) => F2L_PRESET_ALGORITHMS[id].map((alg) => splitF2LAuf(alg)),
+  const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ...PRESETS,
     create: (f2lId, { auf, rest }) => ({
       id: newId(), f2lId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
+  const records = enforceStarInvariant(listed ?? getSnapshot());
+  const next = starDefaultPresets(records, PRESETS) ?? listed;
   if (next) mutate(() => next);
 }

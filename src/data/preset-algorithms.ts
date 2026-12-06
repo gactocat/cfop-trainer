@@ -1,7 +1,8 @@
 // Auto-generated from speedsolving.com PLL wiki page.
 // Source: https://www.speedsolving.com/wiki/index.php/PLL
 // Each list is the canonical algorithm collection from the wiki, in the order
-// the wiki presents them.
+// the wiki presents them, except the first: the case's default star, its most
+// widely used algorithm (see docs/default-stars.md).
 //
 // Post-processing applied to the wiki source:
 //
@@ -46,14 +47,14 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R\' F\' M\' F U F\' M F U\' R',
   ],
   Ub: [
-    'R\' U R\' U\' R3 U\' R\' U R U R2',
     '(U2) M2 U\' M U2 M\' U\' M2',
+    'R\' U R\' U\' R3 U\' R\' U R U R2',
     '(U2) R2\' U R U R\' U\' R3 U\' R\' U R\'',
     '(U) R2 U\' S R2\' S\' R2 U R2\'',
   ],
   Z: [
-    '(U) M\' U M2\' U M2\' U M\' U2 M2\'',
     'M2\' U M2\' U M\' U2 M2\' U2 M\'',
+    '(U) M\' U M2\' U M2\' U M\' U2 M2\'',
     'M2\' U2 M U M2\' U M2\' U M',
     'R\' U\' R U\' R U R U\' R\' U R U R2 U\' R\'',
     'R L\' U2 D2 R L\' D\' R2 L2 U F2 B2',
@@ -80,8 +81,8 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'F\' r U R\' U\' r\' F R U2 r U R\' U\' r\' F R F\'',
   ],
   F: [
-    'y L R2 U R U R2 U\' R\' U\' R2 U\' R U2 L\' U R\'',
     '(U) R\' U\' F\' R U R\' U\' R\' F R2 U\' R\' U\' R U R\' U R',
+    'y L R2 U R U R2 U\' R\' U\' R2 U\' R U2 L\' U R\'',
     '(U) x R\' B\' U\' l U R\' U\' R\' F R2 U\' R\' U\' R U R\' U R',
     'y2 R\' U2 R\' d\' R\' F\' R2 U\' R\' U R\' F R U\' F',
     'M\' U2 L F\' R U2 r\' U r\' R2 U2 R2',
@@ -185,8 +186,8 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     '(U2) R\' U L\' U2 R U\' L U R\' U L\' U2 R U\' L',
   ],
   Jb: [
-    '(U2) R\' U L U\' R U2\' L\' U L U2 L\'',
     'R U R\' F\' R U R\' U\' R\' F R2 U\' R\' U\'',
+    '(U2) R\' U L U\' R U2\' L\' U L U2 L\'',
     'R U2 R\' U\' R U2 L\' U R\' U\' r x',
     'R U2 R\' U\' R U2 L\' U R\' U\' L',
     '(U) R U\' L U2 R\' U R U2 L\' R\'',
@@ -204,11 +205,11 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R2 U F U F\' R2 F U\' F\' R2 U\' R2 U\'',
   ],
   Na: [
+    'R U R\' U R U R\' F\' R U R\' U\' R\' F R2 U\' R\' U2 R U\' R\'',
     '(r\' D r U2)5',
     '(r\' D\' r U2)5',
     '(l\' D l U2)5',
     '(l\' D\' l U2)5',
-    'R U R\' U R U R\' F\' R U R\' U\' R\' F R2 U\' R\' U2 R U\' R\'',
     'F\' R U R\' U\' R\' F R2 F U\' R\' U\' R U F\' R\'',
     'R F U\' R\' U R U F\' R2 F\' R U R U\' R\' F',
     'z U\' F R F\' R\' F\' U F2\' U R\' F\' R\' F R U\' F\' z\'',
@@ -223,12 +224,12 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R U\' L d2 L\' U L R\' U\' R U2 r\' F l\'',
   ],
   Nb: [
+    'R\' U R U\' R\' F\' U\' F R U R\' F R\' F\' R U\' R',
     '(r D r\' U2)5',
     '(r D\' r\' U2)5',
     '(l D l\' U2)5',
     '(l D\' l\' U2)5',
     'R\' U r\' F2 R F\' M\' U r\' F2 R F\' r U',
-    'R\' U R U\' R\' F\' U\' F R U R\' F R\' F\' R U\' R',
     'R\' U R U\' R\' F\' U\' F R U R\' U\' R U\' f R f\'',
     '(R\' U L\' U2 R U\' L)2 U',
     'z (D\' R U\' R2\' D R\' U)2 z\'',
@@ -266,11 +267,11 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R U2 R\' U\' R\' F\' R U2 R U2 R\' F R U\' R\' U',
   ],
   Rb: [
+    'R\' U2 R U2 R\' F R U R\' U\' R\' F\' R2',
     'R\' U2 R U2 R\' F R U R\' U\' R\' F\' R2\' U\'',
     '(U\') L\' U\' L F L\' U2 L U2 L F\' L\' U\' L\' U2 L U',
     'R\' U2 R U2 R\' F R U R\' U\' l\' U\' R2 x\'',
     'z\' U\' L2 U L2 U\' F U L U\' L\' U\' F\' U2 z',
-    'R\' U2 R U2 R\' F R U R\' U\' R\' F\' R2',
     'R\' U2 R\' D\' R U\' R\' D R U R U\' R\' U\' R',
     'y\' R U2 R\' U2 R\' F R2 U\' R\' U\' R U R\' F\' R U R\' U R U2 R\'',
     'y R2 F R U R U\' R\' F\' R U2 R\' U2 R',
@@ -286,6 +287,7 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     '(U2) L\' U\' L U L F\' L2 U L U L\' U\' L F',
   ],
   V: [
+    'R\' U R\' U\' R D\' R\' D R\' U D\' R2 U\' R2 D R2',
     '(U) R U\' R U R\' D R D\' R U\' D R2 U R2 D\' R2',
     '(U) R\' U R\' U\' R D\' R\' D R3 U D\' R2 U\' R2\' D R2',
     'R\' U R U\' R\' f\' U\' R U2 R\' U\' R U\' R\' f R',
@@ -298,13 +300,12 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R\' U R\' U\' B\' l\' x2\' y\' U2 R\' U\' R y U\' R U R x',
     'z D\' R2 D R2 U R\' D\' R U\' R U R\' D R U\'',
     'R U2 R\' D R U\' R U\' R U R2 D R\' U\' R D2',
-    'R\' U R\' U\' R D\' R\' D R\' U D\' R2 U\' R2 D R2',
     '(U\') F\' U F\' U\' R\' F\' R2 U\' R\' U R\' F R F',
     'R2\' D\' R2 U R2\' U\' D R D\' R D R\' U R U\' R',
   ],
   Y: [
-    'R\' U\' R U\' L R U2 R\' U\' R U2 L\' U R2 U R',
     'F R U\' R\' U\' R U R\' F\' R U R\' U\' R\' F R F\'',
+    'R\' U\' R U\' L R U2 R\' U\' R U2 L\' U R2 U R',
     'R2 U\' R\' U R U\' x D\' R\' U R\' U\' R\' D R',
     'F R\' F R2 U\' R\' U\' R U R\' F\' R U R\' U\' F\'',
     'R\' U\' R F2 R\' U R d R2 U\' R2\' U\' R2',

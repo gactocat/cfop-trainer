@@ -1,5 +1,5 @@
 import { readStoredValue } from '@/lib/persistence';
-import { listPresets } from '@/lib/algorithm-presets';
+import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
 import { createLocalStore } from '@/lib/local-store';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
@@ -80,20 +80,27 @@ export function enforceStarInvariant(records: AlgorithmRecord[]): AlgorithmRecor
   return changed ? next : records;
 }
 
+const PRESETS = {
+  ids: PLL_IDS,
+  caseOf: (r: AlgorithmRecord) => r.pllId,
+  presets: (id: PllId) => PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+};
+
 // Lists every PLL's preset algorithms: all of them on a first visit (storage
 // key never written), and once the ones a list from before lacks (see
 // lib/algorithm-presets.ts). A leading "(U)" / "(U2)" / "(U')" goes to the
 // AUF field. An explicit `[]` is treated as an intentional clear and left alone.
+// A case whose star was never chosen gets its default star (starDefaultPresets).
 export function listPresetAlgorithms(): void {
   if (typeof window === 'undefined') return;
   const now = nowIso();
-  const next = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
-    ids: PLL_IDS,
-    caseOf: (r) => r.pllId,
-    presets: (id) => PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+  const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
+    ...PRESETS,
     create: (pllId, { auf, rest }) => ({
       id: newId(), pllId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
+  const records = enforceStarInvariant(listed ?? getSnapshot());
+  const next = starDefaultPresets(records, PRESETS) ?? listed;
   if (next) mutate(() => next);
 }
