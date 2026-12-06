@@ -1,5 +1,5 @@
-// The kinds of solve from a scramble: a whole CFOP solve, or one of its
-// parts on its own. A part's scramble leaves the stages before it solved,
+// The kinds of solve from a scramble: a whole CFOP solve (Full Solve), or
+// one of its parts on its own (Cross, F2L and LL Solve). A part's scramble leaves the stages before it solved,
 // and the solve ends when its own stages are done:
 //
 //   cfop   a random state                            -> solved
@@ -28,8 +28,10 @@ export interface SolveModeDefinition {
   /** The page is /solve/<slug>. */
   slug: string;
   href: string;
-  /** The short name as written on the top page, e.g. "F2L" (stage names are not translated). */
+  /** The kind's name wherever it is shown, e.g. "F2L Solve" (English in every language, as stage names are). */
   label: string;
+  /** The label's first word, which the top page's tile writes large over "Solve". */
+  word: string;
   /** The name to show elsewhere, translated. */
   name: MessageKey;
   /** One line on what the mode is, translated. */
@@ -48,25 +50,25 @@ export const SOLVE_MODES: readonly SolveMode[] = ['cfop', 'cross', 'f2l', 'll'];
 
 export const SOLVE_MODE: Readonly<Record<SolveMode, SolveModeDefinition>> = {
   cfop: {
-    id: 'cfop', event: 'cfop', slug: 'cfop', href: '/solve/cfop', label: 'CFOP',
+    id: 'cfop', event: 'cfop', slug: 'cfop', href: '/solve/cfop', label: 'Full Solve', word: 'Full',
     name: 'solve.mode.cfop.name', description: 'solve.mode.cfop.description',
     stages: ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'],
     solvedBefore: 'nothing', goal: 'solved', setsCross: false,
   },
   cross: {
-    id: 'cross', event: 'cross', slug: 'cross', href: '/solve/cross', label: 'Cross',
+    id: 'cross', event: 'cross', slug: 'cross', href: '/solve/cross', label: 'Cross Solve', word: 'Cross',
     name: 'solve.mode.cross.name', description: 'solve.mode.cross.description',
     stages: ['cross'],
     solvedBefore: 'nothing', goal: 'cross', setsCross: false,
   },
   f2l: {
-    id: 'f2l', event: 'f2l', slug: 'f2l', href: '/solve/f2l', label: 'F2L',
+    id: 'f2l', event: 'f2l', slug: 'f2l', href: '/solve/f2l', label: 'F2L Solve', word: 'F2L',
     name: 'solve.mode.f2l.name', description: 'solve.mode.f2l.description',
     stages: ['f2l1', 'f2l2', 'f2l3', 'f2l4'],
     solvedBefore: 'cross', goal: 'f2l', setsCross: true,
   },
   ll: {
-    id: 'll', event: 'll', slug: 'll', href: '/solve/ll', label: 'LL',
+    id: 'll', event: 'll', slug: 'll', href: '/solve/ll', label: 'LL Solve', word: 'LL',
     name: 'solve.mode.ll.name', description: 'solve.mode.ll.description',
     stages: ['oll', 'pll'],
     solvedBefore: 'f2l', goal: 'solved', setsCross: true,

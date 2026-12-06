@@ -123,7 +123,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     const own = spans.map((s) => ({ text: t(STAGE_LABEL[s.stage]), stages: [s.stage], from: s.from, to: s.to }));
     const pairs = spans.filter((s) => isTwoLayerStage(s.stage));
     // The layers in the order made: Layer 1 first is LBL, Layer 2 first M2L.
-    const joined = pairs[0]?.stage === 'layer1' ? 'solve.stage.lbl' : pairs[0]?.stage === 'layer2' ? 'solve.stage.m2l' : 'solve.mode.f2l.name';
+    const joined = pairs[0]?.stage === 'layer1' ? 'solve.stage.lbl' : pairs[0]?.stage === 'layer2' ? 'solve.stage.m2l' : 'solve.stage.f2l';
     const grouped = pairs.length < 2 ? own : [
       ...own.filter((n) => !isTwoLayerStage(n.stages[0])),
       { text: t(joined), stages: pairs.map((s) => s.stage), from: pairs[0].from, to: pairs[pairs.length - 1].to },

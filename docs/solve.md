@@ -1,7 +1,7 @@
 # Solves from a scramble
 
 The top page groups its entries: Algorithms (F2L, OLL, PLL) and Solve. Solve
-has CFOP (`/solve/cfop`), featured on a wide card of its own, and under it,
+has Full Solve (`/solve/cfop`), featured on a wide card of its own, and under it,
 smaller, the cross, F2L and the last layer on their own (`/solve/cross`,
 `/solve/f2l`, `/solve/ll`, see Modes). The entries are
 `SOLVE_MODE_ENTRIES` in `src/data/home-entries.ts`; each drawing lights its
@@ -9,7 +9,9 @@ part of the cube: all of it for CFOP, a cross with its side stickers lined
 up with the centres for the cross, the first two layers for F2L, the last
 layer for LL. One page, `src/app/solve/[mode]/page.tsx`, serves every kind
 (prerendered for each, the iOS export included); its header title is the
-kind's label (CFOP, Cross, F2L, LL).
+kind's label (Full Solve, Cross Solve, F2L Solve, LL Solve; English in every
+language). The top page's tiles write its first word large over a small
+"Solve".
 
 ## CFOP
 
@@ -1025,7 +1027,8 @@ there before), and the records (a page under it) are the mode's.
 without the solver): `SOLVE_MODES` is `['cfop', 'cross', 'f2l', 'll']` and
 `SOLVE_MODE[mode]` has `event` (the records' kind, the same as the mode),
 `slug` and `href` (`/solve/cfop`, `/solve/cross`, `/solve/f2l`,
-`/solve/ll`), `label` as the top page writes it (CFOP, Cross, F2L, LL),
+`/solve/ll`), `label`, the name shown everywhere (Full Solve, Cross Solve, F2L Solve,
+LL Solve), `word` its first word (the top page's tile),
 `name` and `description` as message keys (`solve.mode.<mode>.name`,
 `.description`, both locales), `stages` (a run of `CFOP_STAGES`),
 `solvedBefore`, `goal` and `setsCross` (f2l and ll leave a cross of a set

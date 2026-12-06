@@ -54,18 +54,27 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
 }
 
 // Every entry is the same tile, three across at every width, the same
-// height, its cube above its name, both centred; CFOP, the solve, takes the
-// whole row of its group, in the same colours as the others. Only the cube
+// height, its cube above its name, both centred; a solve's name is two
+// lines, its first word over a small "Solve". Full Solve takes the whole
+// row of its group, in the same colours as the others. Only the cube
 // and the name: no counts, text or arrows. On the section's panel the tile's
 // own border is faint, so the panel's outline is the one that reads.
 const TILE = 'flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
 
 function Entry({ entry }: { entry: HomeEntry }) {
-  const { href, name, art, wide } = entry;
+  const { href, name, sub, art, wide } = entry;
   return (
-    <Link data-ui="LandingPage.entry" href={href} className={wide ? `${TILE} col-span-full` : TILE}>
+    <Link data-ui="LandingPage.entry" href={href} aria-label={sub ? `${name} ${sub}` : undefined}
+      className={wide ? `${TILE} col-span-full` : TILE}>
       <span className="size-14 sm:size-18"><Cube stage={art} /></span>
-      <span className="text-lg font-semibold tracking-tight sm:text-2xl">{name}</span>
+      {sub ? (
+        <span className="flex flex-col items-center">
+          <span className="text-lg leading-6 font-semibold tracking-tight sm:text-2xl sm:leading-7">{name}</span>
+          <span className="text-[10px] leading-3 font-medium tracking-[0.14em] text-zinc-500 uppercase sm:text-xs sm:leading-4 dark:text-zinc-400">{sub}</span>
+        </span>
+      ) : (
+        <span className="text-lg font-semibold tracking-tight sm:text-2xl">{name}</span>
+      )}
     </Link>
   );
 }

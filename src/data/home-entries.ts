@@ -1,7 +1,9 @@
 // The top page's entries, in groups: the algorithms of each CFOP stage, and
-// solves from a scramble: CFOP, then the cross, F2L and the last layer on
-// their own (SOLVE_MODE_ENTRIES, from lib/solve/solve-modes.ts). CFOP is the
-// solve, so it takes the whole row of its group, in the same colours.
+// solves from a scramble: Full Solve, then the cross, F2L and the last layer
+// on their own (SOLVE_MODE_ENTRIES, from lib/solve/solve-modes.ts). Full
+// Solve takes the whole row of its group, in the same colours. A solve's
+// tile writes the first word of its name large and "Solve" small under it,
+// so the group does not read "Solve" four times over.
 
 import type { MessageKey } from '@/i18n/messages';
 import { SOLVE_MODE, SOLVE_MODES, type SolveMode } from '@/lib/solve/solve-modes';
@@ -13,6 +15,8 @@ export interface HomeEntry {
   id: string;
   href: string;
   name: string;
+  /** A smaller word under the name (a solve's "Solve"); `name` is then the name's first word. */
+  sub?: string;
   art: HomeEntryArt;
   /** Takes the whole row of its group (the same tile otherwise). */
   wide?: boolean;
@@ -28,11 +32,12 @@ export interface HomeGroup {
 // row of the sides.
 const MODE_ART: Record<SolveMode, HomeEntryArt> = { cfop: 'solve', cross: 'cross', f2l: 'f2l', ll: 'pll' };
 
-/** An entry for each kind of solve (lib/solve/solve-modes.ts), CFOP first and wide. */
+/** An entry for each kind of solve (lib/solve/solve-modes.ts), Full Solve first and wide. */
 export const SOLVE_MODE_ENTRIES: readonly HomeEntry[] = SOLVE_MODES.map((mode) => ({
   id: mode,
   href: SOLVE_MODE[mode].href,
-  name: SOLVE_MODE[mode].label,
+  name: SOLVE_MODE[mode].word,
+  sub: SOLVE_MODE[mode].label.slice(SOLVE_MODE[mode].word.length).trim(),
   art: MODE_ART[mode],
   ...(mode === 'cfop' ? { wide: true } : {}),
 }));

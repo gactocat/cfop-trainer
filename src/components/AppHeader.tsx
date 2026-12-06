@@ -19,7 +19,7 @@ import { iconButtonClass } from './ui';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
 const RANDOM_TITLE = { f2l: 'trainer.f2lTitle', oll: 'trainer.ollTitle', pll: 'trainer.pllTitle' } as const;
-/** Solves from a scramble, under /solve: each kind's label (CFOP, Cross, F2L, LL). */
+/** Solves from a scramble, under /solve: each kind's label (Full Solve, Cross Solve, F2L Solve, LL Solve). */
 const SOLVES: Record<string, string> = Object.fromEntries(SOLVE_MODES.map((mode) => [SOLVE_MODE[mode].slug, SOLVE_MODE[mode].label]));
 type Stage = keyof typeof STAGES;
 const isStage = (segment: string | undefined): segment is Stage => !!segment && segment in STAGES;
