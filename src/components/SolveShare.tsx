@@ -10,6 +10,7 @@ import { attemptOf, resultSharePayload } from '@/lib/practice-share';
 import { practiceLink } from '@/lib/practice-link';
 import { SITE, type AnySharePayload } from '@/lib/share-image/payload';
 import { sharePayload } from '@/lib/share-image/from-record';
+import { shownSharePayload } from '@/lib/share-image/shown';
 import { fetchShareImage, saveImage, shareImage, ShareImageError, sharesToSheet } from '@/lib/share-image/share';
 import { isNativeApp } from '@/lib/native';
 import { solveLink } from '@/lib/solve/solve-link';
@@ -161,7 +162,9 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
   /** The image for the solve as shown now: the one asked for already, or asked for now. */
   const image = (): Promise<File> => {
     // The image in the theme the app shows (<html data-theme>, the system's when that is the choice).
-    const payload = subject.payload(locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const measured = subject.payload(locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    // Drawn with the times as the screen shows them (developer mode can scale them); the link and the post keep the measured.
+    const payload = measured && shownSharePayload(measured);
     if (!payload) return Promise.reject(new ShareImageError('failed'));
     const key = JSON.stringify(payload);
     if (made.current?.key === key) return made.current.file;

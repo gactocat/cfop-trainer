@@ -1,3 +1,4 @@
+import { shownSeconds } from '@/lib/shown-time';
 import type { TimeRecord } from '@/types/pll';
 
 export function bestSeconds(times: TimeRecord[]): number | null {
@@ -21,7 +22,8 @@ export function averageOfN(times: TimeRecord[], n: number): number | null {
   return sum / trimmed.length;
 }
 
+/** A practice time in seconds as shown (shown-time.ts), to the thousandth. */
 export function formatSeconds(value: number | null): string {
   if (value === null || Number.isNaN(value)) return '—';
-  return value.toFixed(3);
+  return shownSeconds(value).toFixed(3);
 }

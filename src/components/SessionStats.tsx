@@ -8,8 +8,8 @@ import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { TimerDigits } from './TimerDigits';
 import { CARD, LABEL, RECOGNITION_TEXT } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
-const seconds2 = (value: number | null) => (value === null ? '-' : value.toFixed(2));
 /**
  * A time in seconds as the result and the solve records show one: a single
  * solve cut to the hundredth, as the result shows it, a mean of several
@@ -67,7 +67,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
               <Figure label={t('trainer.session.meanRecognition')} value={<span className={RECOGNITION_TEXT}>{time(totals.meanRecognition.mean, totals.meanRecognition.count)}</span>} />
             )}
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
-            <Figure label={t('trainer.session.meanTps')} value={seconds2(totals.meanTps)} />
+            <Figure label={t('trainer.session.meanTps')} value={formatTps(totals.meanTps)} />
           </Figures>
           <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
             <table className="w-full table-fixed text-right">
@@ -94,7 +94,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
                     )}
                     <td className="px-1 py-1">{time(row.solve.mean, row.solve.count)}{row.solve.count > 1 && best(row.solve.best)}</td>
                     <td className="px-1 py-1">{moves1(row.moves)}</td>
-                    <td className="px-1 py-1">{seconds2(row.tps)}</td>
+                    <td className="px-1 py-1">{formatTps(row.tps)}</td>
                   </tr>
                 ))}
               </tbody>

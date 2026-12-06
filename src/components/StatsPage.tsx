@@ -25,6 +25,7 @@ import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './Stats
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
 import { Icon, LoaderArea, Panel, Segmented } from './ui';
+import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 
 const SUMMARY_ICON = <Icon><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></Icon>;
 const ACTIVITY_ICON = <Icon><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></Icon>;
@@ -32,12 +33,19 @@ const RECORDS_ICON = <Icon><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
 const PROGRESS_ICON = <Icon><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></Icon>;
 const TOP_ICON = <Icon><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Icon>;
 
-/** A metric's value as the page writes it: a time with hundredths, moves to the tenth, TPS to the hundredth. */
-export function formatMetric(metric: Metric, value: number, { average = false } = {}): string {
-  if (metric === 'time') return formatSolveTime(value, { average });
+/**
+ * A metric's value as the page writes it: a time with hundredths, moves to
+ * the tenth, TPS to the hundredth. Shown as developer mode scales times
+ * (shown-time.ts); `asIs` for a value already shown (shownMetric).
+ */
+export function formatMetric(metric: Metric, value: number, { average = false, asIs = false } = {}): string {
+  if (metric === 'time') return formatSolveTime(value, { average, asIs });
   if (metric === 'moves') return average ? value.toFixed(1) : String(Math.round(value));
-  return value.toFixed(2);
+  return asIs ? value.toFixed(2) : formatTps(value);
 }
+
+/** A metric's value as shown (shown-time.ts), for a chart drawn from it: its scale's ticks fall on round values shown. */
+const shownMetric = (metric: Metric, value: number) => (metric === 'time' ? shownMs(value) : metric === 'tps' ? shownTps(value) : value);
 
 /** A tick on a metric's scale: seconds, moves or TPS, with as many decimals as the ticks' spacing needs. */
 export function axisMetric(metric: Metric, value: number, step: number): string {
@@ -55,7 +63,7 @@ export function axisMetric(metric: Metric, value: number, step: number): string 
 function useDuration() {
   const { t } = useT();
   return (ms: number) => {
-    const seconds = Math.floor(ms / 1000);
+    const seconds = Math.floor(shownMs(ms) / 1000);
     const h = Math.floor(seconds / 3600);
     const m = Math.floor((seconds % 3600) / 60);
     const s = seconds % 60;
@@ -100,12 +108,12 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   const big = [
     best.time && <Figure key="time" size="lg" label={t('stats.bestTime')} value={formatSolveTime(best.time.value)} />,
     best.moves && <Figure key="moves" size="lg" label={t('stats.bestMoves')} value={String(best.moves.value)} />,
-    best.tps && <Figure key="tps" size="lg" label={t('stats.bestTps')} value={best.tps.value.toFixed(2)} />,
+    best.tps && <Figure key="tps" size="lg" label={t('stats.bestTps')} value={formatTps(best.tps.value)} />,
   ].filter(Boolean);
   const means = [
     mean.time !== null && <Figure key="time" size="sm" label={t('stats.meanTime')} value={formatSolveTime(mean.time, { average: true })} />,
     mean.moves !== null && <Figure key="moves" size="sm" label={t('stats.meanMoves')} value={mean.moves.toFixed(1)} />,
-    mean.tps !== null && <Figure key="tps" size="sm" label={t('stats.meanTps')} value={mean.tps.toFixed(2)} />,
+    mean.tps !== null && <Figure key="tps" size="sm" label={t('stats.meanTps')} value={formatTps(mean.tps)} />,
   ].filter(Boolean);
   return (
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
@@ -192,7 +200,9 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
   const metric = metrics.some((m) => m.value === chosen) ? chosen : 'time';
   const [period, setPeriod] = useState<Period>('week');
   const [today] = useState(() => new Date());
-  const points = useMemo(() => windowed(progressOf(solves, metric, period), period, today), [solves, metric, period, today]);
+  const measured = useMemo(() => windowed(progressOf(solves, metric, period), period, today), [solves, metric, period, today]);
+  // Drawn as shown, so its ticks are round in the times shown.
+  const points = measured.map((p) => ({ ...p, mean: shownMetric(metric, p.mean), best: shownMetric(metric, p.best) }));
   return (
     <Section area="lg:[grid-area:progress]" title={t('stats.progress')} info="stats.progress" icon={PROGRESS_ICON}
       action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
@@ -200,7 +210,7 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
       {points.length > 0 ? (
         <ProgressChart key={`${metric}-${period}`} points={points} better={BETTER[metric]} period={period}
           label={metrics.find((m) => m.value === metric)!.label}
-          format={(v) => formatMetric(metric, v, { average: true })} axis={(v, step) => axisMetric(metric, v, step)} />
+          format={(v) => formatMetric(metric, v, { average: true, asIs: true })} axis={(v, step) => axisMetric(metric, v, step)} />
       ) : (
         <p className="flex h-[13.5rem] items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">{t('stats.progress.none')}</p>
       )}

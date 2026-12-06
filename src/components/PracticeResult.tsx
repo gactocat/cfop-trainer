@@ -50,6 +50,7 @@ import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
 import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
+import { formatTps, shownPace } from '@/lib/shown-time';
 
 /** Each practice's colour, as its stage on a solve's line. */
 export const PRACTICE_COLOUR: Record<TrainerPractice, string> = { pll: STAGE_COLOUR.pll, oll: STAGE_COLOUR.oll, f2l: STAGE_COLOUR.f2l1 };
@@ -72,6 +73,8 @@ export interface Player {
   touched: boolean;
   speed: ReplaySpeed;
   setSpeed: (speed: ReplaySpeed) => void;
+  /** How fast its time passes, for timing: the speed, over the scale times are shown at (shown-time.ts). */
+  pace: number;
   clock: ReplayClockMode;
   /** The clock at a step: 0 before the first move. */
   at: (step: number) => number;
@@ -85,6 +88,8 @@ function usePlayer(replay: PracticeReplay): Player {
   const [live, setLive] = useState<number | null>(null);
   const [touched, setTouched] = useState(false);
   const speed = useSyncExternalStore(subscribeSpeed, getSpeed, getServerSpeed);
+  // Its time plays as shown, so the clock and the cube keep together with a time scaled in developer mode.
+  const pace = shownPace(speed);
   const at = (i: number) => (i === 0 ? 0 : replay.moves[i - 1].t);
   // From the start, the solve's lead on the case, then the first move at its own time (0: Exec starts with it).
   const originFor = (from: number, pace: number) => performance.now() + (from === 0 ? PLAY_LEAD_MS - replay.moves[0].t / pace : -at(from) / pace);
@@ -99,12 +104,12 @@ function usePlayer(replay: PracticeReplay): Player {
     if (live !== null || last === 0) return setLive(null);
     const from = step >= last ? 0 : step;
     go(from);
-    setLive(originFor(from, speed));
+    setLive(originFor(from, pace));
   };
   const setSpeed = (next: ReplaySpeed) => {
     if (live !== null) {
       const now = performance.now();
-      setLive(now - ((now - live) * speed) / next);
+      setLive(now - ((now - live) * pace) / shownPace(next));
     }
     setReplaySpeed(next);
   };
@@ -113,21 +118,21 @@ function usePlayer(replay: PracticeReplay): Player {
     const timer = window.setTimeout(() => {
       if (step >= last) return setLive(null);
       const next = replay.moves[step + 1];
-      go(step + 1, next ? (next.t - replay.moves[step].t) / speed : undefined);
+      go(step + 1, next ? (next.t - replay.moves[step].t) / pace : undefined);
       if (step + 1 >= last) setLive(null);
-    }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / speed - performance.now()));
+    }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / pace - performance.now()));
     return () => window.clearTimeout(timer);
-  }, [live, speed, step, last, replay, go]);
+  }, [live, pace, step, last, replay, go]);
   // As a solve's: the time recorded until the replay is used and at its end, else its clock.
   const clock: ReplayClockMode = !touched || (live === null && step >= last) ? { kind: 'final' }
-    : live !== null ? { kind: 'run', origin: live, speed } : { kind: 'at', ms: at(step) };
+    : live !== null ? { kind: 'run', origin: live, speed: pace } : { kind: 'at', ms: at(step) };
   const invite = !touched && step === 0;
   // Not a whole-cube rotation: the hint is a face's turn.
   const head = replay.moves[0];
   const first = head && !head.play && !/^[xyz]/.test(head.move) ? head.move : '';
   const shown = invite && first ? { ...guide, move: { ...guide.move, alg: first }, calm: true } : guide;
   return {
-    replay, step, last, go: stepTo, guide: shown, live: live !== null, origin: live, toggle, invite, touched, speed, setSpeed, clock, at,
+    replay, step, last, go: stepTo, guide: shown, live: live !== null, origin: live, toggle, invite, touched, speed, setSpeed, pace, clock, at,
     current: touched || live !== null ? step - 1 : -1,
   };
 }
@@ -234,7 +239,7 @@ function BigTime({ player, ms, under = null }: { player: Player; ms: number; und
   );
 }
 
-const tpsOf = (result: PracticeResult) => (result.tps == null ? '-' : result.tps.toFixed(2));
+const tpsOf = (result: PracticeResult) => formatTps(result.tps);
 
 /** The figures under the time, as a solve's (SolveFigures): Moves, TPS, and Recog with a cube. */
 function ResultFigures({ result }: { result: PracticeResult }) {
@@ -291,10 +296,10 @@ type Props = PracticeResultViewProps & { replay: PracticeReplay };
 
 /** How far the line is lit (each move at its even share of the time), and how long to take getting there (on to the next move while it plays). */
 function lineProgress(player: Player) {
-  const { replay, step, last, live, speed } = player;
+  const { replay, step, last, live, pace } = player;
   const share = (s: number) => (s === 0 || replay.totalMs <= 0 ? (s === 0 ? 0 : 1) : replay.moves[s - 1].t / replay.totalMs);
   if (!live || step >= last) return { share: share(step), ms: 150, ease: 'ease-out' };
-  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / speed;
+  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / pace;
   return { share: share(step + 1), ms, ease: 'linear' };
 }
 

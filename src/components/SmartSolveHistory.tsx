@@ -7,6 +7,8 @@ import { readSolve, turnsPerSecond, type SmartSolveRecord } from '@/lib/smart-cu
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { clearSmartSolves, deleteSmartSolve } from '@/lib/smart-solve-store';
 import { CARD, CloseIcon, SmartCubeIcon, DeleteIcon, iconButtonClass, LINK, Note, Panel } from './ui';
+import { formatTps } from '@/lib/shown-time';
+import { formatSolveTime, formatTimerTime } from '@/lib/solve/solve-stats';
 
 const SHOWN = 10;
 
@@ -58,16 +60,16 @@ function HistoryRow({ record, date }: { record: SmartSolveRecord; date: Intl.Dat
   return (
     <li data-ui="HistoryRow" className="px-3 py-2 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono font-semibold tabular-nums">{(record.executionMs / 1000).toFixed(3)}</span>
+        <span className="font-mono font-semibold tabular-nums">{formatTimerTime(record.executionMs)}</span>
         {record.mode === 'no-scramble' && (
           <Note>{t('smartCube.history.noScramble')}</Note>
         )}
         <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-          {t('smartCube.solve.summary', { moves: moves.count, tps: moves.tps.toFixed(2) })}
+          {t('smartCube.solve.summary', { moves: moves.count, tps: formatTps(moves.tps) })}
         </span>
         {record.recognitionMs !== null && (
           <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-            {t('smartCube.trainer.recognition', { seconds: (record.recognitionMs / 1000).toFixed(2) })}
+            {t('smartCube.trainer.recognition', { seconds: formatSolveTime(record.recognitionMs) })}
           </span>
         )}
         <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">{date.format(new Date(record.recordedAt))}</span>

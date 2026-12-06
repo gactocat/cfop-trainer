@@ -453,7 +453,7 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
 /**
  * One of a few values in order on a horizontal slider (a wait in seconds),
  * drawn as the replay pace's (ReplaySpeedControl): a rail filled up to the
- * value, a dot at each stop, the thumb snapping to them as it is dragged,
+ * value, a dot at each stop (up to 12 stops), the thumb snapping to them as it is dragged,
  * and the value as `format` writes it beside it. Disabled, it is faded and
  * keeps its place.
  */
@@ -495,7 +495,8 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
         className={`relative h-8 w-36 touch-none select-none rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
         <span aria-hidden className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-zinc-200 dark:bg-zinc-700" style={{ left: at(0), right: 10 }} />
         <span aria-hidden className={`absolute top-1/2 h-1 -translate-y-1/2 rounded-full ${fill}`} style={{ left: at(0), width: `calc((100% - 20px) * ${top ? index / top : 0})` }} />
-        {values.map((v, i) => (
+        {/* A dot at each stop while they are apart; many stops (a percentage's) would run into a bead chain. */}
+        {values.length <= 12 && values.map((v, i) => (
           <span key={v} aria-hidden style={{ left: at(i) }}
             className={`absolute top-1/2 size-1.5 -translate-1/2 rounded-full ${i <= index ? fill : 'bg-zinc-300 dark:bg-zinc-600'}`} />
         ))}

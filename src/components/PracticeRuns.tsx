@@ -29,10 +29,10 @@ const BELOW_TOP = 72;
 
 /** How far the band is lit, and how long to take getting there (on to the next move while it plays). */
 function progressOf(player: Player, scale: RunScale) {
-  const { replay, step, last, live, speed } = player;
+  const { replay, step, last, live, pace } = player;
   const at = (s: number) => (s === 0 ? scale.start : replay.moves[s - 1].t);
   if (!live || step >= last) return { share: scale.share(at(step)), ms: 150, ease: 'ease-out' };
-  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / speed;
+  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / pace;
   return { share: scale.share(replay.moves[step].t), ms, ease: 'linear' };
 }
 

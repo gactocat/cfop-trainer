@@ -11,11 +11,12 @@ import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
+import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
 import { WritableArea } from './AccountBoundary';
 import { AppModal } from './AppModal';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -121,10 +122,11 @@ function ResetEverything() {
 // on or off on this device, the notes written with it and, while it is on,
 // the developer cube (a smart cube made in software; its panel turns it).
 // Nobody else sees it. Turning developer mode off disconnects the cube
-// (DevMode).
+// (DevMode). While it is on, every time can be shown scaled for
+// screenshots (shown-time.ts); off, they show as measured.
 function DevModeSettings() {
   const { t } = useT();
-  const { developer, enabled, setEnabled } = useDevMode();
+  const { developer, enabled, setEnabled, timePercent, setTimePercent } = useDevMode();
   const cube = useSmartCube();
   if (!developer) return null;
   const devCube = cube.virtual && cube.status !== 'idle';
@@ -158,6 +160,15 @@ function DevModeSettings() {
           {devCube
             ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
             : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
+        </SettingRow>
+      )}
+      {enabled && (
+        <SettingRow icon={<StopwatchIcon />} label={t('devMode.timeScale')} info="dev.timeScale">
+          {(labelId) => (
+            <span data-ui="DevModeSettings.timeScale">
+              <Slider values={TIME_PERCENTS} value={timePercent} onChange={setTimePercent} format={(percent) => `${percent}%`} labelledBy={labelId} />
+            </span>
+          )}
         </SettingRow>
       )}
       {enabled && <ResetEverything />}

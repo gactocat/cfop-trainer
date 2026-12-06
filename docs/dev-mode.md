@@ -46,6 +46,28 @@ opens at full size when tapped. Under a note are the
 replies saying what was done about it (see [Replies](#replies)), and a note
 with replies shows their number beside its comment.
 
+## Times shown scaled
+
+For screenshots, developer mode can show every time at 50 to 150 % (steps
+of 5, 100 at first): the settings' **Times shown at** row, there while
+developer mode is on. The choice is kept on this device only
+(`cfop:dev-time-scale:v1`, never the account), and off it is ignored: times
+show as measured.
+
+Only the display changes. Every time the app writes goes through
+`lib/shown-time.ts` (`shownMs`, `formatTps`, ...) and the solve-stats and
+stats formatters built on it: results, records, averages, the session, Stats
+(its charts drawn from scaled values), the stages' Time / Recog / Exec, the
+practice timeline and its TPS, the timer while it runs, and replays, whose
+pace is the speed over the scale so the clock and the cube keep together.
+TPS is the moves over the time shown. The inspection and the dates are not
+scaled. The share image is drawn from a payload scaled on the device
+(`share-image/shown.ts`); the solve's link, its card and the post to X keep
+the times measured (`formatShareTime` never scales), so a scaled time is not
+passed on as a real one. The scale is 1 on the server and until `DevMode`
+sets it after hydration; `useT` follows it, so screens render again when it
+changes.
+
 ## Reset everything
 
 `lib/dev-mode/reset-everything.ts`, after a confirmation dialog, then the top
@@ -467,6 +489,18 @@ drop table public.dev_users;
 ```
 
 ## Checks
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
+```
+
+The scaled times' formatters at 80 % and 120 %, the inspection, the post's
+time and the link kept as measured, the share payload, and the components
+read for a time or TPS written with a bare `.toFixed` (CI runs it).
+`scripts/verify-shown-time-browser.mts` checks the screens themselves against
+a build with a stand-in Supabase (see its header): records, a solve, Stats, a
+case's times and one of them and a shared practice attempt at 80 % and 120 %
+against 100 %, developer mode off, Share, and a replay's length.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-dev-notes.mts

@@ -5,6 +5,7 @@
 // ao50, five of an ao100. DNFs are dropped as the worst; with more DNFs than
 // are dropped the average is a DNF too. Times are milliseconds, newest first.
 
+import { shownMs } from '@/lib/shown-time';
 import type { Penalty } from '@/lib/solve/solve-record';
 
 /** A DNF, as a time: slower than any. */
@@ -63,14 +64,19 @@ export function solveStats(times: readonly number[]): SolveStats {
   };
 }
 
+// Every time below is written as shown (shown-time.ts): scaled in developer
+// mode. `asIs` writes the time given, already shown or to be kept as
+// measured (a post's text, a link's title).
+
 /**
  * A time as a timer shows it: seconds with hundredths, minutes when longer
  * ("1:05.32"), DNF as "DNF". Singles are cut to the hundredth as the WCA
  * does; averages are rounded. Null shows as a dash.
  */
-export function formatSolveTime(ms: number | null, { average = false }: { average?: boolean } = {}): string {
+export function formatSolveTime(ms: number | null, { average = false, asIs = false }: { average?: boolean; asIs?: boolean } = {}): string {
   if (ms === DNF) return 'DNF';
   if (ms === null || !Number.isFinite(ms)) return '-';
+  if (!asIs) ms = shownMs(ms);
   const cs = average ? Math.round(ms / 10) : Math.floor(ms / 10);
   const minutes = Math.floor(cs / 6000);
   const rest = cs - minutes * 6000;
@@ -85,7 +91,8 @@ export function formatSolveTime(ms: number | null, { average = false }: { averag
  * milliseconds kept (a solve's, or a practice's seconds times 1000), with a
  * hair added so a sum like 1.23 s (1229.9999…) still shows as .230.
  */
-export function timerParts(ms: number): { whole: string; fraction: string } {
+export function timerParts(ms: number, { asIs = false } = {}): { whole: string; fraction: string } {
+  if (!asIs) ms = shownMs(ms);
   const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
   const minutes = Math.floor(total / 60000);
   const rest = total - minutes * 60000;
@@ -101,15 +108,18 @@ export function timerParts(ms: number): { whole: string; fraction: string } {
  * ("12.345", "1:02.345"): the result's times beside the timer (a DNF's time
  * measured, the recognition, a stage's figures on its own page).
  */
-export function formatTimerTime(ms: number): string {
-  const { whole, fraction } = timerParts(ms);
+export function formatTimerTime(ms: number, { asIs = false } = {}): string {
+  const { whole, fraction } = timerParts(ms, { asIs });
   return `${whole}${fraction}`;
 }
 
-/** A solve's time as a post or a link's card gives it: 12.345, 15.872+ with +2, DNF. */
+/**
+ * A solve's time as a post or a link's card gives it: 12.345, 15.872+ with
+ * +2, DNF. Always as measured: what is passed on is never scaled.
+ */
 export function formatShareTime({ ms, penalty }: { ms: number; penalty?: Penalty }): string {
   if (penalty === 'dnf') return 'DNF';
-  return penalty === 'plus2' ? `${formatTimerTime(ms + 2000)}+` : formatTimerTime(ms);
+  return penalty === 'plus2' ? `${formatTimerTime(ms + 2000, { asIs: true })}+` : formatTimerTime(ms, { asIs: true });
 }
 
 /**
@@ -117,13 +127,14 @@ export function formatShareTime({ ms, penalty }: { ms: number; penalty?: Penalty
  * "62.3s" past a minute), cut as a timer is, with the same hair as
  * timerParts.
  */
-export function formatStageTime(ms: number): string {
+export function formatStageTime(ms: number, { asIs = false } = {}): string {
+  if (!asIs) ms = shownMs(ms);
   const total = Number.isFinite(ms) ? Math.max(0, Math.floor(ms + 1e-6)) : 0;
   const tenths = Math.floor(total / 100);
   return `${Math.floor(tenths / 10)}.${tenths % 10}s`;
 }
 
-/** The inspection in whole seconds with their unit, cut as a timer is ("8s"), as the stages' times carry theirs. */
+/** The inspection in whole seconds with their unit, cut as a timer is ("8s"), as the stages' times carry theirs. Never scaled: the inspection is WCA's 15 seconds. */
 export const formatInspection = (ms: number): string => `${Math.floor(Math.max(0, ms) / 1000)}s`;
 
 /** A solve's time with its penalty: "8.90+" for a +2 (two seconds added), "DNF" for a DNF. */

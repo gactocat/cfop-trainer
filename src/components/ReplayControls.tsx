@@ -36,6 +36,8 @@ export interface ReplayState {
   /** The pace it plays at (replay-speed-store), the cube's and the clock's. */
   speed: ReplaySpeed;
   setSpeed: (speed: ReplaySpeed) => void;
+  /** How fast its time passes, for timing: the speed, over the scale times are shown at (shown-time.ts). */
+  pace: number;
 }
 
 /** The solve's clock at a step: 0 before the first move, then when each move was made. */
@@ -106,7 +108,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
   const { t } = useT();
   const { step, last, live } = state;
   const phase = live ? 'playing' : step >= last ? 'ended' : 'paused';
-  const { share, ms, ease } = state.timed ? progress(replay, step, live, leadMs, state.speed) : { share: 0, ms: 150, ease: 'ease-out' };
+  const { share, ms, ease } = state.timed ? progress(replay, step, live, leadMs, state.pace) : { share: 0, ms: 150, ease: 'ease-out' };
   const total = Math.max(1, clockAt(replay, last));
   const spans = useMemo(() => replay.stages.filter((s) => s.to > s.from).map((s) => ({
     stage: s.stage, from: clockAt(replay, s.from) / total, to: clockAt(replay, s.to) / total,

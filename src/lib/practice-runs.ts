@@ -4,6 +4,8 @@
 // block, placed so they stay on one row. Used by the result's timeline
 // (PracticeRuns) and the share image (card.tsx). Pure.
 
+import { shownTps } from '@/lib/shown-time';
+
 /** What the line needs of each move: when it was made (ms from the first) and the time before it. */
 export interface RunMove {
   move: string;
@@ -86,7 +88,8 @@ export function paceLine(moves: readonly RunMove[], scale: RunScale, width: numb
   const xs: number[] = [];
   for (let x = 0; x < width; x += step) xs.push(x);
   xs.push(width);
-  const values = xs.map((x) => f(scale.start + (x / width) * scale.span));
+  // As shown (shown-time.ts): the moves over the time shown.
+  const values = xs.map((x) => shownTps(f(scale.start + (x / width) * scale.span)));
   const most = Math.max(1, ...values);
   const top = 2;
   const y = (tps: number) => height - (tps / most) * (height - top);

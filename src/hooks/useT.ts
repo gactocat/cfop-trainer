@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { MESSAGES, type Locale, type MessageKey } from '@/i18n/messages';
+import { getShownScale, getShownScaleServer, subscribeShownScale } from '@/lib/shown-time';
 
 type Params = Record<string, string | number>;
 
@@ -27,6 +28,8 @@ export interface Translator {
   t: (key: MessageKey, params?: Params) => string;
   // Plural-aware lookup: `tn('common.solves', 3)` -> "3 solves".
   tn: (stem: PluralStem, count: number, params?: Params) => string;
+  /** The scale times are shown at (shown-time.ts); 1 but in developer mode. */
+  scale?: number;
 }
 
 const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN' };
@@ -41,7 +44,13 @@ export function makeTranslator(locale: Locale): Translator {
   return { locale, intl: INTL[locale], t, tn };
 }
 
+/**
+ * The translator for the app's language. It also follows the scale times are
+ * shown at (shown-time.ts), so whatever writes a time with it renders again
+ * (and memos on `t` recompute) when developer mode changes the scale.
+ */
 export function useT(): Translator {
   const { locale } = useLocale();
-  return useMemo(() => makeTranslator(locale), [locale]);
+  const scale = useSyncExternalStore(subscribeShownScale, getShownScale, getShownScaleServer);
+  return useMemo(() => ({ ...makeTranslator(locale), scale }), [locale, scale]);
 }

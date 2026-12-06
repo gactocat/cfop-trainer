@@ -15,6 +15,7 @@ import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { Tokens } from './CubeSteps';
 import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -319,7 +320,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     <>
                       <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
                       <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
-                      <span role="cell" className={NUM}>{stage.tps === null ? '-' : stage.tps.toFixed(2)}</span>
+                      <span role="cell" className={NUM}>{formatTps(stage.tps)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (

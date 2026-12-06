@@ -16,6 +16,7 @@ import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
 import { CARD, ChevronIcon, LABEL } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
 /** The query key naming the attempt opened from the session (its key in the session's log). */
 export const ATTEMPT_PARAM = 'attempt';
@@ -46,7 +47,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
               className="flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
               <span className="min-w-0 flex-1 truncate text-zinc-700 dark:text-zinc-200">{result.name}</span>
               <span className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatTimerTime(result.seconds * 1000)}</span>
-              <span className="w-16 text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{result.tps == null ? '-' : `${result.tps.toFixed(2)} TPS`}</span>
+              <span className="w-16 text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{result.tps == null ? '-' : `${formatTps(result.tps)} TPS`}</span>
               <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
             </Link>
           </li>

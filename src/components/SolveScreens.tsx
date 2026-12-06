@@ -32,6 +32,7 @@ import { TimerDigits } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
+import { formatTps, shownPace } from '@/lib/shown-time';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
 // built from the app's parts so every kind of solve looks and works the
@@ -518,7 +519,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   const crossColour = record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross];
   const figures = [
     moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={String(moves)} />,
-    tps !== null && <Figure key="tps" size="sm" label="TPS" value={tps.toFixed(2)} />,
+    tps !== null && <Figure key="tps" size="sm" label="TPS" value={formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
     crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
   ].filter(Boolean);
@@ -732,6 +733,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const [touched, setTouched] = useState(false);
   // The pace it plays at, this device's choice.
   const speed = useSyncExternalStore(subscribeSpeed, getSpeed, getServerSpeed);
+  // Its time plays as shown, so the clock and the cube keep together with a time scaled in developer mode.
+  const pace = shownPace(speed);
   // When (performance.now) the solve's clock reads 0 for a play from `from` at `pace`: from the start, a moment on the scrambled cube first.
   const originFor = (from: number, pace: number) => performance.now() + (from === 0 ? PLAY_LEAD_MS - replay.moves[0].t / pace : -replay.moves[from - 1].t / pace);
   const stepTo = (to: number) => {
@@ -775,7 +778,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     setPicked(null);
     setPlaying(null);
     go(from);
-    setLive(originFor(from, speed));
+    setLive(originFor(from, pace));
   };
   // A stage's head as a video's chapter, playing on from there while it plays.
   const heads = replay.stages.filter((s) => s.to > s.from);
@@ -786,13 +789,13 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     setPicked(head.stage);
     setPlaying(null);
     go(head.from);
-    if (live !== null) setLive(originFor(head.from, speed));
+    if (live !== null) setLive(originFor(head.from, pace));
   };
   // A new pace takes over where the clock is, at once.
   const setSpeed = (next: ReplaySpeed) => {
     if (live !== null) {
       const now = performance.now();
-      setLive(now - ((now - live) * speed) / next);
+      setLive(now - ((now - live) * pace) / shownPace(next));
     }
     setReplaySpeed(next);
   };
@@ -831,11 +834,11 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       // Each turn as long as it has before the next, as the solve was made (at its pace).
       const next = replay.moves[step + 1];
       setPicked(null);
-      go(step + 1, next ? (next.t - replay.moves[step].t) / speed : undefined);
+      go(step + 1, next ? (next.t - replay.moves[step].t) / pace : undefined);
       if (step + 1 >= last) setLive(null);
-    }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / speed - performance.now()));
+    }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / pace - performance.now()));
     return () => window.clearTimeout(timer);
-  }, [live, speed, crossOn, step, last, replay, go]);
+  }, [live, pace, crossOn, step, last, replay, go]);
   const liveOn = live !== null && !crossOn;
   const shownStep = crossOn ? crossPlay!.step : step;
   const shownLast = crossOn ? crossPlay!.last : last;
@@ -844,7 +847,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const state: ReplayState = {
     step: shownStep, last: shownLast, go: crossOn ? crossPlay!.go : stepTo, live: liveOn, toggle: playLive,
     invite: !touched && resting && step === 0, stage: crossOn ? null : stage, timed: !crossOn,
-    prevStage: crossOn ? undefined : prevStage, nextStage: crossOn ? undefined : nextStage, speed, setSpeed,
+    prevStage: crossOn ? undefined : prevStage, nextStage: crossOn ? undefined : nextStage, speed, setSpeed, pace,
     over: crossOn ? (
       <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
         {t(STAGE_LABEL.cross)}
@@ -857,8 +860,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   // not for a time with a penalty, or a shortest cross on the cube (no times).
   const clockAt = step === 0 ? 0 : replay.moves[step - 1].t;
   const clock = useMemo<ReplayClockMode>(() => record.penalty || crossOn || !touched || (!liveOn && step >= last) ? { kind: 'final' }
-    : liveOn ? { kind: 'run', origin: live!, speed } : { kind: 'at', ms: clockAt },
-  [record.penalty, crossOn, touched, liveOn, step, last, live, speed, clockAt]);
+    : liveOn ? { kind: 'run', origin: live!, speed: pace } : { kind: 'at', ms: clockAt },
+  [record.penalty, crossOn, touched, liveOn, step, last, live, pace, clockAt]);
   // Where the cube is in each stage's moves: the next move to make underlined, from the
   // first stage's first before the solve is played; at a stage's end, the next stage's first.
   const made = useMemo(() => {

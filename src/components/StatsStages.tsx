@@ -16,6 +16,7 @@ import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE } from './SolveStages';
 import { Badge, CARD, Icon, Loader, Panel, Segmented } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
 const { TABLE, ROW, HEAD, TIME, NUM, MUTED, MOVES, NOTATION } = STAGES_TABLE;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
@@ -100,7 +101,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 </span>
                 <span role="cell" className={TIME}>{formatStageTime(s.ms)}</span>
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves.toFixed(1)}</span>
-                <span role="cell" className={NUM}>{s.tps === null ? '' : s.tps.toFixed(2)}</span>
+                <span role="cell" className={NUM}>{formatTps(s.tps, '')}</span>
                 <span role="cell" className={NUM}>{formatStageTime(s.recognitionMs)}</span>
                 <span role="cell" className={NUM}>{formatStageTime(s.executionMs)}</span>
                 {notes && <span role="cell" aria-colspan={6} className={NOTATION}>{notes}</span>}
@@ -168,7 +169,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   const figures = [
     <Figure key="solves" size="sm" label={t('stats.solves')} value={String(stats.solves)} />,
     stats.stages.length > 1 && <Figure key="mean" size="sm" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
-    stats.inspectionMs !== null && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatStageTime(stats.inspectionMs)} />,
+    stats.inspectionMs !== null && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatStageTime(stats.inspectionMs, { asIs: true })} />,
   ].filter(Boolean);
 
   return (

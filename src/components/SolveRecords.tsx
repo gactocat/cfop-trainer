@@ -24,6 +24,7 @@ import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
 const PAGE = 50;
 
@@ -49,7 +50,7 @@ export function useMovesSummary(record: SolveRecord): string | null {
   const moves = useMemo(() => modeMoveCount(record), [record]);
   if (moves === undefined) return null;
   const tps = solveTps(moves, record.ms);
-  return t('smartCube.solve.summary', { moves, tps: tps === null ? '-' : tps.toFixed(2) });
+  return t('smartCube.solve.summary', { moves, tps: formatTps(tps) });
 }
 
 /** When a solve was recorded, short: month, day and time. */

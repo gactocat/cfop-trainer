@@ -15,6 +15,7 @@ import { Figure, Figures } from './Figure';
 import { TimerBadge } from './SolveRecords';
 import { RecordsIcon } from './SolveRecordsButton';
 import { ChevronIcon, LoaderArea, Panel } from './ui';
+import { formatTps } from '@/lib/shown-time';
 
 function formatRecordedAt(iso: string, intl: string): string {
   try {
@@ -81,14 +82,14 @@ function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttempt; nam
   const summary = useMemo(() => {
     if (!cube) return null;
     const { moveCount, tps } = cubeFigures(cube);
-    return t('smartCube.solve.summary', { moves: moveCount, tps: tps.toFixed(2) });
+    return t('smartCube.solve.summary', { moves: moveCount, tps: formatTps(tps) });
   }, [cube, t]);
   const algorithm = named ? (aufDisplay === 'cube' ? record.algorithm : prefixAuf(record.auf, record.algorithm)) : null;
   return (
     <li data-ui="TimeRow">
       <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
         <span className="min-w-0 flex-1">
-          <span className="block font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{time.seconds.toFixed(3)}</span>
+          <span className="block font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatSeconds(time.seconds)}</span>
           {summary && <span className="block font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span>}
           {algorithm && <span className="block truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{algorithm}</span>}
         </span>
