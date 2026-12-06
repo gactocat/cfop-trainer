@@ -7,7 +7,7 @@ import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
-import { useSmartCube } from '@/hooks/useSmartCube';
+import { useCubeLinkUp, useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
@@ -23,6 +23,7 @@ import { displayRotation, holdingFrame, type CubeHolding } from '@/lib/smart-cub
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { setTimerFocus } from '@/lib/timer-focus';
+import { pressStops } from '@/lib/solve/solve-screen';
 import { Figure, Figures } from './Figure';
 import { useUpLink } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -217,7 +218,10 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   const slotPlace = useF2LSlot().slot.place;
   const wholeSides = practice === 'f2l' && slotPlace !== 'FR';
   const cubeState = useSmartCube().state;
+  const linkUp = useCubeLinkUp();
   const withCube = isCubeFlavor(flavor);
+  // The cube times its attempt: a press stops it only while its link is down or gone.
+  const pressStopsCube = withCube && pressStops('cube', linkUp);
   const screen = practiceScreenOf({ state, hold: hold.phase });
   const hidden = useScreenHidden();
 
@@ -381,10 +385,11 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       <>
         {header}
         <SolveFrame
-          label={state === 'running' ? t('trainer.tapToStopAria') : t('trainer.hold.aria')}
-          // With a cube, a press stops the solve by hand; without one, the
-          // press held starts it and a press anywhere stops it (useHoldTimer).
-          onPress={withCube ? (state === 'running' ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
+          label={state === 'running' && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria') : t('trainer.hold.aria')}
+          // With a cube, the cube stops the solve (a press only once it has
+          // dropped); without one, the press held starts it and a press
+          // anywhere stops it (useHoldTimer).
+          onPress={withCube ? (state === 'running' && pressStopsCube ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
           pressNear={!withCube}
           // The cube stays as on the case screen: with a setup, the case it makes,
           // the same size in the same place (only the setup steps aside).

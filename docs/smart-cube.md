@@ -138,7 +138,8 @@ the timer screen from the first turn with the cube as it was (the same
 size, in the same place), and the result,
 recorded as the goal stops it, with Undo, the same case again, Next and the
 automatic next case as below (`useSmartSetupPractice`). Space still starts
-and stops the timer by hand. Without a connected cube, with setup shows the
+the timer by hand; a press or Space stops it only while the cube's link is
+down or gone (`pressStops`), never while the cube is timing it. Without a connected cube, with setup shows the
 setup to apply by hand over the case it makes, and no setup is the hold
 timer, the case appearing as it starts.
 
@@ -243,7 +244,8 @@ follows the turns, so turns made in the gap may need "Mark as solved", as
 after a missed turn).
 
 A timed attempt goes on while the link is down: the timer keeps running, a
-press still stops it by hand (host-timed, as today), and a turn after the cube
+press (which does nothing while the cube times it) stops it by hand
+(host-timed), and a turn after the cube
 is back stops it at the goal on the cube's clock, which runs on through the
 gap. A goal reached in the gap is not seen; the solver stops it by hand or
 with DNF. After 30 seconds without the cube the store gives up as before:
@@ -296,7 +298,8 @@ and Undo (or Escape) takes it back. Next (or Space) brings the next case
 (versions before could also bring it by itself once the cube had rested,
 `autoAdvance`; that is gone, and a stored value is ignored). Turning one face the same way four
 times in a row (within 2.5 seconds) starts the case again, as "Back to the
-case" does. Stopping by hand records the host-timed attempt the same way, and
+case" does. Stopping by hand (a press or Space, only while the link is down
+or gone) records the host-timed attempt the same way, and
 leaving the iOS app abandons the attempt. The app keeps the screen on while a
 cube is connected in this mode.
 
@@ -316,7 +319,7 @@ version kept no scramble as a device-local `noScramble` flag in
 chosen (`src/lib/practice-mode.ts`). How the
 practice runs follows the settings and the cube while a case waits, and is
 kept from the start of an attempt to the next case (`usePracticeFlavor`), so
-a cube lost mid-attempt leaves it on the cube, where a press still stops it,
+a cube lost mid-attempt leaves it on the cube, where a press now stops it,
 rather than switching to the tap timer.
 Recorded solves carry `mode: 'no-scramble'`.
 

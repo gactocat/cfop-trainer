@@ -56,3 +56,16 @@ export function timerFaceOf(flow: Pick<SolveFlow, 'inspectionSince' | 'hold'> & 
   if (flow.inspectionSince !== null && tone === 'plain') return { kind: 'inspection', since: flow.inspectionSince };
   return { kind: 'zero', tone };
 }
+
+/**
+ * Whether a press on the screen (a tap, a click, Space) stops the attempt
+ * being timed. A solve timed by hand stops on a press; one the smart cube
+ * times stops only when the cube is done (or on DNF), so touching the
+ * screen mid-solve cannot end it. When the cube no longer times it (it
+ * dropped, or came back with a fresh attempt), a press stops it again so it
+ * can always be ended.
+ */
+export function pressStops(timing: 'hand' | 'cube' | null, cubeTiming: boolean): boolean {
+  if (timing === 'hand') return true;
+  return timing === 'cube' && !cubeTiming;
+}

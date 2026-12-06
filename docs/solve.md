@@ -56,8 +56,11 @@ screen is on and what the timer shows are worked out in
   timer and solving the cube stops it, on the cube's clock. The cube stays
   under the timer at the size and in the place it had on the scramble
   screen, the cube as it is with each turn played, above a quiet DNF button that ends the solve as a DNF (before the first turn with
-  no time). A press on the screen or Space stops it by hand (recorded as an
-  on-screen time); Escape abandons it. Without a cube, a press held on the
+  no time). A press on the screen or Space does not stop it: only the cube
+  (or DNF) does, so touching the screen mid-solve cannot end it. While the
+  cube's link is down or gone mid-solve, a press or Space stops it by hand
+  (recorded as an on-screen time, `pressStops` in `solve-screen.ts`), so it
+  can always be ended; Escape abandons it. Without a cube, a press held on the
   scramble screen brings it up: 0.000 red while held too briefly, green once
   letting go starts the solve (0.3 s, `useHoldTimer`), the timer running in
   the plain colour after; let go too soon and it is the scramble screen

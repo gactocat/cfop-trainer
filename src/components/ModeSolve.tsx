@@ -7,7 +7,7 @@ import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
 import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
-import { useSmartCube } from '@/hooks/useSmartCube';
+import { useCubeLinkUp, useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSolves } from '@/hooks/useSolves';
 import { useSpacebar } from '@/hooks/useSpacebar';
@@ -21,7 +21,7 @@ import { track } from '@/lib/analytics';
 import { modeHandSolve, modeRecordStages } from '@/lib/solve/mode-record';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
-import { solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
+import { pressStops, solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
@@ -102,6 +102,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const inspectionSeconds = settings.inspectionSeconds;
   const cube = useSmartCube();
   const connected = mounted && cube.status === 'connected';
+  const linkUp = useCubeLinkUp();
   // F2L and the last layer: the scramble leaves a white cross where the scramble orientation puts it.
   const cross = DEFAULT_MODE_CROSS;
   const { scramble, failed, given, next } = useScramble(useModeScrambleSpec(mode));
@@ -179,6 +180,12 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const screen = cubeSolve.screen;
   const cubeReady = byCube && screen?.phase === 'ready';
   const cubeInspectionSince = cubeReady && inspectionOn ? screen!.readySince : null;
+  // A solve the cube is timing stops only when the cube is done (or on DNF):
+  // a tap, click or Space does not end it. Once the cube cannot stop it (its
+  // link down or gone mid-solve), a press does, so the solve can always be ended.
+  const cubeRunning = timer?.by === 'cube';
+  const cubeTiming = byCube && linkUp && screen?.phase === 'running';
+  const pressStopsCube = cubeRunning && pressStops('cube', cubeTiming);
   // For the test cube: the scramble still to make, and the way back to solved;
   // its CFOP solve stops at this kind's goal, turned over from this scramble orientation.
   useOfferTestCubeMoves(!byCube || !scramble ? [] : [
@@ -198,7 +205,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const tapToInspect = mounted && !byCube && inspectionOn && result === null && inspecting === null && timer === null && scramble !== null;
   const startInspection = useCallback(() => setInspecting(performance.now()), []);
   const hold = useHoldTimer({
-    active: mounted && scramble !== null && !byCube && result === null && !tapToInspect,
+    active: mounted && scramble !== null && !byCube && !cubeRunning && result === null && !tapToInspect,
     state: timer?.by === 'hand' ? 'running' : 'idle',
     pressOnNext: false,
     onStart: () => begin('hand', inspecting === null ? null : performance.now() - inspecting),
@@ -222,7 +229,6 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   useEffect(() => { setTimerFocus(on === 'timer' && !hidden); }, [on, hold.phase, hidden]);
   useEffect(() => () => setTimerFocus(false), []);
 
-  const cubeRunning = timer?.by === 'cube';
   const abortCube = () => {
     setTimer(null);
     cubeSolve.restart();
@@ -240,8 +246,9 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const onEscapeCube = useCallback(() => latestHandlers.current.abortCube(), []);
   const onLeave = useCallback(() => latestHandlers.current.abandon(), []);
   const cancelInspection = useCallback(() => setInspecting(null), []);
-  // Space stops a cube solve by hand; Escape abandons it, or the inspection.
-  useSpacebar(onSpaceStop, cubeRunning);
+  // Space stops a cube solve by hand only once the cube cannot (see
+  // pressStopsCube); Escape abandons it, or the inspection.
+  useSpacebar(onSpaceStop, pressStopsCube);
   useEscapeKey(onEscapeCube, cubeRunning);
   useEscapeKey(cancelInspection, inspecting !== null && hold.phase === 'idle' && timer === null);
   // Leaving the iOS app abandons the attempt; a connected cube keeps the screen on.
@@ -314,12 +321,13 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   if (on === 'timer') {
     const face = timerFaceOf({ inspectionSince: flow.inspectionSince, hold: flow.hold, timingSince: timer?.since ?? null });
     const withCube = byCube || cubeRunning;
-    // With a cube, a press stops the solve by hand. Without one, the press
-    // held starts it (the hold timer listens on the window once held, and
-    // stops the solve on any press while it runs).
-    const press = withCube ? (cubeRunning ? () => stopByHand() : undefined)
+    // With a cube, the cube stops the solve (a press only once it cannot,
+    // see pressStopsCube). Without one, the press held starts it (the hold
+    // timer listens on the window once held, and stops the solve on any
+    // press while it runs).
+    const press = withCube ? (pressStopsCube ? () => stopByHand() : undefined)
       : timer === null ? hold.pressProps.onPointerDown : undefined;
-    const label = timer !== null ? t('trainer.tapToStopAria')
+    const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
       : withCube ? t('solve.cube.timerAria')
         : inspecting !== null ? t('solve.inspection.aria') : t('trainer.hold.aria');
     return (

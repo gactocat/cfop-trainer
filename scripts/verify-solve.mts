@@ -28,7 +28,7 @@ import {
 import { cfopLevel, cfopMoveCount, cfopStages, crossFace, splitCfop, splitOnFace, type TimedTurn } from '@/lib/solve/cfop-split';
 import { applyMoves, generateScramble, inverseState, movesInHolding, routeBetween, scrambleState, SCRAMBLE_MAX_MOVES } from '@/lib/solve/scramble';
 import { inspectionCall, inspectionPenalty, inspectionShown } from '@/lib/solve/inspection';
-import { solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
+import { pressStops, solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
 import { holdStep, toneOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import {
   applyOutbox, createSolveLibrary, isMissingOnServer,
@@ -229,6 +229,11 @@ eq([12_000, 37_999, 38_000, 41_999, 42_000, 44_999, 45_000].map((ms) => inspecti
   eq(screenAfter({ cubeReady: true, inspectionSince: 50 }), 'timer', 'inspection on: counting up');
   eq(screenAfter({ timing: true }), 'timer', 'the first turn: running');
   eq(screenAfter({ result: true, cubeReady: true, timing: true }), 'result', 'the result stays until Retry or Next');
+  // What a press (tap, click, Space) stops: a hand-timed solve, never one the cube is timing, and the cube's again once it stops timing.
+  eq(pressStops('hand', false), true, 'by hand: a press stops it');
+  eq(pressStops('cube', true), false, 'the cube timing: a press does not stop it');
+  eq(pressStops('cube', false), true, 'the cube dropped mid-solve: a press stops it');
+  eq(pressStops(null, true), false, 'nothing timed: nothing to stop');
 }
 
 // --- Holdings by colour

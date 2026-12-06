@@ -12,7 +12,7 @@ import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { useSmartSetupPractice } from '@/hooks/useSmartSetupPractice';
-import { useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { useCubeLinkUp, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { usePracticeFlavor } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { usePracticeSettings } from '@/hooks/usePracticeSettings';
@@ -30,6 +30,7 @@ import { formatSeconds } from '@/lib/stats';
 import type { TrainerState } from '@/lib/practice-screen';
 import { PracticeScreens } from './PracticeScreens';
 import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
+import { pressStops } from '@/lib/solve/solve-screen';
 
 interface Pick<Id extends string> {
   id: Id;
@@ -246,13 +247,17 @@ export function LastLayerRandomTrainer<Id extends string>({
     active: !cubeDriven && mounted && !noneSelected && !complete,
     state, pressOnNext: !inverse, onStart: start, onStop: stop, onAbort: abort, onNext: next,
   });
-  // With a cube, Space stops by hand while timing and goes on from the result.
+  const linkUp = useCubeLinkUp();
+  // With a cube, Space goes on from the result; while timing, the cube stops
+  // the solve, and Space only while its link is down or gone (pressStops).
   const onSpace = useCallback(() => {
     if (state === 'idle') {
       if (!noneSelected && !startBlockedRef.current) start();
-    } else if (state === 'running') cube.stopByHand();
+    } else if (state === 'running') {
+      if (pressStops('cube', linkUp)) cube.stopByHand();
+    }
     else cube.next();
-  }, [state, start, noneSelected, cube]);
+  }, [state, start, noneSelected, cube, linkUp]);
   useSpacebar(onSpace, cubeDriven && !complete);
   // Escape takes back the latest solve on the result screen.
   useEscapeKey(() => { if (latest && !latest.undone) log.undo(latest.key); }, state === 'stopped');
