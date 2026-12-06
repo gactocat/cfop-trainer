@@ -172,7 +172,7 @@ for (let n = 0; n < 120; n++) {
   console.log(`B U B' written as: ${best.rotation} ${best.moves.join(' ')} (${FACE_COLOUR[cross]} cross)`);
 }
 
-// A solve's cross: one row for each of the six colours, each at its fewest, shortest first.
+// A solve's cross: one row for each of the six colours, each at its fewest, its own colour first, then shortest first.
 for (let n = 0; n < 300; n++) {
   const frame = pick(FRAMES);
   const colour = FACE_COLOUR[frame.D];
@@ -184,8 +184,9 @@ for (let n = 0; n < 300; n++) {
     ok(solutions.map((s) => s.colour).sort().join() === [...CUBE_COLOURS].sort().join(), `six colours (${solutions.map((s) => s.colour)})`);
     ok(fewest === distance(colour), 'the fewest of its colour');
     ok(solutions.every((s) => s.moves.length === distance(s.colour!)), 'each colour at its fewest');
-    ok(solutions.every((s, i) => i === 0 || solutions[i - 1].moves.length < s.moves.length
-      || (solutions[i - 1].moves.length === s.moves.length && CUBE_COLOURS.indexOf(solutions[i - 1].colour!) < CUBE_COLOURS.indexOf(s.colour!))), 'shortest first, then by colour');
+    ok(solutions[0].colour === colour, 'its own colour first');
+    ok(solutions.every((s, i) => i <= 1 || solutions[i - 1].moves.length < s.moves.length
+      || (solutions[i - 1].moves.length === s.moves.length && CUBE_COLOURS.indexOf(solutions[i - 1].colour!) < CUBE_COLOURS.indexOf(s.colour!))), 'the others shortest first, then by colour');
     const used = solutions.find((s) => s.colour === colour)!;
     ok(used.rotation === '', 'its own colour unturned');
     for (const s of solutions) {

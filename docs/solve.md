@@ -1216,8 +1216,9 @@ alone (`stageOptimal` in `lib/solver/stage-optimal.ts` on
   solve timed by hand, as the scramble is held (the setting). Led by the
   rotation that puts the cross at the bottom from there (`turnedDown`:
   none, x2, x, x', z or z'), shown quieter and not counted in its Moves.
-- Order: fewer moves first, colours of one length in `CUBE_COLOURS`'
-  order (the colour the solve made gets no place of its own). Turns of opposite faces in a row are searched in
+- Order: the colour the solve made first, whatever its length, in the
+  same form as the others (its square tells it); then the other five,
+  fewer moves first, colours of one length in `CUBE_COLOURS`' order. Turns of opposite faces in a row are searched in
   one order only (U D and D U are one sequence), written R before L, U
   before D, F before B. Of one length, the easier first: fewest B turns and
   rotations together, then fewest B turns, then fewest L turns, then the
@@ -1267,7 +1268,8 @@ have it; nothing is stored.
 - Moves are HTM face turns (a half turn one move, slices not searched); the
   stage's own count is its Moves as the table reads it (a slice one move).
 - Cross (`stageOptimal` in `lib/solver/stage-optimal.ts`): the six rows
-  of Optimal Cross, one per colour under Shortest, from the scrambled cube. In a CFOP solve another colour's
+  of Optimal Cross, one per colour under Shortest, from the scrambled cube,
+  the solve's colour first. In a CFOP solve another colour's
   cross on the way does not end the stage, so it is not excluded (in a
   cross solve it is). "Fewer" and the event compare with the solve's
   colour's fewest.

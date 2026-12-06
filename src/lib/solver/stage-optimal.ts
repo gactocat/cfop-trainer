@@ -50,8 +50,9 @@ function bestCross(state: CubeState, frame: Frame, colours: readonly CubeColour[
 
 /**
  * The cross: one row for each of the six colours, each the easiest of its
- * fewest moves, shortest first (colours of the same count in CUBE_COLOURS'
- * order). The pair: the best few for its slot.
+ * fewest moves: the solve's own colour first, so it reads beside the
+ * solve's cross, then the others shortest first (colours of the same count
+ * in CUBE_COLOURS' order). The pair: the best few for its slot.
  */
 export function stageOptimal(request: StageOptimalRequest): StageOptimal {
   const { state, frame } = request;
@@ -63,7 +64,7 @@ export function stageOptimal(request: StageOptimalRequest): StageOptimal {
   const solutions = CUBE_COLOURS.flatMap((c) => {
     const cross = bestCross(state, frame, [c], ends);
     return cross ? [crossSolution(cross, frame)] : [];
-  }).sort((a, b) => a.moves.length - b.moves.length);
+  }).sort((a, b) => Number(b.colour === colour) - Number(a.colour === colour) || a.moves.length - b.moves.length);
   const fewest = crossDistances(state)[FACES.indexOf(colourFace(colour))];
   return { solutions, fewest };
 }
