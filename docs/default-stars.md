@@ -15,12 +15,14 @@ well as experienced solvers:
   community's most voted algorithm there has clearly more votes (about 1.5
   times or more) and is no harder to turn.
 - F2L (front-right slot): SpeedCubeDB's most voted algorithm.
+- U perms (Ua, Ub), Z and H: the algorithm with M turns, as most solvers
+  use, whatever the votes (the developer's decision, 2026-12-06).
 - When the votes are close, the one easier for a beginner: mostly R and U
   turns, with fewer rotations and regrips. When they are as easy, the
   default from before stays, or else the Standard Alg.
 
 Only the moves are taken from those sites. The choice for each case was
-recorded on 2026-12-06; `scripts/verify-algorithm-presets.mts` checks that
+recorded on 2026-12-06 (Ua moved to its M2 algorithm the same day); `scripts/verify-algorithm-presets.mts` checks that
 each PLL default is its case, and the F2L and OLL scripts check every preset.
 
 ## Changing a default

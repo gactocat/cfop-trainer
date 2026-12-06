@@ -45,8 +45,8 @@ export const PRESET_ALGORITHMS: Record<PllId, readonly string[]> = {
     'R L U U R\' L\' F\' B\' U U F B',
   ],
   Ua: [
+    '(U2) M2 U M U2 M\' U M2',
     'R U R\' U R\' U\' R2 U\' R\' U R\' U R',
-    '(U2) M2\' U M U2 M\' U M2\'',
     '(U2) R U\' R U R U R U\' R\' U\' R2',
     '(U) R2 U\' S\' U2\' S U\' R2',
     'B2 U\' R L\' B2 R\' L U\' B2',

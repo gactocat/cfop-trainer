@@ -199,6 +199,9 @@ const own = [...chosen.filter((r) => r.pllId !== 'V'), record('V', "R U R' U' R 
 const restarred = star(own);
 for (const id of PLL_IDS) ok(restarred.filter((r) => r.pllId === id && r.isStarred).length === 1, `${id}: one star after the move`);
 ok(starredKey(restarred, 'Y') === defaultKey('Y') && starredKey(own, 'Y') !== defaultKey('Y'), 'Y, never chosen: the star moves to the default');
+ok(starredKey(restarred, 'Ua') === defaultKey('Ua') && starredKey(own, 'Ua') === algorithmKey('U0', "R U R' U R' U' R2 U' R' U R' U R"),
+  'Ua, never chosen: the star moves from its R/U default to the M one');
+for (const id of ['Ua', 'Ub', 'Z', 'H'] as const) ok(/\bM/.test(PRESET_ALGORITHMS[id][0]), `${id}: the default star turns M`);
 ok(starredKey(restarred, 'Na') === starredKey(own, 'Na') && starredKey(own, 'Na') !== defaultKey('Na'), 'Na, practiced: the star stays');
 ok(starredKey(restarred, 'Jb') === starredKey(own, 'Jb'), 'Jb, starred by hand: the star stays');
 ok(starredKey(restarred, 'V') === starredKey(own, 'V'), 'V, an algorithm of their own starred: the star stays');
