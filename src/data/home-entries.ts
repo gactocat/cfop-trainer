@@ -2,10 +2,10 @@
 // solves from a scramble: Full Solve, then the cross, F2L and the last layer
 // on their own (SOLVE_MODE_ENTRIES, from lib/solve/solve-modes.ts). Full
 // Solve takes the whole row of its group, in the same colours. A solve's
-// tile writes the first word of its name large and "Solve" small under it,
+// tile writes the first word of its name large and "solve" small under it,
 // so the group does not read "Solve" four times over. An algorithm's tile
-// writes its case count the same way ("41 CASES"), in English in every
-// language.
+// writes its case count the same way ("41 cases"), in lower-case English in
+// every language.
 
 import type { MessageKey } from '@/i18n/messages';
 import { F2L_IDS } from '@/types/f2l';
@@ -20,7 +20,7 @@ export interface HomeEntry {
   id: string;
   href: string;
   name: string;
-  /** A smaller word under the name: a solve's "Solve" (`name` is then the name's first word), or an algorithm set's case count. */
+  /** A smaller word under the name, lower case: a solve's "solve" (`name` is then the name's first word), or an algorithm set's case count. */
   sub?: string;
   art: HomeEntryArt;
   /** Takes the whole row of its group (the same tile otherwise). */
@@ -42,7 +42,7 @@ export const SOLVE_MODE_ENTRIES: readonly HomeEntry[] = SOLVE_MODES.map((mode) =
   id: mode,
   href: SOLVE_MODE[mode].href,
   name: SOLVE_MODE[mode].word,
-  sub: SOLVE_MODE[mode].label.slice(SOLVE_MODE[mode].word.length).trim(),
+  sub: SOLVE_MODE[mode].label.slice(SOLVE_MODE[mode].word.length).trim().toLowerCase(),
   art: MODE_ART[mode],
   ...(mode === 'cfop' ? { wide: true } : {}),
 }));

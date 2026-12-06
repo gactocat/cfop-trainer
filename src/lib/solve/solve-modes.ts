@@ -30,7 +30,7 @@ export interface SolveModeDefinition {
   href: string;
   /** The kind's name wherever it is shown, e.g. "F2L Solve" (English in every language, as stage names are). */
   label: string;
-  /** The label's first word, which the top page's tile writes large over "Solve". */
+  /** The label's first word, which the top page's tile writes large over "solve". */
   word: string;
   /** The name to show elsewhere, translated. */
   name: MessageKey;

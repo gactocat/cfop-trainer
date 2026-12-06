@@ -56,7 +56,7 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
 
 // Every entry is the same tile, three across at every width, the same
 // height, its cube above its name, both centred; every name is two lines,
-// a solve's first word over a small "Solve", an algorithm set's over its
+// a solve's first word over a small "solve", an algorithm set's over its
 // case count. Full Solve takes the whole row of its group, in the same
 // colours as the others. Only the cube and the name: no text or arrows. On the section's panel the tile's
 // own border is faint, so the panel's outline is the one that reads.
@@ -71,7 +71,7 @@ function Entry({ entry }: { entry: HomeEntry }) {
       {sub ? (
         <span className="flex flex-col items-center">
           <span className="text-lg leading-6 font-semibold tracking-tight sm:text-2xl sm:leading-7">{name}</span>
-          <span className="text-[10px] leading-3 font-medium tracking-[0.14em] text-zinc-500 uppercase sm:text-xs sm:leading-4 dark:text-zinc-400">{sub}</span>
+          <span className="text-[10px] leading-3 font-medium tracking-wide text-zinc-500 sm:text-xs sm:leading-4 dark:text-zinc-400">{sub}</span>
         </span>
       ) : (
         <span className="text-lg font-semibold tracking-tight sm:text-2xl">{name}</span>
