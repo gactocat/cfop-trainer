@@ -567,7 +567,7 @@ const en = {
   'practice.screen.case': 'Case',
   'practice.screen.result': 'Result',
   'trainer.setup.title': 'Practice options',
-  'trainer.noScramble.reset': 'Back to the case',
+  'trainer.noScramble.reset': 'Retry',
   "smartCube.history.noScramble": "No setup",
   // The top page's section names stay in English in every language, as the
   // stages' names (F2L, OLL, PLL) do.
@@ -1256,7 +1256,7 @@ const ja: Messages = {
   'practice.screen.case': 'ケース',
   'practice.screen.result': '結果',
   'trainer.setup.title': '練習の設定',
-  'trainer.noScramble.reset': 'ケースの状態に戻す',
+  'trainer.noScramble.reset': 'やり直し',
   "smartCube.history.noScramble": "セットアップなし",
   "landing.group.algorithms": "Algorithms",
   "landing.group.solve": "Solve",

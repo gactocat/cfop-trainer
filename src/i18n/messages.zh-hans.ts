@@ -363,7 +363,7 @@ export const zhHans: TranslatedMessages = {
   'practice.screen.case': '情况',
   'practice.screen.result': '结果',
   'trainer.setup.title': '练习设置',
-  'trainer.noScramble.reset': '回到情况',
+  'trainer.noScramble.reset': '重来',
   "smartCube.history.noScramble": "无打乱步骤",
   "landing.group.algorithms": "Algorithms",
   "landing.group.solve": "Solve",

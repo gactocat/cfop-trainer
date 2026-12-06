@@ -363,7 +363,7 @@ export const es: TranslatedMessages = {
   'practice.screen.case': 'Caso',
   'practice.screen.result': 'Resultado',
   'trainer.setup.title': 'Opciones de práctica',
-  'trainer.noScramble.reset': 'Volver al caso',
+  'trainer.noScramble.reset': 'Reintentar',
   "smartCube.history.noScramble": "Sin setup",
   "landing.group.algorithms": "Algorithms",
   "landing.group.solve": "Solve",
