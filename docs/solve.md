@@ -540,9 +540,7 @@ right after it.
 
 The result and a solve's page share the solve as one image, 1080 x 1080
 (square, so X and Instagram show it whole), drawn as a card: rounded
-corners and a soft shadow (no band along its top: its stages show their
-colours; a solve with no stages and a practice attempt keep a short band
-of the stages' colours there), on a backdrop with the cube's colours washed faintly into its
+corners and a soft shadow, on a backdrop with the cube's colours washed faintly into its
 corners. Inside the card, the scramble across the top
 in a Scramble panel, on one line where it fits (16 px down to 14, two
 lines past that, so 20 to 25 moves take one); under it, on the left, the
