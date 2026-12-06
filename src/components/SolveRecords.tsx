@@ -12,6 +12,7 @@ import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { modeMoveCount, modeRecordStages, readModeRecord } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
+import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
@@ -258,7 +259,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
       {/* The kind's stats, behind an icon at the right of the header, once there is a solve. */}
-      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath(mode, 'records')} show={solves.length > 0} />
+      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath(mode, 'records')} show={hasSolves(snapshot)} />
       {/* For screen readers: the header keeps the solve's title (CFOP). */}
       <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
       <Figures>

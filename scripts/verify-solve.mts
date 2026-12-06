@@ -31,7 +31,7 @@ import { inspectionCall, inspectionPenalty, inspectionShown } from '@/lib/solve/
 import { pressStops, solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
 import { holdStep, toneOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import {
-  applyOutbox, createSolveLibrary, isMissingOnServer,
+  applyOutbox, createSolveLibrary, hasSolves, isMissingOnServer,
   type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SyncMemory,
 } from '@/lib/solve/solve-library';
 import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, SOLVE_EVENTS, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
@@ -856,6 +856,31 @@ function feed(session: CubeSolveSession, alg: string) {
     await settle(); await settle(); await settle();
     const snap = w.library.getSnapshot('cfop');
     ok(snap.status === 'ready' && eqIds(snap.solves, ['02', '01']) && w.serverRows.has(solve(2).id), 'loaded again: the waiting solve is saved and shown with the rest');
+  }
+  // The records icon: its place kept while the solves are not known, never shown and then taken away.
+  {
+    eq(hasSolves(world({ server: [solve(1)] }).library.getSnapshot('cfop')), null, 'waiting for sign-in: not known yet');
+    const w = world({ server: [solve(1)] });
+    w.failures.load = 1;
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    eq(hasSolves(w.library.getSnapshot('cfop')), null, 'loading: not known yet');
+    await settle();
+    eq(hasSolves(w.library.getSnapshot('cfop')), null, 'a failed load: not known yet, not "none"');
+    w.setOnline(false);
+    w.library.resume();
+    await settle();
+    ok(w.library.getSnapshot('cfop').status === 'error', 'offline: a failed load waits');
+    w.setOnline(true);
+    w.library.resume();
+    await settle(); await settle();
+    eq(hasSolves(w.library.getSnapshot('cfop')), true, 'back in the foreground: loaded again by itself, there are solves');
+    const empty = world();
+    empty.library.setSource({ kind: 'account', userId: 'u1' });
+    empty.library.getSnapshot('cfop');
+    await settle();
+    eq(hasSolves(empty.library.getSnapshot('cfop')), false, 'loaded, none: no icon');
+    eq(hasSolves({ status: 'unavailable', solves: [] }), false, 'no storage: no icon');
+    eq(hasSolves({ status: 'error', solves: [solve(2)] }), true, 'a failed load with solves waiting: they are listed');
   }
   // Halted (developer mode's reset): waits for the save on its way, then sends nothing more.
   {

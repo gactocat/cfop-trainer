@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
@@ -61,6 +62,9 @@ export function CaseDetail<R extends CaseAlgorithm>({
   onUpdate: (id: string, patch: { algorithm: string; auf: R['auf'] }) => void;
 }) {
   const { t } = useT();
+  // The case's times are known once the saved data is read (the iOS app's, or an account's, comes a moment later).
+  const { mode } = usePersistence();
+  const stored = ready && mode !== 'boot' && mode !== 'loading';
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     if (view === 'case') track('case_detail_viewed', { practice, case_id: caseId });
@@ -88,7 +92,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const timerLabel = t('detail.timer');
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
-      show={records.some((r) => r.times.length > 0)}
+      show={stored ? records.some((r) => r.times.length > 0) : null}
       action={star ? (
         <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={timerLabel} className={buttonClass('primary')}>
           <StopwatchIcon />

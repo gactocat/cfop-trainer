@@ -13,7 +13,9 @@ import { iconButtonClass } from './ui';
 // page of its own (back in the header returns here, as it was left; see
 // KeptScreen). `lead` goes after the page's title (its (i), for example).
 // The icon shows only once there is something to see there (`show`); it is
-// the last thing on the row, so coming nothing else moves. `action` is the
+// the last thing on the row, so coming nothing else moves. While that is not
+// known yet (`show` null: the solves still loading) its place is kept
+// empty, so it never shows late or comes and goes. `action` is the
 // page's own button, last on the row (a case's Practice): the icon comes
 // before it, which then stays where it is.
 export function HeaderPageLink({ label, icon, href, lead, action, show = true }: {
@@ -22,7 +24,7 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
   href: string;
   lead?: ReactNode;
   action?: ReactNode;
-  show?: boolean;
+  show?: boolean | null;
 }) {
   const mounted = useMounted();
   // The header's slot exists once the page is in the browser.
@@ -30,12 +32,14 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
   return actions && createPortal(
     <>
       {lead}
-      {(show || action) && (
+      {(show !== false || action) && (
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {show && (
+          {show ? (
             <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
               {icon}
             </Link>
+          ) : show === null && (
+            <span aria-hidden className={`${iconButtonClass('outline')} invisible`}>{icon}</span>
           )}
           {action}
         </div>

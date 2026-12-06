@@ -65,29 +65,48 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
+/**
+ * Run `work` on the database, opening it again once if that fails: WebKit
+ * (Safari, the iOS app) can lose the connection while the page is in the
+ * background, and every transaction on it fails from then on.
+ */
+async function withDb<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await work(db);
+  } catch {
+    if (dbPromise) {
+      try { db.close(); } catch { /* already closed */ }
+      dbPromise = null;
+    }
+    return work(await open());
+  }
+}
+
 function deviceSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | null): DeviceSolves<R> | null {
   return typeof indexedDB === 'undefined' ? null : {
   async load(event) {
-    const db = await open();
-    const records = await new Promise<unknown[]>((resolve, reject) => {
+    const records = await withDb((db) => new Promise<unknown[]>((resolve, reject) => {
       const range = IDBKeyRange.bound([event, ''], [event, '￿']);
       const request = db.transaction(SOLVES, 'readonly').objectStore(SOLVES).index('event').getAll(range);
       request.onsuccess = () => resolve(request.result as unknown[]);
       request.onerror = () => reject(request.error);
-    });
+    }));
     return records.map(parse).filter((r): r is R => r !== null);
   },
   async put(record) {
-    const db = await open();
-    const tx = db.transaction(SOLVES, 'readwrite');
-    tx.objectStore(SOLVES).put(record);
-    await done(tx);
+    await withDb((db) => {
+      const tx = db.transaction(SOLVES, 'readwrite');
+      tx.objectStore(SOLVES).put(record);
+      return done(tx);
+    });
   },
   async remove(id) {
-    const db = await open();
-    const tx = db.transaction(SOLVES, 'readwrite');
-    tx.objectStore(SOLVES).delete(id);
-    await done(tx);
+    await withDb((db) => {
+      const tx = db.transaction(SOLVES, 'readwrite');
+      tx.objectStore(SOLVES).delete(id);
+      return done(tx);
+    });
   },
   };
 }
@@ -235,7 +254,10 @@ function start() {
   started = true;
   follow();
   subscribePersistence(follow);
-  window.addEventListener('online', () => { library.resume(); practiceLibrary.resume(); });
+  const resume = () => { library.resume(); practiceLibrary.resume(); };
+  window.addEventListener('online', resume);
+  // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
   // Changes the server does not have yet stay on this device; still, say so before leaving.
   window.addEventListener('beforeunload', (event) => {
     if (library.unsaved() + practiceLibrary.unsaved() > 0) event.preventDefault();

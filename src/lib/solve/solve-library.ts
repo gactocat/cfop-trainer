@@ -73,6 +73,17 @@ export interface SolvesSnapshot<R = SolveRecord> {
   offer: number;
 }
 
+/**
+ * Whether there are solves to list, for the icons that open them: null
+ * while that is not known yet (still loading, or a failed load that is
+ * tried again), so an icon keeps its place empty instead of showing late or
+ * coming and going.
+ */
+export function hasSolves(snapshot: Pick<SolvesSnapshot<unknown>, 'status' | 'solves'>): boolean | null {
+  if (snapshot.solves.length > 0) return true;
+  return snapshot.status === 'ready' || snapshot.status === 'unavailable' ? false : null;
+}
+
 const SAVE_BATCH = 200;
 /** Waits before saving again after a failed save; the last repeats. */
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
@@ -174,7 +185,8 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     }
     const userId = current.userId;
     const outbox = memory.readOutbox(userId);
-    set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox) });
+    // What is waiting to be saved is known already (a failed load tried again keeps showing it).
+    set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox), solves: applyOutbox([], outbox, event) });
     let solves: R[];
     try {
       if (!account) throw Object.assign(new Error('No server'), { code: 'PGRST205' });
@@ -392,8 +404,9 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       if (snapshots.get(event)?.status === 'error') void load(event);
       else void flush();
     },
-    /** Back online: send what is waiting. */
+    /** Back online, or back in the foreground: load again what failed to load, and send what is waiting. */
     resume() {
+      if (deps.online()) for (const [event, snapshot] of snapshots) if (snapshot.status === 'error') void load(event);
       void flush();
     },
     /** Changes of every kind the server does not have yet (0 for a guest). */

@@ -23,6 +23,7 @@ import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { pressStops, solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
+import { hasSolves } from '@/lib/solve/solve-library';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from './KeptScreen';
@@ -288,7 +289,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
 
   const status = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
 
-  const records = !hidden && <SolveRecordsButton mode={mode} show={solves.solves.length > 0} />;
+  const records = !hidden && <SolveRecordsButton mode={mode} show={hasSolves(solves)} />;
 
   if (on === 'result' && result) {
     return (
