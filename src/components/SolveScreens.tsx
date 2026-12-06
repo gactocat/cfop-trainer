@@ -78,26 +78,37 @@ const CUBE_SIZE = {
  * are globals.css's --solve-*): no card, the frame as wide as the window and
  * grown as a whole by --solve-zoom, so everything in it keeps the phone's
  * proportions; the window's sizes are divided by the zoom in it (the
- * --solve-*-in forms). The set of the room at the top, the cube and the line
- * at its foot is centred in the window's height (`frame`); the room a fixed
- * height (`head`), so the timer's digits take the scramble's place and the
- * cube stays where it was; the cube as large as the window lets it be
- * (`cube`), and a practice's case under the timer as large (`caseLook`).
- * The result, with no cube of its own in the frame, has its set centred in the window (`frameResult`).
- * The screens around the cube take a zoom of their own (`fit` "set", no
- * padding at the foot: the page's is under it), larger than a result's, as
- * large as their parts fit in what the cube leaves of the window; the room
- * at the top (--solve-room) is what their head needs and the line at the
- * foot (--solve-tail) what goes in it.
+ * --solve-*-in forms). A result, with no cube of its own in the frame, has
+ * its set centred in the window (`frameResult`); the room at the top a
+ * fixed height (`head`), which the timer's digits fill. The screens around
+ * the cube (a large cube) stack the scramble over it only on a window held
+ * upright (the `upright` variant, `UPRIGHT`); on a landscape one they set
+ * the two side by side (`BESIDE`).
  */
 const SCALED = {
-  frame: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:pt-[var(--solve-top-in)] large:pb-0',
   frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
   head: 'large:min-h-[var(--solve-room)]',
-  place: 'large:flex-none',
-  cube: 'large:size-[var(--solve-cube-in)]',
-  // A practice's case under the timer (no setup or cube): the same 3D cube, as large as on the case screen.
-  caseLook: 'large:size-[var(--solve-cube-in)]',
+};
+
+/**
+ * The screens around the cube on a window held upright (the `upright`
+ * variant: a tablet, an iPhone Duo's inner screen), in the large window's
+ * sizes: the set of the room at the top, the cube and the line at its foot
+ * centred in the window's height (`frame`); the room a fixed height
+ * (`head`), so the timer's digits take the scramble's place and the cube
+ * stays where it was; the cube as large as the window lets it be (`cube`).
+ * They take a zoom of their own (`fit` "set", no padding at the foot: the
+ * page's is under it), larger than a result's, as large as their parts fit
+ * in what the cube leaves of the window; the room at the top
+ * (--solve-room) is what their head needs and the line at the foot
+ * (--solve-tail) what goes in it.
+ */
+const UPRIGHT = {
+  frame: 'upright:[zoom:var(--solve-zoom)] upright:max-w-none upright:px-0 upright:min-h-[var(--solve-frame-in)] upright:border-transparent upright:bg-transparent upright:pt-[var(--solve-top-in)] upright:pb-0',
+  head: 'upright:min-h-[var(--solve-room)]',
+  place: 'upright:flex-none',
+  cube: 'upright:size-[var(--solve-cube-in)]',
+  tail: 'upright:h-[var(--solve-tail)]',
 };
 
 /**
@@ -105,41 +116,47 @@ const SCALED = {
  * `toolbar`) are: as wide as what is under them, so the set, the row
  * included, sits in the middle of the window as a solve's scramble panel
  * with its controls does. Over the setup's panel, its width (the column's
- * on a tablet held upright); without one, the cube's box (`cube`),
- * the case under the timer's 0.000 (`caseLook`, as wide as the wider of
- * the two), or the 0.000 alone before the case comes (`digits`:
- * 2.6em of the timer's 6rem).
+ * on a tablet held upright); without one, on a window held upright, the
+ * cube's box (`cube`), the case under the timer's 0.000 (`caseLook`, as
+ * wide as the wider of the two), or the 0.000 alone before the case comes
+ * (`digits`: 2.6em of the timer's 6rem); on a landscape window, where the
+ * cube is beside them, their column's width.
  */
 const TOOLBAR_WIDTH = {
   panel: 'large:max-w-[var(--solve-column-in,none)]',
-  cube: 'large:max-w-[var(--solve-cube-in)]',
-  caseLook: 'large:max-w-[max(var(--solve-cube-in),15.6rem)]',
-  digits: 'large:max-w-[15.6rem]',
+  cube: 'upright:max-w-[var(--solve-cube-in)]',
+  caseLook: 'upright:max-w-[max(var(--solve-cube-in),15.6rem)]',
+  digits: 'upright:max-w-[15.6rem]',
 } as const;
 
 /**
- * The screens around the cube (a large cube) on a wide window too low to
- * stack the scramble over it (the `low-wide` variant: a phone on its side, a
- * low desktop window): in two columns, the cube on the left (where a
- * result's and a solve's page have theirs) and the head and the line at its
- * foot on the right, so the cube takes the frame's whole height rather than
- * what the scramble leaves under it. The frame is as wide as a result's
- * (WIDE.frame), so the cube starts where the result's does, and as tall
- * as the room under the header (the page's padding left under it, as on a
- * large window), with less padding at its foot (under the line there, which
- * has room round what it says) so a practice's controls and setup fit over
- * that line; the cube as tall as the frame inside its padding and border,
- * no more than half its width less the gap, the same on the scramble,
- * inspection and timer screens.
+ * The screens around the cube (a large cube) on a landscape window (the
+ * `beside` variant: a phone on its side, an iPhone Duo's inner screen on
+ * its side, a tablet on its side, a desktop window): in two columns, the
+ * cube on the left (where a result's and a solve's page have theirs) and
+ * the head and the line at its foot on the right, so the cube takes the
+ * frame's whole height rather than what the scramble leaves under it,
+ * which makes it larger than stacked at every landscape size. The frame is
+ * as wide as a result's (72rem), so the cube starts where the result's
+ * does, and as tall as the room under the header (the page's padding left
+ * under it, as on a large window), with less padding at its foot (under
+ * the line there, which has room round what it says) so a practice's
+ * controls and setup fit over that line; the cube as tall as the frame
+ * inside its padding and border, no more than half its width less the
+ * gap, the same on the scramble, inspection and timer screens
+ * (--beside-cube, globals.css). On a tall wide window the frame has no
+ * card and grows by its zoom (`frameLarge`), the right column with it, and
+ * the sizes, worked out in screen pixels, are divided by it.
  */
-const LOW_WIDE = {
-  frame: 'low-wide:max-w-6xl low-wide:grid low-wide:grid-cols-[auto_minmax(0,1fr)] low-wide:grid-rows-[minmax(0,1fr)_auto] low-wide:gap-x-6 low-wide:gap-y-0 low-wide:pb-4 low-wide:items-stretch low-wide:min-h-[calc(100dvh_-_5.3125rem_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom)))]',
-  head: 'low-wide:relative low-wide:col-start-2 low-wide:row-start-1 low-wide:min-h-0',
-  place: 'low-wide:col-start-1 low-wide:row-start-1 low-wide:row-span-2 low-wide:items-center',
-  cube: 'low-wide:size-[min(calc(100dvh_-_7.8125rem_-_2px_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom))),calc(min(100vw_-_max(1rem,env(safe-area-inset-left))_-_max(1rem,env(safe-area-inset-right)),72rem)/2_-_2.5rem))]',
-  tail: 'low-wide:col-start-2 low-wide:row-start-2',
+const BESIDE = {
+  frame: 'beside:max-w-6xl beside:grid beside:grid-cols-[auto_minmax(0,1fr)] beside:grid-rows-[minmax(0,1fr)_auto] beside:gap-x-6 beside:gap-y-0 beside:pb-4 beside:items-stretch beside:min-h-[calc(var(--beside-under)/var(--solve-zoom))]',
+  frameLarge: 'tall-wide:[zoom:var(--solve-zoom)] tall-wide:border-transparent tall-wide:bg-transparent',
+  head: 'beside:relative beside:col-start-2 beside:row-start-1 beside:min-h-0',
+  place: 'beside:col-start-1 beside:row-start-1 beside:row-span-2 beside:items-center',
+  cube: 'beside:size-[calc(var(--beside-cube)/var(--solve-zoom))]',
+  tail: 'beside:col-start-2 beside:row-start-2',
   // The timer's digits in the middle of the right column, the scramble's place.
-  digits: 'low-wide:in-data-solve-columns:min-h-0 low-wide:in-data-solve-columns:flex-1 low-wide:in-data-solve-columns:justify-center',
+  digits: 'beside:in-data-solve-columns:min-h-0 beside:in-data-solve-columns:flex-1 beside:in-data-solve-columns:justify-center',
 };
 
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
@@ -214,22 +231,22 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
   fit?: 'set' | 'result';
 }) {
   const scaled = useSolveScale();
-  const large = cubeSize === 'large' && scaled;
   const columns = cubeSize === 'large';
+  const frame = columns ? `${scaled ? UPRIGHT.frame : ''} ${BESIDE.frame} ${scaled ? BESIDE.frameLarge : ''}` : scaled ? SCALED.frameResult : '';
   return (
     <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-columns={columns || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${scaled ? (cubeSize === 'hidden' ? SCALED.frameResult : SCALED.frame) : ''} ${columns ? LOW_WIDE.frame : ''} ${className} ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${frame} ${className} ${onPress
         ? `min-h-[calc(100dvh-9rem)] ${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : 'min-h-[calc(100dvh-9rem)]'}`}
     >
-      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? SCALED.head : ''} ${columns ? LOW_WIDE.head : ''}`}>{head}</div>
-      <div className={`${CUBE_PLACE[cubeSize]} ${large ? SCALED.place : ''} ${columns ? LOW_WIDE.place : ''}`}>
-        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${scaled ? (cubeSize === 'large' ? SCALED.cube : cubeSize === 'medium' ? SCALED.caseLook : '') : ''} ${columns ? LOW_WIDE.cube : ''}`}>{cube}</div>
+      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (columns ? UPRIGHT.head : SCALED.head) : ''} ${columns ? BESIDE.head : ''}`}>{head}</div>
+      <div className={`${CUBE_PLACE[cubeSize]} ${columns ? `${scaled ? UPRIGHT.place : ''} ${BESIDE.place}` : ''}`}>
+        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${columns ? `${scaled ? UPRIGHT.cube : ''} ${BESIDE.cube}` : ''}`}>{cube}</div>
       </div>
-      {cubeSize === 'large' ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? 'large:h-[var(--solve-tail)]' : ''} ${LOW_WIDE.tail}`}>{tail}</div> : tail}
+      {columns ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? UPRIGHT.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
     </section>
   );
 }
@@ -372,7 +389,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
         part in the centring) and includes the gap down to the cube (1rem):
         hence its -3.5rem, and its 3.5rem at least so the line stays inside.
       */}
-      <div className="min-h-3 flex-1 low-wide:min-h-0" />
+      <div className="min-h-3 flex-1 beside:min-h-0" />
       {scramble !== undefined && (
         // As wide as a result's Scramble, so the lines break where they do there.
         <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
@@ -401,7 +418,7 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
   // On a large window the frame's room is fixed (SCALED.head): the digits fill it.
   const scaled = useSolveScale();
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? `${HEAD_ROOM} ${LOW_WIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? `${HEAD_ROOM} ${BESIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
       <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
@@ -540,8 +557,8 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
- * globals.css: landscape and 900px wide, or too short for one column, as a
- * phone on its side): a larger cube on the left, kept in view as the page
+ * globals.css: any landscape one, as the screens around the cube before
+ * it): a larger cube on the left, kept in view as the page
  * scrolls, and the time and the stages on the right, so the cube is seen
  * beside the stage pressed. The scramble goes with the cube it turns: over
  * it in the left column, kept in view with it (ScrambleCube), where the
@@ -572,8 +589,8 @@ const WIDE = {
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
   cube: 'wide:[grid-area:cube] wide:self-start wide:max-w-none tall-wide:self-center',
-  // Stacked under the scramble, in step with the right column (--solve-result-cube).
-  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem))] tall-wide:size-[var(--solve-result-cube-in)]',
+  // Leaving the right column 20rem (28rem with the margins, padding and gap) on a narrow landscape window; stacked under the scramble, in step with the right column (--solve-result-cube).
+  cubeSize: 'wide:size-[min(22rem,calc(100dvh-11rem),calc(100vw-28rem))] tall-wide:size-[var(--solve-result-cube-in)]',
   // Centred on the cube beside it when flat.
   time: 'wide:[grid-area:time]',
   timeFlat: 'tall-wide:self-center',

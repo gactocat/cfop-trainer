@@ -366,7 +366,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           head={(
             <>
               {/* On a large window, where the frame is the window, at the top of the set, as wide as the set. */}
-              <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 large:top-[var(--solve-top-in)] ${screen === 'timer' ? 'invisible' : ''}`}>
+              <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 upright:top-[var(--solve-top-in)] ${screen === 'timer' ? 'invisible' : ''}`}>
                 <ScrambleHead toolbar={toolbar} toolbarWidth={cube ? 'caseLook' : 'digits'} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
               </div>
               <DigitsArea under={null}>

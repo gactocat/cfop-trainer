@@ -139,8 +139,9 @@ screen is on and what the timer shows are worked out in
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. It stays in a window taller than wide
-  (a phone) and in a wide one 40rem tall or more. On a landscape window
-  900px wide or more (an iPhone Duo's inner screen on its side, 951pt), or one under 40rem tall (a phone on its side), the
+  (a phone) and in a wide one 40rem tall or more. On any landscape window
+  (a phone, an iPhone Duo's inner screen or a tablet on its side, a
+  desktop window), the
   result is laid out in columns (the `wide` variant in `globals.css`): a
   larger cube on the left, kept in view, and the time, the figures and the
   stages on the right, so the cube is beside the stage pressed. The
@@ -150,22 +151,26 @@ screen is on and what the timer shows are worked out in
   the frame's colour, as wide as the column, so nothing shows through;
   while the page passes under it, a hairline marks its foot.
 
-  On a landscape window under 40rem tall (`low-wide`: a phone on its side,
-  a low desktop window) the screens around the cube (a solve's scramble,
-  inspection and timer, a practice's case and timer) are in two columns as
-  well: the cube on the left, as tall as the frame (no more than half its
-  width), and the scramble (or the digits) and the line at its foot on the
-  right. The frame is as wide as the result's and the cube on the same
-  side as there, so the cube keeps its size and place from the scramble to
-  the timer and stays on the left on the result. In one column the
-  scramble left the cube no more than its 9rem floor there.
+  On a landscape window (`beside`) the screens around the cube (a solve's
+  scramble, inspection and timer, a practice's case and timer) are in two
+  columns as well: the cube on the left, as tall as the frame (no more than
+  half its width), and the scramble (or the digits) and the line at its
+  foot on the right. The frame is as wide as the result's (72rem, zoomed
+  on a large window) and the cube on the same side as there, so the cube
+  keeps its size and place from the scramble to the timer and stays on the
+  left on the result. Side by side gives the larger cube at every
+  landscape size: stacked, the cube had the scramble's room and the line
+  at its foot taken from the height and half the width at most, so it was
+  221px at 951x669 (an iPhone Duo's inner screen on its side) where side
+  by side gives 420, 288 at 1133x744 (505), 420 at 1440x900 (652) and 540
+  at 1920x1080 (788). Its size is worked out from the window with no
+  steps (`--beside-cube`), so it grows with the window without a jump;
+  only turning the window upright changes the layout. A window held
+  upright keeps one column.
 
   On a `tall-wide` window every screen of a solve (scramble, timer, result,
   and a solve's page in the records) takes the sizes in `globals.css`'s
-  `--solve-*`: no card and the page's full width, the scramble larger, the
-  cube half the window's height (as far as the window leaves room), the
-  scramble and the cube centred in the window's height, so the cube does
-  not move from the scramble to the timer. The frame grows as a whole by
+  `--solve-*`: no card and the page's full width. The frame grows as a whole by
   `--solve-zoom` (text, panels, buttons, the stages and the gaps), so every
   part keeps the phone's proportions to the others. Each screen takes the
   zoom its own parts fit in, worked out from the window in CSS with no
@@ -177,24 +182,20 @@ screen is on and what the timer shows are worked out in
   (1 up to about 944px high), 1.75 at most (1.17 at 1920x1080, 1.52 at
   2293x1356). The screens around the cube (a solve's scramble, inspection
   and timer, a practice's case and timer; `SolveFrame`'s `fit` "set") hold
-  only the scramble or the setup, the cube and a line at its foot, so they
-  take a larger zoom of their own. The cube keeps the size a result's zoom
-  gives it (288px at 1133x744, 420 at 1440x900, 540 at 1920x1080), and the
-  parts besides it (the room at the top, `--solve-room`: 11.25rem for a
-  solve, 13rem for a practice with its controls' row; the line at the foot,
-  `--solve-tail`: 2.25rem for a solve's DNF, 3rem for a practice's
-  recognition figure; the two gaps and the frame's border) are as large as
-  what the cube leaves of the room under the header holds. That room is
-  measured as it is (the header, the page's padding and the safe area, not
-  the 9rem a result counts, which has a footer in it that the solve pages
-  do not show), and the frame is as tall as it, so under the line at the
-  foot there is only the page's padding. The zoom is at most 0.3 over the
-  result's, so a large window keeps its cube in step with the panel, and
-  within the width (the panel 30rem). A solve's scramble is 1.3 at
-  1133x744 (an iPad mini on its side, its result 1), 1440x900, 1194x834
-  and 951x669, 1.47 at 1920x1080, 1.75 at 2293x1356; a practice's case a
-  little less where the room is short (1.2 at 1133x744). The set is centred
-  under the header. The result and a solve's page set their
+  only the cube and, beside it, the scramble or the setup and a line at its
+  foot, so they take a larger zoom of their own: as many times as the room
+  under the header holds the right column's parts (the room at the top,
+  `--solve-room`: 11.25rem for a solve, 13rem for a practice with its
+  controls' row; the line at the foot, `--solve-tail`: 2.25rem for a
+  solve's DNF, 3rem for a practice's recognition figure; the frame's
+  padding and border) and the width the two columns (61rem), at most 0.3
+  over the result's. That room is measured as it is (the header, the
+  page's padding and the safe area, not the 9rem a result counts, which
+  has a footer in it that the solve pages do not show), and the frame is
+  as tall as it, so under the line at the foot there is only the page's
+  padding. A solve's scramble is 1 at 951x669, 1.13 at 1133x744, 1.28
+  at 1280x800, 1.3 at 1440x900, 1.47 at 1920x1080, 1.75 at 2560x1440.
+  The result and a solve's page set their
   parts in the window's middle, both ways: with stages, two columns about
   as wide, the scramble over the cube on the left (kept in view as the
   stages scroll) and the time, figures, Next and stages on the right;
@@ -214,11 +215,10 @@ screen is on and what the timer shows are worked out in
 
   A practice (random or one case, PracticeScreens) grows the same way on a
   `tall-wide` window, by the same `--solve-*` sizes (SolveScale): its case
-  screen and timer keep the cube (the case under the timer too, without a
-  setup or cube) half the window's height with the set centred, its
-  controls (Connect and the gear) as wide as what is under them (the
-  setup's panel; without one, the cube or the timer's 0.000), so the
-  whole set is centred, and its round's end centred in the window. A
+  screen and timer set the cube (the case under the timer too, without a
+  setup or cube) beside the setup or the timer, as a solve's do, its
+  controls (Connect and the gear) at the top of the right column, and its
+  round's end centred in the window. A
   practice's result keeps the timer screen's place and size: the time
   where the timer was, Undo right under it (in the line that says
   "undone" once it is pressed), the figures as wide as a phone's column,
@@ -234,9 +234,13 @@ screen is on and what the timer shows are worked out in
   and its height 880px, the smaller (1.08 at 669x951, 1.2 at 744x1133, 1.35
   at 834x1194), with the cube larger with it (as far as the room between
   the top and the foot, 45% of the window's height and 70% of its width).
-  The screens around the cube take their own zoom as on a wide window, the
-  cube kept as a result's zoom gives it and the panel (28rem with the
-  frame's padding, 31rem) within the width: 1.28 at 669x951, 1.44 at
+  The screens around the cube stack the scramble over the cube (the
+  `upright` variant), the set centred in the window's height so the cube
+  does not move from the scramble to the timer, its controls as wide as
+  what is under them (the setup's panel; without one, the cube or the
+  timer's 0.000). They take a zoom of their own, the cube kept as a
+  result's zoom gives it and the panel (28rem with the frame's padding,
+  31rem) within the width: 1.28 at 669x951, 1.44 at
   744x1133, 1.62 at 834x1194. Below that size the zoom
   would be 1, and the phone's card is kept: a phone is unchanged.
 
