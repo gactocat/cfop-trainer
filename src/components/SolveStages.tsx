@@ -103,6 +103,9 @@ const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-
  * reaches up into the figures' line for its 44 pt, not down past the row.
  */
 const OPTIMAL = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -mr-1.5 ml-auto pointer-coarse:after:top-[-1rem] pointer-coarse:after:bottom-0`;
+/** The stages table's parts, for a table laid out as this one (the Stats page's means). */
+export const STAGES_TABLE = { TABLE, ROW, HEAD, TIME, NUM, MUTED, MOVES, NOTATION } as const;
+
 const RING = 20;
 const RING_STROKE = 3;
 const RING_R = (RING - RING_STROKE) / 2;

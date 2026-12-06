@@ -27,6 +27,7 @@ const GROUPS: Record<Group, MessageKey> = {
   case: 'helpTexts.group.case',
   practice: 'helpTexts.group.practice',
   solve: 'helpTexts.group.solve',
+  stats: 'helpTexts.group.stats',
   smartCube: 'helpTexts.group.smartCube',
   dev: 'helpTexts.group.dev',
 };

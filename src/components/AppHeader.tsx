@@ -1,19 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, type MouseEvent } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, type MouseEvent } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
-import { useMounted } from '@/hooks/useMounted';
 import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
-import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
+import { isSolveMode, SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
+import { STATS_FROM_PARAM, STATS_MODE_PARAM } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import { iconButtonClass } from './ui';
 
@@ -77,6 +77,13 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: home };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: home };
+  if (first === 'stats') {
+    // Opened from a kind's records, back leads there.
+    const query = new URLSearchParams(search);
+    const mode = query.get(STATS_MODE_PARAM);
+    const up = query.get(STATS_FROM_PARAM) === 'records' && isSolveMode(mode) ? { href: solveRecordsPath(mode), label: t('solve.records.title') } : home;
+    return { title: t('stats.title'), up };
+  }
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
   if (!isStage(first)) return null;
   const name = id ? caseName(first, id, t) : undefined;
@@ -146,12 +153,11 @@ const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathna
 // page where that is the top) and the page's title beside it, cut short (…)
 // rather than pushing the page's icons off the row. Pressed while timing,
 // it leaves the attempt unrecorded: the screen goes and its timer with it.
-function HeaderTitle({ pathname }: { pathname: string }) {
+function HeaderTitle({ pathname, search }: { pathname: string; search: string }) {
   const { t } = useT();
-  const mounted = useMounted();
-  const page = pageFor(pathname, t, mounted ? window.location.search : '');
+  const page = pageFor(pathname, t, search);
   // The query is known in the browser only.
-  const upHref = page ? `${page.up.href}${page.up.keepQuery && mounted ? window.location.search : ''}` : '/';
+  const upHref = page ? `${page.up.href}${page.up.keepQuery ? search : ''}` : '/';
   const back = useUpLink(upHref);
   const label = t('nav.backTo', { page: page?.up.label ?? HOME });
 
@@ -164,6 +170,12 @@ function HeaderTitle({ pathname }: { pathname: string }) {
       {page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>}
     </div>
   );
+}
+
+/** The title read with the page's query, followed as it changes (a client-side move to /stats?mode=f2l&from=records). */
+function SearchedTitle({ pathname }: { pathname: string }) {
+  const search = useSearchParams().toString();
+  return <HeaderTitle pathname={pathname} search={search ? `?${search}` : ''} />;
 }
 
 // The app's header, on every page but the top page: back and the page's
@@ -182,7 +194,10 @@ export function AppHeader() {
   return (
     <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
       <div className="mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
-        <HeaderTitle pathname={pathname} />
+        {/* The query is known in the browser only: prerendered without it. */}
+        <Suspense fallback={<HeaderTitle pathname={pathname} search="" />}>
+          <SearchedTitle pathname={pathname} />
+        </Suspense>
         <div id={HEADER_ACTIONS_ID} className="flex flex-1 items-center gap-2" />
       </div>
       <div id={HEADER_TOOLBAR_ID} />

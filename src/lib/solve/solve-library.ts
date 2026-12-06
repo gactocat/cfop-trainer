@@ -338,7 +338,9 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     getSnapshot(event: R['event']): SolvesSnapshot<R> {
       if (!snapshots.has(event)) {
         snapshots.set(event, LOADING);
-        void load(event);
+        // After this render: loading tells the listeners at once, and a
+        // component must not update another while it renders.
+        queueMicrotask(() => { void load(event); });
       }
       return snapshots.get(event)!;
     },

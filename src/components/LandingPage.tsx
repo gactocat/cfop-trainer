@@ -6,7 +6,8 @@ import { HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '
 import { useT } from '@/hooks/useT';
 import { BrandStack } from './BrandName';
 import { HomeSettings, SECTION_ICON } from './HomeSettings';
-import { Panel } from './ui';
+import { StatsIcon } from './StatsIcon';
+import { iconButtonClass, Panel } from './ui';
 
 // Equal tiles on three isometric planes echo the app icon without a WebGL player.
 // Each entry lights up the stickers of its stage, the rest grey; a whole
@@ -83,7 +84,12 @@ function Entry({ entry }: { entry: HomeEntry }) {
 function Group({ group }: { group: HomeGroup }) {
   const { t } = useT();
   return (
-    <Panel id={group.id} title={t(group.title)} icon={SECTION_ICON[group.id]} as="nav">
+    <Panel id={group.id} title={t(group.title)} icon={SECTION_ICON[group.id]} as="nav"
+      action={group.id === 'solve' && (
+        <Link data-ui="LandingPage.stats" href="/stats" aria-label={t('stats.title')} title={t('stats.title')} className={iconButtonClass('ghost')}>
+          <StatsIcon />
+        </Link>
+      )}>
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {group.entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
       </div>

@@ -87,6 +87,7 @@ table in step with them.
 | `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
 | `practice_time_viewed` | One of a case's times is opened from its times | `practice`, `cube` (whether a smart cube's record of the attempt is shown) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
+| `stats_opened` | The Stats page is opened (`/stats`), from the top page's Solve panel or a kind's records | `mode` (the kind shown first: `cfop`, `cross`, `f2l`, `ll`) |
 | `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer |
 | `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session; `record`: a time opened from the case's times), `target` (as for a solve) |
 | `solve_link_viewed` | A share link is opened and read (`/s`) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice` |

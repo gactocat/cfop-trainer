@@ -1,0 +1,436 @@
+// The Stats page's figures, from one kind's solves and what was read of each
+// (record-facts.ts): the summary, the records (single and averages, best and
+// latest), the figures by day, week or month, the five best by time, moves
+// and TPS, and the stages of the solves timed by a smart cube. Days are the
+// device's (its time zone). Pure, see scripts/verify-solve-analysis.mts.
+//
+// - Time is the time that counts (a +2 with its two seconds); a DNF has none
+//   but the time it took, which the total counts (the time spent solving).
+// - Moves and TPS are a smart cube's solves', not DNFs'; TPS is the whole
+//   solve's moves over its time, as a records row gives it.
+
+import type { SolveStage } from '@/lib/solve/cfop-split';
+import { solveTps } from '@/lib/solve/cfop-split';
+import type { RecordFacts, StageFacts } from '@/lib/solve/record-facts';
+import type { SolveRecord } from '@/lib/solve/solve-record';
+import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
+import type { CubeColour } from '@/lib/smart-cube/holding';
+
+/** A solve and what was read of it (nothing yet, or a hand-timed one's nothing). */
+export interface Solve {
+  record: SolveRecord;
+  facts?: RecordFacts;
+}
+
+export type Metric = 'time' | 'moves' | 'tps';
+/** Which way is better: time and moves fewer, TPS more. */
+export const BETTER: Record<Metric, 'low' | 'high'> = { time: 'low', moves: 'low', tps: 'high' };
+
+/** A solve's value of `metric`, null where it has none (a DNF, moves of a hand-timed solve). */
+export function metricOf(solve: Solve, metric: Metric): number | null {
+  const { record, facts } = solve;
+  if (record.penalty === 'dnf') return null;
+  if (metric === 'time') return countedMs(record);
+  const moves = facts?.moves;
+  if (moves === undefined) return null;
+  return metric === 'moves' ? moves : solveTps(moves, record.ms);
+}
+
+const mean = (values: readonly number[]): number | null => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : null);
+
+// --- Summary
+
+export interface Best { value: number; id: string }
+
+export interface Summary {
+  count: number;
+  /** Every solve's time as it took (a DNF's too, a +2 without its two seconds). */
+  totalMs: number;
+  best: Record<Metric, Best | null>;
+  mean: Record<Metric, number | null>;
+}
+
+/** The best (lowest, or highest for TPS) of `metric`, the newer first among equals. */
+export function bestOf(solves: readonly Solve[], metric: Metric): Best | null {
+  let best: Best | null = null;
+  for (const solve of solves) {
+    const value = metricOf(solve, metric);
+    if (value === null) continue;
+    if (!best || (BETTER[metric] === 'low' ? value < best.value : value > best.value)) best = { value, id: solve.record.id };
+  }
+  return best;
+}
+
+export function summaryOf(solves: readonly Solve[]): Summary {
+  const metrics: Metric[] = ['time', 'moves', 'tps'];
+  return {
+    count: solves.length,
+    totalMs: solves.reduce((sum, s) => sum + s.record.ms, 0),
+    best: Object.fromEntries(metrics.map((m) => [m, bestOf(solves, m)])) as Summary['best'],
+    mean: Object.fromEntries(metrics.map((m) => [m, mean(solves.flatMap((s) => {
+      const v = metricOf(s, m);
+      return v === null ? [] : [v];
+    }))])) as Summary['mean'],
+  };
+}
+
+// --- Records: single and the averages, best and latest
+
+export const AVERAGES = [5, 12, 50, 100] as const;
+
+export interface RecordRow {
+  /** 1 for the single, else the average's count. */
+  n: number;
+  /** Null when there are not enough solves (a single: none that is not a DNF). */
+  best: number | null;
+  last: number | null;
+}
+
+/** Single, ao5, ao12, ao50, ao100 of solves newest first, counted as the WCA counts them (solve-stats.ts). */
+export function recordRows(records: readonly SolveRecord[]): RecordRow[] {
+  const times = records.map(countedMs);
+  const finished = times.filter((t) => t !== DNF);
+  return [
+    { n: 1, best: finished.length ? Math.min(...finished) : null, last: times.length ? times[0] : null },
+    ...AVERAGES.map((n) => ({ n, best: bestAverageOf(times, n), last: averageOf(times, n) })),
+  ];
+}
+
+// --- Days, weeks and months, on the device's clock
+
+export type Period = 'day' | 'week' | 'month';
+
+/** The day a time falls on here, as "2026-12-06". */
+export function dayKey(at: Date): string {
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+}
+
+/** The start of the day, week (from Sunday) or month a time falls in, here. */
+export function periodStart(at: Date, period: Period): Date {
+  if (period === 'month') return new Date(at.getFullYear(), at.getMonth(), 1);
+  const day = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  if (period === 'week') day.setDate(day.getDate() - day.getDay());
+  return day;
+}
+
+export interface PeriodPoint {
+  /** The period's start. */
+  start: Date;
+  /** The solves with a value in it. */
+  count: number;
+  mean: number;
+  best: number;
+}
+
+/**
+ * Each period with a value, oldest first: the mean and the best of the
+ * values in it and how many there were.
+ */
+export function periodSeries(values: readonly { at: Date; value: number }[], period: Period, better: 'low' | 'high'): PeriodPoint[] {
+  const groups = new Map<number, number[]>();
+  for (const { at, value } of values) {
+    const key = periodStart(at, period).getTime();
+    const group = groups.get(key);
+    if (group) group.push(value);
+    else groups.set(key, [value]);
+  }
+  return [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([start, group]) => ({
+    start: new Date(start),
+    count: group.length,
+    mean: mean(group)!,
+    best: better === 'low' ? Math.min(...group) : Math.max(...group),
+  }));
+}
+
+/** A metric's figures by period. */
+export function progressOf(solves: readonly Solve[], metric: Metric, period: Period): PeriodPoint[] {
+  const values = solves.flatMap((s) => {
+    const value = metricOf(s, metric);
+    return value === null ? [] : [{ at: new Date(s.record.recordedAt), value }];
+  });
+  return periodSeries(values, period, BETTER[metric]);
+}
+
+// --- The five best
+
+/** The `limit` best solves by `metric`, best first (the newer first among equals). */
+export function topSolves(solves: readonly Solve[], metric: Metric, limit = 5): Solve[] {
+  const valued = solves.flatMap((solve) => {
+    const value = metricOf(solve, metric);
+    return value === null ? [] : [{ solve, value }];
+  });
+  // Stable: solves come newest first.
+  valued.sort((a, b) => (BETTER[metric] === 'low' ? a.value - b.value : b.value - a.value));
+  return valued.slice(0, limit).map((v) => v.solve);
+}
+
+// --- Activity: solves and practice by day
+
+export interface DayCount { solves: number; practice: number }
+
+/** Solves and practice attempts by day (dayKey). */
+export function activityByDay(solveTimes: readonly string[], practiceTimes: readonly string[]): Map<string, DayCount> {
+  const days = new Map<string, DayCount>();
+  const add = (iso: string, kind: keyof DayCount) => {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return;
+    const key = dayKey(at);
+    const day = days.get(key) ?? { solves: 0, practice: 0 };
+    day[kind]++;
+    days.set(key, day);
+  };
+  solveTimes.forEach((iso) => add(iso, 'solves'));
+  practiceTimes.forEach((iso) => add(iso, 'practice'));
+  return days;
+}
+
+/**
+ * Each day's shade, 0 for none and 1 to 4 by its count against the other
+ * active days', as GitHub's contributions: up to the first quartile 1, the
+ * median 2, the third quartile 3, above 4.
+ */
+export function activityLevels(counts: readonly number[]): (count: number) => 0 | 1 | 2 | 3 | 4 {
+  const active = counts.filter((c) => c > 0).sort((a, b) => a - b);
+  const at = (q: number) => active[Math.min(active.length - 1, Math.floor(q * (active.length - 1)))] ?? 0;
+  const [q1, q2, q3] = [at(0.25), at(0.5), at(0.75)];
+  return (count) => (count <= 0 ? 0 : count <= q1 ? 1 : count <= q2 ? 2 : count <= q3 ? 3 : 4);
+}
+
+/** The weeks (Sunday first) of the last `weeks` up to the one with `today`, each day as its date; days after today are null. */
+export function activityWeeks(today: Date, weeks = 53): (Date | null)[][] {
+  const end = periodStart(today, 'day');
+  const first = periodStart(end, 'week');
+  first.setDate(first.getDate() - 7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+    const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + w * 7 + d);
+    return day > end ? null : day;
+  }));
+}
+
+/**
+ * Days in a row with practice: the current run (up to today, or up to
+ * yesterday while today has none yet) and the longest.
+ */
+export function streaks(days: ReadonlySet<string>, today: Date): { current: number; longest: number } {
+  const sorted = [...days].sort();
+  let longest = 0;
+  let run = 0;
+  let previous: Date | null = null;
+  for (const key of sorted) {
+    const [y, m, d] = key.split('-').map(Number);
+    const day = new Date(y, m - 1, d);
+    const next = previous && new Date(previous.getFullYear(), previous.getMonth(), previous.getDate() + 1);
+    run = next && dayKey(next) === key ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = day;
+  }
+  let current = 0;
+  const day = periodStart(today, 'day');
+  if (!days.has(dayKey(day))) day.setDate(day.getDate() - 1);
+  while (days.has(dayKey(day))) {
+    current++;
+    day.setDate(day.getDate() - 1);
+  }
+  return { current, longest };
+}
+
+// --- Stages of the solves timed by a smart cube
+
+export interface StageSummary {
+  stage: SolveStage;
+  /** Solves that reached it (a skip included). */
+  count: number;
+  /** Its mean time (a skip counting 0), recognition and execution, moves and TPS (skips left out of those three). */
+  ms: number;
+  recognitionMs: number;
+  executionMs: number;
+  moves: number;
+  tps: number | null;
+  /** Its time per solve of all those counted, so the stages add up to the mean solve. */
+  share: number;
+  /** Its fastest time not skipped. */
+  bestMs: number | null;
+  skips: number;
+}
+
+export interface CaseSummary {
+  id: string;
+  count: number;
+  ms: number;
+  recognitionMs: number;
+}
+
+export interface CaseStats {
+  /** Times the stage was met, a skip included. */
+  met: number;
+  skips: number;
+  /** Each case met, the slowest first. */
+  cases: CaseSummary[];
+}
+
+export interface StageStats {
+  solves: number;
+  stages: StageSummary[];
+  /** The stages' mean times added up: the mean solve as the stages read it. */
+  totalMs: number;
+  /** Recognition's share of the time, in whole percent; null with none (a cross alone). */
+  recognitionPct: number | null;
+  inspectionMs: number | null;
+  cross: {
+    colours: { colour: CubeColour; count: number }[];
+    moves: number;
+    /** Mean moves over the fewest, of the solves whose fewest is known. */
+    overFewest: number | null;
+    /** Share of crosses in 8 moves or fewer. */
+    withinEight: number;
+  } | null;
+  f2l: {
+    /** Mean moves of a pair (a skipped one left out). */
+    pairMoves: number;
+    overFewest: number | null;
+    /** Solves made a layer at a time. */
+    lbl: number;
+    m2l: number;
+    cases: CaseSummary[];
+  } | null;
+  oll: CaseStats | null;
+  pll: CaseStats | null;
+}
+
+const PAIRS = ['f2l1', 'f2l2', 'f2l3', 'f2l4'] as const;
+const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'layer1', 'layer2', 'oll', 'pll'];
+
+/** A stage's solves by case: how many, their mean time and recognition, slowest first. */
+function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSummary[] {
+  const groups = new Map<string, StageFacts[]>();
+  for (const { id, stage } of entries) {
+    const group = groups.get(id);
+    if (group) group.push(stage);
+    else groups.set(id, [stage]);
+  }
+  return [...groups.entries()].map(([id, stages]) => ({
+    id,
+    count: stages.length,
+    ms: mean(stages.map((s) => s.ms))!,
+    recognitionMs: mean(stages.map((s) => s.recognitionMs))!,
+  })).sort((a, b) => b.ms - a.ms || b.count - a.count);
+}
+
+function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | null {
+  let met = 0;
+  let skips = 0;
+  const entries: { id: string; stage: StageFacts }[] = [];
+  for (const { facts } of solves) {
+    const figures = facts?.stages?.find((s) => s.stage === stage);
+    if (!figures) continue;
+    met++;
+    if (figures.skipped) skips++;
+    const id = facts?.cases?.[stage];
+    if (id && id !== 'skip' && !figures.skipped) entries.push({ id, stage: figures });
+  }
+  return met ? { met, skips, cases: byCase(entries) } : null;
+}
+
+/**
+ * The stages of solves timed by a smart cube (DNFs left out), newest first:
+ * each one's means and best, the cases met, the cross and the pairs against
+ * their fewest moves.
+ */
+export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
+  const timed = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf');
+  if (timed.length === 0) return null;
+  const byStage = new Map<SolveStage, StageFacts[]>();
+  for (const { facts } of timed) {
+    for (const stage of facts!.stages!) {
+      const group = byStage.get(stage.stage);
+      if (group) group.push(stage);
+      else byStage.set(stage.stage, [stage]);
+    }
+  }
+  const stages = ORDER.filter((stage) => byStage.has(stage)).map((stage): StageSummary => {
+    const all = byStage.get(stage)!;
+    const made = all.filter((s) => !s.skipped);
+    const tps = made.flatMap((s) => (s.tps === null ? [] : [s.tps]));
+    const total = all.reduce((sum, s) => sum + s.ms, 0);
+    return {
+      stage,
+      count: all.length,
+      ms: total / all.length,
+      recognitionMs: mean(made.map((s) => s.recognitionMs)) ?? 0,
+      executionMs: mean(made.map((s) => s.executionMs)) ?? 0,
+      moves: mean(made.map((s) => s.moves)) ?? 0,
+      tps: mean(tps),
+      share: total / timed.length,
+      bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,
+      skips: all.length - made.length,
+    };
+  });
+  let recognition = 0;
+  let execution = 0;
+  for (const { facts } of timed) {
+    for (const s of facts!.stages!) {
+      if (s.skipped) continue;
+      recognition += s.recognitionMs;
+      execution += s.executionMs;
+    }
+  }
+  const inspections = timed.flatMap((s) => (s.record.inspectionMs === undefined ? [] : [s.record.inspectionMs]));
+
+  const crosses = timed.flatMap((s) => {
+    const cross = s.facts!.stages!.find((st) => st.stage === 'cross');
+    return cross ? [{ solve: s, cross }] : [];
+  });
+  const colourCounts = new Map<CubeColour, number>();
+  for (const { solve } of crosses) if (solve.facts!.cross) colourCounts.set(solve.facts!.cross, (colourCounts.get(solve.facts!.cross) ?? 0) + 1);
+  const crossOver = crosses.flatMap(({ solve, cross }) => (solve.facts!.crossFewest === undefined ? [] : [cross.moves - solve.facts!.crossFewest]));
+
+  const pairs = timed.flatMap((s) => s.facts!.stages!.filter((st) => (PAIRS as readonly string[]).includes(st.stage) && !st.skipped).map((stage) => ({ solve: s, stage })));
+  const pairOver = pairs.flatMap(({ solve, stage }) => {
+    const fewest = solve.facts!.pairFewest?.[stage.stage as (typeof PAIRS)[number]];
+    return fewest === undefined ? [] : [stage.moves - fewest];
+  });
+  const twoLayers = timed.filter((s) => s.facts!.stages!.some((st) => st.stage === 'f2l1' || st.stage === 'layer1'));
+  const pairCases = pairs.flatMap(({ solve, stage }) => {
+    const id = solve.facts!.cases?.[stage.stage as (typeof PAIRS)[number]];
+    return id && id !== 'skip' ? [{ id, stage }] : [];
+  });
+
+  return {
+    solves: timed.length,
+    stages,
+    totalMs: stages.reduce((sum, s) => sum + s.share, 0),
+    recognitionPct: recognition > 0 ? Math.round((recognition / (recognition + execution)) * 100) : null,
+    inspectionMs: mean(inspections),
+    cross: crosses.length ? {
+      colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count })).sort((a, b) => b.count - a.count),
+      moves: mean(crosses.map((c) => c.cross.moves))!,
+      overFewest: mean(crossOver),
+      withinEight: crosses.filter((c) => c.cross.moves <= 8).length / crosses.length,
+    } : null,
+    f2l: twoLayers.length ? {
+      pairMoves: mean(pairs.map((p) => p.stage.moves)) ?? 0,
+      overFewest: mean(pairOver),
+      lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length,
+      m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length,
+      cases: byCase(pairCases),
+    } : null,
+    oll: caseStats(timed, 'oll'),
+    pll: caseStats(timed, 'pll'),
+  };
+}
+
+/** Recognition's share of each solve timed by a smart cube, by period (as Progress), for solves with recognition. */
+export function recognitionSeries(solves: readonly Solve[], period: Period): PeriodPoint[] {
+  const values = solves.flatMap((s) => {
+    if (!s.facts?.stages || s.record.penalty === 'dnf') return [];
+    let recognition = 0;
+    let execution = 0;
+    for (const st of s.facts.stages) {
+      if (st.skipped) continue;
+      recognition += st.recognitionMs;
+      execution += st.executionMs;
+    }
+    return recognition > 0 ? [{ at: new Date(s.record.recordedAt), value: (recognition / (recognition + execution)) * 100 }] : [];
+  });
+  return periodSeries(values, period, 'low');
+}

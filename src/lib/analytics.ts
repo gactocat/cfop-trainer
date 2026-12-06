@@ -38,6 +38,7 @@ export interface AnalyticsEvents {
   solve_started: { mode: SolveMode; smart_cube: boolean };
   solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean };
   solve_record_viewed: { mode: SolveMode };
+  stats_opened: { mode: SolveMode };
   share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }
     | { kind: 'practice'; practice: Practice; from: 'result' | 'session' | 'record'; target: 'x' | 'image' | 'link' };
   stage_optimal_opened: { stage: 'cross' | 'f2l'; moves_over_optimal: number };

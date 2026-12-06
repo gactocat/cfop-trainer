@@ -14,9 +14,12 @@ import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
+import { statsPath } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
+import { HeaderPageLink } from './HeaderPageLink';
+import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
@@ -114,7 +117,7 @@ function RowFigure({ label, children }: { label: string; children: ReactNode }) 
 // kept when there is none so every bar ends at one place. Only what is
 // known is shown, its line left out when nothing of it is: a solve timed by
 // hand has two lines, or one without inspection.
-function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
+export function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
@@ -254,6 +257,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
+      {/* The kind's stats, behind an icon at the right of the header, once there is a solve. */}
+      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath(mode, 'records')} show={solves.length > 0} />
       {/* For screen readers: the header keeps the solve's title (CFOP). */}
       <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
       <Figures>

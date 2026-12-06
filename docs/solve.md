@@ -515,7 +515,7 @@ table is the record as it is), and every version keeps fields it does not
 know when it saves one again (a penalty), so new fields need no migration.
 The stats count +2 with its two seconds and DNF as slower than any time: the best single leaves DNFs out,
 and ao5 / ao12 drop the best and the worst (a DNF is the worst), so two DNFs
-make the average a DNF. The best ao5 and ao12 are shown too, always of
+make the average a DNF (an ao50 or ao100 on the Stats page drops 5 % at each end). The best ao5 and ao12 are shown too, always of
 every solve, whatever the list shows. Between them and the list, the
 list's order (Date, newest first, the default; Time, fastest first, a +2
 with its two seconds and DNFs last; Moves, fewest first, and TPS, highest
@@ -535,6 +535,56 @@ recorded and how it was timed sit at the top left after its star (as on
 the result), Share and Delete quietly at the top right, and there is no +2, DNF or Next. The page is there to look back at a solve, and Try
 again to solve its scramble once more; a penalty is set on the result,
 right after it.
+
+### Stats
+
+`/stats?mode=cfop` (`StatsPage`) shows one kind's figures, the kind chosen
+at the top (Full first). It opens from an icon at the right of the top
+page's Solve panel, or of a kind's records header (that kind chosen, and
+`from=records` in the query so the header's back leads there). Panels, one
+column on a phone and two from `lg` (Summary and Records, Activity across,
+Progress and Top 5, Stages across):
+
+- **Summary**: Best Time, Best Moves, Best TPS large; under them Solves and
+  Total Time, then Mean Time, Mean Moves and Mean TPS. Time counts a +2 with
+  its two seconds and leaves DNFs out; Total Time adds every solve's time
+  as it took (a DNF's too, a +2 without its two seconds). Moves and TPS are
+  cube solves' (not DNFs'), TPS the whole solve's moves over its time.
+- **Activity**: a square a day over the last 53 weeks (Sunday at the top),
+  every kind's solves and every practice attempt (the algorithm lists'
+  times) together, whatever kind is chosen. A day's shade is 0 for none,
+  else 1 to 4 by the quartiles of the active days' counts. Days are the
+  device's (its time zone). Under it the year's counts (or a pressed day's)
+  and the current and longest streak; the current one runs to today, or to
+  yesterday while today has nothing yet.
+- **Records**: Single, ao5, ao12, ao50 and ao100, best and latest. An
+  average drops ceil(5 %) at each end (1, 1, 3, 5) and is a DNF with more
+  DNFs than that (`averageOf` in solve-stats.ts). A row shows once there
+  are enough solves for it.
+- **Progress**: Time, Moves or TPS by Day (the last 30 days), Week (from
+  Sunday, the last 52) or Month (all): each period's mean as a line, its
+  best as dots and its count as bars along the foot. Better is up (time and
+  moves run downwards). A press picks a period for the line above.
+- **Top 5**: the five best by Time, Moves or TPS as records rows.
+- **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12):
+  the mean solve as a stage bar and the stages table's columns as means
+  (a skip counts 0 in the time, not in moves, TPS, Recog or Exec), each
+  stage's share beside its name and its best and skip share under; Recog's
+  share and its trend; the inspection; the cross's colours, its moves over
+  the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
+  moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest
+  F2L cases; OLL and PLL skips, cases not met yet and the slowest cases
+  (each to its page); the last layer's time and share.
+
+What the page needs of a solve is read from its turns in a worker
+(`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a
+time for every solve: the figures (moves, stages), then the cases, then
+the fewest moves. The page waits for the figures; the cases and the
+fewest moves show a loader in their places. Kept in memory for the page's
+life. Naming OLL and PLL cases is remembered by the last layer's stickers
+(stage-case.ts) and the algorithms tried are planned once
+(`caseByAlgorithm`), so naming a solve's cases takes about a millisecond.
+`scripts/verify-solve-analysis.mts` checks the figures.
 
 ### Share image
 

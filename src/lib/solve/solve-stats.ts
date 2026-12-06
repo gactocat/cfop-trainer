@@ -1,9 +1,9 @@
 // Best single and averages of a list of solve times, as the WCA counts them.
 // A +2 adds two seconds; a DNF counts as slower than any time (Infinity).
-// An average of 5 drops the best and the worst time and means the other
-// three; an average of 12 does the same with one best and one worst (the
-// usual 5 % trim, rounded up). A DNF is dropped as the worst; with two or
-// more DNFs the average is a DNF too. Times are milliseconds, newest first.
+// An average drops 5 % of its times at each end, rounded up, and means the
+// rest: the best and the worst of an ao5 or an ao12, three of each of an
+// ao50, five of an ao100. DNFs are dropped as the worst; with more DNFs than
+// are dropped the average is a DNF too. Times are milliseconds, newest first.
 
 import type { Penalty } from '@/lib/solve/solve-record';
 
@@ -15,10 +15,17 @@ export function countedMs({ ms, penalty }: { ms: number; penalty?: Penalty }): n
   return penalty === 'dnf' ? DNF : penalty === 'plus2' ? ms + 2000 : ms;
 }
 
-/** Mean of the latest `n` times without the best and the worst; null with fewer than `n`, DNF with two DNFs. */
+/** How many of the best and of the worst an average of `n` drops: 5 % each, rounded up (one for ao5 and ao12, three for ao50, five for ao100). */
+export const averageTrim = (n: number): number => Math.ceil(n / 20);
+
+/**
+ * Mean of the latest `n` times without the best and the worst (averageTrim
+ * of each); null with fewer than `n`, DNF with more DNFs than are dropped.
+ */
 export function averageOf(times: readonly number[], n: number, from = 0): number | null {
+  const trim = averageTrim(n);
   if (times.length - from < n || n < 3) return null;
-  const middle = times.slice(from, from + n).sort((a, b) => a - b).slice(1, n - 1);
+  const middle = times.slice(from, from + n).sort((a, b) => a - b).slice(trim, n - trim);
   if (middle.some((t) => t === DNF)) return DNF;
   return middle.reduce((sum, t) => sum + t, 0) / middle.length;
 }
