@@ -143,13 +143,20 @@ export const StopwatchIcon = ({ className }: { className?: string }) => (
 export const AlgorithmsIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 5h1.5v3M4 8h3M4.5 14.5a1.2 1.2 0 0 1 2.3.4c0 .9-2.8 2-2.8 3.1h3" /></Icon>
 );
-/** A cube: a case (its figure's panel). The smart cube is BluetoothIcon. */
+/** A cube: a case (its figure's panel). The smart cube is SmartCubeIcon. */
 export const CubeIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><path d="M12 2 21 7v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></Icon>
 );
-/** The Bluetooth rune: the smart cube (its connection, its dialog, a solve it timed). */
-export const BluetoothIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}><path d="m7 7 10 10-5 5V2l5 5L7 17" /></Icon>
+/**
+ * The smart cube (its connection, its dialog, a solve it timed): a cube's
+ * outline with the Bluetooth rune inside, as wide as it is tall. The rune is
+ * drawn a little thinner so it stays open at 14 px (beside a date).
+ */
+export const SmartCubeIcon = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <path d="M12 2 21 7v10l-9 5-9-5V7z" />
+    <path d="M7.75 8.5 16.25 15.5 12 19V5l4.25 3.5L7.75 15.5" strokeWidth="1.5" />
+  </Icon>
 );
 
 /**

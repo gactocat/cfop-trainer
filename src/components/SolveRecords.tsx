@@ -15,7 +15,7 @@ import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { countedMs, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { Figure, Figures } from './Figure';
 import { FavoriteButton } from './SolvePenalty';
-import { BluetoothIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
+import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
 
@@ -30,7 +30,7 @@ export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer'> }) {
   const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
   return (
     <span data-ui="TimerBadge" role="img" aria-label={name} title={name} className="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400">
-      {cube ? <BluetoothIcon className="size-3.5" /> : <StopwatchIcon className="size-3.5" />}
+      {cube ? <SmartCubeIcon className="size-3.5" /> : <StopwatchIcon className="size-3.5" />}
     </span>
   );
 }
