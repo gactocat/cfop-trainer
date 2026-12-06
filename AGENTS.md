@@ -165,8 +165,8 @@ Random in the header, opened directly and from the top page).
   the fixes made without a word (a cube drawn again, `lib/player-watch.ts`),
   kept in developer mode only (`lib/dev-mode/diagnostics.ts`). It can show
   every time scaled for screenshots, Recog and Exec apart (`lib/shown-time.ts`;
-  a solve's record through `useSolves` / `shownSolve`, saved, linked or posted
-  as `measuredRecord`): write a time or TPS through the formatters or
+  a solve's record through `useSolves` / `shownSolve`, saved as
+  `measuredRecord`, linked and posted as shown by `solve/shown-link.ts`): write a time or TPS through the formatters or
   `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,

@@ -1,8 +1,8 @@
 // Times as the screen shows them. Developer mode can show times scaled for
 // screenshots (dev-mode-settings.ts): recognition at one percent (50 to
 // 150) and execution at another. Every time the app writes or draws goes
-// through here, so a screen cannot miss it. Only what is shown changes;
-// records, links and posts keep the times measured.
+// through here, so a screen cannot miss it. Records keep the times
+// measured; links and posts carry the times shown (solve/shown-link.ts).
 //
 // The formatters scale every time by Exec's percent: a time that is not
 // split (a hand-timed solve, practice without recognition) counts as

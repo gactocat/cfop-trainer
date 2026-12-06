@@ -7,7 +7,7 @@
 // hand, or with the two percents equal, is shown as it is.
 //
 // The shown record is for the screen only: measuredRecord gives back the one
-// to save, link or post.
+// to save; a link or a post is written by shown-link.ts.
 
 import { stageEnds } from '@/lib/solve/cfop-split';
 import { markShown, measuredRecord } from '@/lib/solve/measured-record';

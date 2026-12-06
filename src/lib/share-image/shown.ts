@@ -4,7 +4,7 @@
 // shown (shown-solve.ts: its recognition already in Exec's terms), so every
 // time in it is scaled as execution; a practice attempt's recognition is
 // scaled as recognition. The inspection stays as measured, as on the
-// screen. The link and the post's text are never scaled.
+// screen. The link and the post's text follow solve/shown-link.ts.
 
 import { shownMs, shownRecogMs, shownTps } from '@/lib/shown-time';
 import { isPracticePayload, type AnySharePayload } from './payload';

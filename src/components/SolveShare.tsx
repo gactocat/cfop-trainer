@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
@@ -15,13 +15,18 @@ import { fetchShareImage, saveImage, shareImage, ShareImageError, sharesToSheet 
 import { isNativeApp } from '@/lib/native';
 import { solveLink } from '@/lib/solve/solve-link';
 import { measuredRecord } from '@/lib/solve/measured-record';
+import { linkedAttempt, linkedSolve } from '@/lib/solve/shown-link';
 import { shownSolve } from '@/lib/solve/shown-solve';
+import { getShownScales, getShownScalesServer, subscribeShownScales } from '@/lib/shown-time';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
 import { buttonClass, Icon, Loader } from './ui';
+
+/** The scales times are shown at: the link and the post follow them. */
+const useShownScales = () => useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
 
 // A solve's result to share: as one image (X and the like), drawn by the
 // server from what the result shows (lib/share-image), so it is the same
@@ -99,14 +104,15 @@ function warmCard(link: string) {
 export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
-  // The link and the post as measured; the image as the screen shows it (developer mode can scale it).
+  // The image, the link and the post as the screen shows them (developer mode can scale them, shown-link.ts).
   const measured = measuredRecord(record);
+  const linked = linkedSolve(measured, useShownScales());
   return (
     <ShareDialogButton size={size} className={className} subject={{
-      link: () => solveLink(measured, linkOrigin()),
+      link: () => solveLink(linked, linkOrigin()),
       payload: (locale, theme) => sharePayload(shownSolve(measured), frame, locale, theme),
       fileName: fileName(record.recordedAt),
-      time: formatShareTime(measured),
+      time: formatShareTime(linked),
       track: (target) => track('share_image', { mode: record.event, from, target }),
     }} />
   );
@@ -121,12 +127,14 @@ export function PracticeShareButton({ result, practice, holding, from, size = 'm
   size?: 'md' | 'sm';
   className?: string;
 }) {
+  // The link and the post as the screen shows the attempt (developer mode can scale it, shown-link.ts).
+  const attempt = linkedAttempt(attemptOf(result, practice), useShownScales());
   return (
     <ShareDialogButton size={size} className={className} subject={{
-      link: () => practiceLink(attemptOf(result, practice), linkOrigin()),
+      link: () => practiceLink(attempt, linkOrigin()),
       payload: (locale, theme) => resultSharePayload(result, practice, holding, locale, theme),
       fileName: fileName(result.at),
-      time: formatShareTime({ ms: result.seconds * 1000 }),
+      time: formatShareTime({ ms: attempt.ms }),
       track: (target) => track('share_image', { kind: 'practice', practice, from, target }),
     }} />
   );
@@ -167,7 +175,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
   const image = (): Promise<File> => {
     // The image in the theme the app shows (<html data-theme>, the system's when that is the choice).
     const measured = subject.payload(locale, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-    // Drawn with the times as the screen shows them (developer mode can scale them); the link and the post keep the measured.
+    // Drawn with the times as the screen shows them (developer mode can scale them), as the link and the post are.
     const payload = measured && shownSharePayload(measured);
     if (!payload) return Promise.reject(new ShareImageError('failed'));
     const key = JSON.stringify(payload);

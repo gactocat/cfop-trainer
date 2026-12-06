@@ -56,7 +56,7 @@ developer mode is on. The choice is kept on this device only
 `{ percent }` kept before reads as both), and off it is ignored: times show
 as measured.
 
-Only the display changes. Every time the app writes goes through
+The records never change. Every time the app writes goes through
 `lib/shown-time.ts` (`shownMs`, `formatTps`, ...) and the solve-stats and
 stats formatters built on it, which scale every time by Exec's percent:
 
@@ -84,10 +84,19 @@ stats formatters built on it, which scale every time by Exec's percent:
 
 The inspection and the dates are not scaled. The share image is drawn from
 a payload made from the solve shown and scaled on the device
-(`share-image/shown.ts`); the solve's link, its card and the post to X keep
-the times measured (`measuredRecord`, `formatShareTime` never scales), so a
-scaled time is not passed on as a real one, and a penalty or a star saves
-the record measured (`withPenalty`, `withFavorite`). The scales are 1 on the
+(`share-image/shown.ts`). Shared links and posts to X give the times as
+shown too: a solve's or a practice attempt's link is written from a copy
+with the shown times put into it (`solve/shown-link.ts`: the turns' times,
+each stage's recognition, the time; the inspection as measured), in the
+link's usual format, so the page it opens reads its stages, the
+recognition's share, TPS and replay as the screen showed them, and the
+link's card, drawn from the link, follows. The post's time is the link's.
+A gap between opposite faces that scaling would carry across the slice
+window (60 ms) keeps its measured length, so the moves read as measured. At
+100 / 100, or with developer mode off, the link is the measured one, byte
+for byte. The link's page (`/s`) always shows its times as they are,
+whatever the viewer's setting. A penalty or a star saves the record
+measured (`withPenalty`, `withFavorite`). The scales are 1 on the
 server and until `DevMode` sets them after hydration; `useT` follows them,
 so screens render again when they change.
 
@@ -522,7 +531,9 @@ formatters at Recog alone, Exec alone and both, the seed's cube solves shown
 (each stage's Recog and Exec at their percents, Time their sum, the solve's
 time the stages', the ring's %, TPS, Stats' facts, the share payload, and the
 running clock reading the result's time at the last turn), a hand solve at
-Exec's, the inspection, the post's time and the link kept as measured, a
+Exec's, the inspection kept as measured, links (a solve's and a practice
+attempt's) made at 60 / 90 reading back as the screen shows them and at 100 /
+100 the measured link's bytes, a
 penalty saving the record measured, and the components read for a time or TPS
 written with a bare `.toFixed` (CI runs it).
 `scripts/verify-shown-time-browser.mts` checks the screens themselves against

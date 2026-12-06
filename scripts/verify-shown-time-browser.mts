@@ -19,9 +19,11 @@
 // a hand-timed solve with Exec, TPS with Exec; each stage's Time is its
 // Recog and Exec added, the solve's time the stages', and the records' rows
 // are the solves as shown. With developer mode off, the percents chosen
-// are ignored. A shared practice link's page, a solve's share image's
-// payload and the replays' length are checked too; the link itself is the
-// same at any scale. `--shots` saves the settings row, a solve's result,
+// are ignored. A shared link's page shows the link as it is, whatever the
+// viewer's setting; a link made at 60 / 90 (a solve's from Share, a
+// practice attempt's) shows what the screen showed, and the post's time is
+// the link's. A solve's share image's payload and the replays' length are
+// checked too. `--shots` saves the settings row, a solve's result,
 // the records, Stats and a practice's result at 100 / 100 and 60 / 90 at
 // 390 px in light and dark.
 import assert from 'node:assert/strict';
@@ -33,11 +35,12 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
-import { encodePracticeLink, linkSolution } from '@/lib/practice-link';
+import { encodePracticeLink, linkSolution, type SharedAttempt } from '@/lib/practice-link';
 import { exampleCubeSolve, practiceReplay } from '@/lib/practice-replay';
 import { setShownScales, shownMs } from '@/lib/shown-time';
 import { shownSolve } from '@/lib/solve/shown-solve';
-import { decodeSolveLink } from '@/lib/solve/solve-link';
+import { linkedAttempt, linkedSolve } from '@/lib/solve/shown-link';
+import { decodeSolveLink, encodeSolveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatShareTime, formatTimerTime } from '@/lib/solve/solve-stats';
 
@@ -71,10 +74,13 @@ const cube = exampleCubeSolve({
   pace: { move: 140, pauses: { 4: 380, 9: 260 } },
 })!;
 const replay = practiceReplay({ holding: 'yellow-blue', solution: T_PERM, seconds: cube.executionMs / 1000, recognitionMs: cube.recognitionMs, cube })!;
-const practiceData = encodePracticeLink({
+const practiceAttempt: SharedAttempt = {
   practice: 'pll', caseId: 'T', solution: linkSolution(T_PERM), ms: cube.executionMs, recognitionMs: cube.recognitionMs,
   moveCount: replay.moves.length, cube,
-})!;
+};
+const practiceData = encodePracticeLink(practiceAttempt)!;
+/** The attempt's link as Share makes it at `percents`. */
+const practiceDataAt = ({ recog, exec }: Percents) => encodePracticeLink(linkedAttempt(practiceAttempt, { recog: recog / 100, exec: exec / 100 }))!;
 
 // --- A stand-in Supabase
 
@@ -337,8 +343,8 @@ const SCREENS: { name: string; path: string; ready: string; prepare?: (page: Pag
   { name: 'stats', path: '/stats?mode=cfop', ready: '[data-ui="StatsStages.table"]' },
   { name: 'case times', path: '/pll/T/times', ready: '[data-ui="TimeRow"]' },
   { name: 'case time', path: '/pll/T/times/detail?id=time-0', ready: '[data-ui="CaseTimePage.recorded"]' },
-  { name: 'shared practice', path: `/s?d=${practiceData}`, ready: '[data-ui="PracticeResult.timeline"] [title]' },
 ];
+const SHARED_PRACTICE = { name: 'shared practice', path: `/s?d=${practiceData}`, ready: '[data-ui="PracticeResult.timeline"] [title]' };
 
 async function waitForDevMode(page: Page) {
   // The settings' developer mode group shows once the database has said yes.
@@ -389,13 +395,30 @@ try {
   for (const [name, { times, tps }] of totals) console.log(`${name.padEnd(26)} ${String(times).padStart(3)} times, ${String(tps).padStart(3)} TPS`);
   assert.ok([...totals.values()].some((t) => t.tps > 0), 'no TPS read anywhere');
 
-  // A solve's Share at Recog 60 / Exec 90: the post's text and the link keep the time measured, the image is drawn as shown.
+  // A shared link's page shows the link as it is: a developer at 60 / 90, or with developer mode off, reads what 100 / 100 does.
+  const atViewer = async (path: string, percents: Percents, devMode = true) => {
+    const context = await open('light', percents, devMode);
+    try { return await read(context, { ...SHARED_PRACTICE, path }); } finally { await context.close(); }
+  };
+  const sharedAt100 = await atViewer(SHARED_PRACTICE.path, both(100));
+  assert.deepEqual([...(await atViewer(SHARED_PRACTICE.path, { recog: 60, exec: 90 }))], [...sharedAt100], 'a shared link is shown as it is, whatever the viewer\'s setting');
+  // A practice attempt's link made at 60 / 90 shows its time and timeline at Exec's, its recognition at Recog's, TPS at Exec's.
+  for (const percents of [{ recog: 60, exec: 90 }, both(80)]) {
+    const linkRead = await atViewer(`/s?d=${practiceDataAt(percents)}`, both(100), false);
+    const counted = compareSplit('shared practice', sharedAt100, linkRead, percents);
+    assert.ok(counted.times > 0 && counted.tps > 0, `the practice link made at ${named(percents)}: nothing read`);
+    console.log(`practice link made at ${named(percents)}: ${counted.times} times, ${counted.tps} TPS as shown`);
+  }
+
+  // A solve's Share at Recog 60 / Exec 90: the image, the post's text and the link as shown; the link's page reads as the result.
   {
     const context = await open('light', { recog: 60, exec: 90 }, true, 1280);
     const page = await context.newPage();
     await waitForDevMode(page);
     await page.goto(`${BASE}${SCREENS[1].path}`);
     await page.locator(SCREENS[1].ready).waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(1200);
+    const result = await readScreen(page);
     let posted: { ms: number; penalty: string | null; stages: { ms: number }[] } | null = null;
     page.on('request', (request) => {
       if (request.url().endsWith('/api/share-image') && request.method() === 'POST') posted = request.postDataJSON();
@@ -403,10 +426,13 @@ try {
     await page.locator('[data-ui="SolveShare.button"]').first().click();
     const post = decodeURIComponent((await page.locator('[data-ui="SolveShare.x"]').getAttribute('href'))!.split('text=')[1]);
     const [postTime, link] = post.split('\n');
-    assert.equal(postTime, formatShareTime(cubeSolve), 'the post gives the time measured');
-    const linked = decodeSolveLink(new URL(link).searchParams.get('d'));
-    assert.equal(linked?.ms, cubeSolve.ms, 'the link carries the time measured');
-    console.log(`post and link: ${postTime} as measured`);
+    const expected = linkedSolve(cubeSolve, { recog: 0.6, exec: 0.9 });
+    assert.equal(postTime, formatShareTime(expected), 'the post gives the time shown');
+    const data = new URL(link).searchParams.get('d');
+    assert.equal(data, encodeSolveLink(expected), 'the link carries the solve as shown');
+    assert.equal(postTime, formatShareTime(decodeSolveLink(data)!), 'the post\'s time is the link\'s');
+    assert.ok(result.get('digits#1')?.replace(/\s/g, '').startsWith(postTime), `the post's time ${postTime} is the result's ${result.get('digits#1')}`);
+    console.log(`post and link: ${postTime} as shown (measured ${formatShareTime(cubeSolve)})`);
     await page.locator('[data-ui="SolveShare.image"]').click();
     await page.waitForResponse((response) => response.url().endsWith('/api/share-image'), { timeout: 20_000 });
     assert.ok(posted, 'the share image was asked for');
@@ -416,17 +442,39 @@ try {
     setShownScales({ recog: 1, exec: 1 });
     assert.ok(cubeSolve.penalty !== 'plus2' && Math.abs(drawn.ms - shown) < 1, `the share image is drawn with the time shown (${drawn.ms} / ${shown})`);
     console.log(`share image: ${cubeSolve.ms} ms drawn as ${drawn.ms} ms`);
+    // The link's page, opened by this developer (60 / 90 ignored there), reads as the result: its time, stages, ring and TPS.
+    await page.goto(`${BASE}/s?d=${data}`);
+    await page.locator('[data-ui="SolveStages"]').waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(1200);
+    const opened = await readScreen(page);
+    let same = 0;
+    for (const [key, text] of result) {
+      const other = opened.get(key);
+      if (other === undefined) continue;
+      const a = numbers(key, text);
+      const b = numbers(key, other);
+      assert.equal(b.length, a.length, `the link's page: ${key} "${text}" / "${other}"`);
+      a.forEach((n, i) => {
+        // Turn times go in the link to 10 ms: a tenth may tip, a ring's % by one.
+        const decimals = (n.raw.split('.')[1] ?? '').replace(/\D/g, '').length;
+        const within = n.raw.endsWith('%') ? 1 : 10 ** -decimals * 1.01 + (n.kind === 'tps' ? 0.02 : 0);
+        assert.ok(Math.abs(b[i].value - n.value) <= within, `the link's page: ${key} ${n.raw} on the result, ${b[i].raw} on the link`);
+        same++;
+      });
+    }
+    assert.ok(same > 10 && opened.get('digits#1') === result.get('digits#1'), `the link's page reads as the result (${same} figures)`);
+    console.log(`solve link's page: ${same} figures as the result at 60 / 90`);
     await context.close();
   }
 
-  // A replay takes the time shown: the shared practice attempt played through at 100 / 100 and at Recog 60 / Exec 80 (its moves are execution).
+  // A link's replay takes the time it carries: the practice attempt's link made at 100 / 100 and at Recog 60 / Exec 80 (its moves are execution).
   {
     const played: number[] = [];
     for (const percents of [both(100), { recog: 60, exec: 80 }]) {
-      const context = await open('light', percents, true);
+      const context = await open('light', both(100), true);
       const page = await context.newPage();
       await waitForDevMode(page);
-      await page.goto(`${BASE}/s?d=${practiceData}`);
+      await page.goto(`${BASE}/s?d=${practiceDataAt(percents)}`);
       const play = page.locator('[data-ui="PracticeResult.play"]').first();
       await play.waitFor({ timeout: 20_000 });
       await page.waitForTimeout(800);
@@ -499,7 +547,7 @@ try {
           ['result', SCREENS[1].path, SCREENS[1].ready],
           ['records', SCREENS[0].path, SCREENS[0].ready],
           ['stats', SCREENS[2].path, SCREENS[2].ready],
-          ['practice', SCREENS[5].path, SCREENS[5].ready],
+          ['practice', SHARED_PRACTICE.path, SHARED_PRACTICE.ready],
         ] as const) {
           await page.goto(`${BASE}${path}`);
           await page.locator(ready).first().waitFor({ timeout: 20_000 });

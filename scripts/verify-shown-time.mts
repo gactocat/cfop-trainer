@@ -5,8 +5,9 @@
 // execution each at its own percent. The setting reads the one percent kept
 // before as both. Every way the app writes a time or a TPS follows Exec's
 // percent, and a recognition written on its own Recog's; the inspection
-// does not move, and what is passed on (a solve's link, the post's time)
-// keeps the time measured. A cube solve shown (solve/shown-solve.ts, the
+// does not move. A solve's or a practice attempt's link and the post's time
+// carry the times shown: read back at scale 1 they give what the screen
+// showed; at 100 / 100 the link is the measured one. A cube solve shown (solve/shown-solve.ts, the
 // solves seed-review-solves.mts makes) has each stage's recognition at
 // Recog's percent and its execution at Exec's, its time their sum, the
 // solve's time the stages' sum, the recognition's share and TPS from them,
@@ -38,6 +39,12 @@ import { formatTps, getShownScales, recogStretch, setShownScales, shownMs, shown
 import { paceLine, runScale } from '@/lib/practice-runs';
 import { sharePayload } from '@/lib/share-image/from-record';
 import { shownSharePayload } from '@/lib/share-image/shown';
+import { decodePracticeLink, encodePracticeLink, linkSolution, type SharedAttempt } from '@/lib/practice-link';
+import { exampleCubeSolve, practiceReplay } from '@/lib/practice-replay';
+import { sharedResult } from '@/lib/practice-share';
+import { invertAlg } from '@/lib/invert-alg';
+import { rotationNeutral } from '@/lib/cube-rotation';
+import { linkedAttempt, linkedSolve } from '@/lib/solve/shown-link';
 import type { PracticeSharePayload, SharePayload } from '@/lib/share-image/payload';
 
 const set = (recog: number, exec: number) => setShownScales({ recog: recog / 100, exec: exec / 100 });
@@ -199,11 +206,126 @@ for (const [recog, exec] of PAIRS) {
 
 set(100, 100);
 assert.equal(shownSolve(cubeSolves[0]), cubeSolves[0], 'at 100 / 100 a solve is shown as it is');
-const link = encodeSolveLink(cubeSolves[0]);
-set(60, 90);
-assert.equal(decodeSolveLink(link)!.ms, cubeSolves[0].ms, 'the link keeps the time measured');
+
+// --- Links and posts: the times as shown, read back at scale 1 (the link's page) as the screen showed them
+
+const ONE = { recog: 1, exec: 1 };
+for (const record of cubeSolves) {
+  // At 100 / 100 (and with developer mode off) the measured link, byte for byte.
+  assert.equal(encodeSolveLink(linkedSolve(record, ONE)), encodeSolveLink(record), 'at 100 / 100 the link is the measured one');
+}
+for (const [recog, exec] of [[60, 90], ...PAIRS, [150, 50], [50, 150]]) {
+  const where = `link at Recog ${recog} / Exec ${exec}`;
+  const scales = { recog: recog / 100, exec: exec / 100 };
+  for (const record of cubeSolves) {
+    // What the screen shows: the formatters at these scales.
+    set(recog, exec);
+    const shown = shownSolve(record);
+    const screen = modeRecordStages(shown)!.map((st) => ({
+      recognitionMs: shownMs(st.recognitionMs), executionMs: shownMs(st.executionMs), ms: shownMs(st.ms), tps: formatTps(st.tps), moves: st.moves,
+    }));
+    const screenTime = formatTimerTime(shown.ms);
+    const screenMs = shownMs(shown.ms);
+    const screenShare = recogExec(modeRecordStages(shown)!);
+    const screenLast = shownMs(shown.turns!.at(-1)!.t);
+    const linked = linkedSolve(shown, scales);
+    const post = formatShareTime(linked);
+    const data = encodeSolveLink(linked);
+    assert.ok(data, `${where}: the link is made`);
+    // Opened at scale 1, as the link's page is, by a viewer whatever their setting.
+    set(100, 100);
+    const back = decodeSolveLink(data)!;
+    assert.ok(back, `${where}: the link reads back`);
+    assert.equal(back.inspectionMs, record.inspectionMs, `${where}: the inspection is as measured`);
+    near(back.ms, screenMs, `${where}: the time`, 1);
+    assert.equal(post, formatShareTime(back), `${where}: the post's time is the link's`);
+    near(Number(formatTimerTime(back.ms)), Number(screenTime), `${where}: the time written`, 0.0015);
+    // The replay's clock ends at the last turn as the screen's did (turn times kept to 10 ms).
+    near(back.turns!.at(-1)!.t, screenLast, `${where}: the replay's last turn`, 10);
+    const stages = modeRecordStages(back)!;
+    assert.equal(stages.length, screen.length);
+    stages.forEach((st, i) => {
+      const sc = screen[i];
+      near(st.recognitionMs, sc.recognitionMs, `${where}: ${st.stage} Recog`, 10);
+      near(st.executionMs, sc.executionMs, `${where}: ${st.stage} Exec`, 20);
+      assert.equal(st.moves, sc.moves, `${where}: ${st.stage} moves`);
+      // As a link to 10 ms moves any TPS, by up to 20 ms of the stage's execution.
+      near(Number(formatTps(st.tps)), Number(sc.tps), `${where}: ${st.stage} TPS`, Number(sc.tps) * (20 / sc.executionMs) + 0.011);
+    });
+    const share = recogExec(stages);
+    if (screenShare) near(share!.recognitionPct, screenShare.recognitionPct, `${where}: the ring's %`, 1);
+    // The record is not changed.
+    assert.equal(measuredRecord(shown), record);
+  }
+}
+set(100, 100);
 const handLink = modeHandSolve('cfop', "R U R' U'", 12_340, { inspectionMs: 8_000 }, new Date('2026-12-01T10:00:00Z'));
 assert.equal(decodeSolveLink(encodeSolveLink(handLink))!.ms, 12_340);
+assert.equal(decodeSolveLink(encodeSolveLink(linkedSolve(handLink, { recog: 0.6, exec: 0.9 })))!.ms, 11_106, 'a hand solve\'s link at Exec\'s');
+assert.equal(formatShareTime(linkedSolve(withPenalty(handLink, 'plus2'), { recog: 0.6, exec: 0.9 })), formatTimerTime((12_340 + 2000) * 0.9, { asIs: true }) + '+', 'a +2\'s whole time at Exec\'s');
+
+// A practice attempt's link: its time and turns at Exec's, its recognition at Recog's; its moves as measured.
+const T_PERM = "R U R' U' R' F R2 U' R' U' R U R' F'";
+const U_PERM = "M2 U M U2 M' U M2";
+for (const [solution, caseId, move] of [[T_PERM, 'T', 140], [U_PERM, 'Ub', 70], [T_PERM, 'T', 70]] as const) {
+  const cube = exampleCubeSolve({
+    holding: 'yellow-blue', setup: invertAlg(rotationNeutral(solution)), solution, recognitionMs: 820, pace: { move, pauses: { 3: 380 } },
+  })!;
+  const measuredReplay = practiceReplay({ holding: 'yellow-blue', solution, seconds: cube.executionMs / 1000, recognitionMs: cube.recognitionMs, cube })!;
+  const attempt: SharedAttempt = {
+    practice: 'pll', caseId, solution: linkSolution(solution), ms: cube.executionMs, recognitionMs: cube.recognitionMs,
+    moveCount: measuredReplay.moves.length, cube,
+  };
+  assert.equal(encodePracticeLink(linkedAttempt(attempt, ONE)), encodePracticeLink(attempt), 'at 100 / 100 the practice link is the measured one');
+  for (const [recog, exec] of [[60, 90], [50, 50], [150, 150], [120, 80]]) {
+    const where = `${caseId} practice link at Recog ${recog} / Exec ${exec}`;
+    set(recog, exec);
+    const screenTime = formatTimerTime(attempt.ms);
+    const screenRecog = formatTimerTime(attempt.recognitionMs!, { recog: true });
+    const screenTps = formatTps(attempt.moveCount! / (attempt.ms / 1000));
+    const linked = linkedAttempt(attempt, { recog: recog / 100, exec: exec / 100 });
+    const post = formatShareTime({ ms: linked.ms });
+    const data = encodePracticeLink(linked);
+    assert.ok(data, `${where}: the link is made`);
+    set(100, 100);
+    const back = decodePracticeLink(data)!;
+    const result = sharedResult(back);
+    assert.equal(formatTimerTime(result.seconds * 1000), screenTime, `${where}: the time`);
+    assert.equal(post, formatShareTime({ ms: back.ms }), `${where}: the post's time is the link's`);
+    near(Number(formatTimerTime(back.recognitionMs!)), Number(screenRecog), `${where}: the recognition`, 0.0015);
+    // The result keeps TPS to the hundredth, which a scale stretches.
+    near(Number(formatTps(result.tps)), Number(screenTps), `${where}: TPS`, 0.011 + 0.005 * 100 / exec);
+    const replay = practiceReplay({ holding: 'yellow-blue', solution: back.solution, seconds: result.seconds, recognitionMs: back.recognitionMs, cube: back.cube })!;
+    assert.deepEqual(replay.moves.map((m) => m.move), measuredReplay.moves.map((m) => m.move), `${where}: the moves read as measured`);
+    // The replay's clock ends where the time shown does.
+    near(replay.totalMs, cube.executionMs * exec / 100, `${where}: the replay's length`, 2);
+  }
+}
+// A slice's two faces: scaling never carries them across the window (60 ms), either way.
+const uCube = exampleCubeSolve({
+  holding: 'yellow-blue', setup: invertAlg(rotationNeutral(U_PERM)), solution: U_PERM, recognitionMs: 600, pace: { move: 150, pauses: {} },
+})!;
+for (const [gapMs, exec] of [[100, 50], [50, 150], [58, 110], [64, 90]]) {
+  // Every slice's faces `gapMs` apart: read as a slice under the window, as two turns over it.
+  let shift = 0;
+  const turns = uCube.turns.map((turn, k) => {
+    const before = uCube.turns[k - 1];
+    if (before && turn.cubeTime - before.cubeTime <= 20 && turn.face !== before.face) shift += gapMs - (turn.cubeTime - before.cubeTime);
+    return { ...turn, cubeTime: turn.cubeTime + shift };
+  });
+  const cube = { ...uCube, turns, executionMs: turns.at(-1)!.cubeTime - turns[0].cubeTime };
+  const measuredMoves = practiceReplay({ holding: 'yellow-blue', solution: U_PERM, seconds: 1, recognitionMs: 600, cube })!.moves.map((m) => m.move);
+  const attempt: SharedAttempt = {
+    practice: 'pll', caseId: 'Ub', solution: linkSolution(U_PERM), ms: cube.executionMs, recognitionMs: 600, moveCount: measuredMoves.length, cube,
+  };
+  const back = decodePracticeLink(encodePracticeLink(linkedAttempt(attempt, { recog: 1, exec: exec / 100 })))!;
+  const moves = practiceReplay({ holding: 'yellow-blue', solution: back.solution, seconds: 1, recognitionMs: 600, cube: back.cube })!.moves.map((m) => m.move);
+  assert.deepEqual(moves, measuredMoves, `slices ${gapMs} ms apart at Exec ${exec}: the moves read as measured`);
+  // The other gaps give back what the slices keep, by up to half each: an algorithm of slices alone may end a little off.
+  const scaled = cube.executionMs * exec / 100;
+  near(back.cube!.executionMs, scaled, `slices ${gapMs} ms apart at Exec ${exec}: the length`, Math.abs(cube.executionMs - scaled) * 0.25);
+}
+set(100, 100);
 
 // --- A practice attempt: the time and its timeline at Exec's percent, its recognition at Recog's
 
