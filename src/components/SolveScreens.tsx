@@ -120,21 +120,25 @@ const TOOLBAR_WIDTH = {
 /**
  * The screens around the cube (a large cube) on a wide window too low to
  * stack the scramble over it (the `low-wide` variant: a phone on its side, a
- * low desktop window): in two columns, the head and the line at its foot on
- * the left and the cube on the right, so the cube takes the frame's whole
- * height rather than what the scramble leaves under it. The frame is as tall
+ * low desktop window): in two columns, the cube on the left (where a
+ * result's and a solve's page have theirs) and the head and the line at its
+ * foot on the right, so the cube takes the frame's whole height rather than
+ * what the scramble leaves under it. The frame is as wide as a result's
+ * (WIDE.frame), so the cube starts where the result's does, and as tall
  * as the room under the header (the page's padding left under it, as on a
- * large window); the cube as tall as the frame inside its padding and
- * border, no more than half its width less the gap, the same on the
- * scramble, inspection and timer screens.
+ * large window), with less padding at its foot (under the line there, which
+ * has room round what it says) so a practice's controls and setup fit over
+ * that line; the cube as tall as the frame inside its padding and border,
+ * no more than half its width less the gap, the same on the scramble,
+ * inspection and timer screens.
  */
 const LOW_WIDE = {
-  frame: 'low-wide:grid low-wide:grid-cols-[minmax(0,1fr)_auto] low-wide:grid-rows-[minmax(0,1fr)_auto] low-wide:gap-x-6 low-wide:gap-y-0 low-wide:items-stretch low-wide:min-h-[calc(100dvh_-_5.3125rem_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom)))]',
-  head: 'low-wide:relative low-wide:col-start-1 low-wide:row-start-1 low-wide:min-h-0',
-  place: 'low-wide:col-start-2 low-wide:row-start-1 low-wide:row-span-2 low-wide:items-center',
-  cube: 'low-wide:size-[min(calc(100dvh_-_8.3125rem_-_2px_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom))),calc(min(100vw_-_max(1rem,env(safe-area-inset-left))_-_max(1rem,env(safe-area-inset-right)),48rem)/2_-_2.5rem))]',
-  tail: 'low-wide:col-start-1 low-wide:row-start-2',
-  // The timer's digits in the middle of the left column, the scramble's place.
+  frame: 'low-wide:max-w-6xl low-wide:grid low-wide:grid-cols-[auto_minmax(0,1fr)] low-wide:grid-rows-[minmax(0,1fr)_auto] low-wide:gap-x-6 low-wide:gap-y-0 low-wide:pb-4 low-wide:items-stretch low-wide:min-h-[calc(100dvh_-_5.3125rem_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom)))]',
+  head: 'low-wide:relative low-wide:col-start-2 low-wide:row-start-1 low-wide:min-h-0',
+  place: 'low-wide:col-start-1 low-wide:row-start-1 low-wide:row-span-2 low-wide:items-center',
+  cube: 'low-wide:size-[min(calc(100dvh_-_7.8125rem_-_2px_-_env(safe-area-inset-top)_-_max(1.5rem,env(safe-area-inset-bottom))),calc(min(100vw_-_max(1rem,env(safe-area-inset-left))_-_max(1rem,env(safe-area-inset-right)),72rem)/2_-_2.5rem))]',
+  tail: 'low-wide:col-start-2 low-wide:row-start-2',
+  // The timer's digits in the middle of the right column, the scramble's place.
   digits: 'low-wide:in-data-solve-columns:min-h-0 low-wide:in-data-solve-columns:flex-1 low-wide:in-data-solve-columns:justify-center',
 };
 
