@@ -115,17 +115,23 @@ const RING_C = 2 * Math.PI * RING_R;
  * "Recog 32%". From the table's own figures (recog-exec.ts), the final ones
  * whatever the replay.
  */
-function RecogShare({ split }: { split: RecogExec }) {
+export function RecogRing({ pct, className = 'size-5' }: { pct: number; className?: string }) {
+  return (
+    <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
+        strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
+    </svg>
+  );
+}
+
+export function RecogShare({ split, label = true, className = 'h-5 px-1', ring }: { split: RecogExec; label?: boolean; className?: string; ring?: string }) {
   const { t } = useT();
   return (
-    <span data-ui="SolveStages.recogShare" className="flex h-5 items-center gap-1.5 px-1">
-      <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className="size-5 shrink-0 -rotate-90">
-        <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-        <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
-          strokeDasharray={`${(split.recognitionPct / 100) * RING_C} ${RING_C}`} />
-      </svg>
+    <span data-ui="SolveStages.recogShare" className={`flex items-center gap-1.5 ${className}`}>
+      <RecogRing pct={split.recognitionPct} className={ring} />
       <span className="flex items-baseline gap-1">
-        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
+        {label && <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>}
         <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{split.recognitionPct}%</span>
       </span>
     </span>

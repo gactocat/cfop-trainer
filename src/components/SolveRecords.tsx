@@ -73,7 +73,7 @@ export function RecordLead({ record }: { record: SolveRecord }) {
 // One solve in the list: its time (and moves and TPS with a cube),
 // when and, beside it, how it was timed (a small star before it for a favourite); the
 // whole row opens its page.
-function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
+export function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
