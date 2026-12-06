@@ -446,8 +446,6 @@ export const zhHans: TranslatedMessages = {
   'solve.steps.nextStage': '下一阶段',
   'solve.steps.speed': '播放速度',
   'practice.result.algorithm': 'Algorithm',
-  'practice.result.extra': '公式外的步',
-  'practice.result.missed': '未转的步',
   'solve.steps.play': '播放',
   'solve.steps.pause': '暂停',
   'solve.stage.recognition': 'Recog',

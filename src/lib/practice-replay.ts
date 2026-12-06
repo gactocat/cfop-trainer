@@ -42,8 +42,8 @@ export interface PracticeReplay {
   recognitionMs: number | null;
   /** The time recorded. */
   totalMs: number;
-  /** The algorithm's moves, those not made (or made otherwise) marked. */
-  expected: { move: string; missed: boolean }[];
+  /** The algorithm's moves one by one. */
+  expected: string[];
 }
 
 /** An algorithm's moves one by one: a bracketed group's moves each on their own, a repeated one ((R U R' U')2) as many times. */
@@ -165,7 +165,6 @@ export function practiceReplay({ holding, solution, seconds, recognitionMs, cube
     const flatMade = madeAtoms.flatMap((atoms, i) => atoms.map((atom) => ({ atom, move: i })));
     const pair = lineUp(flatMade.map((a) => a.atom), steady, sameQuarter);
     const groupDone = groups.map((_, j) => flatStep.every((a, k) => a.step !== j || pair.includes(k)));
-    const expected = algorithm.map((move, i) => ({ move, missed: groups.some((group, j) => !groupDone[j] && group.some((s) => steps[s].token === i)) }));
     /** The frame after a group, as the algorithm holds the cube. */
     const after = (j: number) => {
       const next = groups[j + 1];
@@ -204,7 +203,7 @@ export function practiceReplay({ holding, solution, seconds, recognitionMs, cube
       points[i + 1].frame = held;
       return { move: name(held), t, dt, extra: true };
     });
-    return { points, moves, timed: true, recognitionMs: cube.recognitionMs, totalMs: cube.executionMs, expected };
+    return { points, moves, timed: true, recognitionMs: cube.recognitionMs, totalMs: cube.executionMs, expected: algorithm };
   }
   // Without a cube: the algorithm from its case, spread over the time.
   let frame = holdingFrame(holding);
@@ -226,7 +225,7 @@ export function practiceReplay({ holding, solution, seconds, recognitionMs, cube
     const t = n <= 1 ? totalMs : (totalMs * i) / (n - 1);
     return { move, t, dt: i === 0 ? 0 : totalMs / (n - 1), extra: false };
   });
-  return { points, moves, timed: false, recognitionMs, totalMs, expected: algorithm.map((move) => ({ move, missed: false })) };
+  return { points, moves, timed: false, recognitionMs, totalMs, expected: algorithm };
 }
 
 /**

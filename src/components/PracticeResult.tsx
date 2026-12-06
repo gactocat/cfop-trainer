@@ -152,46 +152,21 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
 }
 
 /**
- * The algorithm's moves: the one the cube is at underlined, those made dimmed; a move not made struck through.
- * Quiet, the algorithm as written, the one the cube is at lit only when `follow` (no moves on the timeline to show it).
+ * The algorithm as written, quiet. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
  */
-function AlgorithmMoves({ player, quiet = false, follow = false, className = '' }: { player: Player; quiet?: boolean; follow?: boolean; className?: string }) {
-  const { replay, step, touched } = player;
+function AlgorithmMoves({ player, follow = false, className = '' }: { player: Player; follow?: boolean; className?: string }) {
+  const { replay, step } = player;
   // Which of the algorithm's moves the cube has passed (extra moves do not count).
   let made = 0;
   for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
-  let k = 0;
   return (
-    <p className={`font-mono break-words ${quiet ? 'text-xs leading-5 text-zinc-500 dark:text-zinc-400' : 'text-sm leading-6 text-zinc-800 sm:text-base sm:leading-7 dark:text-zinc-100'} ${className}`}>
-      {replay.expected.map((m, i) => {
-        const index = m.missed ? -1 : k++;
-        const done = !quiet && touched && index >= 0 && index < made;
-        const current = !quiet && touched && index >= 0 && index === made - 1;
-        const lit = quiet && follow && player.current >= 0 && index >= 0 && index === made - 1;
-        return (
-          <span key={i}>
-            {i > 0 && ' '}
-            <span className={m.missed ? 'text-zinc-400 line-through dark:text-zinc-500'
-              : current ? 'underline decoration-2 underline-offset-[6px]' : lit ? 'text-zinc-900 transition-colors dark:text-zinc-50' : done || quiet ? 'transition-colors' : touched ? 'opacity-35' : ''}>
-              {m.move}
-            </span>
-          </span>
-        );
-      })}
-    </p>
-  );
-}
-
-/** The extra moves made, as a quiet line (none when the algorithm was turned as written). */
-function ExtraMoves({ replay }: { replay: PracticeReplay }) {
-  const { t } = useT();
-  const extra = replay.moves.filter((m) => m.extra).map((m) => m.move);
-  const missed = replay.expected.filter((m) => m.missed).map((m) => m.move);
-  if (extra.length === 0 && missed.length === 0) return null;
-  return (
-    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-zinc-500 dark:text-zinc-400">
-      {extra.length > 0 && <span>{t('practice.result.extra')}: <span className="font-mono text-amber-700 dark:text-amber-300">{extra.join(' ')}</span></span>}
-      {missed.length > 0 && <span>{t('practice.result.missed')}: <span className="font-mono line-through">{missed.join(' ')}</span></span>}
+    <p className={`font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400 ${className}`}>
+      {replay.expected.map((move, i) => (
+        <span key={i}>
+          {i > 0 && ' '}
+          <span className={follow && player.current >= 0 && i === made - 1 ? 'text-zinc-900 transition-colors dark:text-zinc-50' : 'transition-colors'}>{move}</span>
+        </span>
+      ))}
     </p>
   );
 }
@@ -354,9 +329,8 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
               <Badge>{result.name}</Badge>
-              {/* The algorithm as written, quiet: a smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
-              <AlgorithmMoves player={player} quiet follow={!replay.timed} className="mt-1" />
-              <ExtraMoves replay={replay} />
+              {/* A smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
+              <AlgorithmMoves player={player} follow={!replay.timed} className="mt-1" />
             </div>
           </div>
         </Panel>

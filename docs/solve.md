@@ -893,8 +893,8 @@ altogether; the solve settings then go back to their defaults.
 An F2L, OLL or PLL practice's result (`components/PracticeResult.tsx`,
 `PracticeResultView`) is laid out as a solve's: the **Algorithm** panel
 where a solve has its scramble (the case as its list draws it, its name
-as a badge, the algorithm as practised, quiet, and a line naming moves not
-in it or not turned), the 3D cube with the solve's controls (pace, to the
+as a badge and the algorithm as practised, quiet; moves not in it are
+shown only on the timeline), the 3D cube with the solve's controls (pace, to the
 start, a move back, play, a move on, to the end, where it is), the move
 timeline under the cube, the big clock (`ReplayClock`), then Moves, TPS
 and Recog (with a smart cube that timed it) as a solve's figures, and what
