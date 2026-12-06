@@ -94,9 +94,6 @@ function useRowStages(record: SolveRecord) {
   }, [record]);
 }
 
-/** The s after a row's time: a size smaller and muted, on the figures' baseline. */
-const UNIT = 'ml-px text-xs text-zinc-500 dark:text-zinc-400';
-
 /** A row's figure after moves and TPS: its name muted, its value as the Recog share's. */
 function RowFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -107,10 +104,9 @@ function RowFigure({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-// One solve in the list, the whole row opening its page. Its time in
-// seconds, the s quieter than the figures as the session's mean has it
-// (a +2's + after the s, as the result puts it after the time; a DNF's own
-// time beside it, smaller), when and how
+// One solve in the list, the whole row opening its page. Its time (a +2's
+// + after it, as the result puts it after the time; a DNF's own time beside
+// it, smaller), when and how
 // it was timed (a small star before it for a favourite); under them, moves
 // and TPS with a cube, and at the right the inspection (whole seconds) and
 // the cross's colour; then with a cube, the stages as a bar across the row
@@ -141,10 +137,9 @@ function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
           <span className="flex items-center justify-between gap-3">
             <span className="flex items-baseline font-mono tabular-nums">
               <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{formatSolveTime(countedMs(record))}</span>
-              {record.penalty !== 'dnf' && <span className={UNIT}>s</span>}
               {record.penalty === 'plus2' && <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">+</span>}
               {record.penalty === 'dnf' && (
-                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)}s)</span>
+                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)})</span>
               )}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
