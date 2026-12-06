@@ -666,7 +666,7 @@ const RUN_SCALE = 1.1;
 /**
  * A smart cube's attempt as the result's timeline draws it (PracticeRuns):
  * the moves in runs between their pauses on a band in proportion to time,
- * the pace as a faint area over it, each run's moves over its block (every
+ * the pace as a faint area over it (a round pace or two marked), each run's moves over its block (every
  * other run's under the band when they cannot share the row), each pause's
  * time in its gap where there is room. Null when the moves have no times.
  */
@@ -693,7 +693,9 @@ function runStrip(payload: PracticeSharePayload, width: number): ReactElement | 
   const belowTop = bandTop + 12;
   const height = below ? belowTop + line : bandTop + 12;
   const x = (ms: number) => scale.share(ms) * width;
-  const pace = smoothPath(paceLine(moves, scale, width, areaHeight, 4), 0, areaHeight);
+  const paced = paceLine(moves, scale, width, areaHeight, 4);
+  const pace = smoothPath(paced.points, 0, areaHeight);
+  const tickSize = 9 * RUN_SCALE;
   const colour = PRACTICE_COLOUR[payload.practice];
   const timeSize = 10 * RUN_SCALE;
   return (
@@ -701,7 +703,16 @@ function runStrip(payload: PracticeSharePayload, width: number): ReactElement | 
       <svg width={u(width)} height={u(areaHeight)} viewBox={`0 0 ${width} ${areaHeight}`} style={{ position: 'absolute', left: 0, top: u(areaTop) }}>
         <path d={`${pace} L${width},${areaHeight} L0,${areaHeight} Z`} fill={T[400]} fillOpacity={0.1} />
         <path d={pace} fill="none" stroke={T[400]} strokeOpacity={0.5} strokeWidth={1} />
+        {paced.ticks.map((tick) => (
+          <line key={tick.tps} x1={0} x2={width} y1={tick.y} y2={tick.y} stroke={T[400]} strokeOpacity={0.4} strokeWidth={1} strokeDasharray="2 3" />
+        ))}
       </svg>
+      {/* A round pace or two, named at the right under its guide, the highest with its unit. */}
+      {paced.ticks.map((tick, k) => (
+        <span key={`t${tick.tps}`} style={{ position: 'absolute', right: 0, top: u(areaTop + tick.y + 1.5), fontFamily: MONO, fontSize: u(tickSize), lineHeight: 1, color: T[400] }}>
+          {k === paced.ticks.length - 1 ? `${tick.tps} TPS` : String(tick.tps)}
+        </span>
+      ))}
       {runs.map((run) => (
         <div key={`b${run.from}`} style={{ display: 'flex', position: 'absolute', top: u(bandTop), left: u(x(run.start)), width: u(Math.max(3, x(run.end) - x(run.start) - 1)), height: u(6), borderRadius: u(3), backgroundColor: colour }} />
       ))}

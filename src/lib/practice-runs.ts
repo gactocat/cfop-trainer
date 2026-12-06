@@ -75,8 +75,13 @@ export function paceOverTime(moves: readonly RunMove[], usual: number): (ms: num
   };
 }
 
-/** The pace's line across `width` (y down, 0 to `height`), a point every few px. */
-export function paceLine(moves: readonly RunMove[], scale: RunScale, width: number, height: number, step = 3): { x: number; y: number }[] {
+/**
+ * The pace's line across `width` (y down, 0 to `height`), a point every few
+ * px, and its scale's guides: one or two round paces (0.5, 1, 2, 5, 10,
+ * ... TPS apart) up to 0.85 of its highest, clear of the top and of each
+ * other so each guide's name fits under it, and where each falls (y).
+ */
+export function paceLine(moves: readonly RunMove[], scale: RunScale, width: number, height: number, step = 3): { points: { x: number; y: number }[]; ticks: { tps: number; y: number }[] } {
   const f = paceOverTime(moves, scale.usual);
   const xs: number[] = [];
   for (let x = 0; x < width; x += step) xs.push(x);
@@ -84,7 +89,13 @@ export function paceLine(moves: readonly RunMove[], scale: RunScale, width: numb
   const values = xs.map((x) => f(scale.start + (x / width) * scale.span));
   const most = Math.max(1, ...values);
   const top = 2;
-  return xs.map((x, i) => ({ x, y: height - (values[i] / most) * (height - top) }));
+  const y = (tps: number) => height - (tps / most) * (height - top);
+  const room = most * 0.85;
+  // Two guides only when there is room for a name between them.
+  const apart = [0.5, 1, 2, 5, 10, 20, 50].find((s) => Math.floor(room / s) <= 1 || (Math.floor(room / s) === 2 && (s / most) * (height - top) >= 12)) ?? 100;
+  const ticks: { tps: number; y: number }[] = [];
+  for (let k = 1; k * apart <= room; k++) ticks.push({ tps: k * apart, y: y(k * apart) });
+  return { points: xs.map((x, i) => ({ x, y: y(values[i]) })), ticks };
 }
 
 /** A smooth line through points (Catmull-Rom as cubic Béziers), kept between `top` and `bottom`, as an SVG path. */

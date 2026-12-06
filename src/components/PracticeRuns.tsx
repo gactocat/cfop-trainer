@@ -3,7 +3,7 @@
 // A timed practice attempt's timeline (lib/practice-runs.ts): the moves
 // split at their pauses into runs on a band in proportion to time, as a
 // solve's line (lit up to where the replay is, its knob there), the pace
-// (TPS) as a faint area over it, each run's moves written over its block
+// (TPS) as a faint area over it with a round pace or two marked, each run's moves written over its block
 // and each pause's time in its gap when there is room. The run's moves are
 // buttons: a press goes to that move, the one the cube is at is lit, a
 // move not in the algorithm is amber. A press on the band goes to the move
@@ -119,11 +119,19 @@ function Band({ player, practice, scale, runs }: { player: Player; practice: Tra
   );
 }
 
-/** The pace as a faint area between the words and the band: gray, the part played in the clock's colour over it, a thin line on top. */
+/**
+ * The pace as a faint area between the words and the band: gray, the part
+ * played in the clock's colour over it, a thin line on top; behind it a
+ * dotted guide at a round pace or two, each named at the right under its
+ * line (the highest with its unit, TPS).
+ */
 function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; width: number }) {
   const { replay } = player;
   const height = BAND_TOP - 6 - AREA_TOP;
-  const line = useMemo(() => smoothPath(paceLine(replay.moves, scale, width, height), 0, height), [replay, scale, width, height]);
+  const { line, ticks } = useMemo(() => {
+    const pace = paceLine(replay.moves, scale, width, height);
+    return { line: smoothPath(pace.points, 0, height), ticks: pace.ticks };
+  }, [replay, scale, width, height]);
   const { share, ms, ease } = progressOf(player, scale);
   const area = `${line} L${width},${height} L0,${height} Z`;
   const svg = (lit: boolean) => (
@@ -134,8 +142,18 @@ function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; w
   );
   return (
     <span aria-hidden className="pointer-events-none absolute left-0" style={{ top: AREA_TOP, width, height }}>
+      <svg aria-hidden width={width} height={height} className="absolute inset-0 overflow-visible">
+        {ticks.map((tick) => (
+          <line key={tick.tps} x1={0} x2={width} y1={tick.y} y2={tick.y} strokeWidth={1} strokeDasharray="2 3" className="stroke-zinc-400/50 dark:stroke-zinc-500/50" />
+        ))}
+      </svg>
       {svg(false)}
       <span className="absolute inset-0" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` }}>{svg(true)}</span>
+      {ticks.map((tick, k) => (
+        <span key={tick.tps} className="absolute right-0 font-mono text-[9px] leading-[9px] whitespace-nowrap tabular-nums text-zinc-400 dark:text-zinc-500" style={{ top: tick.y + 1.5 }}>
+          {k === ticks.length - 1 ? `${tick.tps} TPS` : tick.tps}
+        </span>
+      ))}
     </span>
   );
 }
