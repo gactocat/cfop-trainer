@@ -38,7 +38,10 @@ npm run ios:open      # open the native project in Xcode
 
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
-CI (`.github/workflows/ci.yml`) runs the same three steps on every PR.
+CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
+`scripts/verify-*.mts` checks it lists, and one browser check against the
+built app (`verify-list-header.mts`, Playwright: the list pages' Select and
+Random in the header, opened directly and from the top page).
 
 ## Layout
 

@@ -14,7 +14,7 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { STATS_FROM_PARAM, STATS_MODE_PARAM } from '@/lib/stats-pages';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import { iconButtonClass } from './ui';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
@@ -198,9 +198,9 @@ export function AppHeader() {
         <Suspense fallback={<HeaderTitle pathname={pathname} search="" />}>
           <SearchedTitle pathname={pathname} />
         </Suspense>
-        <div id={HEADER_ACTIONS_ID} className="flex flex-1 items-center gap-2" />
+        <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-2" />
       </div>
-      <div id={HEADER_TOOLBAR_ID} />
+      <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
     </header>
   );
 }

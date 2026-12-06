@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useMounted } from '@/hooks/useMounted';
+import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
 import { iconButtonClass } from './ui';
 
@@ -26,9 +26,7 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
   action?: ReactNode;
   show?: boolean | null;
 }) {
-  const mounted = useMounted();
-  // The header's slot exists once the page is in the browser.
-  const actions = mounted ? document.getElementById(HEADER_ACTIONS_ID) : null;
+  const actions = useHeaderSlot(HEADER_ACTIONS_ID);
   return actions && createPortal(
     <>
       {lead}

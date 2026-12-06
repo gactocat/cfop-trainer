@@ -69,6 +69,9 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube.mts
 # Verify scrambles, ao5 / ao12, CFOP stage splits and the smart cube scramble guide:
 node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
+# Verify the list pages' Select and Random in the header, in a browser (app running on :3000):
+npx playwright install chromium
+node scripts/verify-list-header.mts
 ```
 
 Built with Next.js (App Router), React, TypeScript, Tailwind CSS, and

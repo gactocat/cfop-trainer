@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { useMounted } from '@/hooks/useMounted';
+import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
@@ -50,11 +50,9 @@ export function ListHeaderActions<Id extends string>({
   onSelectionModeChange: (selecting: boolean) => void;
 }) {
   const { t } = useT();
-  // The header's slots exist once the page is in the browser.
-  const mounted = useMounted();
-  if (!mounted) return null;
-  const actions = document.getElementById(HEADER_ACTIONS_ID);
-  const toolbar = document.getElementById(HEADER_TOOLBAR_ID);
+  // The header's slots, once it has mounted them.
+  const actions = useHeaderSlot(HEADER_ACTIONS_ID);
+  const toolbar = useHeaderSlot(HEADER_TOOLBAR_ID);
   const leftOut = selection.count < total;
   const selectLabel = leftOut
     ? t('grid.selectShown', { count: selection.count, total })
