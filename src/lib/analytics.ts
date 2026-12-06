@@ -32,7 +32,7 @@ export interface AnalyticsEvents {
   };
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };
   smart_cube_reconnect: { success: boolean };
-  practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart };
+  practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart; auto_next: number | null };
   practice_attempt: { practice: Practice; scope: Scope; smart_cube: boolean; recognition: boolean };
   practice_session_viewed: { practice: Practice; scope: Scope };
   solve_started: { mode: SolveMode; smart_cube: boolean };

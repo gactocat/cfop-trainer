@@ -8,6 +8,12 @@ import type { Practice } from '@/types/practice';
 
 export type AufDisplay = 'cube' | 'prefix';
 
+/** How long a result waits before the next case by itself: 1 to 3 seconds by half seconds. */
+export const AUTO_NEXT_SECONDS = [1, 1.5, 2, 2.5, 3] as const;
+export type AutoNextSeconds = (typeof AUTO_NEXT_SECONDS)[number];
+export const DEFAULT_AUTO_NEXT_SECONDS: AutoNextSeconds = 2;
+const isAutoNextSeconds = (value: unknown): value is AutoNextSeconds => AUTO_NEXT_SECONDS.includes(value as AutoNextSeconds);
+
 export interface PracticeSettings {
   /**
    * The one AUF display from before each list had its own. Older versions
@@ -47,6 +53,14 @@ export interface PracticeSettings {
    * turning it off again) see the settings they know.
    */
   measureRecognition?: boolean;
+  /**
+   * With a smart cube, the result goes on to the next case by itself after
+   * autoNextSeconds (see AutoNext in the practice's screens). Written only
+   * when on; the seconds are kept when it is turned off. Absent: off, 2 s.
+   * Older versions drop both when they save.
+   */
+  autoNext?: boolean;
+  autoNextSeconds?: AutoNextSeconds;
   /**
    * Solves from a scramble, per kind: how the cube is held for the scramble
    * and whether there is inspection. Absent in older versions, which drop it
@@ -135,6 +149,8 @@ function validSettings(raw: unknown): Partial<PracticeSettings> {
     ...(typeof value.alignAuf === 'boolean' ? { alignAuf: value.alignAuf } : {}),
     ...(value.colorTheme === 'light' || value.colorTheme === 'dark' ? { colorTheme: value.colorTheme } : {}),
     ...(value.measureRecognition === true ? { measureRecognition: true } : {}),
+    ...(value.autoNext === true ? { autoNext: true } : {}),
+    ...(isAutoNextSeconds(value.autoNextSeconds) ? { autoNextSeconds: value.autoNextSeconds } : {}),
     ...validSolves(value.solves),
   };
 }
@@ -197,6 +213,26 @@ export function setMeasureRecognition(on: boolean): void {
     else delete next.measureRecognition;
     return next;
   });
+}
+
+/** The seconds a result waits before the next case by itself, or null when it waits for Next. */
+export const autoNextOf = (settings: Pick<PracticeSettings, 'autoNext' | 'autoNextSeconds'>): AutoNextSeconds | null =>
+  settings.autoNext === true ? settings.autoNextSeconds ?? DEFAULT_AUTO_NEXT_SECONDS : null;
+
+/** Go on to the next case by itself, or not (the field goes away when off). */
+export function setAutoNext(on: boolean): void {
+  store.mutate((prev) => {
+    if ((prev.autoNext === true) === on) return prev;
+    const next = { ...prev };
+    if (on) next.autoNext = true;
+    else delete next.autoNext;
+    return next;
+  });
+}
+
+/** How long a result waits before the next case by itself. */
+export function setAutoNextSeconds(seconds: AutoNextSeconds): void {
+  store.mutate((prev) => ((prev.autoNextSeconds ?? DEFAULT_AUTO_NEXT_SECONDS) === seconds ? prev : { ...prev, autoNextSeconds: seconds }));
 }
 
 /** How `practice`'s list, case pages and practice show the AUF. */

@@ -8,7 +8,7 @@ import { usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { usePracticeMode } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
-import { setMeasureRecognition } from '@/lib/practice-settings-store';
+import { AUTO_NEXT_SECONDS, DEFAULT_AUTO_NEXT_SECONDS, setAutoNext, setAutoNextSeconds, setMeasureRecognition } from '@/lib/practice-settings-store';
 import { fitsTop, holdingColours, holdingOf, HOLDING_TOPS } from '@/lib/smart-cube/holding';
 import { setHolding } from '@/lib/smart-cube-settings-store';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
@@ -19,7 +19,7 @@ import { CubeStatusText } from './SmartCubePanel';
 import { Swatches } from './SolveSettings';
 import { CubeConnection } from './SolveToolbar';
 import { TrainerModeToggle } from './TrainerModeToggle';
-import { GearIcon, SettingRow, SettingsGroup, Switch } from './ui';
+import { GearIcon, SettingRow, SettingsGroup, Slider, Switch } from './ui';
 
 /** Random practice draws from the selected cases; case practice repeats one case. */
 export type PracticeScope = 'random' | 'case';
@@ -62,7 +62,9 @@ function F2LSlotChoice() {
 // the slot), the AUF, and for random practice, with a
 // cube whether recognition is timed apart and whether to take each selected
 // case once. Kept as chosen (mode, AUF and recognition in the practice settings,
-// the holding and each-once on this device); a change
+// with a cube, whether the result goes on to the next case by itself and
+// after how long (case practice too, where Next is Retry), the holding and
+// each-once on this device); a change
 // takes effect with the next case (at once while a case waits).
 function PracticeSettingsForm({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
   const { t } = useT();
@@ -106,6 +108,21 @@ function PracticeSettingsForm({ practice, scope }: { practice: TrainerPractice; 
         <SettingRow label={t('practice.recognition.label')} info="practice.settings.recognition">
           {(labelId) => <Switch checked={mounted && settings.measureRecognition === true} onChange={setMeasureRecognition} labelledBy={labelId} />}
         </SettingRow>
+      )}
+      {/* As recognition: only with a smart cube, its choice kept meanwhile. The wait's row stays while
+          the switch is off, faded, so the dialog keeps its height. */}
+      {isCubeFlavor(flavor) && (
+        <>
+          <SettingRow label={t('practice.autoNext.label')} info="practice.settings.autoNext">
+            {(labelId) => <Switch checked={mounted && settings.autoNext === true} onChange={setAutoNext} labelledBy={labelId} />}
+          </SettingRow>
+          <SettingRow label={t('practice.autoNext.wait')}>
+            {(labelId) => (
+              <Slider values={AUTO_NEXT_SECONDS} value={settings.autoNextSeconds ?? DEFAULT_AUTO_NEXT_SECONDS} onChange={setAutoNextSeconds}
+                format={(seconds) => `${seconds.toFixed(1)}s`} labelledBy={labelId} disabled={!mounted || settings.autoNext !== true} />
+            )}
+          </SettingRow>
+        </>
       )}
       {scope === 'random' && (
         <SettingRow label={t('practice.round.label')} info="practice.settings.round">

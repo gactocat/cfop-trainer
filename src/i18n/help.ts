@@ -43,6 +43,7 @@ export const HELP = {
   'practice.settings.f2lSlot': { screen: 'F2L practice settings', ui: 'PracticeSettingsForm SettingRow (Slot)' },
   'practice.settings.auf': { screen: 'Practice settings', ui: 'PracticeSettingsForm SettingRow (AUF)' },
   'practice.settings.recognition': { screen: 'Random practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Measure recognition time)' },
+  'practice.settings.autoNext': { screen: 'Practice settings, smart cube connected', ui: 'PracticeSettingsForm SettingRow (Next case by itself)' },
   'practice.settings.round': { screen: 'Random practice settings', ui: 'PracticeSettingsForm SettingRow (Each selected case once)' },
   'solve.screen': { screen: '/solve/cfop, /solve/cross, /solve/f2l, /solve/ll', ui: 'ModeSolve header (page title)' },
   'solve.optimalCross': { screen: '/solve/cross result, /solve/cross/records/detail', ui: 'OptimalCrossPanel Panel (title)' },

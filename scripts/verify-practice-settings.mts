@@ -58,6 +58,9 @@ const scenarios: { name: string; stored: Record<string, string>; expected: Pract
   { name: 'measuring recognition survives', stored: { [sharedKey]: '{"measureRecognition":true}' }, expected: { ...defaults, measureRecognition: true } },
   { name: 'recognition off is no field', stored: { [sharedKey]: '{"measureRecognition":false}' }, expected: defaults },
   { name: 'invalid recognition choice is off', stored: { [sharedKey]: '{"measureRecognition":"yes"}' }, expected: defaults },
+  { name: 'auto next and its wait survive', stored: { [sharedKey]: '{"autoNext":true,"autoNextSeconds":1.5}' }, expected: { ...defaults, autoNext: true, autoNextSeconds: 1.5 } },
+  { name: 'auto next off is no field, its wait kept', stored: { [sharedKey]: '{"autoNext":false,"autoNextSeconds":3}' }, expected: { ...defaults, autoNextSeconds: 3 } },
+  { name: 'an unknown wait is dropped', stored: { [sharedKey]: '{"autoNext":true,"autoNextSeconds":1.2}' }, expected: { ...defaults, autoNext: true } },
 ];
 
 let moduleId = 0;
@@ -215,6 +218,16 @@ console.log('Verified per-list AUF display: inheritance, list changes, persisten
   const reread = (await freshStore()).getSnapshot();
   assert.equal(reread.measureRecognition, undefined, 'after an older version saves, recognition is off again');
   assert.equal(reread.trainerMode, 'standard', 'and the settings it knows are as it left them');
+  assert.equal(store.autoNextOf(reread), null, 'auto next is off by default');
+  store.setAutoNextSeconds(2);
+  assert.equal('autoNextSeconds' in JSON.parse(values.get(sharedKey)!), false, 'the default wait writes nothing');
+  store.setAutoNext(true);
+  assert.equal(store.autoNextOf((await freshStore()).getSnapshot()), 2, 'on waits 2 s by default');
+  store.setAutoNextSeconds(2.5);
+  store.setAutoNext(false);
+  const off = (await freshStore()).getSnapshot();
+  assert.equal(store.autoNextOf(off), null, 'off is off');
+  assert.equal(off.autoNextSeconds, 2.5, 'the wait is kept while off');
 }
 if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
 else Reflect.deleteProperty(globalThis, 'window');

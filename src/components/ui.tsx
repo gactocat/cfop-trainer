@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
@@ -447,6 +447,63 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
       className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-600'}`}>
       <span className={`size-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : ''}`} />
     </button>
+  );
+}
+
+/**
+ * One of a few values in order on a horizontal slider (a wait in seconds),
+ * drawn as the replay pace's (ReplaySpeedControl): a rail filled up to the
+ * value, a dot at each stop, the thumb snapping to them as it is dragged,
+ * and the value as `format` writes it beside it. Disabled, it is faded and
+ * keeps its place.
+ */
+export function Slider<T extends number>({ values, value, onChange, format, labelledBy, disabled = false }: {
+  values: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  format: (value: T) => string;
+  labelledBy?: string;
+  disabled?: boolean;
+}) {
+  const top = values.length - 1;
+  const index = Math.max(0, values.indexOf(value));
+  const pick = (to: number) => {
+    const next = values[Math.max(0, Math.min(top, to))];
+    if (next !== value) onChange(next);
+  };
+  // The stops sit from 10 px in from each end (half the thumb), so the thumb stays inside.
+  const pickAt = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    pick(Math.round(((event.clientX - box.left - 10) / Math.max(1, box.width - 20)) * top));
+  };
+  // Disabled, grey where it would be green, so it reads as not in use.
+  const fill = disabled ? 'bg-zinc-400 dark:bg-zinc-500' : 'bg-emerald-600 dark:bg-emerald-500';
+  const at = (i: number) => `calc(10px + (100% - 20px) * ${top ? i / top : 0})`;
+  return (
+    <div data-ui="Slider" className={`flex items-center gap-3 ${disabled ? 'opacity-50' : ''}`}>
+      <div role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
+        aria-valuemin={values[0]} aria-valuemax={values[top]} aria-valuenow={value} aria-valuetext={format(value)}
+        onKeyDown={(event) => {
+          if (disabled) return;
+          const to = { ArrowRight: index + 1, ArrowUp: index + 1, PageUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1, PageDown: index - 1, Home: 0, End: top }[event.key];
+          if (to === undefined) return;
+          pick(to);
+          event.preventDefault();
+        }}
+        onPointerDown={(event) => { if (disabled) return; event.currentTarget.setPointerCapture(event.pointerId); pickAt(event); }}
+        onPointerMove={(event) => { if (!disabled && event.currentTarget.hasPointerCapture(event.pointerId)) pickAt(event); }}
+        className={`relative h-8 w-36 touch-none select-none rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+        <span aria-hidden className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-zinc-200 dark:bg-zinc-700" style={{ left: at(0), right: 10 }} />
+        <span aria-hidden className={`absolute top-1/2 h-1 -translate-y-1/2 rounded-full ${fill}`} style={{ left: at(0), width: `calc((100% - 20px) * ${top ? index / top : 0})` }} />
+        {values.map((v, i) => (
+          <span key={v} aria-hidden style={{ left: at(i) }}
+            className={`absolute top-1/2 size-1.5 -translate-1/2 rounded-full ${i <= index ? fill : 'bg-zinc-300 dark:bg-zinc-600'}`} />
+        ))}
+        <span aria-hidden style={{ left: at(index) }}
+          className={`absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 bg-white shadow-sm dark:bg-zinc-900 ${disabled ? 'border-zinc-400 dark:border-zinc-500' : 'border-emerald-600'}`} />
+      </div>
+      <span aria-hidden className="w-9 text-right text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50">{format(value)}</span>
+    </div>
   );
 }
 

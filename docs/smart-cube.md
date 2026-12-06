@@ -191,6 +191,23 @@ where random practice shows it only once the timer starts), so there is
 nothing to recognise. Its result has one button, Retry, since Next would
 be the same case again.
 
+"Next case by itself" (`autoNext` and `autoNextSeconds` in the synced
+practice settings: off and 2 s by default, 1 to 3 s by half seconds; the
+seconds are kept while it is off) makes a smart cube's result go on as Next
+does once the wait is over, in random and case practice alike (in case
+practice Next is Retry). Its switch and the wait's slider are in the
+practice's settings after recognition, while a cube is connected; the
+slider's row stays, faded, while the switch is off. The wait is drawn as a
+thin line filling along Next's bottom edge (`useAutoNext`). Anything done on
+the result (a press, a key, a wheel or a drag: replay, seek, share, undo,
+scroll, the session's page) keeps that result until Next; a press on the
+test cube does not, since it turns the cube. A cube turn starts the wait
+again, so the next case comes once the cube rests, and a last AUF or
+setting the cube down never becomes the next case's first turn. The wait
+pauses while the page is out of sight (another tab, the app in the
+background, a page over the practice) or the cube is not connected, and
+goes on from where it was.
+
 ## iOS app
 
 The app's WKWebView has no Web Bluetooth, so it uses

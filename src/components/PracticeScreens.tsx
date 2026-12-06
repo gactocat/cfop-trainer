@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useAutoNext } from '@/hooks/useAutoNext';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
@@ -13,6 +14,7 @@ import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { track } from '@/lib/analytics';
 import { aufStartOf } from '@/lib/auf-start';
+import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
@@ -83,26 +85,37 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
  * algorithm's best and ao5 (case practice) and Undo (Esc), which says the
  * result was taken back once it is. Case practice has only its one case,
  * so Next is the same case again and is the only button, named Retry.
+ * With a cube and "Next case by itself", Next comes on its own after the
+ * wait (useAutoNext), a thin line filling along its bottom edge meanwhile.
  */
-function ResultActions({ result, practice, holding, caseStats, single, onRetry, onNext, onUndo }: {
+function ResultActions({ result, practice, holding, caseStats, single, autoNext, onRetry, onNext, onUndo }: {
   result: PracticeResult | undefined;
   practice: TrainerPractice;
   holding: CubeHolding;
   caseStats?: string;
   single: boolean;
+  autoNext: { seconds: number | null; armed: boolean; paused: boolean };
   onRetry: () => void;
   onNext: () => void;
   onUndo: (key: number) => void;
 }) {
   const { t } = useT();
   const undone = result?.undone ?? false;
+  const bar = useRef<HTMLSpanElement>(null);
+  // A result taken back (Undo, Esc) waits for Next, whatever stopped it.
+  const waiting = useAutoNext({ ...autoNext, armed: autoNext.armed && !undone, onNext, bar });
   return (
     <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
       <div className="flex items-center gap-2">
         {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
-        <button type="button" onClick={onNext} className={buttonClass('primary')}>
+        <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
           {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
           <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+          {waiting && (
+            <span aria-hidden data-ui="PracticeResult.autoNext" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-emerald-900/25 dark:bg-emerald-950/40">
+              <span ref={bar} className="block h-full origin-left bg-white/85" style={{ transform: 'scaleX(0)' }} />
+            </span>
+          )}
         </button>
         {/* In the row, so the row stays centred and inside the card; kept in place (hidden) once undone, so nothing moves. */}
         {result && (
@@ -217,7 +230,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // An F2L slot at the back or left: its faces are floated whole beside the cube.
   const slotPlace = useF2LSlot().slot.place;
   const wholeSides = practice === 'f2l' && slotPlace !== 'FR';
-  const cubeState = useSmartCube().state;
+  const smartCube = useSmartCube();
+  const cubeState = smartCube.state;
+  const connected = smartCube.status === 'connected';
   const linkUp = useCubeLinkUp();
   const withCube = isCubeFlavor(flavor);
   // The cube times its attempt: a press stops it only while its link is down or gone.
@@ -244,14 +259,17 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // way it runs changes), and each solve recorded.
   const { settings } = usePracticeSettings();
   const auf = aufStartOf(settings);
+  // The result's wait before the next case by itself (only with a cube).
+  const autoNext = autoNextOf(settings);
   const startedAs = useRef<string | null>(null);
   useEffect(() => {
     if (state !== 'running') return;
-    const as = `${flavor}:${auf}`;
+    const autoNextSent = withCube ? autoNext : null;
+    const as = `${flavor}:${auf}:${autoNextSent}`;
     if (startedAs.current === as) return;
     startedAs.current = as;
-    track('practice_started', { practice, scope, setup: flavor === 'inverse' || flavor === 'smart-setup', smart_cube: withCube, auf });
-  }, [state, flavor, auf, practice, scope, withCube]);
+    track('practice_started', { practice, scope, setup: flavor === 'inverse' || flavor === 'smart-setup', smart_cube: withCube, auf, auto_next: autoNextSent });
+  }, [state, flavor, auf, autoNext, practice, scope, withCube]);
   const latestKey = results[0]?.key ?? null;
   const reportedKey = useRef(latestKey);
   useEffect(() => {
@@ -334,6 +352,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   if (screen === 'result') {
     const actions = (
       <ResultActions result={results[0]} practice={practice} holding={holding} caseStats={caseStats} single={scope === 'case'}
+        autoNext={{ seconds: withCube ? autoNext : null, armed: mounted && connected, paused: hidden }}
         onRetry={onRetry} onNext={onNext} onUndo={onUndo} />
     );
     return (
