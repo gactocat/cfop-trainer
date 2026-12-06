@@ -80,10 +80,10 @@ const ALL_HOLDINGS: ColourHolding[] = CUBE_COLOURS.flatMap((top) => CUBE_COLOURS
   ok(new Set(SOLVE_MODES.map((m) => SOLVE_MODE[m].slug)).size === 4, 'the slugs differ');
   ok(modeOfSlug('oll') === null && isSolveMode('f2l') && !isSolveMode('skewb'), 'other names are not modes');
   eq(DEFAULT_MODE_CROSS, 'white', 'F2L and last-layer scrambles leave a white cross unless asked otherwise');
-  eq(SOLVE_MODE_ENTRIES.map((e) => [e.id, e.href, e.name, e.art]), [
-    ['cfop', '/solve/cfop', 'CFOP', 'solve'], ['cross', '/solve/cross', 'Cross', 'cross'],
-    ['f2l', '/solve/f2l', 'F2L', 'f2l'], ['ll', '/solve/ll', 'LL', 'pll'],
-  ], 'top page entries for each kind');
+  eq(SOLVE_MODE_ENTRIES.map((e) => [e.id, e.href, e.name, e.sub, e.art]), [
+    ['cfop', '/solve/cfop', 'Full', 'Solve', 'solve'], ['cross', '/solve/cross', 'Cross', 'Solve', 'cross'],
+    ['f2l', '/solve/f2l', 'F2L', 'Solve', 'f2l'], ['ll', '/solve/ll', 'LL', 'Solve', 'pll'],
+  ], 'top page entries for each kind: the first word large, "Solve" under it');
   // Each kind has its own settings, defaulting as CFOP's do.
   for (const mode of SOLVE_MODES) {
     const own = solveSettingsOf({}, mode);
