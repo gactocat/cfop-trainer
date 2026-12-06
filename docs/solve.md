@@ -873,13 +873,11 @@ does, every other run's words go under the band (a thin line from the
 block to them), and those that fit back over it return; an attempt too
 long to write even so has its runs as a wrapped paragraph over the band.
 
-Without a smart cube it is a stretch a move, of one width, in order, the
-notation over each (12 px, 13 from `sm`), lit in the case's colour up to
-the move the cube is at, which a note under the controls explains. When
-the moves do not fit the width in one row (each stretch as wide as the
-widest notation and 2 px, 2 px between them), they wrap into rows as even
-as they can be (25 in rows of 13 and 12), a shorter last row keeping the
-stretches as wide as those above.
+Without a smart cube the moves are only spread evenly over the time, so
+it is one line with no moves on it, lit in the case's colour up to where
+the replay is, the solve's knob there; a press or a drag on it goes to
+the move nearest. The algorithm in the panel lights the move the cube is
+at instead.
 
 Play starts after the solve's short lead on
 the case and runs the clock over Exec, which is the time a cube-timed

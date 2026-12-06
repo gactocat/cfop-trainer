@@ -13,19 +13,19 @@
 // The timeline runs from the first move to the last (Exec only; Recog is a
 // figure, not on it). With a smart cube it is in proportion to time
 // (PracticeRuns): the moves in runs between their pauses, the pace as a
-// faint area, each pause's time in its gap. Without one, a stretch a move,
-// of one width, in order, the notation over each, wrapping into rows as
-// even as they can be when they do not fit. Either way the move the cube is
-// at is lit, a press on a move goes there, and a move not in the algorithm
-// is amber. The replay starts at the first move after the solve's short
-// lead, and its clock runs over Exec, the time a cube-timed practice
-// records (first turn to last), so it ends on the time recorded. Without a
-// smart cube the moves take even stretches over the time, which a note says.
+// faint area, each pause's time in its gap, the move the cube is at lit, a
+// press on a move goes there, and a move not in the algorithm is amber.
+// Without one the moves take even stretches over the time, so the timeline
+// is one line with no moves on it (a press or a drag goes to the nearest),
+// and the algorithm in the panel lights the move the cube is at. The
+// replay starts at the first move after the solve's short lead, and its
+// clock runs over Exec, the time a cube-timed practice records (first turn
+// to last), so it ends on the time recorded.
 //
 // The cube shows the case without the faces a practice floats beside it
 // (the hidden top rows): the result has the case's figure in the panel.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
@@ -151,8 +151,11 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
   return <LastLayerPlayer practice={practice} setupAlg={setup} className={`${className} shrink-0`} />;
 }
 
-/** The algorithm's moves: the one the cube is at underlined, those made dimmed; a move not made struck through. */
-function AlgorithmMoves({ player, quiet = false, className = '' }: { player: Player; quiet?: boolean; className?: string }) {
+/**
+ * The algorithm's moves: the one the cube is at underlined, those made dimmed; a move not made struck through.
+ * Quiet, the algorithm as written, the one the cube is at lit only when `follow` (no moves on the timeline to show it).
+ */
+function AlgorithmMoves({ player, quiet = false, follow = false, className = '' }: { player: Player; quiet?: boolean; follow?: boolean; className?: string }) {
   const { replay, step, touched } = player;
   // Which of the algorithm's moves the cube has passed (extra moves do not count).
   let made = 0;
@@ -162,14 +165,14 @@ function AlgorithmMoves({ player, quiet = false, className = '' }: { player: Pla
     <p className={`font-mono break-words ${quiet ? 'text-xs leading-5 text-zinc-500 dark:text-zinc-400' : 'text-sm leading-6 text-zinc-800 sm:text-base sm:leading-7 dark:text-zinc-100'} ${className}`}>
       {replay.expected.map((m, i) => {
         const index = m.missed ? -1 : k++;
-        // Quiet, it is the algorithm as written only: the timeline shows where the cube is.
         const done = !quiet && touched && index >= 0 && index < made;
         const current = !quiet && touched && index >= 0 && index === made - 1;
+        const lit = quiet && follow && player.current >= 0 && index >= 0 && index === made - 1;
         return (
           <span key={i}>
             {i > 0 && ' '}
             <span className={m.missed ? 'text-zinc-400 line-through dark:text-zinc-500'
-              : current ? 'underline decoration-2 underline-offset-[6px]' : done || quiet ? '' : touched ? 'opacity-35' : ''}>
+              : current ? 'underline decoration-2 underline-offset-[6px]' : lit ? 'text-zinc-900 transition-colors dark:text-zinc-50' : done || quiet ? 'transition-colors' : touched ? 'opacity-35' : ''}>
               {m.move}
             </span>
           </span>
@@ -292,72 +295,43 @@ export function PracticeResultView(props: PracticeResultViewProps) {
 
 type Props = PracticeResultViewProps & { replay: PracticeReplay };
 
-// --- Without a smart cube: a stretch a move, in order
+// --- Without a smart cube: one line
 
-/** Room kept beside the widest notation in a stretch, px: with less, the moves wrap. */
-const NOTATION_ROOM = 2;
-/** The gap between two moves, px. */
-const GAP = 2;
-
-/** How many moves a row: all in one while they fit the width, else as few rows as fit, as even as they can be (25 in rows of 13 and 12). */
-function perRowOf(count: number, width: number, need: number): number {
-  let per = 1;
-  for (let rows = 1; rows <= count; rows++) {
-    per = Math.ceil(count / rows);
-    if (per * need + (per - 1) * GAP <= width) break;
-  }
-  return per;
+/** How far the line is lit (each move at its even share of the time), and how long to take getting there (on to the next move while it plays). */
+function lineProgress(player: Player) {
+  const { replay, step, last, live, speed } = player;
+  const share = (s: number) => (s === 0 || replay.totalMs <= 0 ? (s === 0 ? 0 : 1) : replay.moves[s - 1].t / replay.totalMs);
+  if (!live || step >= last) return { share: share(step), ms: 150, ease: 'ease-out' };
+  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / speed;
+  return { share: share(step + 1), ms, ease: 'linear' };
 }
 
-/** The moves as even stretches over the time (no smart cube timed them), the notation over each. */
+/** The line from the first move to the last (no smart cube timed them, so no move is drawn on it): lit in the case's colour up to where the replay is, the solve's knob there; a press or a drag goes to the move nearest. */
 function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
-  const { replay } = player;
+  const { last } = player;
   const colour = PRACTICE_COLOUR[practice];
-  const n = replay.moves.length;
-  const box = useRef<HTMLDivElement | null>(null);
-  const probe = useRef<HTMLSpanElement | null>(null);
-  const [perRow, setPerRow] = useState(n);
-  // Measured in the notation's own font, again when the width changes; the
-  // observer reports before the first paint, so the rows never jump.
-  useLayoutEffect(() => {
-    const element = box.current;
-    const sample = probe.current;
-    const context = document.createElement('canvas').getContext('2d');
-    if (!element || !sample || !context) return;
-    const place = () => {
-      context.font = getComputedStyle(sample).font;
-      const need = Math.max(...replay.moves.map((m) => Math.ceil(context.measureText(m.move).width))) + NOTATION_ROOM;
-      setPerRow(perRowOf(n, element.clientWidth, need));
-    };
-    const observer = new ResizeObserver(place);
-    observer.observe(element);
-    void document.fonts.ready.then(place);
-    return () => observer.disconnect();
-  }, [replay, n]);
-  const rows: number[][] = [];
-  for (let from = 0; from < n; from += perRow) rows.push(Array.from({ length: Math.min(perRow, n - from) }, (_, k) => from + k));
-  const stretch = (i: number, first: boolean) => {
-    const m = replay.moves[i];
-    const lit = i <= player.current;
-    return (
-      <button key={i} type="button" onClick={() => player.go(i + 1)} title={m.move}
-        className="group relative flex min-w-0 flex-1 flex-col items-center pt-1 pb-2" style={{ marginLeft: first ? 0 : GAP }}>
-        <span className={`font-mono text-xs leading-4 whitespace-nowrap transition-colors sm:text-[13px] ${moveTone(player, i)}`}>{m.move}</span>
-        <span aria-hidden className="mt-1.5 h-1.5 w-full rounded-full transition-opacity"
-          style={{ backgroundColor: m.extra ? '#f59e0b' : colour, opacity: lit ? 1 : 0.25 }} />
-      </button>
-    );
+  const { share, ms, ease } = lineProgress(player);
+  const dragging = useRef(false);
+  const seek = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const to = x < 4 ? 0 : 1 + Math.round(Math.min(1, Math.max(0, x / Math.max(1, box.width))) * (last - 1));
+    if (to !== player.step || !player.touched) player.go(to);
   };
+  const line = (lit: boolean) => (
+    <span aria-hidden className={`absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full ${lit ? '' : 'opacity-25 dark:opacity-40'}`}
+      style={{ backgroundColor: colour, ...(lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0 round 9999px)`, transition: `clip-path ${ms}ms ${ease}` } : {}) }} />
+  );
   return (
-    <div data-ui="PracticeResult.timeline" ref={box} className="relative flex w-full max-w-md select-none flex-col gap-1">
-      <span ref={probe} aria-hidden className="invisible absolute font-mono text-xs sm:text-[13px]" />
-      {rows.map((row, r) => (
-        <div key={r} className="flex items-end">
-          {row.map((i, k) => stretch(i, k === 0))}
-          {/* A shorter last row keeps the stretches as wide as those above. */}
-          {Array.from({ length: perRow - row.length }, (_, k) => <span key={`rest-${k}`} aria-hidden className="ml-0.5 flex-1" />)}
-        </div>
-      ))}
+    <div data-ui="PracticeResult.timeline" className="relative h-6 w-full max-w-md cursor-pointer touch-none select-none"
+      onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); seek(event); }}
+      onPointerMove={(event) => { if (dragging.current) seek(event); }}
+      onPointerUp={() => { dragging.current = false; }}
+      onPointerCancel={() => { dragging.current = false; }}>
+      {line(false)}
+      {line(true)}
+      <span aria-hidden className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
+        style={{ left: `${share * 100}%`, opacity: (player.touched || player.live) && player.step > 0 ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
     </div>
   );
 }
@@ -380,8 +354,8 @@ function ResultBody({ practice, holding, result, replay, actions, corner }: Prop
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
               <Badge>{result.name}</Badge>
-              {/* The algorithm as written, quiet: the timeline has the moves made in order, the one the cube is at lit. */}
-              <AlgorithmMoves player={player} quiet className="mt-1" />
+              {/* The algorithm as written, quiet: a smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
+              <AlgorithmMoves player={player} quiet follow={!replay.timed} className="mt-1" />
               <ExtraMoves replay={replay} />
             </div>
           </div>
