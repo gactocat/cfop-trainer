@@ -887,6 +887,14 @@ Where they are kept (`lib/solve/solve-library.ts`, wired in
 - When the server has no `solves` table yet (the migration is not applied), a
   signed-in user's solves stay on the device as before, and the records say
   so.
+- A solve page's records icon shows once there is a solve. The device notes
+  whether each kind had solves when last loaded, per account and for the
+  guest (`cfop:solves-seen:v1`), and the icon follows that while the solves
+  load and when a load fails, so it shows at once and stays (WebKit can
+  leave IndexedDB, or a request, without an answer after the background).
+  A failed load with nothing noted shows it too: the records it opens say
+  what went wrong and try again. Loading an account's solves gives up after
+  15 s; the solves loaded before in the session stay listed meanwhile.
 
 Settings (scramble orientation and inspection per kind) are in the practice
 settings (`solves` in `pll-app:practice-settings:v1`), so they follow the

@@ -31,11 +31,12 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Verify the list pages' header in a browser
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Verify the list pages' and solve pages' headers in a browser
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
           curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
           node scripts/verify-list-header.mts http://localhost:3000
+          node scripts/verify-solve-header.mts http://localhost:3000
       - run: npm run build:ios:web
