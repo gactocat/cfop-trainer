@@ -31,19 +31,20 @@ import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import type { PracticeResult } from '@/lib/practice-log';
 import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
-import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, REPLAY_SPEEDS, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
+import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { StepButtons, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
+import { ReplaySpeedControl } from './ReplaySpeed';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { PracticeRuns } from './PracticeRuns';
 import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
-import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, Select, SkipIcon } from './ui';
+import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 /** Each practice's colour, as its stage on a solve's line. */
@@ -229,8 +230,7 @@ function Controls({ player }: { player: Player }) {
   );
   return (
     <div data-ui="PracticeResult.controls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
-      <Select label={t('solve.steps.speed')} value={String(player.speed)} quiet className="justify-self-start"
-        options={REPLAY_SPEEDS.map((v) => ({ value: String(v), label: `${v}×` }))} onChange={(v) => player.setSpeed(Number(v) as ReplaySpeed)} />
+      <ReplaySpeedControl speed={player.speed} setSpeed={player.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={player.go} quiet gap="gap-3"
         before={end(0, step === 0, t('solve.steps.first'), <SkipIcon className="size-4 rotate-180" />)}
         after={end(last, step >= last, t('solve.steps.last'), <SkipIcon />)}>

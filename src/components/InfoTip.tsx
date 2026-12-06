@@ -1,30 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
 import { TOUCH_TARGET } from './ui';
-
-const GAP = 6;
-const MARGIN = 8;
-
-// Puts the bubble below the icon (above it when it does not fit below),
-// centred on it and kept inside the window. Written to the element before
-// it is painted, so it never shows in the wrong place.
-function place(bubble: HTMLElement, button: HTMLElement) {
-  const icon = button.getBoundingClientRect();
-  const { width, height } = bubble.getBoundingClientRect();
-  const viewport = window.visualViewport;
-  const right = (viewport?.width ?? window.innerWidth) + (viewport?.offsetLeft ?? 0);
-  const bottom = (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0);
-  const left = Math.min(Math.max(icon.left + icon.width / 2 - width / 2, MARGIN), right - width - MARGIN);
-  const below = icon.bottom + GAP + height <= bottom - MARGIN || icon.top - GAP - height < MARGIN;
-  bubble.style.left = `${Math.max(MARGIN, left)}px`;
-  bubble.style.top = `${below ? icon.bottom + GAP : icon.top - GAP - height}px`;
-  bubble.style.visibility = 'visible';
-}
 
 /**
  * The (i) beside a name, with its help text (i18n/help.ts) in a bubble.
@@ -52,44 +34,11 @@ export function InfoTip({ help, params, className = '' }: {
   };
 
   useLayoutEffect(() => {
-    if (open && bubble.current && button.current) place(bubble.current, button.current);
+    if (open && bubble.current && button.current) placeFloating(bubble.current, button.current);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      const target = event.target as Element;
-      if (button.current?.contains(target) || bubble.current?.contains(target)) return;
-      hide();
-      // A tap that closes an open bubble does only that: it does not also
-      // press what is under it (a solve's screen would start its
-      // inspection, a card would open). Another (i) still opens at once.
-      if (open.by !== 'pin' || target.closest?.('[data-ui="InfoTip"]')) return;
-      event.stopPropagation();
-      const swallow = (next: Event) => { next.stopPropagation(); if (next.type === 'click') next.preventDefault(); };
-      for (const type of ['pointerup', 'click'] as const) document.addEventListener(type, swallow, { capture: true, once: true });
-      // A drag or a scroll ends with no click: stop waiting for one.
-      setTimeout(() => { for (const type of ['pointerup', 'click'] as const) document.removeEventListener(type, swallow, true); }, 700);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      // Close only the bubble, not the dialog around it.
-      event.preventDefault();
-      event.stopPropagation();
-      hide();
-      button.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointer, true);
-    document.addEventListener('keydown', onKey, true);
-    window.addEventListener('scroll', hide, true);
-    window.addEventListener('resize', hide);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer, true);
-      document.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('scroll', hide, true);
-      window.removeEventListener('resize', hide);
-    };
-  }, [open, hide]);
+  // A tap that closes an open bubble does only that; another (i) still opens at once.
+  useDismiss(!!open, [button, bubble], button, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
 
   return (
     <span data-ui="InfoTip" data-help={help} className={`inline-flex align-middle ${className}`}>

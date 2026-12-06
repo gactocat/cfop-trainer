@@ -389,10 +389,9 @@ export interface SelectOption<T extends string> {
  * chosen one's name and a chevron, as tall as a md button; a tap opens the
  * system's list (a menu on iOS). The width is fixed, so a choice, or the
  * stored choice arriving after hydration, never moves the row. `value` null
- * shows no name until the stored choice is known in the browser. `quiet`:
- * a small outline chip among ghost buttons (a replay's pace).
+ * shows no name until the stored choice is known in the browser.
  */
-export function Select<T extends string>({ label, value, options, onChange, placeholder, disabled = false, quiet = false, className = 'w-32' }: {
+export function Select<T extends string>({ label, value, options, onChange, placeholder, disabled = false, className = 'w-32' }: {
   /** The choice's name, for screen readers. */
   label: string;
   value: T | null;
@@ -401,26 +400,11 @@ export function Select<T extends string>({ label, value, options, onChange, plac
   /** Shown, muted, while none is chosen (a saved set before one is picked). */
   placeholder?: string;
   disabled?: boolean;
-  quiet?: boolean;
   /** Its width; wide enough for the longest name. */
   className?: string;
 }) {
   const chosen = options.find((option) => option.value === value);
   const empty = placeholder ? 'text-zinc-500 dark:text-zinc-400' : 'text-transparent dark:text-transparent';
-  if (quiet) {
-    // The choice drawn as a small quiet pill; the system's list over it, unseen, a finger's 44 px tall (16 px text, so a phone does not zoom).
-    return (
-      <span data-ui="Select" className={`relative inline-flex h-11 shrink-0 items-center rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-emerald-600 ${className}`}>
-        <span aria-hidden className={`inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-xs font-medium tabular-nums text-zinc-600 dark:border-zinc-800 dark:text-zinc-300 ${disabled ? 'opacity-50' : ''}`}>
-          {chosen?.label}
-        </span>
-        <select aria-label={label} value={chosen ? chosen.value : ''} disabled={disabled} onChange={(event) => onChange(event.target.value as T)}
-          className="absolute inset-0 cursor-pointer appearance-none text-base opacity-0 focus:outline-none disabled:cursor-default">
-          {options.map((option) => <option key={option.value} value={option.value} lang={option.lang}>{option.label}</option>)}
-        </select>
-      </span>
-    );
-  }
   return (
     <span data-ui="Select" className={`relative inline-flex shrink-0 ${className}`}>
       <select

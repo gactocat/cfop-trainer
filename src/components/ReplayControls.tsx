@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { isTwoLayerStage, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
-import { REPLAY_SPEEDS, type ReplaySpeed } from '@/lib/replay-speed-store';
+import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { StepButtons } from './CubeSteps';
+import { ReplaySpeedControl } from './ReplaySpeed';
 import { STAGE_COLOUR, STAGE_LABEL } from './SolveStages';
-import { iconButtonClass, PauseIcon, PlayIcon, ReplayIcon, Select, SkipIcon } from './ui';
+import { iconButtonClass, PauseIcon, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 
 /** Where the replay is, and what its play button does. */
 export interface ReplayState {
@@ -182,9 +183,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
         <span aria-hidden className="absolute top-[29px] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
           style={{ left: `${share * 100}%`, opacity: state.timed && (step > 0 || live) ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
       </div>
-      {/* A list of a few paces (the system's menu), as a chip as small as the steps' count across. */}
-      <Select label={t('solve.steps.speed')} value={String(state.speed)} quiet className="justify-self-start"
-        options={REPLAY_SPEEDS.map((v) => ({ value: String(v), label: `${v}×` }))} onChange={(v) => state.setSpeed(Number(v) as ReplaySpeed)} />
+      <ReplaySpeedControl speed={state.speed} setSpeed={state.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={state.go} quiet gap="gap-3"
         before={stageButton(state.prevStage, step === 0, t('solve.steps.prevStage'), <SkipIcon className="size-4 rotate-180" />)}
         after={stageButton(state.nextStage, step >= last, t('solve.steps.nextStage'), <SkipIcon />)}>
