@@ -14,12 +14,11 @@ import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
-import { countedMs, formatInspection, formatRecordTime, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
+import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
-import { SegmentTime } from './TimerDigits';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 
 const PAGE = 50;
@@ -95,6 +94,9 @@ function useRowStages(record: SolveRecord) {
   }, [record]);
 }
 
+/** The s after a row's time: a size smaller and muted, on the figures' baseline. */
+const UNIT = 'ml-px text-xs text-zinc-500 dark:text-zinc-400';
+
 /** A row's figure after moves and TPS: its name muted, its value as the Recog share's. */
 function RowFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -105,8 +107,10 @@ function RowFigure({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-// One solve in the list, the whole row opening its page. Its time in the
-// big timer's segments (a DNF's own time beside it, smaller), when and how
+// One solve in the list, the whole row opening its page. Its time in
+// seconds, the s quieter than the figures as the session's mean has it
+// (a +2's + after the s, as the result puts it after the time; a DNF's own
+// time beside it, smaller), when and how
 // it was timed (a small star before it for a favourite); under them, moves
 // and TPS with a cube, and at the right the inspection (whole seconds) and
 // the cross's colour; then with a cube, the stages as a bar across the row
@@ -135,10 +139,12 @@ function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
       <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
-            <span className="flex items-baseline text-zinc-900 dark:text-zinc-50">
-              <SegmentTime text={formatRecordTime(record)} className="text-[15px]" />
+            <span className="flex items-baseline font-mono tabular-nums">
+              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{formatSolveTime(countedMs(record))}</span>
+              {record.penalty !== 'dnf' && <span className={UNIT}>s</span>}
+              {record.penalty === 'plus2' && <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">+</span>}
               {record.penalty === 'dnf' && (
-                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">(<SegmentTime text={formatSolveTime(record.ms)} />)</span>
+                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">({formatSolveTime(record.ms)}s)</span>
               )}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
