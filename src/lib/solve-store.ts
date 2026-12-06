@@ -21,6 +21,7 @@ import {
 import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeSolveRecord } from '@/lib/practice-solve';
 import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
 import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
+import { openDatabase, within } from '@/lib/indexed-db';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
@@ -38,21 +39,12 @@ const PAGE = 1000;
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(SOLVES_DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(SOLVES, { keyPath: 'id' });
-      store.createIndex('event', ['event', 'recordedAt']);
-    };
-    request.onsuccess = () => {
-      // Let the database be deleted (developer mode's reset) instead of blocking it.
-      request.result.onversionchange = () => { request.result.close(); dbPromise = null; };
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      dbPromise = null;
-      reject(request.error);
-    };
+  dbPromise ??= openDatabase(SOLVES_DB_NAME, 1, (db) => {
+    const store = db.createObjectStore(SOLVES, { keyPath: 'id' });
+    store.createIndex('event', ['event', 'recordedAt']);
+  }, () => { dbPromise = null; }).catch((error: unknown) => {
+    dbPromise = null;
+    throw error;
   });
   return dbPromise;
 }
@@ -68,7 +60,8 @@ function done(tx: IDBTransaction): Promise<void> {
 /**
  * Run `work` on the database, opening it again once if that fails: WebKit
  * (Safari, the iOS app) can lose the connection while the page is in the
- * background, and every transaction on it fails from then on.
+ * background, and every transaction on it fails (or never answers) from
+ * then on.
  */
 async function withDb<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
   const db = await open();
@@ -86,12 +79,12 @@ async function withDb<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
 function deviceSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | null): DeviceSolves<R> | null {
   return typeof indexedDB === 'undefined' ? null : {
   async load(event) {
-    const records = await withDb((db) => new Promise<unknown[]>((resolve, reject) => {
+    const records = await withDb((db) => within(new Promise<unknown[]>((resolve, reject) => {
       const range = IDBKeyRange.bound([event, ''], [event, '￿']);
       const request = db.transaction(SOLVES, 'readonly').objectStore(SOLVES).index('event').getAll(range);
       request.onsuccess = () => resolve(request.result as unknown[]);
       request.onerror = () => reject(request.error);
-    }));
+    })));
     return records.map(parse).filter((r): r is R => r !== null);
   },
   async put(record) {

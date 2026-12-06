@@ -697,11 +697,14 @@ function feed(session: CubeSolveSession, alg: string) {
     const serverRows = new Map(server.map((r) => [r.id, r]));
     const outboxes = new Map<string, Outbox>();
     const decisions = new Map<string, ImportDecision>(decision ? [['u1', decision]] : []);
-    const failures = { save: 0, load: 0 };
+    const failures = { save: 0, load: 0, device: 0 };
     const gate: { held: Promise<void> | null } = { held: null };
     let online = true;
     const device: DeviceSolves = {
-      load: async (event) => [...deviceRows.values()].filter((r) => r.event === event),
+      load: async (event) => {
+        if (failures.device > 0) { failures.device--; throw new DOMException('IndexedDB did not answer', 'TimeoutError'); }
+        return [...deviceRows.values()].filter((r) => r.event === event);
+      },
       put: async (r) => { deviceRows.set(r.id, JSON.parse(JSON.stringify(r))); },
       remove: async (id) => { deviceRows.delete(id); },
     };
@@ -881,6 +884,19 @@ function feed(session: CubeSolveSession, alg: string) {
     eq(hasSolves(empty.library.getSnapshot('cfop')), false, 'loaded, none: no icon');
     eq(hasSolves({ status: 'unavailable', solves: [] }), false, 'no storage: no icon');
     eq(hasSolves({ status: 'error', solves: [solve(2)] }), true, 'a failed load with solves waiting: they are listed');
+  }
+  // A guest's device that did not answer (WebKit): nothing to wait for, read again back in the foreground.
+  {
+    const w = world({ onDevice: [solve(1)] });
+    w.failures.device = 1;
+    w.library.setSource({ kind: 'device' });
+    w.library.getSnapshot('cfop');
+    await settle();
+    eq(w.library.getSnapshot('cfop').status, 'unavailable', 'a device read that failed ends the loading');
+    w.library.resume();
+    await settle();
+    const snap = w.library.getSnapshot('cfop');
+    ok(snap.status === 'ready' && eqIds(snap.solves, ['01']), 'back in the foreground: the device is read again');
   }
   // Halted (developer mode's reset): waits for the save on its way, then sends nothing more.
   {

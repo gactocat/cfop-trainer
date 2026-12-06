@@ -404,9 +404,16 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       if (snapshots.get(event)?.status === 'error') void load(event);
       else void flush();
     },
-    /** Back online, or back in the foreground: load again what failed to load, and send what is waiting. */
+    /**
+     * Back online, or back in the foreground: load again what failed to
+     * load (the account's, or the device's when it did not answer), and
+     * send what is waiting.
+     */
     resume() {
-      if (deps.online()) for (const [event, snapshot] of snapshots) if (snapshot.status === 'error') void load(event);
+      for (const [event, snapshot] of snapshots) {
+        if (snapshot.status === 'error' && deps.online()) void load(event);
+        else if (snapshot.status === 'unavailable' && device && source.kind === 'device') void load(event);
+      }
       void flush();
     },
     /** Changes of every kind the server does not have yet (0 for a guest). */

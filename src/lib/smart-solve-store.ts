@@ -3,6 +3,7 @@
 // enters the account document or its allow-list, and the existing time
 // records (RandomSolve) keep their shape, so older app versions are unaffected.
 
+import { openDatabase, within } from '@/lib/indexed-db';
 import type { SmartSolveRecord } from '@/lib/smart-cube/solve-record';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 
@@ -17,24 +18,33 @@ const listeners = new Set<() => void>();
 export const smartSolvesAvailable = () => typeof indexedDB !== 'undefined';
 
 function open(): Promise<IDBDatabase> {
-  dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(SMART_SOLVES_DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(SOLVES, { keyPath: 'id' });
-      store.createIndex('case', ['practice', 'caseId']);
-      store.createIndex('recordedAt', 'recordedAt');
-    };
-    request.onsuccess = () => {
-      // Let the database be deleted (developer mode's reset) instead of blocking it.
-      request.result.onversionchange = () => { request.result.close(); dbPromise = null; };
-      resolve(request.result);
-    };
-    request.onerror = () => {
-      dbPromise = null;
-      reject(request.error);
-    };
+  dbPromise ??= openDatabase(SMART_SOLVES_DB_NAME, 1, (db) => {
+    const store = db.createObjectStore(SOLVES, { keyPath: 'id' });
+    store.createIndex('case', ['practice', 'caseId']);
+    store.createIndex('recordedAt', 'recordedAt');
+  }, () => { dbPromise = null; }).catch((error: unknown) => {
+    dbPromise = null;
+    throw error;
   });
   return dbPromise;
+}
+
+/**
+ * Read from the database, opening it again once if that fails or does not
+ * answer: WebKit (Safari, the iOS app) can lose the connection while the
+ * page is in the background.
+ */
+async function read<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await within(work(db));
+  } catch {
+    if (dbPromise) {
+      try { db.close(); } catch { /* already closed */ }
+      dbPromise = null;
+    }
+    return within(work(await open()));
+  }
 }
 
 function done(tx: IDBTransaction): Promise<void> {
@@ -77,15 +87,12 @@ export async function addSmartSolve(record: SmartSolveRecord): Promise<void> {
 
 /** Solves for one case, newest first. */
 export async function smartSolvesFor(practice: TrainerPractice, caseId: string): Promise<SmartSolveRecord[]> {
-  const db = await open();
-  const tx = db.transaction(SOLVES, 'readonly');
-  const records = await result(tx.objectStore(SOLVES).index('case').getAll([practice, caseId]) as IDBRequest<SmartSolveRecord[]>);
+  const records = await read((db) => result(db.transaction(SOLVES, 'readonly').objectStore(SOLVES).index('case').getAll([practice, caseId]) as IDBRequest<SmartSolveRecord[]>));
   return records.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
 }
 
 export async function countSmartSolves(): Promise<number> {
-  const db = await open();
-  return result(db.transaction(SOLVES, 'readonly').objectStore(SOLVES).count());
+  return read((db) => result(db.transaction(SOLVES, 'readonly').objectStore(SOLVES).count()));
 }
 
 export async function deleteSmartSolve(id: string): Promise<void> {
