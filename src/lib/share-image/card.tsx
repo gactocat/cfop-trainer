@@ -797,7 +797,8 @@ function sticker(colour: CubeColour, a: number) {
 
 /**
  * The two looks, one design: the card with its corners rounded and a soft
- * shadow, the stages' colours as a short band at its top, on the cube's
+ * shadow (the stages' colours as a short band at its top when nothing on it
+ * shows them, TopBand), on the cube's
  * colours washed faintly into the backdrop's corners. Dark, a graphite card
  * in a room lit by them; light, a white card on paper barely tinted.
  */
@@ -821,7 +822,12 @@ function backdropWash(wash: number, light: boolean) {
   ].join(', ');
 }
 
-/** The stages' colours as a short band at the card's top, its ends clear of the rounded corners (Satori does not clip a child to them). */
+/**
+ * The stages' colours as a short band at the card's top, its ends clear of
+ * the rounded corners (Satori does not clip a child to them). Only on a card
+ * that does not show them already: a solve with stages has them in its
+ * stages, so it goes without.
+ */
 function TopBand() {
   return (
     <div style={{ display: 'flex', position: 'absolute', top: 0, left: 120, right: 120, height: 6, borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
@@ -837,6 +843,7 @@ function ShareCard({ payload, logo, link = false }: { payload: AnySharePayload; 
   const size = link ? LINK_IMAGE : practice ? PRACTICE_SHARE_IMAGE : shareImageSize(payload as SharePayload);
   const margin = link ? LINK_CARD_MARGIN : CARD_MARGIN;
   const text = shareText(payload.locale);
+  const staged = !practice && (payload as SharePayload).stages.length > 0;
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', backgroundColor: look.backdrop, backgroundImage: backdropWash(look.wash, payload.theme === 'light') }}>
       <div style={{
@@ -844,10 +851,10 @@ function ShareCard({ payload, logo, link = false }: { payload: AnySharePayload; 
         gap: u(12), padding: u(PAD), borderRadius: 44, border: `1.5px solid ${look.border}`, boxShadow: look.shadow,
         backgroundColor: T[900], color: T[100], fontFamily: SANS,
       }}>
-        <TopBand />
+        {!staged && <TopBand />}
         {practice ? (link ? <PracticeLinkCard payload={practice} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} /> : <PracticeCard payload={practice} text={text} />)
           : link ? <LinkCard payload={payload as SharePayload} text={text} inner={(size.width - margin * 2) / SCALE - PAD * 2} />
-            : (payload as SharePayload).stages.length > 0 ? <StagedCard payload={payload as SharePayload} text={text} /> : <HandCard payload={payload as SharePayload} text={text} />}
+            : staged ? <StagedCard payload={payload as SharePayload} text={text} /> : <HandCard payload={payload as SharePayload} text={text} />}
         <Footer logo={logo} />
       </div>
     </div>
