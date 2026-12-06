@@ -83,6 +83,17 @@ export function facelets(state: CubeState): Face[] {
   return out;
 }
 
+/** The stickers of the layer next to `face`: its own nine and the side stickers of its corners and edges (21). */
+export function layerFacelets(face: Face): number[] {
+  const offset = FACES.indexOf(face) * 9;
+  const own = Array.from({ length: 9 }, (_, k) => offset + k);
+  const sides = [
+    ...CORNER_FACES.flatMap((faces, i) => (faces.includes(face) ? CORNER_FACELETS[i] : [])),
+    ...EDGE_FACELETS.filter((_, i) => EDGE_FACES[i].includes(face)).flat(),
+  ].filter((f) => f < offset || f >= offset + 9);
+  return [...own, ...sides];
+}
+
 export interface FaceParts {
   crossEdges: number[];
   /** The F2L pairs around the face: a corner on it and the edge beside it. */

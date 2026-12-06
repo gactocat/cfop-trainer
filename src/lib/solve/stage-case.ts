@@ -22,7 +22,7 @@ import { rotationNeutral } from '@/lib/cube-rotation';
 import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
-import { cfopLevel, CORNER_FACES, EDGE_FACES, OPPOSITE, slotPieces } from '@/lib/solve/cfop-split';
+import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces } from '@/lib/solve/cfop-split';
 import { recordStageStarts } from '@/lib/solve/mode-record';
 import { recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -140,8 +140,36 @@ const cornerIn = (corner: number, faces: readonly Face[]) => faces.every((f) => 
 export function ollCaseOf(state: CubeState, cross: Face): StageCase | null {
   const oriented = (s: CubeState) => cfopLevel(s, cross) >= 6;
   if (oriented(state)) return { stage: 'oll', skip: true };
-  const i = caseByAlgorithm(state, OLL_CASES, crossDownFrame(cross), oriented);
-  return i === null ? null : { stage: 'oll', id: OLL_IDS[i] };
+  // Which stickers of the last layer show its colour decide the case.
+  if (cfopLevel(state, cross) < 5) return null;
+  const top = OPPOSITE[cross];
+  return remembered(`o${cross}${lastLayerKey(state, cross, (f) => (f === top ? '1' : '0'))}`, () => {
+    const i = caseByAlgorithm(state, OLL_CASES, crossDownFrame(cross), oriented);
+    return i === null ? null : { stage: 'oll', id: OLL_IDS[i] };
+  });
+}
+
+// Cases already matched, by their last layer's stickers: matching tries
+// every algorithm, and the Stats page names the cases of thousands of solves.
+const matched = new Map<string, StageCase | null>();
+function remembered(key: string, match: () => StageCase | null): StageCase | null {
+  if (!matched.has(key)) matched.set(key, match());
+  return matched.get(key)!;
+}
+
+/**
+ * The last layer's 21 stickers (the cross at the bottom), each written by
+ * `sticker`, the same whatever turn of the last layer it is seen after
+ * (the least of the four), as a case is the same whatever its AUF.
+ */
+function lastLayerKey(state: CubeState, cross: Face, sticker: (face: Face) => string): string {
+  const top = OPPOSITE[cross];
+  const places = layerFacelets(top);
+  const keys = [0, 1, 2, 3].map((n) => {
+    const stickers = facelets(n ? applyTurn(state, top, n) : state);
+    return places.map((i) => sticker(stickers[i])).join('');
+  });
+  return keys.reduce((a, b) => (b < a ? b : a));
 }
 
 /** The PLL case of a cube whose last layer is oriented, its cross on `cross`; null when none fits. */
@@ -149,8 +177,11 @@ export function pllCaseOf(state: CubeState, cross: Face): StageCase | null {
   const top = OPPOSITE[cross];
   const solved = (s: CubeState) => solvedButFor(s, top);
   if (solved(state)) return { stage: 'pll', skip: true };
-  const i = caseByAlgorithm(state, PLL_CASES, crossDownFrame(cross), solved);
-  return i === null ? null : { stage: 'pll', id: PLL_IDS[i] };
+  if (cfopLevel(state, cross) < 5) return null;
+  return remembered(`p${cross}${lastLayerKey(state, cross, (f) => f)}`, () => {
+    const i = caseByAlgorithm(state, PLL_CASES, crossDownFrame(cross), solved);
+    return i === null ? null : { stage: 'pll', id: PLL_IDS[i] };
+  });
 }
 
 /**

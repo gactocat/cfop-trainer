@@ -632,7 +632,7 @@ function byAlgorithm(
  */
 export function caseByAlgorithm(state: CubeState, cases: readonly (readonly string[])[], frame: Frame, done: (s: CubeState) => boolean): number | null {
   const fits = (alg: string) => AUFS.some((auf) => {
-    const planned = planWithAuf('oll', auf, withoutLeadingY(alg), frame, frame.U);
+    const planned = plannedWithAuf(auf, alg, frame);
     return planned !== null && done(applyPiece(state, planned));
   });
   let best: number | null = null;
@@ -645,6 +645,15 @@ export function caseByAlgorithm(state: CubeState, cases: readonly (readonly stri
     }
   });
   return best;
+}
+
+// Algorithms planned for caseByAlgorithm, by AUF, algorithm and frame: the
+// same few hundred are tried for every solve named.
+const planned = new Map<string, Piece | null>();
+function plannedWithAuf(auf: string, alg: string, frame: Frame): Piece | null {
+  const key = `${frame.U}${frame.F}|${auf}|${alg}`;
+  if (!planned.has(key)) planned.set(key, planWithAuf('oll', auf, withoutLeadingY(alg), frame, frame.U));
+  return planned.get(key)!;
 }
 
 /** The cube is solved but for a turn of `face` (or not even that). */
