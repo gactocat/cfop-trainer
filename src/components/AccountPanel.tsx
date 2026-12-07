@@ -5,7 +5,12 @@ import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
-import { finishRecovery, getCallbackError, getRecoveryServerSnapshot, getRecoverySnapshot, signOutAccount, subscribeRecovery } from '@/lib/account-session';
+import {
+  finishRecovery, getAccountProviders, getAccountProvidersServerSnapshot, getCallbackError, getCallbackErrorServerSnapshot,
+  getReauth, getReauthServerSnapshot, getRecoveryServerSnapshot, getRecoverySnapshot, setReauth, signOutAccount, subscribeRecovery,
+} from '@/lib/account-session';
+import { deletionMethod, OAuthCanceled, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
+import { OAuthButtons } from './OAuthButtons';
 import { initializeAccount, reloadAccount } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
 import { authRedirectUrl } from '@/lib/native';
@@ -39,7 +44,9 @@ export function AccountPanel() {
   const { t } = useT();
   const state = usePersistence();
   const recovery = useSyncExternalStore(subscribeRecovery, getRecoverySnapshot, getRecoveryServerSnapshot);
-  const callbackError = useSyncExternalStore(subscribeRecovery, getCallbackError, getRecoveryServerSnapshot);
+  const callbackError = useSyncExternalStore(subscribeRecovery, getCallbackError, getCallbackErrorServerSnapshot);
+  const accountProviders = useSyncExternalStore(subscribeRecovery, getAccountProviders, getAccountProvidersServerSnapshot);
+  const reauthState = useSyncExternalStore(subscribeRecovery, getReauth, getReauthServerSnapshot);
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,18 +56,47 @@ export function AccountPanel() {
   const [error, setError] = useState<MessageKey | null>(null);
   // The address a confirmation email went to: its page replaces the form.
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [deletingChosen, setDeleting] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  // The provider whose sheet or page is open.
+  const [pending, setPending] = useState<OAuthProvider | null>(null);
+  const providers = oauthProviders();
+  // A Google or Apple account confirms its deletion by signing in again.
+  const deleteWith = deletionMethod(accountProviders);
+  const reauth = reauthState && reauthState.userId === state.userId && reauthState.provider === deleteWith ? reauthState : null;
+  // Back from that sign-in, the deletion is where it was left.
+  const deleting = deletingChosen || !!reauth;
+  const cancelDelete = () => { setDeleting(false); setDeletePassword(''); setError(null); setReauth(null); };
   const confirmDelete = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || !state.userId || !state.online) return;
+    if (deleteWith !== 'password' && !reauth) return;
     setBusy(true); setError(null); setNotice(null);
     try {
-      await deleteCurrentAccount(deletePassword, state.userId);
+      await deleteCurrentAccount(deleteWith === 'password' ? { password: deletePassword } : { provider: deleteWith, appleCode: reauth?.appleCode }, state.userId);
+      setReauth(null);
       track('account_deleted', {});
     }
-    catch (error) { setError(error instanceof AccountDeletionError ? error.messageKey : 'account.deleteFailed'); }
+    catch (error) {
+      const key = error instanceof AccountDeletionError ? error.messageKey : 'account.deleteFailed';
+      if (key === 'account.deleteReauthExpired') setReauth(null);
+      setError(key);
+    }
     finally { setBusy(false); setDeletePassword(''); }
+  };
+  const withProvider = async (provider: OAuthProvider, purpose: 'signIn' | 'delete') => {
+    if (busy) return;
+    setBusy(true); setPending(provider); setError(null); setNotice(null);
+    try {
+      const userId = purpose === 'delete' ? state.userId : null;
+      // On the web the page leaves here, and this does not return.
+      const result = await signInWithProvider(provider, purpose, userId);
+      if (purpose === 'signIn') track('account_signed_in', { method: provider });
+      else if (result.session.user.id !== userId) setError('account.deleteSession');
+      else setReauth({ provider, userId: result.session.user.id, at: Date.now(), appleCode: result.appleCode });
+    } catch (error) {
+      if (!(error instanceof OAuthCanceled)) setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : 'account.providerFailed');
+    } finally { setBusy(false); setPending(null); }
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -84,7 +120,7 @@ export function AccountPanel() {
           setSentTo(email.trim()); setPassword(''); setError('account.unconfirmed'); return;
         }
         if (result.error) throw result.error;
-        track('account_signed_in', {});
+        track('account_signed_in', { method: 'password' });
       } else if (mode === 'signUp') {
         const result = await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirectTo } });
         if (result.error) throw result.error;
@@ -156,13 +192,16 @@ export function AccountPanel() {
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
             <h3 className="text-sm font-medium">{t('account.delete')}</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteWarning')}</p>
-            <label className="block text-sm font-medium">{t('account.deletePassword')}
+            {deleteWith === 'password' ? <label className="block text-sm font-medium">{t('account.deletePassword')}
               <input type="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
-            </label>
+            </label> : reauth ? <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t('account.deleteReauthDone')}</p> : <>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
+              <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
+            </>}
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={busy || !state.online || !deletePassword} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy}>{t('account.deleteConfirm')}</BusyLabel></button>
-              <button type="button" className={textAction} disabled={busy} onClick={() => { setDeleting(false); setDeletePassword(''); setError(null); }}>{t('common.cancel')}</button>
+              <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
+              <button type="button" className={textAction} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
             </div>
           </form> : <button type="button" disabled={busy || !state.online} className={buttonClass('danger', 'sm')} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
         </section>
@@ -178,6 +217,13 @@ export function AccountPanel() {
         </div>
       </section> : <>
         {(recovery || mode !== 'signIn') && <h3 className="text-sm font-medium">{t(recovery ? 'account.newPassword' : `account.${mode}`)}</h3>}
+        {!recovery && mode !== 'reset' && providers.length > 0 && <>
+          <OAuthButtons providers={providers} busy={busy} pending={pending} disabled={!state.online || (state.mode === 'boot' && !state.error)}
+            onSelect={(provider) => { void withProvider(provider, 'signIn'); }} />
+          <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+            <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />{t('account.or')}<span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+          </div>
+        </>}
         <form onSubmit={(event) => { void submit(event); }} className="space-y-3">
           {!recovery && <label className="block text-sm font-medium">{t('account.email')}
             <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className={input} />
@@ -191,7 +237,7 @@ export function AccountPanel() {
               <input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={input} />
             </label>
           </>}
-          <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
+          <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
         {!recovery && <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={textAction} onClick={() => {
@@ -201,7 +247,7 @@ export function AccountPanel() {
         {(recovery || state.error === 'session') && <button className={textAction} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
       {notice && <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t(notice)}</p>}
-      {(error || callbackError) && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t(error ?? 'account.linkFailed')}</p>}
+      {(error || callbackError) && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>
     <div className="px-1"><PublicLinks onNavigate={closeAppDialog} /></div>

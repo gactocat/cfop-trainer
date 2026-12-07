@@ -97,7 +97,7 @@ table in step with them.
 | `algorithm_starred` | An algorithm is starred | `practice`, `case_id` |
 | `case_set_saved` | A set of cases is saved or updated | `practice`, `cases` (how many), `updated` |
 | `account_signed_up` | An account is created | none |
-| `account_signed_in` | Sign-in with a password succeeds | none |
+| `account_signed_in` | Sign-in succeeds: with a password, or with Google or Apple (on the web, sent when the page comes back signed in) | `method` (`password`, `google`, `apple`; none before 2026-12-07) |
 | `account_deleted` | An account is deleted | none |
 | `language_changed` | The language is chosen in the settings | `language` |
 | `theme_changed` | The theme is chosen in the settings | `theme` (`system`, `light`, `dark`) |

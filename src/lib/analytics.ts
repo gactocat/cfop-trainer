@@ -50,7 +50,7 @@ export interface AnalyticsEvents {
   algorithm_starred: { practice: Practice; case_id: string };
   case_set_saved: { practice: Practice; cases: number; updated: boolean };
   account_signed_up: Record<string, never>;
-  account_signed_in: Record<string, never>;
+  account_signed_in: { method: 'password' | 'google' | 'apple' };
   account_deleted: Record<string, never>;
   language_changed: { language: Locale };
   theme_changed: { theme: 'system' | 'light' | 'dark' };

@@ -1,7 +1,8 @@
 # Account setup
 
-CFOP Trainer uses Supabase Auth (email and password) and PostgreSQL. No Google
-Cloud app registration or custom password database is needed. Without the two
+CFOP Trainer uses Supabase Auth (email and password, and optionally Google and
+Apple) and PostgreSQL. Google and Apple sign-in are off until they are set up
+and switched on; see [Google and Apple sign-in](auth/google-apple-setup.md). Without the two
 public environment variables below, guest mode remains available and sign-in is
 shown as unavailable.
 
@@ -87,7 +88,8 @@ remove the existing table to resolve an “already exists” message.
 
 In **Authentication**, enable the Email provider and allow new user sign-ups.
 Keep email confirmation enabled and set the minimum password length to at least
-8 characters. Other sign-in providers are not required.
+8 characters. Google and Apple are set up separately
+([Google and Apple sign-in](auth/google-apple-setup.md)).
 
 In **Authentication → URL Configuration**, enter the confirmed production
 domain for `cfop-trainer`:
@@ -364,7 +366,10 @@ npx supabase@latest functions deploy delete-account --project-ref lwlsbgcksljmon
 `supabase/config.toml` configures only this function; do not push it as a full
 remote Auth configuration. Gateway JWT verification is disabled because the
 handler validates the bearer token using Auth's user endpoint, supporting
-asymmetric keys and rejecting deleted users. It rechecks the current password,
+asymmetric keys and rejecting deleted users. It rechecks the current password
+(an account without one, signed in with Google or Apple, must have signed in
+within the last 10 minutes; an Apple account's Apple tokens are revoked first,
+with the `APPLE_*` function secrets),
 never accepts a target user ID, and hard-deletes the authenticated user through
 the server-only admin API. The database foreign key cascades account_data.
 The service-role key is supplied by the Edge Function environment, never clients.

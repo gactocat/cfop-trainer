@@ -1,4 +1,6 @@
+import AuthenticationServices
 import Capacitor
+import CryptoKit
 import Security
 import UIKit
 
@@ -12,8 +14,11 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "signInWithApple", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "signInWithGoogle", returnType: CAPPluginReturnPromise)
     ]
+    private let signIn = NativeSignIn()
 
     private func query(_ call: CAPPluginCall) -> [String: Any]? {
         guard let key = call.getString("key"), key.hasPrefix("sb-"), key.count < 256 else {
@@ -88,6 +93,26 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             self.bridge?.viewController?.setNeedsStatusBarAppearanceUpdate()
             call.resolve()
         }
+    }
+
+    // Sign in with Apple: the system's sheet, its ID token for Supabase.
+    @objc func signInWithApple(_ call: CAPPluginCall) {
+        guard let nonce = call.getString("nonce"), nonce.count == 64 else {
+            call.reject("Invalid sign-in request")
+            return
+        }
+        DispatchQueue.main.async { self.signIn.apple(nonce: nonce, window: self.bridge?.viewController?.view.window, call: call) }
+    }
+
+    // Google: its sign-in page in the system's authentication session, for
+    // the app's OAuth client, then its ID token for Supabase.
+    @objc func signInWithGoogle(_ call: CAPPluginCall) {
+        guard let clientId = call.getString("clientId"), clientId.hasSuffix(".apps.googleusercontent.com"), clientId.count < 200,
+              let nonce = call.getString("nonce"), nonce.count == 64 else {
+            call.reject("Invalid sign-in request")
+            return
+        }
+        DispatchQueue.main.async { self.signIn.google(clientId: clientId, nonce: nonce, window: self.bridge?.viewController?.view.window, call: call) }
     }
 
     // The page has drawn its first screen: the launch cover goes.
@@ -191,5 +216,127 @@ struct StaticExportRouter: Router {
             return root.appendingPathComponent("404.html").path
         }
         return requested.path
+    }
+}
+
+// Google and Apple sign-in. Tokens go back to the page only; nothing is
+// logged or kept here.
+final class NativeSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
+    private var appleCall: CAPPluginCall?
+    private var appleController: ASAuthorizationController?
+    private var googleSession: ASWebAuthenticationSession?
+    private weak var window: UIWindow?
+
+    func apple(nonce: String, window: UIWindow?, call: CAPPluginCall) {
+        appleCall?.reject("Sign-in replaced", "canceled")
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.email]
+        request.nonce = nonce
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.window = window
+        appleCall = call
+        appleController = controller
+        controller.performRequests()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        defer { appleCall = nil; appleController = nil }
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let data = credential.identityToken, let token = String(data: data, encoding: .utf8) else {
+            appleCall?.reject("Apple returned no identity token")
+            return
+        }
+        var result: [String: Any] = ["idToken": token]
+        if let code = credential.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }) { result["authorizationCode"] = code }
+        appleCall?.resolve(result)
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        defer { appleCall = nil; appleController = nil }
+        let canceled = (error as? ASAuthorizationError)?.code == .canceled
+        appleCall?.reject(canceled ? "Sign-in canceled" : "Sign in with Apple failed", canceled ? "canceled" : String((error as NSError).code))
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { anchor() }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor() }
+    private func anchor() -> ASPresentationAnchor {
+        window ?? UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
+    }
+
+    private static func random() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        return base64url(Data(bytes))
+    }
+    private static func base64url(_ data: Data) -> String {
+        data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    func google(clientId: String, nonce: String, window: UIWindow?, call: CAPPluginCall) {
+        googleSession?.cancel()
+        // The iOS client's redirect: its ID reversed, as Google gives it.
+        let scheme = "com.googleusercontent.apps." + clientId.replacingOccurrences(of: ".apps.googleusercontent.com", with: "")
+        let redirect = scheme + ":/oauth2redirect"
+        let verifier = Self.random()
+        let challenge = Self.base64url(Data(SHA256.hash(data: Data(verifier.utf8))))
+        let state = Self.random()
+        var components = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+        components.queryItems = [
+            URLQueryItem(name: "client_id", value: clientId),
+            URLQueryItem(name: "redirect_uri", value: redirect),
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "scope", value: "openid email"),
+            URLQueryItem(name: "code_challenge", value: challenge),
+            URLQueryItem(name: "code_challenge_method", value: "S256"),
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "nonce", value: nonce),
+            URLQueryItem(name: "prompt", value: "select_account"),
+        ]
+        self.window = window
+        let session = ASWebAuthenticationSession(url: components.url!, callback: .customScheme(scheme)) { [weak self] url, error in
+            self?.googleSession = nil
+            if let error {
+                let canceled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+                call.reject(canceled ? "Sign-in canceled" : "Google sign-in failed", canceled ? "canceled" : String((error as NSError).code))
+                return
+            }
+            let items = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+            let value = { (name: String) in items.first { $0.name == name }?.value }
+            guard value("state") == state, let code = value("code") else {
+                call.reject(value("error") == "access_denied" ? "Sign-in canceled" : "Google sign-in failed", value("error") == "access_denied" ? "canceled" : nil)
+                return
+            }
+            Self.exchange(code: code, clientId: clientId, verifier: verifier, redirect: redirect, call: call)
+        }
+        session.presentationContextProvider = self
+        googleSession = session
+        if !session.start() { googleSession = nil; call.reject("Google sign-in failed") }
+    }
+
+    // The code for tokens at Google's token endpoint (PKCE, no client secret).
+    private static func exchange(code: String, clientId: String, verifier: String, redirect: String, call: CAPPluginCall) {
+        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var form = URLComponents()
+        form.queryItems = [
+            URLQueryItem(name: "code", value: code),
+            URLQueryItem(name: "client_id", value: clientId),
+            URLQueryItem(name: "code_verifier", value: verifier),
+            URLQueryItem(name: "redirect_uri", value: redirect),
+            URLQueryItem(name: "grant_type", value: "authorization_code"),
+        ]
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            guard (response as? HTTPURLResponse)?.statusCode == 200, let data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let token = json["id_token"] as? String else {
+                call.reject("Google sign-in failed")
+                return
+            }
+            call.resolve(["idToken": token])
+        }.resume()
     }
 }

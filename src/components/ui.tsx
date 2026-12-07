@@ -76,6 +76,10 @@ const BUTTON_VARIANT = {
   pressed: 'border border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900',
   /** Deletes or ends something for good. */
   danger: 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-zinc-900 dark:text-rose-300 dark:hover:bg-rose-950/50',
+  /** Sign in with Google, in Google's colours for its button (light and dark). */
+  google: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-[#f2f2f2] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#2a2a2b]',
+  /** Sign in with Apple: black on a light page, white on a dark one (Apple's HIG). */
+  apple: 'bg-black text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200',
 } as const;
 
 export type ButtonVariant = keyof typeof BUTTON_VARIANT;

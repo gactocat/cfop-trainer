@@ -74,4 +74,86 @@ response = await handler(new Request('https://example.test/delete-account', { me
 assert.equal(response.status, 403);
 assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
 assert.equal((await handler(new Request('https://example.test/delete-account'))).status, 405);
+
+// Google and Apple accounts: a recent sign-in instead of the password, and
+// Apple's tokens revoked with a client secret signed by the .p8 key.
+const { privateKey: appleKey, publicKey: applePublic } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', appleKey)).toString('base64')}\n-----END PRIVATE KEY-----`;
+const nowSeconds = 1_800_000_000;
+const jwt = (amr: unknown) => `e30.${Buffer.from(JSON.stringify({ sub: userId, amr })).toString('base64url')}.sig`;
+let providers = ['apple'];
+let appleCalls: { path: string; form: URLSearchParams }[] = [];
+let appleStatus = 200;
+calls = [];
+const oauthHandler = createDeleteAccountHandler({
+  url: 'https://example.test', anonKey: 'public-test-key', serviceKey: 'private-test-key', now: () => nowSeconds,
+  apple: { teamId: 'TEAMID1234', keyId: 'KEYID12345', privateKey: pem, servicesId: 'app.cfop.signin', bundleId: 'com.gactocat.cfoptrainer' },
+  fetcher: async (input, init) => {
+    const target = String(input);
+    if (target.startsWith('https://appleid.apple.com/auth/')) {
+      const form = new URLSearchParams(String(init?.body));
+      appleCalls.push({ path: target.slice('https://appleid.apple.com/auth/'.length), form });
+      const [header, payload, signature] = form.get('client_secret')!.split('.');
+      assert.deepEqual(JSON.parse(Buffer.from(header, 'base64url').toString()), { alg: 'ES256', kid: 'KEYID12345' });
+      const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+      assert.equal(claims.iss, 'TEAMID1234');
+      assert.equal(claims.sub, form.get('client_id'));
+      assert.equal(claims.aud, 'https://appleid.apple.com');
+      assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, applePublic, Buffer.from(signature, 'base64url'), new TextEncoder().encode(`${header}.${payload}`)));
+      if (target.endsWith('/token')) return Response.json({ refresh_token: 'apple-refresh', access_token: 'apple-access' }, { status: appleStatus });
+      return new Response(null, { status: appleStatus });
+    }
+    const path = target.replace('https://example.test/auth/v1/', '');
+    calls.push({ path, method: init?.method ?? 'GET' });
+    if (path === 'user') return Response.json({ id: userId, email: 'relay@privaterelay.appleid.com', app_metadata: { providers } });
+    assert.equal(path, `admin/users/${userId}`);
+    return Response.json({});
+  },
+});
+const oauthRequest = (body: unknown, token: string) => new Request('https://example.test/delete-account', {
+  method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Origin: 'https://cfop.app' }, body: JSON.stringify(body),
+});
+const fresh = jwt([{ method: 'oauth', timestamp: nowSeconds - 60 }]);
+const stale = jwt([{ method: 'oauth', timestamp: nowSeconds - 3600 }]);
+// The app's authorization code: exchanged, then revoked as the bundle ID's.
+response = await oauthHandler(oauthRequest({ confirm: true, apple: { code: 'apple-code' } }, fresh));
+assert.equal(response.status, 204);
+assert.deepEqual(appleCalls.map((item) => [item.path, item.form.get('client_id')]), [['token', 'com.gactocat.cfoptrainer'], ['revoke', 'com.gactocat.cfoptrainer']]);
+assert.equal(appleCalls[1].form.get('token'), 'apple-refresh');
+assert.equal(appleCalls[1].form.get('token_type_hint'), 'refresh_token');
+assert.deepEqual(calls.map((item) => item.path), ['user', `admin/users/${userId}`]);
+// The web's refresh token: revoked as the Services ID's.
+appleCalls = []; calls = [];
+response = await oauthHandler(oauthRequest({ confirm: true, apple: { refreshToken: 'web-refresh' } }, fresh));
+assert.equal(response.status, 204);
+assert.deepEqual(appleCalls.map((item) => [item.path, item.form.get('client_id'), item.form.get('token')]), [['revoke', 'app.cfop.signin', 'web-refresh']]);
+// Apple failing does not keep the account.
+appleCalls = []; calls = []; appleStatus = 400;
+response = await oauthHandler(oauthRequest({ confirm: true, apple: { accessToken: 'web-access' } }, fresh));
+assert.equal(response.status, 204);
+assert.equal(calls.at(-1)?.method, 'DELETE');
+appleStatus = 200;
+for (const [body, token, status, reason] of [
+  [{ confirm: true, apple: { code: 'apple-code' } }, stale, 403, 'a sign-in an hour ago'],
+  [{ confirm: true, apple: { code: 'apple-code' } }, jwt([]), 403, 'no sign-in time'],
+  [{ confirm: true }, fresh, 403, 'an Apple account without its token'],
+  [{ confirm: true, apple: { code: 'a', refreshToken: 'b' } }, fresh, 400, 'two tokens'],
+  [{ confirm: true, apple: { code: 1 } }, fresh, 400, 'a token that is not a string'],
+] as const) {
+  appleCalls = []; calls = [];
+  response = await oauthHandler(oauthRequest(body, token));
+  assert.equal(response.status, status, reason);
+  assert.ok(!calls.some((item) => item.method === 'DELETE'), reason);
+  assert.equal(appleCalls.length, 0, reason);
+}
+// A Google account: a recent sign-in is enough, and Apple is never called.
+providers = ['google'];
+appleCalls = []; calls = [];
+response = await oauthHandler(oauthRequest({ confirm: true }, fresh));
+assert.equal(response.status, 204);
+assert.equal(appleCalls.length, 0);
+response = await oauthHandler(oauthRequest({ confirm: true }, stale));
+assert.equal(response.status, 403);
+assert.equal((await response.json()).code, 'reauthentication_required');
 console.log('Verified deletion authentication, password checks, account isolation, CORS, limits and failure handling.');
+console.log('Verified Google and Apple deletion: recent sign-in, Apple token revocation and its client secret.');

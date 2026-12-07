@@ -2,7 +2,10 @@
 
 Web app for managing CFOP F2L and PLL algorithms, recording solve times, and
 training recognition with random cases. Guest data lives in `localStorage`.
-Optional Supabase email/password accounts save user data to PostgreSQL through
+Optional Supabase accounts (email/password; Google and Apple behind
+`NEXT_PUBLIC_AUTH_GOOGLE` / `NEXT_PUBLIC_AUTH_APPLE`, `lib/oauth.ts`,
+`docs/auth/google-apple-setup.md`; the app signs in natively in
+`NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
 Next.js has four API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not

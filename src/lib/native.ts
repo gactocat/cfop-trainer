@@ -10,6 +10,9 @@ interface NativeBridgePlugin {
   keepAwake({ enabled }: { enabled: boolean }): Promise<void>;
   setAppearance({ theme }: { theme: 'light' | 'dark' | 'system' }): Promise<void>;
   ready(): Promise<void>;
+  // Rejected with code `canceled` when the person closes the sheet.
+  signInWithApple({ nonce }: { nonce: string }): Promise<{ idToken: string; authorizationCode?: string }>;
+  signInWithGoogle({ clientId, nonce }: { clientId: string; nonce: string }): Promise<{ idToken: string }>;
 }
 
 export const NativeBridge = registerPlugin<NativeBridgePlugin>('NativeBridge');
