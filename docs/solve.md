@@ -1337,9 +1337,11 @@ that colour.
 
 ### A stage's shortest moves
 
-In Stages, the Cross row and each F2L pair's row have a light bulb at the
-end of their moves' line (`SolveStages.optimal`; the same place and size in
-each row, reaching up into the figures' line on a touch screen for 44 pt).
+In Stages, the Cross row and, in an F2L solve, each pair's row have a light
+bulb in the accent green at the end of their moves' line
+(`SolveStages.optimal`; the same place and size in each row, reaching up
+into the figures' line on a touch screen for 44 pt). A full solve's pairs
+have none: only its cross does, and nothing is worked out for its pairs.
 It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;
 the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,
@@ -1369,7 +1371,7 @@ have it; nothing is stored.
   holding turned about the vertical (none, y, y', y2) that is easiest:
   fewest turns of any face but R and U (a y before R U turns beats F or L
   turns), then no rotation, then fewest B and D. The rotation is quieter and not counted.
-- Every stage's answer is worked out in the background as the solve is
+- Every bulb's answer is worked out in the background as the solve is
   shown (result, record, shared solve), in the scramble worker
   (`findStageOptimal`), and kept for the page's life. The dialog opens with
   its answer in, as large as it stays: as many rows as there are of the
