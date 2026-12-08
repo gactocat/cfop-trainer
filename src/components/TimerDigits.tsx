@@ -25,11 +25,10 @@ const TONE: Record<TimerTone | 'replay', string> = {
   replay: 'text-zinc-500 dark:text-zinc-400',
 };
 
-const SIZE = { md: 'text-[3rem] sm:text-[4rem]', lg: 'text-[4rem] sm:text-[6rem]' } as const;
+const SIZE = { sm: 'text-[2.5rem] sm:text-[3rem]', md: 'text-[3rem] sm:text-[4rem]', lg: 'text-[4rem] sm:text-[6rem]' } as const;
 
-/** A mean as the figures round it ("1.78", "1:02.35"), split before the fraction as timerParts is. */
-function meanParts(ms: number): { whole: string; fraction: string } {
-  const text = formatSolveTime(ms, { average: true });
+/** A time as the figures write it ("1.78", "1:02.35"), split before the fraction as timerParts is. */
+function textParts(text: string): { whole: string; fraction: string } {
   const point = text.lastIndexOf('.');
   return { whole: text.slice(0, point), fraction: text.slice(point) };
 }
@@ -46,16 +45,20 @@ function meanParts(ms: number): { whole: string; fraction: string } {
 // `suffix` follows the time (the + of a +2).
 // `mean` shows a mean as the figures do, rounded to the hundredth, at
 // `size` 'md', a step smaller, where it heads a card (a session's mean).
+// `figure` is a time already written as the figures write it (the Stats
+// page's Best Time, at `size` 'sm'), split before its fraction the same way.
 // It is one of the parts a press near which starts the timer (SolveFrame's pressNear).
-export function TimerDigits({ ms, text, suffix, tone = 'plain', mean = false, size = 'lg' }: {
+export function TimerDigits({ ms, text, figure, suffix, tone = 'plain', mean = false, size = 'lg' }: {
   ms?: number;
   text?: string;
+  figure?: string;
   suffix?: string;
   tone?: TimerTone | 'replay';
   mean?: boolean;
   size?: keyof typeof SIZE;
 }) {
-  const parts = ms === undefined ? null : mean ? meanParts(ms) : timerParts(ms);
+  const parts = figure !== undefined ? textParts(figure)
+    : ms === undefined ? null : mean ? textParts(formatSolveTime(ms, { average: true })) : timerParts(ms);
   return (
     <div data-ui="TimerDigits" data-press-near aria-live="off" className={`inline-flex transition-colors ${TONE[tone]}`}>
       <span className={`leading-none tabular-nums ${segments.className} ${SIZE[size]}`}>

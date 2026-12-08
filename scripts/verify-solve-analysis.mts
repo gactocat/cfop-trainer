@@ -74,6 +74,11 @@ eq(summary.count, 13, 'every solve counted');
 eq(summary.totalMs, recent.reduce((s, r) => s + r.ms, 0), 'the total: each as it took, a DNF too, a +2 without its two seconds');
 near(summary.mean.time, recent.filter((r) => r.penalty !== 'dnf').reduce((s, r) => s + countedMs(r), 0) / 12, 'the mean leaves DNFs out and counts +2s');
 eq(summary.best.moves, null, 'no moves by hand');
+eq(summary.totalMoves, null, 'no total moves by hand');
+const timed = (record: SolveRecord, moves: number): Solve => ({ record, facts: { id: record.id, moves } });
+const movesSummary = summaryOf([timed(recent[0], 40), timed(recent[2], 50), timed(recent[3], 61), { record: recent[4] }]);
+eq(movesSummary.totalMoves, 111, 'total moves: the DNF and the hand-timed solve left out, as Mean Moves');
+near(movesSummary.mean.moves, 111 / 2, 'the same solves as Mean Moves');
 eq(summary.mean.tps, null, 'no TPS by hand');
 
 // --- Days in the device's time zone

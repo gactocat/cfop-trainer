@@ -14,14 +14,15 @@ import {
 import { factsOf, getFactsServerVersion, getFactsVersion, levelRead, requestFacts, subscribeFacts } from '@/lib/solve/stats-client';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
-import { Figure, Figures } from './Figure';
+import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { SolveRow } from './SolveRecords';
 import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
-import { Icon, LoaderArea, Panel, Segmented } from './ui';
+import { CARD, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
+import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 import { measuredRecord } from '@/lib/solve/measured-record';
 import { shownFacts } from '@/lib/solve/shown-solve';
@@ -104,8 +105,7 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   const duration = useDuration();
   const summary = useMemo(() => summaryOf(solves), [solves]);
   const { best, mean } = summary;
-  const big = [
-    best.time && <Figure key="time" size="lg" label={t('stats.bestTime')} value={formatSolveTime(best.time.value)} />,
+  const pairs = [
     best.moves && <Figure key="moves" size="lg" label={t('stats.bestMoves')} value={String(best.moves.value)} />,
     best.tps && <Figure key="tps" size="lg" label={t('stats.bestTps')} value={formatTps(best.tps.value)} />,
   ].filter(Boolean);
@@ -116,12 +116,25 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   ].filter(Boolean);
   return (
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
-      {/* Three rows (the bests; Solves and Total Time; the means), down the middle of a panel as tall as Records beside it. */}
+      {/* The personal bests on a card of their own, Best Time largest in the timer's digits, Best Moves and TPS
+          under it; then Solves and Total Time, and the means: down the middle of a panel as tall as Records beside it. */}
       <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-center gap-5 py-1">
-        {big.length > 0 && <Figures fill>{big}</Figures>}
+        {best.time && (
+          <div data-ui="StatsSummary.best" className={`${CARD} px-3 pb-3 pt-2.5`}>
+            <h3 lang="en" className={`mb-2 text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
+            <div data-ui="StatsSummary.bestTime" className="flex flex-col items-center">
+              <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('stats.bestTime')}</span>
+              <span className="pt-2">
+                <TimerDigits figure={formatSolveTime(best.time.value)} size="sm" />
+              </span>
+            </div>
+            {pairs.length > 0 && <Figures fill className="mt-3">{pairs}</Figures>}
+          </div>
+        )}
         <Figures fill>
           <Figure size="sm" label={t('stats.solves')} value={String(summary.count)} />
           <Figure size="sm" label={t('stats.totalTime')} value={duration(summary.totalMs)} />
+          {summary.totalMoves !== null && <Figure size="sm" label={t('stats.totalMoves')} value={summary.totalMoves.toLocaleString('en-US')} />}
         </Figures>
         {means.length > 0 && <Figures fill>{means}</Figures>}
       </div>
@@ -154,9 +167,11 @@ const ROW_LABEL: Record<number, string> = { 1: 'Single', 5: 'ao5', 12: 'ao12', 5
 
 function Records({ solves }: { solves: readonly Solve[] }) {
   const { t } = useT();
-  const rows = useMemo(() => recordRows(solves.map((s) => s.record)).filter((row) => row.best !== null || row.last !== null), [solves]);
+  // Every row, ao50 and ao100 too, empty until there are solves enough, so the table keeps its shape.
+  const rows = useMemo(() => recordRows(solves.map((s) => s.record)), [solves]);
   const cell = 'px-2 py-2 text-right font-mono text-base tabular-nums';
-  const value = (n: number, ms: number | null) => (ms === null ? '' : formatSolveTime(ms, { average: n > 1 }));
+  // A space where there is no value, so an empty row is as tall as one with figures.
+  const value = (n: number, ms: number | null) => (ms === null ? '\u00a0' : formatSolveTime(ms, { average: n > 1 }));
   return (
     <Section area="lg:[grid-area:records]" title={t('stats.records')} info="stats.records" icon={RECORDS_ICON}>
       <table data-ui="StatsRecords" className="w-full table-fixed">
