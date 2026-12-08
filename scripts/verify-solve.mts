@@ -124,9 +124,13 @@ eq(averageOf(twelve.slice(1), 12), null, 'ao12 needs twelve solves');
 eq(bestAverageOf([20_000, 10_000, 10_000, 10_000, 10_000, 10_000, 30_000], 5), 10_000, 'the best ao5 can be an older one');
 const stats = solveStats([12_000, 8_000, 15_000]);
 ok(stats.count === 3 && stats.best === 8_000 && stats.ao5 === null && stats.ao12 === null, 'stats with three solves');
-eq(formatSolveTime(12_345), '12.34', 'a single is cut to the hundredth');
-eq(formatSolveTime(12_345, { average: true }), '12.35', 'an average is rounded');
-eq(formatSolveTime(65_320), '1:05.32', 'a minute and more');
+eq(formatSolveTime(12_345), '12.345', 'a single to the thousandth');
+eq(formatSolveTime(12_345.6), '12.345', 'a single is cut');
+eq(formatSolveTime(1.23 * 1000), '1.230', 'a sum just under its thousandth still shows it');
+eq(formatSolveTime(12_345.6, { average: true }), '12.346', 'an average is rounded');
+eq(formatSolveTime((12_345 + 12_346) / 2, { average: true }), '12.346', 'an average keeps its own thousandth');
+eq(formatSolveTime(65_320), '1:05.320', 'a minute and more');
+eq(formatSolveTime(60_005), '1:00.005', 'a minute pads its seconds');
 eq(formatSolveTime(null), '-', 'no time is a dash');
 eq([formatTimerTime(12_345), formatTimerTime(62_005), formatTimerTime(880)], ['12.345', '1:02.005', '0.880'], 'beside the timer, to the thousandth in one piece');
 eq([formatInspection(8_999), formatInspection(15_000), formatInspection(400)], ['8s', '15s', '0s'], 'the inspection in whole seconds with their unit, cut');
@@ -144,7 +148,7 @@ eq(timer(-5), '0|.000', 'never below zero');
 // --- +2 and DNF
 eq(countedMs({ ms: 6_900, penalty: 'plus2' }), 8_900, '+2 adds two seconds');
 eq(countedMs({ ms: 6_900, penalty: 'dnf' }), DNF, 'a DNF counts as no time');
-eq(formatRecordTime({ ms: 6_900, penalty: 'plus2' }), '8.90+', '+2 shows the added time with a plus');
+eq(formatRecordTime({ ms: 6_900, penalty: 'plus2' }), '8.900+', '+2 shows the added time with a plus');
 eq(formatRecordTime({ ms: 6_900, penalty: 'dnf' }), 'DNF', 'a DNF shows as DNF');
 eq(formatSolveTime(DNF, { average: true }), 'DNF', 'a DNF average shows as DNF');
 {

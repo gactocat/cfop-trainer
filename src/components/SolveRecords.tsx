@@ -16,7 +16,7 @@ import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
-import { countedMs, DNF, formatInspection, formatSolveTime, formatTimerTime, solveStats } from '@/lib/solve/solve-stats';
+import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -119,11 +119,9 @@ function RowFigure({ label, children }: { label: string; children: ReactNode }) 
 // kept when there is none so every bar ends at one place. Only what is
 // known is shown, its line left out when nothing of it is: a solve timed by
 // hand has two lines, or one without inspection.
-// The records list gives its times to the thousandth (thousandths); other
-// lists of solves (the stats page's best) keep hundredths.
-export function SolveRow({ record, href, thousandths = false }: { record: SolveRecord; href: string; thousandths?: boolean }) {
+export function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
   const { t } = useT();
-  const time = (ms: number) => (thousandths && ms !== DNF ? formatTimerTime(ms) : formatSolveTime(ms));
+  const time = (ms: number) => formatSolveTime(ms);
   const summary = useMovesSummary(record);
   const when = useRecordedAt(record);
   const { stages, recog, cross } = useRowStages(record);
@@ -305,7 +303,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           ) : (
             <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
               {listed.slice(0, shown).map((record) => (
-                <SolveRow key={record.id} record={record} href={solveRecordPath(mode, record.id)} thousandths />
+                <SolveRow key={record.id} record={record} href={solveRecordPath(mode, record.id)} />
               ))}
             </ol>
           )}

@@ -27,7 +27,7 @@ const TONE: Record<TimerTone | 'replay', string> = {
 
 const SIZE = { sm: 'text-[2.5rem] sm:text-[3rem]', md: 'text-[3rem] sm:text-[4rem]', lg: 'text-[4rem] sm:text-[6rem]' } as const;
 
-/** A time as the figures write it ("1.78", "1:02.35"), split before the fraction as timerParts is. */
+/** A time as the figures write it ("1.780", "1:02.350"), split before the fraction as timerParts is. */
 function textParts(text: string): { whole: string; fraction: string } {
   const point = text.lastIndexOf('.');
   return { whole: text.slice(0, point), fraction: text.slice(point) };
@@ -43,7 +43,7 @@ function textParts(text: string): { whole: string; fraction: string } {
 // `ms` is the time; `text` stands in for it where there is none to show (a
 // DNF, or the inspection's count, in the same segments at the same size).
 // `suffix` follows the time (the + of a +2).
-// `mean` shows a mean as the figures do, rounded to the hundredth, at
+// `mean` shows a mean as the figures do, rounded to the thousandth, at
 // `size` 'md', a step smaller, where it heads a card (a session's mean).
 // `figure` is a time already written as the figures write it (the Stats
 // page's Best Time, at `size` 'sm'), split before its fraction the same way.

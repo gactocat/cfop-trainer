@@ -63,17 +63,17 @@ assert.deepEqual(parseTimePercents({ recog: 'x', exec: 300 }), { recog: 100, exe
 // --- The formatters: Exec's percent, or Recog's for a recognition on its own
 
 const cases: [string, () => string, string][] = [
-  ['formatSolveTime', () => formatSolveTime(10_000), '10.00'],
-  ['formatSolveTime average', () => formatSolveTime(12_345, { average: true }), '12.35'],
+  ['formatSolveTime', () => formatSolveTime(10_000), '10.000'],
+  ['formatSolveTime average', () => formatSolveTime(12_345, { average: true }), '12.345'],
   ['formatTimerTime', () => formatTimerTime(10_000), '10.000'],
   ['timerParts', () => { const p = timerParts(75_000); return p.whole + p.fraction; }, '1:15.000'],
   ['formatStageTime', () => formatStageTime(5_000), '5.0s'],
-  ['formatRecordTime +2', () => formatRecordTime({ ms: 8_000, penalty: 'plus2' }), '10.00+'],
+  ['formatRecordTime +2', () => formatRecordTime({ ms: 8_000, penalty: 'plus2' }), '10.000+'],
   ['formatSeconds', () => formatSeconds(2), '2.000'],
   ['formatTps', () => formatTps(4), '4.00'],
 ];
 const recogCases: [string, () => string, string][] = [
-  ['formatSolveTime recog', () => formatSolveTime(10_000, { recog: true }), '10.00'],
+  ['formatSolveTime recog', () => formatSolveTime(10_000, { recog: true }), '10.000'],
   ['formatTimerTime recog', () => formatTimerTime(10_000, { recog: true }), '10.000'],
   ['formatStageTime recog', () => formatStageTime(5_000, { recog: true }), '5.0s'],
 ];
@@ -102,7 +102,7 @@ for (const [recog, exec] of [[100, 100], ...PAIRS]) {
   assert.equal(formatInspection(8_400), '8s');
   assert.equal(formatShareTime({ ms: 12_345 }), '12.345');
   assert.equal(formatShareTime({ ms: 8_000, penalty: 'plus2' }), '10.000+');
-  assert.equal(formatSolveTime(10_000, { asIs: true }), '10.00');
+  assert.equal(formatSolveTime(10_000, { asIs: true }), '10.000');
   assert.equal(formatStageTime(5_000, { asIs: true }), '5.0s');
   // A replay at 1× takes the execution shown: 10 s at Exec 80 % plays in 8 s.
   assert.equal(shownPace(1), 100 / exec);

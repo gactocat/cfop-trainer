@@ -76,19 +76,20 @@ interface Shown {
 const shown = (ms: number, { asIs = false, recog = false }: Shown) => (asIs ? ms : recog ? shownRecogMs(ms) : shownMs(ms));
 
 /**
- * A time as a timer shows it: seconds with hundredths, minutes when longer
- * ("1:05.32"), DNF as "DNF". Singles are cut to the hundredth as the WCA
- * does; averages are rounded. Null shows as a dash.
+ * A time as the app writes it: seconds to the thousandth, minutes when
+ * longer ("1:05.320"), DNF as "DNF". Singles are cut as a timer is, with a
+ * hair added so a sum like 1.23 s (1229.9999…) still shows as 1.230;
+ * averages are rounded to the millisecond. Null shows as a dash.
  */
 export function formatSolveTime(ms: number | null, { average = false, ...how }: { average?: boolean } & Shown = {}): string {
   if (ms === DNF) return 'DNF';
   if (ms === null || !Number.isFinite(ms)) return '-';
   ms = shown(ms, how);
-  const cs = average ? Math.round(ms / 10) : Math.floor(ms / 10);
-  const minutes = Math.floor(cs / 6000);
-  const rest = cs - minutes * 6000;
-  const seconds = `${Math.floor(rest / 100)}.${String(rest % 100).padStart(2, '0')}`;
-  return minutes > 0 ? `${minutes}:${seconds.padStart(5, '0')}` : seconds;
+  const total = average ? Math.round(ms) : Math.floor(ms + 1e-6);
+  const minutes = Math.floor(total / 60000);
+  const rest = total - minutes * 60000;
+  const seconds = `${Math.floor(rest / 1000)}.${String(rest % 1000).padStart(3, '0')}`;
+  return minutes > 0 ? `${minutes}:${seconds.padStart(6, '0')}` : seconds;
 }
 
 /**
@@ -144,7 +145,7 @@ export function formatStageTime(ms: number, how: Shown = {}): string {
 /** The inspection in whole seconds with their unit, cut as a timer is ("8s"), as the stages' times carry theirs. Never scaled: the inspection is WCA's 15 seconds. */
 export const formatInspection = (ms: number): string => `${Math.floor(Math.max(0, ms) / 1000)}s`;
 
-/** A solve's time with its penalty: "8.90+" for a +2 (two seconds added), "DNF" for a DNF. */
+/** A solve's time with its penalty: "8.900+" for a +2 (two seconds added), "DNF" for a DNF. */
 export function formatRecordTime(record: { ms: number; penalty?: Penalty }): string {
   if (record.penalty === 'dnf') return 'DNF';
   if (record.penalty === 'plus2') return `${formatSolveTime(record.ms + 2000)}+`;

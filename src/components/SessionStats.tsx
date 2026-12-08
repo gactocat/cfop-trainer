@@ -12,7 +12,7 @@ import { formatTps } from '@/lib/shown-time';
 
 /**
  * A time in seconds as the result and the solve records show one: a single
- * solve cut to the hundredth, as the result shows it, a mean of several
+ * solve cut to the thousandth, as the result shows it, a mean of several
  * rounded (`over` is how many solves it is over).
  */
 const time = (value: number | null, over: number, recog = false) => (value === null ? '-' : `${formatSolveTime(value * 1000, { average: over > 1, recog })}s`);

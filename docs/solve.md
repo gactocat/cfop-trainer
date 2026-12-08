@@ -93,8 +93,10 @@ screen is on and what the timer shows are worked out in
   result are to the thousandth too (a DNF's time measured, a practice's
   recognition, a stage's figures on its own page), at their own size; the
   stages table shows seconds to the tenth with their unit ("4.4s", cut the
-  same way); the inspection is in whole seconds with its unit ("7s"); the
-  records, averages and the session keep showing hundredths.
+  same way); the inspection is in whole seconds with its unit ("7s"). Every
+  other time the app writes is to the thousandth as well (records,
+  averages, the session, the Stats page), a single cut as a timer is and an
+  average rounded to the millisecond (`formatSolveTime`).
 - Result (`SolveResult`, the same on the solve's page in the records, for
   every kind of solve), from the top: the scramble, in a
   panel of its own as the stages are (`Panel`, named Scramble in both

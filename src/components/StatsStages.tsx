@@ -61,14 +61,16 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
           <div key={c.id} role="row" className="col-span-full grid grid-cols-subgrid items-center py-1">
             <span role="rowheader" className="min-w-0"><Badge href={stageCaseHref(met)}>{stageCaseName(met)}</Badge></span>
             <span role="cell" className={`${NUM} text-right`}>{c.count}</span>
-            <span role="cell" className={`${CELL_TIME} text-right`}>{formatStageTime(c.ms)}</span>
-            <span role="cell" className={`${NUM} text-right`}>{formatStageTime(c.recognitionMs)}</span>
+            <span role="cell" className={`${CELL_TIME} text-right`}>{caseTime(c.ms)}</span>
+            <span role="cell" className={`${NUM} text-right`}>{caseTime(c.recognitionMs)}</span>
           </div>
         );
       })}
     </div>
   );
 }
+/** A case's mean time to the thousandth, with its unit as the stages table's times have theirs. */
+const caseTime = (ms: number) => `${formatSolveTime(ms, { average: true })}s`;
 const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-zinc-800 dark:text-zinc-100';
 
 /** The stages' means as the stages table lays them out: time, moves, TPS, recognition, execution; the share beside the name, the best and skips under. */
@@ -169,7 +171,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   const figures = [
     <Figure key="solves" size="sm" label={t('stats.solves')} value={String(stats.solves)} />,
     stats.stages.length > 1 && <Figure key="mean" size="sm" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
-    stats.inspectionMs !== null && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatStageTime(stats.inspectionMs, { asIs: true })} />,
+    stats.inspectionMs !== null && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={`${formatSolveTime(stats.inspectionMs, { average: true, asIs: true })}s`} />,
   ].filter(Boolean);
 
   return (
@@ -227,7 +229,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {oll && pll && (
             <StageCard ui="StatsStages.ll" title="LL">
               <Figures fill>
-                <Figure size="sm" label={t('solve.time')} value={formatStageTime(oll.share + pll.share)} />
+                <Figure size="sm" label={t('solve.time')} value={formatSolveTime(oll.share + pll.share, { average: true })} />
                 <Figure size="sm" label={t('stats.share')} value={stats.totalMs > 0 ? pct((oll.share + pll.share) / stats.totalMs) : ''} />
               </Figures>
             </StageCard>

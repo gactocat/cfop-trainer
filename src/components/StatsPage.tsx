@@ -34,7 +34,7 @@ const PROGRESS_ICON = <Icon><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" />
 const TOP_ICON = <Icon><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Icon>;
 
 /**
- * A metric's value as the page writes it: a time with hundredths, moves to
+ * A metric's value as the page writes it: a time to the thousandth, moves to
  * the tenth, TPS to the hundredth. Shown as developer mode scales times
  * (shown-time.ts); `asIs` for a value already shown (shownMetric).
  */
