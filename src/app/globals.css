@@ -6,7 +6,7 @@
     @slot;
   }
 }
-/* The screens around the cube (a solve's scramble, inspection and timer, a practice's case and timer: SolveFrame) set the cube and the rest side by side on a landscape window, where that gives the larger cube; declared after `wide` so its utilities win. */
+/* The same window, for a result's frame (BESIDE_RESULT, SolveScreens.tsx); declared after `wide` so its utilities win. */
 @custom-variant beside {
   @media (orientation: landscape) {
     @slot;
@@ -24,9 +24,30 @@
     @slot;
   }
 }
-/* The upright half of `large`, where the screens around the cube stack the scramble over the cube. */
-@custom-variant upright {
-  @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
+/*
+ * Where the screens around the cube (SolveFrame: a solve's scramble,
+ * inspection and timer, a practice's case and timer) go in one column or
+ * in two. In one column the cube takes what the room at the top and the
+ * line at its foot leave of the window's height. They go in one column
+ * where that cube would be 22rem (352px) at least, and set the cube beside
+ * the rest on a landscape window where it would be smaller (a phone or an
+ * iPhone Duo's inner screen on its side, a low desktop window), so the
+ * cube stays large. The cube in one column is the height less the header
+ * and the page's padding (6.8125rem) and less the room at the top, the
+ * line at the foot, the gaps and the frame's border (18rem and 2px at
+ * most, a practice's), at a zoom of 1: 22rem from 751px high. The zoom
+ * passes 1 only from 944px high, where that cube is larger still, so on
+ * any landscape window it reaches 22rem at 751px high, from the height
+ * alone, and one size always has one layout. `side`: a landscape window
+ * lower than that, in two columns. `stack`: a large window in one column.
+ */
+@custom-variant side {
+  @media (orientation: landscape) and (height < 751px) {
+    @slot;
+  }
+}
+@custom-variant stack {
+  @media (orientation: landscape) and (min-width: 900px) and (height >= 751px), (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
     @slot;
   }
 }
@@ -58,20 +79,18 @@
  * the zoom on :root: as large as the window's height lets a result's right
  * column (time, figures, Next, stages) fit, and its width the two columns.
  * The screens around the cube (a solve's scramble, inspection and timer, a
- * practice's case and timer: SolveFrame's data-solve-fit="set") set the
- * cube beside the scramble or the setup and a line at its foot, so they
- * take a zoom of their own, larger: what that column holds in the room
- * under the header (--solve-set) and the two columns in the width. Each is
- * worked out from the window with no steps (below), so it changes only from
- * one screen to another, never on one.
+ * practice's case and timer: SolveFrame's data-solve-fit="set") in one
+ * column (`stack`) take the same zoom, the cube as tall as what the rest
+ * leaves of the room under the header; in two (`side`) a zoom of their
+ * own, larger (below). Each is worked out from the window with no steps,
+ * so it changes only from one screen to another, never on one.
  *
  * The other sizes are the window's, in screen pixels; inside the zoomed
  * frame each is divided by the zoom (the --solve-*-in forms), so they are
- * declared again on each set frame, worked out from its zoom. A result
- * with a cube is laid out as the screens around the cube, its cube where
- * theirs is (the `--beside-*` sizes below), and the rest of it at its own
- * zoom; a panel without one (a practice with nothing to practise) is no
- * wider than --solve-column.
+ * declared again on each frame with a zoom of its own. A result with a
+ * cube sets its cube beside the rest (the `--beside-*` sizes below), the
+ * rest at a result's zoom; a panel without one (a practice with nothing to
+ * practise) is no wider than --solve-column.
  */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) {
   :root {
@@ -102,19 +121,19 @@
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
   /*
-   * A screen around the cube sets the cube and the rest side by side
-   * (SolveFrame, the `beside` sizes below), so its zoom grows the right
-   * column only: as many times as the room under the header (--solve-under:
-   * the window less the header, the page's padding and the safe area; 9rem
-   * counted a footer the solve pages do not have) holds that column's parts
+   * A screen around the cube in two columns (SolveFrame, BESIDE: the
+   * `side` variant) grows its right column only: as many times as the
+   * room under the header (--solve-under: the window less the header, the
+   * page's padding and the safe area) holds that column's parts
    * (--solve-set: the room at the top, the line at the foot, the frame's
    * padding and border) and the width less the page's margins its two
    * columns (61rem: the cube's and a panel's of about 28rem, with the gap
    * and the padding), no more than 0.3 over a result's zoom, 1 at least,
    * 1.75 at most. The panel is no wider than 30rem zoomed (--solve-column).
    * A result with its cube beside the rest (data-beside-result,
-   * SolveScreens.tsx) takes the same zoom, so its frame and cube are the
-   * timer's; the rest is drawn at a result's zoom (--beside-ratio).
+   * SolveScreens.tsx) takes the same zoom, which sizes its cube (the
+   * `beside` sizes below); the rest is drawn at a result's zoom
+   * (--beside-ratio).
    */
   [data-solve-fit="set"], [data-ui="SolveFrame"]:has([data-beside-result]) {
     --solve-under: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
@@ -128,22 +147,41 @@
     --solve-column-in: calc(var(--solve-column) / var(--solve-zoom));
     --solve-frame-in: calc(var(--solve-under) / var(--solve-zoom));
   }
+  /*
+   * A screen around the cube in one column (SolveFrame, STACKED: the
+   * `stack` variant): the room at the top, the cube and the line at its
+   * foot, at a result's zoom. The cube takes what the rest leaves of the
+   * room under the header: --solve-set is the room at the top, the line at
+   * the foot, the two gaps and the frame's border, grown by the zoom; no
+   * wider than the window lets the player be with the room it takes round
+   * the cube (VirtualCube's FILL, 1.16). The set is centred in that room
+   * (--solve-top) where the cube is held by the width.
+   */
+  @media (height >= 751px) {
+    /* As specific as the rule above, which the build writes as one :is() (its :has() counts), so this one wins. */
+    [data-solve-fit="set"][data-solve-scaled] {
+      --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
+      --solve-zoom: var(--solve-zoom-result);
+      --solve-cube: max(9rem, min(calc(var(--solve-under) - var(--solve-set) * var(--solve-zoom)), calc((100vw - 2rem - 2 * var(--solve-inset)) / 1.16)));
+      --solve-top: max(0px, calc((var(--solve-under) - var(--solve-set) * var(--solve-zoom) - var(--solve-cube)) / 2));
+      --solve-cube-in: calc(var(--solve-cube) / var(--solve-zoom));
+      --solve-top-in: calc(var(--solve-top) / var(--solve-zoom));
+    }
+  }
   /* A solve on screen spreads across the window, not the pages' width. */
   main:has([data-solve-scaled]:not(.hidden *)) {
     max-width: none;
   }
 }
 /*
- * The screens around the cube on a landscape window (SolveFrame, the
- * `beside` variant), in screen pixels: the cube on the left as tall as the
- * room under the header (--beside-under) less the frame's padding and
- * border, and no wider than half the frame less the padding and the gap;
- * the frame as wide as the page between its margins, 72rem zoomed at most.
- * Every term is the window's at the frame's zoom (1 but on a tall wide
- * window), so the cube grows with the window with no steps; it is larger
- * than the one stacked under the scramble would be at every landscape size,
- * since that one has the scramble's room and the line at the foot taken
- * from its height and half the width at most.
+ * The cube of a screen around the cube in two columns (SolveFrame, the
+ * `side` variant) and of a result on a landscape window (BESIDE_RESULT,
+ * SolveScreens.tsx), in screen pixels: on the left, as tall as the room under the header
+ * (--beside-under) less the frame's padding and border, and no wider than
+ * half the frame less the padding and the gap; the frame as wide as the
+ * page between its margins, 72rem zoomed at most. Every term is the
+ * window's at the frame's zoom (1 but on a tall wide window), so the cube
+ * grows with the window with no steps.
  */
 @media (orientation: landscape) {
   [data-solve-columns], [data-ui="SolveFrame"]:has([data-beside-result]) {
@@ -173,8 +211,8 @@
  * most. The cube is as large as the room left between the top and the
  * foot, 45% of the window's height and 70% of its width at most, so it
  * stays in step with a phone's beside the text. A screen around the cube
- * (data-solve-fit="set") takes its own zoom as on a wide window, its panel
- * (28rem, with the frame's padding 31rem) within the window's width.
+ * (data-solve-fit="set") takes its own zoom, its panel (28rem, with the
+ * frame's padding 31rem) within the window's width.
  */
 @media (orientation: portrait) and (min-width: 620px) and (min-height: 880px) {
   :root {
