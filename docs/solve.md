@@ -143,20 +143,21 @@ screen is on and what the timer shows are worked out in
   cube with its buttons stays in view as the page scrolls, just under the
   header, so it is seen with them: the scramble scrolls away, the time and
   the figures pass under the cube. It stays in a window taller than wide
-  (a phone, a tablet held upright). Behind it is only the frame's colour,
-  as wide as the column, so nothing shows through; while the page passes
-  under it, a hairline marks its foot. On any landscape window (a phone,
-  an iPhone Duo's inner screen or a tablet on its side, a desktop window),
-  the result is laid out in columns (the `wide` variant in `globals.css`,
-  `BESIDE_RESULT` in `SolveScreens.tsx`): the cube on the left (smaller
-  than the timer's: a result has far more beside it), and on the right, from
-  the top, the scramble (with Try again), the time, the figures and Next,
-  the replay's controls (the timeline, the buttons and the pace) and the
-  stages, so the cube is beside the stage pressed. The left column is
-  kept in view as the page scrolls; the right column is centred in the
-  window's height while it is shorter. The controls are in the right
-  column, not under the cube. In the right column the timeline, which
-  marks the stages, sits over the stages it marks.
+  (a phone) and in a wide one 40rem tall or more. On any landscape window
+  (a phone, an iPhone Duo's inner screen or a tablet on its side, a
+  desktop window), the result is laid out in columns (the `wide` variant
+  in `globals.css`): the cube on the left, kept in view, with its replay's
+  controls under it (the timeline, the buttons and the pace), and the
+  time, the figures and the stages on the right, so the cube is beside the
+  stage pressed. The scramble (with Try again) goes with its cube: over it
+  in the left column, the two kept in view together, where the window is
+  40rem tall or more (`tall-wide`), and at the top of the right column on
+  a phone on its side. The cube is smaller than the timer's: a result has
+  far more beside it. Behind it is only the frame's colour, as wide as the
+  column, so nothing shows through; while the page passes under it, a
+  hairline marks its foot. A practice's result is in two columns the same
+  way: the algorithm, the cube, the timeline and the controls on the left,
+  the time, the figures and the actions on the right.
 
   The screens around the cube (a solve's scramble, inspection and timer, a
   practice's case and timer) are in one column, as on a phone (the
@@ -203,13 +204,15 @@ screen is on and what the timer shows are worked out in
   for a solve, 13rem for a practice with its controls' row), the line at
   the foot (`--solve-tail`: 2.25rem for a solve's DNF, 3rem for a
   practice's recognition figure) and the gaps, all zoomed. In two
-  columns, and on a result and a solve's page with a cube, the frame takes
-  a zoom of its own (as
-  many times as the room under the header holds a column of the room at
-  the top and the line at the foot, and the width two columns, 61rem; at
-  most 0.3 over a result's), which sizes the cube (`--beside-cube`); a
-  result draws its right column at a result's zoom (`--beside-ratio`), no
-  wider than 32rem. Pressing a row (a skipped one too) takes the
+  columns the frame takes a zoom of its own (as many times as the room
+  under the header holds a column of the room at the top and the line at
+  the foot, and the width two columns, 61rem; at most 0.3 over a
+  result's), which sizes the cube (`--beside-cube`). The result and a
+  solve's page set their parts in the window's middle, both ways: with
+  stages, two columns about as wide, the scramble over the cube and its
+  controls on the left (kept in view as the stages scroll) and the time,
+  figures, Next and stages on the right; without (timed by hand), the cube
+  and the time side by side with the scramble over both. Pressing a row (a skipped one too) takes the
   cube to where that stage began, the cross to the scrambled cube and the
   others to where the stage before ended (where the cube scrolls away, it
   is scrolled into view, smoothly unless motion is reduced). That stage is
@@ -925,11 +928,9 @@ times); on an attempt opened from the session Share at the top right; on a
 shared one Practice this case. The top right is a row of its own over the
 **Algorithm** panel (as a solve's over its scramble), never in the panel,
 so Share and Delete read as the attempt's, not the algorithm's. On a landscape window (the `wide` variant)
-it is in two columns as a solve's result: the cube on the left, as large
-and in the same place as on the practice's timer, and on the right the
-panel, the timeline with the controls under it, the time, its figures and
-the actions. The timeline is under the panel, which has the algorithm it
-follows, and the actions stay at the foot.
+it is in two columns as a solve's result: the panel, the cube, its
+timeline and controls on the left, the time, its figures and the actions
+on the right, under the top row across both.
 
 The replay (`lib/practice-replay.ts`): with a smart cube, the attempt's
 turns read as moves (slices included) from the case's cube, each at the
@@ -1282,7 +1283,7 @@ and import across kinds, the account's copy kept, unsaved changes).
 
 A cross solve's result (and its page in the records) has an Optimal Cross
 panel under its stages, where the stages go when it has none (a solve timed
-by hand).
+by hand; such a result is then laid out as one with stages, never `flat`).
 It lists the scramble's shortest crosses, one row for each of the six
 colours under one heading (Shortest), with or without a cube, worked out from the scramble
 alone (`stageOptimal` in `lib/solver/stage-optimal.ts` on

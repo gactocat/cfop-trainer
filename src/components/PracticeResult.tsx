@@ -9,10 +9,9 @@
 // one). Share and Delete act on the attempt, not on its algorithm, so they
 // sit above the panel as a solve's page has them above its scramble
 // (ResultHead): `lead` at the left (when it was recorded), `corner` at the
-// right. On a landscape window, in two columns as a solve's result: the
-// cube on the left where the practice's timer had it, the head, the
-// algorithm, the timeline and controls, the time, its figures and the
-// actions on the right.
+// right. On a wide window, in two columns as a solve's result: the
+// algorithm and the cube on the left, the time, its figures and the
+// actions on the right, under the head across both.
 //
 // The timeline runs from the first move to the last (Exec only; Recog is a
 // figure, not on it). With a smart cube it is in proportion to time
@@ -45,7 +44,7 @@ import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { PracticeRuns } from './PracticeRuns';
-import { BESIDE_RESULT, BesideCube, DigitsArea } from './SolveScreens';
+import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
 import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
@@ -336,32 +335,18 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 // --- The result
 
 
-/** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a landscape window the practice's timer's (BESIDE_RESULT). */
-const CUBE = `size-[clamp(10rem,min(40vw,30dvh),18rem)] ${BESIDE_RESULT.cubeSize}`;
-
-/**
- * On a landscape window, laid out as a solve's result (BESIDE_RESULT): the
- * cube on the left where the practice's timer had it, as large, and on the
- * right the algorithm, the timeline with the controls under it, then the
- * time, its figures and the actions.
- */
-const WIDE = {
-  areas: "wide:[grid-template-areas:'cube_.'_'cube_head'_'cube_panel'_'cube_replay'_'cube_time'_'cube_.'] wide:grid-rows-[1fr_auto_auto_auto_auto_1fr]",
-  head: `wide:[grid-area:head] ${BESIDE_RESULT.item}`,
-  panel: `wide:[grid-area:panel] ${BESIDE_RESULT.item}`,
-  replay: `contents wide:flex wide:flex-col wide:items-center wide:gap-3 wide:[grid-area:replay] ${BESIDE_RESULT.item}`,
-  time: `wide:[grid-area:time] ${BESIDE_RESULT.item}`,
-};
+/** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
+const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
 
 function ResultBody({ practice, holding, result, replay, actions, lead, corner }: Props) {
   const { t } = useT();
   const player = usePlayer(replay);
   const h = result.cube?.holding ?? holding;
   return (
-    <div data-ui="PracticeResult" className={`mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center ${BESIDE_RESULT.grid} ${WIDE.areas}`}>
-      <div className="flex w-full flex-col items-center gap-5 wide:contents">
-        <ResultHead lead={lead} corner={corner} className={WIDE.head} />
-        <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className={`w-full ${WIDE.panel}`}>
+    <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-12">
+      <ResultHead lead={lead} corner={corner} className="wide:col-span-2" />
+      <div className="flex w-full flex-col items-center gap-5">
+        <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
           <div className="flex items-start gap-3">
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
@@ -371,15 +356,13 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner }
             </div>
           </div>
         </Panel>
-        <div className="flex w-full flex-col items-center gap-3 wide:contents">
-          <BesideCube><PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} /></BesideCube>
-          <div className={WIDE.replay}>
-            {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
-            <Controls player={player} />
-          </div>
+        <div className="flex w-full flex-col items-center gap-3">
+          <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
+          {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
+          <Controls player={player} />
         </div>
       </div>
-      <div data-ui="PracticeResult.time" className={`flex w-full flex-col items-center gap-5 ${WIDE.time}`}>
+      <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-5">
         <BigTime player={player} ms={result.seconds * 1000} />
         <ResultFigures result={result} />
         {actions}

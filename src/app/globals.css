@@ -6,13 +6,7 @@
     @slot;
   }
 }
-/* The same window, for a result's frame (BESIDE_RESULT, SolveScreens.tsx); declared after `wide` so its utilities win. */
-@custom-variant beside {
-  @media (orientation: landscape) {
-    @slot;
-  }
-}
-/* A wide window tall enough to stack a result's scramble over its cube in the left column (SolveScreens.tsx), and large enough to grow (SolveScale); declared after `wide` and `beside` so its utilities win. */
+/* A wide window tall enough to stack a result's scramble over its cube in the left column (SolveScreens.tsx), and large enough to grow (SolveScale); declared after `wide` so its utilities win. */
 @custom-variant tall-wide {
   @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) {
     @slot;
@@ -87,10 +81,12 @@
  *
  * The other sizes are the window's, in screen pixels; inside the zoomed
  * frame each is divided by the zoom (the --solve-*-in forms), so they are
- * declared again on each frame with a zoom of its own. A result with a
- * cube sets its cube beside the rest (the `--beside-*` sizes below), the
- * rest at a result's zoom; a panel without one (a practice with nothing to
- * practise) is no wider than --solve-column.
+ * declared again on each frame with a zoom of its own. The result sets
+ * its columns side by side in the window's middle: the scramble and the
+ * cube (--solve-column, at least 30rem zoomed), and the time and the
+ * stages as wide; its cube is no more than 24rem zoomed
+ * (--solve-result-cube), a phone's 20rem a little larger, so it stays in
+ * step with the stages beside it.
  */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 40.0625rem) {
   :root {
@@ -117,6 +113,7 @@
     --solve-cube: max(min(18rem, calc(100dvh - 10rem - var(--solve-foot) - var(--solve-head))), min(50dvh, calc(100dvh - 12rem - var(--solve-foot) - var(--solve-head)), calc(50vw - 5rem - var(--solve-inset))));
     --solve-result-cube: min(var(--solve-cube), calc(24rem * var(--solve-zoom)));
     --solve-column: max(min(calc(30rem * var(--solve-zoom)), calc(50vw - 4rem - var(--solve-inset))), var(--solve-result-cube));
+    --solve-result-cube-in: calc(var(--solve-result-cube) / var(--solve-zoom));
     --solve-column-in: calc(var(--solve-column) / var(--solve-zoom));
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
@@ -130,12 +127,8 @@
    * columns (61rem: the cube's and a panel's of about 28rem, with the gap
    * and the padding), no more than 0.3 over a result's zoom, 1 at least,
    * 1.75 at most. The panel is no wider than 30rem zoomed (--solve-column).
-   * A result with its cube beside the rest (data-beside-result,
-   * SolveScreens.tsx) takes the same zoom, which sizes its cube (the
-   * `beside` sizes below); the rest is drawn at a result's zoom
-   * (--beside-ratio).
    */
-  [data-solve-fit="set"], [data-ui="SolveFrame"]:has([data-beside-result]) {
+  [data-solve-fit="set"] {
     --solve-under: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
     --solve-set: calc(var(--solve-room) + var(--solve-tail) + 2.5rem + 2px);
     --solve-zoom: clamp(1, min(
@@ -158,7 +151,7 @@
    * (--solve-top) where the cube is held by the width.
    */
   @media (height >= 751px) {
-    /* As specific as the rule above, which the build writes as one :is() (its :has() counts), so this one wins. */
+    /* More specific than the rule above, so this one wins. */
     [data-solve-fit="set"][data-solve-scaled] {
       --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
       --solve-zoom: var(--solve-zoom-result);
@@ -175,31 +168,18 @@
 }
 /*
  * The cube of a screen around the cube in two columns (SolveFrame, the
- * `side` variant) and of a result on a landscape window (BESIDE_RESULT,
- * SolveScreens.tsx), in screen pixels: on the left, as tall as the room under the header
- * (--beside-under) less the frame's padding and border, and no wider than
- * half the frame less the padding and the gap; the frame as wide as the
- * page between its margins, 72rem zoomed at most. Every term is the
- * window's at the frame's zoom (1 but on a tall wide window), so the cube
- * grows with the window with no steps.
+ * `side` variant), in screen pixels: on the left, as tall as the room
+ * under the header (--beside-under) less the frame's padding and border,
+ * and no wider than half the frame less the padding and the gap; the frame
+ * as wide as the page between its margins, 72rem zoomed at most. Every
+ * term is the window's at the frame's zoom (1 but on a tall wide window),
+ * so the cube grows with the window with no steps.
  */
 @media (orientation: landscape) {
-  [data-solve-columns], [data-ui="SolveFrame"]:has([data-beside-result]) {
+  [data-solve-columns] {
     --beside-under: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
     --beside-width: min(100vw - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)), 72rem * var(--solve-zoom));
     --beside-cube: min(var(--beside-under) - (2.5rem + 2px) * var(--solve-zoom), var(--beside-width) / 2 - 2.5rem * var(--solve-zoom));
-    /*
-     * A result's left column (BESIDE_RESULT, SolveScreens.tsx), at the
-     * frame's zoom: the cube, the room it is centred in (the frame inside
-     * its padding and border, as on the timer), where that room starts
-     * under the header, kept there as the page scrolls, and the zoom the
-     * right column takes to be drawn at a result's zoom. The border is a
-     * screen pixel at any zoom, so it is counted unzoomed.
-     */
-    --beside-cube-in: calc(var(--beside-cube) / var(--solve-zoom));
-    --beside-left: calc((var(--beside-under) - 2px) / var(--solve-zoom) - 2.5rem);
-    --beside-top: calc((5.3125rem + env(safe-area-inset-top) + 1px) / var(--solve-zoom) + 1.5rem);
-    --beside-ratio: calc(var(--solve-zoom-result) / var(--solve-zoom));
   }
 }
 /*
