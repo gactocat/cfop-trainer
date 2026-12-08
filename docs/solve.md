@@ -560,10 +560,11 @@ right after it.
 
 ### Stats
 
-`/stats?mode=cfop` (`StatsPage`) shows one kind's figures, the kind chosen
-at the top (Full first). It opens from an icon at the right of the top
-page's Solve panel, or of a kind's records header (that kind chosen, and
-`from=records` in the query so the header's back leads there). Panels, one
+`/stats` (`StatsPage`) shows Full Solve's figures; the other kinds have
+none (a query naming one, such as an old `?mode=cross`, is ignored). It
+opens from an icon at the right of the top page's Solve panel, or of Full
+Solve's records header (`from=records` in the query so the header's back
+leads there). Panels, one
 column on a phone and two from `lg` (Summary and Records, Activity across,
 Progress and Top 5, Stages across):
 
@@ -574,7 +575,7 @@ Progress and Top 5, Stages across):
   cube solves' (not DNFs'), TPS the whole solve's moves over its time.
 - **Activity**: a square a day over the last 53 weeks (Sunday at the top),
   every kind's solves and every practice attempt (the algorithm lists'
-  times) together, whatever kind is chosen. A day's shade is 0 for none,
+  times) together. A day's shade is 0 for none,
   else 1 to 4 by the quartiles of the active days' counts. Days are the
   device's (its time zone). Under it the year's counts (or a pressed day's)
   and the current and longest streak; the current one runs to today, or to

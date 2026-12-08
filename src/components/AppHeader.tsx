@@ -6,14 +6,14 @@ import { Suspense, useCallback, useEffect, type MouseEvent } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
-import { isSolveMode, SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
+import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
-import { STATS_FROM_PARAM, STATS_MODE_PARAM } from '@/lib/stats-pages';
+import { STATS_FROM_PARAM } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import { iconButtonClass } from './ui';
 
@@ -78,10 +78,8 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: home };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: home };
   if (first === 'stats') {
-    // Opened from a kind's records, back leads there.
-    const query = new URLSearchParams(search);
-    const mode = query.get(STATS_MODE_PARAM);
-    const up = query.get(STATS_FROM_PARAM) === 'records' && isSolveMode(mode) ? { href: solveRecordsPath(mode), label: t('solve.records.title') } : home;
+    // Opened from Full Solve's records, back leads there.
+    const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;
     return { title: t('stats.title'), up };
   }
   if (first === 'solve') return id && id in SOLVES ? { title: SOLVES[id], up: home } : null;
@@ -172,7 +170,7 @@ function HeaderTitle({ pathname, search }: { pathname: string; search: string })
   );
 }
 
-/** The title read with the page's query, followed as it changes (a client-side move to /stats?mode=f2l&from=records). */
+/** The title read with the page's query, followed as it changes (a client-side move to /stats?from=records). */
 function SearchedTitle({ pathname }: { pathname: string }) {
   const search = useSearchParams().toString();
   return <HeaderTitle pathname={pathname} search={search ? `?${search}` : ''} />;

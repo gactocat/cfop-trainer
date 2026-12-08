@@ -56,8 +56,8 @@ Random in the header, opened directly and from the top page).
   (`/pll/[id]/times/detail?id=<time id>`, its attempt as the result showed
   it; a cube-timed attempt is kept beside its time, `lib/practice-solve.ts`), `/random` (a redirect), `/account`,
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
-  (`/solve/cfop/records`), the Stats page (`/stats?mode=cfop`, `StatsPage`: one
-  kind's figures, the practice by day, averages to ao100, progress, the five
+  (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
+  Solve's figures, the practice by day, averages to ao100, progress, the five
   best and the stages; `lib/solve/solve-analysis.ts`, each solve read in a
   worker by `record-facts.ts` / `stats-client.ts`), `/cube-monitor` (developer mode), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;

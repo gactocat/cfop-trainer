@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
@@ -13,10 +12,8 @@ import {
   type Metric, type Period, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { factsOf, getFactsServerVersion, getFactsVersion, levelRead, requestFacts, subscribeFacts } from '@/lib/solve/stats-client';
-import { isSolveMode, SOLVE_MODE, SOLVE_MODES, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
-import { STATS_MODE_PARAM } from '@/lib/stats-pages';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
@@ -220,7 +217,7 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
   );
 }
 
-function Top({ solves, mode }: { solves: readonly Solve[]; mode: SolveMode }) {
+function Top({ solves }: { solves: readonly Solve[] }) {
   const { t } = useT();
   const metrics = useMetrics(solves);
   const [chosen, setMetric] = useState<Metric>('time');
@@ -230,26 +227,13 @@ function Top({ solves, mode }: { solves: readonly Solve[]; mode: SolveMode }) {
     <Section area="lg:[grid-area:top]" title={t('stats.top')} icon={TOP_ICON}
       action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
       <ol data-ui="StatsTop" className="divide-y divide-zinc-200 dark:divide-zinc-800">
-        {top.map((s) => <SolveRow key={s.record.id} record={s.record} href={solveRecordPath(mode, s.record.id)} />)}
+        {top.map((s) => <SolveRow key={s.record.id} record={s.record} href={solveRecordPath('cfop', s.record.id)} />)}
       </ol>
     </Section>
   );
 }
 
 // --- The page
-
-function useStatsMode(): [SolveMode, (mode: SolveMode) => void] {
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const asked = params.get(STATS_MODE_PARAM);
-  const mode = isSolveMode(asked) ? asked : 'cfop';
-  return [mode, (next) => {
-    const query = new URLSearchParams(params.toString());
-    query.set(STATS_MODE_PARAM, next);
-    router.replace(`${pathname}?${query.toString()}`, { scroll: false });
-  }];
-}
 
 function Empty() {
   const { t } = useT();
@@ -261,27 +245,23 @@ function Empty() {
   );
 }
 
-// The Stats page (/stats?mode=cfop): one kind of solve's figures, chosen at
-// the top (Full Solve first), in panels: the summary, the practice by day
-// (every kind and the algorithms' practice), single and averages, the
-// figures over time, the five best, and the stages of the solves a smart
-// cube timed. Two columns on a wide screen. Nothing that cannot be worked
-// out is shown, its place included: a solver timing by hand sees no moves,
-// TPS or stages. What is read of each solve's turns is read in a worker
-// (stats-client.ts); the page waits for the figures, and its parts for the
-// cases and the fewest moves.
+// The Stats page (/stats): Full Solve's figures, in panels: the summary,
+// the practice by day (every kind of solve and the algorithms' practice),
+// single and averages, the figures over time, the five best, and the stages
+// of the solves a smart cube timed. Two columns on a wide screen. Nothing
+// that cannot be worked out is shown, its place included: a solver timing
+// by hand sees no moves, TPS or stages. What is read of each solve's turns
+// is read in a worker (stats-client.ts); the page waits for the figures,
+// and its parts for the cases and the fewest moves.
 export function StatsPage() {
-  const { t } = useT();
-  const [mode, setMode] = useStatsMode();
-  const snapshot = useSolves(mode);
+  const snapshot = useSolves('cfop');
   const records = snapshot.solves;
   const version = useSyncExternalStore(subscribeFacts, getFactsVersion, getFactsServerVersion);
   // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
   useEffect(() => { requestFacts(records.map(measuredRecord)); }, [records]);
   const level = useMemo(() => (version >= 0 ? levelRead(records) : -1), [records, version]);
   const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(factsOf(record.id)) })) : []), [records, version]);
-  const [opened] = useState(mode);
-  useEffect(() => { track('stats_opened', { mode: opened }); }, [opened]);
+  useEffect(() => { track('stats_opened', {}); }, []);
 
   const loading = snapshot.status === 'loading' || level < 0;
   let body: ReactNode;
@@ -294,7 +274,7 @@ export function StatsPage() {
         <Activity />
         <Records solves={solves} />
         <Progress solves={solves} />
-        <Top solves={solves} mode={mode} />
+        <Top solves={solves} />
         <StatsStages solves={solves} level={level} className="lg:[grid-area:stages]" />
       </div>
     );
@@ -302,10 +282,6 @@ export function StatsPage() {
   return (
     <div data-ui="StatsPage" className="mx-auto w-full max-w-2xl lg:max-w-6xl">
       <HeaderPageLink label="" icon={null} href="/" show={false} lead={<InfoTip help="stats.screen" className="shrink-0" />} />
-      <div className="mb-4 flex justify-center sm:mb-5">
-        <Segmented label={t('stats.mode')} value={mode} onChange={setMode}
-          options={SOLVE_MODES.map((m) => ({ value: m, label: SOLVE_MODE[m].word, name: SOLVE_MODE[m].label }))} />
-      </div>
       {body}
     </div>
   );

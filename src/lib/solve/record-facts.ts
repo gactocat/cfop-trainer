@@ -32,9 +32,9 @@ export interface RecordFacts {
   id: string;
   /** Moves of the solve as the screens count them; absent for a hand-timed solve. */
   moves?: number;
-  /** The kind's stages; absent for a hand-timed solve. */
+  /** The solve's stages; absent for a hand-timed solve. */
   stages?: StageFacts[];
-  /** The cross's colour (not for the last layer, whose cross was there before). */
+  /** The cross's colour. */
   cross?: CubeColour;
   /** The first two layers made a layer at a time. */
   layers?: 'lbl' | 'm2l';
@@ -59,7 +59,7 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
   if (level === 'figures') {
     facts.moves = modeMoveCount(record);
     facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => ({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }));
-    if (record.event !== 'll') facts.cross = FACE_COLOUR[reading.split.cross];
+    facts.cross = FACE_COLOUR[reading.split.cross];
     if (reading.layers) facts.layers = reading.layers.method;
     return facts;
   }
@@ -70,7 +70,7 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
     }
     return facts;
   }
-  const replay = record.event === 'll' ? null : recordReplay(record);
+  const replay = recordReplay(record);
   if (!replay) return facts;
   if (stages.some((s) => s.stage === 'cross')) {
     facts.crossFewest = crossDistances(replay.points[0].state)[FACES.indexOf(reading.split.cross)];

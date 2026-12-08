@@ -340,7 +340,7 @@ function rows(where: string, read: Map<string, string>, percents: Percents) {
 const SCREENS: { name: string; path: string; ready: string; prepare?: (page: Page) => Promise<void> }[] = [
   { name: 'records', path: '/solve/cfop/records', ready: '[data-ui="SolveRow"]' },
   { name: 'solve', path: `/solve/cfop/records/detail?id=${encodeURIComponent(cubeSolve.id)}`, ready: '[data-ui="SolveStages"]' },
-  { name: 'stats', path: '/stats?mode=cfop', ready: '[data-ui="StatsStages.table"]' },
+  { name: 'stats', path: '/stats', ready: '[data-ui="StatsStages.table"]' },
   { name: 'case times', path: '/pll/T/times', ready: '[data-ui="TimeRow"]' },
   { name: 'case time', path: '/pll/T/times/detail?id=time-0', ready: '[data-ui="CaseTimePage.recorded"]' },
 ];
