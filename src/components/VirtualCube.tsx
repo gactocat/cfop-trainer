@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
@@ -70,6 +70,28 @@ const CALM_REST_MS = 2400;
  * it reads as a turn; the next turn cuts it short.
  */
 const COMPLETE_MS = 240;
+
+/**
+ * How a cube fills its box where the box asks for it (`--cube-fill: 1`:
+ * SolveFrame, and a result's cube in the same place on a landscape window).
+ * cubing.js frames the cube with room to spare for any turn and any drag:
+ * drawn in its box, a cube at rest takes about 68% of its width and 76% of
+ * its height, and a layer turning at a guide's hint reaches 2.5% from its
+ * edge. The camera is kept, since that room is what keeps a turn whole; the
+ * player is drawn larger than the box instead (by `grow`), centred on what
+ * it shows (`dx`, `dy`, shares of the player's size), so the cube at rest
+ * takes about 92% of the box's height and a turn spills past the box into
+ * the gaps round it, never past the player's edge. Measured on the player,
+ * as shares of it: a solve's cube (margins left 15%, right 17%, top 14%,
+ * bottom 10%) sits 1.85% low; a practice's with its floating stickers
+ * (left 2.7%, right 11.5%, top 9.5%, bottom 10.3%) 4.4% left. A practice's
+ * result, drawn without those stickers, keeps its timer's size and place,
+ * so the cube does not move as the attempt ends.
+ */
+const FILL = {
+  solve: { grow: 0.21, dx: 0, dy: -0.0185 },
+  practice: { grow: 0.14, dx: 0.044, dy: 0 },
+} as const;
 /** A turn kept short to keep up with a solve's pace still takes this long, so it reads as a turn. */
 const MIN_TURN_MS = 50;
 
@@ -168,8 +190,12 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       element.setAttribute('control-panel', 'none');
       element.setAttribute('back-view', 'none');
       if (still) element.setAttribute('experimental-drag-input', 'none');
-      element.style.width = '100%';
-      element.style.height = '100%';
+      // The box's size, or larger by the fill its box asks for (FILL, the host's custom properties).
+      element.style.position = 'absolute';
+      element.style.width = 'calc(var(--cube-zoom, 1) * 100%)';
+      element.style.height = 'calc(var(--cube-zoom, 1) * 100%)';
+      element.style.left = 'calc(50% - var(--cube-zoom, 1) * 50% + var(--cube-zoom, 1) * var(--cube-dx, 0) * 100%)';
+      element.style.top = 'calc(50% - var(--cube-zoom, 1) * 50% + var(--cube-zoom, 1) * var(--cube-dy, 0) * 100%)';
       const made = element;
       unwatch = drawOnPage(made);
       host.appendChild(element);
@@ -316,5 +342,11 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, stateKey, frameKey, next, calm]);
 
-  return <div data-ui="VirtualCube" ref={hostRef} className={className} />;
+  const fill = FILL[practice === null ? 'solve' : 'practice'];
+  const fillStyle = {
+    '--cube-zoom': `calc(1 + var(--cube-fill, 0) * ${fill.grow})`,
+    '--cube-dx': `calc(var(--cube-fill, 0) * ${fill.dx})`,
+    '--cube-dy': `calc(var(--cube-fill, 0) * ${fill.dy})`,
+  } as CSSProperties;
+  return <div data-ui="VirtualCube" ref={hostRef} style={fillStyle} className={`relative ${className ?? ''}`} />;
 }

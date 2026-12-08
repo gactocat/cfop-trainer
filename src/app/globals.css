@@ -210,6 +210,36 @@
   }
 }
 
+/*
+ * The room under the header a solve's and a practice's screens around the
+ * cube take (SolveFrame): the window less the header (3.75rem and its
+ * border, the safe area over it), the page's padding over the frame and
+ * under it (layout.tsx's main, which leaves room for the developer cube's
+ * panel), so the frame fits the window.
+ *
+ * Their cube on a window held upright (SolveScreens.tsx's CUBE_SIZE): as
+ * tall as what that room leaves it, the frame's border and padding (2rem,
+ * 3rem from sm), the room at the top (12rem), the line at the foot (3rem)
+ * and the gaps (2rem, less the 1rem the cube's place reaches into them)
+ * taken from it; no wider than the frame (the page's width less its
+ * margins, 48rem at most, less the border) over the room the player takes
+ * round the cube (VirtualCube's FILL, 1.16), so what it draws stays in the
+ * frame; 9rem at least.
+ */
+:root {
+  --solve-page-room: calc(100dvh - 5.3125rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
+  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 18rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+}
+@media (min-width: 40rem) {
+  :root {
+    --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 19rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+  }
+}
+/* The cube's player is drawn past its box (VirtualCube's FILL); what it spills past the window's sides is cut, not scrolled to. */
+main:has([data-ui="SolveFrame"]) {
+  overflow-x: clip;
+}
+
 :root {
   --background: #fafafa;
   --foreground: #18181b;

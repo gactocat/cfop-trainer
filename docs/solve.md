@@ -44,12 +44,14 @@ screen is on and what the timer shows are worked out in
   place and the cube staying where it was. Every
   screen keeps the same room at the top (the scramble there, the timer's
   digits at its foot) and a line at the foot (the DNF button), and a large
-  cube takes what is left between them, up to 16rem (20rem on a wider
-  screen): so the scramble and the timer show it alike in any window
-  (`SolveFrame`). Where the cube is at its largest with room to spare, the
-  room at the top takes half of what is left (the cube stays where it
-  would sit centred). On the scramble screen the scramble sits midway
-  between its controls and the cube, the status line under it keeping its
+  cube takes what is left between them on a window held upright, as tall
+  as that room and no wider than the frame allows (`--solve-cube-phone`):
+  so the scramble and the timer show it alike in any window
+  (`SolveFrame`). Where the cube is as wide as it may be, it is centred in
+  what is left. The player is drawn larger than the cube's box, its margin
+  over the gaps round it, so the cube at rest (a practice's floating
+  stickers included) fills the box while a turning layer still has room
+  (VirtualCube's `FILL`). The status line under the scramble keeps its
   place without moving it. With a
   smart cube it comes by itself once the cube is in the scrambled state: the
   inspection counts up (when on), or 0.000 waits; the first turn starts the

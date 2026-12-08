@@ -45,31 +45,33 @@ import { formatTps, shownPace } from '@/lib/shown-time';
  * The room at the top of every screen, the same on each: the scramble (or a
  * case's setup) and its controls, or the timer's digits at its foot, so the
  * cube below starts at the same height on every screen and a practice's
- * result's time takes the timer's place. It is 26% of the window (12.5rem at least), and
- * where the cube has reached its largest and room is left over, half of
- * what is left (the other half stays under the cube): so the cube keeps the
- * place it had when centred in that room, and the scramble, centred in the
- * room below its controls, sits midway between them and the cube.
+ * result's time takes the timer's place. It is what the tallest of them
+ * needs (a solve's scramble and the status line under it, 12rem), so the
+ * cube under it takes the rest of the window.
  */
-const HEAD_ROOM = 'min-h-[calc(max(26vh,12.5rem)_+_max(0px,100dvh_-_32rem_-_max(26vh,12.5rem))/2)] sm:min-h-[calc(max(26vh,12.5rem)_+_max(0px,100dvh_-_37rem_-_max(26vh,12.5rem))/2)]';
+const HEAD_ROOM = 'min-h-48';
 
-// The cube's place and size. Large: at the top of the room left between the
-// top room and the line kept at the foot (the DNF button, a practice's
-// recognition), as big as the window's height leaves room for, 16rem at
-// most (20rem on a wider screen) and 9rem at least. The size comes from the
-// window alone (its height less the header, the frame's padding, the room at
-// the top, the line at the foot and the gaps: 16rem, 17rem with the wider
-// padding), so the scramble and the timer screens, which keep the same top
-// and foot, show the cube the same size in the same place, and the timer
-// and DNF stay in the window. Medium: where the case appears as a practice's
-// timer starts, without a cube.
+// The cube's place and size. Large: the room left between the top room and
+// the line kept at the foot (the DNF button, a practice's recognition), the
+// cube as tall as that room on a window held upright (a phone), no wider
+// than the frame with the room the player takes round it, 9rem at least
+// (--solve-cube-phone, globals.css). The frame is as tall as the room under
+// the header, so the size comes from the window alone, and the scramble and
+// the timer screens, which keep the same top and foot, show the cube the
+// same size in the same place, with the timer and DNF in the window. The
+// place reaches half a gap into the gaps round it, which the player's own
+// margin keeps clear (VirtualCube's FILL); where the cube is as wide as it
+// may be, the place centres it in what is left. On a landscape window or a
+// tablet held upright the place and the cube take BESIDE's and UPRIGHT's
+// sizes. Medium: where the case appears as a practice's timer starts,
+// without a cube.
 const CUBE_PLACE = {
-  large: 'flex w-full flex-1 items-start justify-center',
+  large: 'flex w-full flex-1 items-center justify-center portrait:-my-2 upright:my-0',
   medium: 'flex justify-center',
   hidden: 'hidden',
 } as const;
 const CUBE_SIZE = {
-  large: 'size-[max(9rem,min(16rem,calc(100dvh_-_16rem_-_max(26vh,12.5rem))))] sm:size-[max(9rem,min(20rem,calc(100dvh_-_17rem_-_max(26vh,12.5rem))))]',
+  large: 'size-[var(--solve-cube-phone)]',
   medium: 'size-56 sm:size-64',
   hidden: '',
 } as const;
@@ -183,15 +185,27 @@ export const BESIDE_RESULT = {
     'tall-wide:has-[[data-beside-result]]:px-6 tall-wide:has-[[data-beside-result]]:pt-6 tall-wide:has-[[data-beside-result]]:justify-start',
   ].join(' '),
   grid: 'wide:grid wide:max-w-none wide:items-start wide:gap-x-6 wide:gap-y-0 wide:grid-cols-[var(--beside-cube-in)_minmax(0,1fr)]',
-  item: 'wide:my-2.5 wide:w-full wide:max-w-[32rem] wide:justify-self-center tall-wide:[zoom:var(--beside-ratio)]',
+  item: 'wide:relative wide:z-[1] wide:my-2.5 wide:w-full wide:max-w-[32rem] wide:justify-self-center tall-wide:[zoom:var(--beside-ratio)]',
   cube: 'contents wide:sticky wide:top-[var(--beside-top)] wide:[grid-area:cube] wide:flex wide:h-[var(--beside-left)] wide:items-center wide:self-start',
-  cubeSize: 'wide:size-[var(--beside-cube-in)]',
+  cubeSize: 'wide:size-[var(--beside-cube-in)] wide:overflow-visible wide:[--cube-fill:1]',
 };
 
 /** The cube's place in a result's left column on a landscape window (BESIDE_RESULT); elsewhere no box of its own. */
 export function BesideCube({ children }: { children: ReactNode }) {
   return <div data-beside-result className={BESIDE_RESULT.cube}>{children}</div>;
 }
+
+/**
+ * The cube filling its box (VirtualCube's FILL): the player is drawn larger
+ * than the box, its margin over the gaps and the parts round it, so the box
+ * shows no clip (`cube`), and those parts are over the player (`over`), so
+ * a press on them is theirs, not a drag of the cube. A result's cube where
+ * the timer's was (BESIDE_RESULT) fills its box the same way.
+ */
+const FILLED = {
+  cube: '[--cube-fill:1]',
+  over: 'relative z-[1]',
+};
 
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
 const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('button, a, input, select, textarea, label, [data-own-press]');
@@ -272,15 +286,15 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${frame} ${className} ${onPress
-        ? `min-h-[calc(100dvh-9rem)] ${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
-        : 'min-h-[calc(100dvh-9rem)]'}`}
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${frame} ${className} ${columns ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
+        ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
+        : ''}`}
     >
-      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (columns ? UPRIGHT.head : SCALED.head) : ''} ${columns ? BESIDE.head : ''}`}>{head}</div>
+      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (columns ? UPRIGHT.head : SCALED.head) : ''} ${columns ? `${FILLED.over} ${BESIDE.head}` : ''}`}>{head}</div>
       <div className={`${CUBE_PLACE[cubeSize]} ${columns ? `${scaled ? UPRIGHT.place : ''} ${BESIDE.place}` : ''}`}>
-        <div data-press-near className={`shrink-0 overflow-hidden rounded-xl ${CUBE_SIZE[cubeSize]} ${columns ? `${scaled ? UPRIGHT.cube : ''} ${BESIDE.cube}` : ''}`}>{cube}</div>
+        <div data-press-near className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${columns ? `${FILLED.cube} ${scaled ? UPRIGHT.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
       </div>
-      {columns ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${scaled ? UPRIGHT.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
+      {columns ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${FILLED.over} ${scaled ? UPRIGHT.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
     </section>
   );
 }
