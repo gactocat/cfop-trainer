@@ -73,7 +73,7 @@ const COMPLETE_MS = 240;
 
 /**
  * How a cube fills its box where the box asks for it (`--cube-fill: 1`:
- * SolveFrame, and a result's cube in the same place on a landscape window).
+ * SolveFrame's screens around the cube).
  * cubing.js frames the cube with room to spare for any turn and any drag:
  * drawn in its box, a cube at rest takes about 68% of its width and 76% of
  * its height, and a layer turning at a guide's hint reaches 2.5% from its
@@ -84,9 +84,7 @@ const COMPLETE_MS = 240;
  * the gaps round it, never past the player's edge. Measured on the player,
  * as shares of it: a solve's cube (margins left 15%, right 17%, top 14%,
  * bottom 10%) sits 1.85% low; a practice's with its floating stickers
- * (left 2.7%, right 11.5%, top 9.5%, bottom 10.3%) 4.4% left. A practice's
- * result, drawn without those stickers, keeps its timer's size and place,
- * so the cube does not move as the attempt ends.
+ * (left 2.7%, right 11.5%, top 9.5%, bottom 10.3%) 4.4% left.
  */
 const FILL = {
   solve: { grow: 0.21, dx: 0, dy: -0.0185 },

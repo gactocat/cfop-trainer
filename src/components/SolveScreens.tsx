@@ -185,9 +185,9 @@ export const BESIDE_RESULT = {
     'tall-wide:has-[[data-beside-result]]:px-6 tall-wide:has-[[data-beside-result]]:pt-6 tall-wide:has-[[data-beside-result]]:justify-start',
   ].join(' '),
   grid: 'wide:grid wide:max-w-none wide:items-start wide:gap-x-6 wide:gap-y-0 wide:grid-cols-[var(--beside-cube-in)_minmax(0,1fr)]',
-  item: 'wide:relative wide:z-[1] wide:my-2.5 wide:w-full wide:max-w-[32rem] wide:justify-self-center tall-wide:[zoom:var(--beside-ratio)]',
+  item: 'wide:my-2.5 wide:w-full wide:max-w-[32rem] wide:justify-self-center tall-wide:[zoom:var(--beside-ratio)]',
   cube: 'contents wide:sticky wide:top-[var(--beside-top)] wide:[grid-area:cube] wide:flex wide:h-[var(--beside-left)] wide:items-center wide:self-start',
-  cubeSize: 'wide:size-[var(--beside-cube-in)] wide:overflow-visible wide:[--cube-fill:1]',
+  cubeSize: 'wide:size-[var(--beside-cube-in)]',
 };
 
 /** The cube's place in a result's left column on a landscape window (BESIDE_RESULT); elsewhere no box of its own. */
@@ -199,8 +199,7 @@ export function BesideCube({ children }: { children: ReactNode }) {
  * The cube filling its box (VirtualCube's FILL): the player is drawn larger
  * than the box, its margin over the gaps and the parts round it, so the box
  * shows no clip (`cube`), and those parts are over the player (`over`), so
- * a press on them is theirs, not a drag of the cube. A result's cube where
- * the timer's was (BESIDE_RESULT) fills its box the same way.
+ * a press on them is theirs, not a drag of the cube.
  */
 const FILLED = {
   cube: '[--cube-fill:1]',
