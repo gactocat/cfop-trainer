@@ -262,7 +262,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
       {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
       {size === 'icon' ? (
         <button data-ui="SolveShare.button" type="button" onClick={press} aria-label={t('solve.share')} title={t('solve.share')}
-          className={`${iconButtonClass('outline')} ${className}`}>
+          className={`${iconButtonClass()} ${className}`}>
           {SHARE_ICON}
         </button>
       ) : (

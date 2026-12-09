@@ -67,7 +67,8 @@ export function ListHeaderActions<Id extends string>({
       aria-label={selectLabel}
       title={selectLabel}
       onClick={() => onSelectionModeChange(!selectionMode)}
-      className={iconButtonClass('outline', selectionMode)}
+      // Bare down the side strip, as the strip's other buttons.
+      className={iconButtonClass(strip ? 'ghost' : 'outline', selectionMode)}
     >
       <SelectIcon />
       {leftOut && !selectionMode && (

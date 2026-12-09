@@ -203,18 +203,17 @@ function HomeIcon() {
 }
 
 // iPhone Duo's side strip (SideStrip.tsx): the header's icons down it, the
-// top page first (the name's part in the header: it leads there), then back
-// on every page but the top page, then what the page adds. Home steps aside
-// while timing with the page's icons; back stays, as in the header.
+// top page first (the name's part in the header: it leads there), then back,
+// then what the page adds. The top page has none: the strip is left empty
+// there. Home steps aside while timing with the page's icons; back stays,
+// as in the header.
 function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string }) {
-  const home = isHome(pathname);
   const lead = (
     <>
-      <Link href="/" aria-label={HOME} title={HOME} aria-current={home ? 'page' : undefined} data-strip-hide=""
-        className={iconButtonClass()}>
+      <Link href="/" aria-label={HOME} title={HOME} data-strip-hide="" className={iconButtonClass()}>
         <HomeIcon />
       </Link>
-      {!home && <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={iconButtonClass()} />} />}
+      <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={iconButtonClass()} />} />
     </>
   );
   return <SideStripColumn strip={strip} lead={lead} slotRef={headerSlotRef[STRIP_ACTIONS_ID]} />;
@@ -232,15 +231,10 @@ export function AppHeader() {
   const pathname = usePathname() ?? '/';
   const strip = useSideStrip();
   useEffect(() => { track(pathname); }, [pathname]);
-  const nav = strip && <SideStripNav strip={strip} pathname={pathname} />;
   if (isHome(pathname)) {
-    return (
-      <>
-        <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />
-        {nav}
-      </>
-    );
+    return <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
   }
+  const nav = strip && <SideStripNav strip={strip} pathname={pathname} />;
   const title = <WithSearch render={(search) => <HeaderTitle pathname={pathname} search={search} strip={!!strip} />} />;
   const slots = <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-2" />;
   if (strip) {

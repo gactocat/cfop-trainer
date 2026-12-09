@@ -84,7 +84,7 @@ plugin and asset changes, including Swift Package resolution files.
   every half second while there is a strip). The page then sets the header's
   icons down the strip (`SideStrip.tsx`, `lib/side-strip.ts`): home, back,
   the page's own icons, a screen's smart cube, new scramble and settings, and
-  Share. The title, its (i) and buttons with words stay in a slim line at the
+  Share, all as bare icon buttons; the top page leaves it empty. The title, its (i) and buttons with words stay in a slim line at the
   top. Without a strip (other devices, the inner screen held upright, iOS
   before 27.1, the website) nothing changes.
 - Native builds do not register a service worker. The custom native router

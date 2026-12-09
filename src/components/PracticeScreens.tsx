@@ -74,7 +74,7 @@ function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope
   if (useSideStrip()) {
     return (
       <StripPortal order="tools">
-        <CubeConnection />
+        <CubeConnection strip />
         <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
       </StripPortal>
     );

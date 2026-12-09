@@ -40,13 +40,15 @@ export function StripPortal({ order, children }: { order: keyof typeof ORDER; ch
  * Island down, centred on the bar (48 px wide, not the strip's middle), 44
  * px apart (the least touch target), so six fit down a phone on its side. The column is a little wider than the bar,
  * for a connected smart cube's battery, and scrolls should a short window
- * not hold every button. `lead` is the home and back buttons (AppHeader).
+ * not hold every button. Every button is a bare icon button (iconButtonClass's
+ * ghost) with its icon drawn at one size. `lead` is the home and back
+ * buttons (AppHeader).
  */
 const COLUMN = 64;
 export function SideStripColumn({ strip, lead, slotRef }: { strip: SideStrip; lead: ReactNode; slotRef: (element: HTMLElement | null) => void }) {
   return (
     <nav data-ui="SideStrip" style={{ left: strip.x + strip.width / 2 - COLUMN / 2, width: COLUMN, top: strip.top, height: strip.bottom - strip.top }}
-      className="@container fixed z-20 flex flex-col items-center gap-3 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]">
+      className="@container fixed z-20 [&_:is(a,button)>svg]:size-5 flex flex-col items-center gap-3 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]">
       {lead}
       <div id={STRIP_ACTIONS_ID} ref={slotRef} className="contents" />
     </nav>
