@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -30,7 +30,7 @@ import { PROBLEM } from './SmartCubePanel';
 import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } from './OptimalCross';
 import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { StageOptimalDialog } from './StageOptimal';
-import { TimerDigits } from './TimerDigits';
+import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
@@ -580,8 +580,7 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
 
 /**
  * A solve's result in columns on a wide window (the `wide` variant,
- * globals.css: any landscape one, as the screens around the cube before
- * it): a larger cube on the left, kept in view as the page
+ * globals.css: a landscape one wide enough for both columns' contents): a larger cube on the left, kept in view as the page
  * scrolls, and the time and the stages on the right, so the cube is seen
  * beside the stage pressed. The scramble goes with the cube it turns: over
  * it in the left column, kept in view with it (ScrambleCube), where the
@@ -618,6 +617,9 @@ const WIDE = {
   time: 'wide:[grid-area:time]',
   timeFlat: 'tall-wide:self-center',
   stages: 'wide:[grid-area:stages] wide:max-w-none',
+  // The time no wider than its column: the big timer's size, less where the column is narrower (a minute's figures, a phone's safe area); a tall wide window's column always holds it, and its flat time is as wide as it is.
+  digits: 'wide:@container tall-wide:[container-type:normal]',
+  digitsSize: 'text-[4rem] sm:text-[6rem] wide:text-[min(6rem,calc(100cqi/var(--digits-em)))] tall-wide:text-[6rem]',
 };
 
 /**
@@ -1020,6 +1022,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   // With no stages (a solve timed by hand), the cube and the time side by side on a tall wide window (WIDE).
   // A cross solve has its shortest crosses where the stages go, so it is never flat.
   const flat = useMemo(() => record.event !== 'cross' && (modeRecordStages(record) ?? []).length === 0, [record]);
+  // How wide the time is at 1em, so it can be fitted to its column (WIDE.digitsSize).
+  const digitsEm = record.penalty === 'dnf' ? timerDigitsEm({ text: 'DNF' })
+    : timerDigitsEm({ ms: record.penalty === 'plus2' ? record.ms + 2000 : record.ms, suffix: record.penalty === 'plus2' ? '+' : undefined });
   const { areas: A } = WIDE;
   const areas = `${head ? A.wideHead : A.wide} ${flat ? (head ? A.flatHead : A.flat) : head ? A.tallHead : A.tall}`;
   return (
@@ -1043,9 +1048,13 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               <DigitsArea room={false} under={record.penalty === 'dnf' && (
                 <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
               )}>
-                {record.penalty === 'dnf' ? <TimerDigits text="DNF" />
-                  : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" />
-                  : <ReplayClock ms={record.ms} />}
+                <div className={`flex w-full justify-center ${WIDE.digits}`}>
+                  <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
+                    {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
+                      : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
+                      : <ReplayClock ms={record.ms} size="inherit" />}
+                  </div>
+                </div>
               </DigitsArea>
               {penalty && <div className="-mt-2 flex items-center gap-1.5">{penalty}</div>}
               <SolveFigures record={record} />

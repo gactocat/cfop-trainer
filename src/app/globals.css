@@ -1,8 +1,18 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* A window wide enough for a solve's result in columns (SolveScreens.tsx): any landscape one, an iPhone Duo's inner screen on its side (951pt) and a phone on its side among them. */
+/*
+ * A window wide enough for a solve's result in columns (SolveScreens.tsx):
+ * a landscape one where both columns' contents fit uncut. The left column
+ * is the cube's replay controls (360px), the right one the stages table
+ * with its panel (338px), which the time and its figures fit in too; with
+ * the gap (2.5rem), the frame's padding and border (50px) and the page's
+ * margins (2rem) that is 820px. A phone (874pt) or an iPhone Duo's inner
+ * screen (951pt) on its side is among them; a narrower one (a link opened
+ * in an app's browser over a sheet) has the result in one column, as a
+ * window held upright.
+ */
 @custom-variant wide {
-  @media (orientation: landscape) {
+  @media (orientation: landscape) and (min-width: 51.25rem) {
     @slot;
   }
 }

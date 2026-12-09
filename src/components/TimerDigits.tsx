@@ -25,7 +25,19 @@ const TONE: Record<TimerTone | 'replay', string> = {
   replay: 'text-zinc-500 dark:text-zinc-400',
 };
 
-const SIZE = { sm: 'text-[2.5rem] sm:text-[3rem]', md: 'text-[3rem] sm:text-[4rem]', lg: 'text-[4rem] sm:text-[6rem]' } as const;
+// `inherit` takes the size of what holds it (a result's time fitted to its column, SolveScreens).
+const SIZE = { sm: 'text-[2.5rem] sm:text-[3rem]', md: 'text-[3rem] sm:text-[4rem]', lg: 'text-[4rem] sm:text-[6rem]', inherit: '' } as const;
+
+/** The face's advances in em: a digit, a letter or the + one width, the colon narrower, the point none. */
+const ADVANCE = { char: 0.8161, ':': 0.2, '.': 0 } as const;
+const advance = (text: string) => [...text].reduce((sum, c) => sum + (c === ':' || c === '.' ? ADVANCE[c] : ADVANCE.char), 0);
+
+/** How wide TimerDigits draws `ms` (or `text`, with `suffix`) at 1em, in em: the fraction and the suffix at 0.7em, the gap before the fraction 0.1 of that. */
+export function timerDigitsEm({ ms, text, suffix }: { ms?: number; text?: string; suffix?: string }): number {
+  const parts = ms === undefined ? null : timerParts(ms);
+  const body = parts ? advance(parts.whole) + 0.7 * (0.1 + advance(parts.fraction)) : advance(text ?? '');
+  return body + (suffix ? 0.7 * advance(suffix) : 0);
+}
 
 /** A time as the figures write it ("1.780", "1:02.350"), split before the fraction as timerParts is. */
 function textParts(text: string): { whole: string; fraction: string } {
