@@ -694,8 +694,9 @@ nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
 most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
 stages' columns as wide as their widest figure, and the moves' lines
 counted so seven stages fit (a smaller size for very long moves). The
-cube is drawn flat as the app icon draws it, its top layer turned a
-little over the two below, in the icon's own frame (`public/logo.svg`'s
+cube is drawn flat in the app icon's shape with its three layers in line
+(the icon turns its top layer a little; here the thin gaps would read
+as a jagged step), in the icon's own frame (`public/logo.svg`'s
 viewBox, so its proportions stay the icon's), as Satori has no WebGL. The
 time's thousandths stand on the whole seconds' line: each part is a box of
 its own size, set down by what it lacks of the full size, as Satori lines

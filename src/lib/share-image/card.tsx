@@ -240,39 +240,30 @@ const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1]];
 const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
 
 /**
- * The scrambled cube, drawn flat as the app's icon draws it (public/logo.svg,
- * from its corners): the top layer turned a little, over the two layers
- * below; the top, the front on the left and the right side on the right, in
- * the app's colours. `height` is the drawing's; its width follows the icon's.
+ * The scrambled cube, drawn flat in the app's icon's frame (public/logo.svg,
+ * from its corners) but square: its three layers in line, where the icon
+ * turns its top layer a little. The top, the front on the left and the
+ * right side on the right, in the app's colours. `height` is the drawing's;
+ * its width follows the icon's.
  */
 function Cube({ stickers, height }: { stickers: string; height: number }) {
   const [top, front, side] = [stickers.slice(0, 9), stickers.slice(9, 18), stickers.slice(18, 27)];
-  const layer = [0, 69.05] as const;
-  // The two lower layers: the near top corner, the left and right, and the back.
-  const near: Point = [235, 286.7];
-  const left: Point = [96.8, 212.9];
-  const right: Point = [415.2, 230.1];
-  const back: Point = [277, 156.2];
-  // The turned top layer: its top's front left, front right (near), back right and back left corners.
-  const topLeft: Point = [96.8, 161];
-  const topNear: Point = [277, 217.7];
-  const topRight: Point = [415.2, 143.8];
-  const topBack: Point = [235, 87.2];
-  const twoLayers = [0, layer[1] * 2] as const;
+  // The icon's lower layers' corners, a layer's height above its middle layer's top: the top's near, left, right and back corners.
+  const layer = 69.05;
+  const near: Point = [235, 286.7 - layer];
+  const left: Point = [96.8, 212.9 - layer];
+  const right: Point = [415.2, 230.1 - layer];
+  const back: Point = [277, 156.2 - layer];
+  const down = [0, layer * 3] as const;
   const faces = [
-    facePaths(left, minus(near, left), twoLayers, front.slice(3)),
-    facePaths(near, minus(right, near), twoLayers, side.slice(3)),
-    facePaths(topLeft, minus(topNear, topLeft), layer, front.slice(0, 3)),
-    facePaths(topNear, minus(topRight, topNear), layer, side.slice(0, 3)),
+    facePaths(left, minus(near, left), down, front),
+    facePaths(near, minus(right, near), down, side),
     // U row by row from the back, left to right.
-    facePaths(topBack, minus(topRight, topBack), minus(topLeft, topBack), top),
+    facePaths(back, minus(right, back), minus(left, back), top),
   ];
-  // The middle layer's top, seen where the top layer is turned off it.
-  const gap = `M${left.join(',')}L${back.join(',')}L${right.join(',')}L${near.join(',')}Z`;
-  const bodies = [...faces.slice(0, 2).map((face) => face.body), gap, ...faces.slice(2).map((face) => face.body)];
   return (
     <svg width={u(height * (LOGO_VIEW.w / LOGO_VIEW.h))} height={u(height)} viewBox={`${LOGO_VIEW.x} ${LOGO_VIEW.y} ${LOGO_VIEW.w} ${LOGO_VIEW.h}`}>
-      {bodies.map((d, i) => <path key={`b${i}`} d={d} fill={T.cubeBody} stroke={T.cubeBody} strokeWidth="12" strokeLinejoin="round" />)}
+      {faces.map((face, i) => <path key={`b${i}`} d={face.body} fill={T.cubeBody} stroke={T.cubeBody} strokeWidth="12" strokeLinejoin="round" />)}
       {faces.flatMap((face, i) => face.stickers.map((s, j) => <path key={`s${i}-${j}`} d={s.d} fill={s.fill} stroke={s.fill} strokeWidth={STICKER_ROUND} strokeLinejoin="round" />))}
     </svg>
   );
