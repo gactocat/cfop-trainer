@@ -29,26 +29,25 @@ export function StripPortal({ children, primary = false }: { children: ReactNode
 
 /** The groups' column: a little wider than the bar (48 px), centred on it, not on the strip. */
 const COLUMN = 56;
-/** The lower group's place, kept on every page (one button and its frame), so the middle group stays put from page to page. */
-const LOWER = 46;
-
 /**
  * The strip's two groups, each one frame (ICON_GROUP): `nav` (home, back,
- * forward) in the middle of the room between the clock and the Dynamic
- * Island and the lower group's place, and the page's own icons at the foot,
- * shown only when it has some, then the screen's primary button on its own.
- * Where the room cannot hold them all (a phone on its side with a Live
- * Activity) nothing overlaps: the strip scrolls. The whole strip steps aside while timing
- * (data-strip-hide, globals.css).
+ * forward) centred on the strip between the clock and the Dynamic Island
+ * and the strip's foot, at the same height on every page whatever the foot
+ * holds; the page's own icons at the foot, shown only when it has some,
+ * then the screen's primary button on its own. Three rows, the outer two
+ * equal (1fr): the foot's row grows past its share only when what it holds
+ * would reach the middle group, which then moves up just as far. Where the
+ * room cannot hold them all (a phone on its side with a Live Activity)
+ * nothing overlaps: the strip scrolls. The whole strip steps aside while
+ * timing (data-strip-hide, globals.css).
  */
 export function SideStripColumn({ strip, nav, slotRef, primaryRef }: { strip: SideStrip; nav: ReactNode; slotRef: (element: HTMLElement | null) => void; primaryRef: (element: HTMLElement | null) => void }) {
   return (
     <nav data-ui="SideStrip" data-strip-hide="" style={{ left: strip.x + strip.width / 2 - COLUMN / 2, width: COLUMN, top: strip.top, height: strip.bottom - strip.top }}
-      className="fixed z-20 flex flex-col items-center gap-3 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none] [&_:is(a,button)>svg]:size-5">
-      <div className="flex min-h-fit flex-1 items-center">
-        <div data-ui="SideStrip.nav" className={ICON_GROUP}>{nav}</div>
-      </div>
-      <div className="flex shrink-0 flex-col items-center justify-end gap-3" style={{ minHeight: LOWER }}>
+      className="fixed z-20 grid grid-rows-[1fr_min-content_1fr] justify-items-center overflow-y-auto overscroll-contain py-2 [scrollbar-width:none] [&_:is(a,button)>svg]:size-5">
+      <div />
+      <div data-ui="SideStrip.nav" className={ICON_GROUP}>{nav}</div>
+      <div className="flex flex-col items-center justify-end gap-3 pt-3">
         <div id={STRIP_ACTIONS_ID} ref={slotRef} data-ui="SideStrip.page" className={`${ICON_GROUP} empty:hidden`} />
         <div id={STRIP_PRIMARY_ID} ref={primaryRef} data-ui="SideStrip.primary" className="flex empty:hidden" />
       </div>
