@@ -442,6 +442,7 @@ export const es: TranslatedMessages = {
   'solve.optimalCross.section': 'Optimal Cross',
   'solve.optimalCross.play': 'Reproducir estos movimientos',
   'solve.stageOptimal.open': 'Movimientos óptimos',
+  'solve.stageOptimal.list': 'Soluciones',
   'solve.stageOptimal.cube': 'Cubo',
   'solve.stageOptimal.yours': 'Tus movimientos',
   'solve.stageOptimal.optimal': 'Los más cortos',

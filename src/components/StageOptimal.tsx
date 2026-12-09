@@ -146,7 +146,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
             </StepButtons>
           </div>
         </Panel>
-        <Panel title={t('solve.stageOptimal.open')} icon={<AlgorithmsIcon />}>
+        <Panel title={t('solve.stageOptimal.list')} icon={<AlgorithmsIcon />}>
           <div role="grid" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
             <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first rule={false}>
               <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
