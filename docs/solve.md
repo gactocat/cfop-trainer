@@ -1338,9 +1338,11 @@ that colour.
 ### A stage's shortest moves
 
 In Stages, the Cross row and, in an F2L solve, each pair's row have a light
-bulb in the accent green at the end of their moves' line
-(`SolveStages.optimal`; the same place and size in each row, reaching up
-into the figures' line on a touch screen for 44 pt). A full solve's pairs
+bulb in the case column, after the case's badge when the row has one
+(`SolveStages.optimal`): a badge's height, corners and type on a faint
+accent green, with how many moves fewer the shortest is than the stage's
+("−2"), a check when the stage was already the shortest, and the bulb
+alone until its answer is in (44 pt on a touch screen). A full solve's pairs
 have none: only its cross does, and nothing is worked out for its pairs.
 It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;

@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { Tokens } from './CubeSteps';
-import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
+import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
@@ -98,12 +98,6 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  * past the row's foot into the next row.
  */
 const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
-/**
- * A stage's shortest moves (its dialog), at the end of the moves' line: in
- * the same place and size in every row that has it. On a touch screen it
- * reaches up into the figures' line for its 44 pt, not down past the row.
- */
-const OPTIMAL = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -mr-1.5 ml-auto pointer-coarse:after:top-[-1rem] pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { TABLE, ROW, HEAD, TIME, NUM, MUTED, MOVES, NOTATION } as const;
 
@@ -175,12 +169,31 @@ function StageMoves({ notation, done }: { notation: string; done: number | null 
   return <Tokens tokens={tokens} done={done !== null && done <= tokens.length ? done : null} offset="underline-offset-[3px]" />;
 }
 
-/** The stage dialog's button: a light bulb, the better way. */
+/** The stage dialog's light bulb, the better way, at a badge's size. */
 const OPTIMAL_ICON = (
-  <Icon className="size-4">
+  <Icon className="-mx-px size-3">
     <path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />
   </Icon>
 );
+const CHECK_ICON = <Icon className="size-3"><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+
+/**
+ * A stage's shortest moves (its dialog), in the case column after the
+ * case's badge: a badge's height, corners and size of type on a faint
+ * green, with a bulb and how many moves fewer the shortest is (a check
+ * when the stage was already the shortest; the bulb alone until that is
+ * known, a loader while a press waits for it). Over the name's press,
+ * which is stretched over the row, and 44 pt on a touch screen.
+ */
+function OptimalBadge({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" data-ui="SolveStages.optimal" onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
+      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1 font-mono text-[11px] font-medium leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25`}>
+      {waiting ? <Loader className="size-3" /> : OPTIMAL_ICON}
+      {fewer === null ? null : fewer > 0 ? <span>−{fewer}</span> : CHECK_ICON}
+    </button>
+  );
+}
 
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
@@ -231,13 +244,15 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // the replay's cube is), each stage's moves are marked as a scramble's on a
 // cube (Tokens): those the cube has passed dimmed, the next to make
 // underlined; a stage not in `made` is not reached yet and left plain.
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, className = '' }: {
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, optimalFewest, className = '' }: {
   record: SolveRecord;
   /** The stages whose shortest moves can be shown (the cross and the pairs that were made), with `onOptimal`. */
   optimal?: ReadonlySet<SolveStage>;
   onOptimal?: (stage: SolveStage) => void;
   /** A stage whose bulb was pressed before its answer was in: the loader in the bulb's place. */
   optimalWaiting?: SolveStage | null;
+  /** Per stage, the fewest moves it could have taken, once worked out. */
+  optimalFewest?: Partial<Record<SolveStage, number>>;
   /** Per stage, how many of its moves the cube has made (its count: all made). */
   made?: Partial<Record<SolveStage, number>>;
   current?: SolveStage | null;
@@ -307,8 +322,12 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       ) : <StageName name={name} slot={slot} />}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    <span className="flex min-w-0 items-center">
+                    <span className="flex min-w-0 items-center gap-0.5">
                       {!stage.skipped && met && <CaseBadge met={met} />}
+                      {!stage.skipped && onOptimal && optimal?.has(stage.stage) && (
+                        <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
+                          fewer={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />
+                      )}
                     </span>
                   </span>
                   {stage.skipped ? (
@@ -324,7 +343,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || onOptimal ? 'flex items-start gap-1' : ''}`}>
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
@@ -333,12 +352,6 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                             </button>
                           )}
                           <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
-                          {onOptimal && optimal?.has(stage.stage) && (
-                            <button type="button" data-ui="SolveStages.optimal" onClick={() => onOptimal(stage.stage)}
-                              aria-label={`${t('solve.stageOptimal.open')}: ${name}`} title={t('solve.stageOptimal.open')} aria-busy={optimalWaiting === stage.stage || undefined} className={OPTIMAL}>
-                              {optimalWaiting === stage.stage ? <Loader className="size-4 text-[#43bd89]" /> : OPTIMAL_ICON}
-                            </button>
-                          )}
                         </span>
                       )}
                     </>
