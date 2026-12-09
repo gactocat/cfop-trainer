@@ -63,12 +63,15 @@ const PLAY_MOVE_MS = 400;
  * otherwise). `toggle` plays one from its start, or stops it while it plays
  * (the cube staying where it is); `go` steps the one on, a step to the next
  * or the one before played; `clear` gives the cube back. `owner` is what
- * the steps belong to (a solve's start): another one's are not on.
+ * the steps belong to (a solve's start): another one's are not on. With
+ * `rest`, that one is on, at its start, while no other is (a dialog's
+ * cube, stepped before any is played).
  */
-export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[]) {
+export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[], rest?: number) {
   const [state, setOn] = useState<{ owner: unknown; index: number; step: number; made?: { from: CubeState; alg: string }; playing: boolean } | null>(null);
   // Another solve's (a record's page gone to the next) is not this one's.
-  const on = state && state.owner === owner ? state : null;
+  const own = state && state.owner === owner ? state : null;
+  const on = own ?? (rest !== undefined && steps[rest] ? { owner, index: rest, step: 0, playing: false } : null);
   const sequence = on ? steps[on.index] : undefined;
   const go = (to: number) => {
     if (!on || !sequence || to < 0 || to > sequence.moves.length || to === on.step) return;
@@ -79,14 +82,16 @@ export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[]) {
     if (on?.index === index && on.playing) setOn({ ...on, playing: false });
     else setOn({ owner, index, step: 0, playing: true });
   };
+  // Only one played is played on (`rest` alone never plays).
+  const played = own ? steps[own.index] : undefined;
   useEffect(() => {
-    if (!on?.playing || !sequence) return;
+    if (!own?.playing || !played) return;
     const timer = window.setTimeout(() => {
-      if (on.step >= sequence.moves.length) setOn({ ...on, playing: false });
-      else setOn({ ...on, step: on.step + 1, made: { from: sequence.points[on.step].state, alg: sequence.moves[on.step] } });
-    }, on.step === 0 ? PLAY_LEAD_MS : PLAY_MOVE_MS);
+      if (own.step >= played.moves.length) setOn({ ...own, playing: false });
+      else setOn({ ...own, step: own.step + 1, made: { from: played.points[own.step].state, alg: played.moves[own.step] } });
+    }, own.step === 0 ? PLAY_LEAD_MS : PLAY_MOVE_MS);
     return () => window.clearTimeout(timer);
-  }, [on, sequence]);
+  }, [own, played]);
   const point = on && sequence ? sequence.points[on.step] : null;
   const guide: CubeGuide | null = point && on ? { state: point.state, move: { frame: point.frame, alg: '' }, made: on.made } : null;
   return {

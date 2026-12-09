@@ -9,6 +9,7 @@ import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optim
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { AppModal } from './AppModal';
 import { ColourUnderline, JoinedColours } from './CubeColourMark';
+import { StepButtons, Tokens } from './CubeSteps';
 import { MovesHead, MovesHeadCell, rotatedSteps, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
 import { Icon, iconButtonClass, PlayIcon, StopIcon } from './ui';
@@ -31,7 +32,9 @@ const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - m
  * moves and how many, and the shortest (stage-optimal.ts) each with how many
  * and how many fewer than the stage's, a check by the stage's own when they
  * were already the fewest. Each has a play that plays it on the cube from
- * where the stage began. It opens with its answer in (`optimal`, worked out
+ * where the stage began; the buttons under the cube step the one picked (the
+ * stage's own until another is), its move at hand underlined in its row. A
+ * cross's cube shows only the picked row's cross and the centres in colour. It opens with its answer in (`optimal`, worked out
  * before), so it is as large as it stays from the first frame.
  */
 export function StageOptimalDialog({ stage, request, optimal, replay, colours, onClose }: {
@@ -53,7 +56,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
   const count = yours.moves.length;
   const solutions = optimal.solutions;
   const steps = useMemo(() => [yours, ...solutions.map((s) => rotatedSteps(start, s.frame, s))], [yours, solutions, start]);
-  const play = useStepsPlay(request, steps);
+  const play = useStepsPlay(request, steps, 0);
   const shortest = solutions.length > 0 && count <= optimal.fewest;
   const cross = request.stage === 'cross';
 
@@ -75,6 +78,12 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
     </button>
   );
   const marked = (index: number) => (play.index === index ? 'bg-white dark:bg-zinc-800/60' : '');
+  // The moves of a row, the one picked with its move at hand underlined.
+  const tokens = (index: number, moves: readonly string[]) => (
+    <Tokens tokens={moves} done={play.index === index ? play.step : null} offset="underline-offset-[3px]" />
+  );
+  // The picked row's cross (a shortest of another colour turns its edges to colour).
+  const crossColour = !cross ? null : play.index ? solutions[play.index - 1]?.colour ?? request.colour : request.colour;
   // The colour column only for the cross, whose shortest may be of another colour.
   const columns = cross ? 'grid-cols-[auto_auto_minmax(0,1fr)_auto_2.25rem]' : 'grid-cols-[auto_minmax(0,1fr)_auto_2.25rem]';
   const span2 = cross ? 'col-span-3' : 'col-span-2';
@@ -84,8 +93,13 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
       underline={!cross && colours?.length === 2 && <ColourUnderline colours={colours} ui="StageOptimal.colours" />}>
       <div data-ui="StageOptimal" className="flex flex-col items-center gap-4">
         <div data-ui="StageOptimal.cube" className="size-44 shrink-0 overflow-hidden rounded-xl sm:size-52">
-          <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
+          <VirtualCube practice={null} holding={null} guide={guide} cross={crossColour} className="h-full w-full" />
         </div>
+        <StepButtons step={play.step} last={play.last} go={play.go} quiet gap="gap-3" className="-mt-2">
+          <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
+          </p>
+        </StepButtons>
         <div role="table" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
           <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first>
             <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
@@ -94,7 +108,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
           <div data-ui="StageOptimal.yours" role="row" className={`${ROW} -mx-2 min-h-10 px-2 py-1.5 ${marked(0)}`}>
             <span role="cell" className="flex self-start">{playButton(0, 'StageOptimal.yoursPlay')}</span>
             {cross && <span role="cell"><JoinedColours colours={[request.colour]} /></span>}
-            <span role="cell" className={`${MOVES} break-words`}>{yours.moves.join(' ')}</span>
+            <span role="cell" className={`${MOVES} break-words`}>{tokens(0, yours.moves)}</span>
             <span role="cell" className={COUNT}>{count}</span>
             <span role="cell" className="flex justify-end">
               {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
@@ -112,7 +126,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
                   {cross && <span role="cell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
                   <span role="cell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
                     {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
-                    {solution.moves.join(' ')}
+                    {tokens(i + 1, solution.moves)}
                   </span>
                   <span role="cell" className={COUNT}>{solution.moves.length}</span>
                   <span role="cell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
