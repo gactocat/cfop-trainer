@@ -126,8 +126,9 @@ Random in the header, opened directly and from the top page).
   `smart-cube/solve-session.ts` guides a scramble on the cube. See
   `docs/solve.md`. A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
-  row (and an F2L solve's pair rows) opens its fewest moves in a dialog
-  (`lib/solver/optimal-f2l.ts`, `stage-optimal.ts`, `StageOptimal.tsx`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
+  row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
+  bulb at the end of the row's moves (`lib/solver/optimal-f2l.ts`,
+  `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into

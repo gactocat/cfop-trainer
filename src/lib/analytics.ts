@@ -41,7 +41,7 @@ export interface AnalyticsEvents {
   stats_opened: Record<string, never>;
   share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }
     | { kind: 'practice'; practice: Practice; from: 'result' | 'session' | 'record'; target: 'x' | 'image' | 'link' };
-  stage_optimal_opened: { stage: 'cross' | 'f2l'; moves_over_optimal: number };
+  stage_optimal_opened: { stage: 'cross' | 'f2l' | 'oll' | 'pll'; moves_over_optimal: number };
   try_again: { mode: SolveMode; from: From | 'link' };
   solve_link_viewed: { mode: SolveMode } | { kind: 'practice'; practice: Practice };
   practice_attempt_viewed: { practice: Practice; scope: Scope };

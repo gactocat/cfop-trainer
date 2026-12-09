@@ -1,12 +1,14 @@
 // A solve's stage done in the fewest moves, for the stage's dialog on a
-// solve's result: the cross (optimal-cross.ts) or one F2L pair
-// (optimal-f2l.ts), from the cube as the stage began, each written as the
-// cube is held there. Worked out in the scramble worker.
+// solve's result: the cross (optimal-cross.ts), one F2L pair
+// (optimal-f2l.ts), or OLL or PLL (optimal-ll.ts: the case's presets), from
+// the cube as the stage began, each written as the cube is held there.
+// Worked out in the scramble worker.
 
 import { FACES, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFace, CUBE_COLOURS, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import { crossDistances, optimalCrosses, type OptimalCross } from '@/lib/solver/optimal-cross';
 import { optimalPairs } from '@/lib/solver/optimal-f2l';
+import { optimalLastLayer } from '@/lib/solver/optimal-ll';
 
 export type StageOptimalRequest =
   /**
@@ -15,7 +17,9 @@ export type StageOptimalRequest =
    */
   | { stage: 'cross'; state: CubeState; frame: Frame; colour: CubeColour; ends: boolean }
   /** One pair: the slot it went into and the slots kept, as `slotPieces(cross)` numbers them. */
-  | { stage: 'f2l'; state: CubeState; frame: Frame; cross: Face; target: number; keep: number[] };
+  | { stage: 'f2l'; state: CubeState; frame: Frame; cross: Face; target: number; keep: number[] }
+  /** OLL or PLL: the case the solve met (`id`), the cube held with its cross at the bottom. */
+  | { stage: 'oll' | 'pll'; state: CubeState; frame: Frame; cross: Face; id: string };
 
 /** One shortest way through the stage. */
 export interface StageSolution {
@@ -29,6 +33,12 @@ export interface StageSolution {
   turns: { face: Face; amount: Amount }[];
   /** A cross's colour. */
   colour?: CubeColour;
+  /**
+   * The cube after each move, when the moves turn more than one face or
+   * the cube over (an OLL or PLL algorithm's slices, wide turns and
+   * rotations); `turns` is then empty.
+   */
+  after?: { state: CubeState; frame: Frame }[];
 }
 
 export interface StageOptimal {
@@ -56,6 +66,11 @@ function bestCross(state: CubeState, frame: Frame, colours: readonly CubeColour[
  */
 export function stageOptimal(request: StageOptimalRequest): StageOptimal {
   const { state, frame } = request;
+  if ('id' in request) {
+    const ways = optimalLastLayer(state, frame, request.cross, request.stage, request.id, STAGE_OPTIMAL_SHOWN);
+    const solutions = ways.map((way): StageSolution => ({ rotation: '', frame, moves: way.moves, turns: [], after: way.after }));
+    return { solutions, fewest: solutions[0]?.moves.length ?? 0 };
+  }
   if (request.stage === 'f2l') {
     const solutions = optimalPairs(state, frame, request.cross, request.target, request.keep, STAGE_OPTIMAL_SHOWN);
     return { solutions, fewest: solutions[0]?.moves.length ?? 0 };

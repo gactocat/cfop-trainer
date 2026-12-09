@@ -178,8 +178,8 @@ const OPTIMAL_ICON = (
 const CHECK_ICON = <Icon className="size-3"><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
 
 /**
- * A stage's shortest moves (its dialog), in the case column after the
- * case's badge: a badge's height, corners and size of type on a faint
+ * A stage's shortest moves (its dialog), at the right end of the line of
+ * the stage's moves: a badge's height, corners and size of type on a faint
  * green, with a bulb and how many moves fewer the shortest is (a check
  * when the stage was already the shortest; the bulb alone until that is
  * known, a loader while a press waits for it). Over the name's press,
@@ -240,14 +240,17 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // stage's moves plays them on the cube from where the stage began, and
 // stops it while that stage (`playing`) plays. The same on a result and on
 // the solve's page in the records (the share image draws the same table,
-// lib/share-image/card.tsx); nothing without a cube. Recognition's share of
+// lib/share-image/card.tsx, without it); nothing without a cube. With
+// `onOptimal`, the stages in `optimal` (the cross, the pairs, OLL and PLL)
+// have a bulb at the right end of their moves' line that opens their
+// shortest moves (StageOptimal.tsx). Recognition's share of
 // the whole sits at the right of the head (RecogShare). With `made` (where
 // the replay's cube is), each stage's moves are marked as a scramble's on a
 // cube (Tokens): those the cube has passed dimmed, the next to make
 // underlined; a stage not in `made` is not reached yet and left plain.
 export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, optimalFewest, className = '' }: {
   record: SolveRecord;
-  /** The stages whose shortest moves can be shown (the cross and the pairs that were made), with `onOptimal`. */
+  /** The stages whose shortest moves can be shown (the cross, the pairs that were made, OLL and PLL of a case), with `onOptimal`. */
   optimal?: ReadonlySet<SolveStage>;
   onOptimal?: (stage: SolveStage) => void;
   /** A stage whose bulb was pressed before its answer was in: the loader in the bulb's place. */
@@ -328,10 +331,6 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       {!stage.skipped && met && <CaseBadge met={met} />}
                       {/* A pair that stood as no case: a piece of it in another slot. The word is the same in every language. */}
                       {!stage.skipped && !met && stuck.has(stage.stage) && <Badge className="relative z-[1]">{STUCK}</Badge>}
-                      {!stage.skipped && onOptimal && optimal?.has(stage.stage) && (
-                        <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
-                          fewer={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />
-                      )}
                     </span>
                   </span>
                   {stage.skipped ? (
@@ -347,7 +346,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay ? 'flex items-start gap-1' : ''}`}>
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-1`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
@@ -355,7 +354,14 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                               {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                             </button>
                           )}
-                          <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
+                          <span className="min-w-0 flex-1"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
+                          {onOptimal && optimal?.has(stage.stage) && (
+                            // At the line's right end, its room kept from the first frame for the widest it grows to ("−12"), so the moves never wrap again as its count comes in.
+                            <span className="-my-px flex min-w-11 shrink-0 justify-end">
+                              <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
+                                fewer={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />
+                            </span>
+                          )}
                         </span>
                       )}
                     </>

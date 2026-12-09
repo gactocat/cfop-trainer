@@ -742,8 +742,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const crossOn = !!crossPlay?.guide;
   // The stage whose shortest moves are shown in a dialog, and the stages that have them.
   const [optimalOpen, setOptimalOpen] = useState<SolveStage | null>(null);
-  // A full solve's pairs have none: its cross is the one asked for.
-  const optimalRequests = useMemo(() => new Map(OPTIMAL_STAGES.filter((name) => record.event !== 'cfop' || name === 'cross').flatMap((name) => {
+  const optimalRequests = useMemo(() => new Map(OPTIMAL_STAGES.flatMap((name) => {
     const request = stageOptimalRequest(record, replay, name);
     return request ? [[name, request] as const] : [];
   })), [record, replay]);

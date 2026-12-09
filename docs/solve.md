@@ -1338,22 +1338,25 @@ that colour.
 
 ### A stage's shortest moves
 
-In Stages, the Cross row and, in an F2L solve, each pair's row have a light
-bulb in the case column, after the case's badge when the row has one
-(`SolveStages.optimal`): a badge's height, corners and type on a faint
+In Stages, the Cross row, each pair's, OLL's and PLL's (in every kind of
+solve that has them) have a light bulb at the right end of the line of
+the stage's moves (`SolveStages.optimal`), its room kept from the first
+frame for its widest ("−12") so the moves do not wrap again as its count
+comes in, and drawn over the line's height so the row is no taller: a
+badge's height, corners and type on a faint
 accent green, with how many moves fewer the shortest is than the stage's
 ("−2"), a check when the stage was already the shortest, and the bulb
-alone until its answer is in (44 pt on a touch screen). A full solve's pairs
-have none: only its cross does, and nothing is worked out for its pairs.
+alone until its answer is in (44 pt on a touch screen). The share image and
+a shared link's card have none.
 It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;
 the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,
 the cross at the bottom), the stage's own moves and count (Your moves), then under Shortest the
-cross's six colours or up to three of the pair's fewest moves, with how many fewer than the stage's ("−3",
+cross's six colours or up to three of the pair's (OLL's, PLL's) fewest moves, with how many fewer than the stage's ("−3",
 "±0", "+1" for another colour's cross longer than the stage's; a check by Your moves when they were already the fewest). Each row's play
 plays it on the dialog's cube from where the stage began. A layer (LBL,
-M2L), OLL, PLL, a skipped stage and a solve whose turns do not replay have
-none. Everything is read from the turns as shown, so old records and links
+M2L), an OLL or PLL skip (or a case not matched), a skipped stage and a
+solve whose turns do not replay have none. Everything is read from the turns as shown, so old records and links
 have it; nothing is stored.
 
 - Moves are HTM face turns (a half turn one move, slices not searched); the
@@ -1374,6 +1377,15 @@ have it; nothing is stored.
   holding turned about the vertical (none, y, y', y2) that is easiest:
   fewest turns of any face but R and U (a y before R U turns beats F or L
   turns), then no rotation, then fewest B and D. The rotation is quieter and not counted.
+- OLL and PLL (`lib/solver/optimal-ll.ts`): not a search (an optimal
+  last layer runs to 18 moves or so, past what the worker can answer in a
+  few hundred ms), but the case the solve met (`stage-case.ts`) and its
+  preset algorithms (`src/data`), each after the AUF it needs and, for
+  PLL, with the AUF after it that solves the cube, read from the holding
+  with the cross at the bottom. Counted as the stage's Moves are (a slice
+  or a wide turn one move, turns of one face in a row joined); the three
+  shortest, presets of one count in their order. Their rows' cube follows
+  the algorithm's rotations, wide turns and slices.
 - Every bulb's answer is worked out in the background as the solve is
   shown (result, record, shared solve), in the scramble worker
   (`findStageOptimal`), and kept for the page's life. The dialog opens with

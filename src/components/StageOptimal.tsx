@@ -42,7 +42,7 @@ const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - m
 
 /**
  * A solve's stage done in the fewest moves, in a dialog from its row in the
- * stages (the cross, each F2L pair): its name at the top (a pair's slot
+ * stages (the cross, each F2L pair, OLL, PLL): its name at the top (a pair's slot
  * colours as a line under it, as its row in the stages has them), the
  * cube as the stage began held as the replay holds it, then the stage's own
  * moves and how many, and the shortest (stage-optimal.ts) each with how many
@@ -78,7 +78,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
     heldDown(start, down, start.frame, replay.points.slice(span.from + 1, span.to + 1), own),
     ...solutions.map((s) => {
       let state = start.state;
-      const rest = s.turns.map((turn) => ({ state: (state = applyTurn(state, turn.face, turn.amount)), frame: s.frame }));
+      const rest = s.after ?? s.turns.map((turn) => ({ state: (state = applyTurn(state, turn.face, turn.amount)), frame: s.frame }));
       return heldDown(start, s.colour ?? down, s.frame, rest, s.moves);
     }),
   ], [start, down, replay, span, own, solutions]);
@@ -90,8 +90,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
   useEffect(() => {
     if (sent.current || optimal.solutions.length === 0) return;
     sent.current = true;
-    track('stage_optimal_opened', { stage: cross ? 'cross' : 'f2l', moves_over_optimal: Math.max(0, count - optimal.fewest) });
-  }, [optimal, cross, count]);
+    track('stage_optimal_opened', { stage: request.stage, moves_over_optimal: Math.max(0, count - optimal.fewest) });
+  }, [optimal, request.stage, count]);
 
   const guide = play.guide ?? { state: start.state, move: { frame: start.frame, alg: '' } };
   // A row picked anywhere in it (or by Enter / Space): it on the cube from its start.
