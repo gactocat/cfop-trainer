@@ -2,7 +2,8 @@
 // in colour, every other piece grey ('ignored'), as a case's page shows its
 // case (f2l-stickering-mask.ts, oll-stickering-mask.ts).
 //   cross: the cross's four edges and the six centres;
-//   F2L:   the pair going in (its corner and edge), the cross under it and the centres;
+//   F2L:   the pair going in (its corner and edge), the pairs already in
+//          their slots (`filled`: no slot to use), the cross under it and the centres;
 //   OLL:   the last layer's top colour only;
 //   PLL:   the last layer whole and the centres.
 //
@@ -21,10 +22,14 @@ const CUBING_CORNERS = ['UFR', 'URB', 'UBL', 'ULF', 'DRF', 'DFL', 'DLB', 'DBR'] 
 const CUBING_EDGES = ['UF', 'UR', 'UB', 'UL', 'DF', 'DR', 'DB', 'DL', 'FR', 'FL', 'BR', 'BL'] as const;
 const CUBING_CENTERS = ['U', 'L', 'F', 'R', 'B', 'D'] as const;
 
-/** What a stage's cube shows in colour: `cross` is the face its cross is on, `slot` an F2L pair's two side faces. */
+/**
+ * What a stage's cube shows in colour: `cross` is the face its cross is on,
+ * `slot` an F2L pair's two side faces, `filled` those of each slot with its
+ * pair in as the stage began.
+ */
 export type StageFocus =
   | { stage: 'cross'; cross: Face }
-  | { stage: 'f2l'; cross: Face; slot: readonly Face[] }
+  | { stage: 'f2l'; cross: Face; slot: readonly Face[]; filled?: readonly (readonly Face[])[] }
   | { stage: 'oll' | 'pll'; cross: Face };
 
 type Facelet = 'regular' | 'ignored';
@@ -37,14 +42,16 @@ const whole = (name: string, shown: boolean) => piece(name, () => shown);
 export function stageStickeringMask(focus: StageFocus) {
   const top = OPPOSITE[focus.cross];
   const has = (name: string, face: Face) => name.includes(face);
+  // An F2L stage's slots in colour: the pair's and the filled ones.
+  const inSlot = (name: string) => focus.stage === 'f2l' && [focus.slot, ...(focus.filled ?? [])].some((slot) => slot.every((f) => has(name, f)));
   const corner = (name: string) => {
-    if (focus.stage === 'f2l') return whole(name, has(name, focus.cross) && focus.slot.every((f) => has(name, f)));
+    if (focus.stage === 'f2l') return whole(name, has(name, focus.cross) && inSlot(name));
     if (focus.stage === 'oll') return piece(name, (f) => has(name, top) && f === top);
     return whole(name, focus.stage === 'pll' && has(name, top));
   };
   const edge = (name: string) => {
     if (focus.stage === 'cross') return whole(name, has(name, focus.cross));
-    if (focus.stage === 'f2l') return whole(name, has(name, focus.cross) || focus.slot.every((f) => has(name, f)));
+    if (focus.stage === 'f2l') return whole(name, has(name, focus.cross) || inSlot(name));
     if (focus.stage === 'oll') return piece(name, (f) => has(name, top) && f === top);
     return whole(name, has(name, top));
   };

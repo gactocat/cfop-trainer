@@ -1361,7 +1361,8 @@ size (18 rem, smaller as the window's width or height allows) with the same
 step buttons, then the moves in a card, a row each at an algorithm row's
 height and type. The cube shows the stage's pieces in colour and the rest
 grey, as a case's cube does (`lib/stage-stickering-mask.ts`): the picked
-row's cross and the centres; the pair going in, its cross and the centres;
+row's cross and the centres; the pair going in, the pairs already in their
+slots as the stage began (no slot to use), its cross and the centres;
 OLL's last layer by its top colour; PLL's last layer and the centres. A layer (LBL,
 M2L), an OLL or PLL skip (or a case not matched), a skipped stage and a
 solve whose turns do not replay have none. Everything is read from the turns as shown, so old records and links

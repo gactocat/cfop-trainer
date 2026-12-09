@@ -115,12 +115,13 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
   const tokens = (index: number, moves: readonly string[]) => (
     <Tokens tokens={moves} done={play.index === index ? play.step : null} offset="underline-offset-[3px]" />
   );
-  // What the cube shows in colour: the picked row's cross (a shortest of another colour turns its edges to colour), a pair and its cross, the last layer.
+  // What the cube shows in colour: the picked row's cross (a shortest of another colour turns its edges to colour), a pair, the pairs already in (their slots cannot be used) and the cross, the last layer.
   const focus = useMemo<StageFocus>(() => {
     if (request.stage === 'cross') return { stage: 'cross', cross: colourFace(play.index ? solutions[play.index - 1]?.colour ?? request.colour : request.colour) };
     if (request.stage === 'f2l') {
-      const corner = CORNER_FACES[slotPieces(request.cross).slots[request.target].corner];
-      return { stage: 'f2l', cross: request.cross, slot: corner.filter((f) => f !== request.cross) };
+      // A slot's two side faces: its corner's but the cross's.
+      const sides = (k: number) => CORNER_FACES[slotPieces(request.cross).slots[k].corner].filter((f) => f !== request.cross);
+      return { stage: 'f2l', cross: request.cross, slot: sides(request.target), filled: request.keep.map(sides) };
     }
     return { stage: request.stage, cross: request.cross };
   }, [request, solutions, play.index]);
