@@ -442,6 +442,7 @@ export const zhHans: TranslatedMessages = {
   'solve.optimalCross.section': 'Optimal Cross',
   'solve.optimalCross.play': '播放这个步骤',
   'solve.stageOptimal.open': '最少步骤',
+  'solve.stageOptimal.cube': '魔方',
   'solve.stageOptimal.yours': '你的步骤',
   'solve.stageOptimal.optimal': '最短步骤',
   'solve.stageOptimal.fewer': '比你少的步数',

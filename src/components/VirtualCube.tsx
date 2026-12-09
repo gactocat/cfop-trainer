@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
-import { crossStickeringMask } from '@/lib/cross-stickering-mask';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
+import { stageStickeringMask, type StageFocus } from '@/lib/stage-stickering-mask';
 import { FACES, stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
 import {
   completionStart,
@@ -16,7 +16,7 @@ import {
   turnBetween,
   type NextMove,
 } from '@/lib/smart-cube/guide-cube';
-import { frameRotation, lastLayerFace, userNotation, type CubeColour, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
+import { frameRotation, lastLayerFace, userNotation, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 
 type PlayerElement = HTMLElement & {
@@ -143,7 +143,7 @@ function applyMask(element: PlayerElement, mask: object) {
 // one plays cuts it short, so nothing falls behind. Otherwise a new case or
 // a reset (`resetKey`) jumps to `setupAlg + moves`, and each new move is
 // appended so the player animates it.
-export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, hiddenRows = true, cross = null, className }: {
+export function VirtualCube({ practice, holding, setupAlg = '', moves = [], resetKey = 0, guide = null, still = false, wholeSides = false, hiddenRows = true, focus = null, className }: {
   /** Null: every colour (a solve from a scramble). */
   practice: TrainerPractice | null;
   holding: CubeHolding | null;
@@ -157,19 +157,19 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
   wholeSides?: boolean;
   /** A practice's hidden top rows floated beside the cube; off where the case is drawn beside it already (a practice's result). */
   hiddenRows?: boolean;
-  /** A cross's colour: only its four edges and the centres in colour, the rest grey (a solve's cross in its fewest moves). */
-  cross?: CubeColour | null;
+  /** A solve's stage: only its pieces in colour, the rest grey (a stage's fewest moves). */
+  focus?: StageFocus | null;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   // Stickering follows pieces: the last layer is cubing.js's D layer with
   // yellow on top and its U layer with white on top.
   const mask = useMemo(() => {
-    if (practice === null && cross) return crossStickeringMask(cross);
+    if (practice === null && focus) return stageStickeringMask(focus);
     if (practice === null || practice === 'pll' || holding === null) return FULL_COLOUR_MASK;
     const ll = lastLayerFace(holding);
     return practice === 'f2l' ? f2lStickeringMask(ll) : ollStickeringMask(ll);
-  }, [practice, holding, cross]);
+  }, [practice, holding, focus]);
   const [player, setPlayer] = useState<PlayerElement | null>(null);
   const applied = useRef<{ key: number; setup: string; moves: readonly string[] } | null>(null);
   // The guide's state on screen (the end of any turn playing) and how far its hint has turned.

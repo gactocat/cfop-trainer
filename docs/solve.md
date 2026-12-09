@@ -1354,7 +1354,15 @@ the cross's colour only in its own row), the cube as the stage began (held as th
 the cross at the bottom), the stage's own moves and count (Your moves), then under Shortest the
 cross's six colours or up to three of the pair's (OLL's, PLL's) fewest moves, with how many fewer than the stage's ("−3",
 "±0", "+1" for another colour's cross longer than the stage's; a check by Your moves when they were already the fewest). Each row's play
-plays it on the dialog's cube from where the stage began. A layer (LBL,
+plays it on the dialog's cube from where the stage began. The dialog is
+laid out as a case's page (`CaseDetail`) and as wide as its column
+(`AppModal`'s `wide`, max-w-3xl): the cube in a panel at the case's cube
+size (18 rem, smaller as the window's width or height allows) with the same
+step buttons, then the moves in a card, a row each at an algorithm row's
+height and type. The cube shows the stage's pieces in colour and the rest
+grey, as a case's cube does (`lib/stage-stickering-mask.ts`): the picked
+row's cross and the centres; the pair going in, its cross and the centres;
+OLL's last layer by its top colour; PLL's last layer and the centres. A layer (LBL,
 M2L), an OLL or PLL skip (or a case not matched), a skipped stage and a
 solve whose turns do not replay have none. Everything is read from the turns as shown, so old records and links
 have it; nothing is stored.

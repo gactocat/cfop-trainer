@@ -131,11 +131,12 @@ const COLOURS = 6;
  * A heading row in a table of moves (a stage's dialog, Optimal Cross): its
  * name, quiet and small, over the columns before the figures (`span`), then
  * `children` (the figures' column names), a rule under it; `first` sits at
- * the table's top, the others leave room above them.
+ * the table's top, the others leave room above them. Without `rule`, no
+ * line: over a card of rows (a stage's dialog), whose edge is the line.
  */
-export function MovesHead({ label, span, first = false, children }: { label: string; span: string; first?: boolean; children?: ReactNode }) {
+export function MovesHead({ label, span, first = false, rule = true, children }: { label: string; span: string; first?: boolean; rule?: boolean; children?: ReactNode }) {
   return (
-    <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800 ${first ? '' : 'pt-2'}`}>
+    <div role="row" className={`${ROW} -mx-2 px-2 pb-1 ${rule ? 'border-b border-zinc-200 dark:border-zinc-800' : ''} ${first ? '' : 'pt-2'}`}>
       <span role="columnheader" className={`${span} ${HEAD}`}>{label}</span>
       {children}
     </div>

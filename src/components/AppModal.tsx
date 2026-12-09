@@ -45,12 +45,14 @@ export function TitleBar({ title, titleId, lead, underline, info, onClose, hidde
 // solve's settings, the smart cube, the account). It holds the page's
 // timers and keys back while open (data-app-overlay). It hangs from the top,
 // so rows that come and go (a cube connecting) move only what is below them.
-export function AppModal({ title, lead, underline, info, onClose, children }: {
+export function AppModal({ title, lead, underline, info, wide = false, onClose, children }: {
   title: string;
   /** Beside and under the title, as TitleBar's. */
   lead?: ReactNode;
   underline?: ReactNode;
   info?: HelpId;
+  /** As wide as a page's column (max-w-3xl), not a narrow dialog: a cube and its moves (a stage's fewest moves). */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -75,7 +77,7 @@ export function AppModal({ title, lead, underline, info, onClose, children }: {
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className="mx-auto mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+      className={`mx-auto mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
     </dialog>, document.body,

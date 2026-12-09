@@ -4,21 +4,24 @@ import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { applyTurn } from '@/lib/smart-cube/cube-state';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
-import type { SolveStage } from '@/lib/solve/cfop-split';
+import { CORNER_FACES, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay, StagePoint } from '@/lib/solve/mode-record';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
-import { FACE_COLOUR, rotationBetween, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
+import { colourFace, FACE_COLOUR, rotationBetween, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
+import type { StageFocus } from '@/lib/stage-stickering-mask';
 import { AppModal } from './AppModal';
 import { ColourUnderline, JoinedColours } from './CubeColourMark';
 import { StepButtons, Tokens } from './CubeSteps';
 import { MovesHead, MovesHeadCell, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
-import { Icon } from './ui';
+import { AlgorithmsIcon, CARD, CubeIcon, Icon, Panel } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const MOVES = 'min-w-0 font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100';
-const COUNT = 'text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-800 sm:text-sm dark:text-zinc-100';
+const MOVES = 'min-w-0 font-mono text-sm leading-7 text-zinc-900 dark:text-zinc-50';
+const COUNT = 'text-right font-mono text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-100';
+/** The cube at a case's size (CASE_CUBE) where the window has room for it and the moves under it, smaller where it has not. */
+const CUBE = 'size-[clamp(11rem,min(66vw,30dvh),18rem)]';
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const CHECK = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-5-5" /></Icon>;
 
@@ -105,64 +108,80 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
       event.preventDefault();
       play.pick(index);
     },
-    className: `${ROW} -mx-2 cursor-pointer px-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${
-      play.index === index ? 'bg-white dark:bg-zinc-800/60' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/30'}`,
+    className: `${ROW} min-h-11 cursor-pointer px-2 py-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:px-3 ${
+      play.index === index ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40'}`,
   });
   // The moves of a row, the one picked with its move at hand underlined.
   const tokens = (index: number, moves: readonly string[]) => (
     <Tokens tokens={moves} done={play.index === index ? play.step : null} offset="underline-offset-[3px]" />
   );
-  // The picked row's cross (a shortest of another colour turns its edges to colour).
-  const crossColour = !cross ? null : play.index ? solutions[play.index - 1]?.colour ?? request.colour : request.colour;
+  // What the cube shows in colour: the picked row's cross (a shortest of another colour turns its edges to colour), a pair and its cross, the last layer.
+  const focus = useMemo<StageFocus>(() => {
+    if (request.stage === 'cross') return { stage: 'cross', cross: colourFace(play.index ? solutions[play.index - 1]?.colour ?? request.colour : request.colour) };
+    if (request.stage === 'f2l') {
+      const corner = CORNER_FACES[slotPieces(request.cross).slots[request.target].corner];
+      return { stage: 'f2l', cross: request.cross, slot: corner.filter((f) => f !== request.cross) };
+    }
+    return { stage: request.stage, cross: request.cross };
+  }, [request, solutions, play.index]);
   // The colour column only for the cross, whose shortest may be of another colour.
   const columns = cross ? 'grid-cols-[auto_minmax(0,1fr)_auto_2.25rem]' : 'grid-cols-[minmax(0,1fr)_auto_2.25rem]';
   const span2 = cross ? 'col-span-2' : 'col-span-1';
+  // Laid out as a case's page (CaseDetail): the cube in a panel at the case's size with its step buttons, then the moves in a card, a row each.
   return (
-    <AppModal title={t(STAGE_LABEL[stage])} info="solve.stageOptimal" onClose={onClose}
+    <AppModal title={t(STAGE_LABEL[stage])} info="solve.stageOptimal" onClose={onClose} wide
       lead={<StageMark stage={stage} className="mr-1" />}
       underline={!cross && colours?.length === 2 && <ColourUnderline colours={colours} ui="StageOptimal.colours" />}>
-      <div data-ui="StageOptimal" className="flex flex-col items-center gap-4">
-        <div data-ui="StageOptimal.cube" className="size-44 shrink-0 overflow-hidden rounded-xl sm:size-52">
-          <VirtualCube practice={null} holding={null} guide={guide} cross={crossColour} className="h-full w-full" />
-        </div>
-        <StepButtons step={play.step} last={play.last} go={play.go} quiet gap="gap-3" className="-mt-2">
-          <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
-          </p>
-        </StepButtons>
-        <div role="grid" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
-          <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first>
-            <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
-            <MovesHeadCell><span className="sr-only">{t('solve.stageOptimal.fewer')}</span></MovesHeadCell>
-          </MovesHead>
-          <div data-ui="StageOptimal.yours" {...pickable(0)} className={`${pickable(0).className} min-h-10 py-1.5`}>
-            {cross && <span role="gridcell"><JoinedColours colours={[request.colour]} /></span>}
-            <span role="gridcell" className={`${MOVES} break-words`}>{tokens(0, own)}</span>
-            <span role="gridcell" className={COUNT}>{count}</span>
-            <span role="gridcell" className="flex justify-end">
-              {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
-            </span>
+      <div data-ui="StageOptimal" className="space-y-4">
+        <Panel title={t('solve.stageOptimal.cube')} icon={<CubeIcon />}>
+          <div data-ui="StageOptimal.cube" className="flex flex-col items-center gap-3 pb-1">
+            <div className={`${CUBE} shrink-0 overflow-hidden rounded-xl`}>
+              <VirtualCube practice={null} holding={null} guide={guide} focus={focus} className="h-full w-full" />
+            </div>
+            <StepButtons step={play.step} last={play.last} go={play.go} ends>
+              <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
+              </p>
+            </StepButtons>
           </div>
-          {/* The fewest under one heading: a cross's one for each colour, its colour before it; a pair's best few. */}
-          <div role="rowgroup" className={ROW}>
-            <MovesHead label={t('solve.stageOptimal.optimal')} span={span2}>
-              <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+        </Panel>
+        <Panel title={t('solve.stageOptimal.open')} icon={<AlgorithmsIcon />}>
+          <div role="grid" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
+            <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first rule={false}>
+              <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
+              <MovesHeadCell><span className="sr-only">{t('solve.stageOptimal.fewer')}</span></MovesHeadCell>
             </MovesHead>
-            <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
-              {solutions.map((solution, i) => (
-                <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)} className={`${pickable(i + 1).className} h-10`}>
-                  {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
-                  <span role="gridcell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
-                    {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
-                    {tokens(i + 1, solution.moves)}
-                  </span>
-                  <span role="gridcell" className={COUNT}>{solution.moves.length}</span>
-                  <span role="gridcell" className={`text-right font-mono text-[13px] tabular-nums sm:text-sm ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
-                </div>
-              ))}
+            <div className={`${ROW} ${CARD} mb-2 overflow-hidden`}>
+              <div data-ui="StageOptimal.yours" {...pickable(0)}>
+                {cross && <span role="gridcell"><JoinedColours colours={[request.colour]} /></span>}
+                <span role="gridcell" className={`${MOVES} break-words`}>{tokens(0, own)}</span>
+                <span role="gridcell" className={COUNT}>{count}</span>
+                <span role="gridcell" className="flex justify-end">
+                  {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
+                </span>
+              </div>
+            </div>
+            {/* The fewest under one heading: a cross's one for each colour, its colour before it; a pair's best few. */}
+            <div role="rowgroup" className={ROW}>
+              <MovesHead label={t('solve.stageOptimal.optimal')} span={span2} rule={false}>
+                <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+              </MovesHead>
+              <div className={`${ROW} ${CARD} divide-y divide-zinc-100 overflow-hidden dark:divide-zinc-800`}>
+                {solutions.map((solution, i) => (
+                  <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)}>
+                    {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
+                    <span role="gridcell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
+                      {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
+                      {tokens(i + 1, solution.moves)}
+                    </span>
+                    <span role="gridcell" className={COUNT}>{solution.moves.length}</span>
+                    <span role="gridcell" className={`text-right font-mono text-sm tabular-nums ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        </Panel>
       </div>
     </AppModal>
   );
