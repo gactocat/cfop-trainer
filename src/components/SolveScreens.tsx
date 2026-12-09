@@ -748,10 +748,19 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     return request ? [[name, request] as const] : [];
   })), [record, replay]);
   const optimalStages = useMemo(() => new Set(optimalRequests.keys()), [optimalRequests]);
+  const [optimalFewest, setOptimalFewest] = useState<Partial<Record<SolveStage, number>>>({});
   // Every stage's answer worked out in the background as the solve is shown, so a dialog opens at its full size.
   useEffect(() => {
-    for (const request of optimalRequests.values()) findStageOptimal(request).catch(() => {});
+    for (const [name, request] of optimalRequests) findStageOptimal(request).then((answer) => setOptimalFewest((was) => ({ ...was, [name]: answer.fewest })), () => {});
   }, [optimalRequests]);
+  // Sample: the bulb's look from ?bulb=a|b|c|d.
+  const mounted = useMounted();
+  const bulbParam = mounted ? new URLSearchParams(window.location.search).get('bulb') : null;
+  const query = mounted ? new URLSearchParams(window.location.search) : null;
+  const otherParam = query?.get('other');
+  const other = otherParam === 'advanced' || otherParam === 'other' || otherParam === 'dash' || otherParam === 'stuck' ? otherParam : null;
+  const otherFaint = query?.get('faint') === '1';
+  const bulb = bulbParam === 'a' || bulbParam === 'b' || bulbParam === 'c' || bulbParam === 'd' ? bulbParam : null;
   // A bulb pressed before its answer is in: it shows the loader, and the dialog opens when the answer comes.
   const [optimalWaiting, setOptimalWaiting] = useState<SolveStage | null>(null);
   const waitingFor = useRef<SolveStage | null>(null);
@@ -921,7 +930,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       <ReplayClockContext.Provider value={clock}>{children}</ReplayClockContext.Provider>
       <StagesArea after={after}>
         <SolveStages record={record} current={crossOn ? null : stage} onPick={pick} playing={crossOn ? null : playing} onPlay={play} made={made}
-          optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} className={after ? '' : WIDE.stages} />
+          optimal={optimalStages} onOptimal={openOptimal} optimalWaiting={optimalWaiting} optimalFewest={optimalFewest} bulb={bulb} other={other} otherFaint={otherFaint} className={after ? '' : WIDE.stages} />
       </StagesArea>
       {optimalOpen && optimalShown && optimalAnswer && (
         <StageOptimalDialog stage={optimalOpen} request={optimalShown} optimal={optimalAnswer} replay={replay}

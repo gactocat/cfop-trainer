@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
-import { isCaseStage, recordStageCases, stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
+import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -182,6 +182,40 @@ const OPTIMAL_ICON = (
   </Icon>
 );
 
+// Sample (developer note 494a7d42): the bulb in the case column, in four looks picked by ?bulb=a|b|c|d.
+export type BulbLook = 'a' | 'b' | 'c' | 'd';
+const BULB_ICON = (
+  <Icon className="size-3">
+    <path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />
+  </Icon>
+);
+const CHECK_ICON = <Icon className="size-3"><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+const BULB_BASE = "relative z-[1] inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded text-[11px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 pointer-coarse:after:absolute pointer-coarse:after:inset-x-[-0.25rem] pointer-coarse:after:inset-y-[-0.75rem] pointer-coarse:after:content-['']";
+const BULB_NEUTRAL = 'bg-zinc-200/80 text-zinc-700 hover:bg-zinc-300/80 dark:bg-zinc-700/60 dark:text-zinc-200 dark:hover:bg-zinc-600/70';
+const BULB_GREEN = 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25';
+const BULB_GREEN_ICON = 'text-emerald-600 dark:text-emerald-400';
+
+function BulbChip({ look, waiting, diff, label, onClick }: { look: BulbLook; waiting: boolean; diff: number | null; label: string; onClick: () => void }) {
+  const icon = waiting ? <Loader className="size-3" /> : BULB_ICON;
+  const common = { type: 'button' as const, 'data-ui': 'SolveStages.optimal', onClick, 'aria-label': label, title: label, 'aria-busy': waiting || undefined };
+  if (look === 'a') return <button {...common} className={`${BULB_BASE} ${BULB_NEUTRAL} gap-1 px-1.5`}><span className={BULB_GREEN_ICON}>{icon}</span>Optimal</button>;
+  if (look === 'b') return <button {...common} className={`${BULB_BASE} ${BULB_GREEN} gap-1 px-1.5`}>{icon}Optimal</button>;
+  if (look === 'c') return <button {...common} className={`${BULB_BASE} ${BULB_GREEN} w-[18px] justify-center !rounded-full`}>{icon}</button>;
+  return (
+    <button {...common} className={`${BULB_BASE} ${BULB_GREEN} gap-0.5 px-1.5 font-mono tabular-nums`}>
+      {icon}{diff === null ? null : diff > 0 ? <span>−{diff}</span> : CHECK_ICON}
+    </button>
+  );
+}
+
+// Sample (developer note 54ff7e31): a pair with no case, picked by ?other=advanced|other|dash|stuck, &faint=1 for a quieter chip.
+export type OtherLook = 'advanced' | 'other' | 'dash' | 'stuck';
+const OTHER_FAINT = 'inline-flex h-[18px] items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium leading-none bg-zinc-200/40 text-zinc-500 dark:bg-zinc-700/30 dark:text-zinc-400';
+function OtherBadge({ look, faint, stuck }: { look: OtherLook; faint: boolean; stuck: { corner: boolean; edge: boolean } }) {
+  const word = look === 'advanced' ? 'Advanced' : look === 'other' ? 'Other' : look === 'dash' ? 'F2L –' : stuck.corner && stuck.edge ? 'Stuck' : stuck.corner ? 'Corner stuck' : 'Edge stuck';
+  return faint ? <span data-ui="Badge" className={`relative z-[1] ${OTHER_FAINT}`}>{word}</span> : <Badge className="relative z-[1]">{word}</Badge>;
+}
+
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
@@ -231,7 +265,12 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // the replay's cube is), each stage's moves are marked as a scramble's on a
 // cube (Tokens): those the cube has passed dimmed, the next to make
 // underlined; a stage not in `made` is not reached yet and left plain.
-export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, className = '' }: {
+export function SolveStages({ record, current = null, onPick, playing = null, onPlay, made, optimal, onOptimal, optimalWaiting = null, optimalFewest, bulb, other, otherFaint = false, className = '' }: {
+  /** Sample: each stage's fewest moves, and the bulb's look in the case column. */
+  optimalFewest?: Partial<Record<SolveStage, number>>;
+  bulb?: BulbLook | null;
+  other?: OtherLook | null;
+  otherFaint?: boolean;
   record: SolveRecord;
   /** The stages whose shortest moves can be shown (the cross and the pairs that were made), with `onOptimal`. */
   optimal?: ReadonlySet<SolveStage>;
@@ -250,6 +289,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordStageCases(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
+  const stuck = useMemo(() => (other ? recordStuckPairs(record) : {}), [other, record]);
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   if (stages.length === 0) return null;
@@ -307,8 +347,15 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       ) : <StageName name={name} slot={slot} />}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    <span className="flex min-w-0 items-center">
+                    <span className="flex min-w-0 items-center gap-1">
                       {!stage.skipped && met && <CaseBadge met={met} />}
+                      {!stage.skipped && !met && other && stage.stage in stuck && (
+                        <OtherBadge look={other} faint={otherFaint} stuck={stuck[stage.stage as 'f2l1']!} />
+                      )}
+                      {bulb && !stage.skipped && onOptimal && optimal?.has(stage.stage) && (
+                        <BulbChip look={bulb} waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
+                          diff={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />
+                      )}
                     </span>
                   </span>
                   {stage.skipped ? (
@@ -324,7 +371,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || onOptimal ? 'flex items-start gap-1' : ''}`}>
+                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} ${onPlay || (onOptimal && !bulb) ? 'flex items-start gap-1' : ''}`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
@@ -333,7 +380,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                             </button>
                           )}
                           <span className="min-w-0"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
-                          {onOptimal && optimal?.has(stage.stage) && (
+                          {!bulb && onOptimal && optimal?.has(stage.stage) && (
                             <button type="button" data-ui="SolveStages.optimal" onClick={() => onOptimal(stage.stage)}
                               aria-label={`${t('solve.stageOptimal.open')}: ${name}`} title={t('solve.stageOptimal.open')} aria-busy={optimalWaiting === stage.stage || undefined} className={OPTIMAL}>
                               {optimalWaiting === stage.stage ? <Loader className="size-4 text-[#43bd89]" /> : OPTIMAL_ICON}

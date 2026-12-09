@@ -134,6 +134,31 @@ export function pairCaseOf(state: CubeState, cross: Face, slot: { corner: number
   return null;
 }
 
+/**
+ * Sample (developer note 54ff7e31): for a pair with no case, which of its
+ * pieces sit outside the top layer and its own slot (in another slot).
+ */
+export function pairStuck(state: CubeState, cross: Face, slot: { corner: number; edge: number }): { corner: boolean; edge: boolean } {
+  const top = OPPOSITE[cross];
+  const [corner, edge] = [cornerSpot(state, slot.corner), edgeSpot(state, slot.edge)];
+  return {
+    corner: !(corner[0] === slot.corner || CORNER_FACES[corner[0]].includes(top)),
+    edge: !(edge[0] === slot.edge || EDGE_FACES[edge[0]].includes(top)),
+  };
+}
+
+/** Sample: each F2L1-3 stage with no case, and which of its pieces were in another slot. */
+export function recordStuckPairs(record: SolveRecord): Partial<Record<F2LStage, { corner: boolean; edge: boolean }>> {
+  const read = recordStageSlots(record);
+  if (!read) return {};
+  const out: Partial<Record<F2LStage, { corner: boolean; edge: boolean }>> = {};
+  for (const stage of ['f2l1', 'f2l2', 'f2l3'] as const) {
+    const slot = read.slots[stage];
+    if (slot && !pairCaseOf(slot.start, read.cross, slot)) out[stage] = pairStuck(slot.start, read.cross, slot);
+  }
+  return out;
+}
+
 const cornerIn = (corner: number, faces: readonly Face[]) => faces.every((f) => CORNER_FACES[corner].includes(f));
 
 /** The OLL case of a cube whose first two layers are done around `cross`; null when none fits. */
