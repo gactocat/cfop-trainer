@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useAufDisplay, useF2LSlot } from '@/hooks/usePracticeSettings';
@@ -52,7 +52,10 @@ export function F2L3DPlayer({
   // In another look (cube-look.ts) a list's case is drawn flat, without
   // cubing.js, and the 3D cube floats no hidden stickers (an F2L case needs none).
   const look = useCubeLook();
-  const flat = look !== 'now' && !hiddenTopRowsAsked && !onPlayer ? look : null;
+  // One the flat drawing cannot read (a player's own notation) stays cubing.js's.
+  const [unread, setUnread] = useState<string | null>(null);
+  const onFail = useCallback(() => setUnread(algorithm + setupAlg), [algorithm, setupAlg]);
+  const flat = look !== 'now' && !hiddenTopRowsAsked && !onPlayer && unread !== algorithm + setupAlg ? look : null;
   const hiddenTopRows = hiddenTopRowsAsked && look === 'now';
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
@@ -180,7 +183,7 @@ export function F2L3DPlayer({
     >
       {flat && (
         <Suspense fallback={null}>
-          <FlatF2LCase look={flat} setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" />
+          <FlatF2LCase look={flat} setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" onFail={onFail} />
         </Suspense>
       )}
     </div>

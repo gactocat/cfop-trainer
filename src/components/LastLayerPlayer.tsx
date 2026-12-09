@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useT } from '@/hooks/useT';
@@ -37,8 +37,11 @@ export function LastLayerPlayer({
   // A player that stays empty on screen is made again (usePlayerWatch).
   const { generation, watch } = usePlayerWatch('LastLayerPlayer', () => ({ practice, setupAlg, algorithm, view }));
   // A list's 2D case is drawn flat in another look, without cubing.js.
+  // One the flat drawing cannot read (a player's own notation) stays cubing.js's.
   const look = useCubeLook();
-  const flat = view === '2d' && look !== 'now' ? look : null;
+  const [unread, setUnread] = useState<string | null>(null);
+  const onFail = useCallback(() => setUnread(setupAlg), [setupAlg]);
+  const flat = view === '2d' && look !== 'now' && unread !== setupAlg ? look : null;
   useEffect(() => {
     const host = hostRef.current;
     if (!host || flat) return;
@@ -89,7 +92,7 @@ export function LastLayerPlayer({
     >
       {flat && (
         <Suspense fallback={null}>
-          <FlatLLCase look={flat} practice={practice} setup={setupAlg} className="size-full" label="" />
+          <FlatLLCase look={flat} practice={practice} setup={setupAlg} className="size-full" label="" onFail={onFail} />
         </Suspense>
       )}
     </div>

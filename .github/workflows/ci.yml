@@ -31,6 +31,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the list pages' and solve pages' headers in a browser

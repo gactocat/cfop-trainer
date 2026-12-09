@@ -6,9 +6,10 @@
 // stickers take the theme's colours from classes, so a theme change needs no
 // drawing again.
 
+import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeLook } from '@/lib/cube-look';
-import { apply, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
+import { apply as applyAlg, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
 
 type Look = Exclude<CubeLook, 'now'>;
 
@@ -43,6 +44,23 @@ const STYLES: Record<Look, Style> = {
 };
 
 interface Shape { d: string; fill?: string; className?: string }
+
+/**
+ * The case's cube, or null for an algorithm this cube cannot read (a
+ * player's own, in notation beyond the presets'): `onFail` is then told,
+ * after rendering, so the player draws it with cubing.js instead.
+ */
+function useCase(setup: string, onFail: () => void): Sticker[] | null {
+  let state: Sticker[] | null = null;
+  try {
+    state = applyAlg(solved(), setup);
+  } catch {
+    state = null;
+  }
+  const failed = state === null;
+  useEffect(() => { if (failed) onFail(); }, [failed, onFail]);
+  return state;
+}
 
 const toPath = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`).join('L')}Z`;
 
@@ -97,9 +115,12 @@ const VISIBLE: Vec[] = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
  * last layer grey. `setup` is in the app's orientation (yellow up, blue
  * front), as cubing.js's after its `x2`.
  */
-export function FlatF2LCase({ look, setup, className, label }: { look: Look; setup: string; className?: string; label: string }) {
+export function FlatF2LCase({ look, setup, className, label, onFail }: {
+  look: Look; setup: string; className?: string; label: string; onFail: () => void;
+}) {
   const style = STYLES[look];
-  const state = apply(solved(), setup);
+  const state = useCase(setup, onFail);
+  if (!state) return null;
   const project = projector();
   const shapes: Shape[] = [];
   if (style.body === 'outline') shapes.push({ d: roundedHull(project), className: style.bodyClass });
@@ -122,11 +143,12 @@ export function FlatF2LCase({ look, setup, className, label }: { look: Look; set
  * A last layer case from above, the side stickers' top rows round it: PLL
  * shows every colour, OLL the top colour alone.
  */
-export function FlatLLCase({ look, practice, setup, className, label }: {
-  look: Look; practice: 'oll' | 'pll'; setup: string; className?: string; label: string;
+export function FlatLLCase({ look, practice, setup, className, label, onFail }: {
+  look: Look; practice: 'oll' | 'pll'; setup: string; className?: string; label: string; onFail: () => void;
 }) {
   const style = STYLES[look];
-  const state = apply(solved(), setup);
+  const state = useCase(setup, onFail);
+  if (!state) return null;
   const shapes: Shape[] = [];
   const rect = (cx: number, cy: number, w: number, h: number, r: number) =>
     toPath(roundedSquare([0, 0, 0], [1, 0, 0], [0, 1, 0], 0.5, Math.min(r, 0.5)).map(([x, y]) => [cx + x * w, cy + y * h] as [number, number]));

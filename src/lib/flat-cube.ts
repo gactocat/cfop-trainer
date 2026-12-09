@@ -54,16 +54,64 @@ function rotate(v: Vec, axis: number, s: number): Vec {
   return [-s * y, s * x, z];
 }
 
+/** A move: its letter (a wide move as lower case) and quarter turns, clockwise positive. */
+export interface Move { letter: string; turns: number }
+
+/**
+ * Reads an algorithm as the app writes them (cubing.js's notation): moves
+ * with an amount (`R2`, `R3`, `R2'`), wide moves (`r`, `Rw`), slices and
+ * rotations, and groups repeated or inverted (`(R U')2`, `(R U)'`), nested.
+ * Throws on anything else.
+ */
+export function parseAlg(alg: string): Move[] {
+  let at = 0;
+  const text = alg;
+  const amount = (): number => {
+    const digits = /^\d*/.exec(text.slice(at))![0];
+    at += digits.length;
+    let n = digits ? Number(digits) : 1;
+    if (text[at] === "'") { at++; n = -n; }
+    return n;
+  };
+  const sequence = (closing: boolean): Move[] => {
+    const out: Move[] = [];
+    for (;;) {
+      while (at < text.length && /\s/.test(text[at])) at++;
+      if (at >= text.length) {
+        if (closing) throw new Error(`unclosed group in ${alg}`);
+        return out;
+      }
+      const c = text[at];
+      if (c === ')') {
+        if (!closing) throw new Error(`stray ) in ${alg}`);
+        at++;
+        return out;
+      }
+      if (c === '(') {
+        at++;
+        const inner = sequence(true);
+        const n = amount();
+        const once = n < 0 ? [...inner].reverse().map((m) => ({ ...m, turns: -m.turns })) : inner;
+        for (let i = 0; i < Math.abs(n); i++) out.push(...once);
+        continue;
+      }
+      const m = /^([RLUDFBMESrludfbxyz])(w?)/.exec(text.slice(at));
+      if (!m) throw new Error(`move at ${text.slice(at)} in ${alg}`);
+      at += m[0].length;
+      out.push({ letter: m[2] ? m[1].toLowerCase() : m[1], turns: amount() });
+    }
+  };
+  return sequence(false);
+}
+
 export function apply(stickers: Sticker[], alg: string): Sticker[] {
   let state = stickers;
-  for (const token of alg.split(/\s+/).filter(Boolean)) {
-    const m = /^([RLUDFBMESrludfbxyz])(w?)(2?)('?)$/.exec(token.replace(/2'$/, "2"));
-    if (!m) throw new Error(`move ${token}`);
-    const letter = m[2] ? m[1].toLowerCase() : m[1];
+  for (const { letter, turns } of parseAlg(alg)) {
     const [axis, sign, inLayer] = MOVES[letter];
-    const turns = m[3] ? 2 : 1;
-    const s = m[4] ? -sign : sign;
-    for (let i = 0; i < turns; i++) {
+    const quarter = ((turns % 4) + 4) % 4;
+    // Three clockwise quarters are one the other way.
+    const [count, s] = quarter === 3 ? [1, -sign] : [quarter, sign];
+    for (let i = 0; i < count; i++) {
       state = state.map((st) => (inLayer(st.pos) ? { ...st, pos: rotate(st.pos, axis, s), normal: rotate(st.normal, axis, s) } : st));
     }
   }
