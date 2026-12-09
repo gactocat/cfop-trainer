@@ -1,7 +1,9 @@
 // A solve's stage done in the fewest moves, for the stage's dialog on a
 // solve's result: the cross (optimal-cross.ts), one F2L pair
 // (optimal-f2l.ts), or OLL or PLL (optimal-ll.ts: the case's presets), from
-// the cube as the stage began, each written as the cube is held there.
+// the cube as the stage began, each written as the cube is held there (a
+// cross after the rotation that puts its colour at the bottom, shown and not
+// counted; a pair, OLL and PLL with no rotation before them).
 // Worked out in the scramble worker.
 
 import { FACES, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
@@ -18,12 +20,12 @@ export type StageOptimalRequest =
   | { stage: 'cross'; state: CubeState; frame: Frame; colour: CubeColour; ends: boolean }
   /** One pair: the slot it went into and the slots kept, as `slotPieces(cross)` numbers them. */
   | { stage: 'f2l'; state: CubeState; frame: Frame; cross: Face; target: number; keep: number[] }
-  /** OLL or PLL: the case the solve met (`id`), the cube held with its cross at the bottom. */
+  /** OLL or PLL: the case the solve met (`id`). */
   | { stage: 'oll' | 'pll'; state: CubeState; frame: Frame; cross: Face; id: string };
 
 /** One shortest way through the stage. */
 export interface StageSolution {
-  /** The rotation before it, quieter and not counted ('' for none). */
+  /** The rotation before it, quieter and not counted ('' for none; only a cross has one). */
   rotation: string;
   /** How the cube is held after the rotation. */
   frame: Frame;

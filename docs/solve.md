@@ -1381,16 +1381,22 @@ have it; nothing is stored.
   too) if the rest is whole at the end. An iterative-deepening search over
   all 18 moves, bounded by 24^4 tables (the cross edges, and each slot's
   corner and edge with the two cross edges beside it and with the two
-  opposite), lists every shortest sequence, then writes each from the
-  holding turned about the vertical (none, y, y', y2) that is easiest:
-  fewest turns of any face but R and U (a y before R U turns beats F or L
-  turns), then no rotation, then fewest B and D. The rotation is quieter and not counted.
+  opposite), lists every shortest sequence, then writes each as the cube
+  was held as the stage began, as Your moves are, with no rotation before
+  it (where the cube faced is not known, so a rotation would only guess):
+  easiest first, fewest turns of any face but R and U, then fewest B and D.
 - OLL and PLL (`lib/solver/optimal-ll.ts`): not a search (an optimal
   last layer runs to 18 moves or so, past what the worker can answer in a
   few hundred ms), but the case the solve met (`stage-case.ts`) and its
   preset algorithms (`src/data`), each after the AUF it needs and, for
-  PLL, with the AUF after it that solves the cube, read from the holding
-  with the cross at the bottom. Counted as the stage's Moves are (a slice
+  PLL, with the AUF after it that solves the cube. Written as the cube was
+  held as the stage began, as a pair is: the rotations an algorithm begins
+  with (before its first turn but an AUF) or ends with, and the one that
+  would put the cross at the bottom, are left out and every move after
+  them written as the same turn without them (`withoutOuterRotations` in
+  `lib/cube-rotation.ts`: y2 R U2 R2 U' R is L U2 L2 U' L); rotations
+  within an algorithm stay, and a wide turn joined with a turn of its face
+  ("R' l'" made R2) is followed by the rotation it leaves. Counted as the stage's Moves are (a slice
   or a wide turn one move, turns of one face in a row joined); the three
   shortest, presets of one count in their order. Their rows' cube follows
   the algorithm's rotations, wide turns and slices.
@@ -1404,11 +1410,17 @@ have it; nothing is stored.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-f2l.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-ll.mts
 ```
 
 Random states with the cross and 0 to 3 pairs in place, held every way:
-each sequence as written puts the pair in and keeps the rest, only at its
-end, never turns the cube over, and is the fewest (against a plain search
+each sequence as written (face turns only, no rotation) puts the pair in
+and keeps the rest, only at its end, never turns the cube, and is the fewest (against a plain search
 of the whole cube on states up to 5 moves from the goal). The last pair
 (three kept) takes about 1 ms (16 ms at worst), its 9 tables about 0.2 s the
-first time on a Mac.
+first time on a Mac. Every OLL, PLL and F2L preset without its outer
+rotations turns the cube as it does with them, from every holding; every
+OLL and PLL case set up on a cube held every way (the cross on any face)
+is finished by each of its ways as written, a move at a time as the
+dialog's cube plays it, with no rotation first and as many moves as the
+presets took read with the cross at the bottom.

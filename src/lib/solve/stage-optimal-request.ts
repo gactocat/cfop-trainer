@@ -2,11 +2,10 @@
 // as the stage began, held as the replay holds it, and for an F2L pair the
 // slot it went into (the pair in place at the stage's end that was not at
 // its start, as stage-colours.ts names it) and the pairs in place to keep;
-// for OLL and PLL the case met (stage-case.ts), held with the cross at the
-// bottom as it was held.
+// for OLL and PLL the case met (stage-case.ts).
 // Read from the record's turns as shown, so old records and links have it.
 
-import { FACE_COLOUR, turnedDown } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import { slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import { ollCaseOf, pllCaseOf } from '@/lib/solve/stage-case';
@@ -31,7 +30,7 @@ export function stageOptimalRequest(record: Pick<SolveRecord, 'event' | 'scrambl
   if (stage === 'oll' || stage === 'pll') {
     const met = (stage === 'oll' ? ollCaseOf : pllCaseOf)(start.state, cross);
     if (!met || 'skip' in met) return null;
-    return { stage, state: start.state, frame: turnedDown(start.frame, FACE_COLOUR[cross]).frame, cross, id: met.id };
+    return { stage, state: start.state, frame: start.frame, cross, id: met.id };
   }
   const end = replay.points[span.to].state;
   const slots = slotPieces(cross).slots;

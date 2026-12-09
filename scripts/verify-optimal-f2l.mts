@@ -2,10 +2,10 @@
 // node --import ./scripts/register-src-alias.mjs scripts/verify-optimal-f2l.mts
 //
 // One F2L pair's shortest moves (lib/solver/optimal-f2l.ts): on random
-// states with the cross and 0 to 3 pairs in place, held every way with the
-// cross at the bottom, each sequence as written (its turn about the vertical
-// first) puts the target pair in and keeps the cross and the pairs, never
-// turns the cube over, is as short as any (checked against a plain search of
+// states with the cross and 0 to 3 pairs in place, held every way (mostly
+// with the cross at the bottom), each sequence as written (no rotation
+// before it, from the cube as held) puts the target pair in and keeps the
+// cross and the pairs, never turns the cube, is as short as any (checked against a plain search of
 // the whole cube on states a few moves from the goal), and the list is
 // easiest first. Then how long it takes, the last pair (three kept) most.
 import assert from 'node:assert/strict';
@@ -92,7 +92,7 @@ const FRAMES: Frame[] = CUBE_COLOURS.flatMap((top) => CUBE_COLOURS.filter((front
 interface Case { state: CubeState; frame: Frame; cross: Face; target: number; keep: number[] }
 function randomCase(kept: number): Case {
   const frame = pick(FRAMES);
-  const cross = frame.D;
+  const cross = random() < 0.25 ? pick(FACES) : frame.D;
   const order = shuffle([0, 1, 2, 3]);
   const keep = order.slice(0, kept);
   const target = order[kept];
@@ -109,20 +109,20 @@ function checkCase({ state, frame, cross, target, keep }: Case, plainMax = 0) {
   ok(pairs.length > 0, 'found');
   const length = pairs[0].moves.length;
   for (const pair of pairs) {
-    const written = [pair.rotation, ...pair.moves].filter(Boolean).join(' ');
+    const written = pair.moves.join(' ');
     ok(pair.moves.length === length, 'one length');
-    ok(['', 'y', "y'", 'y2'].includes(pair.rotation), `a turn about the vertical only: ${written}`);
+    ok(pair.rotation === '' && pair.moves.every((m) => /^[URFDLB]['2]?$/.test(m)), `face turns only, no rotation: ${written}`);
     const plan = planSetup(written, frame);
     ok(!!plan, `readable: ${written}`);
-    ok(plan!.finalFrame.D === cross, 'the cross stays at the bottom');
+    ok(FACES.every((f) => plan!.finalFrame[f] === frame[f] && pair.frame[f] === frame[f]), 'held as the stage began');
     ok(plan!.steps.length === pair.moves.length, 'one step a move');
     const end = applyPlan(state, plan!);
     ok(goal(end, cross, [...keep, target]), `${written} puts the pair in, keeping the rest`);
     for (let k = 1; k < plan!.steps.length; k++) ok(!goal(applyPlan(state, plan!, k), cross, [...keep, target]), 'not done before its end');
   }
   ok(new Set(pairs.map((p) => p.turns.map((t) => t.face + t.amount).join(''))).size === pairs.length, 'no sequence twice');
-  // Easiest first: fewest turns but R and U, then no rotation about the vertical, then fewest B and D.
-  const key = (p: (typeof pairs)[number]) => [p.moves.filter((m) => !/^[RU]/.test(m)).length, /y/.test(p.rotation) ? 1 : 0, p.moves.filter((m) => /^[BD]/.test(m)).length];
+  // Easiest first: fewest turns but R and U, then fewest B and D.
+  const key = (p: (typeof pairs)[number]) => [p.moves.filter((m) => !/^[RU]/.test(m)).length, p.moves.filter((m) => /^[BD]/.test(m)).length];
   for (let i = 1; i < pairs.length; i++) {
     const [a, b] = [key(pairs[i - 1]), key(pairs[i])];
     const k = a.findIndex((x, j) => x !== b[j]);
@@ -159,7 +159,7 @@ for (let n = 0; n < 120; n++) {
   ok(length <= depth, 'no longer than the moves that made it');
 }
 
-// The writing: a back slot's pair is turned to the front first when that is easier.
+// The writing: a back slot's pair as it is held, with no rotation before it.
 {
   const frame = turnedDown(colourFrame({ top: 'white', front: 'green' })!, 'white').frame;
   const cross = frame.D;
@@ -168,8 +168,8 @@ for (let n = 0; n < 120; n++) {
   const parts = slotPieces(cross);
   const target = parts.slots.findIndex(({ corner, edge }) => !(start.cp[corner] === corner && start.co[corner] === 0 && start.ep[edge] === edge && start.eo[edge] === 0));
   const [best] = optimalPairs(start, frame, cross, target, [0, 1, 2, 3].filter((k) => k !== target));
-  ok(best.moves.length === 3 && best.rotation !== '' && !best.moves.some((m) => /^[BD]/.test(m)), `${best.rotation} ${best.moves.join(' ')} for B U B'`);
-  console.log(`B U B' written as: ${best.rotation} ${best.moves.join(' ')} (${FACE_COLOUR[cross]} cross)`);
+  ok(best.moves.length === 3 && best.rotation === '' && best.moves.join(' ') === "B U B'", `${best.moves.join(' ')} for B U B'`);
+  console.log(`B U B' written as: ${best.moves.join(' ')} (${FACE_COLOUR[cross]} cross)`);
 }
 
 // A solve's cross: one row for each of the six colours, each at its fewest, its own colour first, then shortest first.

@@ -151,3 +151,60 @@ export function rotationNeutral(algorithm: string): string {
   if (!rot) return trimmed;
   return trimmed ? `${trimmed} ${rot}` : '';
 }
+
+// The face each rotation and slice follows: x as R, M as L, ...
+const FOLLOWS: Record<string, Face> = { x: 'R', y: 'U', z: 'F', M: 'L', E: 'D', S: 'F' };
+// The token of a family that follows each face, and whether it turns the other way.
+const FAMILY: Record<'rotation' | 'slice', Record<Face, [string, boolean]>> = {
+  rotation: { R: ['x', false], L: ['x', true], U: ['y', false], D: ['y', true], F: ['z', false], B: ['z', true] },
+  slice: { L: ['M', false], R: ['M', true], D: ['E', false], U: ['E', true], F: ['S', false], B: ['S', true] },
+};
+const ROTATION = /^[xyz]/;
+
+function inverseSuffix(suffix: string): string {
+  const n = ((parseSuffix(suffix) % 4) + 4) % 4;
+  return n === 1 ? "'" : n === 2 ? '2' : n === 3 ? '' : suffix;
+}
+
+// `token` as written from a cube held as `o` describes it, written from the
+// cube held as it was before (the same turn of the same face).
+function relabel(token: string, o: Orientation): string {
+  if (token.startsWith('(')) {
+    const close = token.lastIndexOf(')');
+    return `(${tokenizeAlg(token.slice(1, close)).map((t) => relabel(t, o)).join(' ')})${token.slice(close + 1)}`;
+  }
+  const m = token.match(/^([URFDLBurfdlbMESxyz])(w?)(.*)$/);
+  if (!m) return token;
+  const [, letter, wide, suffix] = m;
+  if ('URFDLB'.includes(letter)) return `${wide ? o[letter as Face].toLowerCase() : o[letter as Face]}${suffix}`;
+  if ('urfdlb'.includes(letter)) return `${o[letter.toUpperCase() as Face].toLowerCase()}${suffix}`;
+  const [name, back] = FAMILY[ROTATION.test(letter) ? 'rotation' : 'slice'][o[FOLLOWS[letter]]];
+  return `${name}${back ? inverseSuffix(suffix) : suffix}`;
+}
+
+const isRotation = (token: string) => /^[xyz](\d*'?)$/.test(token);
+const isUTurn = (token: string): boolean =>
+  token.startsWith('(') ? tokenizeAlg(token.slice(1, token.lastIndexOf(')'))).every(isUTurn) : /^U(\d*'?)$/.test(token);
+
+// `algorithm` without the rotations that only turn the cube to where it is
+// begun (before its first turn but U turns, an AUF) or left at its end, each
+// move after them written as the same turn from the cube as it was held
+// before them: "y2 R U2 R2 U' R" -> "L U2 L2 U' L", "U x' R2 D2" -> "U R2 F2".
+// Rotations within it stay, written as the same rotation.
+export function withoutOuterRotations(algorithm: string): string {
+  const tokens = tokenizeAlg(algorithm);
+  let end = tokens.length;
+  while (end > 0 && isRotation(tokens[end - 1])) end--;
+  let o = IDENTITY;
+  let leading = true;
+  const out: string[] = [];
+  for (const token of tokens.slice(0, end)) {
+    if (leading && isRotation(token)) {
+      o = applyToken(o, token);
+      continue;
+    }
+    if (!isUTurn(token)) leading = false;
+    out.push(relabel(token, o));
+  }
+  return out.join(' ');
+}

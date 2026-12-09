@@ -2,9 +2,8 @@
 // stage: from the cube as the stage began, every move sequence of the fewest
 // face turns (HTM, a half turn one move; any face, D and B too) that ends
 // with the cross, the pairs kept and the target slot's corner and edge all
-// in place, written as the cube is held (the cross at the bottom), each
-// turned about the vertical first (y, y', y2, not counted) when that makes
-// it easier to turn.
+// in place, written as the cube was held as the stage began (as the solve's
+// own moves are), with no rotation before it.
 //
 // An iterative-deepening search, bounded by distance tables of four pieces
 // each (24^4 entries, breadth-first over all 18 moves, built once per cross
@@ -15,7 +14,7 @@
 // time (scripts/verify-optimal-f2l.mts).
 
 import { applyTurn, FACES, SOLVED, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { FACE_COLOUR, rotateFrame, turnedDown, userFace, type Frame } from '@/lib/smart-cube/holding';
+import { userFace, type Frame } from '@/lib/smart-cube/holding';
 import { slotPieces } from '@/lib/solve/cfop-split';
 
 const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
@@ -181,12 +180,9 @@ export function shortestPairs(state: CubeState, cross: Face, target: number, kee
 
 /** A shortest pair, as a stage's dialog shows it. */
 export interface OptimalPair {
-  /**
-   * The rotation before it, not counted: a turn about the vertical (y, y',
-   * y2), after the one that puts the cross at the bottom when it is not.
-   */
+  /** No rotation before it (''): it is written as the cube is held. */
   rotation: string;
-  /** How the cube is held after the rotation. */
+  /** How the cube is held: as the stage began. */
   frame: Frame;
   /** The moves as written from the cube so held. */
   moves: string[];
@@ -197,7 +193,6 @@ export interface OptimalPair {
 const SUFFIX: Record<Amount, string> = { 1: '', 2: '2', 3: "'" };
 /** Of two turns of opposite faces in a row, the one written first. */
 const WRITTEN_ORDER: readonly Face[] = ['R', 'L', 'U', 'D', 'F', 'B'];
-const Y_TURNS = [['', 0], ['y', 1], ["y'", 3], ['y2', 2]] as const;
 
 function write(turns: readonly PairTurn[], frame: Frame): { moves: string[]; turns: PairTurn[] } {
   const items = turns.map((turn) => ({ turn, face: userFace(frame, turn.face) }));
@@ -211,45 +206,34 @@ function write(turns: readonly PairTurn[], frame: Frame): { moves: string[]; tur
   return { moves: items.map(({ turn, face }) => `${face}${SUFFIX[turn.amount]}`), turns: items.map(({ turn }) => turn) };
 }
 
-/**
- * How awkward a pair is to turn, lower easier: first the turns of any face
- * but R and U (a y before R U turns is easier than F or L turns); then the
- * rotation about the vertical; then the B and D turns.
- */
+/** How awkward a pair is to turn, lower easier: first the turns of any face but R and U, then the B and D turns. */
 function awkwardness(pair: OptimalPair): number[] {
   const count = (faces: string) => pair.moves.filter((m) => faces.includes(m[0])).length;
-  const rotation = /y/.test(pair.rotation) ? 1 : 0;
-  return [count('LFBD'), rotation, count('BD')];
+  return [count('LFBD'), count('BD')];
 }
 
 function compare(a: OptimalPair, b: OptimalPair): number {
   if (a.moves.length !== b.moves.length) return a.moves.length - b.moves.length;
   const [x, y] = [awkwardness(a), awkwardness(b)];
   for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
-  const [p, q] = [`${a.rotation} ${a.moves.join(' ')}`, `${b.rotation} ${b.moves.join(' ')}`];
+  const [p, q] = [a.moves.join(' '), b.moves.join(' ')];
   return p < q ? -1 : p > q ? 1 : 0;
 }
 
 /**
  * The best `limit` shortest pairs for slot `target` (`slotPieces(cross)`
  * numbers) from `state` (cube frame), keeping the cross and the pairs of
- * `keep`, written from `frame` turned over to put the cross at the bottom
- * (as it is held for F2L), each from the turn about the vertical that makes
- * it easiest (awkwardness), easiest first.
+ * `keep`, written from `frame` (how the cube was held as the stage began),
+ * easiest first (awkwardness).
  */
 export function optimalPairs(state: CubeState, frame: Frame, cross: Face, target: number, keep: readonly number[], limit = 3): OptimalPair[] {
-  const down = turnedDown(frame, FACE_COLOUR[cross]);
   const seen = new Set<string>();
   const best: OptimalPair[] = [];
   for (const turns of shortestPairs(state, cross, target, keep)) {
     const key = turns.map((t) => `${t.face}${t.amount}`).join('');
     if (seen.has(key)) continue;
     seen.add(key);
-    const ways = Y_TURNS.map(([y, times]) => {
-      const held = rotateFrame(down.frame, 'y', times);
-      return { rotation: [down.rotation, y].filter(Boolean).join(' '), frame: held, ...write(turns, held) };
-    });
-    best.push(ways.sort(compare)[0]);
+    best.push({ rotation: '', frame, ...write(turns, frame) });
   }
   return best.sort(compare).slice(0, limit);
 }
