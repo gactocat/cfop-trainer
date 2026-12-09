@@ -68,16 +68,18 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
  * grow to the widest's and push the table past a phone's width.) Each
  * row lines up with it (subgrid). On a phone that leaves the name room for stages up to a minute
  * and more; a table wider still (long times in three columns) scrolls
- * rather than squeezing the names.
+ * rather than squeezing the names. In a result's right column too narrow
+ * for a larger window's table (a phone on its side, SolveScreens' WIDE),
+ * the phone's gaps and sizes.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] sm:gap-x-2';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px]';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-[11px] font-medium text-right @sm:text-xs';
 const CELL = 'font-mono tabular-nums text-right';
 /** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
-const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base`;
+const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px]`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] dark:text-zinc-400`;
+const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] dark:text-zinc-400`;
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 /**
  * The moves, a count of one or two digits under a wider name, centred under

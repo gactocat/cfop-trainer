@@ -596,7 +596,9 @@ const KEPT_IN_VIEW = '[@media(orientation:portrait),(min-height:40rem)]:sticky z
  */
 const WIDE = {
   frame: 'wide:max-w-6xl',
-  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center tall-wide:gap-x-12',
+  // Where the columns' contents need more than there is (a phone on its side, its safe area off both sides), the gap a step narrower, as the replay controls' and the stages table's (`result` container, under 738px: the controls' 360px, the gap and the table's 338px).
+  container: '@container/result w-full',
+  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:@max-[46.125rem]/result:gap-x-6 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center tall-wide:gap-x-12',
   // With no head row (the lead and the corner), no empty track and the gap after it above the scramble.
   areas: {
     wide: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages']",
@@ -1035,6 +1037,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
       cube={cube}
       cubeSize="hidden"
       head={(
+        <div className={WIDE.container}>
         <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid} ${areas}`}>
           {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
           {head && (
@@ -1061,6 +1064,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>
           </ResultBody>
+        </div>
         </div>
       )}
     />

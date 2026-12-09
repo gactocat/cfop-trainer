@@ -168,7 +168,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     </button>
   );
   return (
-    <div data-ui="ReplayControls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
+    <div data-ui="ReplayControls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 wide:@max-[46.125rem]/result:gap-x-2">
       {/* The names on a row of their own over the line, its room kept from the first paint; all of it presses. */}
       <div data-ui="ReplayControls.timeline" ref={track} className="relative col-span-full h-11 min-w-0 cursor-pointer"
         onClick={(event) => seek(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth)}>
