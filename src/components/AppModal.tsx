@@ -77,7 +77,7 @@ export function AppModal({ title, lead, underline, info, wide = false, onClose, 
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className={`mx-auto mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
+      className={`mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
     </dialog>, document.body,

@@ -15,6 +15,7 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sideStrip", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "signInWithApple", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "signInWithGoogle", returnType: CAPPluginReturnPromise)
     ]
@@ -115,6 +116,19 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { self.signIn.google(clientId: clientId, nonce: nonce, window: self.bridge?.viewController?.view.window, call: call) }
     }
 
+    // The side strip as it is now (iPhone Duo); later changes come as
+    // "sideStrip" events (TrainerViewController.updateSideStrip).
+    @objc func sideStrip(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let strip = (self.bridge?.viewController as? TrainerViewController)?.sideStrip
+            call.resolve(["strip": strip ?? NSNull()])
+        }
+    }
+
+    func sendSideStrip(_ strip: [String: Any]?) {
+        notifyListeners("sideStrip", data: ["strip": strip ?? NSNull()])
+    }
+
     // The page has drawn its first screen: the launch cover goes.
     @objc func ready(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -131,6 +145,12 @@ class TrainerViewController: CAPBridgeViewController {
     // The page's own background (globals.css), for behind the page.
     private static let background = UIColor(named: "PageBackground") ?? .systemBackground
     private var cover: UIView?
+    private let bridgePlugin = NativeBridgePlugin()
+    /// The side strip last sent to the page, nil where there is none.
+    private(set) var sideStrip: [String: Any]?
+    private var sideStripTimer: Timer?
+    /// The bar's layout guide for each edge, made once (iOS 27.1 and later).
+    private var barGuides: [UInt: UILayoutGuide] = [:]
 
     static func style(of theme: String?) -> UIUserInterfaceStyle {
         theme == "dark" ? .dark : theme == "light" ? .light : .unspecified
@@ -158,7 +178,7 @@ class TrainerViewController: CAPBridgeViewController {
     }
 
     override func capacitorDidLoad() {
-        bridge?.registerPluginInstance(NativeBridgePlugin())
+        bridge?.registerPluginInstance(bridgePlugin)
         guard let webView else { return }
         // Edge swipe back and forward, as in Safari, on every screen (a timer
         // left this way is dropped, not recorded: useNativeTimer).
@@ -168,6 +188,75 @@ class TrainerViewController: CAPBridgeViewController {
         webView.backgroundColor = Self.background
         webView.scrollView.backgroundColor = Self.background
         addCover(to: webView)
+        if #available(iOS 27.1, *) {
+            registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) { (controller: Self, _: UITraitCollection) in
+                controller.updateSideStrip()
+            }
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateSideStrip()
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        updateSideStrip()
+    }
+
+    // iPhone Duo's vertical status bar: the strip down one side of the
+    // screen that holds the clock and the Dynamic Island. The page sets its
+    // header's icons down it (SideStrip.tsx): the bar's place, and where
+    // the clock and the island end (their reserved regions, which grow with
+    // a Live Activity). Nil, and nothing changes, everywhere else.
+    func updateSideStrip() {
+        guard #available(iOS 27.1, *), let webView else { return }
+        let strip = sideStrip(in: webView)
+        if (strip as NSDictionary?) != (sideStrip as NSDictionary?) {
+            sideStrip = strip
+            bridgePlugin.sendSideStrip(strip)
+        }
+        // A Live Activity grows the island without a layout pass: look
+        // again now and then while there is a strip.
+        if strip == nil {
+            sideStripTimer?.invalidate()
+            sideStripTimer = nil
+        } else if sideStripTimer == nil {
+            sideStripTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateSideStrip() }
+            }
+        }
+    }
+
+    @available(iOS 27.1, *)
+    private func sideStrip(in view: UIView) -> [String: Any]? {
+        let leading = view.traitCollection.verticalBarEdge
+        guard leading != .unspecified else { return nil }
+        let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let left = (leading == .leading) != rtl
+        let edge: NSDirectionalRectEdge = leading == .leading ? .leading : .trailing
+        let inset = left ? view.safeAreaInsets.left : view.safeAreaInsets.right
+        guard inset > 0 else { return nil }
+        // The bar's place: as wide as the system's own vertical bars, from
+        // under the clock and the island to above the home indicator.
+        let guide = barGuides[edge.rawValue] ?? {
+            let region: UIView.LayoutRegion
+            if #available(iOS 27.2, *) { region = .bar(onEdge: edge) } else { region = .bar(onEdge: edge, extent: 48) }
+            let guide = view.layoutGuide(for: region)
+            barGuides[edge.rawValue] = guide
+            return guide
+        }()
+        let bar = guide.layoutFrame
+        guard bar.width > 0, bar.height > 0 else { return nil }
+        // What is reserved over the strip (the clock, the island and a Live
+        // Activity in it, with their margins): the buttons start below it.
+        let column = CGRect(x: left ? 0 : view.bounds.width - inset, y: 0, width: inset, height: view.bounds.height)
+        var top = bar.minY
+        for region in view.reservedRegions(kind: .occlusion) where region.isActive && region.frame.intersects(column) {
+            top = max(top, region.frame.maxY)
+        }
+        return ["side": left ? "left" : "right", "x": bar.minX, "width": bar.width, "top": top, "bottom": bar.maxY]
     }
 
     // The launch screen again, held over the web view until the page is drawn.

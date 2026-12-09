@@ -23,7 +23,7 @@ import { formatShareTime } from '@/lib/solve/solve-stats';
 import type { CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
-import { buttonClass, Icon, Loader } from './ui';
+import { buttonClass, Icon, iconButtonClass, Loader } from './ui';
 
 /** The scales times are shown at: the link and the post follow them. */
 const useShownScales = () => useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
@@ -101,7 +101,7 @@ function warmCard(link: string) {
  * The image got is kept for the same solve and language, so it is shared
  * again at once.
  */
-export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
+export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm' | 'icon'; className?: string }) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
   // The image, the link and the post as the screen shows them (developer mode can scale them, shown-link.ts).
@@ -124,7 +124,7 @@ export function PracticeShareButton({ result, practice, holding, from, size = 'm
   practice: TrainerPractice;
   holding: CubeHolding;
   from: 'result' | 'session' | 'record';
-  size?: 'md' | 'sm';
+  size?: 'md' | 'sm' | 'icon';
   className?: string;
 }) {
   // The link and the post as the screen shows the attempt (developer mode can scale it, shown-link.ts).
@@ -149,7 +149,7 @@ interface ShareSubject {
   track: (target: Target) => void;
 }
 
-function ShareDialogButton({ subject, size, className }: { subject: ShareSubject; size: 'md' | 'sm'; className: string }) {
+function ShareDialogButton({ subject, size, className }: { subject: ShareSubject; size: 'md' | 'sm' | 'icon'; className: string }) {
   const { t, locale } = useT();
   const [note, setNote] = useState<MessageKey | null>(null);
   /** The dialog, open: whether it shares to a sheet, and the solve's link (null when it has none). */
@@ -260,12 +260,20 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
   return (
     <span className="relative inline-flex">
       {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
-      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary', size)} ${className}`}>
-        {SHARE_ICON}
-        {t('solve.share')}
-      </button>
+      {size === 'icon' ? (
+        <button data-ui="SolveShare.button" type="button" onClick={press} aria-label={t('solve.share')} title={t('solve.share')}
+          className={`${iconButtonClass('outline')} ${className}`}>
+          {SHARE_ICON}
+        </button>
+      ) : (
+        <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary', size)} ${className}`}>
+          {SHARE_ICON}
+          {t('solve.share')}
+        </button>
+      )}
+      {/* Down the side strip, beside the button towards the page. */}
       <span role="status" data-ui="SolveShare.note"
-        className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-[11px] leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
+        className={`pointer-events-none absolute ${size === 'icon' ? 'top-0 [:root[data-side-strip=right]_&]:right-full [:root[data-side-strip=right]_&]:mr-2 [:root[data-side-strip=left]_&]:left-full [:root[data-side-strip=left]_&]:ml-2' : 'top-full right-0 mt-1'} z-10 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-[11px] leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
         {note ? t(note) : ''}
       </span>
       {choosing && (

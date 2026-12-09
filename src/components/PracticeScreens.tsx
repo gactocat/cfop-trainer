@@ -32,6 +32,7 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
 import { PracticeShareButton } from './SolveShare';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
 import { SessionStats } from './SessionStats';
@@ -68,8 +69,16 @@ function RecognitionCount({ since }: { since: number }) {
   );
 }
 
-/** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings. */
+/** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings; down iPhone Duo's side strip when there is one. */
 function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
+  if (useSideStrip()) {
+    return (
+      <StripPortal order="tools">
+        <CubeConnection />
+        <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
+      </StripPortal>
+    );
+  }
   return (
     <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
       <span className="mr-1"><CubeConnection /></span>
@@ -122,12 +131,21 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
  * Share at the result's top right, as a solve's result and page have it: it
  * acts on the attempt, not on the algorithm in the panel under it. Nothing
  * else is offered there; a time is deleted from its own page (the case's times).
+ * With iPhone Duo's side strip it is down the strip instead (and the result
+ * has no corner).
  */
 function ResultCorner({ result, practice, holding }: {
   result: PracticeResult;
   practice: TrainerPractice;
   holding: CubeHolding;
 }) {
+  if (useSideStrip()) {
+    return (
+      <StripPortal order="share">
+        <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="icon" />
+      </StripPortal>
+    );
+  }
   return (
     <div data-ui="PracticeResult.corner" className="flex items-center">
       <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" />
@@ -285,6 +303,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
 
   // The session's page, under this one (the algorithm practised goes with it in the query).
   const page = practicePageOf(usePathname() ?? '');
+  const strip = useSideStrip();
   const header = !hidden && page && (
     <HeaderPageLink
       label={t('trainer.noScramble.session')}
@@ -358,10 +377,11 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     return (
       <>
         {header}
+        {strip && results[0] && <ResultCorner result={results[0]} practice={practice} holding={holding} />}
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
           head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions}
-            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} />} />
+            corner={strip ? undefined : <ResultCorner result={results[0]} practice={practice} holding={holding} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );

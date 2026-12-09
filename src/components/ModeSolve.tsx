@@ -34,6 +34,7 @@ import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { buttonClass, Loader } from './ui';
 import { VirtualCube } from './VirtualCube';
 
@@ -290,18 +291,20 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const status = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
 
   const records = !hidden && <SolveRecordsButton mode={mode} show={hasSolves(solves)} />;
+  const strip = useSideStrip();
 
   if (on === 'result' && result) {
     return (
       <>
         {records}
+        {strip && <StripPortal order="share"><ShareButton record={result} from="result" size="icon" /></StripPortal>}
         <SolveResult
           record={result}
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
-          corner={<ShareButton record={result} size="sm" from="result" />}
+          corner={!strip && <ShareButton record={result} size="sm" from="result" />}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>

@@ -16,6 +16,13 @@ const KeptScreenContext = createContext<KeptScreenState>({ hidden: false, sessio
 /** Whether the screen is behind a page of its own (its records, its session). */
 export const useScreenHidden = () => useContext(KeptScreenContext).hidden;
 
+// True inside the kept screen itself while a page under it is open (the
+// pages under it, in the same provider above, are in sight).
+const OutOfSightContext = createContext(false);
+
+/** Whether this is the kept screen while it is out of sight (not the page in front of it). */
+export const useOutOfSight = () => useContext(OutOfSightContext);
+
 /** The practice's session kept by its layout, when there is one. */
 export const usePracticeSession = () => useContext(KeptScreenContext).session;
 
@@ -40,7 +47,7 @@ export function KeptScreen({ hidden, screen, children, scope }: {
   const value = { hidden, session: log && scope ? { log, scope } : null };
   return (
     <KeptScreenContext.Provider value={value}>
-      <div className={hidden ? 'hidden' : 'contents'}>{screen}</div>
+      <div className={hidden ? 'hidden' : 'contents'}><OutOfSightContext.Provider value={hidden}>{screen}</OutOfSightContext.Provider></div>
       {hidden ? <div data-app-overlay className="contents">{children}</div> : children}
     </KeptScreenContext.Provider>
   );

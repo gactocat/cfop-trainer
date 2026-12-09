@@ -2,8 +2,10 @@
 // pages put their case selection and random practice there.
 export const HEADER_ACTIONS_ID = 'header-actions';
 export const HEADER_TOOLBAR_ID = 'header-toolbar';
+/** iPhone Duo's side strip (SideStrip.tsx): the icons a page adds, down it. */
+export const STRIP_ACTIONS_ID = 'strip-actions';
 
-export type HeaderSlotId = typeof HEADER_ACTIONS_ID | typeof HEADER_TOOLBAR_ID;
+export type HeaderSlotId = typeof HEADER_ACTIONS_ID | typeof HEADER_TOOLBAR_ID | typeof STRIP_ACTIONS_ID;
 
 // The slots' elements, set by the header as it mounts. A page must not look
 // a slot up in the document while rendering: coming from the top page, which
@@ -24,6 +26,7 @@ function setSlot(id: HeaderSlotId, element: HTMLElement | null) {
 export const headerSlotRef: Record<HeaderSlotId, (element: HTMLElement | null) => void> = {
   [HEADER_ACTIONS_ID]: (element) => setSlot(HEADER_ACTIONS_ID, element),
   [HEADER_TOOLBAR_ID]: (element) => setSlot(HEADER_TOOLBAR_ID, element),
+  [STRIP_ACTIONS_ID]: (element) => setSlot(STRIP_ACTIONS_ID, element),
 };
 
 export function subscribeHeaderSlots(listener: () => void) {

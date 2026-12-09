@@ -181,6 +181,11 @@ Random in the header, opened directly and from the top page).
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`.
+- `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
+  in the iOS app: the header's icons (and a screen's tools and Share) set
+  down the strip the clock and the Dynamic Island stand in, from what
+  `NativeBridge.swift` reads (`docs/ios.md`). A page puts an icon there with
+  `StripPortal` when `useSideStrip()` is set; otherwise nothing changes.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 

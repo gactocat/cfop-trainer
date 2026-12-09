@@ -15,6 +15,7 @@ import { SessionStats } from './SessionStats';
 import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { CARD, ChevronIcon, LABEL } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
@@ -60,14 +61,21 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
 function SessionAttempt({ page, result }: { page: PracticePage; result: PracticeResult }) {
   const { t } = useT();
   const holding = usePracticeHolding(page.practice);
+  // Share at the top right, or down iPhone Duo's side strip.
+  const strip = useSideStrip();
   useEffect(() => {
     track('practice_attempt_viewed', { practice: page.practice, scope: page.kind });
   }, [page.practice, page.kind]);
   return (
     <SolveScale value>
+      {strip && (
+        <StripPortal order="share">
+          <PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" size="icon" />
+        </StripPortal>
+      )}
       <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
         head={<PracticeResultView practice={page.practice} holding={holding} result={result}
-          corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" size="sm" />} />} />
+          corner={strip ? undefined : <PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" size="sm" />} />} />
     </SolveScale>
   );
 }

@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 export const NATIVE_AUTH_REDIRECT = 'cfoptrainer://auth/callback';
@@ -10,6 +10,9 @@ interface NativeBridgePlugin {
   keepAwake({ enabled }: { enabled: boolean }): Promise<void>;
   setAppearance({ theme }: { theme: 'light' | 'dark' | 'system' }): Promise<void>;
   ready(): Promise<void>;
+  // iPhone Duo's side strip (lib/side-strip.ts), null where there is none.
+  sideStrip(): Promise<{ strip: unknown }>;
+  addListener(event: 'sideStrip', listener: (event: { strip: unknown }) => void): Promise<PluginListenerHandle>;
   // Rejected with code `canceled` when the person closes the sheet.
   signInWithApple({ nonce }: { nonce: string }): Promise<{ idToken: string; authorizationCode?: string }>;
   signInWithGoogle({ clientId, nonce }: { clientId: string; nonce: string }): Promise<{ idToken: string }>;

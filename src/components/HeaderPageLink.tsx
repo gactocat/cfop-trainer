@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { iconButtonClass } from './ui';
 
 // A page under this one (a solve's records, a practice's session), kept out
@@ -17,7 +18,8 @@ import { iconButtonClass } from './ui';
 // known yet (`show` null: the solves still loading) its place is kept
 // empty, so it never shows late or comes and goes. `action` is the
 // page's own button, last on the row (a case's Practice): the icon comes
-// before it, which then stays where it is.
+// before it, which then stays where it is. With iPhone Duo's side strip the
+// icon goes down the strip, the rest stays in the header.
 export function HeaderPageLink({ label, icon, href, lead, action, show = true }: {
   label: string;
   icon: ReactNode;
@@ -27,22 +29,30 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
   show?: boolean | null;
 }) {
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
-  return actions && createPortal(
+  const strip = useSideStrip();
+  const link = show ? (
+    <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
+      {icon}
+    </Link>
+  ) : show === null && (
+    <span aria-hidden className={`${iconButtonClass('outline')} invisible`}>{icon}</span>
+  );
+  return (
     <>
-      {lead}
-      {(show !== false || action) && (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {show ? (
-            <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
-              {icon}
-            </Link>
-          ) : show === null && (
-            <span aria-hidden className={`${iconButtonClass('outline')} invisible`}>{icon}</span>
-          )}
-          {action}
-        </div>
+      {actions && createPortal(
+        <>
+          {lead}
+          {strip ? action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>
+            : (show !== false || action) && (
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {link}
+                {action}
+              </div>
+            )}
+        </>,
+        actions,
       )}
-    </>,
-    actions,
+      {strip && link && <StripPortal order="page">{link}</StripPortal>}
+    </>
   );
 }

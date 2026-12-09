@@ -9,6 +9,7 @@ import { connect, connectLast, startScan, unsupportedReason } from '@/lib/smart-
 import { BatteryLevel } from './BatteryLevel';
 import { cubeStatusKey } from './SmartCubePanel';
 import { SolveSettingsButton } from './SolveSettings';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { BusyLabel, buttonClass, SmartCubeIcon, Icon, iconButtonClass, Loader, TOUCH_AFTER_GAP, TOUCH_BEFORE_END } from './ui';
 
 export const CUBE_ICON = <SmartCubeIcon className="size-3.5" />;
@@ -82,19 +83,35 @@ export function CubeConnection() {
 }
 
 // The scramble screen's controls, for any kind of solve: the smart cube
-// (connect, or its battery), a new scramble and the solve's settings.
+// (connect, or its battery), a new scramble and the solve's settings. With
+// iPhone Duo's side strip they go down the strip, the smart cube as its
+// icon or its battery alone (the strip is narrow).
 export function SolveToolbar({ settings, onNewScramble, newDisabled }: {
   settings: ReturnType<typeof useSolveSettings>;
   onNewScramble: () => void;
   newDisabled: boolean;
 }) {
   const { t } = useT();
+  const strip = useSideStrip();
+  const newIcon = <Icon><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8m0-4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16m0 4v-4h-4" /></Icon>;
+  if (strip) {
+    return (
+      <StripPortal order="tools">
+        <CubeConnection />
+        <button type="button" onClick={onNewScramble} disabled={newDisabled} aria-label={t('solve.scramble.new')} title={t('solve.scramble.new')}
+          className={iconButtonClass()}>
+          {newIcon}
+        </button>
+        <SolveSettingsButton settings={settings} disabled={false} className={iconButtonClass()} />
+      </StripPortal>
+    );
+  }
   return (
     <div data-ui="SolveToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
       <span className="mr-1"><CubeConnection /></span>
       <button type="button" onClick={onNewScramble} disabled={newDisabled} aria-label={t('solve.scramble.new')} title={t('solve.scramble.new')}
         className={`${iconButtonClass()} ${TOUCH_AFTER_GAP}`}>
-        <Icon><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8m0-4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16m0 4v-4h-4" /></Icon>
+        {newIcon}
       </button>
       {/* 4 px apart, so on a touch screen the new scramble takes the gap and the settings reach out (TOUCH_AFTER_GAP). */}
       <SolveSettingsButton settings={settings} disabled={false} className={`${iconButtonClass()} ${TOUCH_BEFORE_END}`} />

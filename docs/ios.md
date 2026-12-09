@@ -75,6 +75,18 @@ plugin and asset changes, including Swift Package resolution files.
   the stop, by hand or by a smart cube. It is always on; there is no setting
   for it.
 - Safe-area insets protect the header, full-screen trainer and dialogs.
+- On iPhone Duo, where the clock and the Dynamic Island stand in a strip down
+  one side (the outer screen either way up, the inner one on its side),
+  `TrainerViewController.updateSideStrip` (iOS 27.1+) reads the strip's
+  edge (`verticalBarEdge`), the bar's layout guide and where the occlusion
+  reserved regions end (they grow with a Live Activity), and sends them to
+  the page (`NativeBridge.sideStrip` and its `sideStrip` event; it looks again
+  every half second while there is a strip). The page then sets the header's
+  icons down the strip (`SideStrip.tsx`, `lib/side-strip.ts`): home, back,
+  the page's own icons, a screen's smart cube, new scramble and settings, and
+  Share. The title, its (i) and buttons with words stay in a slim line at the
+  top. Without a strip (other devices, the inner screen held upright, iOS
+  before 27.1, the website) nothing changes.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app

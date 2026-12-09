@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, type MouseEvent } from 'react';
+import { Suspense, useCallback, useEffect, type MouseEvent, type ReactNode } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
@@ -14,7 +14,9 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { STATS_FROM_PARAM } from '@/lib/stats-pages';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, STRIP_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import type { SideStrip } from '@/lib/side-strip';
+import { SideStripColumn, useSideStrip } from './SideStrip';
 import { iconButtonClass } from './ui';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
@@ -147,33 +149,75 @@ function BackIcon() {
 /** Pages that are the top page: `/account` shows it with the account dialog. */
 const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathname));
 
-// The header's left side: a back button to the page one level up (the top
-// page where that is the top) and the page's title beside it, cut short (…)
-// rather than pushing the page's icons off the row. Pressed while timing,
-// it leaves the attempt unrecorded: the screen goes and its timer with it.
-function HeaderTitle({ pathname, search }: { pathname: string; search: string }) {
+/** The back button: up to the page one level up (the top page where that is the top). */
+function BackLink({ pathname, search, className }: { pathname: string; search: string; className: string }) {
   const { t } = useT();
   const page = pageFor(pathname, t, search);
   // The query is known in the browser only.
   const upHref = page ? `${page.up.href}${page.up.keepQuery ? search : ''}` : '/';
   const back = useUpLink(upHref);
   const label = t('nav.backTo', { page: page?.up.label ?? HOME });
+  return (
+    <Link href={upHref} onClick={back} aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }} className={className}>
+      <BackIcon />
+    </Link>
+  );
+}
 
+/** The page's title, cut short (…) rather than pushing the page's icons off the row. */
+function PageTitle({ pathname, search }: { pathname: string; search: string }) {
+  const { t } = useT();
+  const page = pageFor(pathname, t, search);
+  return page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>;
+}
+
+// The header's left side: a back button to the page one level up and the
+// page's title beside it. Pressed while timing, back leaves the attempt
+// unrecorded: the screen goes and its timer with it. With a side strip the
+// back button is down the strip instead (SideStripNav).
+function HeaderTitle({ pathname, search, strip }: { pathname: string; search: string; strip: boolean }) {
   return (
     <div data-ui="HeaderTitle" className="flex min-w-0 shrink items-center gap-1">
-      <Link href={upHref} onClick={back} aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
-        className={`${iconButtonClass()} -ml-1.5`}>
-        <BackIcon />
-      </Link>
-      {page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>}
+      {!strip && <BackLink pathname={pathname} search={search} className={`${iconButtonClass()} -ml-1.5`} />}
+      <PageTitle pathname={pathname} search={search} />
     </div>
   );
 }
 
-/** The title read with the page's query, followed as it changes (a client-side move to /stats?from=records). */
-function SearchedTitle({ pathname }: { pathname: string }) {
+/** The query is known in the browser only, and followed as it changes (a client-side move to /stats?from=records): prerendered without it. */
+function WithSearch({ render }: { render: (search: string) => ReactNode }) {
+  return <Suspense fallback={render('')}><Searched render={render} /></Suspense>;
+}
+function Searched({ render }: { render: (search: string) => ReactNode }) {
   const search = useSearchParams().toString();
-  return <HeaderTitle pathname={pathname} search={search ? `?${search}` : ''} />;
+  return render(search ? `?${search}` : '');
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      aria-hidden="true" className="size-5">
+      <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v11h14V9" /><path d="M10 20v-6h4v6" />
+    </svg>
+  );
+}
+
+// iPhone Duo's side strip (SideStrip.tsx): the header's icons down it, the
+// top page first (the name's part in the header: it leads there), then back
+// on every page but the top page, then what the page adds. Home steps aside
+// while timing with the page's icons; back stays, as in the header.
+function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string }) {
+  const home = isHome(pathname);
+  const lead = (
+    <>
+      <Link href="/" aria-label={HOME} title={HOME} aria-current={home ? 'page' : undefined} data-strip-hide=""
+        className={iconButtonClass()}>
+        <HomeIcon />
+      </Link>
+      {!home && <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={iconButtonClass()} />} />}
+    </>
+  );
+  return <SideStripColumn strip={strip} lead={lead} slotRef={headerSlotRef[STRIP_ACTIONS_ID]} />;
 }
 
 // The app's header, on every page but the top page: back and the page's
@@ -181,22 +225,44 @@ function SearchedTitle({ pathname }: { pathname: string }) {
 // selection tools below). It stays while timing; only the page's additions
 // step aside then (globals.css). The top page has none, only a strip as
 // tall as the safe area (a phone's notch) that keeps the page from
-// scrolling under the status bar.
+// scrolling under the status bar. With iPhone Duo's side strip, the icons
+// go down the strip, and what is left (the title, its (i), the page's
+// words such as Random) is a line over the page in its colour, no bar.
 export function AppHeader() {
   const pathname = usePathname() ?? '/';
+  const strip = useSideStrip();
   useEffect(() => { track(pathname); }, [pathname]);
+  const nav = strip && <SideStripNav strip={strip} pathname={pathname} />;
   if (isHome(pathname)) {
-    return <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
+    return (
+      <>
+        <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />
+        {nav}
+      </>
+    );
+  }
+  const title = <WithSearch render={(search) => <HeaderTitle pathname={pathname} search={search} strip={!!strip} />} />;
+  const slots = <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-2" />;
+  if (strip) {
+    return (
+      <>
+        <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-zinc-50 dark:bg-zinc-950 sticky top-0 z-10">
+          <div className="mx-auto max-w-6xl px-4 pt-2 flex min-h-[var(--app-header)] items-center gap-2">
+            {title}
+            {slots}
+          </div>
+          <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
+        </header>
+        {nav}
+      </>
+    );
   }
   // Opaque, no backdrop-filter: Safari 26+ samples the sticky header's colour for its top edge and may otherwise lay a blur over it that eats taps. The colour is the old 80% tint over the page.
   return (
     <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
       <div className="mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
-        {/* The query is known in the browser only: prerendered without it. */}
-        <Suspense fallback={<HeaderTitle pathname={pathname} search="" />}>
-          <SearchedTitle pathname={pathname} />
-        </Suspense>
-        <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-2" />
+        {title}
+        {slots}
       </div>
       <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
     </header>

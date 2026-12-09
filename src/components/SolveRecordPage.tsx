@@ -18,6 +18,7 @@ import { useGoUp } from './AppHeader';
 import { RecordLead } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
 
 /**
@@ -75,21 +76,26 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   );
 }
 
+// Share at the top right beside Delete, or down iPhone Duo's side strip.
 function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
   const { t } = useT();
+  const strip = useSideStrip();
   return (
-    <SolveResult
-      record={record}
-      label={t('solve.detail.name')}
-      scrambleAction={<TryAgain mode={mode} record={record} />}
-      corner={(
-        <div className="flex items-center gap-1">
-          <ShareButton record={record} size="sm" from="record" />
-          <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
-        </div>
-      )}
-      lead={<RecordLead record={record} />}
-    />
+    <>
+      {strip && <StripPortal order="share"><ShareButton record={record} from="record" size="icon" /></StripPortal>}
+      <SolveResult
+        record={record}
+        label={t('solve.detail.name')}
+        scrambleAction={<TryAgain mode={mode} record={record} />}
+        corner={(
+          <div className="flex items-center gap-1">
+            {!strip && <ShareButton record={record} size="sm" from="record" />}
+            <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
+          </div>
+        )}
+        lead={<RecordLead record={record} />}
+      />
+    </>
   );
 }
 

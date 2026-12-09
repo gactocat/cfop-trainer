@@ -22,6 +22,7 @@ import { TimerBadge } from './SolveRecords';
 import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
 
 /**
@@ -75,6 +76,7 @@ function Recorded({ attempt }: { attempt: CaseAttempt }) {
 function TimeView({ practice, caseId, name, attempt, onDelete }: { practice: Practice; caseId: string; name: string; attempt: CaseAttempt; onDelete: () => void }) {
   const { t } = useT();
   const holding = usePracticeHolding(practice);
+  const strip = useSideStrip();
   const { time, record, cube } = attempt;
   const result = useMemo(() => practiceResultOf({
     name,
@@ -87,11 +89,17 @@ function TimeView({ practice, caseId, name, attempt, onDelete }: { practice: Pra
   }), [name, caseId, time, record, cube]);
   return (
     <SolveScale value>
+      {/* Share beside Delete, or down iPhone Duo's side strip. */}
+      {strip && (
+        <StripPortal order="share">
+          <PracticeShareButton result={result} practice={practice} holding={holding} from="record" size="icon" />
+        </StripPortal>
+      )}
       <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
         head={<PracticeResultView practice={practice} holding={holding} result={result}
           corner={(
             <div className="flex items-center gap-1">
-              <PracticeShareButton result={result} practice={practice} holding={holding} from="record" size="sm" />
+              {!strip && <PracticeShareButton result={result} practice={practice} holding={holding} from="record" size="sm" />}
               <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
             </div>
           )}

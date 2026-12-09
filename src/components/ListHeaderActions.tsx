@@ -15,6 +15,7 @@ import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
 import { SelectIcon } from './SelectIcon';
 import { SelectionPresetsBar } from './SelectionPresetsBar';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
 import { buttonClass, iconButtonClass } from './ui';
 
@@ -24,7 +25,8 @@ import { buttonClass, iconButtonClass } from './ui';
 // left out) and Random (the selected cases at random; "Random" in either
 // language, apart from a case's own practice). While selecting, the
 // selection's tools and the list's display (AUF, F2L's slot) take a second header row, so
-// they stay in reach down a long list. Random is a page of its own.
+// they stay in reach down a long list. Random is a page of its own. With
+// iPhone Duo's side strip, Select goes down the strip.
 export function ListHeaderActions<Id extends string>({
   practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
 }: {
@@ -57,28 +59,33 @@ export function ListHeaderActions<Id extends string>({
   const selectLabel = leftOut
     ? t('grid.selectShown', { count: selection.count, total })
     : t('common.select');
+  const strip = useSideStrip();
+  const select = (
+    <button
+      type="button"
+      aria-pressed={selectionMode}
+      aria-label={selectLabel}
+      title={selectLabel}
+      onClick={() => onSelectionModeChange(!selectionMode)}
+      className={iconButtonClass('outline', selectionMode)}
+    >
+      <SelectIcon />
+      {leftOut && !selectionMode && (
+        <span aria-hidden className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] rounded-full bg-emerald-600 px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-white tabular-nums">
+          {selection.count}
+        </span>
+      )}
+    </button>
+  );
 
   return (
     <>
+      {strip && <StripPortal order="select">{select}</StripPortal>}
       {actions && createPortal(
         <>
           <InfoTip help={info} className="shrink-0" />
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={selectionMode}
-              aria-label={selectLabel}
-              title={selectLabel}
-              onClick={() => onSelectionModeChange(!selectionMode)}
-              className={iconButtonClass('outline', selectionMode)}
-            >
-              <SelectIcon />
-              {leftOut && !selectionMode && (
-                <span aria-hidden className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] rounded-full bg-emerald-600 px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-white tabular-nums">
-                  {selection.count}
-                </span>
-              )}
-            </button>
+            {!strip && select}
             <Link
               href={randomPracticePath(practice)}
               title={t('common.randomPractice')}
