@@ -164,7 +164,49 @@ export function drawOnPage(player: HTMLElement): () => void {
   }
   const unwatch = watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
   const unfollow = followCubeLook(player);
+  // After the caller has put the player on the page.
+  queueMicrotask(() => void supersample(player));
   return () => { unwatch(); unfollow(); };
+}
+
+// The 3D view drawn at this many times its pixels and shown at its size:
+// twice on a screen of fewer than two pixels to the point, where cubing.js's
+// edges (its antialiasing alone) look rough; a Retina screen draws it as it is.
+const supersampling = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? Math.max(1, Math.ceil(2 / devicePixelRatio)) : 1);
+const sampleSheets = new Map<number, CSSStyleSheet>();
+
+/**
+ * Draws a player's 3D view at more pixels than it shows, so its edges are
+ * smooth. cubing.js sizes its canvas from its view's wrapper (times the
+ * device's pixel ratio, which cannot be changed for it alone), so in the
+ * view's own shadow root the wrapper is laid out `scale` times as large and
+ * the canvas shown at the view's size, from its top left (the wrapper a
+ * block from its start, not cubing.js's centred grid, so the canvas's share of it is exact); the
+ * view clips the rest. Dragging reads the canvas's own size, so it turns as before.
+ */
+async function supersample(player: HTMLElement) {
+  const scale = supersampling();
+  if (scale === 1) return;
+  const twisty = player as HTMLElement & {
+    experimentalCurrentThreeJSPuzzleObject?: () => Promise<unknown>;
+    experimentalCurrentVantages?: () => Promise<{ contentWrapper?: HTMLElement }[]>;
+  };
+  if (!twisty.experimentalCurrentVantages || !twisty.experimentalCurrentThreeJSPuzzleObject || !player.isConnected) return;
+  await twisty.experimentalCurrentThreeJSPuzzleObject();
+  let sheet = sampleSheets.get(scale);
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(`
+:host { overflow: hidden; }
+.wrapper { display: block !important; place-content: start !important; width: ${scale * 100}% !important; height: ${scale * 100}% !important; pointer-events: none; }
+.wrapper > canvas { display: block; width: ${100 / scale}% !important; height: ${100 / scale}% !important; max-width: none !important; max-height: none !important; pointer-events: auto; }
+`);
+    sampleSheets.set(scale, sheet);
+  }
+  for (const vantage of await twisty.experimentalCurrentVantages()) {
+    const root = vantage.contentWrapper?.getRootNode();
+    if (root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+  }
 }
 
 /**
