@@ -325,10 +325,10 @@ const en = {
   'selection.deleteTitle': 'Delete a saved set',
   'selection.confirmDelete': 'Delete the saved set “{name}”?',
   'selection.changed': '{label} (changed)',
-  'selection.updateTitle': 'Update the saved set',
-  'selection.saveModeAria': 'Update the set or save a new one',
+  'selection.createTitle': 'Create a new set',
   'selection.updateThis': 'Update “{name}”',
-  'selection.saveAsNew': 'Save as a new set',
+  'selection.saveAsNew': 'Save as new set',
+  'selection.create': 'Create',
   'selection.renames': 'Renames “{name}”.',
 
   // Detail pages
@@ -1033,10 +1033,10 @@ const ja: Messages = {
   'selection.deleteTitle': '保存したセットを削除',
   'selection.confirmDelete': '保存したセット「{name}」を削除しますか？',
   'selection.changed': '{label} (変更あり)',
-  'selection.updateTitle': '保存したセットを更新',
-  'selection.saveModeAria': 'セットを更新するか、新しく保存するか',
+  'selection.createTitle': '新しいセットを作成',
   'selection.updateThis': '「{name}」を更新',
-  'selection.saveAsNew': '新しいセットとして保存',
+  'selection.saveAsNew': '新しいセットとして作成',
+  'selection.create': '作成',
   'selection.renames': '「{name}」の名前を変えます。',
 
   'pll.detail.notFound': 'PLL が見つかりません: {id}',

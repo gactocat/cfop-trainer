@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useT } from '@/hooks/useT';
 import type { SelectionPreset } from '@/lib/selection-presets-store';
 import { AppModal } from './AppModal';
-import { buttonClass, DeleteIcon, iconButtonClass, INPUT, SaveIcon, Segmented, Select } from './ui';
+import { buttonClass, DeleteIcon, iconButtonClass, INPUT, SaveIcon, Select, Switch } from './ui';
 
 interface SelectionPresetsBarProps<Id extends string> {
   presets: SelectionPreset<Id>[];
@@ -113,10 +113,11 @@ export function SelectionPresetsBar<Id extends string>({
 }
 
 // The selected cases' name, typed in the app's dialog. With a set chosen it
-// updates that set by default, its name ready to keep or change (a rename,
-// never a new set); "Save as a new set" leaves it as it is. A name already
-// used by another set replaces that set (the store's save and update). The
-// line under the box says what will happen, in a place kept for it.
+// updates that set, its name ready to keep or change (a rename, never a new
+// set); the "Save as new set" switch beside the button makes a new set and
+// leaves it as it is. A name already used by another set replaces that set
+// (the store's save and update). The line under the box says what will
+// happen, in a place kept for it.
 function SaveDialog({ set, names, onClose, onSave, onUpdate }: {
   set: { id: string; name: string } | null;
   names: string[];
@@ -125,6 +126,7 @@ function SaveDialog({ set, names, onClose, onSave, onUpdate }: {
   onUpdate: (presetId: string, name: string) => void;
 }) {
   const { t } = useT();
+  const asNewId = useId();
   const [mode, setMode] = useState<'update' | 'new'>(set ? 'update' : 'new');
   const [name, setName] = useState(set?.name ?? '');
   const trimmed = name.trim();
@@ -146,21 +148,8 @@ function SaveDialog({ set, names, onClose, onSave, onUpdate }: {
     else onSave(trimmed);
   };
   return (
-    <AppModal title={t(set ? 'selection.updateTitle' : 'selection.saveTitle')} onClose={onClose}>
+    <AppModal title={!set ? t('selection.saveTitle') : updating ? t('selection.updateThis', { name: set.name }) : t('selection.createTitle')} onClose={onClose}>
       <form data-ui="SelectionPresetsBar.saveDialog" onSubmit={submit}>
-        {set && (
-          <Segmented
-            label={t('selection.saveModeAria')}
-            value={mode}
-            vertical
-            options={[
-              { value: 'update', label: t('selection.updateThis', { name: set.name }) },
-              { value: 'new', label: t('selection.saveAsNew') },
-            ]}
-            onChange={changeMode}
-            className="mb-3"
-          />
-        )}
         <label className="block text-sm font-medium">
           {t('selection.name')}
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
@@ -169,9 +158,20 @@ function SaveDialog({ set, names, onClose, onSave, onUpdate }: {
         <p className={`mt-1.5 min-h-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400 ${note ? '' : 'invisible'}`}>
           {note || t('selection.saveReplaces')}
         </p>
-        <div className="mt-3 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={buttonClass('secondary')}>{t('common.cancel')}</button>
-          <button type="submit" disabled={!trimmed} className={buttonClass('primary')}>{t(updating ? 'common.update' : 'common.save')}</button>
+        {/* The switch stands left of the buttons, or above them on the right where the row is too narrow; its 44 px reach overhangs the row. */}
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          {set && (
+            <label data-ui="SelectionPresetsBar.saveAsNew" className="-my-1.5 flex min-h-11 cursor-pointer select-none items-center gap-2 text-sm">
+              <span id={asNewId}>{t('selection.saveAsNew')}</span>
+              <Switch checked={mode === 'new'} onChange={(on) => changeMode(on ? 'new' : 'update')} labelledBy={asNewId} />
+            </label>
+          )}
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={onClose} className={buttonClass('secondary')}>{t('common.cancel')}</button>
+            <button type="submit" disabled={!trimmed} className={buttonClass('primary')}>
+              {t(updating ? 'common.update' : set ? 'selection.create' : 'common.save')}
+            </button>
+          </div>
         </div>
       </form>
     </AppModal>
