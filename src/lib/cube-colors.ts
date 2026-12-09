@@ -1,4 +1,5 @@
-// Recolours cubing.js's 3x3x3 stickers to the softer palette of the app icon.
+// Recolours cubing.js's 3x3x3 stickers to the softer palette of the app icon,
+// and sets every player on the page in the app's look (drawOnPage).
 //
 // cubing.js has no colour-scheme option, so this reaches into two internals:
 // the 2D SVG sources on the shared `cube3x3x3` puzzle loader, and the three.js
@@ -7,7 +8,7 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { getShownCubeLook, subscribeShownCubeLook, type CubeLook } from '@/lib/cube-look';
+import { FACELET_SCALE, forgetCube, styleCube } from '@/lib/cube-look';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
@@ -131,27 +132,25 @@ export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
 // Every cube's look, beside its colours (see drawOnPage).
 const PLAYER_CSS = `
 .wrapper { background: none !important; }
-.wrapper.dark-mode > .visualization-wrapper { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.35)); }
-:host([data-cube-look]) .wrapper.dark-mode > .visualization-wrapper { filter: none; }
 `;
 let playerSheet: CSSStyleSheet | null = null;
 
 /**
  * Sets a player to the look every cube has: drawn straight on the page, with
  * nothing behind it and only the faces in view (no floating stickers for the
- * hidden ones), in the app's theme. Returns the way to stop following the
+ * hidden ones), in the app's theme, and a 3D one in the app's look
+ * (cube-look.ts: rounded stickers and pieces, a zinc body) at as many pixels
+ * as its edges need (supersample). Returns the way to stop following the
  * theme.
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
  * background "none" leaves; a sheet of the player's own takes it away. The
- * cube's black body, which outlines it on a light page, would melt into a
- * dark one, so in the dark a faint light rim follows the puzzle's outline
- * (not the controls'). The sheet goes in the player's (closed) shadow root,
- * reached from `contentWrapper`, the player's public wrapper, as cubing.js
- * adds its own; it is added first, hence `!important` over the panel.
+ * sheet goes in the player's (closed) shadow root, reached from
+ * `contentWrapper`, the player's public wrapper, as cubing.js adds its own;
+ * it is added first, hence `!important` over the panel.
  */
-export function drawOnPage(player: HTMLElement): () => void {
+export function drawOnPage(player: HTMLElement, { view = '3d' }: { view?: '2d' | '3d' } = {}): () => void {
   player.setAttribute('background', 'none');
   player.setAttribute('hint-facelets', 'none');
   const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
@@ -163,10 +162,20 @@ export function drawOnPage(player: HTMLElement): () => void {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, playerSheet];
   }
   const unwatch = watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
-  const unfollow = followCubeLook(player);
-  // After the caller has put the player on the page.
-  queueMicrotask(() => void supersample(player));
-  return () => { unwatch(); unfollow(); };
+  if (view === '2d') return unwatch;
+  type Styled = Parameters<typeof styleCube>[0];
+  player.setAttribute('experimental-facelet-scale', String(FACELET_SCALE));
+  // After the caller has put the player on the page (cubing.js builds a
+  // player's cube once it is there).
+  queueMicrotask(() => {
+    if (!player.isConnected) return;
+    void styleCube(player as Styled);
+    void supersample(player);
+  });
+  return () => {
+    unwatch();
+    forgetCube(player as Styled);
+  };
 }
 
 // The 3D view drawn at this many times its pixels and shown at its size:
@@ -191,7 +200,7 @@ async function supersample(player: HTMLElement) {
     experimentalCurrentThreeJSPuzzleObject?: () => Promise<unknown>;
     experimentalCurrentVantages?: () => Promise<{ contentWrapper?: HTMLElement }[]>;
   };
-  if (!twisty.experimentalCurrentVantages || !twisty.experimentalCurrentThreeJSPuzzleObject || !player.isConnected) return;
+  if (!twisty.experimentalCurrentVantages || !twisty.experimentalCurrentThreeJSPuzzleObject) return;
   await twisty.experimentalCurrentThreeJSPuzzleObject();
   let sheet = sampleSheets.get(scale);
   if (!sheet) {
@@ -207,34 +216,4 @@ async function supersample(player: HTMLElement) {
     const root = vantage.contentWrapper?.getRootNode();
     if (root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   }
-}
-
-/**
- * Draws the player in the cubes' look developer mode chose (cube-look.ts),
- * now and whenever it changes. cubing.js's own look needs nothing, so the
- * restyling is loaded only once another look has been chosen.
- */
-function followCubeLook(player: HTMLElement): () => void {
-  type Styler = typeof import('@/lib/cube-look-3d');
-  let styler: Styler | null = null;
-  let gone = false;
-  let styled = false;
-  const follow = () => {
-    const look: CubeLook = getShownCubeLook();
-    if (look === 'now' && !styled) return;
-    styled = true;
-    void import('@/lib/cube-look-3d').then((module) => {
-      if (gone) return;
-      styler = module;
-      void module.styleCube(player as Parameters<Styler['styleCube']>[0], getShownCubeLook());
-    });
-  };
-  // After the caller has put the player on the page.
-  queueMicrotask(follow);
-  const unsubscribe = subscribeShownCubeLook(follow);
-  return () => {
-    gone = true;
-    unsubscribe();
-    (styler as Styler | null)?.forgetCube(player as Parameters<Styler['forgetCube']>[0]);
-  };
 }

@@ -1,5 +1,5 @@
 // A sticker-level 3x3x3 for drawing cases as flat SVG without cubing.js
-// (components/FlatCase.tsx, a look developer mode can choose, cube-look.ts).
+// (components/FlatCase.tsx, the lists' cases).
 //
 // Axes: x right, y up, z front. The cube starts in the app's CFOP orientation
 // (yellow up, blue front, red right), which is where cubing.js's setups start

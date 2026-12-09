@@ -4,7 +4,8 @@
 // camera sees only the front and right. cubing.js can float a "hint" of every
 // hidden sticker beside the cube; the app turns those off, except for the
 // six stickers of the back and left faces' top rows on a cube that shows an
-// algorithm (a case page, a practice). The solve's cubes keep none.
+// OLL or PLL algorithm (a case page, a practice). An F2L case floats none
+// (its last layer is grey), and the solve's cubes keep none.
 //
 // A stickering mask follows pieces, not places, so the mask is worked out
 // again from the cube's pattern each time a move ends: the hint of whichever

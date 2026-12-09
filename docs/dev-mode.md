@@ -100,29 +100,6 @@ measured (`withPenalty`, `withFavorite`). The scales are 1 on the
 server and until `DevMode` sets them after hydration; `useT` follows them,
 so screens render again when they change.
 
-## Cube look
-
-While developer mode is on, **Cube look** in its settings draws the cubes in
-another look, to try the looks in the app before one is chosen (developer
-note 7aad804a): **Now** (cubing.js's, as everyone sees it), **A** (rounded
-stickers on a pale body), **A1** (each piece a rounded box), **A2** (pieces a
-little rounded, thin gaps) and **A3** (no body, the stickers alone). The
-choice is kept on this device only (`cfop:dev-cube-look:v1`); with developer
-mode off the cubes look as now. `DevMode` sets the look shown
-(`lib/cube-look.ts`), on a shared link's page too.
-
-- The lists' cases (F2L, OLL, PLL, and a practice result's 2D case) are
-  drawn as flat SVG (`components/FlatCase.tsx`, `lib/flat-cube.ts`), without
-  cubing.js or WebGL.
-- Every 3D cube is restyled in place (`lib/cube-look-3d.ts`, followed from
-  `drawOnPage`): the sticker size, rounded stickers and piece bodies, and the
-  body's and the ignored stickers' colours for the theme. It reaches into
-  cubing.js's three.js objects, so recheck it after upgrading cubing.js.
-- An F2L cube floats no hidden stickers in another look, unless its slot is at
-  the back or left; OLL and PLL keep theirs.
-- Nothing of it loads while the look is **Now**: both parts are imported only
-  once another look is chosen. Share images keep the look they have.
-
 ## Reset everything
 
 `lib/dev-mode/reset-everything.ts`, after a confirmation dialog, then the top

@@ -134,7 +134,7 @@ export function F2LGrid() {
                           algorithm={algForDisplay}
                           setupAlg={f2l.setupAlg}
                           auf={star?.auf ?? 'U0'}
-                          hiddenTopRows={false}
+                          flat
                           className="w-full h-full"
                         />
                       </div>

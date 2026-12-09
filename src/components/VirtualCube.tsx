@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
-import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
@@ -130,8 +129,9 @@ function applyMask(element: PlayerElement, mask: object) {
 // The smart cube's virtual cube: one twisty-player (one WebGL context) that
 // stays mounted while a trainer moves between its screens. Like the case
 // views, it greys what the practice ignores: the last layer for F2L, all but
-// the top colour for OLL, nothing for PLL or a solve. A practice's cube also
-// shows the top rows of the back and left faces beside it (showHiddenTopRows).
+// the top colour for OLL, nothing for PLL or a solve. An OLL or PLL
+// practice's cube also shows the top rows of the back and left faces beside
+// it (showHiddenTopRows).
 //
 // With a guide (a setup or scramble being turned on the cube, or the cube as
 // it is while solving), it shows the cube's own state, held as the guide has
@@ -215,12 +215,11 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
 
-  // A practice shows an algorithm's case, and with it the hidden top rows
-  // (the back and left faces whole for a slot at the back or left); a solve
-  // shows no hidden sticker. In another look (cube-look.ts) an F2L case
-  // floats none either, unless its slot is at the back or left.
-  const look = useCubeLook();
-  const rows = practice !== null && hiddenRows && (look === 'now' || practice !== 'f2l' || wholeSides);
+  // An OLL or PLL practice shows an algorithm's case, and with it the hidden
+  // top rows; an F2L practice floats the back and left faces whole for a
+  // slot at the back or left, and nothing for one in front (the last layer's
+  // stickers are grey). A solve shows no hidden sticker.
+  const rows = practice !== null && hiddenRows && (practice !== 'f2l' || wholeSides);
   useEffect(() => {
     if (!player) return;
     if (rows) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);

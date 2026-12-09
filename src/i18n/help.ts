@@ -63,7 +63,6 @@ export const HELP = {
   'smartCube.records': { screen: 'Smart cube dialog', ui: 'SmartCubePanel SettingRow (Recorded solves)', sample: { max: 2000 } },
   'dev.reset': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Reset everything)' },
   'dev.timeScale': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Times shown at)' },
-  'dev.cubeLook': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Cube look)' },
   'dev.testCube': { screen: '/ (settings, developer mode)', ui: 'DevModeSettings SettingRow (Developer cube)' },
   'dev.testCubeCfop': { screen: 'Developer cube panel', ui: 'TestCubePanel (Solve with CFOP)' },
 } as const satisfies Record<string, HelpEntry>;

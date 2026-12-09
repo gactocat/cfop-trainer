@@ -1,20 +1,17 @@
 'use client';
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useCubeLook } from '@/hooks/useCubeLook';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMounted } from '@/hooks/useMounted';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useAufDisplay, useF2LSlot } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
-import { showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import { colourRotation } from '@/lib/f2l-slot';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
-
-// The flat drawing of another look (cube-look.ts), loaded only once one is chosen.
-const FlatF2LCase = lazy(() => import('./FlatCase').then((module) => ({ default: module.FlatF2LCase })));
+import { FlatF2LCase } from './FlatCase';
 
 interface F2L3DPlayerProps {
   algorithm: string;
@@ -32,10 +29,10 @@ interface F2L3DPlayerProps {
   // the case page to play it (CasePlayback). Without it the case reads as a
   // static image, as on the grid cards and in practice.
   onPlayer?: (player: PlayedPlayer | null) => void;
-  // Float the hidden top rows (back and left) beside the cube, as a case
-  // page and a practice do (showHiddenTopRows). The grid's cards leave them
-  // out. Defaults to shown.
-  hiddenTopRows?: boolean;
+  // Drawn flat, as the grid's cards are (FlatCase): no WebGL, so the list
+  // draws every case at once. A case the flat drawing cannot read (a
+  // player's own notation) is still drawn by cubing.js.
+  flat?: boolean;
 }
 
 
@@ -46,17 +43,15 @@ export function F2L3DPlayer({
   uOffset = 'U0',
   className,
   onPlayer,
-  hiddenTopRows: hiddenTopRowsAsked = true,
+  flat: flatAsked = false,
 }: F2L3DPlayerProps) {
   const { t } = useT();
-  // In another look (cube-look.ts) a list's case is drawn flat, without
-  // cubing.js, and the 3D cube floats no hidden stickers (an F2L case needs none).
-  const look = useCubeLook();
-  // One the flat drawing cannot read (a player's own notation) stays cubing.js's.
   const [unread, setUnread] = useState<string | null>(null);
   const onFail = useCallback(() => setUnread(algorithm + setupAlg), [algorithm, setupAlg]);
-  const flat = look !== 'now' && !hiddenTopRowsAsked && !onPlayer && unread !== algorithm + setupAlg ? look : null;
-  const hiddenTopRows = hiddenTopRowsAsked && look === 'now';
+  const flat = flatAsked && unread !== algorithm + setupAlg;
+  // Drawn after hydration, from this device's settings and stars, so the
+  // prerendered case (from the defaults) is never shown turned another way.
+  const hydrated = useMounted();
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -67,14 +62,11 @@ export function F2L3DPlayer({
   // The slot's colours chosen for the list (f2l-slot.ts); its place is practice's alone.
   const slotColours = useF2LSlot().slot.colours;
   const hostRef = useRef<HTMLDivElement | null>(null);
-  // A player that stays empty on screen is made again (usePlayerWatch); the
-  // grid's many cards (no hidden top rows) are not watched.
+  // A player that stays empty on screen is made again (usePlayerWatch).
   const { generation, watch } = usePlayerWatch('F2L3DPlayer', () => ({ algorithm, setupAlg, auf, uOffset }));
 
-  // Each twisty-player holds a WebGL context, and browsers keep only ~16 alive
-  // at once. The 41-case grid would blow past that limit and the overflow
-  // cards render blank. So only mount a player while its card is on (or near)
-  // screen, and unmount when it scrolls away to free the context back up.
+  // A twisty-player is mounted only while it is on (or near) screen, and
+  // unmounted when it scrolls away.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -92,7 +84,6 @@ export function F2L3DPlayer({
   useEffect(() => {
     if (flat || !inView || ready) return;
     let cancelled = false;
-    // The load is shared, so 41+ grid instances share one chunk load.
     loadRecolouredTwisty().then(() => {
       if (!cancelled) setReady(true);
     });
@@ -147,25 +138,22 @@ export function F2L3DPlayer({
     // cubing.js's built-in "F2L" stickering greys the puzzle's U-layer (white
     // side), but we apply `x2` in setup-alg so the puzzle's D-layer (yellow)
     // ends up on top visually. Pass a custom mask that greys the D-layer
-    // instead so the CFOP-style "yellow LL = grey" view comes out correct
-    // (set below, with the hidden top rows as the cube turns where shown).
+    // instead so the CFOP-style "yellow LL = grey" view comes out correct.
+    // An F2L case floats no hidden stickers (the last layer's are grey).
     player.setAttribute('control-panel', 'none');
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
-    let unfollow = () => {};
-    if (hiddenTopRows) unfollow = showHiddenTopRows(player, F2L_STICKERING_MASK);
-    else (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
+    (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
-    const unguard = hiddenTopRowsAsked ? watch(player) : () => {};
+    const unguard = watch(player);
     tell.current?.(player as unknown as PlayedPlayer);
 
     return () => {
       unwatch();
-      unfollow();
       unguard();
       player.remove();
       setMounted(false);
@@ -173,7 +161,7 @@ export function F2L3DPlayer({
     };
     // shownCase reads the props listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, hiddenTopRows, hiddenTopRowsAsked, generation, watch, flat]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, generation, watch, flat]);
 
   return (
     <div
@@ -181,10 +169,8 @@ export function F2L3DPlayer({
       className={`${className ?? ''} ${mounted || flat ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
       aria-label={mounted || flat ? t('view.f2l3d') : t('view.f2l3dLoading')}
     >
-      {flat && (
-        <Suspense fallback={null}>
-          <FlatF2LCase look={flat} setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" onFail={onFail} />
-        </Suspense>
+      {flat && hydrated && (
+        <FlatF2LCase setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" onFail={onFail} />
       )}
     </div>
   );

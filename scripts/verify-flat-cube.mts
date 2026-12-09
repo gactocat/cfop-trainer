@@ -1,10 +1,11 @@
 // Run with Node 24:
 // node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
 //
-// The flat drawing's cube (lib/flat-cube.ts, a look developer mode can
-// choose) reads every preset algorithm as cubing.js does, groups and amounts
+// The flat drawing's cube (lib/flat-cube.ts, which draws the lists' cases)
+// reads every preset algorithm as cubing.js does, groups and amounts
 // included, and turns the cube right: each case's setup and its solution
-// leave the cube solved, in both AUF displays and every AUF.
+// leave the cube solved (held any way), in both AUF displays and every AUF,
+// and each F2L preset solves the first two layers.
 import assert from 'node:assert/strict';
 import { Alg, Move } from 'cubing/alg';
 import { F2L_DEFINITIONS } from '@/data/f2l-definitions';

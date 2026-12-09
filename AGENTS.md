@@ -80,7 +80,13 @@ Random in the header, opened directly and from the top page).
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
   row's play button turns in place into a 3D cube playing that algorithm
   (`CasePlayback`; cubing.js's own control panel is never shown). A solve's
-  3D cube is stepped with `CubeSteps` (`StepButtons`).
+  3D cube is stepped with `CubeSteps` (`StepButtons`). Every cube has one
+  look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
+  WebGL; `scripts/verify-flat-cube.mts` checks it reads algorithms as
+  cubing.js does), and every 3D cube is set in the same look by `drawOnPage`
+  (`lib/cube-colors.ts`, `lib/cube-look.ts`: rounded stickers and pieces, a
+  zinc body for the theme, twice the pixels on a 1x screen); a share image's
+  cube follows it (`lib/share-image/card.tsx`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.
@@ -170,10 +176,7 @@ Random in the header, opened directly and from the top page).
   every time scaled for screenshots, Recog and Exec apart (`lib/shown-time.ts`;
   a solve's record through `useSolves` / `shownSolve`, saved as
   `measuredRecord`, linked and posted as shown by `solve/shown-link.ts`): write a time or TPS through the formatters or
-  `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). It can
-  draw the cubes in another look to try them (`lib/cube-look.ts`: flat SVG
-  lists in `FlatCase.tsx`, 3D restyled by `cube-look-3d.ts`, both loaded only
-  once chosen). The cube
+  `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`.

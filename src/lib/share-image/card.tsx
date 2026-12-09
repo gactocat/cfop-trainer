@@ -39,11 +39,11 @@ const cardHeight = (payload: SharePayload) => (shareImageSize(payload).height - 
 // Tailwind's zinc, as the app's dark theme uses it.
 const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
 /** The dark theme, by zinc's steps as the card uses them; panel is its --surface-inset. */
-const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeEdge: 'rgba(255,255,255,0.35)' };
+const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeBody: ZINC[700], cubeIgnored: ZINC[500] };
 /** The light theme, the same steps read the other way: a white card, its panels a step grey. */
 const LIGHT = {
   50: '#18181b', 100: '#18181b', 200: '#3f3f46', 300: '#52525c', 400: '#71717b', 500: '#9f9fa9', 600: '#d4d4d8', 700: '#d4d4d8', 800: '#e4e4e7', 900: '#ffffff',
-  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeEdge: 'rgba(15,23,42,0)',
+  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[300], cubeIgnored: ZINC[400],
 };
 type Palette = typeof DARK;
 /**
@@ -72,9 +72,13 @@ const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   f2l4: 'solve.stage.f2l4', layer1: 'solve.stage.layer1', layer2: 'solve.stage.layer2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
-/** A sticker's fill: its colour, or grey for one a practice's case leaves out (x). */
-const GREY = '#8b8b94';
-const stickerFill = (letter: string) => (letter === 'x' ? GREY : STICKER_COLOURS[colourOfLetter(letter)]);
+/**
+ * A sticker's fill: its colour, or grey for one a practice's case leaves out
+ * (x). The cube is drawn in the app's look (lib/cube-look.ts): a zinc body
+ * for the theme, its ignored stickers a step lighter in the dark and darker
+ * in the light, thin gaps and rounded corners.
+ */
+const stickerFill = (letter: string) => (letter === 'x' ? T.cubeIgnored : STICKER_COLOURS[colourOfLetter(letter)]);
 
 /** Lines `text` takes broken at its spaces, `perLine` characters to a line. */
 function lineCount(text: string, perLine: number): number {
@@ -203,19 +207,28 @@ function Figures({ payload, text, width }: { payload: SharePayload; text: Record
   );
 }
 
+/**
+ * A sticker's corners, drawn as a stroke of its own colour with round joins
+ * (Satori draws no rounded polygon), and the edge it is set in from its
+ * cell's, in the icon's units: what shows is a thin gap round it.
+ */
+const STICKER_ROUND = 14;
+const STICKER_INSET = 10;
+
 /** A face's stickers, `stickers.length / 3` rows of them, from `origin` along `across` and `down` (the face's edges, in pixels). */
 function facePaths(origin: readonly [number, number], across: readonly [number, number], down: readonly [number, number], stickers: string) {
   const at = (a: number, d: number) => `${(origin[0] + across[0] * a + down[0] * d).toFixed(1)},${(origin[1] + across[1] * a + down[1] * d).toFixed(1)}`;
   const quad = (a0: number, d0: number, a1: number, d1: number) => `M${at(a0, d0)}L${at(a1, d0)}L${at(a1, d1)}L${at(a0, d1)}Z`;
   const rows = stickers.length / 3;
-  // The gap round a sticker, in stickers.
-  const gap = 0.105;
+  // The inset as shares of a sticker's cell, along each edge.
+  const gapA = (STICKER_INSET * 3) / Math.hypot(...across);
+  const gapD = (STICKER_INSET * rows) / Math.hypot(...down);
   return {
     body: quad(0, 0, 1, 1),
     stickers: [...stickers].map((letter, i) => {
       const r = Math.floor(i / 3);
       const c = i % 3;
-      return { d: quad((c + gap) / 3, (r + gap) / rows, (c + 1 - gap) / 3, (r + 1 - gap) / rows), fill: stickerFill(letter) };
+      return { d: quad((c + gapA) / 3, (r + gapD) / rows, (c + 1 - gapA) / 3, (r + 1 - gapD) / rows), fill: stickerFill(letter) };
     }),
   };
 }
@@ -259,9 +272,8 @@ function Cube({ stickers, height }: { stickers: string; height: number }) {
   const bodies = [...faces.slice(0, 2).map((face) => face.body), gap, ...faces.slice(2).map((face) => face.body)];
   return (
     <svg width={u(height * (LOGO_VIEW.w / LOGO_VIEW.h))} height={u(height)} viewBox={`${LOGO_VIEW.x} ${LOGO_VIEW.y} ${LOGO_VIEW.w} ${LOGO_VIEW.h}`}>
-      {bodies.map((d, i) => <path key={`o${i}`} d={d} fill="none" stroke={T.cubeEdge} strokeWidth="14" strokeLinejoin="round" />)}
-      {bodies.map((d, i) => <path key={`b${i}`} d={d} fill="#0f172a" stroke="#0f172a" strokeWidth="12" strokeLinejoin="round" />)}
-      {faces.flatMap((face, i) => face.stickers.map((s, j) => <path key={`s${i}-${j}`} d={s.d} fill={s.fill} stroke={s.fill} strokeWidth="5" strokeLinejoin="round" />))}
+      {bodies.map((d, i) => <path key={`b${i}`} d={d} fill={T.cubeBody} stroke={T.cubeBody} strokeWidth="12" strokeLinejoin="round" />)}
+      {faces.flatMap((face, i) => face.stickers.map((s, j) => <path key={`s${i}-${j}`} d={s.d} fill={s.fill} stroke={s.fill} strokeWidth={STICKER_ROUND} strokeLinejoin="round" />))}
     </svg>
   );
 }
@@ -565,17 +577,17 @@ const ALGORITHM_ICON = <Icon size={16}><path d="M4 7h16M4 12h16M4 17h10" /></Ico
 function LastLayer({ figure, size }: { figure: string; size: number }) {
   const cell = size / 5.6;
   const strip = cell * 0.55;
-  const gap = cell * 0.08;
+  const gap = cell * 0.11;
   const top = figure.slice(0, 9);
   const [front, right, back, left] = [0, 1, 2, 3].map((i) => figure.slice(9 + i * 3, 12 + i * 3));
   const o = strip + gap * 2;
   const rect = (x: number, y: number, w: number, h: number, letter: string, k: string) => (
-    <rect key={k} x={x} y={y} width={w} height={h} rx={cell * 0.1} fill={stickerFill(letter)} />
+    <rect key={k} x={x} y={y} width={w} height={h} rx={cell * 0.15} fill={stickerFill(letter)} />
   );
   const side = 3 * cell + 2 * gap;
   return (
     <svg width={u(size)} height={u(size)} viewBox={`0 0 ${side + o * 2} ${side + o * 2}`}>
-      <rect x={o - gap} y={o - gap} width={side + gap * 2} height={side + gap * 2} rx={cell * 0.14} fill="#0f172a" />
+      <rect x={o - gap} y={o - gap} width={side + gap * 2} height={side + gap * 2} rx={cell * 0.2} fill={T.cubeBody} />
       {[...top].map((l, i) => rect(o + (i % 3) * (cell + gap), o + Math.floor(i / 3) * (cell + gap), cell, cell, l, `u${i}`))}
       {/* Each side's row as seen facing it: back read right to left from above, left from the back down, front left to right, right from the front up. */}
       {[...back].map((l, i) => rect(o + (2 - i) * (cell + gap), 0, cell, strip, l, `b${i}`))}

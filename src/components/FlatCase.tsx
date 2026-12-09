@@ -1,47 +1,26 @@
 'use client';
 
-// The lists' cases drawn as flat SVG, in a look developer mode can choose
-// (cube-look.ts) instead of cubing.js's: no WebGL, so a list draws every case
-// at once. Loaded only once such a look is chosen. The body and the ignored
-// stickers take the theme's colours from classes, so a theme change needs no
-// drawing again.
+// The lists' cases drawn as flat SVG in the app's look (as the 3D cubes are
+// drawn, cube-look.ts): the cube's outline rounded, rounded stickers with
+// thin gaps, a zinc body. No WebGL, so a list draws every case at once. The
+// body and the ignored stickers take the theme's colours from classes, so a
+// theme change needs no drawing again; in the light theme the body is a step
+// darker than a card, so a white sticker reads as a shape on it.
 
 import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import type { CubeLook } from '@/lib/cube-look';
 import { apply as applyAlg, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
-
-type Look = Exclude<CubeLook, 'now'>;
 
 const HOME: Record<Face, string> = {
   U: STICKER_COLOURS.yellow, D: STICKER_COLOURS.white, F: STICKER_COLOURS.blue,
   B: STICKER_COLOURS.green, R: STICKER_COLOURS.red, L: STICKER_COLOURS.orange,
 };
 
-interface Style {
-  scale: number; // a sticker's size in its cell
-  radius: number; // a sticker's corners, share of a cell
-  body: 'faces' | 'pieces' | 'outline' | null;
-  bodyClass: string;
-  ignoredClass: string;
-  /** A white sticker's own class, where white needs help to be seen. */
-  whiteClass?: string;
-}
-
-// The light theme's body is a step darker than a card, so a white sticker
-// reads as a shape on it (A, first shown, is kept as it was).
+/** A sticker's size and corners, as shares of a cell. */
+const SCALE = 0.9;
+const RADIUS = 0.14;
 const BODY = 'fill-zinc-300 dark:fill-zinc-700';
 const IGNORED = 'fill-zinc-400 dark:fill-zinc-500';
-const STYLES: Record<Look, Style> = {
-  A: { scale: 0.86, radius: 0.16, body: 'faces', bodyClass: 'fill-zinc-200 dark:fill-zinc-800', ignoredClass: 'fill-zinc-400 dark:fill-zinc-600' },
-  A1: { scale: 0.84, radius: 0.16, body: 'pieces', bodyClass: BODY, ignoredClass: IGNORED },
-  A2: { scale: 0.9, radius: 0.14, body: 'outline', bodyClass: BODY, ignoredClass: IGNORED },
-  // No body: on a light card a white sticker is a step off white with an edge.
-  A3: {
-    scale: 0.88, radius: 0.18, body: null, bodyClass: '', ignoredClass: IGNORED,
-    whiteClass: 'fill-zinc-100 stroke-zinc-400 dark:fill-white dark:stroke-transparent',
-  },
-};
 
 interface Shape { d: string; fill?: string; className?: string }
 
@@ -68,15 +47,14 @@ function Shapes({ shapes, half, size, className, label }: { shapes: Shape[]; hal
   return (
     <svg viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} width={size} height={size} className={className}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-      {shapes.map((shape, i) => <path key={i} d={shape.d} fill={shape.fill} className={shape.className} strokeWidth={0.035} />)}
+      {shapes.map((shape, i) => <path key={i} d={shape.d} fill={shape.fill} className={shape.className} />)}
     </svg>
   );
 }
 
-/** A sticker's fill: its colour, the ignored grey, or white's own class. */
-function stickerShape(d: string, style: Style, sticker: Sticker, shown: boolean): Shape {
-  if (!shown) return { d, className: style.ignoredClass };
-  if (sticker.face === 'D' && style.whiteClass) return { d, className: style.whiteClass };
+/** A sticker's fill: its colour, or the ignored grey. */
+function stickerShape(d: string, sticker: Sticker, shown: boolean): Shape {
+  if (!shown) return { d, className: IGNORED };
   return { d, fill: HOME[sticker.face] };
 }
 
@@ -115,25 +93,21 @@ const VISIBLE: Vec[] = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
  * last layer grey. `setup` is in the app's orientation (yellow up, blue
  * front), as cubing.js's after its `x2`.
  */
-export function FlatF2LCase({ look, setup, className, label, onFail }: {
-  look: Look; setup: string; className?: string; label: string; onFail: () => void;
+export function FlatF2LCase({ setup, className, label, onFail }: {
+  setup: string; className?: string; label: string; onFail: () => void;
 }) {
-  const style = STYLES[look];
   const state = useCase(setup, onFail);
   if (!state) return null;
   const project = projector();
-  const shapes: Shape[] = [];
-  if (style.body === 'outline') shapes.push({ d: roundedHull(project), className: style.bodyClass });
+  const shapes: Shape[] = [{ d: roundedHull(project), className: BODY }];
   for (const n of VISIBLE) {
     const [a, b] = faceAxes(n);
     const centre: Vec = [n[0] * 1.5, n[1] * 1.5, n[2] * 1.5];
-    if (style.body === 'faces') shapes.push({ d: toPath(roundedSquare(centre, a, b, 1.5, 0.18).map(project)), className: style.bodyClass });
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const local: Vec = [a[0] * i + b[0] * j, a[1] * i + b[1] * j, a[2] * i + b[2] * j];
       const sticker = stickerAt(state, [n[0] + local[0], n[1] + local[1], n[2] + local[2]], n);
       const c: Vec = [centre[0] + local[0], centre[1] + local[1], centre[2] + local[2]];
-      if (style.body === 'pieces') shapes.push({ d: toPath(roundedSquare(c, a, b, 0.5, 0.26).map(project)), className: style.bodyClass });
-      shapes.push(stickerShape(toPath(roundedSquare(c, a, b, 0.5 * style.scale, style.radius).map(project)), style, sticker, !sticker.ll));
+      shapes.push(stickerShape(toPath(roundedSquare(c, a, b, 0.5 * SCALE, RADIUS).map(project)), sticker, !sticker.ll));
     }
   }
   return <Shapes shapes={shapes} half={3.1} className={className} label={label} />;
@@ -143,24 +117,19 @@ export function FlatF2LCase({ look, setup, className, label, onFail }: {
  * A last layer case from above, the side stickers' top rows round it: PLL
  * shows every colour, OLL the top colour alone.
  */
-export function FlatLLCase({ look, practice, setup, className, label, onFail }: {
-  look: Look; practice: 'oll' | 'pll'; setup: string; className?: string; label: string; onFail: () => void;
+export function FlatLLCase({ practice, setup, className, label, onFail }: {
+  practice: 'oll' | 'pll'; setup: string; className?: string; label: string; onFail: () => void;
 }) {
-  const style = STYLES[look];
   const state = useCase(setup, onFail);
   if (!state) return null;
-  const shapes: Shape[] = [];
   const rect = (cx: number, cy: number, w: number, h: number, r: number) =>
     toPath(roundedSquare([0, 0, 0], [1, 0, 0], [0, 1, 0], 0.5, Math.min(r, 0.5)).map(([x, y]) => [cx + x * w, cy + y * h] as [number, number]));
   const shown = (s: Sticker) => s.ll && (practice === 'pll' || s.face === 'U');
-  if (style.body === 'faces' || style.body === 'outline') {
-    shapes.push({ d: rect(0, 0, 3.2, 3.2, style.body === 'outline' ? 0.12 : 0.06), className: style.bodyClass });
-  }
+  const shapes: Shape[] = [{ d: rect(0, 0, 3.2, 3.2, 0.12), className: BODY }];
   // The top face: x across, front at the bottom.
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = stickerAt(state, [i, 1, j], [0, 1, 0]);
-    if (style.body === 'pieces') shapes.push({ d: rect(i, j, 1, 1, 0.26), className: style.bodyClass });
-    shapes.push(stickerShape(rect(i, j, style.scale, style.scale, style.radius / style.scale), style, s, shown(s)));
+    shapes.push(stickerShape(rect(i, j, SCALE, SCALE, RADIUS / SCALE), s, shown(s)));
   }
   // The side stickers, thinner, just outside it.
   const strip = 0.42;
@@ -174,9 +143,9 @@ export function FlatLLCase({ look, practice, setup, className, label, onFail }: 
     ];
     for (const [pos, n, cx, cy, vertical] of sides) {
       const s = stickerAt(state, pos, n);
-      const w = vertical ? strip : style.scale;
-      const h = vertical ? style.scale : strip;
-      shapes.push(stickerShape(rect(cx, cy, w, h, (style.radius / Math.max(w, h)) * 0.9), style, s, shown(s)));
+      const w = vertical ? strip : SCALE;
+      const h = vertical ? SCALE : strip;
+      shapes.push(stickerShape(rect(cx, cy, w, h, (RADIUS / Math.max(w, h)) * 0.9), s, shown(s)));
     }
   }
   return <Shapes shapes={shapes} half={2.4} className={className} label={label} />;
