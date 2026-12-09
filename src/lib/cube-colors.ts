@@ -7,6 +7,7 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
+import { getShownCubeLook, subscribeShownCubeLook, type CubeLook } from '@/lib/cube-look';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
@@ -131,6 +132,7 @@ export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
 const PLAYER_CSS = `
 .wrapper { background: none !important; }
 .wrapper.dark-mode > .visualization-wrapper { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.35)); }
+:host([data-cube-look]) .wrapper.dark-mode > .visualization-wrapper { filter: none; }
 `;
 let playerSheet: CSSStyleSheet | null = null;
 
@@ -160,5 +162,37 @@ export function drawOnPage(player: HTMLElement): () => void {
     }
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, playerSheet];
   }
-  return watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
+  const unwatch = watchDarkTheme((dark) => player.setAttribute('color-scheme', dark ? 'dark' : 'light'));
+  const unfollow = followCubeLook(player);
+  return () => { unwatch(); unfollow(); };
+}
+
+/**
+ * Draws the player in the cubes' look developer mode chose (cube-look.ts),
+ * now and whenever it changes. cubing.js's own look needs nothing, so the
+ * restyling is loaded only once another look has been chosen.
+ */
+function followCubeLook(player: HTMLElement): () => void {
+  type Styler = typeof import('@/lib/cube-look-3d');
+  let styler: Styler | null = null;
+  let gone = false;
+  let styled = false;
+  const follow = () => {
+    const look: CubeLook = getShownCubeLook();
+    if (look === 'now' && !styled) return;
+    styled = true;
+    void import('@/lib/cube-look-3d').then((module) => {
+      if (gone) return;
+      styler = module;
+      void module.styleCube(player as Parameters<Styler['styleCube']>[0], getShownCubeLook());
+    });
+  };
+  // After the caller has put the player on the page.
+  queueMicrotask(follow);
+  const unsubscribe = subscribeShownCubeLook(follow);
+  return () => {
+    gone = true;
+    unsubscribe();
+    (styler as Styler | null)?.forgetCube(player as Parameters<Styler['forgetCube']>[0]);
+  };
 }

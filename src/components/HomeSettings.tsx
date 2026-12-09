@@ -11,12 +11,13 @@ import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
+import { CUBE_LOOKS } from '@/lib/cube-look';
 import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
 import { WritableArea } from './AccountBoundary';
 import { AppModal } from './AppModal';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, Segmented, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -123,10 +124,11 @@ function ResetEverything() {
 // the developer cube (a smart cube made in software; its panel turns it).
 // Nobody else sees it. Turning developer mode off disconnects the cube
 // (DevMode). While it is on, recognition and execution can each be shown
-// scaled for screenshots (shown-time.ts); off, times show as measured.
+// scaled for screenshots (shown-time.ts), and the cubes drawn in another look
+// (cube-look.ts); off, times show as measured and the cubes as everyone sees them.
 function DevModeSettings() {
   const { t } = useT();
-  const { developer, enabled, setEnabled, timePercents, setTimePercent } = useDevMode();
+  const { developer, enabled, setEnabled, timePercents, setTimePercent, cubeLook, setCubeLook } = useDevMode();
   const cube = useSmartCube();
   if (!developer) return null;
   const devCube = cube.virtual && cube.status !== 'idle';
@@ -177,6 +179,12 @@ function DevModeSettings() {
               ))}
             </span>
           )}
+        </SettingRow>
+      )}
+      {enabled && (
+        <SettingRow icon={CUBE_ICON} label={t('devMode.cubeLook')} info="dev.cubeLook">
+          <Segmented label={t('devMode.cubeLook')} value={cubeLook} onChange={setCubeLook}
+            options={CUBE_LOOKS.map((look) => ({ value: look, label: look === 'now' ? t('devMode.cubeLook.now') : look }))} />
         </SettingRow>
       )}
       {enabled && <ResetEverything />}

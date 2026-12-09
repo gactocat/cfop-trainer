@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useAufDisplay, useF2LSlot } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
@@ -11,6 +12,9 @@ import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
 import { colourRotation } from '@/lib/f2l-slot';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
+
+// The flat drawing of another look (cube-look.ts), loaded only once one is chosen.
+const FlatF2LCase = lazy(() => import('./FlatCase').then((module) => ({ default: module.FlatF2LCase })));
 
 interface F2L3DPlayerProps {
   algorithm: string;
@@ -42,9 +46,14 @@ export function F2L3DPlayer({
   uOffset = 'U0',
   className,
   onPlayer,
-  hiddenTopRows = true,
+  hiddenTopRows: hiddenTopRowsAsked = true,
 }: F2L3DPlayerProps) {
   const { t } = useT();
+  // In another look (cube-look.ts) a list's case is drawn flat, without
+  // cubing.js, and the 3D cube floats no hidden stickers (an F2L case needs none).
+  const look = useCubeLook();
+  const flat = look !== 'now' && !hiddenTopRowsAsked && !onPlayer ? look : null;
+  const hiddenTopRows = hiddenTopRowsAsked && look === 'now';
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -78,7 +87,7 @@ export function F2L3DPlayer({
 
   // Load the cubing.js chunk lazily, only once a player is first needed.
   useEffect(() => {
-    if (!inView || ready) return;
+    if (flat || !inView || ready) return;
     let cancelled = false;
     // The load is shared, so 41+ grid instances share one chunk load.
     loadRecolouredTwisty().then(() => {
@@ -87,10 +96,26 @@ export function F2L3DPlayer({
     return () => {
       cancelled = true;
     };
-  }, [inView, ready]);
+  }, [inView, ready, flat]);
+
+  // The case as shown (its setup from `front`) and the algorithm played from it.
+  const shownCase = (front: string) => {
+    const aufMove = aufToMove(auf);
+    const offsetMove = aufToMove(uOffset);
+    let setupWithAuf: string;
+    let playAlg: string;
+    if (offsetMove) {
+      setupWithAuf = `${front} ${offsetMove}`;
+      playAlg = prefixAuf(combineAuf(invertAuf(uOffset), auf), algorithm);
+    } else {
+      setupWithAuf = aufMode === 'cube' && aufMove ? `${front} ${aufMove}` : front;
+      playAlg = aufMode === 'prefix' ? prefixAuf(auf, algorithm) : algorithm;
+    }
+    return { setupWithAuf: setupWithAuf.replace(/\s+/g, ' ').trim(), playAlg };
+  };
 
   useEffect(() => {
-    if (!ready || !inView || !hostRef.current) return;
+    if (flat || !ready || !inView || !hostRef.current) return;
     const host = hostRef.current;
     const player = document.createElement('twisty-player');
     player.setAttribute('puzzle', '3x3x3');
@@ -109,19 +134,7 @@ export function F2L3DPlayer({
     // point of the exercise), and the algorithm plays with the combined U turn
     // that gets from the shown orientation back to the algorithm's AUF.
     // The slot's colours turn the cube (by y) before the case is set up.
-    const aufMove = aufToMove(auf);
-    const offsetMove = aufToMove(uOffset);
-    const front = `x2 ${colourRotation(slotColours)} ${setupAlg}`;
-    let setupWithAuf: string;
-    let playAlg: string;
-    if (offsetMove) {
-      setupWithAuf = `${front} ${offsetMove}`;
-      playAlg = prefixAuf(combineAuf(invertAuf(uOffset), auf), algorithm);
-    } else {
-      setupWithAuf = aufMode === 'cube' && aufMove ? `${front} ${aufMove}` : front;
-      playAlg = aufMode === 'prefix' ? prefixAuf(auf, algorithm) : algorithm;
-    }
-    setupWithAuf = setupWithAuf.replace(/\s+/g, ' ').trim();
+    const { setupWithAuf, playAlg } = shownCase(`x2 ${colourRotation(slotColours)} ${setupAlg}`);
     player.setAttribute('experimental-setup-alg', setupWithAuf);
     // `'start'` anchors the setup-alg to the START of the timeline, so the
     // resting (initial) position is the case (adjusted by the AUF in 'cube'
@@ -144,7 +157,7 @@ export function F2L3DPlayer({
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
-    const unguard = hiddenTopRows ? watch(player) : () => {};
+    const unguard = hiddenTopRowsAsked ? watch(player) : () => {};
     tell.current?.(player as unknown as PlayedPlayer);
 
     return () => {
@@ -155,13 +168,21 @@ export function F2L3DPlayer({
       setMounted(false);
       tell.current?.(null);
     };
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, hiddenTopRows, generation, watch]);
+    // shownCase reads the props listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, hiddenTopRows, hiddenTopRowsAsked, generation, watch, flat]);
 
   return (
     <div
       ref={hostRef}
-      className={`${className ?? ''} ${mounted ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
-      aria-label={mounted ? t('view.f2l3d') : t('view.f2l3dLoading')}
-    />
+      className={`${className ?? ''} ${mounted || flat ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
+      aria-label={mounted || flat ? t('view.f2l3d') : t('view.f2l3dLoading')}
+    >
+      {flat && (
+        <Suspense fallback={null}>
+          <FlatF2LCase look={flat} setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" />
+        </Suspense>
+      )}
+    </div>
   );
 }

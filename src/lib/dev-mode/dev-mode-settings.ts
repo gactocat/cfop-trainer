@@ -1,3 +1,5 @@
+import { isCubeLook, type CubeLook } from '@/lib/cube-look';
+
 // Developer mode on or off, kept on this device only (as the smart cube's
 // settings are): it never enters the account document, whose keys the
 // database checks. It matters only while a developer is signed in.
@@ -110,4 +112,50 @@ export function setTimePercent(part: keyof TimePercents, percent: number) {
   cachedPercents = next;
   try { window.localStorage.setItem(DEV_TIME_SCALE_KEY, JSON.stringify(next)); } catch { /* kept for this page */ }
   percentListeners.forEach((listener) => listener());
+}
+
+// The cubes' look chosen in developer mode (cube-look.ts), kept on this
+// device only, as the time scales are; it is shown only while developer mode is on.
+export const DEV_CUBE_LOOK_KEY = 'cfop:dev-cube-look:v1';
+
+let cachedLook: CubeLook | null = null;
+const lookListeners = new Set<() => void>();
+
+function readLook(): CubeLook {
+  try {
+    const raw = window.localStorage.getItem(DEV_CUBE_LOOK_KEY);
+    const value: unknown = raw === null ? null : JSON.parse(raw);
+    const look = typeof value === 'object' && value !== null ? (value as { look?: unknown }).look : null;
+    return isCubeLook(look) ? look : 'now';
+  } catch {
+    return 'now';
+  }
+}
+
+export function getCubeLookSnapshot(): CubeLook {
+  if (typeof window === 'undefined') return 'now';
+  cachedLook ??= readLook();
+  return cachedLook;
+}
+export const getCubeLookServerSnapshot = (): CubeLook => 'now';
+
+function onLookStorage(event: StorageEvent) {
+  if (event.key !== null && event.key !== DEV_CUBE_LOOK_KEY) return;
+  cachedLook = null;
+  lookListeners.forEach((listener) => listener());
+}
+
+export function subscribeCubeLook(listener: () => void) {
+  if (lookListeners.size === 0 && typeof window !== 'undefined') window.addEventListener('storage', onLookStorage);
+  lookListeners.add(listener);
+  return () => {
+    lookListeners.delete(listener);
+    if (lookListeners.size === 0 && typeof window !== 'undefined') window.removeEventListener('storage', onLookStorage);
+  };
+}
+
+export function setCubeLook(look: CubeLook) {
+  cachedLook = look;
+  try { window.localStorage.setItem(DEV_CUBE_LOOK_KEY, JSON.stringify({ look })); } catch { /* kept for this page */ }
+  lookListeners.forEach((listener) => listener());
 }

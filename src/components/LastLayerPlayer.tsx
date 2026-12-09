@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useT } from '@/hooks/useT';
 import type { LastLayerPractice } from '@/types/practice';
@@ -8,6 +9,9 @@ import { showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { OLL_STICKERING_MASK } from '@/lib/oll-stickering-mask';
 import type { PlayedPlayer } from './CasePlayback';
+
+// The flat drawing of another look (cube-look.ts), loaded only once one is chosen.
+const FlatLLCase = lazy(() => import('./FlatCase').then((module) => ({ default: module.FlatLLCase })));
 
 interface LastLayerPlayerProps {
   practice: LastLayerPractice;
@@ -32,9 +36,12 @@ export function LastLayerPlayer({
   useEffect(() => { tell.current = onPlayer; });
   // A player that stays empty on screen is made again (usePlayerWatch).
   const { generation, watch } = usePlayerWatch('LastLayerPlayer', () => ({ practice, setupAlg, algorithm, view }));
+  // A list's 2D case is drawn flat in another look, without cubing.js.
+  const look = useCubeLook();
+  const flat = view === '2d' && look !== 'now' ? look : null;
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || flat) return;
     let cancelled = false;
     let player: import('cubing/twisty').TwistyPlayer | undefined;
     let unwatch = () => {};
@@ -71,7 +78,7 @@ export function LastLayerPlayer({
       player?.remove();
       if (player) tell.current?.(null);
     };
-  }, [practice, setupAlg, algorithm, view, generation, watch]);
+  }, [practice, setupAlg, algorithm, view, generation, watch, flat]);
   return (
     <div
       ref={hostRef}
@@ -79,6 +86,12 @@ export function LastLayerPlayer({
       className={className}
       role="img"
       aria-label={t(view === '2d' ? 'view.lastLayer2d' : 'view.lastLayer3d', { kind: practice.toUpperCase() })}
-    />
+    >
+      {flat && (
+        <Suspense fallback={null}>
+          <FlatLLCase look={flat} practice={practice} setup={setupAlg} className="size-full" label="" />
+        </Suspense>
+      )}
+    </div>
   );
 }

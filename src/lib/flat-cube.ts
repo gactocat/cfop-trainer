@@ -1,0 +1,112 @@
+// A sticker-level 3x3x3 for drawing cases as flat SVG without cubing.js
+// (components/FlatCase.tsx, a look developer mode can choose, cube-look.ts).
+//
+// Axes: x right, y up, z front. The cube starts in the app's CFOP orientation
+// (yellow up, blue front, red right), which is where cubing.js's setups start
+// after their leading `x2`, so the same setup strings apply.
+
+export type Face = 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
+export type Vec = [number, number, number];
+
+export interface Sticker {
+  pos: Vec;
+  normal: Vec;
+  face: Face; // home colour
+  /** The piece was in the last layer when solved (greyed, as the app's masks do). */
+  ll: boolean;
+}
+
+const NORMALS: Record<Face, Vec> = { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] };
+
+export function solved(): Sticker[] {
+  const out: Sticker[] = [];
+  for (const face of Object.keys(NORMALS) as Face[]) {
+    const n = NORMALS[face];
+    const axis = n.findIndex((v) => v !== 0);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const pos: Vec = [0, 0, 0];
+      pos[axis] = n[axis];
+      const others = [0, 1, 2].filter((i) => i !== axis);
+      pos[others[0]] = a;
+      pos[others[1]] = b;
+      out.push({ pos, normal: [...n] as Vec, face, ll: pos[1] === 1 });
+    }
+  }
+  return out;
+}
+
+// axis index, sign of a clockwise quarter (as seen from the face), layer test
+const MOVES: Record<string, [number, number, (p: Vec) => boolean]> = {
+  R: [0, -1, (p) => p[0] === 1], L: [0, 1, (p) => p[0] === -1], M: [0, 1, (p) => p[0] === 0],
+  U: [1, -1, (p) => p[1] === 1], D: [1, 1, (p) => p[1] === -1], E: [1, 1, (p) => p[1] === 0],
+  F: [2, -1, (p) => p[2] === 1], B: [2, 1, (p) => p[2] === -1], S: [2, -1, (p) => p[2] === 0],
+  r: [0, -1, (p) => p[0] >= 0], l: [0, 1, (p) => p[0] <= 0],
+  u: [1, -1, (p) => p[1] >= 0], d: [1, 1, (p) => p[1] <= 0],
+  f: [2, -1, (p) => p[2] >= 0], b: [2, 1, (p) => p[2] <= 0],
+  x: [0, -1, () => true], y: [1, -1, () => true], z: [2, -1, () => true],
+};
+
+function rotate(v: Vec, axis: number, s: number): Vec {
+  // a quarter turn by s * 90 degrees about the axis (right-handed)
+  const [x, y, z] = v;
+  if (axis === 0) return [x, -s * z, s * y];
+  if (axis === 1) return [s * z, y, -s * x];
+  return [-s * y, s * x, z];
+}
+
+export function apply(stickers: Sticker[], alg: string): Sticker[] {
+  let state = stickers;
+  for (const token of alg.split(/\s+/).filter(Boolean)) {
+    const m = /^([RLUDFBMESrludfbxyz])(w?)(2?)('?)$/.exec(token.replace(/2'$/, "2"));
+    if (!m) throw new Error(`move ${token}`);
+    const letter = m[2] ? m[1].toLowerCase() : m[1];
+    const [axis, sign, inLayer] = MOVES[letter];
+    const turns = m[3] ? 2 : 1;
+    const s = m[4] ? -sign : sign;
+    for (let i = 0; i < turns; i++) {
+      state = state.map((st) => (inLayer(st.pos) ? { ...st, pos: rotate(st.pos, axis, s), normal: rotate(st.normal, axis, s) } : st));
+    }
+  }
+  return state;
+}
+
+export function stickerAt(stickers: Sticker[], pos: Vec, normal: Vec): Sticker {
+  const hit = stickers.find((s) => s.pos.every((v, i) => v === pos[i]) && s.normal.every((v, i) => v === normal[i]));
+  if (!hit) throw new Error('no sticker');
+  return hit;
+}
+
+/** Orthographic view from the front right, above (cubing.js's default view is close to this). */
+export function projector(azimuthDeg = 32, elevationDeg = 30) {
+  const az = (azimuthDeg * Math.PI) / 180;
+  const el = (elevationDeg * Math.PI) / 180;
+  const right: Vec = [Math.cos(az), 0, -Math.sin(az)];
+  const up: Vec = [-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el)];
+  const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return (p: Vec): [number, number] => [dot(p, right), -dot(p, up)];
+}
+
+/**
+ * The outline of a square of half size `h` with corner radius `r` on a face,
+ * centred on `c`, spanned by unit vectors `a` and `b`, as 3D points.
+ */
+export function roundedSquare(c: Vec, a: Vec, b: Vec, h: number, r: number, steps = 5): Vec[] {
+  const pts: Vec[] = [];
+  const at = (u: number, v: number): Vec => [c[0] + a[0] * u + b[0] * v, c[1] + a[1] * u + b[1] * v, c[2] + a[2] * u + b[2] * v];
+  const corners: [number, number, number][] = [[h - r, h - r, 0], [-(h - r), h - r, 90], [-(h - r), -(h - r), 180], [h - r, -(h - r), 270]];
+  for (const [cu, cv, start] of corners) {
+    if (r <= 0) { pts.push(at(Math.sign(cu) * h, Math.sign(cv) * h)); continue; }
+    for (let i = 0; i <= steps; i++) {
+      const t = ((start + (90 * i) / steps) * Math.PI) / 180;
+      pts.push(at(cu + r * Math.cos(t), cv + r * Math.sin(t)));
+    }
+  }
+  return pts;
+}
+
+/** In-plane unit axes for a face normal. */
+export function faceAxes(n: Vec): [Vec, Vec] {
+  if (n[1] !== 0) return [[1, 0, 0], [0, 0, -n[1]]];
+  if (n[2] !== 0) return [[n[2], 0, 0], [0, 1, 0]];
+  return [[0, 0, -n[0]], [0, 1, 0]];
+}

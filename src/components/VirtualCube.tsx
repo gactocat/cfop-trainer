@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
+import { useCubeLook } from '@/hooks/useCubeLook';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
@@ -216,12 +217,16 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
 
   // A practice shows an algorithm's case, and with it the hidden top rows
   // (the back and left faces whole for a slot at the back or left); a solve
-  // shows no hidden sticker.
+  // shows no hidden sticker. In another look (cube-look.ts) an F2L case
+  // floats none either, unless its slot is at the back or left.
+  const look = useCubeLook();
+  const rows = practice !== null && hiddenRows && (look === 'now' || practice !== 'f2l' || wholeSides);
   useEffect(() => {
     if (!player) return;
-    if (practice !== null && hiddenRows) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);
+    if (rows) return showHiddenTopRows(player, mask, wholeSides ? HIDDEN_SIDE_ROWS : []);
+    player.setAttribute('hint-facelets', 'none');
     applyMask(player, mask);
-  }, [player, mask, practice, wholeSides, hiddenRows]);
+  }, [player, mask, rows, wholeSides]);
 
   // Moves and setups, when there is no guide.
   useEffect(() => {
