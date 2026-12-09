@@ -61,8 +61,9 @@ const PLAY_MOVE_MS = 400;
  * One of `steps` played or stepped on a cube, in place of what it shows
  * otherwise: `index` the one on, `guide` the cube while one is on (null
  * otherwise). `toggle` plays one from its start, or stops it while it plays
- * (the cube staying where it is); `go` steps the one on, a step to the next
- * or the one before played; `clear` gives the cube back. `owner` is what
+ * (the cube staying where it is); `pick` puts one on at its start, still;
+ * `go` steps the one on, a step to the next or the one before played;
+ * `clear` gives the cube back. `owner` is what
  * the steps belong to (a solve's start): another one's are not on. With
  * `rest`, that one is on, at its start, while no other is (a dialog's
  * cube, stepped before any is played).
@@ -82,6 +83,8 @@ export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[], rest?:
     if (on?.index === index && on.playing) setOn({ ...on, playing: false });
     else setOn({ owner, index, step: 0, playing: true });
   };
+  // Picked: that one on at its start, stopped (picked again: back to its start).
+  const pick = (index: number) => setOn({ owner, index, step: 0, playing: false });
   // Only one played is played on (`rest` alone never plays).
   const played = own ? steps[own.index] : undefined;
   useEffect(() => {
@@ -102,6 +105,7 @@ export function useStepsPlay(owner: unknown, steps: readonly PlaySteps[], rest?:
     guide,
     go,
     toggle,
+    pick,
     clear: () => setOn(null),
   };
 }
