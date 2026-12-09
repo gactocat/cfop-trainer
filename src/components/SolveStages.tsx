@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
-import { isCaseStage, recordStageCases, stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
+import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -233,7 +233,8 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
 // row). F2L4, OLL and PLL have a badge beside their names with the case the
-// solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one;
+// solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one
+// (Stuck when it stood as none, a piece of it in another slot);
 // each F2L pair has the two colours of its slot as a line under its name
 // (stage-colours.ts); the cross's colour is the figures' above, not here. With `onPlay`, a play button before each
 // stage's moves plays them on the cube from where the stage began, and
@@ -264,6 +265,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const { t } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordStageCases(record), [record]);
+  const stuck = useMemo(() => recordStuckPairs(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
@@ -324,6 +326,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     {/* A stage skipped in the table has its SKIP chip already. */}
                     <span className="flex min-w-0 items-center gap-0.5">
                       {!stage.skipped && met && <CaseBadge met={met} />}
+                      {/* A pair that stood as no case: a piece of it in another slot. The word is the same in every language. */}
+                      {!stage.skipped && !met && stuck.has(stage.stage) && <Badge className="relative z-[1]">{STUCK}</Badge>}
                       {!stage.skipped && onOptimal && optimal?.has(stage.stage) && (
                         <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
                           fewer={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />

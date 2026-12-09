@@ -22,9 +22,9 @@ import { rotationNeutral } from '@/lib/cube-rotation';
 import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
-import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces } from '@/lib/solve/cfop-split';
+import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import { recordStageStarts } from '@/lib/solve/mode-record';
-import { recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
+import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { caseByAlgorithm, solvedButFor } from '@/lib/solver/cfop-solver';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
@@ -132,6 +132,26 @@ export function pairCaseOf(state: CubeState, cross: Face, slot: { corner: number
     if (id) return id;
   }
   return null;
+}
+
+/** A stuck pair's chip, the same word in every language as a case's name is. */
+export const STUCK = 'Stuck';
+
+/**
+ * The F2L stages whose pair stood as no case: its corner or its edge in
+ * another slot as the stage began (pairCaseOf), shown as STUCK in place of
+ * a case. The last pair's pieces have no other slot to be in, so F2L4 is
+ * here only when the stages were read oddly.
+ */
+export function recordStuckPairs(record: SolveRecord): ReadonlySet<SolveStage> {
+  const read = recordStageSlots(record);
+  const out = new Set<SolveStage>();
+  if (!read) return out;
+  for (const stage of F2L_STAGES) {
+    const slot = read.slots[stage];
+    if (slot && !pairCaseOf(slot.start, read.cross, slot)) out.add(stage);
+  }
+  return out;
 }
 
 const cornerIn = (corner: number, faces: readonly Face[]) => faces.every((f) => CORNER_FACES[corner].includes(f));
