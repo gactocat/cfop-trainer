@@ -107,7 +107,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const linkUp = useCubeLinkUp();
   // F2L and the last layer: the scramble leaves a white cross where the scramble orientation puts it.
   const cross = DEFAULT_MODE_CROSS;
-  const { scramble, failed, given, next } = useScramble(useModeScrambleSpec(mode));
+  const { scramble, failed, given, next, spend, reuse } = useScramble(useModeScrambleSpec(mode));
   const solves = useSolves(mode);
   // The inspection before a solve without the cube (performance.now() it began).
   const [inspecting, setInspecting] = useState<number | null>(null);
@@ -143,13 +143,15 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     stoppedAt.current = performance.now();
     // Shown at once; kept for this visit only when it cannot be stored.
     saveSolve(solve).catch(() => {});
+    // Solved: the screen opened again later shows a new scramble.
+    spend(solve.scramble);
     track('solve_completed', {
       mode, smart_cube: solve.timer === 'cube', penalty: solve.penalty ?? 'none', stages: (modeRecordStages(solve)?.length ?? 0) > 0,
     });
     setLatest(solve);
     setTimer(null);
     setInspecting(null);
-  }, [mode]);
+  }, [mode, spend]);
 
   // The inspection's outcome when the solve starts: its length and any penalty.
   const fromInspection = (ms: number | null) => (ms === null || !inspectionOn ? {} : {
@@ -260,8 +262,9 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   // Result: Try again keeps the scramble, Next (or Space) brings a new one.
   const retry = useCallback(() => {
     track('try_again', { mode, from: 'result' });
+    reuse();
     setLatest(null);
-  }, [mode]);
+  }, [mode, reuse]);
   const goNext = useCallback(() => {
     setLatest(null);
     next();

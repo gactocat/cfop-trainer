@@ -16,7 +16,7 @@ const CFOP: ScrambleSpec = { mode: 'cfop' };
 export function useScramble(spec: ScrambleSpec = CFOP) {
   const feed = scrambleFeed(spec);
   const snapshot = useSyncExternalStore(feed.subscribe, feed.getSnapshot, feed.getServerSnapshot);
-  return { ...snapshot, next: feed.next };
+  return { ...snapshot, next: feed.next, spend: feed.spend, reuse: feed.reuse };
 }
 
 /**

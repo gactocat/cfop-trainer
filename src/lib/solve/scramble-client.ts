@@ -161,6 +161,14 @@ export interface ScrambleFeed {
    * one on screen; the one made ahead waits for the next.
    */
   give(scramble: string): void;
+  /**
+   * `scramble` was solved (its solve recorded, DNF and +2 too): once the
+   * screen is left, the feed moves on, so the screen opened again never
+   * shows it. One not yet solved stays.
+   */
+  spend(scramble: string): void;
+  /** Solve the spent scramble again (Try again on the result): it stays. */
+  reuse(): void;
 }
 
 const EMPTY: ScrambleSnapshot = { scramble: null, failed: false, given: 0 };
@@ -176,6 +184,7 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
   let making = false;
   let waitingSince: number | null = null;
   let given = 0;
+  let spent: string | null = null;
 
   const show = (next: Omit<ScrambleSnapshot, 'given'>) => {
     snapshot = { ...next, given };
@@ -217,6 +226,7 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
   };
 
   const next = () => {
+    spent = null;
     if (ready !== null) {
       const scramble = ready;
       ready = null;
@@ -231,6 +241,7 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
   const give = (scramble: string) => {
     // One being made for the screen is kept ahead instead.
     waitingSince = null;
+    spent = null;
     given += 1;
     show({ scramble, failed: false });
     makeAhead();
@@ -242,10 +253,17 @@ function createFeed(spec: ScrambleSpec, key: string): ScrambleFeed {
     subscribe(listener) {
       listeners.add(listener);
       if (snapshot.scramble === null && waitingSince === null) next();
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+        // The screen is gone with a solved scramble on it: the next one is
+        // shown (or made) now, so the screen opened again starts afresh.
+        if (listeners.size === 0 && spent !== null && spent === snapshot.scramble) next();
+      };
     },
     next,
     give,
+    spend(scramble) { spent = scramble; },
+    reuse() { spent = null; },
   };
 }
 

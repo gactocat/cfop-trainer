@@ -38,6 +38,7 @@ import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, SOLVE_
 import { testCubeTurns } from '@/lib/smart-cube/test-cube';
 import { averageOf, bestAverageOf, countedMs, DNF, formatInspection, formatRecordTime, formatSolveTime, formatTimerTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
+import { scrambleFeed } from '@/lib/solve/scramble-client';
 
 let checks = 0;
 const ok = (condition: boolean, message: string) => { assert.ok(condition, message); checks++; };
@@ -1018,6 +1019,47 @@ function feed(session: CubeSolveSession, alg: string) {
   ok(!isMissingOnServer({ code: 'PT409' }) && !isMissingOnServer(new Error('Failed to fetch')) && !isMissingOnServer(null), 'other errors are not');
   void ids;
 }
+// --- The scramble feed: a solved scramble is never shown again once the
+// screen is left (and opened again); one not solved, or tried again, stays.
+{
+  const feed = scrambleFeed({ mode: 'll' });
+  const shown = async () => {
+    for (let i = 0; i < 400 && feed.getSnapshot().scramble === null; i++) await new Promise((resolve) => setTimeout(resolve, 25));
+    return feed.getSnapshot().scramble!;
+  };
+  // The screen opens (subscribes) and leaves (unsubscribes).
+  const open = () => feed.subscribe(() => {});
+  let leave = open();
+  const first = await shown();
+  ok(typeof first === 'string' && first.length > 0, 'the screen opened shows a scramble');
+  leave();
+  leave = open();
+  eq(await shown(), first, 'left before solving: the same scramble again');
+  feed.spend(first);
+  leave();
+  ok(feed.getSnapshot().scramble !== first, 'left after solving: the solved scramble is no longer shown');
+  leave = open();
+  const second = await shown();
+  ok(second !== first, 'opened again after solving: a new scramble');
+  feed.spend(second);
+  feed.reuse();
+  leave();
+  leave = open();
+  eq(await shown(), second, 'Try again, then left before solving: that scramble again');
+  feed.spend(second);
+  feed.give(first);
+  leave();
+  leave = open();
+  eq(await shown(), first, "a record's Try again: its scramble, though it was solved before");
+  feed.spend(first);
+  feed.next();
+  const third = await shown();
+  leave();
+  leave = open();
+  eq(await shown(), third, 'Next after a solve, then left: the new scramble stays');
+  leave();
+}
+
 function eqIds(list: readonly SolveRecord[], expected: string[]) {
   return JSON.stringify(list.map((r) => r.id.slice(-2))) === JSON.stringify(expected);
 }
