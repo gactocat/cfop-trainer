@@ -282,6 +282,10 @@ export function GearIcon() {
 export const PlayIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><path d="M7 4.5v15l12-7.5z" /></Icon>;
 /** A square: stop what is playing. */
 export const StopIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="6" width="12" height="12" rx="1.5" /></Icon>;
+/** A slip, a face turned and turned back (U U'): a turn up and round that comes back down the way it went. */
+export const SlipIcon = ({ className = 'size-4' }: { className?: string }) => (
+  <Icon className={className}><path d="M7 20V10a5 5 0 0 1 10 0v7" /><path d="m13.5 13.5 3.5 3.5 3.5-3.5" /></Icon>
+);
 export const ChevronIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m9 6 6 6-6 6" /></Icon>;
 /** A chevron to a bar: to the end of moves (turned over, to the start). */
 export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m7 6 6 6-6 6M17 6v12" /></Icon>;

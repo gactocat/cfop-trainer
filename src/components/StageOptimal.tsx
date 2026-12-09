@@ -7,6 +7,9 @@ import { track } from '@/lib/analytics';
 import { CORNER_FACES, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay, StagePoint } from '@/lib/solve/mode-record';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
+import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
+import type { StageReading } from '@/lib/solve/stage-algorithm';
+import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
 import { colourFace, FACE_COLOUR, rotationBetween, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import type { StageFocus } from '@/lib/stage-stickering-mask';
 import { AppModal } from './AppModal';
@@ -14,7 +17,7 @@ import { ColourUnderline, JoinedColours } from './CubeColourMark';
 import { StepButtons, Tokens } from './CubeSteps';
 import { MovesHead, MovesHeadCell, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
-import { AlgorithmsIcon, CARD, CubeIcon, Icon, Panel } from './ui';
+import { AlgorithmsIcon, Badge, CARD, CubeIcon, Icon, Panel } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
@@ -40,6 +43,9 @@ function heldDown(start: StagePoint, down: CubeColour, held: Frame, rest: StageP
   };
 }
 
+/** The OLL or PLL case named by its id. */
+const caseOf = (stage: 'oll' | 'pll', id: string) => ({ stage, id }) as Exclude<StageCase, { skip: true }>;
+
 /** How many fewer than `yours`: "−3", "±0", or more for a cross of another colour longer than the solve's: "+1". */
 const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - moves}` : yours < moves ? `+${moves - yours}` : '±0');
 
@@ -58,13 +64,15 @@ const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - m
  * colour. It opens with its answer in (`optimal`, worked out before), so it
  * is as large as it stays from the first frame.
  */
-export function StageOptimalDialog({ stage, request, optimal, replay, colours, onClose }: {
+export function StageOptimalDialog({ stage, request, optimal, replay, colours, reading, onClose }: {
   stage: SolveStage;
   request: StageOptimalRequest;
   optimal: StageOptimal;
   replay: SolveReplay;
   /** The stage's colours: a pair's slot, underlined as its row has it. */
   colours?: readonly CubeColour[];
+  /** OLL or PLL read against the case's algorithms (stage-algorithm.ts): one of them in place of the shortest, and the slips. */
+  reading?: StageReading;
   onClose: () => void;
 }) {
   const { t } = useT();
@@ -86,7 +94,10 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
     }),
   ], [start, down, replay, span, own, solutions]);
   const play = useStepsPlay(request, steps, 0);
-  const shortest = solutions.length > 0 && count <= optimal.fewest;
+  // One of the case's algorithms: shown in place of the shortest, the stage's own as good as them.
+  const algorithm = reading?.algorithm ?? null;
+  const shortest = !algorithm && solutions.length > 0 && count <= optimal.fewest;
+  const met = request.stage === 'oll' || request.stage === 'pll' ? caseOf(request.stage, request.id) : null;
 
   // Opened: how many moves over the fewest the stage took, once.
   const sent = useRef(false);
@@ -112,8 +123,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
       play.index === index ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40'}`,
   });
   // The moves of a row, the one picked with its move at hand underlined.
-  const tokens = (index: number, moves: readonly string[]) => (
-    <Tokens tokens={moves} done={play.index === index ? play.step : null} offset="underline-offset-[3px]" />
+  const tokens = (index: number, moves: readonly string[], slips?: MarkedMoves) => (
+    <Tokens tokens={moves} done={play.index === index ? play.step : null} offset="underline-offset-[3px]" slips={slips} />
   );
   // What the cube shows in colour: the picked row's cross (a shortest of another colour turns its edges to colour), a pair, the pairs already in (their slots cannot be used) and the cross, the last layer.
   const focus = useMemo<StageFocus>(() => {
@@ -155,32 +166,50 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, o
             <div className={`${ROW} ${CARD} mb-2 overflow-hidden`}>
               <div data-ui="StageOptimal.yours" {...pickable(0)}>
                 {cross && <span role="gridcell"><JoinedColours colours={[request.colour]} /></span>}
-                <span role="gridcell" className={`${MOVES} break-words`}>{tokens(0, own)}</span>
+                <span role="gridcell" className={`${MOVES} break-words`}>{tokens(0, own, reading?.marks)}</span>
                 <span role="gridcell" className={COUNT}>{count}</span>
                 <span role="gridcell" className="flex justify-end">
-                  {shortest && <span role="img" aria-label={t('solve.stageOptimal.shortest')} title={t('solve.stageOptimal.shortest')}>{CHECK}</span>}
+                  {(shortest || algorithm) && (
+                    <span role="img" aria-label={t(algorithm ? 'solve.stageOptimal.matched' : 'solve.stageOptimal.shortest')}
+                      title={t(algorithm ? 'solve.stageOptimal.matched' : 'solve.stageOptimal.shortest')}>{CHECK}</span>
+                  )}
                 </span>
               </div>
             </div>
-            {/* The fewest under one heading: a cross's one for each colour, its colour before it; a pair's best few. */}
-            <div role="rowgroup" className={ROW}>
-              <MovesHead label={t('solve.stageOptimal.optimal')} span={span2} rule={false}>
-                <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
-              </MovesHead>
-              <div className={`${ROW} ${CARD} divide-y divide-zinc-100 overflow-hidden dark:divide-zinc-800`}>
-                {solutions.map((solution, i) => (
-                  <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)}>
-                    {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
-                    <span role="gridcell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
-                      {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
-                      {tokens(i + 1, solution.moves)}
-                    </span>
-                    <span role="gridcell" className={COUNT}>{solution.moves.length}</span>
-                    <span role="gridcell" className={`text-right font-mono text-sm tabular-nums ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
-                  </div>
-                ))}
+            {algorithm ? (
+              // The case's algorithm the stage was, as the presets write it, after the case's name.
+              <div role="rowgroup" data-ui="StageOptimal.algorithm" className={ROW}>
+                <MovesHead label={t('solve.stageOptimal.algorithm')} span={span2} rule={false}>
+                  <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+                </MovesHead>
+                <div className={`${ROW} ${CARD} px-2 py-2 sm:px-3`}>
+                  <span role="gridcell" className="col-span-full flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    {met && <Badge href={stageCaseHref(met)}>{stageCaseName(met)}</Badge>}
+                    <span className={`${MOVES} break-words`}>{algorithm}</span>
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              // The fewest under one heading: a cross's one for each colour, its colour before it; a pair's best few.
+              <div role="rowgroup" className={ROW}>
+                <MovesHead label={t('solve.stageOptimal.optimal')} span={span2} rule={false}>
+                  <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
+                </MovesHead>
+                <div className={`${ROW} ${CARD} divide-y divide-zinc-100 overflow-hidden dark:divide-zinc-800`}>
+                  {solutions.map((solution, i) => (
+                    <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)}>
+                      {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
+                      <span role="gridcell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
+                        {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
+                        {tokens(i + 1, solution.moves)}
+                      </span>
+                      <span role="gridcell" className={COUNT}>{solution.moves.length}</span>
+                      <span role="gridcell" className={`text-right font-mono text-sm tabular-nums ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </Panel>
       </div>

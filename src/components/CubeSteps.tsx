@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationBetween } from '@/lib/smart-cube/holding';
+import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
@@ -20,31 +21,65 @@ function ownKeys(element: Element | null): boolean {
   return !overlay || !!element.closest('[data-app-overlay]');
 }
 
+/** A slip's tag, the same word in every language, as a measure's name is. */
+export const MISTAKE = 'Mistake';
+const SLIP = 'text-rose-600 dark:text-rose-400';
+
+/** Quarters turned more than needed, in red, with the Mistake tag after them. */
+function Slip({ quarters }: { quarters: readonly string[] }) {
+  return (
+    <span data-ui="Tokens.slip">
+      <span className={SLIP}>{quarters.join(' ')}</span>
+      {' '}
+      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-[10px] font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{MISTAKE}</span>
+    </span>
+  );
+}
+
 /**
  * The moves of a scramble or an algorithm, those already turned dimmed and
  * the next underlined. Turns to take back (`undo`, with a cube) take the
  * next token's place, in red, until they are made, so no line of their own
  * comes and goes. `offset` is the underline's distance below the letters,
  * less for smaller text so it stays clear of a wrapped line under it.
+ * With `slips` (a solve's stage, markSlips), a move turned more than it
+ * needed shows its quarters as made in red ("U U U" for U'), and turns
+ * that came to nothing ("U U'") show where they were, each tagged Mistake.
  */
-export function Tokens({ tokens, done, undo = '', offset = 'underline-offset-[6px]' }: { tokens: readonly string[]; done: number | null; undo?: string; offset?: string }) {
+export function Tokens({ tokens, done, undo = '', offset = 'underline-offset-[6px]', slips }: {
+  tokens: readonly string[];
+  done: number | null;
+  undo?: string;
+  offset?: string;
+  slips?: MarkedMoves | null;
+}) {
   const shown = undo && done !== null
     ? [...tokens.slice(0, done), undo, ...tokens.slice(done + 1)]
     : tokens;
+  // Slips only where they line up with the moves.
+  const marks = slips && slips.slips.length === tokens.length && !undo ? slips : null;
+  const dropped = (i: number) => {
+    const quarters = marks?.dropped[i];
+    if (!quarters?.length) return null;
+    return <>{i > 0 && ' '}<span className={done !== null && i < done ? 'opacity-35' : ''}><Slip quarters={quarters} /></span></>;
+  };
   return (
     <>
       {shown.map((token, i) => {
         const fix = undo && done !== null && i === done;
+        const slip = marks?.slips[i];
         return (
           <Fragment key={i}>
-            {i > 0 && ' '}
+            {dropped(i)}
+            {(i > 0 || !!marks?.dropped[i]?.length) && ' '}
             <span className={done === null ? '' : i < done ? 'opacity-35'
               : i === done ? `underline decoration-2 ${offset} ${fix ? 'text-rose-600 dark:text-rose-400' : ''}` : ''}>
-              {token}
+              {slip ? <Slip quarters={slip} /> : token}
             </span>
           </Fragment>
         );
       })}
+      {dropped(shown.length)}
     </>
   );
 }

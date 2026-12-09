@@ -69,6 +69,8 @@ interface Unit {
   face: Face;
   amount: number;
   end: number;
+  /** The units it was merged from, one a quarter (a slice's two turns one), turns that cancelled within it included. */
+  parts: Unit[];
 }
 
 /** For each turn, the index of the turn it makes a slice with, or -1. */
@@ -92,24 +94,46 @@ function pairSlices(turns: readonly ReportedTurn[], windowMs: number): number[] 
   return partner;
 }
 
-function units(turns: readonly ReportedTurn[], merge: boolean, windowMs: number): Unit[] {
+/**
+ * The moves turns are read as, each with the quarters it was merged from;
+ * `dropped`, per move (and one more for after the last), the turns that
+ * added up to nothing just before it ("U U'").
+ */
+function readUnits(turns: readonly ReportedTurn[], merge: boolean, windowMs: number): { out: Unit[]; dropped: Unit[][] } {
   const partner = pairSlices(turns, windowMs);
   const out: Unit[] = [];
+  const dropped: Unit[][] = [];
+  let lost: Unit[] = [];
   turns.forEach((turn, i) => {
     if (partner[i] >= 0 && partner[i] < i) return;
-    const unit: Unit = { slice: partner[i] > i, face: turn.face, amount: mod4(turn.amount), end: Math.max(i, partner[i]) };
+    const unit: Unit = { slice: partner[i] > i, face: turn.face, amount: mod4(turn.amount), end: Math.max(i, partner[i]), parts: [] };
+    // A copy, as `unit` itself changes when turns merge into it.
+    unit.parts.push({ ...unit, parts: [] });
     const last = out[out.length - 1];
+    const joins = (a: Unit | undefined) => !!a && a.slice === unit.slice && (unit.slice ? sameAxis(a.face, unit.face) : a.face === unit.face);
     // Consecutive turns of one face merge, as do slices on one axis; those that add up to nothing drop out.
-    if (merge && last && last.slice === unit.slice && (unit.slice ? sameAxis(last.face, unit.face) : last.face === unit.face)) {
+    if (merge && joins(last)) {
       last.amount = mod4(last.amount + (last.face === unit.face ? unit.amount : -unit.amount));
       last.end = Math.max(last.end, unit.end);
-      if (last.amount === 0) out.pop();
+      last.parts.push(...lost, ...unit.parts);
+      lost = [];
+      if (last.amount === 0) {
+        out.pop();
+        lost = [...dropped.pop()!, ...last.parts];
+      }
       return;
     }
+    // Turns of its own face that came to nothing just before (R' R R) are part of it.
+    if (joins(lost[lost.length - 1])) unit.parts.unshift(...lost.splice(0));
     out.push(unit);
+    dropped.push(lost);
+    lost = [];
   });
-  return out;
+  dropped.push(lost);
+  return { out, dropped };
 }
+
+const units = (turns: readonly ReportedTurn[], merge: boolean, windowMs: number): Unit[] => readUnits(turns, merge, windowMs).out;
 
 /**
  * Read reported turns as moves in the user's notation, starting from `frame`.
@@ -164,4 +188,32 @@ export function readEachTurn(turns: readonly ReportedTurn[], frame: Frame, windo
     out.push(slice && partner[i] < i ? out[partner[i]] : { move: moves[next++]?.move ?? '', slice });
   });
   return out;
+}
+
+/** The quarters a move of `amount` (mod 4) takes at the fewest: U' one, U2 two. */
+const fewestQuarters = (amount: number) => (amount === 0 ? 0 : amount === 2 ? 2 : 1);
+
+/** A stage's moves as read, each marked when turned more than it needed. */
+export interface MarkedMoves {
+  /** Per move as readTurns reads it: the quarters it was made of, as made ("U U U"), when more than it needed (else null). */
+  slips: (string[] | null)[];
+  /** Per move, and one more for after the last: turns before it that added up to nothing ("U U'"), as made. */
+  dropped: string[][];
+}
+
+/**
+ * Where reported turns turned a face more than the move they made needed:
+ * U U' (nothing), U U U (U'), U2 U' (U) or R' R2 (R). A cube reports U2 as
+ * U U, so two quarters one way are one move (U2) and no slip. Read with
+ * readTurns' merging, so each mark sits on the move it reads.
+ */
+export function markSlips(turns: readonly ReportedTurn[], frame: Frame, windowMs = SLICE_WINDOW_MS): MarkedMoves {
+  const { out, dropped } = readUnits(turns, true, windowMs);
+  // Each quarter as made, by the last turn it is made of.
+  const quarters = new Map(readTurns(turns, frame, { merge: false, windowMs }).moves.map((m) => [m.end, m.move]));
+  const written = (parts: Unit[]) => parts.map((part) => quarters.get(part.end) ?? '');
+  return {
+    slips: out.map((unit) => (unit.parts.length > fewestQuarters(unit.amount) ? written(unit.parts) : null)),
+    dropped: dropped.map(written),
+  };
 }

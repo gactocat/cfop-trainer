@@ -128,7 +128,12 @@ Random in the header, opened directly and from the top page).
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
   row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
   bulb at the end of the row's moves (`lib/solver/optimal-f2l.ts`,
-  `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
+  `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). An OLL or
+  PLL made as one of the case's presets (any AUF, from any side) shows that
+  algorithm in place of the fewest, and a face turned more than needed
+  (`U U'`, `U U U`; a cube's `U U` is `U2`) is red and tagged Mistake in its
+  moves, with a red mark by the bulb (`lib/solve/stage-algorithm.ts`,
+  `markSlips` in `slice-moves.ts`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into

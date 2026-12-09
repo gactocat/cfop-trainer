@@ -13,9 +13,11 @@ import { recogExec, type RecogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
-import { Tokens } from './CubeSteps';
-import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { MISTAKE, Tokens } from './CubeSteps';
+import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
+import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
+import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -163,10 +165,24 @@ export function StageBar({ stages, of = 0, className = '' }: { stages: readonly 
   );
 }
 
-/** A stage's moves, marked where the replay is (Tokens); plain when the count does not match the moves. */
-function StageMoves({ notation, done }: { notation: string; done: number | null }) {
+/** A stage's moves, marked where the replay is (Tokens) and where a face was turned more than needed (`slips`); plain when the count does not match the moves. */
+function StageMoves({ notation, done, slips }: { notation: string; done: number | null; slips?: MarkedMoves | null }) {
   const tokens = useMemo(() => notation.split(' '), [notation]);
-  return <Tokens tokens={tokens} done={done !== null && done <= tokens.length ? done : null} offset="underline-offset-[3px]" />;
+  return <Tokens tokens={tokens} done={done !== null && done <= tokens.length ? done : null} offset="underline-offset-[3px]" slips={slips} />;
+}
+
+/**
+ * A stage with a slip (a face turned more than needed, its moves' Mistake
+ * tags), at the right end of its moves' line before the bulb: a badge's
+ * height and corners on a faint red, a turn coming back on itself.
+ */
+export function SlipMark() {
+  return (
+    <span data-ui="SolveStages.slip" role="img" aria-label={MISTAKE} title={MISTAKE}
+      className="inline-flex h-[18px] shrink-0 items-center rounded px-1 bg-rose-600/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-400">
+      <SlipIcon className="size-3" />
+    </span>
+  );
 }
 
 /** The stage dialog's light bulb, the better way, at a badge's size. */
@@ -270,6 +286,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const cases = useMemo(() => recordStageCases(record), [record]);
   const stuck = useMemo(() => recordStuckPairs(record), [record]);
   const colours = useMemo(() => recordStageColours(record), [record]);
+  // OLL and PLL read against their case's algorithms, and their slips.
+  const lastLayer = useMemo(() => recordLastLayer(record), [record]);
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   if (stages.length === 0) return null;
@@ -345,7 +363,12 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{formatTps(stage.tps)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
-                      {stage.notation && (
+                      {stage.notation && (() => {
+                        const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;
+                        const bulb = onOptimal && optimal?.has(stage.stage);
+                        // One of the case's algorithms: as good as the shortest (a check).
+                        const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;
+                        return (
                         <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-1`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
@@ -354,16 +377,20 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                               {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                             </button>
                           )}
-                          <span className="min-w-0 flex-1"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} /></span>
-                          {onOptimal && optimal?.has(stage.stage) && (
-                            // At the line's right end, its room kept from the first frame for the widest it grows to ("−12"), so the moves never wrap again as its count comes in.
-                            <span className="-my-px flex min-w-11 shrink-0 justify-end">
-                              <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
-                                fewer={optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!} onClick={() => onOptimal(stage.stage)} />
+                          <span className="min-w-0 flex-1"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
+                          {(bulb || read?.slipped) && (
+                            // At the line's right end, its room kept from the first frame for the widest it grows to ("−12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
+                            <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
+                              {read?.slipped && <SlipMark />}
+                              {bulb && (
+                                <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
+                                  fewer={fewer} onClick={() => onOptimal!(stage.stage)} />
+                              )}
                             </span>
                           )}
                         </span>
-                      )}
+                        );
+                      })()}
                     </>
                   )}
                 </div>

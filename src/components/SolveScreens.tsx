@@ -14,6 +14,7 @@ import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/s
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
+import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { TimerFace } from '@/lib/solve/solve-screen';
@@ -761,6 +762,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
   const optimalShown = optimalOpen ? optimalRequests.get(optimalOpen) : undefined;
   const optimalAnswer = optimalShown && peekStageOptimal(optimalShown);
   const stageColours = useMemo(() => recordStageColours(record), [record]);
+  const lastLayer = useMemo(() => recordLastLayer(record), [record]);
   // The whole solve playing at its own pace: when (performance.now) its clock read 0.
   const [live, setLive] = useState<number | null>(null);
   // Play pressed on this solve (the invitation stops).
@@ -928,7 +930,8 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       </StagesArea>
       {optimalOpen && optimalShown && optimalAnswer && (
         <StageOptimalDialog stage={optimalOpen} request={optimalShown} optimal={optimalAnswer} replay={replay}
-          colours={stageColours[optimalOpen]} onClose={() => setOptimalOpen(null)} />
+          colours={stageColours[optimalOpen]} reading={optimalOpen === 'oll' || optimalOpen === 'pll' ? lastLayer[optimalOpen] : undefined}
+          onClose={() => setOptimalOpen(null)} />
       )}
     </>
   );
