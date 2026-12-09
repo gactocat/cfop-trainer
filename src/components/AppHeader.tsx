@@ -14,10 +14,11 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { STATS_FROM_PARAM } from '@/lib/stats-pages';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, STRIP_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import type { SideStrip } from '@/lib/side-strip';
 import { SideStripColumn, useSideStrip } from './SideStrip';
-import { iconButtonClass } from './ui';
+import { groupedIconButtonClass, iconButtonClass } from './ui';
+import { useCanGoForward } from '@/hooks/useCanGoForward';
 
 const STAGES = { f2l: 'F2L', oll: 'OLL', pll: 'PLL' } as const;
 const RANDOM_TITLE = { f2l: 'trainer.f2lTitle', oll: 'trainer.ollTitle', pll: 'trainer.pllTitle' } as const;
@@ -202,21 +203,44 @@ function HomeIcon() {
   );
 }
 
-// iPhone Duo's side strip (SideStrip.tsx): the header's icons down it, the
-// top page first (the name's part in the header: it leads there), then back,
-// then what the page adds. The top page has none: the strip is left empty
-// there. Home steps aside while timing with the page's icons; back stays,
-// as in the header.
+function ForwardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      aria-hidden="true" className="size-6">
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+/** Forward through the web view's history, as a browser's; kept in place, disabled, with nothing ahead. */
+function ForwardButton() {
+  const { t } = useT();
+  const router = useRouter();
+  const can = useCanGoForward();
+  const label = t('nav.forward');
+  return (
+    <button type="button" onClick={() => router.forward()} disabled={!can} aria-label={label} title={label} className={groupedIconButtonClass()}>
+      <ForwardIcon />
+    </button>
+  );
+}
+
+// iPhone Duo's side strip (SideStrip.tsx), on every page but the top page:
+// home (the name's part in the header: it leads there), back (the header's,
+// up to the page one level up) and forward, in one group in the middle;
+// the page's own header icons in a group at the foot, then the screen's
+// primary button (StripPortal).
 function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string }) {
-  const lead = (
+  const nav = (
     <>
-      <Link href="/" aria-label={HOME} title={HOME} data-strip-hide="" className={iconButtonClass()}>
+      <Link href="/" aria-label={HOME} title={HOME} className={groupedIconButtonClass()}>
         <HomeIcon />
       </Link>
-      <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={iconButtonClass()} />} />
+      <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={groupedIconButtonClass()} />} />
+      <ForwardButton />
     </>
   );
-  return <SideStripColumn strip={strip} lead={lead} slotRef={headerSlotRef[STRIP_ACTIONS_ID]} />;
+  return <SideStripColumn strip={strip} nav={nav} slotRef={headerSlotRef[STRIP_ACTIONS_ID]} primaryRef={headerSlotRef[STRIP_PRIMARY_ID]} />;
 }
 
 // The app's header, on every page but the top page: back and the page's

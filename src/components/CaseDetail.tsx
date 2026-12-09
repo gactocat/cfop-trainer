@@ -16,7 +16,8 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { SmartSolveHistory } from './SmartSolveHistory';
 import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
-import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, StopwatchIcon } from './ui';
+import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
+import { StripPortal, useSideStrip } from './SideStrip';
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
 
@@ -86,6 +87,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const stepping = playing !== null && playback.ready;
   const stepCount = stepping ? playback.last : target ? Infinity : 0;
 
+  // iPhone Duo's side strip: Timer, the page's primary button, at its foot.
+  const strip = useSideStrip();
   if (view === 'times') return <TimeHistoryPanel practice={practice} caseId={caseId} ready={ready} records={records} />;
   if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={records} onRemove={onRemoveTime} />;
 
@@ -93,7 +96,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={stored ? records.some((r) => r.times.length > 0) : null}
-      action={star ? (
+      action={strip ? undefined : star ? (
         <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={timerLabel} className={buttonClass('primary')}>
           <StopwatchIcon />
           {timerLabel}
@@ -106,11 +109,26 @@ export function CaseDetail<R extends CaseAlgorithm>({
       )} />
   );
 
+  const stripTimer = strip && (
+    <StripPortal primary>
+      {star ? (
+        <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} aria-label={timerLabel} title={timerLabel} className={primaryIconButtonClass()}>
+          <StopwatchIcon />
+        </Link>
+      ) : (
+        <button type="button" data-ui="CaseDetail.practice" disabled aria-label={timerLabel} title={timerLabel} className={primaryIconButtonClass()}>
+          <StopwatchIcon />
+        </button>
+      )}
+    </StripPortal>
+  );
+
   return (
     <div data-ui="CaseDetail" className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
       {/* The header shows the case's name; the heading stays for screen readers. */}
       <h1 className="sr-only">{name}</h1>
       {header}
+      {stripTimer}
 
       <Panel title={t('detail.case')} icon={<CubeIcon />}>
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">

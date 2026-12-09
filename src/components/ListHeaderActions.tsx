@@ -17,7 +17,7 @@ import { SelectIcon } from './SelectIcon';
 import { SelectionPresetsBar } from './SelectionPresetsBar';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
-import { buttonClass, iconButtonClass } from './ui';
+import { buttonClass, groupedIconButtonClass, iconButtonClass, primaryIconButtonClass } from './ui';
 
 
 // A list page's controls, in the app header: the page's (i) after its
@@ -26,7 +26,7 @@ import { buttonClass, iconButtonClass } from './ui';
 // language, apart from a case's own practice). While selecting, the
 // selection's tools and the list's display (AUF, F2L's slot) take a second header row, so
 // they stay in reach down a long list. Random is a page of its own. With
-// iPhone Duo's side strip, Select goes down the strip.
+// iPhone Duo's side strip, Select goes in the strip's lower group.
 export function ListHeaderActions<Id extends string>({
   practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
 }: {
@@ -67,12 +67,12 @@ export function ListHeaderActions<Id extends string>({
       aria-label={selectLabel}
       title={selectLabel}
       onClick={() => onSelectionModeChange(!selectionMode)}
-      // Bare down the side strip, as the strip's other buttons.
-      className={iconButtonClass(strip ? 'ghost' : 'outline', selectionMode)}
+      // In the side strip's lower group, as the strip's other buttons.
+      className={strip ? groupedIconButtonClass(selectionMode) : iconButtonClass('outline', selectionMode)}
     >
       <SelectIcon />
       {leftOut && !selectionMode && (
-        <span aria-hidden className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] rounded-full bg-emerald-600 px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-white tabular-nums">
+        <span aria-hidden className={`absolute ${strip ? 'right-0.5 top-0.5' : '-right-1.5 -top-1.5'} min-w-[1.125rem] rounded-full bg-emerald-600 px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-white tabular-nums`}>
           {selection.count}
         </span>
       )}
@@ -81,20 +81,26 @@ export function ListHeaderActions<Id extends string>({
 
   return (
     <>
-      {strip && <StripPortal order="select">{select}</StripPortal>}
+      {strip && <StripPortal>{select}</StripPortal>}
+      {/* Random, the list's primary button, at the strip's foot. */}
+      {strip && (
+        <StripPortal primary>
+          <Link href={randomPracticePath(practice)} aria-label={t('common.randomPractice')} title={t('common.randomPractice')} className={primaryIconButtonClass()}>
+            <ShuffleIcon />
+          </Link>
+        </StripPortal>
+      )}
       {actions && createPortal(
         <>
           <InfoTip help={info} className="shrink-0" />
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {!strip && select}
-            <Link
-              href={randomPracticePath(practice)}
-              title={t('common.randomPractice')}
-              className={buttonClass('primary')}
-            >
-              <ShuffleIcon />
-              {t('common.randomPractice')}
-            </Link>
+            {!strip && (
+              <Link href={randomPracticePath(practice)} title={t('common.randomPractice')} className={buttonClass('primary')}>
+                <ShuffleIcon />
+                {t('common.randomPractice')}
+              </Link>
+            )}
           </div>
         </>,
         actions,

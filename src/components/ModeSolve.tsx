@@ -34,8 +34,8 @@ import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { SolveToolbar } from './SolveToolbar';
+import { buttonClass, Loader, NextIcon, primaryIconButtonClass } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
-import { buttonClass, Loader } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 // A solve from a random-state scramble, of any kind (solve-modes.ts): a
@@ -297,22 +297,28 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const strip = useSideStrip();
 
   if (on === 'result' && result) {
+    const nextLabel = t('trainer.noScramble.next');
     return (
       <>
         {records}
-        {strip && <StripPortal order="share"><ShareButton record={result} from="result" size="icon" /></StripPortal>}
+        {/* iPhone Duo's side strip: Next, the result's primary button, at its foot. */}
+        {strip && (
+          <StripPortal primary>
+            <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
+          </StripPortal>
+        )}
         <SolveResult
           record={result}
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
-          corner={!strip && <ShareButton record={result} size="sm" from="result" />}
+          corner={<ShareButton record={result} size="sm" from="result" />}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>
           )}
-          actions={(
+          actions={!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {t('trainer.noScramble.next')}
               <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>

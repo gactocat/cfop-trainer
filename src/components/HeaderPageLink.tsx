@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
 import { StripPortal, useSideStrip } from './SideStrip';
-import { iconButtonClass } from './ui';
+import { groupedIconButtonClass, iconButtonClass } from './ui';
 
 // A page under this one (a solve's records, a practice's session), kept out
 // of the way of what the page is for: an icon at the right of the app
@@ -19,7 +19,7 @@ import { iconButtonClass } from './ui';
 // empty, so it never shows late or comes and goes. `action` is the
 // page's own button, last on the row (a case's Practice): the icon comes
 // before it, which then stays where it is. With iPhone Duo's side strip the
-// icon goes down the strip, the rest stays in the header.
+// icon goes in the strip's lower group, the rest stays in the header.
 export function HeaderPageLink({ label, icon, href, lead, action, show = true }: {
   label: string;
   icon: ReactNode;
@@ -30,14 +30,12 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
 }) {
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
   const strip = useSideStrip();
-  // Framed in the header; bare down the strip, as the strip's other buttons.
-  const look = iconButtonClass(strip ? 'ghost' : 'outline');
   const link = show ? (
-    <Link href={href} aria-label={label} title={label} className={look}>
+    <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
       {icon}
     </Link>
   ) : show === null && (
-    <span aria-hidden className={`${look} invisible`}>{icon}</span>
+    <span aria-hidden className={`${iconButtonClass('outline')} invisible`}>{icon}</span>
   );
   return (
     <>
@@ -54,7 +52,12 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
         </>,
         actions,
       )}
-      {strip && link && <StripPortal order="page">{link}</StripPortal>}
+      {/* In the strip's lower group: only once it is known to be there, so the group never holds an empty place. */}
+      {strip && show && (
+        <StripPortal>
+          <Link href={href} aria-label={label} title={label} className={groupedIconButtonClass()}>{icon}</Link>
+        </StripPortal>
+      )}
     </>
   );
 }

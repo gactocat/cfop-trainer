@@ -4,8 +4,10 @@ export const HEADER_ACTIONS_ID = 'header-actions';
 export const HEADER_TOOLBAR_ID = 'header-toolbar';
 /** iPhone Duo's side strip (SideStrip.tsx): the icons a page adds, down it. */
 export const STRIP_ACTIONS_ID = 'strip-actions';
+/** The screen's primary button (Random, Next, Timer), at the foot of the side strip. */
+export const STRIP_PRIMARY_ID = 'strip-primary';
 
-export type HeaderSlotId = typeof HEADER_ACTIONS_ID | typeof HEADER_TOOLBAR_ID | typeof STRIP_ACTIONS_ID;
+export type HeaderSlotId = typeof HEADER_ACTIONS_ID | typeof HEADER_TOOLBAR_ID | typeof STRIP_ACTIONS_ID | typeof STRIP_PRIMARY_ID;
 
 // The slots' elements, set by the header as it mounts. A page must not look
 // a slot up in the document while rendering: coming from the top page, which
@@ -27,6 +29,7 @@ export const headerSlotRef: Record<HeaderSlotId, (element: HTMLElement | null) =
   [HEADER_ACTIONS_ID]: (element) => setSlot(HEADER_ACTIONS_ID, element),
   [HEADER_TOOLBAR_ID]: (element) => setSlot(HEADER_TOOLBAR_ID, element),
   [STRIP_ACTIONS_ID]: (element) => setSlot(STRIP_ACTIONS_ID, element),
+  [STRIP_PRIMARY_ID]: (element) => setSlot(STRIP_PRIMARY_ID, element),
 };
 
 export function subscribeHeaderSlots(listener: () => void) {

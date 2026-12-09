@@ -82,11 +82,16 @@ plugin and asset changes, including Swift Package resolution files.
   reserved regions end (they grow with a Live Activity), and sends them to
   the page (`NativeBridge.sideStrip` and its `sideStrip` event; it looks again
   every half second while there is a strip). The page then sets the header's
-  icons down the strip (`SideStrip.tsx`, `lib/side-strip.ts`): home, back,
-  the page's own icons, a screen's smart cube, new scramble and settings, and
-  Share, all as bare icon buttons; the top page leaves it empty. The title, its (i) and buttons with words stay in a slim line at the
-  top. Without a strip (other devices, the inner screen held upright, iOS
-  before 27.1, the website) nothing changes.
+  icons in it (`SideStrip.tsx`, `lib/side-strip.ts`), in two framed groups
+  (`ICON_GROUP` in `ui.tsx`): home, back and forward in the middle, and the
+  page's own header icons (records, times, session, stats, Select) at the
+  foot, then the screen's primary button as a green icon (Random, Timer,
+  Next, Retry, Again; `primaryIconButtonClass`). Forward goes forward in the
+  web view's history (the Navigation API). The top page leaves the strip empty, and it steps aside while timing.
+  The title, its (i) and buttons with words stay in a slim line at the top;
+  the screens' own controls (smart cube, new scramble, settings, Share) stay
+  where they are. Without a strip (other devices, the inner screen held
+  upright, iOS before 27.1, the website) nothing changes.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app

@@ -32,7 +32,6 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
 import { PracticeShareButton } from './SolveShare';
-import { StripPortal, useSideStrip } from './SideStrip';
 import { useScreenHidden } from './KeptScreen';
 import { PracticeSettingsButton, type PracticeScope } from './PracticeSettings';
 import { SessionStats } from './SessionStats';
@@ -41,7 +40,8 @@ import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, useNow } from './SolveScreens';
 import { CubeConnection } from './SolveToolbar';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, Icon, iconButtonClass, RECOGNITION_TEXT } from './ui';
+import { buttonClass, Icon, iconButtonClass, NextIcon, primaryIconButtonClass, RECOGNITION_TEXT, ReplayIcon } from './ui';
+import { StripPortal, useSideStrip } from './SideStrip';
 import { VirtualCube } from './VirtualCube';
 
 
@@ -69,16 +69,8 @@ function RecognitionCount({ since }: { since: number }) {
   );
 }
 
-/** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings; down iPhone Duo's side strip when there is one. */
+/** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings. */
 function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
-  if (useSideStrip()) {
-    return (
-      <StripPortal order="tools">
-        <CubeConnection strip />
-        <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
-      </StripPortal>
-    );
-  }
   return (
     <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
       <span className="mr-1"><CubeConnection /></span>
@@ -106,19 +98,33 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
   const { t } = useT();
   const bar = useRef<HTMLSpanElement>(null);
   const waiting = useAutoNext({ ...autoNext, onNext, bar });
+  // iPhone Duo's side strip: Next (Retry with one case), the result's primary
+  // button, at its foot as an icon, its auto-next line along its foot as here.
+  const strip = useSideStrip();
+  const nextLabel = t(single ? 'solve.result.retry' : 'trainer.noScramble.next');
+  const autoLine = waiting && (
+    <span aria-hidden data-ui="PracticeResult.autoNext" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-emerald-900/25 dark:bg-emerald-950/40">
+      <span ref={bar} className="block h-full origin-left bg-white/85" style={{ transform: 'scaleX(0)' }} />
+    </span>
+  );
   return (
     <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
       <div className="flex items-center gap-2">
         {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
-        <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
-          {t(single ? 'solve.result.retry' : 'trainer.noScramble.next')}
-          <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
-          {waiting && (
-            <span aria-hidden data-ui="PracticeResult.autoNext" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-emerald-900/25 dark:bg-emerald-950/40">
-              <span ref={bar} className="block h-full origin-left bg-white/85" style={{ transform: 'scaleX(0)' }} />
-            </span>
-          )}
-        </button>
+        {strip ? (
+          <StripPortal primary>
+            <button type="button" onClick={onNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}>
+              {single ? <ReplayIcon /> : <NextIcon />}
+              {autoLine}
+            </button>
+          </StripPortal>
+        ) : (
+          <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
+            {nextLabel}
+            <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+            {autoLine}
+          </button>
+        )}
       </div>
       <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
         {caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
@@ -131,21 +137,12 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
  * Share at the result's top right, as a solve's result and page have it: it
  * acts on the attempt, not on the algorithm in the panel under it. Nothing
  * else is offered there; a time is deleted from its own page (the case's times).
- * With iPhone Duo's side strip it is down the strip instead (and the result
- * has no corner).
  */
 function ResultCorner({ result, practice, holding }: {
   result: PracticeResult;
   practice: TrainerPractice;
   holding: CubeHolding;
 }) {
-  if (useSideStrip()) {
-    return (
-      <StripPortal order="share">
-        <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="icon" />
-      </StripPortal>
-    );
-  }
   return (
     <div data-ui="PracticeResult.corner" className="flex items-center">
       <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" />
@@ -161,13 +158,18 @@ function RoundDone({ results, listHref, onRestart }: {
 }) {
   const { t } = useT();
   const up = useUpLink(listHref);
+  const strip = useSideStrip();
   return (
     <div data-ui="RoundDone" className="flex w-full flex-col items-center gap-5 py-4 text-center">
       <SessionStats results={results} heading={false} />
       <div className="flex items-center gap-2">
         <Link href={listHref} onClick={up} className={buttonClass('secondary')}>{t('practice.round.toList')}</Link>
-        {/* Focused, so Space or Enter deals the next round. */}
-        <button type="button" autoFocus onClick={onRestart} className={buttonClass('primary')}>{t('practice.round.again')}</button>
+        {/* Focused, so Space or Enter deals the next round; at the side strip's foot as an icon when there is one. */}
+        {strip ? (
+          <StripPortal primary>
+            <button type="button" autoFocus onClick={onRestart} aria-label={t('practice.round.again')} title={t('practice.round.again')} className={primaryIconButtonClass()}><ReplayIcon /></button>
+          </StripPortal>
+        ) : <button type="button" autoFocus onClick={onRestart} className={buttonClass('primary')}>{t('practice.round.again')}</button>}
       </div>
     </div>
   );
@@ -303,7 +305,6 @@ function PracticeScreensIn(props: PracticeScreensProps) {
 
   // The session's page, under this one (the algorithm practised goes with it in the query).
   const page = practicePageOf(usePathname() ?? '');
-  const strip = useSideStrip();
   const header = !hidden && page && (
     <HeaderPageLink
       label={t('trainer.noScramble.session')}
@@ -377,11 +378,10 @@ function PracticeScreensIn(props: PracticeScreensProps) {
     return (
       <>
         {header}
-        {strip && results[0] && <ResultCorner result={results[0]} practice={practice} holding={holding} />}
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
           head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions}
-            corner={strip ? undefined : <ResultCorner result={results[0]} practice={practice} holding={holding} />} />
+            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );

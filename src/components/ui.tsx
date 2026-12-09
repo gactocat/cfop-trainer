@@ -114,6 +114,22 @@ export function iconButtonClass(variant: keyof typeof ICON_VARIANT = 'ghost', pr
   return `relative ${TOUCH} inline-flex ${size === 'sm' ? 'size-7' : 'size-8'} shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? ICON_PRESSED : ICON_VARIANT[variant]}`;
 }
 
+/**
+ * Icon buttons set together in one frame, a thin rule between each (iPhone
+ * Duo's side strip): the frame is an outline icon button's border and a
+ * secondary button's fill, each button 44 px square inside it, so each is a
+ * whole touch target and they touch without overlapping.
+ */
+export const ICON_GROUP = 'flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white divide-y divide-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:divide-zinc-700';
+/** A screen's primary button as an icon alone (its words in aria-label and title): 44 px square in the primary green (the side strip's foot). */
+export function primaryIconButtonClass(): string {
+  return `relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANT.primary}`;
+}
+/** A button in an ICON_GROUP; `pressed` while what it turns on is on. */
+export function groupedIconButtonClass(pressed = false): string {
+  return `relative inline-flex size-11 shrink-0 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'}`;
+}
+
 /** The icons' common frame: 24 px drawing, 2 px strokes, drawn at 16 px unless told. */
 export function Icon({ children, className = 'size-4' }: { children: ReactNode; className?: string }) {
   return (
@@ -292,6 +308,8 @@ export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <I
 /** Pause (moves playing). */
 export const PauseIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></Icon>;
 /** An arrow round to its start: play again from the beginning. */
+/** An arrow ahead: Next. */
+export const NextIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M5 12h14M13 6l6 6-6 6" /></Icon>;
 export const ReplayIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></Icon>;
 
 export const CopyIcon = ({ className = 'size-4' }: { className?: string }) => (
