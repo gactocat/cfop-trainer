@@ -78,8 +78,9 @@ plugin and asset changes, including Swift Package resolution files.
 - On iPhone Duo, where the clock and the Dynamic Island stand in a strip down
   one side (the outer screen either way up, the inner one on its side),
   `TrainerViewController.updateSideStrip` (iOS 27.1+) reads the strip's
-  edge (`verticalBarEdge`), the bar's layout guide and where the occlusion
-  reserved regions end (they grow with a Live Activity), and sends them to
+  edge (`verticalBarEdge`), the bar's layout guide and the room the occlusion
+  reserved regions leave (they grow with a Live Activity; the island is at
+  the bar's top end, or at its foot on the outer screen turned one way), and sends them to
   the page (`NativeBridge.sideStrip` and its `sideStrip` event; it looks again
   every half second while there is a strip). The page then sets the header's
   icons in it (`SideStrip.tsx`, `lib/side-strip.ts`), in two framed groups

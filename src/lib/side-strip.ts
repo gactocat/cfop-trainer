@@ -17,7 +17,10 @@ export type SideStrip = {
   /** The bar's place across the screen, in CSS pixels. */
   x: number;
   width: number;
-  /** Where the buttons go down the bar: from under the clock and the island to above the home indicator. */
+  /**
+   * Where the buttons go down the bar: the room the clock and the island
+   * leave, at the bar's top end or (the outer screen on one side) its foot.
+   */
   top: number;
   bottom: number;
 };

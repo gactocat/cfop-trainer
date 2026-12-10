@@ -31,8 +31,8 @@ export function StripPortal({ children, primary = false }: { children: ReactNode
 const COLUMN = 56;
 /**
  * The strip's two groups, each one frame (ICON_GROUP): `nav` (home, back,
- * forward) centred on the strip between the clock and the Dynamic Island
- * and the strip's foot, at the same height on every page whatever the foot
+ * forward) centred in the room the clock and the Dynamic Island leave on
+ * the strip (above or below them), at the same height on every page whatever the foot
  * holds; the page's own icons at the foot, shown only when it has some,
  * then the screen's primary button on its own. Three rows, the outer two
  * equal (1fr): the foot's row grows past its share only when what it holds

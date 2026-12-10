@@ -207,9 +207,10 @@ class TrainerViewController: CAPBridgeViewController {
 
     // iPhone Duo's vertical status bar: the strip down one side of the
     // screen that holds the clock and the Dynamic Island. The page sets its
-    // header's icons down it (SideStrip.tsx): the bar's place, and where
-    // the clock and the island end (their reserved regions, which grow with
-    // a Live Activity). Nil, and nothing changes, everywhere else.
+    // header's icons down it (SideStrip.tsx): the bar's place, and the room
+    // left beside the clock and the island (their reserved regions, which
+    // grow with a Live Activity), at either end of the bar. Nil, and nothing changes,
+    // everywhere else.
     func updateSideStrip() {
         guard #available(iOS 27.1, *), let webView else { return }
         let strip = sideStrip(in: webView)
@@ -250,13 +251,20 @@ class TrainerViewController: CAPBridgeViewController {
         let bar = guide.layoutFrame
         guard bar.width > 0, bar.height > 0 else { return nil }
         // What is reserved over the strip (the clock, the island and a Live
-        // Activity in it, with their margins): the buttons start below it.
+        // Activity in it, with their margins): at the strip's top end the
+        // buttons start below it, at its foot (the outer screen on one side)
+        // they end above it.
         let column = CGRect(x: left ? 0 : view.bounds.width - inset, y: 0, width: inset, height: view.bounds.height)
         var top = bar.minY
+        var bottom = bar.maxY
         for region in view.reservedRegions(kind: .occlusion) where region.isActive && region.frame.intersects(column) {
-            top = max(top, region.frame.maxY)
+            if region.frame.midY < view.bounds.midY {
+                top = max(top, region.frame.maxY)
+            } else {
+                bottom = min(bottom, region.frame.minY)
+            }
         }
-        return ["side": left ? "left" : "right", "x": bar.minX, "width": bar.width, "top": top, "bottom": bar.maxY]
+        return ["side": left ? "left" : "right", "x": bar.minX, "width": bar.width, "top": top, "bottom": bottom]
     }
 
     // The launch screen again, held over the web view until the page is drawn.
