@@ -7,11 +7,13 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
-Next.js has four API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has five API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
-`/api/share-image`, which draws a solve's share image, and
-`/api/solve-card`, a shared solve link's card image. Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
+`/api/share-image`, which draws a solve's share image,
+`/api/solve-card`, a shared solve link's card image, and `/api/build`, the
+deployed build's id, which turns an open tab's next move into a full page
+load after a deploy (`lib/deploy-watch.ts`, `docs/deploys.md`). Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
 Stack: Next.js (App Router, every page prerendered at build time but a shared
 solve's `/s`), React 19,
@@ -69,7 +71,7 @@ Random in the header, opened directly and from the top page).
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`,
-  `/api/share-image`, `/api/solve-card`) and `page.web.tsx` (`/s`)
+  `/api/share-image`, `/api/solve-card`, `/api/build`) and `page.web.tsx` (`/s`)
   everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,

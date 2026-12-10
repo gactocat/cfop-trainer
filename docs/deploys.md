@@ -1,0 +1,57 @@
+# Deploys and open tabs
+
+Every push to `main` deploys a new build to cfop.app, several times a day.
+A tab opened before a deploy keeps running the earlier build's code.
+
+## The problem
+
+Turbopack names chunks by their content and gives each module an id that
+stays the same across builds. When an open tab moves to another page,
+Next.js fetches that page's RSC payload from the new build and decodes it,
+which starts loading the chunks it names, and only then compares build ids
+(`fetch-server-response.js` and `segment-cache/cache.js` in
+`next/dist/esm/client/components/`, `flightResponse.b` against
+`getNavigationBuildId()`). On a mismatch it loads the page whole, but by
+then the new build's modules may be registered beside the earlier build's,
+and code of one calls the other: `(0 , o.colourRotation) is not a function`
+on 2026-12-10, a function removed by that day's deploy. Setting
+`deploymentId` does not help: it only changes where the server's id is read
+from (the `x-nextjs-deployment-id` header instead of the payload), and the
+comparison still comes after the decoding. Vercel's Skew Protection, which
+keeps the earlier build's files reachable, is not used.
+
+## What the app does
+
+`lib/deploy-watch.ts`, started by `components/DeployWatch.tsx`:
+
+- Each build has an id, `NEXT_PUBLIC_BUILD_ID` (Vercel's deployment id, else
+  the commit and the build time; `next.config.ts`). `/api/build` returns
+  the deployed build's id as plain text; it is made at build time, so it
+  costs no function call.
+- The tab asks for it when it comes back to the front (at most once a
+  minute) and, while it is used (a pointer or a key), at most every five
+  minutes. A click on a link while the answer is on its way waits for it,
+  a second at most. Moving between pages otherwise asks nothing.
+- Once the id differs, the next move the person makes, a link or back and
+  forward, is a full page load (`location.assign`, `location.reload`) from
+  the start. Until then, and with the same build, moves are client-side as
+  before.
+- It never reloads by itself. While a solve or practice is timed
+  (`timer-focus.ts`) or a save is on its way (`lib/leave-guard.ts`: the
+  account's data or solves not yet on the server, an IndexedDB write not
+  finished), a move is left to Next.js.
+- A chunk that fails to load (`ChunkLoadError`) reloads the page, at most
+  once per build in a tab (`sessionStorage`), and not under the conditions
+  above.
+
+The iOS app carries its own files (`webDir: 'out'`, no `server.url`), so
+its code never mixes; nothing of this runs there, and `/api/build` is not
+in its export.
+
+## Analytics
+
+A full page load ends the page's PostHog session and its replay recording
+(both are in memory only) and the next page starts new ones, as a reload
+does. Visitors are still counted by PostHog's cookie-less hash and
+`visitor_type` from the device's first-visit day, so their numbers do not
+change; a page view is sent for the new page as for a client-side move.
