@@ -14,6 +14,15 @@ function appVersion(phase: string): string {
   return phase === PHASE_DEVELOPMENT_SERVER ? `${sha}-dev` : sha;
 }
 
+// One id per build, in the browser's code and in /api/build, so an open tab
+// can tell a newer build is out (lib/deploy-watch.ts). Vercel's deployment
+// id, else the commit and the time; kept in the environment so every process
+// of one build reads the same.
+function buildId(phase: string): string {
+  process.env.APP_BUILD_ID ??= process.env.VERCEL_DEPLOYMENT_ID || `${appVersion(phase).slice(0, 12)}-${Date.now().toString(36)}`;
+  return process.env.APP_BUILD_ID;
+}
+
 export default function nextConfig(phase: string): NextConfig {
   const nativeApp = process.env.CAPACITOR_BUILD === '1';
   return {
@@ -28,7 +37,7 @@ export default function nextConfig(phase: string): NextConfig {
       ...(nativeApp ? [] : ['web.ts', 'web.tsx']),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase) },
+    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase) },
     ...(nativeApp ? {
       output: 'export',
       trailingSlash: true,

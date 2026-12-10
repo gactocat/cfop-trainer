@@ -1,0 +1,26 @@
+// Whether leaving the page now would lose or hold up something: a save on
+// its way to the account, or a write to IndexedDB not finished yet. The
+// stores that keep such things add a guard; while any holds, a move is not
+// made a full page load (lib/deploy-watch.ts).
+
+const guards = new Set<() => boolean>();
+
+export function addLeaveGuard(guard: () => boolean): () => void {
+  guards.add(guard);
+  return () => { guards.delete(guard); };
+}
+
+export const leaveHeld = () => [...guards].some((guard) => guard());
+
+/** Counts writes in flight; its guard holds while any is. */
+export function writeCounter() {
+  let writing = 0;
+  return {
+    held: () => writing > 0,
+    async run<T>(write: () => Promise<T>): Promise<T> {
+      writing++;
+      try { return await write(); }
+      finally { writing--; }
+    },
+  };
+}

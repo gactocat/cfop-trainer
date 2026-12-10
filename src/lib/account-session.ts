@@ -7,6 +7,7 @@ import { awaitSignIn } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
 import { readOAuthReturn, type OAuthProvider } from '@/lib/oauth';
 import { track } from '@/lib/analytics';
+import { addLeaveGuard } from '@/lib/leave-guard';
 import {
   getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, setStorageOnline,
   activateAccountStorage, activateGuestStorage, reportGuestStorageError, type AccountBackend,
@@ -72,6 +73,7 @@ export async function startAccountSession() {
     if (!getPersistenceSnapshot().dirty) return;
     event.preventDefault();
   });
+  addLeaveGuard(() => getPersistenceSnapshot().dirty);
   const client = getSupabase();
   if (!client) {
     activateGuestStorage();

@@ -23,6 +23,7 @@ import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeS
 import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
 import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
 import { openDatabase, within } from '@/lib/indexed-db';
+import { addLeaveGuard, writeCounter } from '@/lib/leave-guard';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
@@ -38,6 +39,9 @@ const SEEN_KEY = 'cfop:solves-seen:v1';
 const PAGE = 1000;
 
 // --- This device: IndexedDB
+
+/** Writes to IndexedDB on their way; the page is not reloaded by itself meanwhile. */
+const deviceWrites = writeCounter();
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -91,18 +95,18 @@ function deviceSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | null
     return records.map(parse).filter((r): r is R => r !== null);
   },
   async put(record) {
-    await withDb((db) => {
+    await deviceWrites.run(() => withDb((db) => {
       const tx = db.transaction(SOLVES, 'readwrite');
       tx.objectStore(SOLVES).put(record);
       return done(tx);
-    });
+    }));
   },
   async remove(id) {
-    await withDb((db) => {
+    await deviceWrites.run(() => withDb((db) => {
       const tx = db.transaction(SOLVES, 'readwrite');
       tx.objectStore(SOLVES).delete(id);
       return done(tx);
-    });
+    }));
   },
   };
 }
@@ -268,9 +272,11 @@ function start() {
   // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
   // Changes the server does not have yet stay on this device; still, say so before leaving.
+  const unsaved = () => library.unsaved() + practiceLibrary.unsaved() > 0;
   window.addEventListener('beforeunload', (event) => {
-    if (library.unsaved() + practiceLibrary.unsaved() > 0) event.preventDefault();
+    if (unsaved()) event.preventDefault();
   });
+  addLeaveGuard(() => unsaved() || deviceWrites.held());
 }
 
 export function getSolvesSnapshot(event: SolveEvent): SolvesSnapshot {

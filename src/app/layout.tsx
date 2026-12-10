@@ -5,6 +5,7 @@ import { DevMode } from '@/components/DevMode';
 import { TestCubePanel } from '@/components/TestCubePanel';
 import { HtmlLang } from '@/components/HtmlLang';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
+import { DeployWatch } from '@/components/DeployWatch';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { ColorTheme } from '@/components/ColorTheme';
@@ -76,6 +77,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <AccountSession />
         <ServiceWorkerRegister />
+        <DeployWatch />
         <WebAnalytics />
         <HtmlLang />
         <ColorTheme />

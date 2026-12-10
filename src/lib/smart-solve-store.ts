@@ -4,6 +4,7 @@
 // records (RandomSolve) keep their shape, so older app versions are unaffected.
 
 import { openDatabase, within } from '@/lib/indexed-db';
+import { addLeaveGuard, writeCounter } from '@/lib/leave-guard';
 import type { SmartSolveRecord } from '@/lib/smart-cube/solve-record';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 
@@ -14,6 +15,9 @@ export const MAX_SMART_SOLVES = 2000;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 const listeners = new Set<() => void>();
+/** A solve being kept; the page is not reloaded by itself meanwhile. */
+const writes = writeCounter();
+if (typeof window !== 'undefined') addLeaveGuard(writes.held);
 
 export const smartSolvesAvailable = () => typeof indexedDB !== 'undefined';
 
@@ -70,7 +74,11 @@ export function subscribeSmartSolves(listener: () => void) {
 }
 
 /** Keep a solve, then drop the oldest ones beyond MAX_SMART_SOLVES. */
-export async function addSmartSolve(record: SmartSolveRecord): Promise<void> {
+export function addSmartSolve(record: SmartSolveRecord): Promise<void> {
+  return writes.run(() => keepSmartSolve(record));
+}
+
+async function keepSmartSolve(record: SmartSolveRecord): Promise<void> {
   const db = await open();
   const tx = db.transaction(SOLVES, 'readwrite');
   const store = tx.objectStore(SOLVES);

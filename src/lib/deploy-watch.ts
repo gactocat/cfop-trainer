@@ -1,0 +1,156 @@
+// A tab opened before a deploy keeps the earlier build's code. Moving to
+// another page in it fetches the new build's page, and Next.js compares the
+// two builds only after it has read that page, by when it may have loaded
+// the new build's chunks: their modules then run beside the earlier build's
+// (a function gone from one called from the other) until Next.js loads the
+// page whole. So the tab asks /api/build which build is out, and once that
+// is a newer one, the next move to another page the person makes is a full
+// page load from the start.
+//
+// It asks when the tab comes back to the front and, while it is used, at
+// most every few minutes; a click on a link while the answer is on its way
+// waits for it (a second at most). It never reloads by itself, and a move
+// stays as Next.js makes it while a solve or practice is timed or a save is
+// on its way (lib/leave-guard.ts).
+//
+// A chunk that fails to load (a newer deploy has removed it) reloads the
+// page once per build, unless one of those holds; the next move loads its
+// page whole in any case. Nothing runs in the iOS app, which carries its
+// own files, or under `next dev`. See docs/deploys.md.
+
+import { getTimerFocus } from '@/lib/timer-focus';
+import { leaveHeld } from '@/lib/leave-guard';
+import { isNativeApp } from '@/lib/native';
+
+const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? '';
+const ENDPOINT = '/api/build';
+/** Between two checks while the tab is in use. */
+const USE_GAP_MS = 5 * 60_000;
+/** Between two checks when the tab comes back to the front. */
+const RETURN_GAP_MS = 60_000;
+/** The longest a click waits for a check on its way. */
+const HOLD_MS = 1000;
+/** The build a chunk error last reloaded, in this tab. */
+const CHUNK_RELOAD_KEY = 'pll-app:chunk-reload:v1';
+
+let started = false;
+let stale = false;
+let lastCheck = 0;
+let checking: Promise<void> | null = null;
+/** The page shown, as path and query, for back and forward. */
+let shown = '';
+/** A link clicked again after its check: let through. */
+let passing: Element | null = null;
+
+function check(gap: number) {
+  if (stale || checking || getTimerFocus() || performance.now() - lastCheck < gap) return;
+  lastCheck = performance.now();
+  checking = fetch(ENDPOINT, { cache: 'no-store' })
+    .then(async (response) => {
+      // Anything but the id (an error page, an offline answer) says nothing.
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) return;
+      const id = (await response.text()).trim();
+      if (id && id.length < 200 && id !== BUILD_ID) stale = true;
+    })
+    .catch(() => {})
+    .finally(() => { checking = null; });
+}
+
+/** Whether a move may load the page whole now. */
+const mayReload = () => !getTimerFocus() && !leaveHeld();
+
+const pathOf = (url: URL | Location) => `${url.pathname}${url.search}`;
+
+function linkOf(event: MouseEvent): { anchor: HTMLAnchorElement; url: URL } | null {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (!(anchor instanceof HTMLAnchorElement) || anchor === passing) return null;
+  if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return null;
+  const url = new URL(anchor.href, location.href);
+  if (url.origin !== location.origin) return null;
+  // A place on this page.
+  if (pathOf(url) === pathOf(location) && url.hash) return null;
+  return { anchor, url };
+}
+
+function onClick(event: MouseEvent) {
+  const link = linkOf(event);
+  if (!link) return;
+  const { anchor, url } = link;
+  if (stale) {
+    if (!mayReload()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign(url.href);
+    return;
+  }
+  const pending = checking;
+  if (!pending) return;
+  // The answer decides the kind of move: hold the click until it is in.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  void Promise.race([pending, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]).then(() => {
+    if ((stale && mayReload()) || !anchor.isConnected) {
+      location.assign(url.href);
+      return;
+    }
+    passing = anchor;
+    try { anchor.click(); }
+    finally { passing = null; }
+  });
+}
+
+// Runs before Next.js's own listener (capture listeners come first on the
+// window), so the router never starts the move.
+function onPopState(event: PopStateEvent) {
+  const from = shown;
+  shown = pathOf(location);
+  if (!stale || from === shown) return;
+  if (!mayReload()) return;
+  event.stopImmediatePropagation();
+  location.reload();
+}
+
+function isChunkError(reason: unknown): boolean {
+  if (!(reason instanceof Error)) return false;
+  return reason.name === 'ChunkLoadError'
+    || /Failed to load chunk|Loading chunk \S+ failed|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(reason.message);
+}
+
+function onChunkError(reason: unknown) {
+  if (!isChunkError(reason)) return;
+  // The next move loads its page whole in any case.
+  stale = true;
+  if (!mayReload()) return;
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === BUILD_ID) return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, BUILD_ID);
+  } catch {
+    // No way to count the reloads: none.
+    return;
+  }
+  location.reload();
+}
+
+/** The page shown now (the app's own moves change it without an event). */
+export function noteShownPage() {
+  if (typeof window !== 'undefined') shown = pathOf(location);
+}
+
+export function startDeployWatch() {
+  if (started || typeof window === 'undefined' || !BUILD_ID) return;
+  if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_NATIVE_APP === '1' || isNativeApp()) return;
+  started = true;
+  lastCheck = performance.now();
+  noteShownPage();
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('popstate', onPopState, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check(RETURN_GAP_MS);
+  });
+  window.addEventListener('focus', () => check(RETURN_GAP_MS));
+  window.addEventListener('pointerdown', () => check(USE_GAP_MS), { capture: true, passive: true });
+  window.addEventListener('keydown', () => check(USE_GAP_MS), { capture: true, passive: true });
+  window.addEventListener('error', (event) => onChunkError(event.error));
+  window.addEventListener('unhandledrejection', (event) => onChunkError(event.reason));
+}
