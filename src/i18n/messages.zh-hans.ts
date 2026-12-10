@@ -452,6 +452,8 @@ export const zhHans: TranslatedMessages = {
   'solve.stageOptimal.optimal': '最短步骤',
   'solve.stageOptimal.fewer': '比你少的步数',
   'solve.stageOptimal.shortest': '已是最少',
+  'solve.stageOptimal.more_one': '比最少多 {count} 步',
+  'solve.stageOptimal.more_other': '比最少多 {count} 步',
   'solve.stageOptimal.matched': '与该情况的公式一致',
   'solve.stageOptimal.algorithm': '公式',
   'solve.steps.first': '到开头',

@@ -452,6 +452,8 @@ export const es: TranslatedMessages = {
   'solve.stageOptimal.optimal': 'Los más cortos',
   'solve.stageOptimal.fewer': 'Menos que los tuyos',
   'solve.stageOptimal.shortest': 'Ya es el más corto',
+  'solve.stageOptimal.more_one': '{count} movimiento más que el más corto',
+  'solve.stageOptimal.more_other': '{count} movimientos más que el más corto',
   'solve.stageOptimal.matched': 'Uno de los algoritmos del caso',
   'solve.stageOptimal.algorithm': 'Algoritmo',
   'solve.steps.first': 'Al principio',

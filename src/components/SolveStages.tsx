@@ -198,9 +198,9 @@ const CHECK_ICON = <Icon className="size-3"><path d="m5 12.5 4.5 4.5L19 7.5" /><
 /**
  * A stage's shortest moves (its dialog), at the right end of the line of
  * the stage's moves: a badge's height, corners and size of type on a faint
- * green, with a bulb and how many moves fewer the shortest is (a check
- * when the stage was already the shortest; the bulb alone until that is
- * known, a loader while a press waits for it). Over the name's press,
+ * green, with a bulb and how many moves fewer the shortest is, the number
+ * alone (a check when the stage was already the shortest; the bulb alone
+ * until that is known, a loader while a press waits for it). Over the name's press,
  * which is stretched over the row, and 44 pt on a touch screen.
  */
 function OptimalBadge({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
@@ -208,7 +208,7 @@ function OptimalBadge({ fewer, waiting, label, onClick }: { fewer: number | null
     <button type="button" data-ui="SolveStages.optimal" onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
       className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1 font-mono text-[11px] font-medium leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25`}>
       {waiting ? <Loader className="size-3" /> : OPTIMAL_ICON}
-      {fewer === null ? null : fewer > 0 ? <span>−{fewer}</span> : CHECK_ICON}
+      {fewer === null ? null : fewer > 0 ? <span>{fewer}</span> : CHECK_ICON}
     </button>
   );
 }
@@ -283,7 +283,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   onPlay?: (stage: SolveStage) => void;
   className?: string;
 }) {
-  const { t } = useT();
+  const { t, tn } = useT();
   const stages = useMemo(() => modeRecordStages(record) ?? [], [record]);
   const cases = useMemo(() => recordStageCases(record), [record]);
   const stuck = useMemo(() => recordStuckPairs(record), [record]);
@@ -381,11 +381,11 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                           )}
                           <span className="min-w-0 flex-1"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
                           {(bulb || read?.slipped) && (
-                            // At the line's right end, its room kept from the first frame for the widest it grows to ("−12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
+                            // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
                             <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
                               {read?.slipped && <SlipMark />}
                               {bulb && (
-                                <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}`}
+                                <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}${fewer && fewer > 0 ? `, ${tn('solve.stageOptimal.more', fewer)}` : ''}`}
                                   fewer={fewer} onClick={() => onOptimal!(stage.stage)} />
                               )}
                             </span>
