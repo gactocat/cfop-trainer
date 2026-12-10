@@ -51,11 +51,21 @@ function roomAround(row: HTMLElement, middle: number): { drawn: Room; tap: Room 
   return { drawn, tap };
 }
 
-/** Whether a logo `width` wide fits at the middle, `gap` clear of what is drawn and its tap area clear of the controls'. */
-function fits(width: number, gap: number, middle: number, { drawn, tap }: { drawn: Room; tap: Room }): boolean {
+/** How far the icon may move off the middle, toward the freer side, where it fits only so. */
+const ICON_SHIFT = 6;
+
+/**
+ * Where a logo `width` wide fits, `gap` clear of what is drawn and its tap
+ * area clear of the controls': its offset from the middle (0 where it fits
+ * there, else the least move up to `shift`), or null where it does not fit.
+ */
+function placeAt(width: number, gap: number, shift: number, middle: number, { drawn, tap }: { drawn: Room; tap: Room }): number | null {
   const half = Math.max(width, TAP) / 2;
-  return middle - half - gap >= drawn.left && middle + half + gap <= drawn.right
-    && middle - half >= tap.left && middle + half <= tap.right;
+  const least = Math.max(drawn.left + half + gap, tap.left + half) - middle;
+  const most = Math.min(drawn.right - half - gap, tap.right - half) - middle;
+  if (least > most) return null;
+  const offset = Math.min(Math.max(0, least), most);
+  return Math.abs(offset) <= shift ? offset : null;
 }
 
 /**
@@ -72,7 +82,7 @@ export function HeaderLogo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null
 function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useT();
   const fullRef = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useState<Shown>('none');
+  const [{ shown, offset }, setPlace] = useState<{ shown: Shown; offset: number }>({ shown: 'none', offset: 0 });
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -82,7 +92,9 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
       const middle = box.left + box.width / 2;
       const room = roomAround(row, middle);
       const full = fullRef.current?.offsetWidth ?? Infinity;
-      setShown(fits(full, FULL_GAP, middle, room) ? 'full' : fits(TAP, ICON_GAP, middle, room) ? 'icon' : 'none');
+      const fullAt = placeAt(full, FULL_GAP, 0, middle, room);
+      const iconAt = placeAt(TAP, ICON_GAP, ICON_SHIFT, middle, room);
+      setPlace(fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 });
     };
     const sizes = new ResizeObserver(measure);
     const watch = () => {
@@ -115,6 +127,7 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
       <span ref={fullRef} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-1.5 px-1 [--h:24px]">{full}</span>
       {shown !== 'none' && (
         <Link data-ui="AppHeader.logo" data-logo={shown} href="/" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
+          style={offset ? { left: `calc(50% + ${offset}px)` } : undefined}
           className={`${linkClass} ${shown === 'full' ? 'gap-1.5 px-1 [--h:24px]' : 'w-11 [--h:24px]'}`}>
           {shown === 'full' ? full : <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto" />}
         </Link>
