@@ -131,6 +131,7 @@ export const zhHans: TranslatedMessages = {
   'common.randomPractice': 'Random',
   'nav.backTo': '返回{page}',
   'nav.forward': '前进',
+  'nav.home': '返回首页',
   'grid.selectShown': '选择（显示 {total} 种情况中的 {count} 种）',
   'home.settings.guest': '未登录',
   'common.selectAll': '全选',

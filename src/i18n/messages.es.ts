@@ -131,6 +131,7 @@ export const es: TranslatedMessages = {
   'common.randomPractice': 'Random',
   'nav.backTo': 'Volver a {page}',
   'nav.forward': 'Adelante',
+  'nav.home': 'Ir al inicio',
   'grid.selectShown': 'Seleccionar ({count} de {total} casos visibles)',
   'home.settings.guest': 'Sin sesión iniciada',
   'common.selectAll': 'Todos',
