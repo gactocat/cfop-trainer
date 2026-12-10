@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import { HEADER_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
-import { CfopWord, TrainerMark } from './BrandName';
+import { BrandStack } from './BrandName';
 
 /** Room kept between the icon's tap area and the title or the page's icons. */
 const ICON_GAP = 8;
@@ -16,6 +16,8 @@ const FULL_GAP = 64;
 const TAP = 44;
 
 type Shown = 'full' | 'icon' | 'none';
+/** The cube and the name: their height (--h), and the whole of them is the tap area. */
+const FULL_CLASS = 'flex items-center gap-2 px-1 [--h:36px]';
 type Room = { left: number; right: number };
 
 /**
@@ -113,22 +115,22 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
   }, [rowRef]);
 
   const label = t('nav.home');
-  // The cube and the name on one line: CFOP, then the Trainer mark at its cap height.
+  // The cube and the name as on the top page: CFOP over Trainer, as tall as the cube (--h).
   const full = (
     <>
       <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto shrink-0" />
-      <span className="flex items-baseline gap-[0.3em] whitespace-nowrap text-[16px] leading-none font-extrabold tracking-[-0.02em]"><span><CfopWord /></span><TrainerMark tracking={0.03} className="h-[0.72em] w-auto self-baseline text-zinc-500 dark:text-zinc-400" /></span>
+      <BrandStack label="" />
     </>
   );
   const linkClass = 'absolute left-1/2 top-1/2 flex h-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600';
   return (
     <>
       {/* Measured for its width only, never seen. */}
-      <span ref={fullRef} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-1.5 px-1 [--h:24px]">{full}</span>
+      <span ref={fullRef} aria-hidden className={`pointer-events-none invisible absolute left-0 top-0 ${FULL_CLASS}`}>{full}</span>
       {shown !== 'none' && (
         <Link data-ui="AppHeader.logo" data-logo={shown} href="/" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
           style={offset ? { left: `calc(50% + ${offset}px)` } : undefined}
-          className={`${linkClass} ${shown === 'full' ? 'gap-1.5 px-1 [--h:24px]' : 'w-11 [--h:24px]'}`}>
+          className={`${linkClass} ${shown === 'full' ? FULL_CLASS : 'w-11 [--h:24px]'}`}>
           {shown === 'full' ? full : <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto" />}
         </Link>
       )}
