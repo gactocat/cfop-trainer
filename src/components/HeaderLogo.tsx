@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import { HEADER_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
@@ -82,19 +83,23 @@ function placeAt(width: number, gap: number, shift: number, middle: number, { dr
  * shows only where the row leaves room for it, measured on this header, not
  * by the screen's size: the cube and the name, or the cube alone, or
  * nothing. It sits over the row, so the title and icons never move for it.
+ * Rendered as the row's last child: the row is found from the logo's own
+ * element, since coming from the top page (no header) the row and the logo
+ * mount in one commit, and a ref on the row is not set yet when the logo's
+ * layout effect runs.
  */
-export function HeaderLogo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
+export function HeaderLogo() {
   const mounted = useMounted();
-  return mounted ? <Logo rowRef={rowRef} /> : null;
+  return mounted ? <Logo /> : null;
 }
 
-function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
+function Logo() {
   const { t } = useT();
   const fullRef = useRef<HTMLSpanElement>(null);
   const [{ shown, offset }, setPlace] = useState<{ shown: Shown; offset: number }>({ shown: 'none', offset: 0 });
 
   useLayoutEffect(() => {
-    const row = rowRef.current;
+    const row = fullRef.current?.parentElement;
     if (!row) return;
     const measure = () => {
       const box = row.getBoundingClientRect();
@@ -105,7 +110,10 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
       const iconAt = placeAt(TAP, ICON_GAP, ICON_SHIFT, middle, room);
       setPlace(fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 });
     };
-    const sizes = new ResizeObserver(measure);
+    // Observers' changes are drawn at once, so the logo never shows a frame
+    // placed for the row as it was (the page's icons arrive after the logo).
+    const remeasure = () => flushSync(measure);
+    const sizes = new ResizeObserver(remeasure);
     const watch = () => {
       sizes.disconnect();
       sizes.observe(row);
@@ -115,11 +123,13 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
       if (fullRef.current) sizes.observe(fullRef.current);
     };
     // The page's icons come and go through a portal; the title changes with the page.
-    const changes = new MutationObserver(() => { watch(); measure(); });
+    const changes = new MutationObserver(() => { watch(); remeasure(); });
     changes.observe(row, { childList: true, subtree: true, characterData: true });
     watch();
+    // Placed before the first paint, as on a reload.
+    measure();
     return () => { sizes.disconnect(); changes.disconnect(); };
-  }, [rowRef]);
+  }, []);
 
   const label = t('nav.home');
   // The cube and the name as on the top page: CFOP over Trainer, as tall as the cube (--h).

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, type MouseEvent, type ReactNode } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
@@ -256,7 +256,6 @@ function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string 
 export function AppHeader() {
   const pathname = usePathname() ?? '/';
   const strip = useSideStrip();
-  const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => { track(pathname); }, [pathname]);
   if (isHome(pathname)) {
     return <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
@@ -281,10 +280,10 @@ export function AppHeader() {
   // Opaque, no backdrop-filter: Safari 26+ samples the sticky header's colour for its top edge and may otherwise lay a blur over it that eats taps. The colour is the old 80% tint over the page.
   return (
     <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
-      <div ref={rowRef} className="relative mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
+      <div className="relative mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
         {title}
         {slots}
-        <HeaderLogo rowRef={rowRef} />
+        <HeaderLogo />
       </div>
       <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
     </header>
