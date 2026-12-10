@@ -4,8 +4,8 @@
 // drawn, cube-look.ts): the cube's outline rounded, rounded stickers with
 // thin gaps, a zinc body. No WebGL, so a list draws every case at once. The
 // body and the ignored stickers take the theme's colours from classes, so a
-// theme change needs no drawing again; in the light theme the body is a step
-// darker than a card, so a white sticker reads as a shape on it.
+// theme change needs no drawing again; in the light theme the body is two
+// steps darker than a card (zinc-400), so a white sticker reads as a shape on it.
 
 import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
@@ -25,8 +25,8 @@ function palette(holding: CubeHolding): Record<Face, string> {
 /** A sticker's size and corners, as shares of a cell. */
 const SCALE = 0.9;
 const RADIUS = 0.14;
-const BODY = 'fill-zinc-300 dark:fill-zinc-700';
-const IGNORED = 'fill-zinc-400 dark:fill-zinc-500';
+const BODY = 'fill-zinc-400 dark:fill-zinc-700';
+const IGNORED = 'fill-zinc-500 dark:fill-zinc-500';
 const WHITE_EDGE = 'stroke-zinc-300 [stroke-width:0.05] dark:stroke-transparent';
 
 interface Shape { d: string; fill?: string; className?: string }

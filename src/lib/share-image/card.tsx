@@ -43,7 +43,7 @@ const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeBody: 
 /** The light theme, the same steps read the other way: a white card, its panels a step grey. */
 const LIGHT = {
   50: '#18181b', 100: '#18181b', 200: '#3f3f46', 300: '#52525c', 400: '#71717b', 500: '#9f9fa9', 600: '#d4d4d8', 700: '#d4d4d8', 800: '#e4e4e7', 900: '#ffffff',
-  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[300], cubeIgnored: ZINC[400],
+  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[400], cubeIgnored: ZINC[500],
 };
 type Palette = typeof DARK;
 /**

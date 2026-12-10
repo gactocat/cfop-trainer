@@ -22,8 +22,10 @@ export const FACELET_SCALE = 0.9;
 /** A sticker's corners and a piece's edges, as shares of a piece. */
 const STICKER_RADIUS = 0.14;
 const PIECE_RADIUS = 0.06;
-const BODY = { dark: '#3f3f46', light: '#d4d4d8' } as const;
-const IGNORED = { dark: '#71717a', light: '#a1a1aa' } as const;
+// In the light theme the body is zinc-400, two steps below a white card, so
+// a white side (a side colour on top) still shows the cube's outline.
+const BODY = { dark: '#3f3f46', light: '#a1a1aa' } as const;
+const IGNORED = { dark: '#71717a', light: '#71717a' } as const;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three.js objects reached through cubing.js, untyped here */
 type Obj = any;
