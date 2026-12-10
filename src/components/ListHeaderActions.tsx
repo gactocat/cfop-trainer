@@ -74,7 +74,7 @@ export function ListHeaderActions<Id extends string>({
     >
       <SelectIcon />
       {leftOut && !selectionMode && (
-        <span aria-hidden className={`absolute ${strip ? 'right-0.5 top-0.5' : '-right-1.5 -top-1.5'} min-w-[1.125rem] rounded-full bg-emerald-600 px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-white tabular-nums`}>
+        <span aria-hidden className={`absolute ${strip ? 'right-0.5 top-0.5 min-w-[1.3rem] px-[5px] text-[11.5px] leading-[1.3rem]' : '-right-1.5 -top-1.5 min-w-[1.125rem] px-1 text-[10px] leading-[1.125rem]'} rounded-full bg-emerald-600 text-center font-semibold text-white tabular-nums`}>
           {selection.count}
         </span>
       )}

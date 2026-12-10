@@ -117,17 +117,23 @@ export function iconButtonClass(variant: keyof typeof ICON_VARIANT = 'ghost', pr
 /**
  * Icon buttons set together in one frame, a thin rule between each (iPhone
  * Duo's side strip): the frame is an outline icon button's border and a
- * secondary button's fill, each button 44 px square inside it, so each is a
- * whole touch target and they touch without overlapping.
+ * secondary button's fill, each button STRIP_BUTTON square inside it, so
+ * each is a whole touch target and they touch without overlapping.
  */
-export const ICON_GROUP = 'flex flex-col overflow-hidden rounded-md border border-zinc-300 bg-white divide-y divide-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:divide-zinc-700';
-/** A screen's primary button as an icon alone (its words in aria-label and title): 44 px square in the primary green (the side strip's foot). */
+export const ICON_GROUP = 'flex flex-col overflow-hidden rounded-[7px] border border-zinc-300 bg-white divide-y divide-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:divide-zinc-700';
+/**
+ * The side strip's buttons: 51 px square (a framed group 53 px across, its
+ * icons 23 px, SideStrip.tsx), a little over the 44 px touch target so they
+ * read as large as the clock and the Wi-Fi ring above them.
+ */
+const STRIP_BUTTON = 'size-[51px]';
+/** A screen's primary button as an icon alone (its words in aria-label and title): STRIP_BUTTON square in the primary green (the side strip's foot). */
 export function primaryIconButtonClass(): string {
-  return `relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANT.primary}`;
+  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center overflow-hidden rounded-[7px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANT.primary}`;
 }
 /** A button in an ICON_GROUP; `pressed` while what it turns on is on. */
 export function groupedIconButtonClass(pressed = false): string {
-  return `relative inline-flex size-11 shrink-0 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'}`;
+  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'}`;
 }
 
 /** The icons' common frame: 24 px drawing, 2 px strokes, drawn at 16 px unless told. */

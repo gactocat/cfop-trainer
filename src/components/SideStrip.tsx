@@ -27,8 +27,8 @@ export function StripPortal({ children, primary = false }: { children: ReactNode
   return slot && !hidden && createPortal(children, slot);
 }
 
-/** The groups' column: a little wider than the bar (48 px), centred on it, not on the strip. */
-const COLUMN = 56;
+/** The groups' column: a little wider than the bar (48 px) and the groups (53 px), centred on it, not on the strip. */
+const COLUMN = 60;
 /**
  * The strip's two groups, each one frame (ICON_GROUP): `nav` (home, back,
  * forward) centred in the room the clock and the Dynamic Island leave on
@@ -44,7 +44,7 @@ const COLUMN = 56;
 export function SideStripColumn({ strip, nav, slotRef, primaryRef }: { strip: SideStrip; nav: ReactNode; slotRef: (element: HTMLElement | null) => void; primaryRef: (element: HTMLElement | null) => void }) {
   return (
     <nav data-ui="SideStrip" data-strip-hide="" style={{ left: strip.x + strip.width / 2 - COLUMN / 2, width: COLUMN, top: strip.top, height: strip.bottom - strip.top }}
-      className="fixed z-20 grid grid-rows-[1fr_min-content_1fr] justify-items-center overflow-y-auto overscroll-contain py-2 [scrollbar-width:none] [&_:is(a,button)>svg]:size-5">
+      className="fixed z-20 grid grid-rows-[1fr_min-content_1fr] justify-items-center overflow-y-auto overscroll-contain py-2 [scrollbar-width:none] [&_:is(a,button)>svg]:size-[23px]">
       <div />
       <div data-ui="SideStrip.nav" className={ICON_GROUP}>{nav}</div>
       <div className="flex flex-col items-center justify-end gap-3 pt-3">
