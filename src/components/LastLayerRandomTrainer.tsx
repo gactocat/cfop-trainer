@@ -11,10 +11,10 @@ import { usePracticeLog } from '@/hooks/usePracticeLog';
 import { usePracticeOptions, usePracticeRound, type PracticeRound } from '@/hooks/usePracticeRound';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { useSmartSetupPractice } from '@/hooks/useSmartSetupPractice';
-import { useCubeLinkUp, useSmartCubeSettings } from '@/hooks/useSmartCube';
+import { useCubeLinkUp } from '@/hooks/useSmartCube';
 import { usePracticeFlavor } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
-import { usePracticeSettings } from '@/hooks/usePracticeSettings';
+import { usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { usePracticeSetup } from '@/hooks/usePracticeSetup';
 import { buildPracticeSetup, type LastLayerSetup } from '@/lib/last-layer-setup';
 import { aufStartOf, caseOffset } from '@/lib/auf-start';
@@ -200,7 +200,7 @@ export function LastLayerRandomTrainer<Id extends string>({
 
   // With a smart cube, either flow runs from the cube: solves are recorded in
   // this session's log as they stop, and the next case follows on Next.
-  const { holding: cubeHolding } = useSmartCubeSettings();
+  const cubeHolding = usePracticeHolding(practice);
   const cubeFlow = {
     practice,
     scramble: current ? current.setup.scramble : null,

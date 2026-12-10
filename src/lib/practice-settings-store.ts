@@ -1,7 +1,7 @@
 import { readStoredValue } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
-import { CUBE_COLOURS, fitsTop, type ColourHolding, type CubeColour, type CubeHolding } from '@/lib/smart-cube/holding';
-import { defaultF2LSlot, isF2LSlotColours, isF2LSlotPlace, type F2LSlot } from '@/lib/f2l-slot';
+import { CUBE_COLOURS, fitsTop, holdingColours, type ColourHolding, type CubeColour, type CubeHolding } from '@/lib/smart-cube/holding';
+import { defaultF2LSlot, isF2LSlotColours, isF2LSlotPlace, slotFor, type F2LSlot } from '@/lib/f2l-slot';
 import { SOLVE_EVENTS, type SolveEvent } from '@/lib/solve/solve-record';
 import { DEFAULT_INSPECTION_SECONDS, isInspectionSeconds, type InspectionSeconds } from '@/lib/solve/inspection';
 import type { Practice } from '@/types/practice';
@@ -33,6 +33,15 @@ export interface PracticeSettings {
    * versions drop it when they save.
    */
   f2lSlot?: F2LSlot;
+  /**
+   * The colour on top of each list's cube: its cards, case pages and
+   * practice (F2L's cross is the colour opposite it, chosen as the bottom).
+   * Absent for a list: the top of the Practice orientation, yellow or white,
+   * kept on the device; any top is written for every list before that
+   * orientation's top changes, so none changes by itself. Older versions
+   * drop it when they save.
+   */
+  tops?: Partial<Record<Practice, CubeColour>>;
   trainerMode: 'standard' | 'inverse';
   randomAuf: boolean;
   /**
@@ -131,6 +140,13 @@ function validSolves(raw: unknown): Partial<Pick<PracticeSettings, 'solves'>> {
   return Object.keys(solves).length ? { solves } : {};
 }
 
+function validTops(raw: unknown): Partial<Pick<PracticeSettings, 'tops'>> {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const value = raw as Record<string, unknown>;
+  const lists = PRACTICES.filter((practice) => isColour(value[practice]));
+  return lists.length ? { tops: Object.fromEntries(lists.map((practice) => [practice, value[practice]])) } : {};
+}
+
 function validF2LSlot(raw: unknown): Partial<Pick<PracticeSettings, 'f2lSlot'>> {
   if (typeof raw !== 'object' || raw === null) return {};
   const { colours, place } = raw as Record<string, unknown>;
@@ -144,6 +160,7 @@ function validSettings(raw: unknown): Partial<PracticeSettings> {
     ...(isAufDisplay(value.aufDisplay) ? { aufDisplay: value.aufDisplay } : {}),
     ...validAufDisplays(value.aufDisplays),
     ...validF2LSlot(value.f2lSlot),
+    ...validTops(value.tops),
     ...(value.trainerMode === 'standard' || value.trainerMode === 'inverse' ? { trainerMode: value.trainerMode } : {}),
     ...(typeof value.randomAuf === 'boolean' ? { randomAuf: value.randomAuf } : {}),
     ...(typeof value.alignAuf === 'boolean' ? { alignAuf: value.alignAuf } : {}),
@@ -196,7 +213,7 @@ const store = createLocalStore<PracticeSettings>(
 );
 
 export const { getSnapshot, getServerSnapshot, subscribe } = store;
-export function update(patch: Partial<Omit<PracticeSettings, 'aufDisplays' | 'f2lSlot'>>): void {
+export function update(patch: Partial<Omit<PracticeSettings, 'aufDisplays' | 'f2lSlot' | 'tops'>>): void {
   store.mutate((prev) => {
     const next = { ...prev, ...patch };
     return next.aufDisplay === prev.aufDisplay && next.trainerMode === prev.trainerMode &&
@@ -250,9 +267,41 @@ export function setAufDisplay(practice: Practice, display: AufDisplay): void {
     : { ...prev, aufDisplays: { ...prev.aufDisplays, [practice]: display } });
 }
 
-/** Which slot an F2L case's pair goes into, for a cube held this way when none was chosen. */
-export const f2lSlotOf = (settings: Pick<PracticeSettings, 'f2lSlot'>, holding: CubeHolding): F2LSlot =>
-  settings.f2lSlot ?? defaultF2LSlot(holding);
+/** The colour on top of `practice`'s cube: its own, else the Practice orientation's (`holding`). */
+export const topOf = (settings: Pick<PracticeSettings, 'tops'>, practice: Practice, holding: CubeHolding): CubeColour =>
+  settings.tops?.[practice] ?? holdingColours(holding).top;
+
+/**
+ * Write every list's top as it is now (each its own, else the Practice
+ * orientation's) and F2L's slot, so that a change of that orientation,
+ * which may come next, changes none of them by itself.
+ */
+export function keepTops(holding: CubeHolding): void {
+  store.mutate((prev) => PRACTICES.every((practice) => prev.tops?.[practice]) && prev.f2lSlot
+    ? prev
+    : {
+      ...prev,
+      tops: Object.fromEntries(PRACTICES.map((practice) => [practice, topOf(prev, practice, holding)])),
+      f2lSlot: f2lSlotOf(prev, holding),
+    });
+}
+
+/** Choose the colour on top of `practice`'s cube (F2L's is opposite the bottom chosen). */
+export function setTop(practice: Practice, top: CubeColour, holding: CubeHolding): void {
+  keepTops(holding);
+  store.mutate((prev) => prev.tops?.[practice] === top ? prev : { ...prev, tops: { ...prev.tops, [practice]: top } });
+}
+
+/**
+ * Which slot an F2L case's pair goes into, round F2L's top: the one chosen
+ * (as a slot of that top, slotFor), else front-right of the Practice
+ * orientation's front.
+ */
+export function f2lSlotOf(settings: Pick<PracticeSettings, 'f2lSlot' | 'tops'>, holding: CubeHolding): F2LSlot {
+  const top = topOf(settings, 'f2l', holding);
+  const own = settings.f2lSlot;
+  return own ? { colours: slotFor(top, own.colours), place: own.place } : defaultF2LSlot(top, holdingColours(holding).front);
+}
 
 /** Choose the F2L slot's colours or place (the rest as `f2lSlotOf` gives it for this holding). */
 export function setF2LSlot(patch: Partial<F2LSlot>, holding: CubeHolding): void {

@@ -426,3 +426,44 @@ for (const c of initCases) {
   assert.equal(result.pendingAfterTimeout, false, `${c.name}: never hidden for good`);
 }
 console.log(`Verified ${initCases.length} first-paint theme and language decisions.`);
+
+// Each list's cube colour (F2L's top, opposite its bottom; OLL's and PLL's
+// top): the Practice orientation's top until chosen, pinned for every list
+// before that orientation changes, and F2L's slot read round its top.
+{
+  const withStore = async (stored: Record<string, string>) => {
+    const values = new Map(Object.entries(stored));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    } });
+    return { store: await freshStore(), values };
+  };
+  const tops = (store: typeof import('@/lib/practice-settings-store'), holding: import('@/lib/smart-cube/holding').CubeHolding) =>
+    (['f2l', 'oll', 'pll'] as const).map((list) => store.topOf(store.getSnapshot(), list, holding)).join(' ');
+  try {
+    const first = await withStore({});
+    const { values } = first;
+    let { store } = first;
+    assert.equal(tops(store, 'yellow-blue'), 'yellow yellow yellow', 'new user: yellow on top, a white cross');
+    assert.deepEqual(store.f2lSlotOf(store.getSnapshot(), 'yellow-blue'), { colours: 'blue-red', place: 'FR' }, 'new user: blue-red slot');
+    assert.equal(tops(store, 'white-green'), 'white white white', 'practised white on top: kept for every list');
+    assert.deepEqual(store.f2lSlotOf(store.getSnapshot(), 'white-green'), { colours: 'green-red', place: 'FR' }, 'white on top, green front: green-red in front-right');
+    store.setTop('oll', 'red', 'yellow-blue');
+    assert.equal(tops(store, 'yellow-blue'), 'yellow red yellow', 'OLL chosen red; the others pinned');
+    assert.equal(tops(store, 'green-red'), 'yellow red yellow', 'a Practice orientation changed after changes none');
+    assert.deepEqual(store.getSnapshot().f2lSlot, { colours: 'blue-red', place: 'FR' }, 'F2L slot pinned too');
+    store.setTop('f2l', 'orange', 'yellow-blue');
+    assert.deepEqual(store.f2lSlotOf(store.getSnapshot(), 'yellow-blue'), { colours: 'blue-yellow', place: 'FR' }, 'red bottom: blue stays on the left');
+    assert.deepEqual(JSON.parse(values.get(sharedKey)!).tops, { f2l: 'orange', oll: 'red', pll: 'yellow' }, 'saved for the account as the slot is');
+    ({ store } = await withStore({ [sharedKey]: '{"tops":{"f2l":"pink","oll":"green","zbll":"red"},"f2lSlot":{"colours":"red-green","place":"BL"}}' }));
+    assert.deepEqual(store.getSnapshot().tops, { oll: 'green' }, 'unknown colours and lists are dropped');
+    assert.deepEqual(store.f2lSlotOf(store.getSnapshot(), 'white-blue'), { colours: 'green-red', place: 'BL' }, 'a slot named as with yellow on top reads round white');
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+  console.log('Verified each list\'s cube colour and its slot.');
+}

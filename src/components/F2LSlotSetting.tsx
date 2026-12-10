@@ -1,10 +1,10 @@
 'use client';
 
 import { useMounted } from '@/hooks/useMounted';
-import { useF2LSlot } from '@/hooks/usePracticeSettings';
+import { useCubeTop, useF2LSlot } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { F2L_SLOT_COLOURS, F2L_SLOT_PLACES, slotColours, type F2LSlotPlace } from '@/lib/f2l-slot';
+import { F2L_SLOT_PLACES, slotColours, slotPairs, type F2LSlotPlace } from '@/lib/f2l-slot';
 import { COLOUR_NAME, JoinedColours } from './CubeColourMark';
 import { InfoTip } from './InfoTip';
 import { Segmented } from './ui';
@@ -16,17 +16,19 @@ const PLACE_NAME: Record<F2LSlotPlace, MessageKey> = {
   BL: 'settings.f2lSlot.place.BL',
 };
 
-/** The slot's two colours, each pair as a solve's stages show it; shared by the list and practice. */
+/** The slot's two colours, each pair as a solve's stages show it, round the bottom chosen; shared by the list and practice. */
 export function F2LSlotColours() {
   const { t } = useT();
   const mounted = useMounted();
   const { slot, setSlot } = useF2LSlot();
+  // The four slots round the bottom chosen; before hydration, those of the default.
+  const { top } = useCubeTop('f2l');
   return (
     <Segmented
       label={t('settings.f2lSlot.coloursAria')}
       value={mounted ? slot.colours : null}
       onChange={(colours) => setSlot({ colours })}
-      options={F2L_SLOT_COLOURS.map((colours) => ({
+      options={slotPairs(mounted ? top : 'yellow').map((colours) => ({
         value: colours,
         icon: <JoinedColours colours={slotColours(colours)} />,
         name: slotColours(colours).map((colour) => t(COLOUR_NAME[colour])).join('-'),

@@ -17,10 +17,10 @@ import {
 } from '@/lib/smart-cube/cube-state';
 import { GanGen4Cipher, createCommandMessage, isValidGanGen4Packet, macFromCompanyData, parseMac, toKociembaFacelets, type GanCubeEvent } from '@/lib/smart-cube/gan-gen4';
 import { MAC_FORMAT_ERROR, startGanGen4Session, type GanTrafficRecord } from '@/lib/smart-cube/gan-gen4-session';
-import { CUBE_HOLDINGS, colourFrame, frameRotation, lastLayerFace, rotateFrame, userNotation, holdingFrame, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
+import { ALL_HOLDINGS, CUBE_HOLDINGS, colourFrame, frameRotation, lastLayerFace, rotateFrame, userNotation, holdingFrame, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
 import { advanceGuide, applyPlan, guideView, isGuideComplete, planSetup, GUIDE_START, type GuideProgress, type SetupPlan } from '@/lib/smart-cube/setup-guide';
 import { completionStart, cubingTransformationData, guideHint, HINT_SHARE, moveTimeAt, nextGuideMove, smootherStep, turnBetween } from '@/lib/smart-cube/guide-cube';
-import { manualStart, sessionMove, startSession, type TrainerSession } from '@/lib/smart-cube/trainer-session';
+import { isPracticeGoal, manualStart, sessionMove, startSession, type TrainerSession } from '@/lib/smart-cube/trainer-session';
 import { smartCubeUnsupported } from '@/lib/smart-cube/support';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { TEST_CUBE_KEYS, TestCube, moveForKey, stepTurns, testCubeTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
@@ -30,7 +30,7 @@ import { liveMoves, readMoveCount, readNotation, readTurns, SLICE_WINDOW_MS, typ
 import { countMoves } from '@/lib/move-count';
 import { isResetGesture, manualStartVirtual, resetVirtual, startVirtual, virtualMove, virtualNotation, type VirtualSession } from '@/lib/smart-cube/virtual-session';
 import { displayRotation } from '@/lib/smart-cube/holding';
-import { F2L_STICKERING_MASK, f2lStickeringMask } from '@/lib/f2l-stickering-mask';
+import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { OLL_STICKERING_MASK, ollStickeringMask } from '@/lib/oll-stickering-mask';
 
 let checks = 0;
@@ -95,7 +95,7 @@ eq(cubeTurns(planSetup('R R', 'white-green')!), 'R2', 'repeated turns merge');
 const kpuzzle = await cube3x3x3.kpuzzle();
 const kSolved = kpuzzle.defaultPattern();
 const ROTATIONS = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((a) => ['', 'y', 'y2', "y'"].map((b) => `${a} ${b}`.trim()));
-const PREFIX: Record<CubeHolding, string> = {
+const PREFIX: Record<string, string> = {
   'yellow-blue': 'x2', 'yellow-green': 'z2', 'yellow-red': 'x2 y', 'yellow-orange': "x2 y'",
   'white-green': '', 'white-blue': 'y2', 'white-red': 'y', 'white-orange': "y'",
 };
@@ -128,7 +128,7 @@ function compare(holding: CubeHolding, alg: string, goal: 'f2l' | 'oll', label: 
   const ll = lastLayerFace(holding);
   const mine = applyPlan(SOLVED, plan);
   const ours = goal === 'f2l' ? isF2LSolved(mine, ll) : isLastLayerOriented(mine, ll);
-  const theirs = kGoal(kSolved.applyAlg(`${PREFIX[holding]} ${alg}`), ll, goal);
+  const theirs = kGoal(kSolved.applyAlg(`${PREFIX[holding]} ${alg}`), ll as 'U' | 'D', goal);
   assert.equal(ours, theirs, `${label} (${holding}): ours ${ours}, cubing.js ${theirs}`);
   compared++;
   if (ours) reached++;
@@ -146,6 +146,37 @@ for (const holding of CUBE_HOLDINGS) {
 }
 checks += compared;
 console.log(`  ${compared} preset checks agree with cubing.js (${reached} reach the goal).`);
+// Held with any other top (a side colour's last layer), an algorithm in the
+// user's notation reaches the goal exactly when it does held yellow-blue,
+// whose goal cubing.js agrees with above: presets and random turns.
+{
+  const goalIn = (holding: CubeHolding, alg: string, goal: 'f2l' | 'oll' | 'pll') => {
+    const state = applyPlan(SOLVED, planSetup(alg, holding)!);
+    return isPracticeGoal(goal, state, lastLayerFace(holding));
+  };
+  const algs: [string, 'f2l' | 'oll' | 'pll'][] = [
+    ...ALL_F2LS.flatMap((def) => F2L_PRESET_ALGORITHMS[def.id].map((p): [string, 'f2l'] => [`${def.setupAlg} ${p}`, 'f2l'])),
+    ...ALL_OLLS.flatMap((def) => OLL_PRESET_ALGORITHMS[def.id].map((p): [string, 'oll'] => [`${def.setupAlg} ${rotationNeutral(p)}`, 'oll'])),
+    ...Object.values(PRESET_ALGORITHMS).flatMap((presets) => presets.map((p): [string, 'pll'] => [rotationNeutral(p), 'pll'])),
+    ...Object.values(PRESET_ALGORITHMS).flatMap((presets) => presets.map((p): [string, 'oll'] => [rotationNeutral(p), 'oll'])),
+  ];
+  const noise = ["R U R'", "U", "F R U' R' F'", "R U R' U' M' U R U' r'", "U2 L' U' L", "y R U R'"];
+  let same = 0;
+  for (const holding of ALL_HOLDINGS.filter((h) => !CUBE_HOLDINGS.includes(h))) {
+    for (const [alg, goal] of algs) {
+      eq(goalIn(holding, alg, goal), goalIn('yellow-blue', alg, goal), `${holding} ${goal}: ${alg}`);
+      same++;
+    }
+    for (const [i, extra] of noise.entries()) {
+      for (const goal of ['f2l', 'oll', 'pll'] as const) {
+        const alg = `${algs[i * 37 % algs.length][0]} ${extra}`;
+        eq(goalIn(holding, alg, goal), goalIn('yellow-blue', alg, goal), `${holding} ${goal}: ${alg}`);
+        same++;
+      }
+    }
+  }
+  console.log(`  ${same} goals held with a side colour on top match yellow on top.`);
+}
 
 // --- the 3D guide cube: the cube's state handed to cubing.js, the rotation
 // for each way of holding it, and the next move it shows.
@@ -458,7 +489,7 @@ for (const def of ALL_F2LS) {
   }
 }
 let attempts = 0;
-for (const holding of CUBE_HOLDINGS) {
+for (const holding of ALL_HOLDINGS) {
   for (const { practice, setup, solution, label } of trials) {
     attempt(practice, holding, setup, solution, label);
     attempts++;
@@ -513,7 +544,7 @@ eq([turnsPerSecond(12, 2000), turnsPerSecond(5, 0)], [6, 0], 'TPS, and zero for 
     "M2 U M U2 M' U M2", "M2 U' M U2 M' U' M2", "M2 U M2 U2 M2 U M2", "M' U M2 U M2 U M' U2 M2",
     "M' U M U2 M' U M", "R U R' U' M' U R U' R'", "E R E' R'", "S U S' U'", "F R U R' U' S R U R' U' F' S'",
   ];
-  for (const holding of CUBE_HOLDINGS) {
+  for (const holding of ALL_HOLDINGS) {
     const frame = holdingFrame(holding);
     for (const alg of SLICE_ALGS) {
       const reports = reportsOf(alg, frame);
@@ -614,12 +645,15 @@ eq(manualStart(startSession('pll', 'D', planSetup(TPERM, 'yellow-blue')!, SOLVED
   const shown = (mask: Mask) => Object.fromEntries(Object.entries(mask.orbits).map(([orbit, { pieces }]) => [
     orbit, pieces.flatMap((p, i) => (p?.facelets.some((f) => f === 'regular') ? [i] : [])),
   ]));
-  eq(f2lStickeringMask('D'), F2L_STICKERING_MASK, 'the F2L view keeps its mask');
   eq(ollStickeringMask('D'), OLL_STICKERING_MASK, 'the OLL view keeps its mask');
   eq(shown(f2lStickeringMask('D')), { CORNERS: [0, 1, 2, 3], EDGES: [0, 1, 2, 3, 8, 9, 10, 11], CENTERS: [0, 1, 2, 3, 4] }, 'F2L, yellow top: the yellow layer is grey');
   eq(shown(f2lStickeringMask('U')), { CORNERS: [4, 5, 6, 7], EDGES: [4, 5, 6, 7, 8, 9, 10, 11], CENTERS: [1, 2, 3, 4, 5] }, 'F2L, white top: the white layer is grey');
   eq(shown(ollStickeringMask('D')), { CORNERS: [4, 5, 6, 7], EDGES: [4, 5, 6, 7], CENTERS: [5] }, 'OLL, yellow top: only the yellow layer');
   eq(shown(ollStickeringMask('U')), { CORNERS: [0, 1, 2, 3], EDGES: [0, 1, 2, 3], CENTERS: [0] }, 'OLL, white top: only the white layer');
+  // A red top (cubing.js's R): UFR URB DRF DBR, UR DR FR BR, the R centre.
+  eq(shown(f2lStickeringMask('R')), { CORNERS: [2, 3, 5, 6], EDGES: [0, 2, 3, 4, 6, 7, 9, 11], CENTERS: [0, 1, 2, 4, 5] }, 'F2L, red top: the red layer is grey');
+  eq(shown(ollStickeringMask('R')), { CORNERS: [0, 1, 4, 7], EDGES: [1, 5, 8, 10], CENTERS: [3] }, 'OLL, red top: only the red layer');
+  ok((ollStickeringMask('R') as Mask).orbits.CORNERS.pieces[0]!.facelets.join() === 'ignored,ignored,regular', 'OLL, red top: UFR shows its R facelet alone');
   for (const ll of ['U', 'D'] as const) {
     const mask = ollStickeringMask(ll) as Mask;
     ok(Object.values(mask.orbits).every(({ pieces }) => pieces.every((p) => p!.facelets.slice(1).every((f) => f === 'ignored'))), `OLL ${ll}: only the top colour facelet shows`);
@@ -739,7 +773,7 @@ eq(moveForKey('z'), null, 'an unmapped key turns nothing');
 for (const [key, move] of Object.entries(TEST_CUBE_KEYS)) {
   ok(testCubeTurns(move, holdingFrame('yellow-blue')) !== null, `key ${key} (${move}) can be made`);
 }
-for (const holding of CUBE_HOLDINGS) {
+for (const holding of ALL_HOLDINGS) {
   const home = holdingFrame(holding);
   for (const alg of ["R U R' U'", "r U R' U' r' F R F'", "M2 U M U2 M' U M2", "y R U2 R' x' U z2 F", "(R U R' U')3 R2"]) {
     const planned = testCubeTurns(alg, home)!;
@@ -755,7 +789,7 @@ for (const holding of CUBE_HOLDINGS) {
 eq(testCubeTurns('R Q', holdingFrame('yellow-blue')), null, 'an unknown move is refused');
 // Every preset's setup, made by the test cube, brings the guide to ready.
 let testCubeSetups = 0;
-for (const holding of CUBE_HOLDINGS) {
+for (const holding of ALL_HOLDINGS) {
   for (const [practice, presets] of [['pll', PRESET_ALGORITHMS], ['oll', OLL_PRESET_ALGORITHMS]] as const) {
     for (const algs of Object.values(presets) as readonly (readonly string[])[]) {
       for (const alg of algs) {
@@ -778,7 +812,7 @@ for (const holding of CUBE_HOLDINGS) {
 console.log(`  ${testCubeSetups} preset setups made by the test cube reach ready.`);
 // The rest of a guide, from part way, with a wrong turn on the way: its turns reach ready.
 let guideRests = 0;
-for (const holding of CUBE_HOLDINGS) {
+for (const holding of ALL_HOLDINGS) {
   for (const algs of Object.values(OLL_PRESET_ALGORITHMS) as readonly (readonly string[])[]) {
     const setup = invertAlg(rotationNeutral(algs[0]));
     const plan = planSetup(setup, holding);

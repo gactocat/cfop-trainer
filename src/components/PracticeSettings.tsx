@@ -4,13 +4,12 @@ import { useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePracticeOptions } from '@/hooks/usePracticeRound';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
-import { usePracticeSettings } from '@/hooks/usePracticeSettings';
+import { setPracticeFront, useCubeTop, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { usePracticeMode } from '@/hooks/useTrainerMode';
 import { useT } from '@/hooks/useT';
 import { isCubeFlavor, trainerFlavor } from '@/lib/practice-mode';
 import { AUTO_NEXT_SECONDS, DEFAULT_AUTO_NEXT_SECONDS, setAutoNext, setAutoNextSeconds, setMeasureRecognition } from '@/lib/practice-settings-store';
-import { fitsTop, holdingColours, holdingOf, HOLDING_TOPS } from '@/lib/smart-cube/holding';
-import { setHolding } from '@/lib/smart-cube-settings-store';
+import { fitsTop, frontFor, holdingColours, oppositeColour } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { AppModal } from './AppModal';
 import { AufStartToggle } from './AufStartToggle';
@@ -26,23 +25,28 @@ export type PracticeScope = 'random' | 'case';
 
 /**
  * How the cube is held while practising, chosen as the solve's scramble
- * orientation is: the top colour (the last layer: yellow or white) and the front
- * colour beside it. A top that no longer fits the front keeps the front's
- * side, so changing the top never leaves no holding. F2L chooses the top
- * only: its slot turns the cube about it (F2LSlotChoice).
+ * orientation is: the top colour, any of six and the same setting as the
+ * list's (F2L shows its bottom, the cross, opposite it), and for OLL and
+ * PLL the front colour beside it. A front that no longer fits the top gives
+ * way (frontFor). F2L has no front: its slot turns the cube about the top
+ * (F2LSlotChoice).
  */
-function HoldingSwatches({ topOnly }: { topOnly: boolean }) {
+function HoldingSwatches({ practice }: { practice: TrainerPractice }) {
   const { t } = useT();
   const { holding } = useSmartCubeSettings();
-  const { top, front } = holdingColours(holding);
+  const { top, setTop } = useCubeTop(practice);
+  const front = frontFor(top, holdingColours(holding).front);
+  if (practice === 'f2l') {
+    return (
+      <Swatches label={t('settings.cubeColour.bottom')} value={oppositeColour(top)} allowed={() => true}
+        onPick={(bottom) => setTop(oppositeColour(bottom))} />
+    );
+  }
   return (
     <div className="space-y-3">
-      <Swatches label={t('solve.settings.top')} value={top} allowed={(colour) => HOLDING_TOPS.includes(colour)}
-        onPick={(next) => setHolding(holdingOf({ top: next, front: fitsTop(next, front) ? front : 'blue' }) ?? holding)} />
-      {!topOnly && (
-        <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
-          onPick={(next) => setHolding(holdingOf({ top, front: next }) ?? holding)} />
-      )}
+      <Swatches label={t('solve.settings.top')} value={top} allowed={() => true} onPick={setTop} />
+      <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
+        onPick={(next) => setPracticeFront(top, next, holding)} />
     </div>
   );
 }
@@ -58,8 +62,8 @@ function F2LSlotChoice() {
 }
 
 // How to practise, as setting rows like the top page's: the smart cube, the
-// mode (with or without setup), how the cube is held (for F2L, the top and
-// the slot), the AUF, and for random practice, with a
+// mode (with or without setup), how the cube is held (for F2L, the bottom
+// and the slot), the AUF, and for random practice, with a
 // cube whether recognition is timed apart and whether to take each selected
 // case once. Kept as chosen (mode, AUF and recognition in the practice settings,
 // with a cube, whether the result goes on to the next case by itself and
@@ -92,7 +96,7 @@ function PracticeSettingsForm({ practice, scope }: { practice: TrainerPractice; 
       </SettingRow>
       {/* Always shown: the setup, the 3D cube and a smart cube's turns all follow it. */}
       <SettingRow label={t('smartCube.holding.title')} info="practice.settings.holding" stacked>
-        <HoldingSwatches topOnly={practice === 'f2l'} />
+        <HoldingSwatches practice={practice} />
       </SettingRow>
       {practice === 'f2l' && (
         <SettingRow label={t('settings.f2lSlot.title')} info="practice.settings.f2lSlot" stacked>

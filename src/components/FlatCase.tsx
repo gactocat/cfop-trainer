@@ -10,17 +10,24 @@
 import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { apply as applyAlg, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
+import { DEFAULT_HOLDING, FACE_COLOUR, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
 
-const HOME: Record<Face, string> = {
-  U: STICKER_COLOURS.yellow, D: STICKER_COLOURS.white, F: STICKER_COLOURS.blue,
-  B: STICKER_COLOURS.green, R: STICKER_COLOURS.red, L: STICKER_COLOURS.orange,
-};
+/**
+ * Each face's colour, the cube held this way: the case is worked out in the
+ * app's orientation (yellow up, blue front), whose faces then take the
+ * holding's colours (yellow-blue draws them as they are).
+ */
+function palette(holding: CubeHolding): Record<Face, string> {
+  const frame = holdingFrame(holding);
+  return Object.fromEntries((['U', 'D', 'F', 'B', 'R', 'L'] as const).map((face) => [face, STICKER_COLOURS[FACE_COLOUR[frame[face]]]])) as Record<Face, string>;
+}
 
 /** A sticker's size and corners, as shares of a cell. */
 const SCALE = 0.9;
 const RADIUS = 0.14;
 const BODY = 'fill-zinc-300 dark:fill-zinc-700';
 const IGNORED = 'fill-zinc-400 dark:fill-zinc-500';
+const WHITE_EDGE = 'stroke-zinc-300 [stroke-width:0.05] dark:stroke-transparent';
 
 interface Shape { d: string; fill?: string; className?: string }
 
@@ -53,9 +60,11 @@ function Shapes({ shapes, half, size, className, label }: { shapes: Shape[]; hal
 }
 
 /** A sticker's fill: its colour, or the ignored grey. */
-function stickerShape(d: string, sticker: Sticker, shown: boolean): Shape {
+function stickerShape(d: string, sticker: Sticker, shown: boolean, colours: Record<Face, string>): Shape {
   if (!shown) return { d, className: IGNORED };
-  return { d, fill: HOME[sticker.face] };
+  const fill = colours[sticker.face];
+  // A white sticker outside the body (a side's, with a side colour on top) is outlined on a light card.
+  return fill === STICKER_COLOURS.white ? { d, fill, className: WHITE_EDGE } : { d, fill };
 }
 
 /** The cube's outline (the hull of its corners) with its corners rounded. */
@@ -91,13 +100,14 @@ const VISIBLE: Vec[] = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
 /**
  * An F2L case as the list shows it: three faces from the front right, the
  * last layer grey. `setup` is in the app's orientation (yellow up, blue
- * front), as cubing.js's after its `x2`.
+ * front), as cubing.js's after its `x2`; the cube is drawn held `holding`.
  */
-export function FlatF2LCase({ setup, className, label, onFail }: {
-  setup: string; className?: string; label: string; onFail: () => void;
+export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label, onFail }: {
+  setup: string; holding?: CubeHolding; className?: string; label: string; onFail: () => void;
 }) {
   const state = useCase(setup, onFail);
   if (!state) return null;
+  const colours = palette(holding);
   const project = projector();
   const shapes: Shape[] = [{ d: roundedHull(project), className: BODY }];
   for (const n of VISIBLE) {
@@ -107,7 +117,7 @@ export function FlatF2LCase({ setup, className, label, onFail }: {
       const local: Vec = [a[0] * i + b[0] * j, a[1] * i + b[1] * j, a[2] * i + b[2] * j];
       const sticker = stickerAt(state, [n[0] + local[0], n[1] + local[1], n[2] + local[2]], n);
       const c: Vec = [centre[0] + local[0], centre[1] + local[1], centre[2] + local[2]];
-      shapes.push(stickerShape(toPath(roundedSquare(c, a, b, 0.5 * SCALE, RADIUS).map(project)), sticker, !sticker.ll));
+      shapes.push(stickerShape(toPath(roundedSquare(c, a, b, 0.5 * SCALE, RADIUS).map(project)), sticker, !sticker.ll, colours));
     }
   }
   return <Shapes shapes={shapes} half={3.1} className={className} label={label} />;
@@ -115,13 +125,14 @@ export function FlatF2LCase({ setup, className, label, onFail }: {
 
 /**
  * A last layer case from above, the side stickers' top rows round it: PLL
- * shows every colour, OLL the top colour alone.
+ * shows every colour, OLL the top colour alone. The cube is drawn held `holding`.
  */
-export function FlatLLCase({ practice, setup, className, label, onFail }: {
-  practice: 'oll' | 'pll'; setup: string; className?: string; label: string; onFail: () => void;
+export function FlatLLCase({ practice, setup, holding = DEFAULT_HOLDING, className, label, onFail }: {
+  practice: 'oll' | 'pll'; setup: string; holding?: CubeHolding; className?: string; label: string; onFail: () => void;
 }) {
   const state = useCase(setup, onFail);
   if (!state) return null;
+  const colours = palette(holding);
   const rect = (cx: number, cy: number, w: number, h: number, r: number) =>
     toPath(roundedSquare([0, 0, 0], [1, 0, 0], [0, 1, 0], 0.5, Math.min(r, 0.5)).map(([x, y]) => [cx + x * w, cy + y * h] as [number, number]));
   const shown = (s: Sticker) => s.ll && (practice === 'pll' || s.face === 'U');
@@ -129,7 +140,7 @@ export function FlatLLCase({ practice, setup, className, label, onFail }: {
   // The top face: x across, front at the bottom.
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = stickerAt(state, [i, 1, j], [0, 1, 0]);
-    shapes.push(stickerShape(rect(i, j, SCALE, SCALE, RADIUS / SCALE), s, shown(s)));
+    shapes.push(stickerShape(rect(i, j, SCALE, SCALE, RADIUS / SCALE), s, shown(s), colours));
   }
   // The side stickers, thinner, just outside it.
   const strip = 0.42;
@@ -145,7 +156,7 @@ export function FlatLLCase({ practice, setup, className, label, onFail }: {
       const s = stickerAt(state, pos, n);
       const w = vertical ? strip : SCALE;
       const h = vertical ? SCALE : strip;
-      shapes.push(stickerShape(rect(cx, cy, w, h, (RADIUS / Math.max(w, h)) * 0.9), s, shown(s)));
+      shapes.push(stickerShape(rect(cx, cy, w, h, (RADIUS / Math.max(w, h)) * 0.9), s, shown(s), colours));
     }
   }
   return <Shapes shapes={shapes} half={2.4} className={className} label={label} />;

@@ -11,16 +11,18 @@ import { F2L_IDS } from '@/types/f2l';
 import { PLL_IDS } from '@/types/pll';
 import { algorithmMoves, practiceReplay, type PracticeCubeSolve } from '@/lib/practice-replay';
 import { FACES } from '@/lib/smart-cube/cube-state';
-import { CUBE_HOLDINGS } from '@/lib/smart-cube/holding';
+import { CUBE_HOLDINGS, holdingColours, holdingOf } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import {
-  bestK, DAY_MS, fromBase64Url, MAX_TURNS, readScramble, Reader, SOLVE_LINK_MAX, SOLVE_LINK_PARAM, SOLVE_LINK_PATH,
+  bestK, DAY_MS, fromBase64Url, holdingIndex, HOLDINGS, MAX_TURNS, readScramble, Reader, SOLVE_LINK_MAX, SOLVE_LINK_PARAM, SOLVE_LINK_PATH,
   toBase64Url, writeScramble, Writer,
 } from '@/lib/solve/solve-link';
 
 /** The first 8 bits of a practice attempt's link. */
 export const PRACTICE_LINK_VERSION = 2;
+/** The same, for a smart cube's attempt held with a top other than yellow or white: its holding in 5 bits (any of 24). */
+const PRACTICE_LINK_ANY_HOLDING = 3;
 
 /** A practice attempt as its link carries it. */
 export interface SharedAttempt {
@@ -50,7 +52,9 @@ export const linkSolution = (solution: string) => algorithmMoves(solution).join(
 
 function writeAttempt(a: SharedAttempt): Uint8Array | null {
   const w = new Writer();
-  w.put(PRACTICE_LINK_VERSION, 8);
+  // A holding with yellow or white on top is written as before, so older versions read the link.
+  const anyHolding = a.cube !== null && !CUBE_HOLDINGS.includes(a.cube.holding);
+  w.put(anyHolding ? PRACTICE_LINK_ANY_HOLDING : PRACTICE_LINK_VERSION, 8);
   w.put(PRACTICES.indexOf(a.practice), 2);
   const caseIndex = CASES[a.practice].indexOf(a.caseId);
   if (caseIndex < 0) return null;
@@ -77,7 +81,11 @@ function writeAttempt(a: SharedAttempt): Uint8Array | null {
   if (a.cube) {
     const { holding, scramble, turns } = a.cube;
     if (turns.length === 0) return null;
-    w.put(CUBE_HOLDINGS.indexOf(holding), 3);
+    if (anyHolding) {
+      const i = holdingIndex(holdingColours(holding));
+      if (i < 0) return null;
+      w.put(i, 5);
+    } else w.put(CUBE_HOLDINGS.indexOf(holding), 3);
     writeScramble(w, scramble);
     // To the millisecond, as the cube reports them: a turn's time decides whether it reads with the next as a slice (60 ms).
     const steps = turns.map((t, i) => Math.round(t.cubeTime - (i === 0 ? t.cubeTime : turns[i - 1].cubeTime)));
@@ -96,7 +104,8 @@ function writeAttempt(a: SharedAttempt): Uint8Array | null {
 
 function readAttempt(bytes: Uint8Array): SharedAttempt {
   const r = new Reader(bytes);
-  if (r.get(8) !== PRACTICE_LINK_VERSION) throw new Error('version');
+  const version = r.get(8);
+  if (version !== PRACTICE_LINK_VERSION && version !== PRACTICE_LINK_ANY_HOLDING) throw new Error('version');
   const p = r.get(2);
   if (p >= PRACTICES.length) throw new Error('practice');
   const practice = PRACTICES[p];
@@ -124,8 +133,12 @@ function readAttempt(bytes: Uint8Array): SharedAttempt {
   const moveCount = r.get(1) ? r.eg(3, 1000) : null;
   let cube: PracticeCubeSolve | null = null;
   if (r.get(1)) {
-    const h = r.get(3);
-    const holding = CUBE_HOLDINGS[h];
+    let holding;
+    if (version === PRACTICE_LINK_ANY_HOLDING) {
+      const i = r.get(5);
+      if (i >= HOLDINGS.length) throw new Error('holding');
+      holding = holdingOf(HOLDINGS[i])!;
+    } else holding = CUBE_HOLDINGS[r.get(3)];
     const scramble = readScramble(r);
     const count = r.eg(6, MAX_TURNS);
     if (count === 0) throw new Error('turns');

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
-import { useAufDisplay, useF2LSlot } from '@/hooks/usePracticeSettings';
+import { useAufDisplay, useCaseHolding } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
-import { F2L_STICKERING_MASK } from '@/lib/f2l-stickering-mask';
-import { colourRotation } from '@/lib/f2l-slot';
+import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
+import { displayRotation, lastLayerFace } from '@/lib/smart-cube/holding';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
 import { FlatF2LCase } from './FlatCase';
@@ -59,8 +59,8 @@ export function F2L3DPlayer({
   const tell = useRef(onPlayer);
   useEffect(() => { tell.current = onPlayer; });
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
-  // The slot's colours chosen for the list (f2l-slot.ts); its place is practice's alone.
-  const slotColours = useF2LSlot().slot.colours;
+  // The list's top and the slot's colours in front-right (f2l-slot.ts); the slot's place is practice's alone.
+  const holding = useCaseHolding('f2l');
   const hostRef = useRef<HTMLDivElement | null>(null);
   // A player that stays empty on screen is made again (usePlayerWatch).
   const { generation, watch } = usePlayerWatch('F2L3DPlayer', () => ({ algorithm, setupAlg, auf, uOffset }));
@@ -127,8 +127,8 @@ export function F2L3DPlayer({
     // offset regardless of the display mode (baking the AUF in would undo the
     // point of the exercise), and the algorithm plays with the combined U turn
     // that gets from the shown orientation back to the algorithm's AUF.
-    // The slot's colours turn the cube (by y) before the case is set up.
-    const { setupWithAuf, playAlg } = shownCase(`x2 ${colourRotation(slotColours)} ${setupAlg}`);
+    // The list's top and the slot's colours turn the cube before the case is set up (x2 for yellow-blue).
+    const { setupWithAuf, playAlg } = shownCase(`${displayRotation(holding)} ${setupAlg}`);
     player.setAttribute('experimental-setup-alg', setupWithAuf);
     // `'start'` anchors the setup-alg to the START of the timeline, so the
     // resting (initial) position is the case (adjusted by the AUF in 'cube'
@@ -145,7 +145,7 @@ export function F2L3DPlayer({
     player.style.width = '100%';
     player.style.height = '100%';
     const unwatch = drawOnPage(player);
-    (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = F2L_STICKERING_MASK;
+    (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = f2lStickeringMask(lastLayerFace(holding));
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
     setMounted(true);
@@ -161,7 +161,7 @@ export function F2L3DPlayer({
     };
     // shownCase reads the props listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, slotColours, generation, watch, flat]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, holding, generation, watch, flat]);
 
   return (
     <div
@@ -170,7 +170,7 @@ export function F2L3DPlayer({
       aria-label={mounted || flat ? t('view.f2l3d') : t('view.f2l3dLoading')}
     >
       {flat && hydrated && (
-        <FlatF2LCase setup={shownCase(`${colourRotation(slotColours)} ${setupAlg}`).setupWithAuf} className="size-full" label="" onFail={onFail} />
+        <FlatF2LCase setup={shownCase(setupAlg).setupWithAuf} holding={holding} className="size-full" label="" onFail={onFail} />
       )}
     </div>
   );

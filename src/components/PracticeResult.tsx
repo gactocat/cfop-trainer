@@ -156,7 +156,7 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
       </div>
     );
   }
-  return <LastLayerPlayer practice={practice} setupAlg={setup} className={`${className} shrink-0`} />;
+  return <LastLayerPlayer practice={practice} setupAlg={setup} holding={holding} className={`${className} shrink-0`} />;
 }
 
 /**

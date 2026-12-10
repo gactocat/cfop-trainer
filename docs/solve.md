@@ -775,18 +775,19 @@ practice) is shared the same way, on the same page (`/s?d=…`):
 `lib/practice-link.ts` (`encodePracticeLink`, `decodePracticeLink`) with
 the same bits, Exp-Golomb and base64url. Its first 8 bits are `2`, so a
 solve's link (version 1) reads as before and each reader refuses the
-other's. In order:
+other's; `3` for a smart cube's attempt held with a top other than yellow
+or white, its holding then in 5 bits (as a solve's colours). In order:
 
 | Field | Bits |
 | --- | --- |
-| version | 8: `2` |
+| version | 8: `2` (`3`: the holding in 5 bits) |
 | practice | 2: `f2l`, `oll`, `pll` |
 | case | 6: its index in `F2L_IDS`, `OLL_IDS` or `PLL_IDS` |
 | algorithm | 1: packed (0) or text (1). Packed: Exp-Golomb k=3 move count, each move 7 bits: one of U D R L F B u d r l f b M E S x y z with no suffix, 2, ' or 2'. Text (a move outside those, such as R3): Exp-Golomb k=5 length, then 7-bit ASCII. Brackets are dropped |
 | time | Exp-Golomb k=10, ms |
 | recognition | 1: present; then Exp-Golomb k=10, ms |
 | move count | 1: present; then Exp-Golomb k=3 |
-| smart cube | 1: present; then 3 bits holding (`CUBE_HOLDINGS`), the setup as a solve's scramble is written, Exp-Golomb k=6 turn count, 3 bits k, and for each turn 4 bits (as a solve's) and Exp-Golomb with that k of the ms since the turn before |
+| smart cube | 1: present; then 3 bits holding (`CUBE_HOLDINGS`; version 3: 5 bits, one of the 24 top and front pairs as a solve's), the setup as a solve's scramble is written, Exp-Golomb k=6 turn count, 3 bits k, and for each turn 4 bits (as a solve's) and Exp-Golomb with that k of the ms since the turn before |
 
 Turn times are kept to the millisecond, not 10 ms: whether two turns of
 opposite faces read as a slice (60 ms apart) depends on them, and an

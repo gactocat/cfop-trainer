@@ -79,11 +79,15 @@ export function stateFromArrays(cp: number[], co: number[], ep: number[], eo: nu
   return { cp: [...cp], co: [...co], ep: [...ep], eo: [...eo] };
 }
 
-// The last layer is the U or D face of the cube's frame, depending on how the
-// cube is held (yellow on top is the cube's D face).
-export type LastLayerFace = 'U' | 'D';
-const LL_CORNERS: Record<LastLayerFace, readonly number[]> = { U: [0, 1, 2, 3], D: [4, 5, 6, 7] };
-const LL_EDGES: Record<LastLayerFace, readonly number[]> = { U: [0, 1, 2, 3], D: [4, 5, 6, 7] };
+// The last layer is the face of the cube's frame on top as the cube is held:
+// any of the six (yellow on top is the cube's D face, white its U face).
+export type LastLayerFace = Face;
+// Each corner's and edge's faces, in the order of its stickers' twist (as cfop-split.ts).
+const CORNER_FACES: readonly Face[][] = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
+const EDGE_FACES: readonly Face[][] = [['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'], ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'], ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']];
+const onFace = (pieces: readonly Face[][], face: Face) => pieces.flatMap((faces, i) => (faces.includes(face) ? [i] : []));
+const LL_CORNERS = Object.fromEntries(FACES.map((f) => [f, onFace(CORNER_FACES, f)])) as Record<Face, number[]>;
+const LL_EDGES = Object.fromEntries(FACES.map((f) => [f, onFace(EDGE_FACES, f)])) as Record<Face, number[]>;
 
 /** Every piece outside the last layer is home and untwisted. */
 export function isF2LSolved(s: CubeState, ll: LastLayerFace): boolean {
@@ -100,9 +104,18 @@ export function isF2LSolved(s: CubeState, ll: LastLayerFace): boolean {
 
 /** F2L is solved and the last layer face is one colour (OLL done). */
 export function isLastLayerOriented(s: CubeState, ll: LastLayerFace): boolean {
-  return isF2LSolved(s, ll)
-    && LL_CORNERS[ll].every((p) => s.co[p] === 0)
-    && LL_EDGES[ll].every((p) => s.eo[p] === 0);
+  if (!isF2LSolved(s, ll)) return false;
+  // The sticker on the last layer's face at each of its places: the piece's
+  // sticker that its twist brings there (facelets in cfop-split.ts).
+  const cornerOk = LL_CORNERS[ll].every((p) => {
+    const at = CORNER_FACES[p].indexOf(ll);
+    return CORNER_FACES[s.cp[p]][(at - s.co[p] + 3) % 3] === ll;
+  });
+  const edgeOk = LL_EDGES[ll].every((p) => {
+    const at = EDGE_FACES[p].indexOf(ll);
+    return EDGE_FACES[s.ep[p]][(at - s.eo[p] + 2) % 2] === ll;
+  });
+  return cornerOk && edgeOk;
 }
 
 /** Solved apart from a turn of the last layer (PLL done, final AUF ignored). */

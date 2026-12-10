@@ -2,17 +2,20 @@
 // on U, green on F). A frame maps each position the user sees to the cube face
 // sitting there; face turns keep their direction under any rotation.
 
-import type { Amount, Face, LastLayerFace } from '@/lib/smart-cube/cube-state';
+import type { Amount, Face } from '@/lib/smart-cube/cube-state';
 
 /**
- * How a practice's cube is held, by its top and front colours: the last
- * layer (yellow or white, the cube's D or U face) on top, any side colour in
- * front. Versions before kept only yellow-blue, yellow-green and
- * white-green, and fall back to yellow-blue for the others.
+ * How a practice's cube is held, by its top and front colours: any top
+ * colour with any front colour beside it, 24 in all (F2L's top is the one
+ * opposite its cross, OLL's and PLL's is the last layer). Versions before
+ * kept only yellow or white on top (CUBE_HOLDINGS), and before that only
+ * yellow-blue, yellow-green and white-green.
  */
-export type CubeHolding =
-  | 'yellow-blue' | 'yellow-green' | 'yellow-red' | 'yellow-orange'
-  | 'white-green' | 'white-blue' | 'white-red' | 'white-orange';
+export type CubeColour = 'white' | 'yellow' | 'green' | 'blue' | 'red' | 'orange';
+const OPPOSITE_COLOUR: Record<CubeColour, CubeColour> = { white: 'yellow', yellow: 'white', green: 'blue', blue: 'green', red: 'orange', orange: 'red' };
+
+export type CubeHolding = `${CubeColour}-${CubeColour}`;
+/** The holdings with yellow or white on top, in the order links number them (practice-link.ts, solve-link.ts). */
 export const CUBE_HOLDINGS: readonly CubeHolding[] = [
   'yellow-blue', 'yellow-green', 'yellow-red', 'yellow-orange',
   'white-green', 'white-blue', 'white-red', 'white-orange',
@@ -23,8 +26,9 @@ export const DEFAULT_HOLDING: CubeHolding = 'yellow-blue';
 export type Frame = Readonly<Record<Face, Face>>;
 
 // Written out (colourFrame, below, builds them from rotations defined later
-// in this module): each is colourFrame of its top and front colours.
-const HOLDING_FRAMES: Record<CubeHolding, Frame> = {
+// in this module): each is colourFrame of its top and front colours. The
+// other holdings are built by colourFrame on first use.
+const HOLDING_FRAMES: Partial<Record<CubeHolding, Frame>> = {
   'yellow-blue': { U: 'D', R: 'R', F: 'B', D: 'U', L: 'L', B: 'F' },
   'yellow-green': { U: 'D', R: 'L', F: 'F', D: 'U', L: 'R', B: 'B' },
   'yellow-red': { U: 'D', R: 'F', F: 'R', D: 'U', L: 'B', B: 'L' },
@@ -35,34 +39,49 @@ const HOLDING_FRAMES: Record<CubeHolding, Frame> = {
   'white-orange': { U: 'U', R: 'F', F: 'L', D: 'D', L: 'B', B: 'R' },
 };
 
-export const holdingFrame = (holding: CubeHolding): Frame => HOLDING_FRAMES[holding];
+/** The holding's frame; an unknown name reads as the default holding. */
+export function holdingFrame(holding: CubeHolding): Frame {
+  const known = HOLDING_FRAMES[holding];
+  if (known) return known;
+  const [top, front] = holding.split('-') as [CubeColour, CubeColour];
+  const frame = colourFrame({ top, front }) ?? HOLDING_FRAMES[DEFAULT_HOLDING]!;
+  HOLDING_FRAMES[holding] = frame;
+  return frame;
+}
 
-/** The top colours a practice can be held with: the last layer's. */
-export const HOLDING_TOPS: readonly CubeColour[] = ['yellow', 'white'];
+/** Every holding: those with yellow or white on top first, as links number them, then the others. */
+export const ALL_HOLDINGS: readonly CubeHolding[] = [
+  ...CUBE_HOLDINGS,
+  ...(['green', 'blue', 'red', 'orange'] as const).flatMap((top) =>
+    (['white', 'yellow', 'green', 'blue', 'red', 'orange'] as const)
+      .filter((front) => front !== top && front !== OPPOSITE_COLOUR[top])
+      .map((front): CubeHolding => `${top}-${front}`)),
+];
 
-/** The holding with these colours; null when the top is not a last layer or the front does not sit beside it. */
+export const isCubeHolding = (value: unknown): value is CubeHolding => ALL_HOLDINGS.includes(value as CubeHolding);
+
+/** The holding with these colours; null when the front does not sit beside the top. */
 export function holdingOf({ top, front }: ColourHolding): CubeHolding | null {
   const name = `${top}-${front}`;
-  return CUBE_HOLDINGS.includes(name as CubeHolding) ? (name as CubeHolding) : null;
+  return isCubeHolding(name) ? name : null;
 }
 
 /** A named holding's frame, or a frame as it is. */
-export const toFrame = (holding: CubeHolding | Frame): Frame => (typeof holding === 'string' ? HOLDING_FRAMES[holding] : holding);
+export const toFrame = (holding: CubeHolding | Frame): Frame => (typeof holding === 'string' ? holdingFrame(holding) : holding);
 
 /**
  * The rotation that shows cubing.js's default cube (white U, green F) in this
  * holding, for a player's setup: yellow-blue matches the app's 3D views.
  */
 export function displayRotation(holding: CubeHolding): string {
-  return frameRotation(HOLDING_FRAMES[holding]);
+  return frameRotation(holdingFrame(holding));
 }
 
 /** The cube face that is the last layer (the face on top) when held this way. */
-export const lastLayerFace = (holding: CubeHolding): LastLayerFace => HOLDING_FRAMES[holding].U as LastLayerFace;
+export const lastLayerFace = (holding: CubeHolding): Face => holdingFrame(holding).U;
 
 // --- Holdings by colour: any top colour with any front colour beside it.
 
-export type CubeColour = 'white' | 'yellow' | 'green' | 'blue' | 'red' | 'orange';
 export const CUBE_COLOURS: readonly CubeColour[] = ['white', 'yellow', 'green', 'blue', 'red', 'orange'];
 /** The colour of each of the cube's own faces (white U, green F). */
 export const FACE_COLOUR: Readonly<Record<Face, CubeColour>> = { U: 'white', R: 'red', F: 'green', D: 'yellow', L: 'orange', B: 'blue' };
@@ -84,8 +103,15 @@ export const fitsTop = (top: CubeColour, front: CubeColour) => front !== top && 
 
 /** The named holding as colours, e.g. yellow-blue is yellow top, blue front. */
 export function holdingColours(holding: CubeHolding): ColourHolding {
-  return frameColours(HOLDING_FRAMES[holding]);
+  return frameColours(holdingFrame(holding));
 }
+
+/**
+ * The front colour for a top: `preferred` when it sits beside the top, else
+ * blue (the default holding's front), else red (its right).
+ */
+export const frontFor = (top: CubeColour, preferred: CubeColour): CubeColour =>
+  fitsTop(top, preferred) ? preferred : fitsTop(top, 'blue') ? 'blue' : 'red';
 
 /** A frame's top and front colours. */
 export const frameColours = (frame: Frame): ColourHolding => ({ top: FACE_COLOUR[frame.U], front: FACE_COLOUR[frame.F] });

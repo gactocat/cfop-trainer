@@ -58,8 +58,13 @@ export function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+// A practice's own holding (its list's top) while one is on screen, else the Practice orientation.
 const holding = () => getSettings().holding;
-const currentGrip = () => grip ?? holdingFrame(holding());
+const homeFrame = () => {
+  const context = getSolveContext();
+  return context && context.until !== 'solved' && context.until !== 'cross' ? context.frame : holdingFrame(holding());
+};
+const currentGrip = () => grip ?? homeFrame();
 const active = () => cube !== null && cube.connected && getCubeSnapshot().virtual;
 
 /** Connect a new test cube (solved), in place of any cube connected. */
@@ -92,7 +97,7 @@ export function turnTestCube(alg: string): boolean {
 
 function setGrip(frame: Frame) {
   grip = frame;
-  const home = holdingFrame(holding());
+  const home = homeFrame();
   update({ rotated: (Object.keys(home) as Face[]).some((f) => home[f] !== frame[f]) });
 }
 

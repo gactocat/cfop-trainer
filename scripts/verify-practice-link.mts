@@ -17,9 +17,9 @@ import { decodePracticeLink, encodePracticeLink, linkSolution, type SharedAttemp
 import { exampleCubeSolve, practiceReplay } from '@/lib/practice-replay';
 import { attemptOf, resultSharePayload, sharedResult } from '@/lib/practice-share';
 import { parseAnySharePayload } from '@/lib/share-image/payload';
-import { CUBE_HOLDINGS } from '@/lib/smart-cube/holding';
+import { ALL_HOLDINGS, CUBE_HOLDINGS } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { decodeSolveLink, SOLVE_LINK_MAX } from '@/lib/solve/solve-link';
+import { decodeSolveLink, fromBase64Url, SOLVE_LINK_MAX } from '@/lib/solve/solve-link';
 
 function seeded(seed: number) {
   let a = seed >>> 0;
@@ -50,7 +50,7 @@ for (const practice of ['pll', 'oll', 'f2l'] as const) {
     for (const algorithm of algorithms) {
       const auf = pick(AUFS);
       const solution = `${auf} ${algorithm}`.trim();
-      const holding = pick(CUBE_HOLDINGS);
+      const holding = pick(ALL_HOLDINGS);
       const cube = random() < 0.6;
       const extra = cube && random() < 0.3 ? pick(["U'", 'U', 'U2']) : '';
       const pauses: Record<number, number> = {};
@@ -74,6 +74,8 @@ for (const practice of ['pll', 'oll', 'f2l'] as const) {
       };
       const data = encodePracticeLink(attempt);
       assert.ok(data, `${practice} ${caseId} "${solution}" makes a link (${holding}, extra "${extra}", ${solve ? 'cube' : 'no cube'})`);
+      // Yellow or white on top is written as before (2), so older versions read it; another top is 3.
+      assert.equal(fromBase64Url(data)![0], solve && !CUBE_HOLDINGS.includes(holding) ? 3 : 2, `version byte for ${holding}`);
       const back = decodePracticeLink(data)!;
       assert.equal(back.practice, practice);
       assert.equal(back.caseId, caseId);

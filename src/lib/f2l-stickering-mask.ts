@@ -42,19 +42,22 @@ const IGN_CENTER: PieceMask = {
   facelets: ['ignored', 'ignored', 'ignored', 'ignored'],
 };
 
+// cubing.js's pieces by the faces they sit on when solved, facelets in the order of the name.
+const CORNER_NAMES = ['UFR', 'URB', 'UBL', 'ULF', 'DRF', 'DFL', 'DLB', 'DBR'];
+const EDGE_NAMES = ['UF', 'UR', 'UB', 'UL', 'DF', 'DR', 'DB', 'DL', 'FR', 'FL', 'BR', 'BL'];
+const CENTER_NAMES = ['U', 'L', 'F', 'R', 'B', 'D'];
+
 /**
- * Ignore the last layer's pieces, given which layer of cubing.js's puzzle
- * they are: D (yellow) when yellow is on top, U (white) when white is.
+ * Ignore the last layer's pieces, given which face of cubing.js's puzzle
+ * (white U, green F) they are on: D (yellow) when yellow is on top, U
+ * (white) when white is, any face for another top.
  */
-export function f2lStickeringMask(lastLayer: 'U' | 'D'): StickeringMask {
-  const inLastLayer = (i: number) => (lastLayer === 'D' ? i >= 4 && i < 8 : i < 4);
+export function f2lStickeringMask(lastLayer: 'U' | 'R' | 'F' | 'D' | 'L' | 'B'): StickeringMask {
   return {
     orbits: {
-      CORNERS: { pieces: Array.from({ length: 8 }, (_, i) => (inLastLayer(i) ? IGN_CORNER : REG_CORNER)) },
-      EDGES: { pieces: Array.from({ length: 12 }, (_, i) => (inLastLayer(i) ? IGN_EDGE : REG_EDGE)) },
-      CENTERS: { pieces: Array.from({ length: 6 }, (_, i) => (i === (lastLayer === 'D' ? 5 : 0) ? IGN_CENTER : REG_CENTER)) },
+      CORNERS: { pieces: CORNER_NAMES.map((name) => (name.includes(lastLayer) ? IGN_CORNER : REG_CORNER)) },
+      EDGES: { pieces: EDGE_NAMES.map((name) => (name.includes(lastLayer) ? IGN_EDGE : REG_EDGE)) },
+      CENTERS: { pieces: CENTER_NAMES.map((name) => (name === lastLayer ? IGN_CENTER : REG_CENTER)) },
     },
   };
 }
-
-export const F2L_STICKERING_MASK: StickeringMask = f2lStickeringMask('D');

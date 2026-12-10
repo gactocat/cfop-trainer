@@ -8,7 +8,7 @@
 // app and the server (the link's card); see scripts/verify-solve-link.mts.
 
 import { FACES } from '@/lib/smart-cube/cube-state';
-import { colourFrame, CUBE_COLOURS, CUBE_HOLDINGS, fitsTop, holdingFrame, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
+import { colourFrame, CUBE_COLOURS, CUBE_HOLDINGS, fitsTop, holdingColours, holdingFrame, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { cfopMoveCount, type CfopSplit, type TimedTurn } from '@/lib/solve/cfop-split';
 import { splitMode } from '@/lib/solve/mode-record';
@@ -124,8 +124,8 @@ export function fromBase64Url(text: string): Uint8Array | null {
 // --- Fields
 
 /** The 24 ways to hold a cube, by top and front colour. */
-const HOLDINGS: readonly ColourHolding[] = CUBE_COLOURS.flatMap((top) => CUBE_COLOURS.filter((front) => fitsTop(top, front)).map((front) => ({ top, front })));
-const holdingIndex = (h: ColourHolding) => HOLDINGS.findIndex((o) => o.top === h.top && o.front === h.front);
+export const HOLDINGS: readonly ColourHolding[] = CUBE_COLOURS.flatMap((top) => CUBE_COLOURS.filter((front) => fitsTop(top, front)).map((front) => ({ top, front })));
+export const holdingIndex = (h: ColourHolding) => HOLDINGS.findIndex((o) => o.top === h.top && o.front === h.front);
 
 /** The 18 face moves as a scramble writes them. */
 const SCRAMBLE_MOVES = FACES.flatMap((face) => ['', '2', "'"].map((suffix) => `${face}${suffix}`));
@@ -216,11 +216,11 @@ function writeShared(s: Shared): Uint8Array | null {
   // How it was held: none, by colours, or (older records) by name.
   const holding = s.holding;
   if (holding === undefined) w.put(0, 2);
-  else if (typeof holding === 'string') {
+  else if (typeof holding === 'string' && CUBE_HOLDINGS.includes(holding)) {
     w.put(2, 2);
     w.put(CUBE_HOLDINGS.indexOf(holding), 3);
   } else {
-    const i = holdingIndex(holding);
+    const i = holdingIndex(typeof holding === 'string' ? holdingColours(holding) : holding);
     if (i < 0) return null;
     w.put(1, 2);
     w.put(i, 5);

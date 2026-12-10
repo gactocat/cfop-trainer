@@ -1,4 +1,4 @@
-import { CUBE_HOLDINGS, DEFAULT_HOLDING, type CubeHolding } from '@/lib/smart-cube/holding';
+import { DEFAULT_HOLDING, isCubeHolding, type CubeHolding } from '@/lib/smart-cube/holding';
 
 // Smart cube preferences belong to this device (which cube is near, how it is
 // held), so they live in localStorage directly instead of going through the
@@ -36,7 +36,7 @@ function decode(raw: unknown): SmartCubeSettings {
   }
   const last = value.lastCube as { id?: unknown; name?: unknown } | null | undefined;
   return {
-    holding: CUBE_HOLDINGS.includes(value.holding as CubeHolding) ? (value.holding as CubeHolding) : DEFAULT_HOLDING,
+    holding: isCubeHolding(value.holding) ? value.holding : DEFAULT_HOLDING,
     macs,
     noScramble: value.noScramble === true,
     lastCube: typeof last?.id === 'string' && typeof last.name === 'string' ? { id: last.id, name: last.name } : null,

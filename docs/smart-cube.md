@@ -537,13 +537,22 @@ unchanged, so older app versions are unaffected.
   so web bundles do not include the plugin.
 - `cube-state.ts`: cubie model in the cube's frame (white U, green F) and the
   goal checks.
-- `holding.ts`: user frames. A practice's holding is a top colour, the last
-  layer (yellow or white), and any side colour in front, chosen in the
-  practice settings (not the smart cube dialog) with the same colour squares
-  as the solve's scramble orientation. It applies with or without a cube: the
-  setup and the practice's 3D cube follow it, and a cube's turns are read in it. Yellow top with blue front (the app's 3D views, x2) is the
-  default. Versions before kept three holdings (yellow-blue, yellow-green,
-  white-green) and read the others as the default.
+- `holding.ts`: user frames. A practice's holding is any top colour and any
+  side colour in front of it (24). The top is each list's own setting
+  (`tops` in the practice settings, synced with the account): OLL's and
+  PLL's top, F2L's bottom (the cross, opposite the top), chosen on the
+  list while selecting or in the practice settings with the same colour
+  squares as the solve's scramble orientation. OLL's and PLL's front is
+  the Practice orientation's (device-only), F2L's follows its slot
+  (`lib/f2l-slot.ts`). It applies with or without a cube: the list's cards,
+  the case pages, the setup and the practice's 3D cube follow it, and a
+  cube's turns are read in it; the goal checks (`cube-state.ts`) take the
+  last layer on any face. Yellow top with blue front (the app's 3D views,
+  x2) is the default. A list never set takes the Practice orientation's top
+  (yellow or white, as versions before kept it), and every list's top is
+  written before that orientation changes. Versions before that kept
+  three holdings (yellow-blue, yellow-green, white-green) and read the
+  others as the default.
 - `setup-guide.ts`: plans a scramble as cube-frame face turns. The cube reports
   turns relative to its centres, so r = L x, M = R L' x' and so on, and
   rotations only change the frame.
