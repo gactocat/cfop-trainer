@@ -6,7 +6,9 @@
 // deployments) or from a developer (dev_users, or developer mode on this
 // device). Events carry no email address, account ID or smart cube
 // identifier, and no one is identified: PostHog counts visitors by a hash it
-// makes on its servers.
+// makes on its servers. Heatmaps and uncaught errors go the same way (errors
+// through `redact`); session replay runs on a second instance
+// (analytics-replay.ts) that sends recordings only.
 
 import type { PostHog } from 'posthog-js';
 import type { Locale } from '@/i18n/messages';
@@ -14,6 +16,7 @@ import type { AufStart } from '@/lib/auf-start';
 import { getDevModeSnapshot, subscribeDevMode } from '@/lib/dev-mode/dev-mode-settings';
 import { getDeveloperSnapshot, subscribeDeveloper } from '@/lib/dev-mode/developer-store';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
+import { getSnapshot as getCubeSettings } from '@/lib/smart-cube-settings-store';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { SITE_URL } from '@/lib/site-metadata';
 import type { Practice } from '@/types/practice';
@@ -74,6 +77,10 @@ let loading = false;
 let started = false;
 let holdSince: number | null = null;
 let holdTimer: ReturnType<typeof setTimeout> | null = null;
+let replay: typeof import('@/lib/analytics-replay') | null = null;
+let recordingScheduled = false;
+/** Recording starts this long after PostHog, when the page is idle, so it never weighs on the first paint. */
+const REPLAY_DELAY_MS = 3000;
 const queue: { event: AnalyticsEvent; properties: object; at: Date }[] = [];
 
 function developerDevice(): boolean {
@@ -102,7 +109,10 @@ function gate(): Gate {
 
 function flush() {
   const now = gate();
-  if (now === 'closed') queue.length = 0;
+  if (now === 'closed') {
+    queue.length = 0;
+    replay?.stopReplay();
+  }
   if (now === 'hold' && holdTimer === null) {
     holdTimer = setTimeout(() => { holdTimer = null; flush(); }, HOLD_MS);
   }
@@ -112,10 +122,19 @@ function flush() {
     return;
   }
   for (const { event, properties, at } of queue.splice(0)) client.capture(event, properties, { timestamp: at });
+  if (!recordingScheduled) {
+    recordingScheduled = true;
+    const loaded = client;
+    window.setTimeout(() => {
+      const later = () => void startRecording(loaded);
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(later, { timeout: 5000 });
+      else later();
+    }, REPLAY_DELAY_MS);
+  }
 }
 
 /** URLs are sent as origin and path: queries carry record IDs, and the account page's hash sign-in tokens. */
-function bare(value: unknown): unknown {
+export function bare(value: unknown): unknown {
   if (typeof value !== 'string' || !/^https?:\/\//.test(value)) return value;
   try {
     const url = new URL(value);
@@ -125,6 +144,37 @@ function bare(value: unknown): unknown {
   } catch {
     return value;
   }
+}
+
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const MAC = /\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b|\b[0-9a-f]{12}\b/gi;
+/** Smart cubes' advertised names (protocols.ts), which end with part of the MAC. */
+const CUBE_NAME = /\b(?:GAN|MG|AiCube|WCU_MY3|QY-QYSC|XMD-Tornado|GoCube|Rubik|Gi(?=[A-Z0-9])|Hi-|Mi Smart)[\w-]*/g;
+
+/** Names and MACs of the cubes this device has connected, as the settings keep them. */
+export function knownCubeWords(): string[] {
+  const { macs, lastCube } = getCubeSettings();
+  return [...Object.keys(macs), ...Object.values(macs), lastCube?.name ?? ''].filter((word) => word.length >= 4);
+}
+
+/** An error's text without an email address, an ID, or a smart cube's name or MAC. */
+export function redact(text: string, cubeWords: readonly string[]): string {
+  let out = text;
+  for (const word of cubeWords) out = out.split(word).join('[cube]');
+  return out.replace(EMAIL, '[email]').replace(UUID, '[id]').replace(MAC, '[mac]').replace(CUBE_NAME, '[cube]');
+}
+
+/** A stack frame's script: the app's own files, kept as they are so they map to source. */
+const SCRIPT_KEYS = new Set(['filename', 'abs_path', 'chunk_id']);
+
+function redactDeep(value: unknown, cubeWords: readonly string[], key = ''): unknown {
+  if (typeof value === 'string') return SCRIPT_KEYS.has(key) ? bare(value) : redact(bare(value) as string, cubeWords);
+  if (Array.isArray(value)) return value.map((item) => redactDeep(item, cubeWords));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, redactDeep(item, cubeWords, name)]));
+  }
+  return value;
 }
 
 function scrub(properties: Record<string, unknown> | undefined) {
@@ -141,6 +191,23 @@ function scrub(properties: Record<string, unknown> | undefined) {
   if (Array.isArray(properties.$elements)) {
     for (const element of properties.$elements as Record<string, unknown>[]) {
       if (typeof element.attr__href === 'string') element.attr__href = element.attr__href.replace(/[?#].*$/, '');
+    }
+  }
+  // Heatmaps: points are kept per page URL.
+  const heatmap = properties.$heatmap_data;
+  if (heatmap && typeof heatmap === 'object') {
+    const byPage: Record<string, unknown[]> = {};
+    for (const [url, points] of Object.entries(heatmap as Record<string, unknown[]>)) {
+      const page = bare(url) as string;
+      byPage[page] = [...(byPage[page] ?? []), ...(Array.isArray(points) ? points : [])];
+    }
+    properties.$heatmap_data = byPage;
+  }
+  // Errors: messages and stacks can quote anything the app held.
+  const cubeWords = Object.keys(properties).some((key) => key.startsWith('$exception')) ? knownCubeWords() : null;
+  if (cubeWords) {
+    for (const key of Object.keys(properties)) {
+      if (key.startsWith('$exception')) properties[key] = redactDeep(properties[key], cubeWords);
     }
   }
 }
@@ -175,16 +242,22 @@ async function load() {
     mask_all_text: true,
     mask_all_element_attributes: true,
     mask_personal_data_properties: true,
-    // Measurement only: no recording, surveys, flags, heatmaps or anything loaded from PostHog.
+    // Heatmaps: where clicks land (scroll depth rides on page views and page
+    // leaves). Errors: uncaught exceptions and unhandled rejections, never the
+    // console. Both are built into posthog-js; nothing is loaded from PostHog.
+    // Dead clicks, which heatmaps would fetch as a script, are left out.
+    capture_heatmaps: true,
+    capture_exceptions: { capture_unhandled_errors: true, capture_unhandled_rejections: true, capture_console_errors: false },
+    // No recording here: posthog-js does not record under cookieless_mode
+    // 'always'. A second instance does (analytics-replay.ts). No surveys,
+    // flags or anything loaded from PostHog.
     disable_session_recording: true,
     disable_surveys: true,
     disable_product_tours: true,
     disable_conversations: true,
     disable_web_experiments: true,
     advanced_disable_flags: true,
-    capture_heatmaps: false,
     capture_dead_clicks: false,
-    capture_exceptions: false,
     capture_performance: false,
     disable_external_dependency_loading: true,
     before_send: (event) => {
@@ -196,6 +269,25 @@ async function load() {
   client = posthog;
   loading = false;
   flush();
+}
+
+/** Session replay (analytics-replay.ts), on a second instance, for visitors who may send. */
+async function startRecording(posthog: PostHog) {
+  if (gate() !== 'open') return;
+  try {
+    // As posthog-js: the iOS export has no chunk for it.
+    replay = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? null : await import('@/lib/analytics-replay');
+    await replay?.startReplay(posthog, {
+      key: KEY,
+      host: HOST,
+      open: () => gate() === 'open',
+      redact,
+      bare: (url) => bare(url) as string,
+      cubeWords: knownCubeWords,
+    });
+  } catch {
+    // Offline, or the chunk is gone after a deploy: this page goes unrecorded.
+  }
 }
 
 /** Start: load PostHog once it is allowed to send (called once, from the root layout). */

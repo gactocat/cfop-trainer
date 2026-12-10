@@ -168,7 +168,11 @@ Random in the header, opened directly and from the top page).
   update both (and the privacy policy's `privacy.analytics.body` when it
   sends something new). Nothing goes out without `NEXT_PUBLIC_POSTHOG_KEY`,
   off cfop.app, from a developer, or from the iOS export. Never put an email
-  address, account ID or smart cube name / MAC in an event.
+  address, account ID or smart cube name / MAC in an event. It also sends
+  heatmaps and uncaught errors (through `redact`). Session replay is a second
+  instance, `analytics-replay.ts`: recordings only, paused while a solve or
+  practice is timed; mark text to show as stars with `data-private` and parts
+  never to record with `data-replay-block`.
 - `src/lib/dev-mode/`, `components/DevMode.tsx`, `DevNoteLayer.tsx`,
   `DevNotes.tsx` — developer mode: for accounts in the database's `dev_users`
   only (never name anyone in the code), notes on a picked part or area of a

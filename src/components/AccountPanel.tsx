@@ -174,7 +174,7 @@ export function AccountPanel() {
         // The session is not known yet: neither the sign-in form nor the account.
         <LoaderArea className="min-h-48" loader="size-6 text-[#43bd89]" delayed />
       ) : signedIn && !recovery ? <div className="space-y-3">
-        <p className="break-all text-sm font-medium">{state.email}</p>
+        <p data-private className="break-all text-sm font-medium">{state.email}</p>
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <h3 className="text-sm font-medium">{t('account.firstLogin')}</h3>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.importDescription')}</p>

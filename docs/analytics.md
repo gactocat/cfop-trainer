@@ -4,12 +4,15 @@ The website has two analytics services, both without cookies:
 
 - Vercel Web Analytics (`src/components/WebAnalytics.tsx`): page views only.
 - PostHog (`src/lib/analytics.ts`): page views and leaving pages, clicks,
-  and the app's own events listed below. It answers how people move through
-  the app and how many use a smart cube.
+  heatmaps, uncaught errors, and the app's own events listed below. It
+  answers how people move through the app and how many use a smart cube.
+  Session replay runs on a second PostHog instance
+  (`src/lib/analytics-replay.ts`, see "Session replay").
 
 The iOS app has neither. The static export inlines `NEXT_PUBLIC_NATIVE_APP`,
-so `posthog-js` and the key are not in it (check: `grep -r posthog out` after
-`npm run build:ios:web` finds nothing), and the App Store privacy answers stay
+so `posthog-js`, the recorder and the key are not in it (check: after
+`npm run build:ios:web`, `grep -rE 'phc_|initSessionRecording|i\.posthog\.com' out`
+finds nothing; the privacy policy's text names PostHog), and the App Store privacy answers stay
 as they are.
 
 ## When PostHog sends
@@ -45,14 +48,27 @@ browsers included).
 - Autocapture takes clicks and form submits only, with `mask_all_text` and
   `mask_all_element_attributes`: an element is its tag and position, no text,
   no attributes, no input value.
-- Off: session recording, surveys, product tours, conversations, web
-  experiments, feature flags (`advanced_disable_flags`), heatmaps, dead
-  clicks, exceptions, web vitals, and loading any script from PostHog
+- Heatmaps (`capture_heatmaps`): where clicks land (and where the mouse
+  rests) per page, sent as `$$heatmap` every few seconds. Scroll depth rides
+  on `$pageview` and `$pageleave` (`$prev_pageview_max_scroll_percentage`).
+  Dead clicks, which heatmaps would fetch as a script, stay off.
+- Errors (`capture_exceptions`): uncaught exceptions and unhandled promise
+  rejections as `$exception`, never the console. Both are built into
+  posthog-js.
+- Off: session recording on this instance (posthog-js does not record with
+  `cookieless_mode: 'always'`), surveys, product tours, conversations, web
+  experiments, feature flags and remote config (`advanced_disable_flags`), dead
+  clicks, web vitals, and loading any script from PostHog
   (`disable_external_dependency_loading`).
 - `before_send` drops everything while sending is not allowed, and cuts every
   URL (`$current_url`, `$referrer`, links in clicks) to origin and path: the
   query carries record IDs and a shared solve's whole data (`/s?d=…`), and
-  the account page's hash carries sign-in tokens.
+  the account page's hash carries sign-in tokens. Heatmap points are kept by
+  page the same way. An error's message, stack and the rest of `$exception_*`
+  go through `redact`: email addresses, UUIDs (account and record IDs), MAC
+  addresses, smart cube names (by the advertised prefixes in `protocols.ts`,
+  and the names and MACs this device's settings remember) become `[email]`,
+  `[id]`, `[mac]`, `[cube]`. A stack frame's file name is kept as it is.
 
 What this gives: page views and paths between pages, unique visitors and
 sessions as PostHog's cookieless mode counts them, the events below, browser,
@@ -61,8 +77,8 @@ OS, device type, screen size, language and time zone.
 What it does not: who anyone is (no identity, signed in or not), a visitor
 followed across devices, IP-based location (PostHog drops the IP of
 cookieless events before enrichment and adds no GeoIP; Vercel Web Analytics
-still has country and city), what was clicked beyond the element's tag, and
-session replays. How long PostHog's cookieless hash keeps counting the same
+still has country and city), and what was clicked beyond the element's tag
+(a replay shows it, unlinked to these events). How long PostHog's cookieless hash keeps counting the same
 browser as one visitor is PostHog's to decide; the documentation does not say.
 
 ## Events
@@ -75,6 +91,8 @@ table in step with them.
 | `$pageview` | Each page and each client-side navigation | PostHog's own |
 | `$pageleave` | Leaving or closing the page | PostHog's own |
 | `$autocapture` | A click or form submit | PostHog's own, masked |
+| `$$heatmap` | Clicks and mouse rests, every few seconds | PostHog's own: points per page (origin and path) |
+| `$exception` | An uncaught exception or unhandled rejection | PostHog's own, through `redact` |
 | `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's model: a GAN Gen4 cube's hardware name such as `GANi4`, for other cubes the model without any part of the MAC their names end with, such as `GAN12ui`, `WCU_MY32`, `QiYi AI Smart Cube`), `brand` (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), `protocol` (`gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube`; MoYu AI 2023 is `moyu` with `gen2`), `screen` (the path it was connected on). Events from before 2026-12-04 have no `brand` or `protocol` (all were GAN `gen4`) |
 | `smart_cube_connect_failed` | An attempt to connect a cube fails, once per attempt (not the test cube; closing the browser's chooser is no attempt) | `brand` and `protocol` as above when known (null when no cube was picked, or the protocol was not yet found among a brand's several), `stage`: `mac_needed` (the MAC could not be read or worked out, so it is asked for; in the browser only after the Device Information guesses, none of which read, and never with what was read), `decrypt_failed` (the cube's data could not be read with the MAC, or a MoYu / QiYi cube answered none of the MACs tried), `unsupported` (a name the app does not know, or none of the brand's protocols on the cube), `timeout` (connected but never heard from, or the system timed out), `failed` (anything else, such as a GATT error). The code also names `not_found`, `bluetooth_off` and `bluetooth_denied`, which only the iOS app meets and so are never sent |
 | `smart_cube_disconnected` | A connected cube's connection ends | `reason`: `user` (disconnected by hand), `lost` (reconnecting gave up), `other` |
@@ -107,6 +125,70 @@ name), or a smart cube's name or MAC address. A new event or property also
 goes into the privacy policy's `privacy.analytics.body` (every locale) when it
 sends a new kind of information.
 
+## Session replay
+
+`src/lib/analytics-replay.ts` records the screen on a second, named
+instance (`replay`). posthog-js refuses to record under
+`cookieless_mode: 'always'`, and the counting instance keeps it, so its
+numbers stay as they were:
+
+- The replay instance has no cookieless mode, `persistence: 'memory'` and
+  `person_profiles: 'never'`: no cookie, no storage, no person. Its ID and
+  session live in the page, so a recording ends when the page is reloaded or
+  closed; moves inside the app (client-side navigation) stay in one.
+- It sends recordings only. Page views, page leaves, autocapture, heatmaps,
+  errors, scroll properties and flags are off, and its `before_send` drops
+  every event but `$snapshot`, which goes to the recordings endpoint
+  (`/s/`), not to the events table. Visitors, page views, funnels and paths
+  are counted from the first instance alone; a recording is not linked to
+  them.
+- It starts three seconds after PostHog, when the page is idle, with the
+  recorder bundled (`posthog-js/dist/lazy-recorder`, about 76 KB gzipped, a
+  chunk of its own). Nothing is loaded from PostHog but its remote config
+  (JSON, `/array/<key>/config`), which carries the project's replay settings.
+  Feature flags are never asked for.
+- Same gate as the events: not on the iOS app, without a key, off cfop.app or
+  for a developer. When the gate closes on a page (developer mode turned on,
+  or a developer account found), recording stops and nothing more is sent.
+- While a solve or practice is timed it does not record: `timer-focus.ts`
+  (held, inspecting, running, through to the result) stops it, and it starts
+  again when the page is idle after the result shows. The timer, inspection
+  and a smart cube's turns during a solve are never recorded or slowed.
+- What is hidden: every input (masked as stars); text and attributes go
+  through `redact` (email addresses, IDs, MACs, smart cube names, the
+  connected cube's name and MAC), and elements marked `data-private` (the
+  account's email address) show as stars. Blocked (`blockSelector`): the
+  timer's digits (`TimerDigits`), the scramble's moves (`ScrambleMoves`, which
+  every turn of a smart cube changes) and anything marked
+  `data-replay-block`. The 3D cube's canvas, the console and the network are
+  not recorded. Page URLs in the recording are cut to origin and path.
+- PostHog holds a recording until the visitor first touches, clicks or
+  moves the mouse, and the project drops ones shorter than its minimum
+  duration (5 seconds), so a page opened and left has none. Space bar alone
+  is not an interaction for it: a desktop visit that only uses the keyboard
+  is held until a click.
+
+Project settings it needs (Settings > Session replay): Record user sessions
+on, console logs off, network capture off, canvas off, minimum duration 5
+seconds, sampling 100%, no triggers. The client sets the masking itself and
+overrides the project's.
+
+## Stopping
+
+- Session replay, without a deploy: turn off "Record user sessions" in the
+  project's Session replay settings. The replay instance reads it with each
+  page load (remote config), so new pages stop recording at once; an open
+  page keeps its config for up to an hour.
+- Errors or heatmaps, without a deploy: they are set in the client, so the
+  project's toggles do not reach them (the counting instance reads no remote
+  config). Drop them at ingestion instead: a "Filter out events" transformation
+  (Data pipelines) on `$exception` or `$$heatmap`, or an error tracking
+  suppression rule.
+- Everything, with a deploy: remove `NEXT_PUBLIC_POSTHOG_KEY` from the Vercel
+  project and redeploy; the build then has no PostHog at all. To drop one part,
+  set `capture_heatmaps` or `capture_exceptions` to `false`, or remove the
+  `startRecording` call, in `src/lib/analytics.ts`.
+
 ## Checking
 
 There is no test suite. To see what is sent, build with a dummy key, serve
@@ -117,4 +199,8 @@ intercepted (their bodies are gzip). Give the browser a normal user agent and
 as a bot's, and replace `navigator.sendBeacon` with `fetch` to see
 `$pageleave`. Check that no cookie and no PostHog key in localStorage or
 sessionStorage is left, and that nothing is sent from `localhost`, with
-developer mode on, or from a build without the key.
+developer mode on, or from a build without the key. Use the full Chromium
+(`channel: 'chromium'`): the headless shell reports itself as headless, and
+posthog-js drops its events as a bot's. Answer `/array/<key>/config` with
+`{"sessionRecording":{"endpoint":"/s/"}}` to see recordings; their
+`$snapshot_data` holds gzip strings (latin1), nested inside mutations.
