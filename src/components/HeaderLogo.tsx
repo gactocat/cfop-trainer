@@ -57,6 +57,13 @@ function roomAround(row: HTMLElement, middle: number): { drawn: Room; tap: Room 
 const ICON_SHIFT = 6;
 
 /**
+ * How far below the row's middle each logo is drawn, so it looks centred:
+ * the two-line logo's weight sits high (a bold CFOP over a light Trainer),
+ * and the cube's bright top face makes the icon look high too.
+ */
+const DROP: Record<Exclude<Shown, 'none'>, number> = { full: 3, icon: 1 };
+
+/**
  * Where a logo `width` wide fits, `gap` clear of what is drawn and its tap
  * area clear of the controls': its offset from the middle (0 where it fits
  * there, else the least move up to `shift`), or null where it does not fit.
@@ -129,7 +136,7 @@ function Logo({ rowRef }: { rowRef: RefObject<HTMLDivElement | null> }) {
       <span ref={fullRef} aria-hidden className={`pointer-events-none invisible absolute left-0 top-0 ${FULL_CLASS}`}>{full}</span>
       {shown !== 'none' && (
         <Link data-ui="AppHeader.logo" data-logo={shown} href="/" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
-          style={offset ? { left: `calc(50% + ${offset}px)` } : undefined}
+          style={{ top: `calc(50% + ${DROP[shown]}px)`, ...(offset ? { left: `calc(50% + ${offset}px)` } : {}) }}
           className={`${linkClass} ${shown === 'full' ? FULL_CLASS : 'w-11 [--h:24px]'}`}>
           {shown === 'full' ? full : <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto" />}
         </Link>
