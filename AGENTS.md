@@ -169,7 +169,10 @@ Random in the header, opened directly and from the top page).
   sends something new). Nothing goes out without `NEXT_PUBLIC_POSTHOG_KEY`,
   off cfop.app, from a developer, or from the iOS export. Never put an email
   address, account ID or smart cube name / MAC in an event. It also sends
-  heatmaps and uncaught errors (through `redact`). Session replay is a second
+  heatmaps and uncaught errors (through `redact`). Every event carries
+  `visitor_type` (`lib/visitor-type.ts`: the first visit's day is the one
+  thing kept on the device; a key a first visit writes by itself must be
+  listed there so it is not taken for earlier use). Session replay is a second
   instance, `analytics-replay.ts`: recordings only, paused while a solve or
   practice is timed; mark text to show as stars with `data-private` and parts
   never to record with `data-replay-block`.

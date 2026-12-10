@@ -37,7 +37,8 @@ browsers included).
 ## Settings
 
 - `cookieless_mode: 'always'` with `persistence: 'memory'`: no cookie,
-  localStorage or sessionStorage. PostHog counts visitors with a hash it
+  localStorage or sessionStorage of PostHog's own (the app keeps one key for
+  `visitor_type`, below). PostHog counts visitors with a hash it
   computes on its servers; the browser sends `$posthog_cookieless` as the
   distinct ID. The project setting "Enable cookieless tracking" (Settings >
   Project > Web analytics) must be on, or PostHog discards these events.
@@ -70,6 +71,44 @@ browsers included).
   and the names and MACs this device's settings remember) become `[email]`,
   `[id]`, `[mac]`, `[cube]`. A stack frame's file name is kept as it is.
 
+## New and returning visitors
+
+PostHog's cookieless hash changes every day, so it cannot tell a visitor
+seen yesterday from a new one. Every event of the counting instance carries
+`visitor_type` (registered in the `loaded` callback, before the first page
+view) so that it can; the replay instance gets nothing.
+
+- `new`: the first visit's day is today (the same all that day).
+- `returning`: the first visit's day is before today, or the device used the
+  app before the key existed.
+- `unknown`: localStorage cannot be read or written.
+
+The device keeps one key, `cfop:analytics-first-visit:v1`, whose value is
+the first visit's day on the device's clock (`2026-12-10`) or `before`.
+Nothing else: no time, ID, random value or count, and the date is never
+sent. It is read, and on a first visit written, once, when PostHog loads
+(`src/lib/visitor-type.ts`, `visitorType`), so never on the iOS app, off
+cfop.app or on a developer's device. Developer mode's reset removes it
+(`cfop:` prefix), as does clearing the browser's data; the next visit is
+then `new`.
+
+Without the key, `usedBefore` decides between `new` (keeps today) and
+`returning` (keeps `before`) from the app's own keys in localStorage: any
+`pll-app:` or `cfop:` key, or Supabase's session (`sb-`), means the app was
+used before, except what a first visit writes by itself:
+
+- `cfop:display:v1` (the theme and language hint), `cfop:last-screen:v1`,
+  `cfop:diagnostics:v1`, `cfop:analytics-developer-device:v1`: ignored.
+- `pll-app:algorithms:v1`, `pll-app:f2l-algorithms:v1`,
+  `pll-app:oll-algorithms:v1`: written with the presets when a list is
+  first shown, so they count only with a record created before today (or
+  without a date, from an old version) or with a time.
+- `cfop:solves-seen:v1`: written `false` when a solve page opens; counts
+  only when it says `true`.
+
+A key the app starts writing by itself on a first visit must be added to
+that list. `scripts/verify-visitor-type.mts` checks the cases.
+
 What this gives: page views and paths between pages, unique visitors and
 sessions as PostHog's cookieless mode counts them, the events below, browser,
 OS, device type, screen size, language and time zone.
@@ -88,6 +127,7 @@ table in step with them.
 
 | Event | When | Properties |
 | --- | --- | --- |
+| (every event) | | `visitor_type` (`new`, `returning`, `unknown`; see "New and returning visitors"), on the counting instance only |
 | `$pageview` | Each page and each client-side navigation | PostHog's own |
 | `$pageleave` | Leaving or closing the page | PostHog's own |
 | `$autocapture` | A click or form submit | PostHog's own, masked |
@@ -198,7 +238,7 @@ intercepted (their bodies are gzip). Give the browser a normal user agent and
 `--disable-blink-features=AutomationControlled`, or PostHog drops the events
 as a bot's, and replace `navigator.sendBeacon` with `fetch` to see
 `$pageleave`. Check that no cookie and no PostHog key in localStorage or
-sessionStorage is left, and that nothing is sent from `localhost`, with
+sessionStorage is left (only `cfop:analytics-first-visit:v1`), and that nothing is sent from `localhost`, with
 developer mode on, or from a build without the key. Use the full Chromium
 (`channel: 'chromium'`): the headless shell reports itself as headless, and
 posthog-js drops its events as a bot's. Answer `/array/<key>/config` with

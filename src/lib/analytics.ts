@@ -6,7 +6,9 @@
 // deployments) or from a developer (dev_users, or developer mode on this
 // device). Events carry no email address, account ID or smart cube
 // identifier, and no one is identified: PostHog counts visitors by a hash it
-// makes on its servers. Heatmaps and uncaught errors go the same way (errors
+// makes on its servers. Each event carries `visitor_type` (new or returning,
+// visitor-type.ts), the one thing kept on the device: the first visit's day.
+// Heatmaps and uncaught errors go the same way (errors
 // through `redact`); session replay runs on a second instance
 // (analytics-replay.ts) that sends recordings only.
 
@@ -19,6 +21,7 @@ import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence'
 import { getSnapshot as getCubeSettings } from '@/lib/smart-cube-settings-store';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { SITE_URL } from '@/lib/site-metadata';
+import { visitorType, type VisitorType } from '@/lib/visitor-type';
 import type { Practice } from '@/types/practice';
 import type { SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
 
@@ -226,14 +229,20 @@ async function load() {
     loading = false;
     return;
   }
+  // Read (and on a first visit written) only here, once sending is allowed:
+  // never on the iOS app or a developer's device.
+  let visitor: VisitorType = 'unknown';
+  try { visitor = visitorType(window.localStorage); } catch { /* storage blocked */ }
   posthog.init(KEY, {
     api_host: HOST,
-    // No cookie, localStorage or sessionStorage; visitors are counted by a
+    // No cookie, localStorage or sessionStorage of PostHog's own; visitors are counted by a
     // hash made on PostHog's servers (the project must allow cookieless
     // tracking, or it drops these events).
     cookieless_mode: 'always',
     persistence: 'memory',
     person_profiles: 'never',
+    // Before the first page view is captured.
+    loaded: (instance) => { instance.register({ visitor_type: visitor }); },
     // Page views on every route change (the App Router uses the history API), and leaving a page.
     capture_pageview: 'history_change',
     capture_pageleave: true,
