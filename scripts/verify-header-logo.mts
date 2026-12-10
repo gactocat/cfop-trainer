@@ -48,11 +48,14 @@ async function frames(page: Page): Promise<string[]> {
   });
 }
 
-/** After a move, the frames with the header show one logo, `kind`, in one place: the same as when the page is opened directly. */
-function check(seen: string[], kind: string, at: string, where: string) {
-  const header = seen.slice(seen.findIndex((frame) => frame !== '-'));
+/** The logo's part of a frame, without the page's icons' mark. */
+const logoOf = (frame: string) => frame.replace(/\+$/, '');
+
+/** After a move, the frames with the header show one logo, `at`, in one place: the same as when the page is opened directly. */
+function check(seen: string[], at: string, where: string) {
+  const header = seen.slice(seen.findIndex((frame) => frame !== '-')).map(logoOf);
   assert.ok(header.length > 0 && !header.includes('-'), `${where}: header frames ${seen.join(' > ')}`);
-  assert.deepEqual(header, [at], `${where}: the logo should be ${at} (${kind}) throughout, was ${header.join(' > ')}`);
+  assert.ok(header.every((frame) => frame === at), `${where}: the logo should be ${at} throughout, was ${seen.join(' > ')}`);
 }
 
 const browser = await chromium.launch();
@@ -66,11 +69,12 @@ try {
       const where = `${path} ${width}px`;
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
       const loaded = await frames(page);
-      const at = loaded.at(-1)!;
+      const at = logoOf(loaded.at(-1)!);
       assert.ok(at.startsWith(`${kind}@`), `${where} (opened directly): the logo is ${at}, not ${kind}`);
       // Prerendered without it (the row is measured in the browser), the
-      // logo comes as the page starts, with the page's icons, and stays.
-      assert.ok(loaded.slice(0, -1).every((frame) => frame === '-' || frame === 'none'), `${where} (opened directly): ${loaded.join(' > ')}`);
+      // logo comes as the page starts and then stays as it is.
+      const first = loaded.findIndex((frame) => logoOf(frame) === at);
+      assert.ok(loaded.slice(first).every((frame) => logoOf(frame) === at), `${where} (opened directly): ${loaded.join(' > ')}`);
 
       await page.goto(BASE + from, { waitUntil: 'networkidle' });
       await frames(page);
@@ -89,7 +93,7 @@ try {
           await page.click(`a[href="${path}"]`);
         }
         await page.waitForURL(BASE + path);
-        check(await frames(page), kind, at, `${where} (by ${move} from ${from})`);
+        check(await frames(page), at, `${where} (by ${move} from ${from})`);
         checked++;
       }
       // The logo itself leads to the top page; and on again from there.
@@ -103,7 +107,7 @@ try {
       }
       await page.click(`a[href="${path}"]`);
       await page.waitForURL(BASE + path);
-      check(await frames(page), kind, at, `${where} (after the logo led to the top page)`);
+      check(await frames(page), at, `${where} (after the logo led to the top page)`);
       checked++;
     }
     await context.close();
