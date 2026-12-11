@@ -9,6 +9,7 @@ import { DeployWatch } from '@/components/DeployWatch';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { ColorTheme } from '@/components/ColorTheme';
+import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
 import { AppFooter } from '@/components/PublicLinks';
@@ -81,6 +82,7 @@ export default function RootLayout({
         <WebAnalytics />
         <HtmlLang />
         <ColorTheme />
+        <PressFeedback />
         <NativeShell />
         <AppHeader />
         <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">

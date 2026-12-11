@@ -9,6 +9,7 @@ import { AppModal } from './AppModal';
 import { COLOUR_LABEL } from './CubeColourMark';
 import { INSPECTION_SECONDS, type InspectionSeconds } from '@/lib/solve/inspection';
 import { GearIcon, Segmented, SettingRow, SettingsGroup } from './ui';
+import { selectionHaptic } from '@/lib/haptics';
 
 type Settings = ReturnType<typeof useSolveSettings>;
 type InspectionChoice = 'off' | `${InspectionSeconds}`;
@@ -42,7 +43,10 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
               aria-label={t(COLOUR_LABEL[colour])}
               title={t(COLOUR_LABEL[colour])}
               disabled={disabled || !ok}
-              onClick={() => onPick(colour)}
+              onClick={() => {
+                if (!on) selectionHaptic();
+                onPick(colour);
+              }}
               className={`size-8 rounded-md border transition disabled:cursor-not-allowed disabled:opacity-25 ${on
                 ? 'border-zinc-900 ring-2 ring-zinc-900 ring-offset-2 ring-offset-white dark:border-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-900'
                 : 'border-zinc-300 dark:border-zinc-600'}`}

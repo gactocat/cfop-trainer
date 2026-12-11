@@ -139,7 +139,7 @@ function Logo() {
       <BrandStack label="" />
     </>
   );
-  const linkClass = 'absolute left-1/2 top-1/2 flex h-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600';
+  const linkClass = 'press-dim absolute left-1/2 top-1/2 flex h-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600';
   return (
     <>
       {/* Measured for its width only, never seen. */}

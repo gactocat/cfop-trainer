@@ -15,9 +15,10 @@ import { ListHeaderActions } from './ListHeaderActions';
 import { StopwatchIcon } from './ui';
 import { PllLLView } from './PllLLView';
 import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
+import { selectionHaptic } from '@/lib/haptics';
 
 const CARD_CLASS =
-  'group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
+  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -146,10 +147,11 @@ export function PllGrid() {
                       aria-checked={isSelected}
                       aria-label={t('pll.grid.includeInRandom', { name: pll.name })}
                       tabIndex={0}
-                      onClick={() => selection.toggle(pll.id)}
+                      onClick={() => { selectionHaptic(); selection.toggle(pll.id); }}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
                           e.preventDefault();
+                          selectionHaptic();
                           selection.toggle(pll.id);
                         }
                       }}

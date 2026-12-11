@@ -25,6 +25,7 @@ import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
+import { selectionHaptic } from '@/lib/haptics';
 
 const PAGE = 50;
 
@@ -138,7 +139,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
   );
   return (
     <li data-ui="SolveRow">
-      <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
+      <Link href={href} className="press-shrink -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
             <span className="flex items-baseline font-mono tabular-nums">
@@ -292,7 +293,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
               ]} />
             <button type="button" data-ui="SolveRecords.favorites" aria-pressed={favoritesOnly}
               aria-label={t('solve.records.favoritesOnly')} title={t('solve.records.favoritesOnly')}
-              onClick={() => setView({ favoritesOnly: !favoritesOnly })}
+              onClick={() => { selectionHaptic(); setView({ favoritesOnly: !favoritesOnly }); }}
               className={iconButtonClass(favoritesOnly ? 'ghostStarred' : 'ghost')}>
               <StarIcon filled={favoritesOnly} />
             </button>

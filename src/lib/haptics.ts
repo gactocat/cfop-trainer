@@ -9,3 +9,21 @@ export function timerHaptic(moment: TimerHaptic): void {
   if (!isNativeApp()) return;
   void Haptics.impact({ style: moment === 'stop' ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {});
 }
+
+let selectionStarted = false;
+
+/**
+ * A choice made by hand (a switch, a segment, a star, a case ticked, a
+ * colour, a slider's next stop): iOS's selection tick, as its pickers give;
+ * nothing on the web. Call it from the person's own tap or drag only, once
+ * per change, never when a value arrives from elsewhere (the account).
+ */
+export function selectionHaptic(): void {
+  if (!isNativeApp()) return;
+  // The plugin's generator exists only after selectionStart; kept from then on.
+  if (!selectionStarted) {
+    selectionStarted = true;
+    void Haptics.selectionStart().catch(() => {});
+  }
+  void Haptics.selectionChanged().catch(() => {});
+}

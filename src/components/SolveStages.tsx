@@ -18,6 +18,7 @@ import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, SlipIcon, 
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
+import { selectionHaptic } from '@/lib/haptics';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -326,8 +327,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               // A pair's slot, under its name.
               const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
-                <div key={stage.stage} role="row"
-                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white active:bg-white dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
+                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/*
                     The stage's colour in the row's margin, so the name has the column to itself:
                     down the row's every line, its moves' too (wrapped or not), the row's padding
@@ -340,7 +341,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     <span className="flex items-center pl-0.5">
                       {onPick ? (
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
-                        <button type="button" aria-current={marked || undefined} onClick={() => onPick(stage.stage)}
+                        <button type="button" data-press-up aria-current={marked || undefined} onClick={() => { if (!marked) selectionHaptic(); onPick(stage.stage); }}
                           className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-emerald-600">
                           <StageName name={name} slot={slot} />
                         </button>

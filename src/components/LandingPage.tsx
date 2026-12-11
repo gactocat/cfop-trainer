@@ -60,7 +60,7 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
 // case count. Full Solve takes the whole row of its group, in the same
 // colours as the others. Only the cube and the name: no text or arrows. On the section's panel the tile's
 // own border is faint, so the panel's outline is the one that reads.
-const TILE = 'flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
+const TILE = 'press-shrink flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
 
 function Entry({ entry }: { entry: HomeEntry }) {
   const { href, name, sub, art, wide } = entry;

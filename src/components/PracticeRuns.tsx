@@ -167,7 +167,7 @@ function RunMoves({ player, run }: { player: Player; run: Run }) {
       <span key={i}>
         {k > 0 && ' '}
         <button type="button" title={`${m.move} · ${formatStageTime(m.dt)}`} onClick={(event) => { event.stopPropagation(); player.go(i + 1); }}
-          className={`transition-colors ${moveTone(player, i)}`}>{m.move}</button>
+          className={`press-dim transition-colors ${moveTone(player, i)}`}>{m.move}</button>
       </span>
     );
   });

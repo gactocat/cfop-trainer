@@ -238,6 +238,14 @@ frame by frame, the same after a link, back and forward as on a load).
   (`CARD`) and `bg-surface-inset` for a panel (`Panel`) set into the page or
   a card, so nested surfaces differ by a step in both themes. Use them for a
   new card or panel rather than its own `bg-white dark:bg-zinc-900`.
+- A press is drawn for every control by `lib/press-feedback.ts` (mounted
+  as `PressFeedback`): `data-pressed` while held, a touch only after a
+  moment so a scroll does not light rows, drawn in `globals.css` as a tint
+  over the control's own fill. Do not add `active:` colours. Mark words
+  alone with `press-dim` (LINK has it), a tile, card or record row with
+  `press-shrink`, and something that must not look pressed with `press-none`.
+  A choice made by hand also calls `selectionHaptic()` (`lib/haptics.ts`),
+  once per change.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.

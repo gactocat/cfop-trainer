@@ -15,9 +15,10 @@ import { ListHeaderActions } from './ListHeaderActions';
 import { StopwatchIcon } from './ui';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { F2L_IDS, type F2LCategory, type F2LId } from '@/types/f2l';
+import { selectionHaptic } from '@/lib/haptics';
 
 const CARD_CLASS =
-  'group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
+  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -156,10 +157,11 @@ export function F2LGrid() {
                       aria-checked={isSelected}
                       aria-label={t('f2l.grid.includeInRandom', { number: f2l.number })}
                       tabIndex={0}
-                      onClick={() => selection.toggle(f2l.id)}
+                      onClick={() => { selectionHaptic(); selection.toggle(f2l.id); }}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
                           e.preventDefault();
+                          selectionHaptic();
                           selection.toggle(f2l.id);
                         }
                       }}

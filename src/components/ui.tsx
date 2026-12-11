@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { InfoTip } from './InfoTip';
+import { selectionHaptic } from '@/lib/haptics';
 
 // The app's controls, one of each kind, so every screen has the same sizes,
 // corners, colours and spacing. Heights: a main action, a choice and a text
@@ -63,7 +64,7 @@ const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center g
 const BUTTON_SIZE = { md: 'h-8 px-3.5 text-[13px]', sm: 'h-7 px-2.5 text-xs', lg: 'h-11 px-4 text-sm' } as const;
 const BUTTON_VARIANT = {
   /** The screen's action: Next, Save, Connect. One per place. */
-  primary: 'bg-emerald-600 text-white hover:bg-emerald-700',
+  primary: 'bg-emerald-600 text-white hover:bg-emerald-700 pressed:bg-emerald-700',
   /** Beside the primary, or an action of its own: Retry, Undo, Cancel. */
   secondary: 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
   /** An action among others in a row (a list item's Edit). */
@@ -90,7 +91,7 @@ export function buttonClass(variant: ButtonVariant, size: keyof typeof BUTTON_SI
 }
 
 /** A word that acts, in running text or under a setting. */
-export const LINK = 'font-medium text-emerald-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:text-emerald-300';
+export const LINK = 'press-dim font-medium text-emerald-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:text-emerald-300';
 
 const ICON_VARIANT = {
   /** In the app header, as a button among buttons. */
@@ -401,7 +402,10 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
             title={option.title ?? option.name}
             lang={option.lang}
             disabled={option.disabled}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (option.value !== value) selectionHaptic();
+              onChange(option.value);
+            }}
             className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
               iconOnly ? 'w-9 justify-center' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5'
             } ${mono ? 'font-mono' : ''} ${active
@@ -475,7 +479,7 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
 }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-labelledby={labelledBy} data-ui="Switch"
-      disabled={disabled} onClick={() => onChange(!checked)}
+      disabled={disabled} onClick={() => { selectionHaptic(); onChange(!checked); }}
       className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-600'}`}>
       <span className={`size-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : ''}`} />
     </button>
@@ -499,9 +503,15 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
 }) {
   const top = values.length - 1;
   const index = Math.max(0, values.indexOf(value));
+  // The stop last picked, so a drag's moves before the next render tick once per stop.
+  const picked = useRef(value);
+  useEffect(() => { picked.current = value; }, [value]);
   const pick = (to: number) => {
     const next = values[Math.max(0, Math.min(top, to))];
-    if (next !== value) onChange(next);
+    if (next === picked.current) return;
+    picked.current = next;
+    selectionHaptic();
+    onChange(next);
   };
   // The stops sit from 10 px in from each end (half the thumb), so the thumb stays inside.
   const pickAt = (event: PointerEvent<HTMLDivElement>) => {

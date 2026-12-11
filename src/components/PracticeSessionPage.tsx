@@ -43,7 +43,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
         {results.map((result) => (
           <li key={result.key}>
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
-              className="flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
+              className="press-shrink flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
               <span className="min-w-0 flex-1 truncate text-zinc-700 dark:text-zinc-200">{result.name}</span>
               <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatTimerTime(result.seconds * 1000)}</span>
               <span className="w-[9ch] shrink-0 whitespace-nowrap text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{result.tps == null ? '-' : `${formatTps(result.tps)} TPS`}</span>

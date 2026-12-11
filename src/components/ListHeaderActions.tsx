@@ -19,6 +19,7 @@ import { SelectionPresetsBar } from './SelectionPresetsBar';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
 import { buttonClass, groupedIconButtonClass, iconButtonClass, primaryIconButtonClass } from './ui';
+import { selectionHaptic } from '@/lib/haptics';
 
 
 // A list page's controls, in the app header: the page's (i) after its
@@ -68,7 +69,7 @@ export function ListHeaderActions<Id extends string>({
       aria-pressed={selectionMode}
       aria-label={selectLabel}
       title={selectLabel}
-      onClick={() => onSelectionModeChange(!selectionMode)}
+      onClick={() => { selectionHaptic(); onSelectionModeChange(!selectionMode); }}
       // In the side strip's lower group, as the strip's other buttons.
       className={strip ? groupedIconButtonClass(selectionMode) : iconButtonClass('outline', selectionMode)}
     >

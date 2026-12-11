@@ -74,6 +74,10 @@ plugin and asset changes, including Swift Package resolution files.
 - The timer taps lightly (`lib/haptics.ts`) when ready, at the start and at
   the stop, by hand or by a smart cube. It is always on; there is no setting
   for it.
+  A choice made by hand ticks as iOS's pickers do (`selectionHaptic`): a
+  switch, a segment, a star, a case ticked, a colour, a penalty, a slider's
+  next stop (once per stop). Buttons that move or act (back, Next, Share)
+  do not.
 - Safe-area insets protect the header, full-screen trainer and dialogs.
 - On iPhone Duo, where the clock and the Dynamic Island stand in a strip down
   one side (the outer screen either way up, the inner one on its side),

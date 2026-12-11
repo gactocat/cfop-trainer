@@ -100,7 +100,7 @@ export function TestCubePanel() {
   if (!on) return null;
 
   const play = (moves: string) => setInvalid(!runTestCube(moves, gap));
-  const button = 'rounded-md border border-zinc-300 bg-white px-1 py-1 font-mono text-sm font-semibold hover:bg-zinc-100 active:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:active:bg-zinc-700';
+  const button = 'rounded-md border border-zinc-300 bg-white px-1 py-1 font-mono text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
   const small = 'rounded-md border border-zinc-300 px-2 py-1 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800';
   const select = 'rounded-md border border-zinc-300 bg-white px-1 py-0.5 dark:border-zinc-700 dark:bg-zinc-950';
   const offered = 'rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50';

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Held down (lib/press-feedback.ts), for a fill that needs more than the common tint. */
+@custom-variant pressed (&[data-pressed]);
 /*
  * A window wide enough for a solve's result in columns (SolveScreens.tsx):
  * a landscape one where both columns' contents fit uncut. The left column
@@ -372,4 +374,37 @@ html[data-timer-focus] body > footer {
 }
 @media (prefers-reduced-motion: reduce) {
   .replay-invite { animation: none; }
+}
+
+/* A press (lib/press-feedback.ts): whatever acts carries data-pressed while
+   it is held. It is drawn a step darker (lighter in dark) as a tint over
+   its own fill, so every control's colours, hover included, go one step
+   further; words alone (press-dim) fade instead; a tile, a case's card or
+   a record's row (press-shrink) also shrinks a little, in place. Lifted,
+   the tint goes at once. These sit outside Tailwind's layers, so they win
+   over its utilities. WebKit's own grey tap highlight is off, so a press
+   is never drawn twice. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  --press-tint: rgb(0 0 0 / 0.08);
+}
+html[data-theme="dark"] {
+  --press-tint: rgb(255 255 255 / 0.1);
+}
+[data-pressed]:not(.press-dim) {
+  background-image: linear-gradient(var(--press-tint), var(--press-tint));
+}
+.press-dim[data-pressed] {
+  opacity: 0.5;
+}
+.press-shrink {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.press-shrink[data-pressed] {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .press-shrink[data-pressed] { scale: none; }
 }

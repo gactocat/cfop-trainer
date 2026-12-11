@@ -5,6 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { DayCount, Period, PeriodPoint } from '@/lib/solve/solve-analysis';
 import { activityLevels, activityWeeks, dayKey } from '@/lib/solve/solve-analysis';
 import { Loader } from './ui';
+import { selectionHaptic } from '@/lib/haptics';
 
 /**
  * The width of a box, followed as it changes (0 before it is measured).
@@ -186,7 +187,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
               const w = Math.max(chart.step, 12);
               return <rect key={i} x={chart.x(p) - w / 2} y={0} width={w} height={CHART_H + COUNT_H} fill="transparent"
                 onPointerEnter={(event) => { if (event.pointerType === 'mouse') setPicked(i); }}
-                onClick={() => setPicked(i)} />;
+                onClick={() => { if (i !== shown) selectionHaptic(); setPicked(i); }} />;
             })}
           </svg>
         )}
@@ -286,7 +287,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
                   const label = `${dayName.format(day)}: ${c ? counts(c) : t('stats.activity.none')}`;
                   return (
                     <button key={d} type="button" aria-label={label} title={label} aria-pressed={picked === key}
-                      onClick={() => setPicked(picked === key ? null : key)}
+                      onClick={() => { selectionHaptic(); setPicked(picked === key ? null : key); }}
                       className={`rounded-[2px] ${SHADE[level(total(c))]} ${picked === key ? 'outline-2 outline-offset-1 outline-zinc-700 dark:outline-zinc-200' : ''} focus-visible:outline-2 focus-visible:outline-emerald-600`}
                       style={{ width: cell, height: cell }} />
                   );

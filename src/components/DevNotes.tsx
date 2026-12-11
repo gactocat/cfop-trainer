@@ -60,7 +60,7 @@ function NoteShot({ id }: { id: string }) {
     // Its height is kept until the image comes, which is then as tall as it is (at most the same).
     <div ref={place} className={`mt-2 ${src ? '' : 'h-32'}`}>
       {src && (
-        <button type="button" onClick={() => setLarge(!large)} aria-expanded={large} className="block max-w-full focus-visible:outline-2 focus-visible:outline-emerald-600">
+        <button type="button" onClick={() => setLarge(!large)} aria-expanded={large} className="press-dim block max-w-full focus-visible:outline-2 focus-visible:outline-emerald-600">
           {/* A data URL from the database; there is nothing for next/image to optimise. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt={t('devNotes.screenshot')}

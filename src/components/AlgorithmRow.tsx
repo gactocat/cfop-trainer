@@ -10,6 +10,7 @@ import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
 import { Tokens } from './CubeSteps';
 import { Chip, DeleteIcon, EditIcon, iconButtonClass, PlayIcon, StarIcon, StopIcon, StopwatchIcon } from './ui';
+import { selectionHaptic } from '@/lib/haptics';
 
 const STARRED: Record<Practice, MessageKey> = {
   pll: 'algRow.starredOnlyOnePll',
@@ -68,7 +69,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
             <StarIcon filled />
           </span>
         ) : (
-          <button type="button" onClick={() => onSetStar(record.id)} aria-label={t('algRow.setAsStarred')} title={t('algRow.setAsStarred')}
+          <button type="button" onClick={() => { selectionHaptic(); onSetStar(record.id); }} aria-label={t('algRow.setAsStarred')} title={t('algRow.setAsStarred')}
             className={iconButtonClass('ghost', false, 'sm')}>
             <StarIcon filled={false} />
           </button>

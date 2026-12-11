@@ -4,6 +4,7 @@ import { useT } from '@/hooks/useT';
 import { saveSolve } from '@/lib/solve-store';
 import { withFavorite, withPenalty, type Penalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { buttonClass, iconButtonClass, StarIcon } from './ui';
+import { selectionHaptic } from '@/lib/haptics';
 
 // +2 and DNF, each set or taken off with a tap (one at a time). Cube data
 // stays as it is either way.
@@ -20,7 +21,7 @@ export function PenaltyButtons({ record }: { record: SolveRecord }) {
         aria-pressed={on}
         aria-label={aria}
         title={aria}
-        onClick={() => toggle(penalty)}
+        onClick={() => { selectionHaptic(); toggle(penalty); }}
         className={`${buttonClass(on ? 'pressed' : 'secondary', 'sm')} font-mono tabular-nums`}
       >
         {label}
@@ -52,7 +53,7 @@ export function FavoriteButton({ record }: { record: SolveRecord }) {
       aria-pressed={on}
       aria-label={label}
       title={label}
-      onClick={() => void saveSolve(withFavorite(record, !on)).catch(() => {})}
+      onClick={() => { selectionHaptic(); void saveSolve(withFavorite(record, !on)).catch(() => {}); }}
       className={iconButtonClass(on ? 'ghostStarred' : 'ghost', false, 'sm')}
     >
       <StarIcon filled={on} />

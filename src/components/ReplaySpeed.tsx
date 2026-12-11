@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useT } from '@/hooks/useT';
 import { REPLAY_SPEEDS, type ReplaySpeed } from '@/lib/replay-speed-store';
+import { selectionHaptic } from '@/lib/haptics';
 
 /** Px between two paces on the slider, and from its ends to the first and last (half a finger). */
 const STOP = 32;
@@ -46,9 +47,15 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
   }, [host]);
 
   const index = Math.max(0, REPLAY_SPEEDS.indexOf(speed));
+  // The pace last picked, so a drag's moves before the next render tick once per stop.
+  const picked = useRef(speed);
+  useEffect(() => { picked.current = speed; }, [speed]);
   const pick = (to: number) => {
     const next = REPLAY_SPEEDS[Math.max(0, Math.min(TOP, to))];
-    if (next !== speed) setSpeed(next);
+    if (next === picked.current) return;
+    picked.current = next;
+    selectionHaptic();
+    setSpeed(next);
   };
   const pickAt = (event: PointerEvent<HTMLDivElement>) => {
     const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
@@ -73,7 +80,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
         onClick={() => setHost(host ? null : (button.current?.closest('dialog') ?? document.body))}
         className={`group inline-flex h-11 shrink-0 cursor-pointer items-center rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${className}`}>
         <span className="sr-only">{label}: </span>
-        <span className="inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-xs font-medium tabular-nums text-zinc-600 transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-emerald-600 group-aria-expanded:text-zinc-900 dark:border-zinc-800 dark:text-zinc-300 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-emerald-500 dark:group-aria-expanded:text-zinc-50">
+        <span data-press-face className="inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-xs font-medium tabular-nums text-zinc-600 transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-emerald-600 group-aria-expanded:text-zinc-900 dark:border-zinc-800 dark:text-zinc-300 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-emerald-500 dark:group-aria-expanded:text-zinc-50">
           {speed}×
         </span>
       </button>
