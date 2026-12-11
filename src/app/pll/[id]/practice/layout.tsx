@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { CasePracticePage } from '@/components/CasePracticePage';
 import { PracticeShell } from '@/components/ScreenShells';
 import { PLL_IDS, type PllId } from '@/types/pll';
+import type { Metadata } from 'next';
+import { caseName, privatePage } from '@/lib/page-metadata';
 
 // The practice of one of a case's algorithms (named in the query, see
 // lib/practice-pages.ts), one page per case, all prerendered, and its
@@ -13,6 +15,11 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false;
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return privatePage(`${caseName('pll', id)} Practice`, `/pll/${encodeURIComponent(id)}/practice`);
+}
 
 export default async function PllPracticeLayout({ params, children }: { params: Promise<{ id: string }>; children: ReactNode }) {
   const { id } = await params;

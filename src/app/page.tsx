@@ -1,11 +1,12 @@
-import type { Metadata } from 'next';
 import { LandingPage } from '@/components/LandingPage';
-import { OPEN_GRAPH } from '@/lib/site-metadata';
+import { pageMetadata } from '@/lib/page-metadata';
+import { SITE_NAME } from '@/lib/site-metadata';
 
-// Only the top page names its URL: in the layout every page would point at /.
-export const metadata: Metadata = {
-  openGraph: { ...OPEN_GRAPH, url: '/' },
-};
+export const metadata = pageMetadata({
+  title: `${SITE_NAME} – F2L, OLL and PLL Algorithms and a Speedcubing Timer`,
+  description: 'Free CFOP speedcubing practice: every F2L, OLL and PLL case with its algorithms, random case drills, a solve timer with stage splits, and smart cube support.',
+  path: '/',
+});
 
 export default function HomePage() {
   return <LandingPage />;
