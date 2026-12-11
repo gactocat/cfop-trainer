@@ -444,6 +444,19 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
 }
 
 /**
+ * A personal best on a result (personal-best.ts): a small green chip, its
+ * words in English in every language, in the line kept under the time
+ * (DigitsArea's `under`), so nothing moves as it comes. It fades in.
+ */
+export function PbChip({ label }: { label: string }) {
+  return (
+    <span data-ui="PbChip" className="pb-in inline-flex h-5 items-center rounded-full bg-emerald-50 px-2 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-600/20 ring-inset dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-400/25">
+      {label}
+    </span>
+  );
+}
+
+/**
  * The timer screen's digits: the solve running, the inspection counting up
  * (of 15 s: +2 after 15 s, DNF after 17 s, with the 8 and 12 s calls under
  * it; of 45 s the same from its limit), or
@@ -1005,9 +1018,11 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null }: {
   record: SolveRecord;
   label: string;
+  /** A personal best's words under the time (the result screen's, not the records'). */
+  pb?: string | null;
   cube?: ReactNode;
   lead?: ReactNode;
   /** Quiet at the top right (a solve's page's Delete). */
@@ -1048,9 +1063,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
           )}
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
-              <DigitsArea room={false} under={record.penalty === 'dnf' && (
+              <DigitsArea room={false} under={record.penalty === 'dnf' ? (
                 <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
-              )}>
+              ) : pb && <PbChip key={pb} label={pb} />}>
                 <div className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
                     {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />

@@ -147,7 +147,11 @@ frame by frame, the same after a link, back and forward as on a load).
   first byte 2, `lib/practice-link.ts`); see `docs/solve.md`. A smart
   cube's attempt has its moves on a line in proportion to time, in runs
   between pauses under the pace (`PracticeRuns`, `lib/practice-runs.ts`,
-  also drawn by the share image).
+  also drawn by the share image). A result that beats its kind's best single,
+  ao5 or ao12 (a practice attempt: its algorithm's best time) shows a small
+  green PB chip under its time, in the line kept there, and taps iOS's
+  success haptic once (`lib/personal-best.ts`, `usePersonalBest`); its share
+  image and post carry it too. Not on a record's page.
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

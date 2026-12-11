@@ -18,6 +18,8 @@ import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
+import { pbLabel } from '@/lib/personal-best';
+import { usePbHaptic } from '@/hooks/usePersonalBest';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
 import { practicePageOf, practiceSessionPath } from '@/lib/practice-pages';
 import { practiceScreenOf, type TrainerState } from '@/lib/practice-screen';
@@ -138,14 +140,15 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
  * acts on the attempt, not on the algorithm in the panel under it. Nothing
  * else is offered there; a time is deleted from its own page (the case's times).
  */
-function ResultCorner({ result, practice, holding }: {
+function ResultCorner({ result, practice, holding, pb }: {
   result: PracticeResult;
   practice: TrainerPractice;
   holding: CubeHolding;
+  pb: string | null;
 }) {
   return (
     <div data-ui="PracticeResult.corner" className="flex items-center">
-      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" />
+      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" pb={pb} />
     </div>
   );
 }
@@ -258,6 +261,9 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // The cube times its attempt: a press stops it only while its link is down or gone.
   const pressStopsCube = withCube && pressStops('cube', linkUp);
   const screen = practiceScreenOf({ state, hold: hold.phase });
+  // The latest attempt beat every earlier time of its algorithm: PB on its result, with a success tap in the app once.
+  const latestPb = screen === 'result' && results[0]?.pb ? pbLabel(['single']) : null;
+  usePbHaptic(results[0] ? `${results[0].at}:${results[0].key}` : null, latestPb !== null);
   const hidden = useScreenHidden();
 
   // A developer note written on this screen says what it was showing.
@@ -380,8 +386,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         {header}
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
-          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions}
-            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} />} />
+          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} pb={latestPb}
+            corner={<ResultCorner result={results[0]} practice={practice} holding={holding} pb={latestPb} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );

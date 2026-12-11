@@ -13,6 +13,7 @@ import { useSolves } from '@/hooks/useSolves';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
+import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
@@ -127,6 +128,9 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const [seen, setSeen] = useState<string | null>(null);
   if (stored && seen !== stored.id) setSeen(stored.id);
   const result = latest === null || (!stored && seen === latest.id) ? null : stored ?? latest;
+  // A personal best of its kind (single, ao5, ao12), with a success tap in the app once it shows.
+  const pb = useSolvePersonalBest(mode, result && latest);
+  usePbHaptic(result?.id ?? null, pb !== null);
   // A scramble given from a solve's page (Try again): its solve begins
   // again from the scramble screen, whatever this screen was showing.
   const [givenSeen, setGivenSeen] = useState(given);
@@ -313,7 +317,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           cube={cubeView}
           lead={<RecordLead record={result} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
-          corner={<ShareButton record={result} size="sm" from="result" />}
+          corner={<ShareButton record={result} size="sm" from="result" pb={pb} />}
+          pb={pb}
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>

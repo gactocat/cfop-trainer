@@ -39,11 +39,13 @@ const cardHeight = (payload: SharePayload) => (shareImageSize(payload).height - 
 // Tailwind's zinc, as the app's dark theme uses it.
 const ZINC = { 50: '#fafafa', 100: '#f4f4f5', 200: '#e4e4e7', 300: '#d4d4d8', 400: '#9f9fa9', 500: '#71717b', 600: '#52525c', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
 /** The dark theme, by zinc's steps as the card uses them; panel is its --surface-inset. */
-const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeBody: ZINC[700], cubeIgnored: ZINC[500] };
+const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeBody: ZINC[700], cubeIgnored: ZINC[500], pbFill: 'rgba(2,44,34,0.6)', pbText: '#6ee7b7', pbRing: 'rgba(52,211,153,0.25)' };
 /** The light theme, the same steps read the other way: a white card, its panels a step grey. */
 const LIGHT = {
   50: '#18181b', 100: '#18181b', 200: '#3f3f46', 300: '#52525c', 400: '#71717b', 500: '#9f9fa9', 600: '#d4d4d8', 700: '#d4d4d8', 800: '#e4e4e7', 900: '#ffffff',
   panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[400], cubeIgnored: ZINC[500],
+  // The PB chip as the app's (PbChip): emerald 50, 700 and 600 at a fifth.
+  pbFill: '#ecfdf5', pbText: '#047857', pbRing: 'rgba(5,150,105,0.2)',
 };
 type Palette = typeof DARK;
 /**
@@ -130,6 +132,15 @@ function Brand({ logo }: { logo: string }) {
   );
 }
 
+/** A personal best's words under the time, as the result shows them (PbChip): a small green chip. */
+function PbChip({ label }: { label: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', height: u(24), padding: `0 ${u(10)}px`, borderRadius: u(12), backgroundColor: T.pbFill, border: `${u(1)}px solid ${T.pbRing}`, fontFamily: SANS, fontWeight: 600, fontSize: u(14), letterSpacing: u(0.4), color: T.pbText }}>
+      {label}
+    </div>
+  );
+}
+
 /** The time's characters as wide as the timer's face draws them, in em of its size: the thousandths and a +2's + at 0.7. */
 function timeWidth(payload: SharePayload): number {
   if (payload.penalty === 'dnf') return 3 * TIMER_ADVANCE;
@@ -159,6 +170,7 @@ function Time({ payload, size }: { payload: SharePayload; size: number }) {
         {digits}
       </div>
       {penalty === 'dnf' && <span style={{ fontFamily: MONO, fontSize: u(14), color: T[400] }}>({formatTimerTime(ms)})</span>}
+      {penalty !== 'dnf' && payload.pb && <PbChip label={payload.pb} />}
     </div>
   );
 }
@@ -774,7 +786,7 @@ function PracticeCard({ payload, text }: { payload: PracticeSharePayload; text: 
 }
 
 function PracticeTime({ payload, size, width }: { payload: PracticeSharePayload; size: number; width: number }) {
-  const solveLike = { ms: payload.ms, penalty: null } as SharePayload;
+  const solveLike = { ms: payload.ms, penalty: null, pb: payload.pb } as SharePayload;
   return <Time payload={solveLike} size={Math.min(size, width / timeWidth(solveLike))} />;
 }
 

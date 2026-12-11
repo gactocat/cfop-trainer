@@ -249,7 +249,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
     stopWith(seconds);
     if (!current || !shown || seconds <= 0) return;
     const moveCount = shown.body ? solutionMoves(shown.effectiveAuf, shown.body) : null;
-    times.add(current, shown.used, seconds);
+    const saved = times.add(current, shown.used, seconds);
     log.add({
       caseId: current,
       name: shown.def ? t('common.f2lCase', { number: shown.def.number }) : current,
@@ -258,6 +258,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
+      pb: saved?.pb ?? false,
     });
   }, [current, shown, times, log, t, stopWith]);
 

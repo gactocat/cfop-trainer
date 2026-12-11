@@ -179,7 +179,7 @@ export function LastLayerRandomTrainer<Id extends string>({
     stopWith(seconds);
     if (!current || seconds <= 0) return;
     const moveCount = solutionMoves(current.setup.effectiveAuf, current.setup.body);
-    times.add(current.id, current.used, seconds);
+    const saved = times.add(current.id, current.used, seconds);
     log.add({
       caseId: current.id,
       name: nameFor(current.id),
@@ -188,6 +188,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       recognitionMs: null,
       moveCount,
       tps: moveCount === null ? null : movesPerSecond(moveCount, seconds),
+      pb: saved?.pb ?? false,
     });
   }, [current, times, log, nameFor, stopWith]);
 

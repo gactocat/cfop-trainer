@@ -1,4 +1,4 @@
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { isNativeApp } from '@/lib/native';
 
 /** The timer's moments a finger feels: held long enough, started, stopped. */
@@ -26,4 +26,13 @@ export function selectionHaptic(): void {
     void Haptics.selectionStart().catch(() => {});
   }
   void Haptics.selectionChanged().catch(() => {});
+}
+
+/** After the timer's stop tap, so the two are felt apart. */
+const SUCCESS_AFTER_MS = 250;
+
+/** A personal best on a result: iOS's success notification, once, just after the stop's tap; nothing on the web. */
+export function successHaptic(): void {
+  if (!isNativeApp()) return;
+  setTimeout(() => { void Haptics.notification({ type: NotificationType.Success }).catch(() => {}); }, SUCCESS_AFTER_MS);
 }

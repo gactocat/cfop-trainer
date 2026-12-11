@@ -44,7 +44,7 @@ import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { PracticeRuns } from './PracticeRuns';
-import { DigitsArea } from './SolveScreens';
+import { DigitsArea, PbChip } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
 import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
@@ -265,6 +265,8 @@ export interface PracticeResultViewProps {
   lead?: ReactNode;
   /** At the top right, over the panel (Share and Delete on a recorded attempt). */
   corner?: ReactNode;
+  /** A personal best's words under the time (the practice's result, not a recorded or shared attempt). */
+  pb?: string | null;
 }
 
 /** The lead and the corner in a row of their own over the panel, as a solve's (ResultHead); none when there is neither. */
@@ -338,7 +340,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 /** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
 const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
 
-function ResultBody({ practice, holding, result, replay, actions, lead, corner }: Props) {
+function ResultBody({ practice, holding, result, replay, actions, lead, corner, pb }: Props) {
   const { t } = useT();
   const player = usePlayer(replay);
   const h = result.cube?.holding ?? holding;
@@ -363,7 +365,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner }
         </div>
       </div>
       <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-5">
-        <BigTime player={player} ms={result.seconds * 1000} />
+        <BigTime player={player} ms={result.seconds * 1000} under={pb && <PbChip key={pb} label={pb} />} />
         <ResultFigures result={result} />
         {actions}
       </div>
@@ -372,7 +374,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner }
 }
 
 /** A result with no replay: the algorithm's panel, the time, its figures and the actions. */
-function PlainResult({ practice, holding, result, actions, lead, corner }: PracticeResultViewProps) {
+function PlainResult({ practice, holding, result, actions, lead, corner, pb }: PracticeResultViewProps) {
   const { t } = useT();
   const h = result.cube?.holding ?? holding;
   return (
@@ -387,7 +389,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner }: Pract
           </div>
         </div>
       </Panel>
-      <DigitsArea room={false} under={null}><TimerDigits ms={result.seconds * 1000} /></DigitsArea>
+      <DigitsArea room={false} under={pb && <PbChip key={pb} label={pb} />}><TimerDigits ms={result.seconds * 1000} /></DigitsArea>
       <ResultFigures result={result} />
       {actions}
     </div>

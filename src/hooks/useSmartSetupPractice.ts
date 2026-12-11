@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useKeepAwake } from '@/hooks/useNativeTimer';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSmartCubeTrainer, type SmartSolve, type SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
-import type { PracticeCase, PracticeLog } from '@/lib/practice-log';
+import type { PracticeCase, PracticeLog, SavedTime } from '@/lib/practice-log';
 import { timedMoveCount, turnsPerSecond } from '@/lib/smart-cube/solve-record';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 
@@ -29,8 +29,8 @@ export function useSmartSetupPractice({
   trainerState: TrainerState;
   log: PracticeLog;
   describe: () => PracticeCase | null;
-  /** Record a solve outside the session (the algorithm's times, the cube's record). */
-  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => void;
+  /** Record a solve outside the session (the algorithm's times, the cube's record); returns where its time went. */
+  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => SavedTime | null;
   onStart: () => void;
   /** Stop the trainer: seconds on the cube clock, or null to time it itself. Returns the seconds it settled on. */
   onStop: (seconds: number | null) => number;
@@ -52,7 +52,7 @@ export function useSmartSetupPractice({
     // Recognition not measured is kept nowhere, the cube's record included.
     const solve = timed && !callbacks.current.recognition ? { ...timed, recognitionMs: null } : timed;
     if (info && seconds > 0) {
-      callbacks.current.record(info, seconds, solve);
+      const saved = callbacks.current.record(info, seconds, solve);
       const moveCount = solve ? timedMoveCount(solve) : null;
       log.add({
         ...info,
@@ -61,6 +61,7 @@ export function useSmartSetupPractice({
         moveCount,
         tps: solve && moveCount !== null ? turnsPerSecond(moveCount, solve.executionMs) : null,
         cube: solve,
+        pb: saved?.pb ?? false,
       });
     }
   };

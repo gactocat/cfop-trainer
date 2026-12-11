@@ -22,6 +22,8 @@ export interface PracticeResult extends PracticeCase {
   at: number;
   /** Prototype (practice-result-variants): the smart cube's turns, to replay the attempt. */
   cube?: PracticeCubeSolve | null;
+  /** Faster than every time of its algorithm before it (personal-best.ts); set by the practice only. */
+  pb?: boolean;
 }
 
 export interface PracticeLogSnapshot {
@@ -57,6 +59,8 @@ export type TimeScope = NonNullable<TimeRecord['scope']>;
 export interface SavedTime {
   algorithmId: string;
   timeId: string;
+  /** Faster than every earlier time of the algorithm (a personal best). */
+  pb: boolean;
 }
 
 /** The algorithm a case was drawn with: a record's (with its id) or a preset (without). */
@@ -98,7 +102,8 @@ export function saveCubeSolve<Solve>({ times, caseId, used, seconds, solve, save
   solve: Solve | null;
   /** Keeps the cube's record, beside the time when one was saved; returns its id. */
   saveSmart: (solve: Solve, saved: SavedTime | null) => string;
-}): void {
+}): SavedTime | null {
   const saved = used ? times.add(caseId, used, seconds) : null;
   if (solve) saveSmart(solve, saved);
+  return saved;
 }

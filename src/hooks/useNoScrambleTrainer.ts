@@ -7,7 +7,7 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import type { SmartSolve } from '@/hooks/useSmartCubeTrainer';
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
-import type { PracticeCase, PracticeLog } from '@/lib/practice-log';
+import type { PracticeCase, PracticeLog, SavedTime } from '@/lib/practice-log';
 import type { Face } from '@/lib/smart-cube/cube-state';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import { timedMoveCount, turnsPerSecond } from '@/lib/smart-cube/solve-record';
@@ -119,8 +119,8 @@ export function useNoScrambleTrainer({
   log: PracticeLog;
   /** The case on screen, read when it is solved. */
   describe: () => NoScrambleCase | null;
-  /** Record a solve outside the session (the algorithm's times, the cube's record). */
-  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => void;
+  /** Record a solve outside the session (the algorithm's times, the cube's record); returns where its time went. */
+  record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => SavedTime | null;
   onStart: () => void;
   /**
    * The attempt stopped: seconds on the cube clock, or null when the trainer
@@ -171,7 +171,7 @@ export function useNoScrambleTrainer({
     const timed = holder.getSnapshot()?.solve ?? null;
     const solve = timed && !measured ? { ...timed, recognitionMs: null } : timed;
     if (info && seconds > 0) {
-      callbacks.current.record(info, seconds, solve);
+      const saved = callbacks.current.record(info, seconds, solve);
       const moveCount = solve ? timedMoveCount(solve) : null;
       log.add({
         ...info,
@@ -180,6 +180,7 @@ export function useNoScrambleTrainer({
         moveCount,
         tps: solve && moveCount !== null ? turnsPerSecond(moveCount, solve.executionMs) : null,
         cube: solve,
+        pb: saved?.pb ?? false,
       });
     }
   };

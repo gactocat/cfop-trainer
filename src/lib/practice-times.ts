@@ -6,6 +6,7 @@
 
 import { algorithmKey, type CaseAlgorithm } from '@/lib/algorithm-presets';
 import type { PracticeTimes, TimeScope, UsedAlgorithm } from '@/lib/practice-log';
+import { practicePersonalBest } from '@/lib/personal-best';
 
 export function practiceTimes<R extends CaseAlgorithm>({ scope, records, caseOf, register, addTime }: {
   scope: TimeScope;
@@ -26,9 +27,11 @@ export function practiceTimes<R extends CaseAlgorithm>({ scope, records, caseOf,
     scope,
     add: (caseId, used, seconds) => {
       if (!Number.isFinite(seconds) || seconds <= 0) return null;
-      const algorithmId = recordOf(caseId, used).id;
-      const timeId = addTime(algorithmId, seconds, scope);
-      return timeId ? { algorithmId, timeId } : null;
+      const record = recordOf(caseId, used);
+      // Against the algorithm's times before this one, in either practice.
+      const pb = practicePersonalBest(seconds, record.times);
+      const timeId = addTime(record.id, seconds, scope);
+      return timeId ? { algorithmId: record.id, timeId, pb } : null;
     },
   };
 }

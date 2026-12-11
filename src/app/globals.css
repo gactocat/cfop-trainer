@@ -376,6 +376,19 @@ html[data-timer-focus] body > footer {
   .replay-invite { animation: none; }
 }
 
+/* A result's PB chip (PbChip): it fades in, growing a little, in the room
+   kept for it. Faded only with reduced motion. */
+@keyframes pb-in {
+  from { opacity: 0; scale: 0.85; }
+  to { opacity: 1; scale: 1; }
+}
+.pb-in {
+  animation: pb-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-in { animation: loader-in 200ms ease-out both; }
+}
+
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while
    it is held. It is drawn a step darker (lighter in dark) as a tint over
    its own fill, so every control's colours, hover included, go one step

@@ -101,7 +101,14 @@ function warmCard(link: string) {
  * The image got is kept for the same solve and language, so it is shared
  * again at once.
  */
-export function ShareButton({ record, from, size = 'md', className = '' }: { record: SolveRecord; from: 'result' | 'record'; size?: 'md' | 'sm'; className?: string }) {
+export function ShareButton({ record, from, size = 'md', className = '', pb = null }: {
+  record: SolveRecord;
+  from: 'result' | 'record';
+  size?: 'md' | 'sm';
+  className?: string;
+  /** A personal best's words (the result's), on the image and in the post. */
+  pb?: string | null;
+}) {
   // A solve timed by hand is shown held as the scramble orientation set for its kind, as on its result.
   const { frame } = useSolveSettings(record.event);
   // The image, the link and the post as the screen shows them (developer mode can scale them, shown-link.ts).
@@ -110,17 +117,20 @@ export function ShareButton({ record, from, size = 'md', className = '' }: { rec
   return (
     <ShareDialogButton size={size} className={className} subject={{
       link: () => solveLink(linked, linkOrigin()),
-      payload: (locale, theme) => sharePayload(shownSolve(measured), frame, locale, theme),
+      payload: (locale, theme) => ({ ...sharePayload(shownSolve(measured), frame, locale, theme), ...(pb ? { pb } : {}) }),
       fileName: fileName(record.recordedAt),
       time: formatShareTime(linked),
+      pb,
       track: (target) => track('share_image', { mode: record.event, from, target }),
     }} />
   );
 }
 
 /** A practice attempt's Share: the same dialog, its link and image the attempt's (practice-share.ts). */
-export function PracticeShareButton({ result, practice, holding, from, size = 'md', className = '' }: {
+export function PracticeShareButton({ result, practice, holding, from, size = 'md', className = '', pb = null }: {
   result: PracticeResult;
+  /** A personal best's words (the result's), on the image and in the post. */
+  pb?: string | null;
   practice: TrainerPractice;
   holding: CubeHolding;
   from: 'result' | 'session' | 'record';
@@ -132,9 +142,13 @@ export function PracticeShareButton({ result, practice, holding, from, size = 'm
   return (
     <ShareDialogButton size={size} className={className} subject={{
       link: () => practiceLink(attempt, linkOrigin()),
-      payload: (locale, theme) => resultSharePayload(result, practice, holding, locale, theme),
+      payload: (locale, theme) => {
+        const payload = resultSharePayload(result, practice, holding, locale, theme);
+        return payload && pb ? { ...payload, pb } : payload;
+      },
       fileName: fileName(result.at),
       time: formatShareTime({ ms: attempt.ms }),
+      pb,
       track: (target) => track('share_image', { kind: 'practice', practice, from, target }),
     }} />
   );
@@ -146,6 +160,8 @@ interface ShareSubject {
   payload: (locale: ReturnType<typeof useT>['locale'], theme: 'light' | 'dark') => AnySharePayload | null;
   fileName: string;
   time: string;
+  /** A personal best's words, after the time in the post. */
+  pb?: string | null;
   track: (target: Target) => void;
 }
 
@@ -192,8 +208,8 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
     setNote(error instanceof ShareImageError ? (error.reason === 'offline' ? 'solve.share.offline' : 'solve.share.failed') : 'solve.share.copyFailed');
   };
 
-  /** The post's text: the time, and the solve's link (the site's where it has none). */
-  const postText = (link: string | null) => `${subject.time}\n${link ?? SITE}`;
+  /** The post's text: the time (with a PB's words), and the solve's link (the site's where it has none). */
+  const postText = (link: string | null) => `${subject.time}${subject.pb ? ` · ${subject.pb}` : ''}\n${link ?? SITE}`;
 
   const close = () => {
     waiting.current = null;

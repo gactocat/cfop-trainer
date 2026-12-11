@@ -69,6 +69,8 @@ export interface SharePayload {
    */
   cube: string | null;
   stages: ShareStage[];
+  /** A personal best's words beside the time (pbLabel: PB, PB ao5); null or not sent for none. */
+  pb?: string | null;
 }
 
 const STAGES: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'layer1', 'layer2', 'oll', 'pll'];
@@ -79,6 +81,9 @@ const DAY_MS = 86_400_000;
 /** Moves as written: letters, figures, primes, brackets and single spaces. */
 const MOVES = /^[A-Za-z0-9'()]+(?: [A-Za-z0-9'()]+)*$|^$/;
 const CASE = /^[A-Za-z0-9 ]{1,16}$/;
+/** A PB's words as pbLabel writes them. */
+const PB = /^PB(?: (?:single|ao5|ao12)(?: · (?:ao5|ao12)){0,2})?$/;
+const pbOf = (v: unknown): string | null | false => (v === undefined || v === null ? null : typeof v === 'string' && PB.test(v) ? v : false);
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const int = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -100,6 +105,8 @@ function parseStage(v: unknown): ShareStage | null {
 export function parseSharePayload(v: unknown): SharePayload | null {
   if (!isObject(v) || v.v !== 1) return null;
   const { locale, theme, ms, penalty, at, timer, moves: count, tps, inspectionMs, cross, scramble, cube, stages } = v;
+  const pb = pbOf(v.pb);
+  if (pb === false) return null;
   if (!LOCALES.includes(locale as Locale) || !num(ms, 0, DAY_MS)) return null;
   if (!(theme === undefined || theme === 'light' || theme === 'dark')) return null;
   if (!(penalty === null || penalty === 'plus2' || penalty === 'dnf') || !(timer === 'cube' || timer === 'hand')) return null;
@@ -115,7 +122,7 @@ export function parseSharePayload(v: unknown): SharePayload | null {
   if (parsed.some((s) => s === null)) return null;
   return {
     v: 1, locale: locale as Locale, theme: theme ?? 'dark', ms, penalty, at: [year, month, day, hour, minute], timer,
-    moves: count, tps, inspectionMs, cross: cross as CubeColour | null, scramble, cube, stages: parsed as ShareStage[],
+    moves: count, tps, inspectionMs, cross: cross as CubeColour | null, scramble, cube, stages: parsed as ShareStage[], pb,
   };
 }
 
@@ -164,6 +171,8 @@ export interface PracticeSharePayload {
   figure: string;
   /** Each move made, in order. */
   sequence: PracticeShareMove[];
+  /** A personal best's words beside the time (PB); null or not sent for none. */
+  pb?: string | null;
 }
 
 export type AnySharePayload = SharePayload | PracticeSharePayload;
@@ -172,6 +181,8 @@ const MOVE = /^[A-Za-z][0-9']{0,3}(?: [A-Za-z][0-9']{0,3}){0,3}$/;
 
 function parsePracticePayload(v: Record<string, unknown>): PracticeSharePayload | null {
   const { locale, theme, practice, name, algorithm, ms, recognitionMs, moves: count, tps, figure, sequence } = v;
+  const pb = pbOf(v.pb);
+  if (pb === false) return null;
   if (!LOCALES.includes(locale as Locale) || !(theme === 'light' || theme === 'dark')) return null;
   if (!(practice === 'pll' || practice === 'oll' || practice === 'f2l')) return null;
   if (typeof name !== 'string' || !CASE.test(name) || !moves(algorithm, 200)) return null;
@@ -190,7 +201,7 @@ function parsePracticePayload(v: Record<string, unknown>): PracticeSharePayload 
   }
   return {
     v: 1, kind: 'practice', locale: locale as Locale, theme, practice, name, algorithm: algorithm as string, ms,
-    recognitionMs, moves: count, tps, figure, sequence: parsed,
+    recognitionMs, moves: count, tps, figure, sequence: parsed, pb,
   };
 }
 
