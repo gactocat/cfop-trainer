@@ -178,6 +178,9 @@ function stepWithTransition(move: Move, step: () => void) {
   let to: HTMLElement | null = null;
   setName(content, 'page');
   if (from && name) setName(from, name, 'case-morph');
+  // Put back down the page, the new header would be placed off screen on iOS: the old one stays (globals.css).
+  const scrolls = Math.abs((restoreTo ?? 0) - window.scrollY) > 1;
+  if (scrolls) document.documentElement.dataset.navHeader = 'old';
   const transition = document.startViewTransition(() => new Promise<void>((resolve) => {
     const timer = setTimeout(() => finish(), STEP_WAIT_MS);
     function finish() {
@@ -199,6 +202,7 @@ function stepWithTransition(move: Move, step: () => void) {
     else timeMorph(morph);
   }, () => {});
   transition.finished.finally(() => {
+    if (scrolls) delete document.documentElement.dataset.navHeader;
     clearName(content);
     clearName(from);
     clearName(to);

@@ -462,6 +462,16 @@ html[data-theme="dark"] {
 ::view-transition-group(app-strip) {
   z-index: 1;
 }
+/* A step through history that puts the page back down a list: iOS places
+   the new header (sticky) for the old scroll, off screen, so the header as
+   it was stays until the move is over (page-motion.ts). */
+:root[data-nav-header="old"]::view-transition-old(app-header) {
+  display: block;
+  animation: none;
+}
+:root[data-nav-header="old"]::view-transition-new(app-header) {
+  display: none;
+}
 /* The old page's content shows only while page-motion draws it leaving:
    never through the new page's. */
 ::view-transition-old(page) {
