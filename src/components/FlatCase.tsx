@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { apply as applyAlg, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
 import { DEFAULT_HOLDING, FACE_COLOUR, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
+import { LEDGE_RIM_OF_GAP, roundedRect, stripLedge } from '@/lib/ll-strip-ledge';
 
 /**
  * Each face's colour, the cube held this way: the case is worked out in the
@@ -28,8 +29,6 @@ const SCALE = 0.9;
 const RADIUS = 0.14;
 const BODY = 'fill-zinc-500 dark:fill-zinc-700';
 const IGNORED = 'fill-[#babac1] dark:fill-zinc-500';
-/** Body under a last layer's side strips, in the light theme only. */
-const TAB = 'fill-zinc-500 dark:fill-transparent';
 
 interface Shape { d: string; fill?: string; className?: string }
 
@@ -136,34 +135,42 @@ export function FlatLLCase({ practice, setup, holding = DEFAULT_HOLDING, classNa
   const rect = (cx: number, cy: number, w: number, h: number, r: number) =>
     toPath(roundedSquare([0, 0, 0], [1, 0, 0], [0, 1, 0], 0.5, Math.min(r, 0.5)).map(([x, y]) => [cx + x * w, cy + y * h] as [number, number]));
   const shown = (s: Sticker) => s.ll && (practice === 'pll' || s.face === 'U');
-  const shapes: Shape[] = [{ d: rect(0, 0, 3.2, 3.2, 0.12), className: BODY }];
+  // The side stickers are thinner and just outside the top face. In the dark
+  // theme they float beside the body; in the light theme they sit on a cross
+  // of body whose rim is one width all round (lib/ll-strip-ledge.ts), so a
+  // white one shows its edge.
+  const strip = 0.42;
+  const ledge = stripLedge({ length: 1 + SCALE / 2, rim: (1 - SCALE) * LEDGE_RIM_OF_GAP, strip, stripRadius: 0.12 });
+  const shapes: Shape[] = [
+    { d: rect(0, 0, 3.2, 3.2, 0.12), className: `${BODY} hidden dark:inline` },
+    { d: ledge.path, className: 'fill-zinc-500 dark:hidden' },
+  ];
   // The top face: x across, front at the bottom.
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const s = stickerAt(state, [i, 1, j], [0, 1, 0]);
     shapes.push(stickerShape(rect(i, j, SCALE, SCALE, RADIUS / SCALE), s, shown(s), colours));
   }
-  // The side stickers, thinner, just outside it. In the light theme a tab
-  // of body runs out under each side's row, so a white one shows its edge.
-  const strip = 0.42;
   const off = 1.62 + strip / 2;
-  const tabFrom = 1.5;
-  const tabTo = off + strip / 2 + 0.05;
-  const [tabAt, tabLong, tabShort] = [(tabFrom + tabTo) / 2, 3, tabTo - tabFrom];
-  for (const [cx, cy, w, h] of [[0, tabAt, tabLong, tabShort], [0, -tabAt, tabLong, tabShort], [tabAt, 0, tabShort, tabLong], [-tabAt, 0, tabShort, tabLong]]) {
-    shapes.push({ d: rect(cx, cy, w, h, 0.1 / Math.min(w, h)), className: TAB });
-  }
+  const sides = (k: number, off: number): [Vec, Vec, number, number, boolean][] => [
+    [[k, 1, 1], [0, 0, 1], k, off, false],
+    [[k, 1, -1], [0, 0, -1], k, -off, false],
+    [[1, 1, k], [1, 0, 0], off, k, true],
+    [[-1, 1, k], [-1, 0, 0], -off, k, true],
+  ];
+  const lightOff = ledge.inner + strip / 2;
   for (let k = -1; k <= 1; k++) {
-    const sides: [Vec, Vec, number, number, boolean][] = [
-      [[k, 1, 1], [0, 0, 1], k, off, false],
-      [[k, 1, -1], [0, 0, -1], k, -off, false],
-      [[1, 1, k], [1, 0, 0], off, k, true],
-      [[-1, 1, k], [-1, 0, 0], -off, k, true],
-    ];
-    for (const [pos, n, cx, cy, vertical] of sides) {
+    for (const [pos, n, cx, cy, vertical] of sides(k, off)) {
       const s = stickerAt(state, pos, n);
       const w = vertical ? strip : SCALE;
       const h = vertical ? SCALE : strip;
-      shapes.push(stickerShape(rect(cx, cy, w, h, (RADIUS / Math.max(w, h)) * 0.9), s, shown(s), colours));
+      const shape = stickerShape(rect(cx, cy, w, h, (RADIUS / Math.max(w, h)) * 0.9), s, shown(s), colours);
+      shapes.push({ ...shape, className: `${shape.className ?? ''} hidden dark:inline` });
+    }
+    for (const [pos, n, cx, cy, vertical] of sides(k, lightOff)) {
+      const s = stickerAt(state, pos, n);
+      const [hw, hh] = vertical ? [strip / 2, SCALE / 2] : [SCALE / 2, strip / 2];
+      const shape = stickerShape(roundedRect(cx - hw, cy - hh, cx + hw, cy + hh, 0.12), s, shown(s), colours);
+      shapes.push({ ...shape, className: `${shape.className ?? ''} dark:hidden` });
     }
   }
   return <Shapes shapes={shapes} half={2.4} className={className} label={label} />;

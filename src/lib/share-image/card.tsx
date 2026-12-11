@@ -15,6 +15,7 @@
 // beside the time, its figures and the stages' times as a band (LinkCard).
 
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { LEDGE_RIM_OF_GAP, stripLedge } from '@/lib/ll-strip-ledge';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
@@ -584,24 +585,39 @@ function LastLayer({ figure, size }: { figure: string; size: number }) {
   const top = figure.slice(0, 9);
   const [front, right, back, left] = [0, 1, 2, 3].map((i) => figure.slice(9 + i * 3, 12 + i * 3));
   const o = strip + gap * 2;
-  // In the light theme a tab of body runs under each side's strips, so a white one shows its edge.
-  const tabs = T === LIGHT;
   const rect = (x: number, y: number, w: number, h: number, letter: string, k: string) => (
     <rect key={k} x={x} y={y} width={w} height={h} rx={cell * 0.15} fill={stickerFill(letter)} />
   );
   const side = 3 * cell + 2 * gap;
+  if (T === LIGHT) {
+    // In the light theme the strips sit on a cross of body with one rim all round, as the lists draw it (lib/ll-strip-ledge.ts).
+    const ledge = stripLedge({ length: side / 2, rim: gap * LEDGE_RIM_OF_GAP, strip, stripRadius: cell * 0.15 });
+    const half = ledge.extent;
+    const at = (i: number) => -side / 2 + i * (cell + gap);
+    const [near, far] = [ledge.inner, ledge.inner + strip];
+    return (
+      <svg width={u(size)} height={u(size)} viewBox={`${-half} ${-half} ${half * 2} ${half * 2}`}>
+        <path d={ledge.path} fill={T.cubeBody} />
+        {[...top].map((l, i) => rect(at(i % 3), at(Math.floor(i / 3)), cell, cell, l, `u${i}`))}
+        {/* Each side's row as seen facing it: back read right to left from above, left from the back down, front left to right, right from the front up. */}
+        {[...back].map((l, i) => rect(at(2 - i), -far, cell, strip, l, `b${i}`))}
+        {[...front].map((l, i) => rect(at(i), near, cell, strip, l, `f${i}`))}
+        {[...left].map((l, i) => rect(-far, at(i), strip, cell, l, `l${i}`))}
+        {[...right].map((l, i) => rect(near, at(2 - i), strip, cell, l, `r${i}`))}
+      </svg>
+    );
+  }
+  // In the dark theme the strips float a gap off the body on every side.
+  const far = o + side + gap * 2;
   return (
-    <svg width={u(size)} height={u(size)} viewBox={tabs ? `${-gap} ${-gap} ${side + o * 2 + gap * 2} ${side + o * 2 + gap * 2}` : `0 0 ${side + o * 2} ${side + o * 2}`}>
+    <svg width={u(size)} height={u(size)} viewBox={`0 0 ${side + o * 2} ${side + o * 2}`}>
       <rect x={o - gap} y={o - gap} width={side + gap * 2} height={side + gap * 2} rx={cell * 0.2} fill={T.cubeBody} />
-      {tabs && [[o - gap, -gap, side + gap * 2, o + gap], [o - gap, o + side, side + gap * 2, o + gap], [-gap, o - gap, o + gap, side + gap * 2], [o + side, o - gap, o + gap, side + gap * 2]].map(([x, y, w, h], i) => (
-        <rect key={`t${i}`} x={x} y={y} width={w} height={h} rx={cell * 0.12} fill={T.cubeBody} />
-      ))}
       {[...top].map((l, i) => rect(o + (i % 3) * (cell + gap), o + Math.floor(i / 3) * (cell + gap), cell, cell, l, `u${i}`))}
       {/* Each side's row as seen facing it: back read right to left from above, left from the back down, front left to right, right from the front up. */}
       {[...back].map((l, i) => rect(o + (2 - i) * (cell + gap), 0, cell, strip, l, `b${i}`))}
-      {[...front].map((l, i) => rect(o + i * (cell + gap), o + side + gap, cell, strip, l, `f${i}`))}
+      {[...front].map((l, i) => rect(o + i * (cell + gap), far, cell, strip, l, `f${i}`))}
       {[...left].map((l, i) => rect(0, o + i * (cell + gap), strip, cell, l, `l${i}`))}
-      {[...right].map((l, i) => rect(o + side + gap, o + (2 - i) * (cell + gap), strip, cell, l, `r${i}`))}
+      {[...right].map((l, i) => rect(far, o + (2 - i) * (cell + gap), strip, cell, l, `r${i}`))}
     </svg>
   );
 }
