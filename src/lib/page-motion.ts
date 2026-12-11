@@ -28,15 +28,18 @@ export type Move = 'forward' | 'back';
 
 /**
  * The old page's content fades out quickly, and the new one comes in just
- * as it is gone (ms), so the two are never seen over each other.
+ * as it is gone (ms), so the two are never seen over each other. The new
+ * page starts no later than before; it takes longer to settle.
  */
 const PAGE_OUT_MS = 90;
 const PAGE_IN_DELAY_MS = 70;
-const PAGE_IN_MS = 180;
+const PAGE_IN_MS = 280;
 /** A case's picture moving between its card and its page (ms). */
-const MORPH_MS = 240;
-/** How far the content shifts (px): enough to tell the way, not to be watched. */
-const SHIFT_PX = 12;
+const MORPH_MS = 310;
+/** How far the new content shifts in (px): enough to be seen, not to be watched. */
+const SHIFT_IN_PX = 28;
+/** How far the old content shifts out (px): it is gone too soon for more. */
+const SHIFT_OUT_PX = 12;
 /** Close to UIKit's default curve: a quick start that settles softly. */
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /** A mark older than this is a press that led nowhere (a page that took this long changes at once). */
@@ -279,11 +282,11 @@ export function animatePage(parts: TransitionParts, move: Move): () => void {
   const at = `translate(${start.x}px, ${start.y}px)`;
   const size = start.width ? { width: start.width } : {};
   const out = parts.old.animate(
-    [{ opacity: 1, transform: at, ...size }, { opacity: 0, transform: `${at} translateX(${-way * SHIFT_PX}px)`, ...size }],
+    [{ opacity: 1, transform: at, ...size }, { opacity: 0, transform: `${at} translateX(${-way * SHIFT_OUT_PX}px)`, ...size }],
     { duration: PAGE_OUT_MS, easing: 'ease-out', fill: 'forwards' },
   );
   const into = parts.new.animate(
-    [{ opacity: 0, transform: `translateX(${way * SHIFT_PX}px)` }, { opacity: 1, transform: 'none' }],
+    [{ opacity: 0, transform: `translateX(${way * SHIFT_IN_PX}px)` }, { opacity: 1, transform: 'none' }],
     { duration: PAGE_IN_MS, delay: PAGE_IN_DELAY_MS, easing: EASE, fill: 'both' },
   );
   return () => { out.cancel(); into.cancel(); };
