@@ -87,7 +87,10 @@ try {
     for (const round of [1, 2]) {
       await page.locator('[data-ui="HeaderTitle"] a').click();
       await page.waitForURL(`${BASE}/`);
-      await page.locator(`a[href^="/solve/${mode}"]`).first().click();
+      // The top page's own link: stepping back, the URL changes a frame before
+      // the page does (its view transition, page-motion.ts), so the solve's
+      // header (its records icon) may still be there.
+      await page.locator(`main a[href^="/solve/${mode}"]`).first().click();
       await page.waitForURL(new RegExp(`/solve/${mode}/?$`));
       assert.ok(await page.evaluate(() => (window as unknown as { __clientMove?: boolean }).__clientMove === true),
         `${label}: the top page's link loaded the page again instead of moving in the app`);

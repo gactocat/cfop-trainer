@@ -12,6 +12,8 @@ import type { MessageKey } from '@/i18n/messages';
 import { ollSelectionPresets } from '@/lib/oll-selection-presets-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseMorph } from './PageTransition';
+import { caseMorphName } from '@/lib/page-motion';
 import { StopwatchIcon } from './ui';
 import { OLLLLView } from './OLLLLView';
 import { OLL_IDS, type OLLCategory, type OLLId } from '@/types/oll';
@@ -139,7 +141,8 @@ export function OLLGrid() {
                       )}
                     </div>
                     <div className="flex justify-center mb-2">
-                      <OLLLLView ollId={oll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} />
+                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
+                      <CaseMorph name={caseMorphName('oll', oll.id)}><OLLLLView ollId={oll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} /></CaseMorph>
                     </div>
                     {/* ao5 once there are five times; no dash before that. */}
                     {ao5 !== null && (

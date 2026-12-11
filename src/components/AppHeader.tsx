@@ -160,7 +160,7 @@ function BackLink({ pathname, search, className }: { pathname: string; search: s
   const back = useUpLink(upHref);
   const label = t('nav.backTo', { page: page?.up.label ?? HOME });
   return (
-    <Link href={upHref} onClick={back} aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }} className={className}>
+    <Link href={upHref} onClick={back} data-nav="back" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }} className={className}>
       <BackIcon />
     </Link>
   );
@@ -234,7 +234,7 @@ function ForwardButton() {
 function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string }) {
   const nav = (
     <>
-      <Link href="/" aria-label={HOME} title={HOME} className={groupedIconButtonClass()}>
+      <Link href="/" data-nav="back" aria-label={HOME} title={HOME} className={groupedIconButtonClass()}>
         <HomeIcon />
       </Link>
       <WithSearch render={(search) => <BackLink pathname={pathname} search={search} className={groupedIconButtonClass()} />} />
@@ -258,7 +258,7 @@ export function AppHeader() {
   const strip = useSideStrip();
   useEffect(() => { track(pathname); }, [pathname]);
   if (isHome(pathname)) {
-    return <div aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
+    return <div data-ui="AppHeaderTop" aria-hidden className="sticky top-0 z-10 h-[env(safe-area-inset-top)] bg-zinc-50 dark:bg-zinc-950" />;
   }
   const nav = strip && <SideStripNav strip={strip} pathname={pathname} />;
   const title = <WithSearch render={(search) => <HeaderTitle pathname={pathname} search={search} strip={!!strip} />} />;

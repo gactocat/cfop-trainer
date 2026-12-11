@@ -429,3 +429,49 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .press-shrink[data-pressed] { scale: none; }
 }
+
+/* Moves between pages (lib/page-motion.ts, PageTransition). The browser's
+   own cross-fades are off: everything changes at once unless page-motion
+   draws the move (the page's content, a case's picture), so a move it does
+   not draw (Reduce Motion, timing, a swipe Safari drew) is as before. The
+   header and iPhone Duo's side strip stay put over the page's content,
+   which never shows through them. */
+[data-ui="AppHeader"],
+[data-ui="AppHeaderTop"] {
+  view-transition-name: app-header;
+}
+[data-ui="SideStrip"] {
+  view-transition-name: app-strip;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(page),
+::view-transition-new(page),
+::view-transition-group(app-header),
+::view-transition-new(app-header),
+::view-transition-group(app-strip),
+::view-transition-new(app-strip) {
+  animation: none;
+}
+::view-transition-old(app-header),
+::view-transition-old(app-strip) {
+  display: none;
+}
+::view-transition-group(app-header),
+::view-transition-group(app-strip) {
+  z-index: 1;
+}
+/* The old page's content shows only while page-motion draws it leaving:
+   never through the new page's. */
+::view-transition-old(page) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

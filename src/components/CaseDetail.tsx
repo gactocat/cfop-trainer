@@ -18,6 +18,8 @@ import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
 import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
+import { CaseMorph } from './PageTransition';
+import { caseMorphName } from '@/lib/page-motion';
 
 const PlusIcon = () => <Icon className="size-3.5"><path d="M12 5v14M5 12h14" /></Icon>;
 
@@ -155,7 +157,10 @@ export function CaseDetail<R extends CaseAlgorithm>({
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
           <div className={`relative ${CASE_CUBE}`}>
             {/* The figure stays under the 3D cube until it is drawn, so the place is never empty. */}
-            <div className={`flex size-full items-center justify-center ${playing && played ? 'invisible' : ''}`}>{figure}</div>
+            {/* A PLL or OLL case's picture is its card's in the list, grown (CaseMorph); F2L's is a 3D cube drawn a moment after the page, unlike its card's flat drawing, so it comes with the page. */}
+            <div className={`flex size-full items-center justify-center ${playing && played ? 'invisible' : ''}`}>
+              {practice === 'f2l' ? figure : <CaseMorph name={caseMorphName(practice, caseId)}>{figure}</CaseMorph>}
+            </div>
             {playing && (
               <div key={playing.id} data-ui="CaseDetail.player" className="absolute inset-0">
                 {player(playing, setPlayed)}

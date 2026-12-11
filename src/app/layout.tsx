@@ -12,6 +12,7 @@ import { ColorTheme } from '@/components/ColorTheme';
 import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
+import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
@@ -85,9 +86,12 @@ export default function RootLayout({
         <PressFeedback />
         <NativeShell />
         <AppHeader />
-        <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
-          <AccountBoundary>{children}</AccountBoundary>
-        </main>
+        {/* Its content moves between pages; the header stays (PageTransition). */}
+        <PageTransition>
+          <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
+            <AccountBoundary>{children}</AccountBoundary>
+          </main>
+        </PageTransition>
         <AppDialogs />
         <TestCubePanel />
         <DevMode />

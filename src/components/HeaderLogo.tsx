@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { afterTransitionStart } from '@/lib/page-motion';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';
 import { HEADER_ACTIONS_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
@@ -111,8 +112,10 @@ function Logo() {
       setPlace(fullAt !== null ? { shown: 'full', offset: 0 } : iconAt !== null ? { shown: 'icon', offset: iconAt } : { shown: 'none', offset: 0 });
     };
     // Observers' changes are drawn at once, so the logo never shows a frame
-    // placed for the row as it was (the page's icons arrive after the logo).
-    const remeasure = () => flushSync(measure);
+    // placed for the row as it was (the page's icons arrive after the logo);
+    // during a move between pages, once its view transition is drawn, which
+    // a render before that would drop (lib/page-motion.ts).
+    const remeasure = () => afterTransitionStart(() => flushSync(measure));
     const sizes = new ResizeObserver(remeasure);
     const watch = () => {
       sizes.disconnect();
@@ -145,7 +148,7 @@ function Logo() {
       {/* Measured for its width only, never seen. */}
       <span ref={fullRef} aria-hidden className={`pointer-events-none invisible absolute left-0 top-0 ${FULL_CLASS}`}>{full}</span>
       {shown !== 'none' && (
-        <Link data-ui="AppHeader.logo" data-logo={shown} href="/" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
+        <Link data-ui="AppHeader.logo" data-logo={shown} data-nav="back" href="/" aria-label={label} title={label} {...{ [TIMER_LEAVE_ATTR]: '' }}
           style={{ top: `calc(50% + ${DROP[shown]}px)`, ...(offset ? { left: `calc(50% + ${offset}px)` } : {}) }}
           className={`${linkClass} ${shown === 'full' ? FULL_CLASS : 'w-11 [--h:24px]'}`}>
           {shown === 'full' ? full : <Image src="/logo.svg" alt="" width={29} height={28} className="h-[var(--h)] w-auto" />}

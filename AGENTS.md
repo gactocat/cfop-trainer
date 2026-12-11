@@ -253,6 +253,16 @@ frame by frame, the same after a link, back and forward as on a load).
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.
+- Moves between pages are drawn by `lib/page-motion.ts` (`PageTransition`,
+  view transitions): the header and the side strip stay, the main element's
+  content fades and shifts a little (forward from the right, back from the
+  left), a PLL or OLL case's picture grows from its card (`CaseMorph`), and
+  a solve's result takes its time from the timer's place
+  (`lib/result-arrival.ts`). Nothing moves while timing, with Reduce Motion
+  or without view transitions. A link that leads up (back, home) carries
+  `data-nav="back"`. A step through history is held and handed on to
+  Next.js inside its view transition, and the page is put back where it was
+  scrolled there (scroll restoration is manual).
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.

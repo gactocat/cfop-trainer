@@ -1,0 +1,349 @@
+// How a move between pages is drawn: the header and iPhone Duo's side strip
+// stay, the page's content fades and shifts a little (forward from the
+// right, back from the left), and a PLL or OLL case's picture grows from its
+// card into the case's page (and back). Everything else changes at once, as
+// it did before: a move not drawn here (a page that replaces itself, a
+// refresh), any move while timing (data-timer-focus) or with Reduce Motion
+// on, every move where the browser has no view transitions, and a swipe back
+// or forward that the browser has drawn itself (iOS's edge swipe:
+// hasUAVisualTransition), which drawing again would show twice.
+//
+// Two ways in, drawn the same:
+// - A link: Next.js moves in a React transition, which React draws as a
+//   view transition of the main element (PageTransition) and of a case's
+//   picture (CaseMorph); their callbacks draw the motion here (takeMove).
+//   A link is a step forward, or back for the header's back, home and logo
+//   (data-nav="back").
+// - A step through history (the header's back steps back when it can,
+//   useUpLink): Next.js draws it in one synchronous render, which React
+//   never draws as a view transition. The step is held here (popstate,
+//   before Next.js's listener), and a view transition started whose update
+//   hands it on to Next.js and waits for the page to be drawn.
+// The browser does not put the page back where it was scrolled on such a
+// step (history.scrollRestoration is manual): the old page would be scrolled
+// before it is captured. The place is kept per entry and put back as the
+// page is drawn (pageDrawn).
+
+export type Move = 'forward' | 'back';
+
+/**
+ * The old page's content fades out quickly, and the new one comes in just
+ * as it is gone (ms), so the two are never seen over each other.
+ */
+const PAGE_OUT_MS = 90;
+const PAGE_IN_DELAY_MS = 70;
+const PAGE_IN_MS = 180;
+/** A case's picture moving between its card and its page (ms). */
+const MORPH_MS = 240;
+/** How far the content shifts (px): enough to tell the way, not to be watched. */
+const SHIFT_PX = 12;
+/** Close to UIKit's default curve: a quick start that settles softly. */
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** A mark older than this is a press that led nowhere (a page that took this long changes at once). */
+const MARK_TTL_MS = 3000;
+/** The longest a step through history waits for its page before it is drawn anyway (ms). */
+const STEP_WAIT_MS = 1000;
+
+/** Whether the browser draws view transitions and the person has not asked for less motion. */
+export function motionAllowed(): boolean {
+  if (typeof document === 'undefined' || !('startViewTransition' in document)) return false;
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+const timing = () => document.documentElement.hasAttribute('data-timer-focus');
+const drawn = (move: Move | null) => (move && !timing() && motionAllowed() ? move : null);
+
+// A link pressed: the move React's transition draws, once it starts.
+let mark: { move: Move | null; at: number } | null = null;
+// The move taken by the transition now starting, for each of its parts
+// (the page, a case's picture), which React tells one after another.
+let taken: Move | null = null;
+let takenSoon = false;
+
+/** The move the React transition now starting draws: null draws it at once. */
+export function takeMove(): Move | null {
+  if (takenSoon) return taken;
+  const marked = mark;
+  mark = null;
+  taken = marked && performance.now() - marked.at <= MARK_TTL_MS ? marked.move : null;
+  takenSoon = true;
+  setTimeout(() => { takenSoon = false; taken = null; }, 0);
+  return taken;
+}
+
+// The tab's history as this page has seen it, with where each page was
+// scrolled, to tell a step forward from a step back (popstate says neither)
+// and to put the page back. A page that replaces itself is taken as a new
+// entry, which at worst draws one step forward as a step back.
+const entries: { href: string; y: number }[] = [];
+let index = -1;
+// The place to put the page back to once it is drawn (a step through history).
+let restoreTo: number | null = null;
+// A step through history held for its view transition, waiting for its page.
+let waiting: (() => void) | null = null;
+
+const keepPlace = () => { if (entries[index]) entries[index].y = window.scrollY; };
+
+function stepOf(href: string): Move {
+  if (entries[index + 1]?.href === href) {
+    index += 1;
+    return 'forward';
+  }
+  if (entries[index - 1]?.href === href) index -= 1;
+  else if (index >= 0) entries[index] = { href, y: 0 };
+  return 'back';
+}
+
+/**
+ * The route has been drawn (a layout effect, before it is painted): a new
+ * page is noted, a page stepped back or forward to is put back where it was
+ * scrolled, and a held step's view transition goes on.
+ */
+export function pageDrawn(href: string) {
+  if (entries[index]?.href !== href) {
+    entries.length = index + 1;
+    entries.push({ href, y: 0 });
+    index = entries.length - 1;
+  }
+  if (restoreTo !== null) {
+    window.scrollTo(0, restoreTo);
+    restoreTo = null;
+  }
+  waiting?.();
+}
+
+function onClick(event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element | null)?.closest?.('a[href]');
+  if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+  if (link.origin !== location.origin) return;
+  keepPlace();
+  restoreTo = null;
+  mark = { move: drawn(link.dataset.nav === 'back' ? 'back' : 'forward'), at: performance.now() };
+}
+
+let replaying = false;
+
+function onPopState(event: PopStateEvent) {
+  if (replaying) return;
+  keepPlace();
+  const step = stepOf(location.href);
+  restoreTo = entries[index]?.y ?? 0;
+  // Next.js's own entries only: it reloads for others, or leaves them alone.
+  const state: unknown = event.state;
+  const ours = typeof state === 'object' && state !== null && '__NA' in state;
+  const move = event.hasUAVisualTransition || !ours ? null : drawn(step);
+  if (!move) return;
+  event.stopImmediatePropagation();
+  stepWithTransition(move, () => {
+    replaying = true;
+    try { window.dispatchEvent(new PopStateEvent('popstate', { state })); }
+    finally { replaying = false; }
+  });
+}
+
+// --- A step through history's view transition -----------------------------
+
+const MORPH_ATTR = 'data-case-morph';
+const main = () => document.querySelector<HTMLElement>('[data-ui="AppMain"]');
+
+function setName(element: HTMLElement | null | undefined, name: string, kind?: string) {
+  if (!element) return;
+  element.style.setProperty('view-transition-name', name);
+  if (kind) element.style.setProperty('view-transition-class', kind);
+}
+function clearName(element: HTMLElement | null | undefined) {
+  element?.style.removeProperty('view-transition-name');
+  element?.style.removeProperty('view-transition-class');
+}
+
+/** A group's pseudo-elements, by name: the same handles React gives its callbacks. */
+function partsOf(name: string): TransitionParts {
+  const part = (pseudo: string): Pseudo => {
+    const pseudoElement = `::view-transition-${pseudo}(${name})`;
+    return {
+      animate: (keyframes, options) => document.documentElement.animate(keyframes, { ...(typeof options === 'number' ? { duration: options } : options), pseudoElement }),
+      getAnimations: () => document.documentElement.getAnimations({ subtree: true }).filter((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement === pseudoElement),
+    };
+  };
+  return { group: part('group'), imagePair: part('image-pair'), old: part('old'), new: part('new') };
+}
+
+function stepWithTransition(move: Move, step: () => void) {
+  const content = main();
+  // A case's page has one picture to shrink back into its card; a list has many, none of them to grow.
+  const pictures = document.querySelectorAll<HTMLElement>(`[${MORPH_ATTR}]`);
+  const from = pictures.length === 1 ? pictures[0] : null;
+  const name = from?.getAttribute(MORPH_ATTR) ?? null;
+  let to: HTMLElement | null = null;
+  setName(content, 'page');
+  if (from && name) setName(from, name, 'case-morph');
+  const transition = document.startViewTransition(() => new Promise<void>((resolve) => {
+    const timer = setTimeout(() => finish(), STEP_WAIT_MS);
+    function finish() {
+      clearTimeout(timer);
+      waiting = null;
+      to = name ? document.querySelector<HTMLElement>(`[${MORPH_ATTR}="${CSS.escape(name)}"]`) : null;
+      if (to && to !== from && name) setName(to, name, 'case-morph');
+      resolve();
+    }
+    waiting = finish;
+    step();
+  }));
+  transition.ready.then(() => {
+    animatePage(partsOf('page'), move);
+    if (!name) return;
+    const morph = partsOf(name);
+    // Its card is gone (the list's selection hides it): it leaves with the page.
+    if (!to) fadeOut(morph);
+    else timeMorph(morph);
+  }, () => {});
+  transition.finished.finally(() => {
+    clearName(content);
+    clearName(from);
+    clearName(to);
+  });
+}
+
+// --- Drawing ----------------------------------------------------------------
+
+interface Pseudo {
+  animate: (keyframes: Keyframe[], options?: number | KeyframeAnimationOptions) => Animation;
+  getAnimations: () => Animation[];
+}
+
+/** A view transition group's pseudo-elements, as React's callbacks hand them over. */
+export interface TransitionParts {
+  group: Pseudo;
+  imagePair: Pseudo;
+  old: Pseudo;
+  new: Pseudo;
+}
+
+const allOf = (parts: TransitionParts) => [parts.group, parts.imagePair, parts.old, parts.new].flatMap((part) => part.getAnimations());
+
+/** Ends the browser's own animations of a group at once: drawn at its end. */
+export function settle(parts: TransitionParts) {
+  for (const animation of allOf(parts)) animation.finish();
+}
+
+/** A case's picture moving between its card and its page, timed as the page. */
+export function timeMorph(parts: TransitionParts) {
+  for (const animation of allOf(parts)) animation.effect?.updateTiming({ duration: MORPH_MS, easing: EASE });
+}
+
+function fadeOut(parts: TransitionParts) {
+  settle(parts);
+  parts.old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: PAGE_OUT_MS, easing: 'ease-out', fill: 'forwards' });
+}
+
+/**
+ * Where the group's own animation starts, from where it ends (px), and how
+ * wide it starts: the old page's place relative to the new one's, and its
+ * size (a page drawn larger, as a solve's on a large window, is wider).
+ */
+function groupStart(group: Pseudo): { x: number; y: number; width: string | null } {
+  for (const animation of group.getAnimations()) {
+    const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+    const first = frames[0];
+    const last = frames[frames.length - 1];
+    const width = typeof first?.width === 'string' ? first.width : null;
+    if (typeof first?.transform !== 'string' || typeof last?.transform !== 'string') return { x: 0, y: 0, width };
+    try {
+      const a = new DOMMatrixReadOnly(first.transform);
+      const b = new DOMMatrixReadOnly(last.transform);
+      return { x: a.e - b.e, y: a.f - b.f, width };
+    } catch {
+      return { x: 0, y: 0, width };
+    }
+  }
+  return { x: 0, y: 0, width: null };
+}
+
+/**
+ * Draws the page's content leaving and coming in (`move`). The content is
+ * one group for both pages (the main element stays), which the browser
+ * would slide and stretch from the old page's place to the new one's (the
+ * old one scrolled down a list, the new one at its top): the group is put
+ * at the new place at once, and the old page kept where it was, at its
+ * size. Returns the cancel React calls once it is over.
+ */
+export function animatePage(parts: TransitionParts, move: Move): () => void {
+  const start = groupStart(parts.group);
+  settle(parts);
+  const way = move === 'forward' ? 1 : -1;
+  const at = `translate(${start.x}px, ${start.y}px)`;
+  const size = start.width ? { width: start.width } : {};
+  const out = parts.old.animate(
+    [{ opacity: 1, transform: at, ...size }, { opacity: 0, transform: `${at} translateX(${-way * SHIFT_PX}px)`, ...size }],
+    { duration: PAGE_OUT_MS, easing: 'ease-out', fill: 'forwards' },
+  );
+  const into = parts.new.animate(
+    [{ opacity: 0, transform: `translateX(${way * SHIFT_PX}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: PAGE_IN_MS, delay: PAGE_IN_DELAY_MS, easing: EASE, fill: 'both' },
+  );
+  return () => { out.cancel(); into.cancel(); };
+}
+
+// --- Start ------------------------------------------------------------------
+
+// The view transition being started, from the moment it is asked for until
+// it is drawn. React drops its transition when anything renders in between
+// (a flushSync from an observer, say), so such work waits for it.
+let starting: ViewTransition | null = null;
+let watching = false;
+
+function watchTransitions() {
+  if (watching || !('startViewTransition' in document)) return;
+  watching = true;
+  const start = document.startViewTransition;
+  document.startViewTransition = function (this: Document, ...args: Parameters<Document['startViewTransition']>) {
+    const transition = start.apply(this, args);
+    starting = transition;
+    const done = () => { if (starting === transition) starting = null; };
+    transition.ready.then(done, done);
+    // After React's callbacks: a page group not drawn by them (a render
+    // that is not a move, such as the first one) is put in place at once.
+    transition.ready.then(() => queueMicrotask(() => {
+      for (const animation of partsOf('page').group.getAnimations()) animation.finish();
+    }), () => {});
+    return transition;
+  } as Document['startViewTransition'];
+}
+
+/** Runs `work` now, or once the view transition being started is drawn (or dropped). */
+export function afterTransitionStart(work: () => void) {
+  if (!starting) {
+    work();
+    return;
+  }
+  starting.ready.then(work, work);
+}
+
+// Kept 'auto' for a reload (the page is put back where it was) and for
+// whatever comes after leaving: set on the entry being left.
+const autoOnLeave = () => { history.scrollRestoration = 'auto'; };
+const manualAgain = (event: PageTransitionEvent) => { if (event.persisted) history.scrollRestoration = 'manual'; };
+
+/** Follows presses and steps through history for the moves to draw. Returns its stop. */
+export function startPageMotion(): () => void {
+  watchTransitions();
+  history.scrollRestoration = 'manual';
+  // Before the app's own handlers (capture), which may step back instead (useUpLink).
+  document.addEventListener('click', onClick, true);
+  // Before Next.js's listener (capture listeners come first on the window).
+  window.addEventListener('popstate', onPopState, true);
+  window.addEventListener('pagehide', autoOnLeave);
+  window.addEventListener('pageshow', manualAgain);
+  return () => {
+    document.removeEventListener('click', onClick, true);
+    window.removeEventListener('popstate', onPopState, true);
+    window.removeEventListener('pagehide', autoOnLeave);
+    window.removeEventListener('pageshow', manualAgain);
+    history.scrollRestoration = 'auto';
+  };
+}
+
+/** A case's picture, shared by its card in the list and its page: one name per case. */
+export const caseMorphName = (practice: string, caseId: string) => `case-${practice}-${caseId}`.replace(/[^A-Za-z0-9_-]/g, '_');
+export { MORPH_ATTR };

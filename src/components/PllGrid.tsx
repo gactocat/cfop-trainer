@@ -12,6 +12,8 @@ import type { MessageKey } from '@/i18n/messages';
 import { pllSelectionPresets } from '@/lib/pll-selection-presets-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseMorph } from './PageTransition';
+import { caseMorphName } from '@/lib/page-motion';
 import { StopwatchIcon } from './ui';
 import { PllLLView } from './PllLLView';
 import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
@@ -128,7 +130,8 @@ export function PllGrid() {
                       )}
                     </div>
                     <div className="flex justify-center mb-2">
-                      <PllLLView pllId={pll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} />
+                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
+                      <CaseMorph name={caseMorphName('pll', pll.id)}><PllLLView pllId={pll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} /></CaseMorph>
                     </div>
                     {/* ao5 once there are five times; no dash before that. */}
                     {ao5 !== null && (
