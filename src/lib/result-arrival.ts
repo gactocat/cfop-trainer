@@ -267,16 +267,17 @@ export function arriveResult(frame: HTMLElement, time: HTMLElement) {
         pb.style.animationDelay = `${PB_DELAY_MS}ms`;
         continue;
       }
-      fadeIn(sibling);
+      // Where the timer's time and cube fade out in place, once they are gone.
+      fadeIn(sibling, swap ? SWAP_OUT_MS : FADE_DELAY_MS);
     }
   }
 }
 
-function fadeIn(element: HTMLElement) {
+function fadeIn(element: HTMLElement, delay: number) {
   // A box of its children only (display: contents) cannot fade: they do.
   if (getComputedStyle(element).display === 'contents') {
-    for (const child of element.children) if (child instanceof HTMLElement) fadeIn(child);
+    for (const child of element.children) if (child instanceof HTMLElement) fadeIn(child, delay);
     return;
   }
-  element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay: FADE_DELAY_MS, easing: 'ease-out', fill: 'backwards' });
+  element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'ease-out', fill: 'backwards' });
 }
