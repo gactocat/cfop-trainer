@@ -37,8 +37,6 @@ const SWAP_IN_MS = 150;
 
 interface Left {
   digits: DOMRect;
-  /** A copy of the timer's digits, to fade out where they were. */
-  copy: HTMLElement;
   cube: { still: Promise<HTMLCanvasElement | null>; rect: DOMRect } | null;
   at: number;
 }
@@ -98,7 +96,6 @@ export function noteTimerLeft(digits: Element) {
   const player = digits.closest('[data-ui="SolveFrame"]')?.querySelector('twisty-player') ?? null;
   left = {
     digits: digits.getBoundingClientRect(),
-    copy: digits.cloneNode(true) as HTMLElement,
     cube: player ? { still: stillOf(player), rect: player.getBoundingClientRect() } : null,
     at: performance.now(),
   };
@@ -214,15 +211,23 @@ function wouldCross(time: { from: DOMRect; to: DOMRect }, cube: { from: DOMRect;
   return false;
 }
 
-/** The timer's digits, as they were, fading out where they were. */
-function fadeOutCopy(copy: HTMLElement, rect: DOMRect) {
-  Object.assign(copy.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, margin: '0', zIndex: '6', pointerEvents: 'none', transformOrigin: '0 0' });
+/**
+ * The time fading out where the timer showed it: the result's digits (the
+ * time as recorded, which the timer's last frame may not have reached), at
+ * the timer's digits' height and centred on them.
+ */
+function fadeOutAt(digits: HTMLElement, rect: DOMRect) {
+  // The digits alone, not the row they are centred in.
+  const shown = digits.querySelector('[data-ui="ReplayClock"]') ?? digits.firstElementChild ?? digits;
+  const copy = shown.cloneNode(true) as HTMLElement;
   copy.setAttribute('aria-hidden', 'true');
+  Object.assign(copy.style, { position: 'fixed', left: '0', top: '0', margin: '0', zIndex: '6', pointerEvents: 'none', transformOrigin: '0 0' });
   document.body.appendChild(copy);
-  // The same size as on the timer (whose frame may be zoomed).
   const box = copy.getBoundingClientRect();
-  const scale = box.width > 0 ? rect.width / box.width : 1;
-  copy.animate([{ opacity: 1, transform: `scale(${scale})` }, { opacity: 0, transform: `scale(${scale})` }], { duration: SWAP_OUT_MS, easing: 'ease-out', fill: 'forwards' }).finished
+  const scale = box.height > 0 ? rect.height / box.height : 1;
+  const x = rect.left + rect.width / 2 - (box.width * scale) / 2;
+  const at = `translate(${x}px, ${rect.top}px) scale(${scale})`;
+  copy.animate([{ opacity: 1, transform: at }, { opacity: 0, transform: at }], { duration: SWAP_OUT_MS, easing: 'ease-out', fill: 'forwards' }).finished
     .then(() => copy.remove(), () => copy.remove());
 }
 
@@ -247,7 +252,7 @@ export function arriveResult(frame: HTMLElement, time: HTMLElement) {
   if (host && cubeTo && from.cube) standIn(host, cubeTo, from.cube, !move ? 'still' : swap ? 'swap' : 'move');
   if (!timeMoves) return;
   if (swap) {
-    fadeOutCopy(from.copy, from.digits);
+    fadeOutAt(digits, from.digits);
     time.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWAP_IN_MS, delay: SWAP_OUT_MS, easing: 'ease-out', fill: 'backwards' });
   } else {
     const scale = from.digits.height / to.height;
