@@ -1,7 +1,7 @@
 // The 3D cubes' look (developer note 7aad804a, the look called A2): stickers
 // with rounded corners and thin gaps on pieces a little rounded, the body a
 // zinc grey for the theme instead of cubing.js's 30% black, the stickers an
-// ignored case leaves out a step lighter than the body. The lists draw their
+// ignored case leaves out lighter than the body. The lists draw their
 // cases flat in the same look (components/FlatCase.tsx).
 //
 // Like cube-colors.ts, this reaches into cubing.js's three.js objects, which
@@ -22,10 +22,11 @@ export const FACELET_SCALE = 0.9;
 /** A sticker's corners and a piece's edges, as shares of a piece. */
 const STICKER_RADIUS = 0.14;
 const PIECE_RADIUS = 0.06;
-// In the light theme the body is zinc-400, two steps below a white card, so
-// a white side (a side colour on top) still shows the cube's outline.
-const BODY = { dark: '#3f3f46', light: '#a1a1aa' } as const;
-const IGNORED = { dark: '#71717a', light: '#71717a' } as const;
+// In the light theme the body is zinc-500, so a white sticker on the cube's
+// outline, where only a thin rim of body shows, still stands off a light
+// card; the ignored stickers are lighter than it (between zinc-300 and 400).
+const BODY = { dark: '#3f3f46', light: '#71717b' } as const;
+const IGNORED = { dark: '#71717a', light: '#babac1' } as const;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three.js objects reached through cubing.js, untyped here */
 type Obj = any;

@@ -43,7 +43,7 @@ const DARK = { ...ZINC, panel: '#101012', chip: 'rgba(63,63,70,0.6)', cubeBody: 
 /** The light theme, the same steps read the other way: a white card, its panels a step grey. */
 const LIGHT = {
   50: '#18181b', 100: '#18181b', 200: '#3f3f46', 300: '#52525c', 400: '#71717b', 500: '#9f9fa9', 600: '#d4d4d8', 700: '#d4d4d8', 800: '#e4e4e7', 900: '#ffffff',
-  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[400], cubeIgnored: ZINC[500],
+  panel: '#f7f7f8', chip: 'rgba(228,228,231,0.9)', cubeBody: ZINC[500], cubeIgnored: '#babac1',
   // The PB chip as the app's (PbChip): emerald 50, 700 and 600 at a fifth.
   pbFill: '#ecfdf5', pbText: '#047857', pbRing: 'rgba(5,150,105,0.2)',
 };
@@ -584,13 +584,18 @@ function LastLayer({ figure, size }: { figure: string; size: number }) {
   const top = figure.slice(0, 9);
   const [front, right, back, left] = [0, 1, 2, 3].map((i) => figure.slice(9 + i * 3, 12 + i * 3));
   const o = strip + gap * 2;
+  // In the light theme a tab of body runs under each side's strips, so a white one shows its edge.
+  const tabs = T === LIGHT;
   const rect = (x: number, y: number, w: number, h: number, letter: string, k: string) => (
     <rect key={k} x={x} y={y} width={w} height={h} rx={cell * 0.15} fill={stickerFill(letter)} />
   );
   const side = 3 * cell + 2 * gap;
   return (
-    <svg width={u(size)} height={u(size)} viewBox={`0 0 ${side + o * 2} ${side + o * 2}`}>
+    <svg width={u(size)} height={u(size)} viewBox={tabs ? `${-gap} ${-gap} ${side + o * 2 + gap * 2} ${side + o * 2 + gap * 2}` : `0 0 ${side + o * 2} ${side + o * 2}`}>
       <rect x={o - gap} y={o - gap} width={side + gap * 2} height={side + gap * 2} rx={cell * 0.2} fill={T.cubeBody} />
+      {tabs && [[o - gap, -gap, side + gap * 2, o + gap], [o - gap, o + side, side + gap * 2, o + gap], [-gap, o - gap, o + gap, side + gap * 2], [o + side, o - gap, o + gap, side + gap * 2]].map(([x, y, w, h], i) => (
+        <rect key={`t${i}`} x={x} y={y} width={w} height={h} rx={cell * 0.12} fill={T.cubeBody} />
+      ))}
       {[...top].map((l, i) => rect(o + (i % 3) * (cell + gap), o + Math.floor(i / 3) * (cell + gap), cell, cell, l, `u${i}`))}
       {/* Each side's row as seen facing it: back read right to left from above, left from the back down, front left to right, right from the front up. */}
       {[...back].map((l, i) => rect(o + (2 - i) * (cell + gap), 0, cell, strip, l, `b${i}`))}

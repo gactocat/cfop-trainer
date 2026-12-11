@@ -4,8 +4,9 @@
 // drawn, cube-look.ts): the cube's outline rounded, rounded stickers with
 // thin gaps, a zinc body. No WebGL, so a list draws every case at once. The
 // body and the ignored stickers take the theme's colours from classes, so a
-// theme change needs no drawing again; in the light theme the body is two
-// steps darker than a card (zinc-400), so a white sticker reads as a shape on it.
+// theme change needs no drawing again; in the light theme the body is zinc-500
+// and the ignored stickers lighter than it, so a white sticker reads as a
+// shape on a card.
 
 import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
@@ -25,9 +26,10 @@ function palette(holding: CubeHolding): Record<Face, string> {
 /** A sticker's size and corners, as shares of a cell. */
 const SCALE = 0.9;
 const RADIUS = 0.14;
-const BODY = 'fill-zinc-400 dark:fill-zinc-700';
-const IGNORED = 'fill-zinc-500 dark:fill-zinc-500';
-const WHITE_EDGE = 'stroke-zinc-300 [stroke-width:0.05] dark:stroke-transparent';
+const BODY = 'fill-zinc-500 dark:fill-zinc-700';
+const IGNORED = 'fill-[#babac1] dark:fill-zinc-500';
+/** Body under a last layer's side strips, in the light theme only. */
+const TAB = 'fill-zinc-500 dark:fill-transparent';
 
 interface Shape { d: string; fill?: string; className?: string }
 
@@ -62,9 +64,7 @@ function Shapes({ shapes, half, size, className, label }: { shapes: Shape[]; hal
 /** A sticker's fill: its colour, or the ignored grey. */
 function stickerShape(d: string, sticker: Sticker, shown: boolean, colours: Record<Face, string>): Shape {
   if (!shown) return { d, className: IGNORED };
-  const fill = colours[sticker.face];
-  // A white sticker outside the body (a side's, with a side colour on top) is outlined on a light card.
-  return fill === STICKER_COLOURS.white ? { d, fill, className: WHITE_EDGE } : { d, fill };
+  return { d, fill: colours[sticker.face] };
 }
 
 /** The cube's outline (the hull of its corners) with its corners rounded. */
@@ -142,9 +142,16 @@ export function FlatLLCase({ practice, setup, holding = DEFAULT_HOLDING, classNa
     const s = stickerAt(state, [i, 1, j], [0, 1, 0]);
     shapes.push(stickerShape(rect(i, j, SCALE, SCALE, RADIUS / SCALE), s, shown(s), colours));
   }
-  // The side stickers, thinner, just outside it.
+  // The side stickers, thinner, just outside it. In the light theme a tab
+  // of body runs out under each side's row, so a white one shows its edge.
   const strip = 0.42;
   const off = 1.62 + strip / 2;
+  const tabFrom = 1.5;
+  const tabTo = off + strip / 2 + 0.05;
+  const [tabAt, tabLong, tabShort] = [(tabFrom + tabTo) / 2, 3, tabTo - tabFrom];
+  for (const [cx, cy, w, h] of [[0, tabAt, tabLong, tabShort], [0, -tabAt, tabLong, tabShort], [tabAt, 0, tabShort, tabLong], [-tabAt, 0, tabShort, tabLong]]) {
+    shapes.push({ d: rect(cx, cy, w, h, 0.1 / Math.min(w, h)), className: TAB });
+  }
   for (let k = -1; k <= 1; k++) {
     const sides: [Vec, Vec, number, number, boolean][] = [
       [[k, 1, 1], [0, 0, 1], k, off, false],
