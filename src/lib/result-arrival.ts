@@ -11,6 +11,11 @@
 // draws a few frames after the result shows. Until then a still of the
 // timer's cube stands in its place (moved there with the time), so the
 // cube's place is never empty; it goes once the result's cube is drawn.
+//
+// Where the two would cross on their way (a phone has the time over the cube
+// on the timer and under it on the result), neither moves: both fade out
+// where they were and then in where they go, one after the other, so the
+// time and the cube are never seen over each other.
 
 import { motionAllowed } from './page-motion';
 import { playerHealth } from './player-watch';
@@ -26,9 +31,14 @@ const FRESH_MS = 250;
 /** The still of the timer's cube gives way to the result's cube this quickly, or after this long whatever happens. */
 const STILL_OUT_MS = 120;
 const STILL_MAX_MS = 3000;
+/** Where they would cross: out where they were, then in where they go (ms). */
+const SWAP_OUT_MS = 90;
+const SWAP_IN_MS = 150;
 
 interface Left {
   digits: DOMRect;
+  /** A copy of the timer's digits, to fade out where they were. */
+  copy: HTMLElement;
   cube: { still: Promise<HTMLCanvasElement | null>; rect: DOMRect } | null;
   at: number;
 }
@@ -88,6 +98,7 @@ export function noteTimerLeft(digits: Element) {
   const player = digits.closest('[data-ui="SolveFrame"]')?.querySelector('twisty-player') ?? null;
   left = {
     digits: digits.getBoundingClientRect(),
+    copy: digits.cloneNode(true) as HTMLElement,
     cube: player ? { still: stillOf(player), rect: player.getBoundingClientRect() } : null,
     at: performance.now(),
   };
@@ -116,39 +127,54 @@ function playerPlace(host: HTMLElement): DOMRect {
 const fromTransform = (from: DOMRect, to: DOMRect) =>
   `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 
-/**
- * Stands the timer's cube in for the result's (`host`, its VirtualCube's
- * box) until that one is drawn: a still over the page at the result cube's
- * place (fixed to the window: the frame may be zoomed), moved there from the
- * timer's when `move`.
- */
-function standIn(host: HTMLElement, cube: NonNullable<Left['cube']>, move: boolean) {
-  const to = playerPlace(host);
+type Way = 'move' | 'swap' | 'still';
+
+/** A canvas fixed over the page at `rect`, showing the still once it is ready. */
+function stillAt(rect: DOMRect, still: Promise<HTMLCanvasElement | null>): HTMLCanvasElement {
   const shown = document.createElement('canvas');
   shown.setAttribute('aria-hidden', 'true');
   shown.dataset.ui = 'ResultCube.still';
   Object.assign(shown.style, {
     position: 'fixed', zIndex: '5', pointerEvents: 'none',
-    left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`,
+    left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
   });
   document.body.appendChild(shown);
   // Drawn as soon as the still is (within this task: before the result is painted).
-  void cube.still.then((still) => {
-    if (!still || !shown.isConnected) {
+  void still.then((image) => {
+    if (!image || !shown.isConnected) {
       shown.remove();
       return;
     }
-    shown.width = still.width;
-    shown.height = still.height;
-    shown.getContext('2d')?.drawImage(still, 0, 0);
+    shown.width = image.width;
+    shown.height = image.height;
+    shown.getContext('2d')?.drawImage(image, 0, 0);
   });
-  if (move) shown.animate([{ transform: fromTransform(cube.rect, to) }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE });
+  return shown;
+}
+
+/**
+ * Stands the timer's cube in for the result's (`to`, where its player goes
+ * in `host`, its VirtualCube's box) until that one is drawn: a still over
+ * the page (fixed to the window: the frame may be zoomed), moved there from
+ * the timer's place (`move`), or fading out there and in here (`swap`), or
+ * just there (`still`, without motion).
+ */
+function standIn(host: HTMLElement, to: DOMRect, cube: NonNullable<Left['cube']>, way: Way) {
+  const shown = stillAt(to, cube.still);
+  if (way === 'move') shown.animate([{ transform: fromTransform(cube.rect, to) }, { transform: 'none' }], { duration: MOVE_MS, easing: EASE });
+  if (way === 'swap') {
+    const leaving = stillAt(cube.rect, cube.still);
+    leaving.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_OUT_MS, easing: 'ease-out', fill: 'forwards' }).finished
+      .then(() => leaving.remove(), () => leaving.remove());
+    shown.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWAP_IN_MS, delay: SWAP_OUT_MS, easing: 'ease-out', fill: 'backwards' });
+  }
   const began = performance.now();
+  const settleMs = way === 'move' ? MOVE_MS : way === 'swap' ? SWAP_OUT_MS + SWAP_IN_MS : 0;
   let gone = false;
   const go = () => {
     if (gone) return;
     gone = true;
-    if (!move) {
+    if (way === 'still') {
       shown.remove();
       return;
     }
@@ -163,12 +189,41 @@ function standIn(host: HTMLElement, cube: NonNullable<Left['cube']>, move: boole
     const canvas = player && vantageOf(player)?.contentWrapper?.querySelector('canvas');
     for (const animation of canvas?.getAnimations() ?? []) animation.finish();
     // Past its move, once the result's own cube is drawn (a frame after cubing.js says so).
-    const drawn = player && performance.now() - began >= (move ? MOVE_MS : 0) && (await playerHealth(player)).drawn === true;
+    const drawn = player && performance.now() - began >= settleMs && (await playerHealth(player)).drawn === true;
     if (drawn) requestAnimationFrame(go);
     else if (!host.isConnected || performance.now() - began > STILL_MAX_MS) go();
     else requestAnimationFrame(() => void check());
   };
   requestAnimationFrame(() => void check());
+}
+
+const lerp = (a: DOMRect, b: DOMRect, p: number) => new DOMRect(
+  a.left + (b.left - a.left) * p, a.top + (b.top - a.top) * p,
+  a.width + (b.width - a.width) * p, a.height + (b.height - a.height) * p,
+);
+const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** The cube drawn in its player's box (cubing.js leaves room round it), and a little more. */
+const cubeIn = (r: DOMRect) => new DOMRect(r.left + r.width * 0.08, r.top + r.height * 0.06, r.width * 0.84, r.height * 0.88);
+
+/** Whether the time and the cube, moved together, would be over each other at some point. */
+function wouldCross(time: { from: DOMRect; to: DOMRect }, cube: { from: DOMRect; to: DOMRect }): boolean {
+  for (let i = 0; i <= 40; i++) {
+    const p = i / 40;
+    if (overlap(lerp(time.from, time.to, p), cubeIn(lerp(cube.from, cube.to, p)))) return true;
+  }
+  return false;
+}
+
+/** The timer's digits, as they were, fading out where they were. */
+function fadeOutCopy(copy: HTMLElement, rect: DOMRect) {
+  Object.assign(copy.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, margin: '0', zIndex: '6', pointerEvents: 'none', transformOrigin: '0 0' });
+  copy.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(copy);
+  // The same size as on the timer (whose frame may be zoomed).
+  const box = copy.getBoundingClientRect();
+  const scale = box.width > 0 ? rect.width / box.width : 1;
+  copy.animate([{ opacity: 1, transform: `scale(${scale})` }, { opacity: 0, transform: `scale(${scale})` }], { duration: SWAP_OUT_MS, easing: 'ease-out', fill: 'forwards' }).finished
+    .then(() => copy.remove(), () => copy.remove());
 }
 
 /**
@@ -183,22 +238,26 @@ export function arriveResult(frame: HTMLElement, time: HTMLElement) {
   if (!from) return;
   const move = motionAllowed();
   const host = frame.querySelector<HTMLElement>('[data-ui="ResultCube"] [data-ui="VirtualCube"]');
-  if (from.cube && host) standIn(host, from.cube, move);
-  if (!move || from.digits.height === 0) return;
-  const to = time.getBoundingClientRect();
-  if (to.height === 0) return;
-  const scale = from.digits.height / to.height;
-  const dx = from.digits.left + from.digits.width / 2 - (to.left + to.width / 2);
-  const dy = from.digits.top + from.digits.height / 2 - (to.top + to.height / 2);
-  // Over the cube's still while they pass (a phone has the time over the cube on the timer, under it on the result).
-  time.style.position = 'relative';
-  time.style.zIndex = '6';
-  const moving = time.animate(
-    [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
-    { duration: MOVE_MS, easing: EASE },
-  );
-  const settled = () => { time.style.removeProperty('position'); time.style.removeProperty('z-index'); };
-  moving.finished.then(settled, settled);
+  const cubeTo = host && from.cube ? playerPlace(host) : null;
+  // The digits themselves (the time's row is as wide as its column).
+  const digits = (time.firstElementChild as HTMLElement | null) ?? time;
+  const to = digits.getBoundingClientRect();
+  const timeMoves = move && from.digits.height > 0 && to.height > 0;
+  const swap = timeMoves && !!cubeTo && !!from.cube && wouldCross({ from: from.digits, to }, { from: from.cube.rect, to: cubeTo });
+  if (host && cubeTo && from.cube) standIn(host, cubeTo, from.cube, !move ? 'still' : swap ? 'swap' : 'move');
+  if (!timeMoves) return;
+  if (swap) {
+    fadeOutCopy(from.copy, from.digits);
+    time.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWAP_IN_MS, delay: SWAP_OUT_MS, easing: 'ease-out', fill: 'backwards' });
+  } else {
+    const scale = from.digits.height / to.height;
+    const dx = from.digits.left + from.digits.width / 2 - (to.left + to.width / 2);
+    const dy = from.digits.top + from.digits.height / 2 - (to.top + to.height / 2);
+    time.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
+      { duration: MOVE_MS, easing: EASE },
+    );
+  }
   // Everything beside the time and the parts holding it, from the time up to the card.
   for (let node: HTMLElement = time; node !== frame && node.parentElement; node = node.parentElement) {
     for (const sibling of node.parentElement.children) {
