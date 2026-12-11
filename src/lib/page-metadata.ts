@@ -103,7 +103,7 @@ export function listMetadata(practice: Practice): Metadata {
 const SOLVE_PAGE: Record<SolveMode, { title: string; description: string }> = {
   cfop: {
     title: 'Speedcubing Timer – Full CFOP Solve',
-    description: 'A Rubik\'s cube timer with random-state scrambles, inspection, ao5 and ao12. With a smart cube, each solve is split into cross, F2L pairs, OLL and PLL.',
+    description: 'A speedcubing timer with random-state scrambles, inspection, ao5 and ao12. With a smart cube, each solve is split into cross, F2L pairs, OLL and PLL.',
   },
   cross: {
     title: 'Cross Practice Timer',
