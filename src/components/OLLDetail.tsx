@@ -6,7 +6,9 @@ import { getOLLDefinition } from '@/data/oll-definitions';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useT } from '@/hooks/useT';
+import { uniquePresets } from '@/lib/algorithm-presets';
 import { splitAuf } from '@/lib/auf-from-algorithm';
+import { presetsUnlisted } from '@/lib/oll-storage';
 import { type OLLId } from '@/types/oll';
 import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
 import { OLLAlgorithmForm } from './OLLAlgorithmForm';
@@ -48,6 +50,8 @@ export function OLLDetail({ ollId, view }: OLLDetailProps) {
       name={def.name}
       ready={ready}
       records={records}
+      presets={uniquePresets(OLL_PRESET_ALGORITHMS[ollId].map(splitAuf))}
+      presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
       player={(record, onPlayer) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
       form={({ record, onSubmit, onCancel }) => (

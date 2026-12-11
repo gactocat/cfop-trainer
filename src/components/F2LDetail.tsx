@@ -5,7 +5,10 @@ import { useMemo } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useT } from '@/hooks/useT';
+import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
+import { uniquePresets } from '@/lib/algorithm-presets';
 import { splitF2LAuf } from '@/lib/f2l-auf';
+import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { F2LId } from '@/types/f2l';
 import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
 import { F2L3DPlayer } from './F2L3DPlayer';
@@ -46,6 +49,8 @@ export function F2LDetail({ f2lId, view }: F2LDetailProps) {
       name={t('common.f2lCase', { number: def.number })}
       ready={ready}
       records={records}
+      presets={uniquePresets(F2L_PRESET_ALGORITHMS[f2lId].map(splitF2LAuf))}
+      presetsPending={records.length === 0 && presetsUnlisted()}
       // F2L is drawn in 3D in its list as well: its pieces sit on the sides, which a view from above would hide.
       figure={<F2L3DPlayer algorithm={shown.algorithm} setupAlg={def.setupAlg} auf={shown.auf} className="size-full" />}
       player={(record, onPlayer) => (

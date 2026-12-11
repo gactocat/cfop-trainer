@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
-import type { CaseAlgorithm } from '@/lib/algorithm-presets';
+import type { CaseAlgorithm, PresetAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
@@ -42,9 +42,16 @@ export type CaseView = 'case' | 'times' | 'time';
  * they are used the cube stays at its end until it is stopped. `records` are the
  * case's, in the order shown; `form` is the case's algorithm form, empty
  * to add one or filled to edit one.
+ *
+ * Until the saved list is read (the prerendered page, and while the session
+ * is checked), and while a new list's presets are not listed yet
+ * (`presetsPending`), the page shows the case as a new list has it: its
+ * `presets`, the first starred. Search engines read them from the HTML; a
+ * new visitor sees the same page before and after. AccountBoundary hides it
+ * from anyone with data of their own (see display-init-script.ts).
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  view = 'case', practice, caseId, name, ready, records, figure, player, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  view = 'case', practice, caseId, name, ready, records: saved, presets, presetsPending, figure, player, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
   view?: CaseView;
   practice: Practice;
@@ -52,6 +59,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   name: string;
   ready: boolean;
   records: R[];
+  presets: readonly PresetAlgorithm[];
+  presetsPending: boolean;
   figure: ReactNode;
   /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
   player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
@@ -66,6 +75,9 @@ export function CaseDetail<R extends CaseAlgorithm>({
   // The case's times are known once the saved data is read (the iOS app's, or an account's, comes a moment later).
   const { mode } = usePersistence();
   const stored = ready && mode !== 'boot' && mode !== 'loading';
+  const preview = !stored || presetsPending;
+  const shownPresets = useMemo(() => presetRecords(presets) as R[], [presets]);
+  const records = preview ? shownPresets : saved;
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     if (view === 'case') track('case_detail_viewed', { practice, case_id: caseId });
@@ -89,14 +101,19 @@ export function CaseDetail<R extends CaseAlgorithm>({
 
   // iPhone Duo's side strip: Timer, the page's primary button, at its foot.
   const strip = useSideStrip();
-  if (view === 'times') return <TimeHistoryPanel practice={practice} caseId={caseId} ready={ready} records={records} />;
-  if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={records} onRemove={onRemoveTime} />;
+  if (view === 'times') return <TimeHistoryPanel practice={practice} caseId={caseId} ready={ready} records={saved} />;
+  if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={saved} onRemove={onRemoveTime} />;
 
   const timerLabel = t('detail.timer');
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={stored ? records.some((r) => r.times.length > 0) : null}
-      action={strip ? undefined : star ? (
+      action={strip ? undefined : preview ? (
+        <button type="button" data-ui="CaseDetail.practice" className={buttonClass('primary')}>
+          <StopwatchIcon />
+          {timerLabel}
+        </button>
+      ) : star ? (
         <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} title={timerLabel} className={buttonClass('primary')}>
           <StopwatchIcon />
           {timerLabel}
@@ -111,7 +128,11 @@ export function CaseDetail<R extends CaseAlgorithm>({
 
   const stripTimer = strip && (
     <StripPortal primary>
-      {star ? (
+      {preview ? (
+        <button type="button" data-ui="CaseDetail.practice" aria-label={timerLabel} title={timerLabel} className={primaryIconButtonClass()}>
+          <StopwatchIcon />
+        </button>
+      ) : star ? (
         <Link data-ui="CaseDetail.practice" href={casePracticePath(practice, caseId, star.id)} aria-label={timerLabel} title={timerLabel} className={primaryIconButtonClass()}>
           <StopwatchIcon />
         </Link>
@@ -166,7 +187,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
             })}
           </div>
         )}
-        {ready && (records.length === 0 ? (
+        {records.length === 0 ? (
           !adding && <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('detail.noAlgorithms')}</p>
         ) : (
           <ul data-ui="CaseDetail.algorithms" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
@@ -183,12 +204,19 @@ export function CaseDetail<R extends CaseAlgorithm>({
                 })} />
             ))}
           </ul>
-        ))}
+        )}
       </Panel>
 
       <SmartSolveHistory practice={practice} caseId={caseId} />
     </div>
   );
+}
+
+/** A new list's records of the case (listPresets), shown before the saved list is read. */
+function presetRecords(presets: readonly PresetAlgorithm[]): CaseAlgorithm[] {
+  return presets.map(({ auf, rest }, i) => ({
+    id: `preset-${i}`, auf, algorithm: rest, times: [], isStarred: i === 0, createdAt: '', updatedAt: '',
+  }));
 }
 
 /** A case's records in the order its page lists them: the starred first, then as they were added. */

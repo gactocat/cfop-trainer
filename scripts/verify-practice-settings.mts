@@ -385,8 +385,8 @@ console.log(`Verified ${modeReads.length} practice mode readings, flavors and ch
 
 // The head script that sets the theme and language before the first paint.
 const { DISPLAY_INIT_SCRIPT } = await import('@/lib/display-init-script');
-const { DISPLAY_HINT_KEY } = await import('@/lib/display-hint');
-const runInit = (stored: Record<string, string> | 'throws', systemDark: boolean, language: string) => {
+const { DISPLAY_HINT_KEY, OWN_DATA_ATTRIBUTE } = await import('@/lib/display-hint');
+const runInit = (stored: Record<string, string> | 'throws', systemDark: boolean, language: string, pathname = '/') => {
   const attributes = new Map<string, string>();
   const html = {
     lang: 'en',
@@ -398,13 +398,15 @@ const runInit = (stored: Record<string, string> | 'throws', systemDark: boolean,
       if (stored === 'throws') throw new Error('blocked');
       return stored[key] ?? null;
     },
+    get length() { return stored === 'throws' ? 0 : Object.keys(stored).length; },
+    key: (index: number) => (stored === 'throws' ? null : Object.keys(stored)[index] ?? null),
   };
   const timers: (() => void)[] = [];
-  new Function('document', 'localStorage', 'window', 'navigator', 'setTimeout', DISPLAY_INIT_SCRIPT)(
+  new Function('document', 'localStorage', 'window', 'navigator', 'setTimeout', 'location', DISPLAY_INIT_SCRIPT)(
     { documentElement: html }, storage, { matchMedia: () => ({ matches: systemDark }) }, { language },
-    (callback: () => void) => { timers.push(callback); },
+    (callback: () => void) => { timers.push(callback); }, { pathname },
   );
-  const result = { theme: attributes.get('data-theme'), lang: html.lang, pending: attributes.has('data-locale-pending') };
+  const result = { theme: attributes.get('data-theme'), lang: html.lang, pending: attributes.has('data-locale-pending'), ownData: attributes.has(OWN_DATA_ATTRIBUTE) };
   timers.forEach((callback) => callback());
   return { ...result, pendingAfterTimeout: attributes.has('data-locale-pending') };
 };
@@ -426,6 +428,26 @@ for (const c of initCases) {
   assert.equal(result.pendingAfterTimeout, false, `${c.name}: never hidden for good`);
 }
 console.log(`Verified ${initCases.length} first-paint theme and language decisions.`);
+
+// A case's page drawn as a new list has it (CaseDetail) is hidden where this
+// device may show it otherwise.
+const ownDataCases: { name: string; stored: Record<string, string> | 'throws'; pathname: string; ownData: boolean }[] = [
+  { name: 'a new visitor sees the case as prerendered', stored: {}, pathname: '/pll/Ga', ownData: false },
+  { name: 'another practice\'s list leaves this one new', stored: { 'pll-app:algorithms:v1': '[]' }, pathname: '/oll/OLL-23', ownData: false },
+  { name: 'a list of this practice', stored: { 'pll-app:f2l-algorithms:v1': '[]' }, pathname: '/f2l/F2L-20', ownData: true },
+  { name: 'a session', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll/T/', ownData: true },
+  { name: 'the AUF written before the moves', stored: { [sharedKey]: JSON.stringify({ ...defaults, aufDisplays: { oll: 'prefix' } }) }, pathname: '/oll/OLL-1', ownData: true },
+  { name: 'the AUF on the cube', stored: { [sharedKey]: JSON.stringify({ ...defaults, aufDisplay: 'cube' }) }, pathname: '/oll/OLL-1', ownData: false },
+  { name: 'blocked storage', stored: 'throws', pathname: '/pll/Ga', ownData: true },
+  { name: 'not a case page: random practice', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll/random', ownData: false },
+  { name: 'not a case page: the list', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll', ownData: false },
+];
+for (const c of ownDataCases) {
+  const result = runInit(c.stored, false, 'en-US', c.pathname);
+  assert.equal(result.theme, 'light', `${c.name}: theme still set`);
+  assert.equal(result.ownData, c.ownData, `${c.name}: preview hidden`);
+}
+console.log(`Verified ${ownDataCases.length} case page preview decisions.`);
 
 // Each list's cube colour (F2L's top, opposite its bottom; OLL's and PLL's
 // top): the Practice orientation's top until chosen, pinned for every list

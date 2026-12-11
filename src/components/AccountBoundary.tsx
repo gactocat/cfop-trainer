@@ -7,6 +7,7 @@ import { reloadAccount } from '@/lib/persistence';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from 'next/navigation';
 import { LINK, LoaderArea } from './ui';
+import { PREVIEW_ATTRIBUTE, PREVIEW_LOADER_ATTRIBUTE } from '@/lib/display-hint';
 
 export function AccountSession() {
   useEffect(() => { void startAccountSession(); }, []);
@@ -39,16 +40,21 @@ export function StorageStatus({ floating = false }: { floating?: boolean }) {
     </div>
   );
 }
-export function WritableArea({ children }: { children: ReactNode }) {
+export function WritableArea({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
   const state = usePersistence();
   const disabled = state.mode !== 'guest' && (state.mode !== 'account' || !state.online || !!state.error);
-  return <fieldset disabled={disabled} className="min-w-0 contents" onClickCapture={(event) => {
+  // A preview looks as the page will (nothing dimmed); clicks still wait.
+  return <fieldset disabled={disabled && !preview} {...{ [PREVIEW_ATTRIBUTE]: preview ? '' : undefined }} className="min-w-0 contents" onClickCapture={(event) => {
     // Custom trainer surfaces use divs; fieldset only disables native inputs.
     if (disabled && !(event.target as HTMLElement).closest('a, [data-readonly-allowed]')) {
       event.preventDefault(); event.stopPropagation();
     }
   }}>{children}</fieldset>;
 }
+const NATIVE = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
+// /pll/T, /oll/OLL-23, /f2l/F2L-20; not the random practice.
+const CASE_PAGE = /^\/(pll|oll|f2l)\/(?!random\/?$)[^/]+\/?$/;
+
 export function AccountBoundary({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const state = usePersistence();
@@ -61,11 +67,18 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // Public pages remain available even when account access fails. /account is
   // the top page with the account dialog open. Solves from a scramble keep
   // their records on the device, so they never wait for the account either.
+  // A case's page is drawn before the session is known, as a new list shows
+  // it (CaseDetail), so its algorithms are in the prerendered HTML. The head
+  // script hides it, and shows the Loader instead, on a device with data of
+  // its own (display-init-script.ts). The first session keeps the same tree
+  // (no remount, so nothing is drawn again); the iOS app waits as before.
+  const preview = !NATIVE && pending && state.mode === 'boot' && CASE_PAGE.test(pathname);
   if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
   return <>
     <StorageStatus floating />
-    <Fragment key={state.generation}>
-      {ready ? <WritableArea>{children}</WritableArea> : pending ? (
+    <Fragment key={Math.max(state.generation, 1)}>
+      {preview && <div {...{ [PREVIEW_LOADER_ATTRIBUTE]: '' }}><LoaderArea page loader="size-6 text-[#43bd89]" delayed /></div>}
+      {ready || preview ? <WritableArea preview={preview}>{children}</WritableArea> : pending ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : (
         <button className={`${LINK} text-sm`} onClick={openAccountDialog}>{t('account.open')}</button>

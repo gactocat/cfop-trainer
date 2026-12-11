@@ -19,6 +19,16 @@ export interface DisplayHint {
 /** Set on <html> while the prerendered English must stay hidden; see globals.css. */
 export const LOCALE_PENDING_ATTRIBUTE = 'data-locale-pending';
 
+/**
+ * A case's page drawn before the session is known (AccountBoundary) carries
+ * PREVIEW_ATTRIBUTE, its Loader PREVIEW_LOADER_ATTRIBUTE. With OWN_DATA_ATTRIBUTE
+ * on <html> (data of this device's own: display-init-script.ts) the preview
+ * is hidden and the Loader shown; see globals.css.
+ */
+export const PREVIEW_ATTRIBUTE = 'data-preview';
+export const PREVIEW_LOADER_ATTRIBUTE = 'data-preview-loader';
+export const OWN_DATA_ATTRIBUTE = 'data-own-data';
+
 const isTheme = (value: unknown): value is ThemeChoice => value === 'light' || value === 'dark' || value === 'system';
 const isLocale = (value: unknown): value is Locale => typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 

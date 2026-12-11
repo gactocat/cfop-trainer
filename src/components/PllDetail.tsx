@@ -6,7 +6,9 @@ import { getPllDefinition } from '@/data/pll-definitions';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { useAlgorithms } from '@/hooks/useAlgorithms';
 import { useT } from '@/hooks/useT';
+import { uniquePresets } from '@/lib/algorithm-presets';
 import { splitAuf } from '@/lib/auf-from-algorithm';
+import { presetsUnlisted } from '@/lib/storage';
 import { type PllId } from '@/types/pll';
 import { AlgorithmForm } from './AlgorithmForm';
 import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
@@ -48,6 +50,8 @@ export function PllDetail({ pllId, view }: PllDetailProps) {
       name={def.name}
       ready={ready}
       records={records}
+      presets={uniquePresets(PRESET_ALGORITHMS[pllId].map(splitAuf))}
+      presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<PllLLView pllId={pllId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
       player={(record, onPlayer) => <Pll3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
       form={({ record, onSubmit, onCancel }) => (

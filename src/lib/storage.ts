@@ -104,3 +104,6 @@ export function listPresetAlgorithms(): void {
   const next = starDefaultPresets(records, PRESETS) ?? listed;
   if (next) mutate(() => next);
 }
+
+/** Nothing stored yet: the presets are listed a moment after the list is first read (listPresetAlgorithms). */
+export const presetsUnlisted = (): boolean => readStoredValue(STORAGE_KEY) === null;

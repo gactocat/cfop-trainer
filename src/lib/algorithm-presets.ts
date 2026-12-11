@@ -111,3 +111,14 @@ export function starDefaultPresets<R extends CaseAlgorithm, Id extends string>(
   if (moves.size === 0) return null;
   return records.map((r) => (moves.has(r.id) ? { ...r, isStarred: moves.get(r.id)! } : r));
 }
+
+/** A case's presets as listPresets lists them for a new list: in order, each once. */
+export function uniquePresets(presets: readonly PresetAlgorithm[]): PresetAlgorithm[] {
+  const seen = new Set<string>();
+  return presets.filter((p) => {
+    const key = algorithmKey(p.auf, p.rest);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

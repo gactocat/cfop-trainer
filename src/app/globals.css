@@ -307,6 +307,14 @@ html[data-locale-pending] body > * {
   visibility: hidden;
 }
 
+/* A case's page drawn before the session is known (AccountBoundary): on a
+   device with data of its own (display-init-script.ts) it is not shown, the
+   Loader is, as on every page that waits; elsewhere the Loader is not. */
+html[data-own-data] [data-preview],
+html:not([data-own-data]) [data-preview-loader] {
+  display: none;
+}
+
 /* While the timer is held or running, the footer and what a page adds to
    the header step aside too (set by lib/timer-focus.ts); the header's back
    button and title stay. */

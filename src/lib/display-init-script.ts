@@ -1,4 +1,4 @@
-import { DISPLAY_HINT_KEY, LOCALE_PENDING_ATTRIBUTE } from '@/lib/display-hint';
+import { DISPLAY_HINT_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
 import { LOCALES } from '@/i18n/messages';
 
 // Guest settings as the browser keeps them (practice-settings-store and
@@ -6,6 +6,12 @@ import { LOCALES } from '@/i18n/messages';
 // first load after this script shipped.
 const GUEST_SETTINGS_KEY = 'pll-app:practice-settings:v1';
 const GUEST_LOCALE_KEY = 'pll-app:locale:v1';
+// The guest algorithm lists (storage.ts, oll-storage.ts, f2l-storage.ts).
+const GUEST_ALGORITHM_KEYS = {
+  pll: 'pll-app:algorithms:v1',
+  oll: 'pll-app:oll-algorithms:v1',
+  f2l: 'pll-app:f2l-algorithms:v1',
+};
 
 /**
  * Runs in <head> before the first paint (the pages are prerendered, in
@@ -16,6 +22,12 @@ const GUEST_LOCALE_KEY = 'pll-app:locale:v1';
  * hidden until the client has rendered it in the right language (HtmlLang
  * removes the attribute), with a timeout so a failed script never leaves the
  * page blank.
+ *
+ * On a case's page, which is drawn as a new list has it until the session is
+ * known (CaseDetail, AccountBoundary), sets OWN_DATA_ATTRIBUTE when this
+ * device may show it otherwise: a session (Supabase's `sb-` key), a list of
+ * that practice's algorithms, or the AUF drawn other than on the cube. The
+ * preview then stays hidden, so no one sees it change.
  */
 export const DISPLAY_INIT_SCRIPT = `(function () {
   var d = document.documentElement;
@@ -41,5 +53,16 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     }
   } catch (e) {
     d.removeAttribute(${JSON.stringify(LOCALE_PENDING_ATTRIBUTE)});
+  }
+  var c = /^\\/(pll|oll|f2l)\\/(?!random\\/?$)[^/]+\\/?$/.exec(location.pathname);
+  if (c) {
+    try {
+      var own = localStorage.getItem(${JSON.stringify(GUEST_ALGORITHM_KEYS)}[c[1]]) !== null;
+      for (var i = 0; !own && i < localStorage.length; i++) own = String(localStorage.key(i)).indexOf('sb-') === 0;
+      var s = JSON.parse(localStorage.getItem(${JSON.stringify(GUEST_SETTINGS_KEY)}) || '{}') || {};
+      var auf = (s.aufDisplays && s.aufDisplays[c[1]]) || s.aufDisplay;
+      if (auf && auf !== 'cube') own = true;
+    } catch (e) { own = true; }
+    if (own) d.setAttribute(${JSON.stringify(OWN_DATA_ATTRIBUTE)}, '');
   }
 })();`;
