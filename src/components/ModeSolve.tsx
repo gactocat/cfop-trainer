@@ -319,6 +319,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
           corner={<ShareButton record={result} size="sm" from="result" pb={pb} />}
           pb={pb}
+          arrive
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(
             <button data-ui="SolveResult.tryAgain" type="button" onClick={retry} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>

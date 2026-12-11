@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -35,6 +35,7 @@ import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { formatTps, shownPace } from '@/lib/shown-time';
+import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
 // built from the app's parts so every kind of solve looks and works the
@@ -481,8 +482,16 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   // The count is named over it (the label of a figure), in a line kept
   // while the timer runs, so the digits stay where they are. The name grows
   // with the digits (larger from sm), as large beside them as on a phone.
+  // As the screen goes with the solve stopped, where its digits (right after the label) were: the result's time comes from there.
+  const keepPlace = useCallback((label: HTMLDivElement | null) => {
+    if (!label) return;
+    return () => {
+      const digits = label.nextElementSibling;
+      if (label.hasAttribute('data-running') && digits) noteTimerLeft(digits);
+    };
+  }, []);
   const over = (
-    <div data-ui="TimerHead.label" className="flex h-5 w-[5.5rem] items-end sm:h-8 sm:w-[8.8rem]">
+    <div ref={keepPlace} data-ui="TimerHead.label" data-running={face.kind === 'running' || undefined} className="flex h-5 w-[5.5rem] items-end sm:h-8 sm:w-[8.8rem]">
       {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-1.5 sm:text-[17.6px]`}>{t('solve.inspection')}</span>}
     </div>
   );
@@ -555,7 +564,7 @@ function ResultCube({ guide, className = '', ref, onTap }: {
 }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
+    <div data-ui="ResultCube" ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
       onPointerDown={onTap && ((event) => { down.current = { x: event.clientX, y: event.clientY }; })}
       onClick={onTap && ((event) => {
         const from = down.current;
@@ -1018,9 +1027,11 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false }: {
   record: SolveRecord;
   label: string;
+  /** Just stopped: the time comes from the timer's place and the rest fades in (result-arrival.ts). */
+  arrive?: boolean;
   /** A personal best's words under the time (the result screen's, not the records'). */
   pb?: string | null;
   cube?: ReactNode;
@@ -1044,6 +1055,15 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
     : timerDigitsEm({ ms: record.penalty === 'plus2' ? record.ms + 2000 : record.ms, suffix: record.penalty === 'plus2' ? '+' : undefined });
   const { areas: A } = WIDE;
   const areas = `${head ? A.wideHead : A.wide} ${flat ? (head ? A.flatHead : A.flat) : head ? A.tallHead : A.tall}`;
+  const time = useRef<HTMLDivElement>(null);
+  // Once, as the result first shows (its first paint).
+  const arriving = useRef(arrive);
+  useLayoutEffect(() => {
+    const digits = time.current;
+    const frame = digits?.closest<HTMLElement>('[data-ui="SolveFrame"]');
+    if (arriving.current && digits && frame) arriveResult(frame, digits);
+    arriving.current = false;
+  }, []);
   return (
     <SolveScale value>
     <SolveFrame
@@ -1066,7 +1086,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               <DigitsArea room={false} under={record.penalty === 'dnf' ? (
                 <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
               ) : pb && <PbChip key={pb} label={pb} />}>
-                <div className={`flex w-full justify-center ${WIDE.digits}`}>
+                <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
                     {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
                       : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
