@@ -48,11 +48,13 @@ function check(gap: number) {
   checking = fetch(ENDPOINT, { cache: 'no-store' })
     .then(async (response) => {
       // Anything but the id (an error page, an offline answer) says nothing.
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) return;
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw new Error('no build id');
       const id = (await response.text()).trim();
       if (id && id.length < 200 && id !== BUILD_ID) stale = true;
     })
-    .catch(() => {})
+    // No answer (the network not back yet after a sleep): the next use asks
+    // again, rather than a few minutes of moves in a tab that may be old.
+    .catch(() => { lastCheck = -Infinity; })
     .finally(() => { checking = null; });
 }
 

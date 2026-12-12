@@ -14,7 +14,10 @@ which starts loading the chunks it names, and only then compares build ids
 `getNavigationBuildId()`). On a mismatch it loads the page whole, but by
 then the new build's modules may be registered beside the earlier build's,
 and code of one calls the other: `(0 , o.colourRotation) is not a function`
-on 2026-12-10, a function removed by that day's deploy. Setting
+on 2026-12-10, a function removed by that day's deploy, and
+`Cannot read properties of undefined (reading 'map')` on /oll/OLL-10 on
+2026-12-11, the new `CaseDetail` (which reads `presets`) called by an
+earlier build's `OLLDetail` (from before it passed them). Setting
 `deploymentId` does not help: it only changes where the server's id is read
 from (the `x-nextjs-deployment-id` header instead of the payload), and the
 comparison still comes after the decoding. Vercel's Skew Protection, which
@@ -31,7 +34,9 @@ keeps the earlier build's files reachable, is not used.
 - The tab asks for it when it comes back to the front (at most once a
   minute) and, while it is used (a pointer or a key), at most every five
   minutes. A click on a link while the answer is on its way waits for it,
-  a second at most. Moving between pages otherwise asks nothing.
+  a second at most. Moving between pages otherwise asks nothing. A check
+  that gets no answer (the network not back yet after a sleep) is asked
+  again on the next use instead of five minutes later.
 - Once the id differs, the next move the person makes, a link or back and
   forward, is a full page load (`location.assign`, `location.reload`) from
   the start. Until then, and with the same build, moves are client-side as
