@@ -10,7 +10,7 @@
 
 import { useEffect } from 'react';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
-import { apply as applyAlg, faceAxes, projector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
+import { apply as applyAlg, faceAxes, playerProjector, roundedSquare, solved, stickerAt, type Face, type Sticker, type Vec } from '@/lib/flat-cube';
 import { DEFAULT_HOLDING, FACE_COLOUR, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
 import { LEDGE_RIM_OF_GAP, roundedRect, stripLedge } from '@/lib/ll-strip-ledge';
 
@@ -67,7 +67,7 @@ function stickerShape(d: string, sticker: Sticker, shown: boolean, colours: Reco
 }
 
 /** The cube's outline (the hull of its corners) with its corners rounded. */
-function roundedHull(project: (p: Vec) => [number, number], cut = 0.32): string {
+function roundedHull(project: (p: Vec) => [number, number], cut: number): string {
   const pts: [number, number][] = [];
   for (const x of [-1.5, 1.5]) for (const y of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) pts.push(project([x, y, z]));
   pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
@@ -96,10 +96,14 @@ function roundedHull(project: (p: Vec) => [number, number], cut = 0.32): string 
 
 const VISIBLE: Vec[] = [[0, 1, 0], [0, 0, 1], [1, 0, 0]];
 
+/** The drawing's half width, in a piece's sides. */
+const F2L_HALF = 3.1;
+
 /**
  * An F2L case as the list shows it: three faces from the front right, the
  * last layer grey. `setup` is in the app's orientation (yellow up, blue
- * front), as cubing.js's after its `x2`; the cube is drawn held `holding`.
+ * front), as cubing.js's after its `x2`; the cube is drawn held `holding`,
+ * in the 3D player's view (playerProjector).
  */
 export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label, onFail }: {
   setup: string; holding?: CubeHolding; className?: string; label: string; onFail: () => void;
@@ -107,8 +111,9 @@ export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label
   const state = useCase(setup, onFail);
   if (!state) return null;
   const colours = palette(holding);
-  const project = projector();
-  const shapes: Shape[] = [{ d: roundedHull(project), className: BODY }];
+  const project = playerProjector(F2L_HALF);
+  // The player's pieces are rounded a little (cube-look.ts), its outline as well.
+  const shapes: Shape[] = [{ d: roundedHull(project, 0.07), className: BODY }];
   for (const n of VISIBLE) {
     const [a, b] = faceAxes(n);
     const centre: Vec = [n[0] * 1.5, n[1] * 1.5, n[2] * 1.5];
@@ -119,7 +124,7 @@ export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label
       shapes.push(stickerShape(toPath(roundedSquare(c, a, b, 0.5 * SCALE, RADIUS).map(project)), sticker, !sticker.ll, colours));
     }
   }
-  return <Shapes shapes={shapes} half={3.1} className={className} label={label} />;
+  return <Shapes shapes={shapes} half={F2L_HALF} className={className} label={label} />;
 }
 
 /**

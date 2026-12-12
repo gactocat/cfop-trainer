@@ -14,6 +14,8 @@ import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
 import { StopwatchIcon } from './ui';
 import { F2L3DPlayer } from './F2L3DPlayer';
+import { CaseMorph } from './PageTransition';
+import { caseMorphName } from '@/lib/page-motion';
 import { F2L_IDS, type F2LCategory, type F2LId } from '@/types/f2l';
 import { selectionHaptic } from '@/lib/haptics';
 
@@ -130,7 +132,8 @@ export function F2LGrid() {
                       )}
                     </div>
                     <div className="flex justify-center mb-2">
-                      <div className="w-[144px] h-[144px]">
+                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
+                      <CaseMorph name={caseMorphName('f2l', f2l.id)} className="w-[144px] h-[144px]">
                         <F2L3DPlayer
                           algorithm={algForDisplay}
                           setupAlg={f2l.setupAlg}
@@ -138,7 +141,7 @@ export function F2LGrid() {
                           flat
                           className="w-full h-full"
                         />
-                      </div>
+                      </CaseMorph>
                     </div>
                     {/* ao5 once there are five times; no dash before that. */}
                     {ao5 !== null && (

@@ -9,6 +9,7 @@ import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
 import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { displayRotation, lastLayerFace } from '@/lib/smart-cube/holding';
+import { afterTransition } from '@/lib/page-motion';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
 import { FlatF2LCase } from './FlatCase';
@@ -33,6 +34,10 @@ interface F2L3DPlayerProps {
   // draws every case at once. A case the flat drawing cannot read (a
   // player's own notation) is still drawn by cubing.js.
   flat?: boolean;
+  // Drawn flat until the 3D cube has drawn its first frame, which then takes
+  // its place unseen: the case's page, whose cube grows from its flat card
+  // in the list (CaseMorph) and is never empty while cubing.js loads.
+  flatUntilDrawn?: boolean;
 }
 
 
@@ -44,6 +49,7 @@ export function F2L3DPlayer({
   className,
   onPlayer,
   flat: flatAsked = false,
+  flatUntilDrawn = false,
 }: F2L3DPlayerProps) {
   const { t } = useT();
   const [unread, setUnread] = useState<string | null>(null);
@@ -55,6 +61,11 @@ export function F2L3DPlayer({
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // The 3D cube has drawn a frame in the look (flatUntilDrawn).
+  const [drawn3D, setDrawn3D] = useState(false);
+  // The move to this page has been drawn: the 3D cube is made after it, so its first drawing does not hold up the move's frames (flatUntilDrawn).
+  const [moved, setMoved] = useState(!flatUntilDrawn);
+  useEffect(() => (flatUntilDrawn ? afterTransition(() => setMoved(true)) : undefined), [flatUntilDrawn]);
   // Read through a ref, so a new callback does not make a new player.
   const tell = useRef(onPlayer);
   useEffect(() => { tell.current = onPlayer; });
@@ -82,7 +93,7 @@ export function F2L3DPlayer({
 
   // Load the cubing.js chunk lazily, only once a player is first needed.
   useEffect(() => {
-    if (flat || !inView || ready) return;
+    if (flat || !inView || !moved || ready) return;
     let cancelled = false;
     loadRecolouredTwisty().then(() => {
       if (!cancelled) setReady(true);
@@ -90,7 +101,7 @@ export function F2L3DPlayer({
     return () => {
       cancelled = true;
     };
-  }, [inView, ready, flat]);
+  }, [inView, ready, flat, moved]);
 
   // The case as shown (its setup from `front`) and the algorithm played from it.
   const shownCase = (front: string) => {
@@ -109,7 +120,7 @@ export function F2L3DPlayer({
   };
 
   useEffect(() => {
-    if (flat || !ready || !inView || !hostRef.current) return;
+    if (flat || !ready || !inView || !moved || !hostRef.current) return;
     const host = hostRef.current;
     const player = document.createElement('twisty-player');
     player.setAttribute('puzzle', '3x3x3');
@@ -144,7 +155,7 @@ export function F2L3DPlayer({
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
-    const unwatch = drawOnPage(player);
+    const unwatch = drawOnPage(player, flatUntilDrawn ? { onDrawn: () => setDrawn3D(true) } : {});
     (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = f2lStickeringMask(lastLayerFace(holding));
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
@@ -157,20 +168,25 @@ export function F2L3DPlayer({
       unguard();
       player.remove();
       setMounted(false);
+      setDrawn3D(false);
       tell.current?.(null);
     };
     // shownCase reads the props listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, holding, generation, watch, flat]);
+  }, [ready, inView, algorithm, setupAlg, auf, uOffset, aufMode, holding, generation, watch, flat, flatUntilDrawn, moved]);
 
+  // The flat drawing under the 3D one, until that is drawn (flatUntilDrawn); the 3D is kept unseen till then.
+  const still = flatUntilDrawn && !flat && hydrated && unread !== algorithm + setupAlg;
+  const covered = still && !drawn3D;
+  const shown = mounted || flat || still;
   return (
     <div
       ref={hostRef}
-      className={`${className ?? ''} ${mounted || flat ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'}`.trim()}
-      aria-label={mounted || flat ? t('view.f2l3d') : t('view.f2l3dLoading')}
+      className={`${className ?? ''} ${shown ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'} ${still ? 'relative' : ''} ${covered ? '[&>twisty-player]:opacity-0' : ''}`.trim()}
+      aria-label={shown ? t('view.f2l3d') : t('view.f2l3dLoading')}
     >
-      {flat && hydrated && (
-        <FlatF2LCase setup={shownCase(setupAlg).setupWithAuf} holding={holding} className="size-full" label="" onFail={onFail} />
+      {(flat || covered) && hydrated && (
+        <FlatF2LCase setup={shownCase(setupAlg).setupWithAuf} holding={holding} className={`size-full ${covered ? 'absolute inset-0' : ''}`} label="" onFail={onFail} />
       )}
     </div>
   );

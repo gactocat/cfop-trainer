@@ -141,7 +141,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * hidden ones), in the app's theme, and a 3D one in the app's look
  * (cube-look.ts: rounded stickers and pieces, a zinc body) at as many pixels
  * as its edges need (supersample). Returns the way to stop following the
- * theme.
+ * theme. A 3D one tells `onDrawn` once it has been drawn in the look.
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
@@ -150,7 +150,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * `contentWrapper`, the player's public wrapper, as cubing.js adds its own;
  * it is added first, hence `!important` over the panel.
  */
-export function drawOnPage(player: HTMLElement, { view = '3d' }: { view?: '2d' | '3d' } = {}): () => void {
+export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn }: { view?: '2d' | '3d'; onDrawn?: () => void } = {}): () => void {
   player.setAttribute('background', 'none');
   player.setAttribute('hint-facelets', 'none');
   const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
@@ -169,13 +169,34 @@ export function drawOnPage(player: HTMLElement, { view = '3d' }: { view?: '2d' |
   // player's cube once it is there).
   queueMicrotask(() => {
     if (!player.isConnected) return;
-    void styleCube(player as Styled);
-    void supersample(player);
+    const styled = Promise.all([styleCube(player as Styled), supersample(player)]);
+    // Told once a frame in the look has been drawn (the render it asks for,
+    // then one more frame), with cubing.js's own fade-ins at their end: the
+    // cube is shown whole at once, in place of what stood for it.
+    if (onDrawn) {
+      void styled.then(() => endFadeIns(player)).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!player.isConnected) return;
+        void endFadeIns(player).then(() => { if (player.isConnected) onDrawn(); });
+      })), () => {});
+    }
   });
   return () => {
     unwatch();
     forgetCube(player as Styled);
   };
+}
+
+/** Ends the animations in a player's shadow roots (its canvas's fade-in, its flash on a new puzzle). */
+async function endFadeIns(player: HTMLElement) {
+  const twisty = player as HTMLElement & {
+    contentWrapper?: HTMLElement;
+    experimentalCurrentVantages?: () => Promise<{ contentWrapper?: HTMLElement }[]>;
+  };
+  const wrappers = [twisty.contentWrapper, ...(await twisty.experimentalCurrentVantages?.() ?? []).map((vantage) => vantage.contentWrapper)];
+  for (const wrapper of wrappers) {
+    const root = wrapper?.getRootNode();
+    if (root instanceof ShadowRoot) for (const animation of root.getAnimations()) animation.finish();
+  }
 }
 
 // The 3D view drawn at this many times its pixels and shown at its size:

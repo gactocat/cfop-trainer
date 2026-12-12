@@ -1,7 +1,8 @@
 // How a move between pages is drawn: the header and iPhone Duo's side strip
 // stay, the page's content fades and shifts a little (forward from the
-// right, back from the left), and a PLL or OLL case's picture grows from its
-// card into the case's page (and back). Everything else changes at once, as
+// right, back from the left), and a case's picture grows from its card into
+// the case's page (and back; F2L's page shows its card's drawing until its 3D
+// cube, made once the move is drawn, takes its place: F2L3DPlayer). Everything else changes at once, as
 // it did before: a move not drawn here (a page that replaces itself, a
 // refresh), any move while timing (data-timer-focus) or with Reduce Motion
 // on, every move where the browser has no view transitions, and a swipe back
@@ -298,6 +299,8 @@ export function animatePage(parts: TransitionParts, move: Move): () => void {
 // it is drawn. React drops its transition when anything renders in between
 // (a flushSync from an observer, say), so such work waits for it.
 let starting: ViewTransition | null = null;
+// The view transition being drawn, until it has finished.
+let running: ViewTransition | null = null;
 let watching = false;
 
 function watchTransitions() {
@@ -309,6 +312,9 @@ function watchTransitions() {
     starting = transition;
     const done = () => { if (starting === transition) starting = null; };
     transition.ready.then(done, done);
+    running = transition;
+    const over = () => { if (running === transition) running = null; };
+    transition.finished.then(over, over);
     // After React's callbacks: a page group not drawn by them (a render
     // that is not a move, such as the first one) is put in place at once.
     transition.ready.then(() => queueMicrotask(() => {
@@ -325,6 +331,19 @@ export function afterTransitionStart(work: () => void) {
     return;
   }
   starting.ready.then(work, work);
+}
+
+/**
+ * Runs `work` now, or once the view transition being drawn has finished:
+ * work too heavy to share its frames (a 3D cube's first drawing). Returns
+ * the way to call it off.
+ */
+export function afterTransition(work: () => void): () => void {
+  let off = false;
+  const run = () => { if (!off) work(); };
+  if (running) running.finished.then(run, run);
+  else run();
+  return () => { off = true; };
 }
 
 // Kept 'auto' for a reload (the page is put back where it was) and for

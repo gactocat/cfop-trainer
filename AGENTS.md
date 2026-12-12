@@ -86,7 +86,7 @@ frame by frame, the same after a link, back and forward as on a load).
   (`CasePlayback`; cubing.js's own control panel is never shown). A solve's
   3D cube is stepped with `CubeSteps` (`StepButtons`). Every cube has one
   look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
-  WebGL; `scripts/verify-flat-cube.mts` checks it reads algorithms as
+  WebGL; an F2L case in the 3D player's view, `playerProjector`; `scripts/verify-flat-cube.mts` checks it reads algorithms as
   cubing.js does), and every 3D cube is set in the same look by `drawOnPage`
   (`lib/cube-colors.ts`, `lib/cube-look.ts`: rounded stickers and pieces, a
   zinc body for the theme, twice the pixels on a 1x screen); a share image's
@@ -256,7 +256,9 @@ frame by frame, the same after a link, back and forward as on a load).
 - Moves between pages are drawn by `lib/page-motion.ts` (`PageTransition`,
   view transitions): the header and the side strip stay, the main element's
   content fades and shifts a little (forward from the right, back from the
-  left), a PLL or OLL case's picture grows from its card (`CaseMorph`), and
+  left), a case's picture grows from its card (`CaseMorph`; an F2L page
+  shows the card's drawing until its 3D cube, made after the move, is
+  drawn: `flatUntilDrawn`), and
   a solve's result takes its time from the timer's place
   (`lib/result-arrival.ts`). Nothing moves while timing, with Reduce Motion
   or without view transitions. A link that leads up (back, home) carries

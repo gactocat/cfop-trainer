@@ -157,9 +157,9 @@ export function CaseDetail<R extends CaseAlgorithm>({
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
           <div className={`relative ${CASE_CUBE}`}>
             {/* The figure stays under the 3D cube until it is drawn, so the place is never empty. */}
-            {/* A PLL or OLL case's picture is its card's in the list, grown (CaseMorph); F2L's is a 3D cube drawn a moment after the page, unlike its card's flat drawing, so it comes with the page. */}
+            {/* The case's picture is its card's in the list, grown (CaseMorph); F2L's is drawn flat as its card until its 3D cube is drawn. */}
             <div className={`flex size-full items-center justify-center ${playing && played ? 'invisible' : ''}`}>
-              {practice === 'f2l' ? figure : <CaseMorph name={caseMorphName(practice, caseId)}>{figure}</CaseMorph>}
+              <CaseMorph name={caseMorphName(practice, caseId)} className={practice === 'f2l' ? 'size-full' : undefined}>{figure}</CaseMorph>
             </div>
             {playing && (
               <div key={playing.id} data-ui="CaseDetail.player" className="absolute inset-0">

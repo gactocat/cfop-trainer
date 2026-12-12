@@ -62,7 +62,7 @@ function Drawn() {
  * picture grows from its card into the page and back. Named only for that
  * move (share): a list coming in or a page going out draws it with the page.
  */
-export function CaseMorph({ name, children }: { name: string; children: ReactNode }) {
+export function CaseMorph({ name, className, children }: { name: string; className?: string; children: ReactNode }) {
   const motion = useMotion();
   return (
     <ViewTransition name={name} share={motion ? 'case-morph' : 'none'} enter="none" exit="none" update="none" default="none" onShare={(instance) => {
@@ -70,7 +70,7 @@ export function CaseMorph({ name, children }: { name: string; children: ReactNod
       if (takeMove()) timeMorph(parts);
       else settle(parts);
     }}>
-      <div {...{ [MORPH_ATTR]: name }}>{children}</div>
+      <div {...{ [MORPH_ATTR]: name }} className={className}>{children}</div>
     </ViewTransition>
   );
 }

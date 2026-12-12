@@ -124,14 +124,32 @@ export function stickerAt(stickers: Sticker[], pos: Vec, normal: Vec): Sticker {
   return hit;
 }
 
-/** Orthographic view from the front right, above (cubing.js's default view is close to this). */
-export function projector(azimuthDeg = 32, elevationDeg = 30) {
-  const az = (azimuthDeg * Math.PI) / 180;
-  const el = (elevationDeg * Math.PI) / 180;
-  const right: Vec = [Math.cos(az), 0, -Math.sin(az)];
-  const up: Vec = [-Math.sin(az) * Math.sin(el), Math.cos(el), -Math.cos(az) * Math.sin(el)];
+/**
+ * The view cubing.js's 3D player draws (its camera for a 3x3x3: latitude
+ * 35, longitude 30, distance 6 with the cube's side 1, a 20 degree field of
+ * view), in perspective: a point at the view's edge is `half` from its
+ * centre. Drawn this way a case looks as the player's cube does, which it
+ * stands in for until that is drawn (F2L3DPlayer's flatUntilDrawn), and
+ * a card's case grows into a case page's cube without a second outline.
+ */
+export function playerProjector(half: number) {
+  const lat = (35 * Math.PI) / 180;
+  const lon = (30 * Math.PI) / 180;
+  const distance = 6;
+  const focal = 1 / Math.tan((10 * Math.PI) / 180);
+  const eye: Vec = [distance * Math.cos(lat) * Math.sin(lon), distance * Math.sin(lat), distance * Math.cos(lat) * Math.cos(lon)];
+  const norm = (v: Vec): Vec => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  return (p: Vec): [number, number] => [dot(p, right), -dot(p, up)];
+  const forward = norm([-eye[0], -eye[1], -eye[2]]);
+  const right = norm(cross(forward, [0, 1, 0]));
+  const up = cross(right, forward);
+  return (p: Vec): [number, number] => {
+    // This cube's side is 3.
+    const q: Vec = [p[0] / 3 - eye[0], p[1] / 3 - eye[1], p[2] / 3 - eye[2]];
+    const depth = dot(q, forward);
+    return [(dot(q, right) * focal * half) / depth, (-dot(q, up) * focal * half) / depth];
+  };
 }
 
 /**
