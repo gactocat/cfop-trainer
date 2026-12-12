@@ -372,7 +372,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                         // One of the case's algorithms: as good as the shortest (a check).
                         const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;
                         return (
-                        <span data-ui="SolveStages.moves" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-1`}>
+                        <span data-ui="SolveStages.moves" translate="no" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-1`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}

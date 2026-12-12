@@ -15,6 +15,7 @@ import { NativeShell } from '@/components/NativeShell';
 import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
+import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
 import './globals.css';
 
@@ -75,6 +76,8 @@ export default function RootLayout({
       <head>
         {/* Before the first paint: theme and language from this device (see display-init-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
+        {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <AccountSession />

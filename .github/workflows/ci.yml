@@ -37,7 +37,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-personal-best.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the list pages', solve pages' headers and the header logo in a browser
+      - name: Verify the list pages', solve pages' headers, the header logo and a translated page in a browser
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
@@ -45,4 +45,5 @@ jobs:
           node scripts/verify-list-header.mts http://localhost:3000
           node scripts/verify-solve-header.mts http://localhost:3000
           node scripts/verify-header-logo.mts http://localhost:3000
+          node scripts/verify-translated-page.mts http://localhost:3000 --strict
       - run: npm run build:ios:web

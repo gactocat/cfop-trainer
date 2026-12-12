@@ -323,7 +323,7 @@ const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-z
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (
-    <p data-ui="ScrambleMoves" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50 ${MOVES_FLOOR}`}>
+    <p data-ui="ScrambleMoves" translate="no" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50 ${MOVES_FLOOR}`}>
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>

@@ -190,7 +190,7 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
                       </button>
                     </span>
                     <span role="cell">{cross.colour && <JoinedColours colours={[cross.colour]} ui="OptimalCross.colour" />}</span>
-                    <span role="cell" data-ui="OptimalCross.moves" className="min-w-0 truncate font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100">
+                    <span role="cell" data-ui="OptimalCross.moves" translate="no" className="min-w-0 truncate font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100">
                       {cross.rotation && <span className={MUTED}>{cross.rotation} </span>}
                       {cross.moves.join(' ')}
                     </span>

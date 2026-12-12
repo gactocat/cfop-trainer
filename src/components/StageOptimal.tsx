@@ -166,7 +166,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
             <div className={`${ROW} ${CARD} mb-2 overflow-hidden`}>
               <div data-ui="StageOptimal.yours" {...pickable(0)}>
                 {cross && <span role="gridcell"><JoinedColours colours={[request.colour]} /></span>}
-                <span role="gridcell" className={`${MOVES} break-words`}>{tokens(0, own, reading?.marks)}</span>
+                <span role="gridcell" translate="no" className={`${MOVES} break-words`}>{tokens(0, own, reading?.marks)}</span>
                 <span role="gridcell" className={COUNT}>{count}</span>
                 <span role="gridcell" className="flex justify-end">
                   {(shortest || algorithm) && (
@@ -185,7 +185,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                 <div className={`${ROW} ${CARD} px-2 py-2 sm:px-3`}>
                   <span role="gridcell" className="col-span-full flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     {met && <Badge href={stageCaseHref(met)}>{stageCaseName(met)}</Badge>}
-                    <span className={`${MOVES} break-words`}>{algorithm}</span>
+                    <span translate="no" className={`${MOVES} break-words`}>{algorithm}</span>
                   </span>
                 </div>
               </div>
@@ -199,7 +199,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                   {solutions.map((solution, i) => (
                     <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)}>
                       {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
-                      <span role="gridcell" data-ui="StageOptimal.moves" className={`${MOVES} truncate`}>
+                      <span role="gridcell" data-ui="StageOptimal.moves" translate="no" className={`${MOVES} truncate`}>
                         {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
                         {tokens(i + 1, solution.moves)}
                       </span>

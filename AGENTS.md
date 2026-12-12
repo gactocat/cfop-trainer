@@ -47,8 +47,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `scripts/verify-*.mts` checks it lists, and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' Select and
 Random in the header, opened directly and from the top page),
-`verify-solve-header.mts`, and `verify-header-logo.mts` (the header's logo,
-frame by frame, the same after a link, back and forward as on a load).
+`verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
+frame by frame, the same after a link, back and forward as on a load), and
+`verify-translated-page.mts` (the main screens used while the browser's
+translation swaps the text for `<font>`, as Chrome's does).
 
 ## Layout
 
@@ -265,6 +267,11 @@ frame by frame, the same after a link, back and forward as on a load).
   `data-nav="back"`. A step through history is held and handed on to
   Next.js inside its view transition, and the page is put back where it was
   scrolled there (scroll restoration is manual).
+- Browser translation: visitors whose language the app lacks read it
+  through Chrome's translation, which swaps text nodes for `<font>`. A head
+  script (`lib/translation-guard.ts`) keeps React's removeChild /
+  insertBefore from throwing on them; mark notation, scrambles and times
+  `translate="no"`, never the UI's words.
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.

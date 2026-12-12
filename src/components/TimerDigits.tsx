@@ -72,7 +72,7 @@ export function TimerDigits({ ms, text, figure, suffix, tone = 'plain', mean = f
   const parts = figure !== undefined ? textParts(figure)
     : ms === undefined ? null : mean ? textParts(formatSolveTime(ms, { average: true })) : timerParts(ms);
   return (
-    <div data-ui="TimerDigits" data-press-near aria-live="off" className={`inline-flex transition-colors ${TONE[tone]}`}>
+    <div data-ui="TimerDigits" data-press-near aria-live="off" translate="no" className={`inline-flex transition-colors ${TONE[tone]}`}>
       <span className={`leading-none tabular-nums ${segments.className} ${SIZE[size]}`}>
         {/* The point sits in the gap before the thousandths, as on a display. */}
         {parts ? <>{parts.whole}<span className="ml-[0.1em] text-[0.7em]">{parts.fraction}</span></> : text}

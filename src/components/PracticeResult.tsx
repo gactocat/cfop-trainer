@@ -168,7 +168,7 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
   let made = 0;
   for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
   return (
-    <p className={`font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400 ${className}`}>
+    <p translate="no" className={`font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400 ${className}`}>
       {replay.expected.map((move, i) => (
         <span key={i}>
           {i > 0 && ' '}
@@ -385,7 +385,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb }: P
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">
             <Badge>{result.name}</Badge>
-            <p className="mt-1 font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{result.solution}</p>
+            <p translate="no" className="mt-1 font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{result.solution}</p>
           </div>
         </div>
       </Panel>

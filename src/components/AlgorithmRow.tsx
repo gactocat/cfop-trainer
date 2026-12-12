@@ -80,7 +80,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
             <div className="py-0.5">{editForm(record, () => setEditing(false))}</div>
           ) : (
             <>
-              <p data-ui="AlgorithmRow.moves" className="font-mono text-sm leading-7 break-words text-zinc-900 dark:text-zinc-50">
+              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-sm leading-7 break-words text-zinc-900 dark:text-zinc-50">
                 {aufDisplay === 'cube' ? (
                   <>
                     {record.auf !== 'U0' && <Chip className="mr-2 align-[1px]">{record.auf}</Chip>}
