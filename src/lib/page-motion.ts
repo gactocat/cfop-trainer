@@ -346,6 +346,68 @@ export function afterTransition(work: () => void): () => void {
   return () => { off = true; };
 }
 
+// --- A press while a move is drawn ------------------------------------------
+
+// While a view transition is drawn, the browser hit-tests its picture, not
+// the page: every press lands on the root and is lost, so right after a step
+// back another card could not be pressed for the move's length (~0.4 s).
+// Such a press ends the move (as a new move would) and its click goes on to
+// what is under it: at once when the new page is in place under the picture
+// (from `ready`), else once it is. The same place pressed again (a double tap
+// on a card or the back button) is still lost, as before, so it does not act
+// twice.
+
+/** A press this close to the last one, this soon after it, is the same press again. */
+const AGAIN_PX = 24;
+const AGAIN_MS = 600;
+
+let lastDown: { x: number; y: number; at: number } | null = null;
+// The move a press has ended (or will, once its page is in place): the press's click is handed on.
+let through: ViewTransition | null = null;
+
+function onPointerDownWhileDrawn(event: PointerEvent) {
+  const last = lastDown;
+  lastDown = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+  through = null;
+  const transition = running;
+  if (!transition || event.target !== document.documentElement) return;
+  const again = last && event.timeStamp - last.at < AGAIN_MS && Math.hypot(event.clientX - last.x, event.clientY - last.y) < AGAIN_PX;
+  if (again) return;
+  through = transition;
+  // Synchronous when the page is in place: it is hit-tested again before anything else sees the press (press-feedback).
+  if (starting !== transition) transition.skipTransition();
+  else transition.updateCallbackDone.then(() => transition.skipTransition(), () => {});
+}
+
+function onClickWhileDrawn(event: MouseEvent) {
+  const transition = through;
+  through = null;
+  if (!transition || event.target !== document.documentElement) return;
+  // The click went to the root (the press began on the picture): send it on.
+  event.stopImmediatePropagation();
+  event.preventDefault();
+  const init: MouseEventInit = {
+    bubbles: true, cancelable: true, composed: true, view: window, detail: event.detail,
+    screenX: event.screenX, screenY: event.screenY, clientX: event.clientX, clientY: event.clientY,
+    button: event.button, buttons: event.buttons,
+    ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey,
+  };
+  const send = () => {
+    transition.skipTransition();
+    const under = document.elementFromPoint(init.clientX!, init.clientY!);
+    if (under && under !== document.documentElement) under.dispatchEvent(new MouseEvent('click', init));
+  };
+  if (starting !== transition) send();
+  else transition.updateCallbackDone.then(send, () => {});
+}
+
+/** What a press is on: under it, when the press began over a move's picture (aimed at the root). */
+export function pressedElement(event: PointerEvent): Element | null {
+  const target = event.target as Element | null;
+  if (target !== document.documentElement) return target;
+  return document.elementFromPoint(event.clientX, event.clientY) ?? target;
+}
+
 // Kept 'auto' for a reload (the page is put back where it was) and for
 // whatever comes after leaving: set on the entry being left.
 const autoOnLeave = () => { history.scrollRestoration = 'auto'; };
@@ -361,7 +423,12 @@ export function startPageMotion(): () => void {
   window.addEventListener('popstate', onPopState, true);
   window.addEventListener('pagehide', autoOnLeave);
   window.addEventListener('pageshow', manualAgain);
+  // On the window (capture): before the document's listeners (press-feedback, the app's own).
+  window.addEventListener('pointerdown', onPointerDownWhileDrawn, true);
+  window.addEventListener('click', onClickWhileDrawn, true);
   return () => {
+    window.removeEventListener('pointerdown', onPointerDownWhileDrawn, true);
+    window.removeEventListener('click', onClickWhileDrawn, true);
     document.removeEventListener('click', onClick, true);
     window.removeEventListener('popstate', onPopState, true);
     window.removeEventListener('pagehide', autoOnLeave);

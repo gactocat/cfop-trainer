@@ -16,6 +16,8 @@
 // - `data-press-up` on the control: the press is drawn on its nearest
 //   `data-press-face` ancestor (a row a stretched button covers).
 
+import { pressedElement } from './page-motion';
+
 /** What acts when pressed. Sliders, text boxes and selects keep their own looks. */
 const PRESSABLE = 'button, a[href], summary, [role="button"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="option"], [role="menuitem"]';
 /** How long a touch rests before it shows, so a scroll's start does not (iOS waits about 150 ms). */
@@ -93,7 +95,7 @@ function onPointerDown(event: PointerEvent) {
   if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const touch = event.pointerType !== 'mouse';
   if (touch && performance.now() - lastScroll < AFTER_SCROLL_MS) return;
-  const control = (event.target as Element | null)?.closest?.(PRESSABLE);
+  const control = pressedElement(event)?.closest?.(PRESSABLE);
   if (!control || disabled(control)) return;
   clearLingering();
   press = { face: faceOf(control), control, pointerId: event.pointerId, touch, x: event.clientX, y: event.clientY, shown: false, shownAt: 0, timer: null };
