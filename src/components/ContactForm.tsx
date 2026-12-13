@@ -24,7 +24,7 @@ import { BusyLabel, buttonClass, CARD, INPUT, LINK, Select, Switch, TEXTAREA } f
 // email address. Until NEXT_PUBLIC_INQUIRY_FORM is on, the page gives the
 // email address instead.
 
-const Mail = () => <a href={`mailto:${SUPPORT_EMAIL}`} className={`${LINK} break-all underline`} translate="no">{SUPPORT_EMAIL}</a>;
+const Mail = () => <a href={`mailto:${SUPPORT_EMAIL}`} className={`${LINK} whitespace-nowrap underline`} translate="no">{SUPPORT_EMAIL}</a>;
 
 /** A sentence with `{email}` in it, the address as a link. */
 function WithEmail({ text }: { text: string }) {
@@ -201,19 +201,17 @@ function ContactForm() {
       </details>
 
       <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-        {t('contact.privacy')} <Link href="/privacy" className={`${LINK} underline`}>{t('privacy.title')}</Link>
+        {t('contact.privacy')} <Link href="/privacy" className={`${LINK} whitespace-nowrap underline`}>{t('privacy.title')}</Link>
       </p>
 
-      <div className="space-y-3">
-        {/* The failure's place: kept empty until something goes wrong, so the button does not move. */}
-        <p data-ui="ContactForm.status" role="alert" className="min-h-15 text-sm leading-5 text-rose-600 dark:text-rose-400">
+      {/* The failure goes beside the button, which stays where it is (the row only grows below it). */}
+      <div className="flex items-start gap-3">
+        <p data-ui="ContactForm.status" role="alert" className="min-w-0 flex-1 pt-1.5 text-sm leading-5 text-rose-600 dark:text-rose-400">
           {result && result !== 'invalid-email' ? <WithEmail text={t(FAILURE[result], { email: '{email}' })} /> : null}
         </p>
-        <div className="flex items-center justify-end">
-          <button type="submit" data-ui="ContactForm.send" disabled={busy || !message.trim()} className={buttonClass('primary')}>
-            <BusyLabel busy={busy}>{t('contact.send')}</BusyLabel>
-          </button>
-        </div>
+        <button type="submit" data-ui="ContactForm.send" disabled={busy || !message.trim()} className={`${buttonClass('primary')} shrink-0`}>
+          <BusyLabel busy={busy}>{t('contact.send')}</BusyLabel>
+        </button>
       </div>
     </form>
   );

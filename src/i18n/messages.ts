@@ -956,7 +956,7 @@ const ja: Messages = {
   "support.contact.title": "お問い合わせ",
   "support.contact.body": "gactocat@gmail.com まで、問題の内容・端末と OS のバージョン・再現手順をお送りください。スクリーンショットも添付できます。パスワードや認証用のリンクは送らないでください。",
   "contact.title": "問い合わせ",
-  "contact.intro": "不具合、質問、要望をお送りください。開発者が読みます。",
+  "contact.intro": "不具合、質問、要望を開発者にお送りください。",
   "contact.open": "問い合わせ",
   "contact.open.detail": "不具合、質問、要望",
   "support.contact.form": "問い合わせを送る",

@@ -25,8 +25,17 @@ function ContextList({ context }: { context: Inquiry['context'] }) {
   const entries = Object.entries(context ?? {}).filter(([, value]) => value !== undefined)
     .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   if (entries.length === 0) return <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('devInquiries.noContext')}</p>;
-  const show = (value: unknown) => typeof value === 'string' ? value
-    : Array.isArray(value) && value.every((item) => typeof item === 'string') ? value.join('\n') : JSON.stringify(value);
+  const show = (value: unknown) => {
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join('\n');
+    const size = value as { width?: unknown; height?: unknown; devicePixelRatio?: unknown } | null;
+    if (size && typeof size.width === 'number' && typeof size.height === 'number') {
+      return `${size.width}×${size.height}${typeof size.devicePixelRatio === 'number' ? ` @${size.devicePixelRatio}x` : ''}`;
+    }
+    const cube = value as { brand?: unknown; protocol?: unknown; model?: unknown } | null;
+    if (cube && typeof cube.brand === 'string') return [cube.brand, cube.protocol, cube.model].filter(Boolean).join(' · ');
+    return JSON.stringify(value);
+  };
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-[11px]">
       {entries.map(([key, value]) => <div key={key} className="contents">
@@ -74,6 +83,7 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
     <li data-ui="DevInquiries.inquiry" className={`${CARD} px-4 py-3`}>
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
         <span className="font-medium text-zinc-700 dark:text-zinc-300">{category}</span> · {format.format(new Date(inquiry.created_at))}
+        {status === 'done' && inquiry.handled_at ? <> · {t('devInquiries.doneAt', { when: format.format(new Date(inquiry.handled_at)) })}</> : null}
       </p>
       <p className="mt-1.5 whitespace-pre-wrap break-words text-sm">{inquiry.message}</p>
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
@@ -90,12 +100,10 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
         <textarea rows={2} maxLength={4000} value={note} disabled={busy}
           onChange={(event) => { setNote(event.target.value); setNoteState('idle'); }} className={`${TEXTAREA} mt-1 font-normal`} />
       </label>
-      <p role="status" className={`mt-2 min-h-4 truncate text-xs ${failed || noteState === 'failed' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
-        {failed || noteState === 'failed' ? t('devInquiries.changeFailed')
-          : noteState === 'saved' ? t('devInquiries.noteSaved')
-            : status === 'done' && inquiry.handled_at ? t('devInquiries.doneAt', { when: format.format(new Date(inquiry.handled_at)) }) : ''}
-      </p>
-      <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed || noteState === 'failed' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          {failed || noteState === 'failed' ? t('devInquiries.changeFailed') : noteState === 'saved' ? t('devInquiries.noteSaved') : ''}
+        </span>
         {note.trim() !== savedNote && (
           <button type="button" disabled={busy} onClick={() => void saveNote()} className={buttonClass('ghost', 'sm')}>{t('devInquiries.saveNote')}</button>
         )}
