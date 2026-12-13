@@ -1,11 +1,14 @@
 // New or returning visitor, for PostHog's `visitor_type` (analytics.ts). The
 // only thing kept is the day of the first visit, as `YYYY-MM-DD` on this
 // device's clock, or `before` for a device that used the app before this key
-// existed. The date itself is never sent. See docs/analytics.md.
+// existed. The date itself is never sent, only `days_since_first_visit` as a
+// range. See docs/analytics.md.
 
 export const FIRST_VISIT_KEY = 'cfop:analytics-first-visit:v1';
 export const BEFORE = 'before';
 export type VisitorType = 'new' | 'returning' | 'unknown';
+/** Days since the first visit, as a range; never the date or the exact count. */
+export type DaysSinceFirstVisit = '0' | '1' | '2-3' | '4-7' | '8-14' | '15-30' | '31+' | 'before' | 'unknown';
 
 /** The part of `Storage` used here, so the check runs on a stand-in too. */
 export interface KeyStore {
@@ -76,24 +79,65 @@ export function usedBefore(storage: KeyStore, now: Date): boolean {
   return false;
 }
 
+/** Whole calendar days from a kept `YYYY-MM-DD` to today on this device's clock, or null if it is not a day. */
+export function daysBetween(kept: string, now: Date): number | null {
+  if (!DAY.test(kept)) return null;
+  const [y, m, d] = kept.split('-').map(Number);
+  const start = Date.UTC(y, m - 1, d);
+  // Reject days that do not exist (2026-02-30), which Date.UTC rolls over.
+  const check = new Date(start);
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return null;
+  // Both days in UTC, so a daylight saving change never shifts the count.
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - start) / 86_400_000);
+}
+
+/** The range for a kept value: `before`, a day, or `unknown` for anything else or a day ahead of today. */
+export function daysSinceFirstVisit(kept: string | null, now: Date): DaysSinceFirstVisit {
+  if (kept === BEFORE) return 'before';
+  const days = kept === null ? null : daysBetween(kept, now);
+  if (days === null || days < 0) return 'unknown';
+  if (days === 0) return '0';
+  if (days === 1) return '1';
+  if (days <= 3) return '2-3';
+  if (days <= 7) return '4-7';
+  if (days <= 14) return '8-14';
+  if (days <= 30) return '15-30';
+  return '31+';
+}
+
+export interface FirstVisit {
+  visitor_type: VisitorType;
+  days_since_first_visit: DaysSinceFirstVisit;
+}
+
 /**
  * Reads the first visit's day, writing it on the first visit: `new` on that
  * day, `returning` after it or for a device that used the app before,
- * `unknown` when storage cannot be read or written.
+ * `unknown` when storage cannot be read or written. With it the range of
+ * days since then: `0` with `new`, `1` or more with `returning`, `unknown`
+ * for a value that is not a day (written again as today) or a day ahead.
  */
-export function visitorType(storage: KeyStore, now: Date = new Date()): VisitorType {
+export function firstVisit(storage: KeyStore, now: Date = new Date()): FirstVisit {
   try {
     const today = localDay(now);
     const kept = storage.getItem(FIRST_VISIT_KEY);
-    if (kept === BEFORE) return 'returning';
-    if (kept !== null && DAY.test(kept)) return kept < today ? 'returning' : 'new';
+    if (kept === BEFORE) return { visitor_type: 'returning', days_since_first_visit: 'before' };
+    if (kept !== null && DAY.test(kept)) {
+      return { visitor_type: kept < today ? 'returning' : 'new', days_since_first_visit: daysSinceFirstVisit(kept, now) };
+    }
     if (usedBefore(storage, now)) {
       storage.setItem(FIRST_VISIT_KEY, BEFORE);
-      return 'returning';
+      return { visitor_type: 'returning', days_since_first_visit: 'before' };
     }
     storage.setItem(FIRST_VISIT_KEY, today);
-    return 'new';
+    // A broken value's first day is not known, though it is kept as today from now on.
+    return { visitor_type: 'new', days_since_first_visit: kept === null ? '0' : 'unknown' };
   } catch {
-    return 'unknown';
+    return { visitor_type: 'unknown', days_since_first_visit: 'unknown' };
   }
+}
+
+export function visitorType(storage: KeyStore, now: Date = new Date()): VisitorType {
+  return firstVisit(storage, now).visitor_type;
 }

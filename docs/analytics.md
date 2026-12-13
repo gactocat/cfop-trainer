@@ -75,7 +75,7 @@ browsers included).
 
 PostHog's cookieless hash changes every day, so it cannot tell a visitor
 seen yesterday from a new one. Every event of the counting instance carries
-`visitor_type` (registered in the `loaded` callback, before the first page
+`visitor_type` and `days_since_first_visit` (registered in the `loaded` callback, before the first page
 view) so that it can; the replay instance gets nothing.
 
 - `new`: the first visit's day is today (the same all that day).
@@ -83,10 +83,24 @@ view) so that it can; the replay instance gets nothing.
   app before the key existed.
 - `unknown`: localStorage cannot be read or written.
 
+With it goes `days_since_first_visit`, to see how many visitors come back
+and after how long. It is a range, never the date or the exact count:
+
+- `0` (the first visit's day, with `new`), `1`, `2-3`, `4-7`, `8-14`,
+  `15-30`, `31+` (all with `returning`).
+- `before`: the device keeps `before`, so the first day is not known.
+- `unknown`: localStorage cannot be read, the kept value is not a real day
+  (it is then written again as today, so the next day counts from there), or
+  the day is after today (the device's clock went back).
+
+Days are whole calendar days on the device's clock, the same way the day is
+kept: both days are taken as dates and subtracted, so a daylight saving
+change does not shift the count (`daysSinceFirstVisit`).
+
 The device keeps one key, `cfop:analytics-first-visit:v1`, whose value is
 the first visit's day on the device's clock (`2026-12-10`) or `before`.
 Nothing else: no time, ID, random value or count, and the date is never
-sent. It is read, and on a first visit written, once, when PostHog loads
+sent, only the range above. It is read, and on a first visit written, once, when PostHog loads
 (`src/lib/visitor-type.ts`, `visitorType`), so never on the iOS app, off
 cfop.app or on a developer's device. Developer mode's reset removes it
 (`cfop:` prefix), as does clearing the browser's data; the next visit is
@@ -127,7 +141,7 @@ table in step with them.
 
 | Event | When | Properties |
 | --- | --- | --- |
-| (every event) | | `visitor_type` (`new`, `returning`, `unknown`; see "New and returning visitors"), on the counting instance only |
+| (every event) | | `visitor_type` (`new`, `returning`, `unknown`) and `days_since_first_visit` (`0`, `1`, `2-3`, `4-7`, `8-14`, `15-30`, `31+`, `before`, `unknown`); see "New and returning visitors". On the counting instance only |
 | `$pageview` | Each page and each client-side navigation | PostHog's own |
 | `$pageleave` | Leaving or closing the page | PostHog's own |
 | `$autocapture` | A click or form submit | PostHog's own, masked |
