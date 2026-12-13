@@ -139,7 +139,8 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     // The app's version and build, the iOS version and the device's model,
     // for the update check, the review request and error reports
     // (lib/app-info.ts). A debug build can be told it is another version,
-    // where to read the update config and to throw a test error, through
+    // where to read the update config, to throw a test error and how many results
+    // the review request counts to start from, through
     // launch arguments (-CFOPVersion 1.1); a release build never.
     @objc func appInfo(_ call: CAPPluginCall) {
         let bundle = Bundle.main
@@ -156,6 +157,7 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         info["debug"] = true
         info["configUrl"] = defaults.string(forKey: "CFOPConfigURL") ?? NSNull()
         info["testError"] = defaults.string(forKey: "CFOPTestError") ?? NSNull()
+        info["reviewSeed"] = defaults.object(forKey: "CFOPReviewSeed").map { "\($0)" } ?? NSNull()
         #endif
         info["version"] = version
         call.resolve(info)

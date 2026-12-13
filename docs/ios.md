@@ -112,6 +112,11 @@ plugin and asset changes, including Swift Package resolution files.
   Never ask first whether someone likes the app, and never give anything
   for a review. Settings has "Write a review on the App Store" in the app
   only (`?action=write-review`).
+  To try it on the simulator, launch a debug build with
+  `-CFOPReviewSeed 12` (as if 12 results on the three days before, first
+  opened two weeks ago; debug builds only) and make a PB; the device log
+  says `review-request asked` or `not asked`. The simulator shows the
+  prompt every time it is asked, about three seconds later.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app

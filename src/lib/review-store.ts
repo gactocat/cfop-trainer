@@ -7,11 +7,12 @@
 import { appInfo } from '@/lib/app-info';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
-import { mayAskForReview, parseReviewState, withAsked, withOpened, withResult, type ReviewState } from '@/lib/review-prompt';
+import { dayOf, EMPTY_REVIEW_STATE, mayAskForReview, parseReviewState, withAsked, withOpened, withResult, type ReviewState } from '@/lib/review-prompt';
 
 const KEY = 'pll-app:review-prompt:v1';
 /** How long the PB is on screen before the request. */
 const ASK_AFTER_MS = 2000;
+const DAY_MS = 86_400_000;
 
 let waiting: { key: string; timer: ReturnType<typeof setTimeout>; unsubscribe: () => void } | null = null;
 const asked = new Set<string>();
@@ -27,6 +28,14 @@ function write(state: ReviewState) {
 /** The app opened: its first day is kept (native-runtime.ts). */
 export function noteAppOpened() {
   if (!isNativeApp()) return;
+  // A debug build launched with -CFOPReviewSeed <n> starts as if it had n
+  // results on the three days before today, first opened two weeks ago.
+  void appInfo().then((info) => {
+    const results = Number(info?.debug ? info.reviewSeed : NaN);
+    if (!Number.isInteger(results) || results < 0) return;
+    const now = Date.now();
+    write({ ...EMPTY_REVIEW_STATE, firstDay: dayOf(now - 14 * DAY_MS), results, days: [3, 2, 1].map((d) => dayOf(now - d * DAY_MS)) });
+  }).catch(() => {});
   const state = read();
   const next = withOpened(state, Date.now());
   if (next !== state) write(next);
@@ -63,11 +72,14 @@ export function askForReviewAfterPb(key: string) {
 }
 
 async function ask() {
-  if (getTimerFocus() || document.visibilityState !== 'visible') return;
-  const version = (await appInfo())?.version ?? '';
+  const info = await appInfo();
+  const version = info?.version ?? '';
   const now = Date.now();
   const state = read();
-  if (!mayAskForReview(state, { now, version, pb: true, dnf: false })) return;
+  const allowed = !getTimerFocus() && document.visibilityState === 'visible' && mayAskForReview(state, { now, version, pb: true, dnf: false });
+  // A debug build says what it decided in the device's log.
+  if (info?.debug) void NativeBridge.debugLog({ message: `review-request ${allowed ? 'asked' : 'not asked'} ${JSON.stringify(state)}` }).catch(() => {});
+  if (!allowed) return;
   write(withAsked(state, version, now));
   void NativeBridge.requestReview().catch(() => {});
 }

@@ -97,7 +97,11 @@ function init(posthog: PostHog, info: NativeAppInfo) {
       event.properties = exceptionProperties(event.properties);
       if (info.debug) {
         // Never sent from a debug build: shown in the device's log instead.
-        void NativeBridge.debugLog({ message: `error-tracking ${JSON.stringify({ event: event.event, properties: event.properties })}` }).catch(() => {});
+        // The log cuts long lines, so it goes in parts.
+        const text = JSON.stringify({ event: event.event, properties: event.properties });
+        for (let i = 0; i * 700 < text.length; i++) {
+          void NativeBridge.debugLog({ message: `error-tracking ${event.uuid ?? ''} ${i} ${text.slice(i * 700, (i + 1) * 700)}` }).catch(() => {});
+        }
         return null;
       }
       return event;

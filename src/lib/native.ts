@@ -23,7 +23,7 @@ interface NativeBridgePlugin {
   debugLog({ message }: { message: string }): Promise<void>;
 }
 
-/** What NativeBridge.appInfo answers; the last three in a debug build only. */
+/** What NativeBridge.appInfo answers; the last four in a debug build only. */
 export interface NativeAppInfo {
   version: string;
   build: string;
@@ -32,6 +32,7 @@ export interface NativeAppInfo {
   debug: boolean;
   configUrl?: string | null;
   testError?: string | null;
+  reviewSeed?: string | null;
 }
 
 export const NativeBridge = registerPlugin<NativeBridgePlugin>('NativeBridge');

@@ -29,12 +29,14 @@ function UpdateRequired() {
     const element = dialog.current;
     if (!element) return;
     element.showModal();
+    // The dialog itself takes focus, not its button (no ring on a screen just opened).
+    element.focus();
     return () => element.close();
   }, []);
   return (
-    <dialog ref={dialog} data-ui="AppUpdate.required" aria-labelledby="app-update-title" data-app-overlay
+    <dialog ref={dialog} tabIndex={-1} data-ui="AppUpdate.required" aria-labelledby="app-update-title" data-app-overlay
       onCancel={(event) => event.preventDefault()}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-zinc-50 p-0 text-zinc-900 backdrop:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-100 dark:backdrop:bg-zinc-950">
+      className="m-0 h-dvh max-h-none outline-none w-screen max-w-none bg-zinc-50 p-0 text-zinc-900 backdrop:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-100 dark:backdrop:bg-zinc-950">
       <div className="flex h-full flex-col items-center justify-center gap-5 px-[max(1.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
         <Image src="/logo.svg" alt="" width={72} height={71} className="h-[71px] w-auto" />
         <div className="max-w-sm space-y-2">
