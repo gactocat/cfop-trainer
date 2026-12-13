@@ -9,6 +9,8 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
+import { isNativeApp } from '@/lib/native';
+import { writeReview } from '@/lib/review-store';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
@@ -72,6 +74,27 @@ const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
 const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
+
+// A star for the App Store review, and an arrow out of a box: it leaves the app.
+const REVIEW_ICON = <Icon><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></Icon>;
+const EXTERNAL_ICON = <Icon className="size-4 text-zinc-400 dark:text-zinc-500"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></Icon>;
+
+// The iOS app only: the App Store's page for writing a review, any time.
+function AppStoreReview() {
+  const { t } = useT();
+  const mounted = useMounted();
+  if (!mounted || !isNativeApp()) return null;
+  return (
+    <SettingsGroup className="overflow-hidden">
+      <button type="button" onClick={writeReview} data-ui="HomeSettings.review"
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+        {rowIcon(REVIEW_ICON)}
+        <span className="min-w-0 flex-1 text-sm font-medium">{t('settings.review')}</span>
+        {EXTERNAL_ICON}
+      </button>
+    </SettingsGroup>
+  );
+}
 
 // Reset everything (reset-everything.ts): signed in, the account's solves and
 // document are deleted and it is signed out; everything on this device goes.
@@ -212,6 +235,7 @@ export function HomeSettings() {
             detail={mounted && t(cube.status !== 'connected' ? 'smartCube.status.idle' : cube.reconnecting ? 'practice.cube.reconnecting' : 'smartCube.status.connected')} />
           <DialogRow icon={ACCOUNT_ICON} label="account.title" onClick={openAccountDialog} detail={mounted && account} />
         </SettingsGroup>
+        <AppStoreReview />
         <DevModeSettings />
       </div>
     </Panel>

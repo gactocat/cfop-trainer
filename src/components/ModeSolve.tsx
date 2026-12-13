@@ -14,6 +14,7 @@ import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
 import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
+import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { invertAlg } from '@/lib/invert-alg';
 import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
@@ -131,6 +132,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   // A personal best of its kind (single, ao5, ao12), with a success tap in the app once it shows.
   const pb = useSolvePersonalBest(mode, result && latest);
   usePbHaptic(result?.id ?? null, pb !== null);
+  // In the iOS app, a PB may ask for an App Store review (lib/review-store.ts).
+  useReviewRequest(result?.id ?? null, pb !== null, result?.penalty === 'dnf');
   // A scramble given from a solve's page (Try again): its solve begins
   // again from the scramble screen, whatever this screen was showing.
   const [givenSeen, setGivenSeen] = useState(given);

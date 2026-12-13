@@ -20,6 +20,7 @@ import { toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { pbLabel } from '@/lib/personal-best';
 import { usePbHaptic } from '@/hooks/usePersonalBest';
+import { useReviewRequest } from '@/hooks/useReviewRequest';
 import { isCubeFlavor, type TrainerFlavor } from '@/lib/practice-mode';
 import { practicePageOf, practiceSessionPath } from '@/lib/practice-pages';
 import { practiceScreenOf, type TrainerState } from '@/lib/practice-screen';
@@ -264,6 +265,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // The latest attempt beat every earlier time of its algorithm: PB on its result, with a success tap in the app once.
   const latestPb = screen === 'result' && results[0]?.pb ? pbLabel(['single']) : null;
   usePbHaptic(results[0] ? `${results[0].at}:${results[0].key}` : null, latestPb !== null);
+  // In the iOS app, a PB may ask for an App Store review (lib/review-store.ts).
+  useReviewRequest(screen === 'result' && results[0] ? `practice:${results[0].at}:${results[0].key}` : null, latestPb !== null, false);
   const hidden = useScreenHidden();
 
   // A developer note written on this screen says what it was showing.

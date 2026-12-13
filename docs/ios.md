@@ -101,6 +101,17 @@ plugin and asset changes, including Swift Package resolution files.
   back to the front, and closes off a version below the minimum or tells of
   a newer one once. Offline it does nothing. See
   [updates](app-store/updates.md).
+- After a result with a PB chip, the app may ask for an App Store review
+  with StoreKit's own prompt (`NativeBridge.requestReview`), two seconds
+  later and only if no timer, inspection or press has begun. Only for
+  someone with 10 results (solves or practice attempts, no DNF) on 3 days
+  on this device, never on the day the app was first opened or after a
+  DNF, once per app version and 120 days apart (`lib/review-prompt.ts`,
+  `lib/review-store.ts`, `scripts/verify-review-prompt.mts`). Apple shows it
+  at most three times a year and may show nothing; the app cannot tell.
+  Never ask first whether someone likes the app, and never give anything
+  for a review. Settings has "Write a review on the App Store" in the app
+  only (`?action=write-review`).
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app

@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app';
 import { Network } from '@capacitor/network';
 import { checkForUpdate } from '@/lib/app-update-store';
+import { noteAppOpened } from '@/lib/review-store';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import { reportAccountLinkError } from '@/lib/account-session';
 import { flushAccount, getPersistenceSnapshot, setStorageOnline } from '@/lib/persistence';
@@ -59,6 +60,7 @@ export async function startNativeRuntime() {
     }
   });
   checkForUpdate();
+  noteAppOpened();
   await App.addListener('appUrlOpen', ({ url }) => { void receiveUrl(url); });
   const launch = await App.getLaunchUrl();
   if (launch?.url) await receiveUrl(launch.url);
