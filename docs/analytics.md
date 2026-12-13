@@ -9,11 +9,12 @@ The website has two analytics services, both without cookies:
   Session replay runs on a second PostHog instance
   (`src/lib/analytics-replay.ts`, see "Session replay").
 
-The iOS app has neither. The static export inlines `NEXT_PUBLIC_NATIVE_APP`,
-so `posthog-js`, the recorder and the key are not in it (check: after
-`npm run build:ios:web`, `grep -rE 'phc_|initSessionRecording|i\.posthog\.com' out`
-finds nothing; the privacy policy's text names PostHog), and the App Store privacy answers stay
-as they are.
+The iOS app has neither, except its errors from version 1.1 on (see "iOS
+app errors" below). The static export inlines `NEXT_PUBLIC_NATIVE_APP`, so
+Vercel Web Analytics, the recorder and `analytics.ts`'s counting instance are
+not in it; `posthog-js` is, for the error reports only, loaded when the app's
+version is 1.1 or later. The App Store privacy answers for 1.0 stay as they
+are.
 
 ## When PostHog sends
 
@@ -227,6 +228,59 @@ on, console logs off, network capture off, canvas off, minimum duration 5
 seconds, sampling 100%, no triggers. The client sets the masking itself and
 overrides the project's.
 
+## iOS app errors
+
+From version 1.1 (`CFBundleShortVersionString` 1.1 or later), the iOS app
+sends its errors to PostHog's error tracking (`src/lib/native-error-tracking.ts`,
+started by `native-runtime.ts`). Version 1.0 sends nothing, whatever build
+it is: its App Privacy answers declare no crash data. The draft of the
+answers and policy text for 1.1 is in
+[docs/app-store/1.1-privacy.md](app-store/1.1-privacy.md).
+
+Sent: `$exception` only, the same errors as the website's: uncaught errors
+and unhandled promise rejections (a React render error with no boundary
+reaches the page as an uncaught error), never the console. Each is redacted
+as the website's (`scrub` in `analytics.ts`: email addresses, IDs, smart
+cube names and MACs, URLs without query or hash, the app's own
+`capacitor://localhost` URLs too) and carries:
+
+- `app_platform: "ios"`
+- `$app_version`, `$app_build`: the app's version and build number
+- `$os_version`: the iOS version; `$device_model`: the hardware model (`iPhone17,1`)
+- what posthog-js adds to every event (the library's version, screen size,
+  language, time zone, the page's path)
+
+Not sent: page views, page leaves, the app's events (`track` stays off in the
+export), session replay, heatmaps, autocapture, dead clicks, web vitals,
+surveys, product tours, and no feature flags or remote scripts are loaded.
+`before_send` drops every event that is not `$exception`. No account ID, no
+person profile (`person_profiles: 'never'`), and nothing stored on the
+device (`cookieless_mode: 'always'`, `persistence: 'memory'`).
+
+Not from a developer: the same rule as the website (`audienceGate` in
+`analytics.ts`: developer mode, `dev_users`, a device a developer has used).
+While the session is still read, errors are dropped rather than held.
+
+The build needs `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` if
+not US) in the environment of `npm run build:ios:web`; without it the app
+sends nothing.
+
+### Checking on the simulator
+
+A debug build never sends: `before_send` writes each event as it would go to
+the device log through `NativeBridge.debugLog` and drops it. Launch
+arguments (debug builds only, `NativeBridge.appInfo`) take the app for
+another version and throw a test error and rejection a few seconds after
+launch:
+
+```sh
+xcrun simctl launch booted com.gactocat.cfoptrainer -CFOPVersion 1.1 \
+  -CFOPTestError 'test a@b.co 123e4567-e89b-12d3-a456-426614174000 GAN12345 AB:CD:EF:12:34:56'
+xcrun simctl spawn booted log show --last 2m --style compact --predicate 'eventMessage CONTAINS "error-tracking"'
+```
+
+Without `-CFOPVersion 1.1` (the project's version is 1.0) nothing is logged.
+
 ## Stopping
 
 - Session replay, without a deploy: turn off "Record user sessions" in the
@@ -238,6 +292,8 @@ overrides the project's.
   config). Drop them at ingestion instead: a "Filter out events" transformation
   (Data pipelines) on `$exception` or `$$heatmap`, or an error tracking
   suppression rule.
+- The iOS app's errors: the same ingestion filter (`app_platform` is `ios`);
+  a build without `NEXT_PUBLIC_POSTHOG_KEY` sends none.
 - Everything, with a deploy: remove `NEXT_PUBLIC_POSTHOG_KEY` from the Vercel
   project and redeploy; the build then has no PostHog at all. To drop one part,
   set `capture_heatmaps` or `capture_exceptions` to `false`, or remove the

@@ -179,7 +179,9 @@ translation swaps the text for `<font>`, as Chrome's does), and
   listed in `docs/analytics.md`; send one with `track(name, properties)` and
   update both (and the privacy policy's `privacy.analytics.body` when it
   sends something new). Nothing goes out without `NEXT_PUBLIC_POSTHOG_KEY`,
-  off cfop.app, from a developer, or from the iOS export. Never put an email
+  off cfop.app, from a developer, or from the iOS export, but the iOS app's
+  errors from version 1.1 on (`native-error-tracking.ts`, `$exception` only,
+  redacted the same way; `docs/app-store/1.1-privacy.md`). Never put an email
   address, account ID or smart cube name / MAC in an event. It also sends
   heatmaps and uncaught errors (through `redact`). Every event carries
   `visitor_type` (`lib/visitor-type.ts`: the first visit's day is the one

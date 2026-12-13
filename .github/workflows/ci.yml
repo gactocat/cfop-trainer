@@ -37,6 +37,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-personal-best.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-app-update.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-review-prompt.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the list pages', solve pages' headers, the header logo and a translated page and the service worker in a browser

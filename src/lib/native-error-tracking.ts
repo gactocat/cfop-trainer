@@ -1,0 +1,112 @@
+// The iOS app's errors, to PostHog's error tracking, from version 1.1 on
+// (1.0 declared no crash data to the App Store). Exceptions only: uncaught
+// errors and unhandled rejections (a React render error with no boundary
+// reaches the page as one), as the website sends them. Nothing else: no
+// page views, events, replay, heatmaps, autocapture, surveys or flags.
+// Redacted as the website's (analytics.ts `scrub`: email addresses, IDs,
+// smart cube names and MACs), no account ID, no person profile, nothing
+// stored (cookieless, memory). Never from a developer (`audienceGate`).
+// With the event: that it is the iOS app, its version and build, the iOS
+// version and the device's model. A debug build never sends: it logs each
+// event as it would go (NativeBridge.debugLog) and drops it. See
+// docs/analytics.md.
+
+import type { PostHog, Properties } from 'posthog-js';
+import { audienceGate, scrub } from '@/lib/analytics';
+import { appInfo } from '@/lib/app-info';
+import { versionAtLeast } from '@/lib/app-version';
+import { NativeBridge, type NativeAppInfo } from '@/lib/native';
+
+/** The first version whose App Privacy answers include crash data. */
+export const ERRORS_FROM_VERSION = '1.1';
+const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? '';
+const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
+/** The app's own pages are capacitor://localhost/...: their queries carry record IDs. */
+const APP_URL_QUERY = /(capacitor:\/\/localhost[^\s?#"'()]*)[?#][^\s"'()]*/g;
+
+let started = false;
+
+function bareAppUrls(value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(APP_URL_QUERY, '$1');
+  if (Array.isArray(value)) return value.map(bareAppUrls);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, bareAppUrls(v)]));
+  return value;
+}
+
+/** An exception's properties as they may leave the device. */
+export function exceptionProperties(properties: Properties): Properties {
+  const out = bareAppUrls(properties) as Properties;
+  for (const key of ['$referrer', '$referring_domain', '$initial_referrer', '$initial_referring_domain']) delete out[key];
+  scrub(out);
+  return out;
+}
+
+/** Starts sending the app's errors when its version allows (native-runtime.ts). */
+export async function startErrorTracking() {
+  if (started) return;
+  started = true;
+  const info = await appInfo();
+  if (!info || !versionAtLeast(info.version, ERRORS_FROM_VERSION)) return;
+  if (!KEY && !info.debug) return;
+  let posthog: PostHog;
+  try {
+    posthog = (await import('posthog-js')).default;
+  } catch {
+    return;
+  }
+  init(posthog, info);
+  if (info.debug && info.testError) throwTestErrors(info.testError);
+}
+
+function init(posthog: PostHog, info: NativeAppInfo) {
+  posthog.init(KEY || 'phc_debug_build', {
+    api_host: HOST,
+    cookieless_mode: 'always',
+    persistence: 'memory',
+    person_profiles: 'never',
+    loaded: (instance) => {
+      instance.register({
+        app_platform: 'ios',
+        $app_version: info.version,
+        $app_build: info.build,
+        $os_version: info.osVersion,
+        $device_model: info.model,
+        // No location looked up from the IP address (none is declared to the App Store).
+        $geoip_disable: true,
+      });
+    },
+    capture_exceptions: { capture_unhandled_errors: true, capture_unhandled_rejections: true, capture_console_errors: false },
+    capture_pageview: false,
+    capture_pageleave: false,
+    autocapture: false,
+    rageclick: false,
+    capture_heatmaps: false,
+    capture_dead_clicks: false,
+    capture_performance: false,
+    disable_session_recording: true,
+    disable_surveys: true,
+    disable_product_tours: true,
+    disable_conversations: true,
+    disable_web_experiments: true,
+    advanced_disable_flags: true,
+    disable_external_dependency_loading: true,
+    save_referrer: false,
+    save_campaign_params: false,
+    before_send: (event) => {
+      if (!event || event.event !== '$exception' || audienceGate() !== 'open') return null;
+      event.properties = exceptionProperties(event.properties);
+      if (info.debug) {
+        // Never sent from a debug build: shown in the device's log instead.
+        void NativeBridge.debugLog({ message: `error-tracking ${JSON.stringify({ event: event.event, properties: event.properties })}` }).catch(() => {});
+        return null;
+      }
+      return event;
+    },
+  });
+}
+
+/** A debug build launched with -CFOPTestError <text>: an uncaught error and a rejection carrying it. */
+function throwTestErrors(text: string) {
+  window.setTimeout(() => { throw new Error(text); }, 3000);
+  window.setTimeout(() => { void Promise.reject(new Error(`${text} (rejection)`)); }, 4000);
+}

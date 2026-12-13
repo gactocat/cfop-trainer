@@ -1,14 +1,15 @@
 // Product analytics for the website: PostHog, cookie-less, next to Vercel Web
 // Analytics' page views. Every event the app sends is listed in
 // `AnalyticsEvents` below and in docs/analytics.md; `track` takes nothing
-// else. Nothing is sent from the iOS app (the export leaves the library out),
-// without a project key, from any host but cfop.app (local, preview
-// deployments) or from a developer (dev_users, or developer mode on this
-// device). Events carry no email address, account ID or smart cube
-// identifier, and no one is identified: PostHog counts visitors by a hash it
-// makes on its servers. Each event carries `visitor_type` (new or returning)
-// and `days_since_first_visit` (a range, never the date; visitor-type.ts),
-// from the one thing kept on the device: the first visit's day.
+// else. None of it is sent from the iOS app, without a project key, from
+// any host but cfop.app (local, preview deployments) or from a developer
+// (dev_users, or developer mode on this device); the iOS app sends its
+// errors only, from 1.1 on (native-error-tracking.ts). Events carry no email
+// address, account ID or smart cube identifier, and no one is identified:
+// PostHog counts visitors by a hash it makes on its servers. Each event
+// carries `visitor_type` (new or returning) and `days_since_first_visit` (a
+// range, never the date; visitor-type.ts), from the one thing kept on the
+// device: the first visit's day.
 // Heatmaps and uncaught errors go the same way (errors
 // through `redact`); session replay runs on a second instance
 // (analytics-replay.ts) that sends recordings only.
@@ -75,7 +76,7 @@ const DEVELOPER_DEVICE_KEY = 'cfop:analytics-developer-device:v1';
 const HOLD_MS = 15_000;
 const QUEUE_MAX = 50;
 
-type Gate = 'open' | 'hold' | 'closed';
+export type Gate = 'open' | 'hold' | 'closed';
 let client: PostHog | null = null;
 let loading = false;
 let started = false;
@@ -93,6 +94,15 @@ function developerDevice(): boolean {
 
 function gate(): Gate {
   if (!BUILT_IN || typeof window === 'undefined' || window.location.hostname !== SITE_HOST) return 'closed';
+  return audienceGate();
+}
+
+/**
+ * Whether whoever uses this device may be counted: never a developer
+ * (dev_users, or developer mode on this device); held while unsure. Also
+ * used by the iOS app's error reports (native-error-tracking.ts).
+ */
+export function audienceGate(): Gate {
   if (getDevModeSnapshot() || developerDevice()) return 'closed';
   const { mode, userId } = getPersistenceSnapshot();
   const answer = getDeveloperSnapshot();
@@ -181,7 +191,8 @@ function redactDeep(value: unknown, cubeWords: readonly string[], key = ''): unk
   return value;
 }
 
-function scrub(properties: Record<string, unknown> | undefined) {
+/** An event's properties as they may be sent: URLs bare, errors redacted (also the iOS app's, native-error-tracking.ts). */
+export function scrub(properties: Record<string, unknown> | undefined) {
   if (!properties) return;
   delete properties.$input_value;
   for (const [key, value] of Object.entries(properties)) {

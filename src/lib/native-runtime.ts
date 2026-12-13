@@ -43,6 +43,8 @@ async function receiveUrl(raw: string) {
 export async function startNativeRuntime() {
   if (started) return;
   started = true;
+  // From 1.1 on, the app's errors (native-error-tracking.ts).
+  void import('@/lib/native-error-tracking').then(({ startErrorTracking }) => startErrorTracking()).catch(() => {});
   // A cube left linked by the page before a reload stays hidden from other apps.
   void releaseLeftoverCubes();
   await Network.addListener('networkStatusChange', ({ connected }) => setStorageOnline(connected));
