@@ -11,8 +11,16 @@
 // without it, so a cached loader from an earlier deploy would answer, the
 // worker would take that response's URL as its own and load the earlier
 // deploy's code (the scramble worker making the wrong kind of scramble).
+//
+// The router's RSC requests (`?_rsc=`, header `RSC: 1`) are never cached or
+// answered from the cache. Their URLs stay the same across deploys, so a
+// cached payload from an earlier deploy would be read first; reading it
+// loads that deploy's chunks, whose modules keep their ids, and their code
+// stays in the tab even after Next.js turns the payload down for its build
+// id. A page then ran an earlier deploy's PllDetail against the current
+// CaseDetail and threw (2026-12-11 on /oll/OLL-10, 2026-12-12 on /pll/Ua).
 
-const CACHE_NAME = 'pll-manager-v11';
+const CACHE_NAME = 'pll-manager-v12';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
 
 self.addEventListener('install', (event) => {
@@ -63,6 +71,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === '/account' || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return;
   if (url.pathname.startsWith('/_vercel/')) return;
+  if (url.searchParams.has('_rsc') || req.headers.get('RSC') === '1') return;
   // The app's own scripts are all under /_next/; any other script is Vercel's.
   if (req.destination === 'script' && !url.pathname.startsWith('/_next/')) return;
 

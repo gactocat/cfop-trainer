@@ -50,7 +50,8 @@ Random in the header, opened directly and from the top page),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load), and
 `verify-translated-page.mts` (the main screens used while the browser's
-translation swaps the text for `<font>`, as Chrome's does).
+translation swaps the text for `<font>`, as Chrome's does), and
+`verify-sw-rsc.mts` (the service worker leaves RSC requests to the network).
 
 ## Layout
 
@@ -165,7 +166,8 @@ translation swaps the text for `<font>`, as Chrome's does).
 - `src/types/` — shared types, including the `PllId` / `F2LId` unions and
   their `*_IDS` arrays.
 - `public/sw.js` — hand-written service worker (network-first navigations and
-  Web Workers, stale-while-revalidate assets). Bump `CACHE_NAME` if you change what it caches.
+  Web Workers, stale-while-revalidate assets; RSC requests never cached, as an
+  earlier deploy's payload loads its modules, `docs/deploys.md`). Bump `CACHE_NAME` if you change what it caches.
   It leaves `/_vercel/` and scripts outside `/_next/` (Web Analytics, served
   from a per-project path on cfop.app) to the network.
 - `src/components/WebAnalytics.tsx` — Vercel Web Analytics, page views only,

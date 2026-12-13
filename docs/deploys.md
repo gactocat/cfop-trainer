@@ -14,14 +14,25 @@ which starts loading the chunks it names, and only then compares build ids
 `getNavigationBuildId()`). On a mismatch it loads the page whole, but by
 then the new build's modules may be registered beside the earlier build's,
 and code of one calls the other: `(0 , o.colourRotation) is not a function`
-on 2026-12-10, a function removed by that day's deploy, and
-`Cannot read properties of undefined (reading 'map')` on /oll/OLL-10 on
-2026-12-11, the new `CaseDetail` (which reads `presets`) called by an
-earlier build's `OLLDetail` (from before it passed them). Setting
+on 2026-12-10, a function removed by that day's deploy. Setting
 `deploymentId` does not help: it only changes where the server's id is read
 from (the `x-nextjs-deployment-id` header instead of the payload), and the
 comparison still comes after the decoding. Vercel's Skew Protection, which
 keeps the earlier build's files reachable, is not used.
+
+The same happens in a tab of the current build when the payload it decodes
+is an earlier build's. The service worker used to answer the router's RSC
+requests (`?_rsc=`) stale-while-revalidate: their URLs stay the same across
+deploys, so a prefetch got the cached payload of an earlier deploy, loaded
+that deploy's chunks (also cached) and registered its modules first. The
+case page then ran an earlier `PllDetail` or `OLLDetail` (from before they
+passed `presets`) against the current `CaseDetail` and threw
+`Cannot read properties of undefined (reading 'map')`: on /oll/OLL-10 on
+2026-12-11 and on /pll/Ua on 2026-12-12, both in tabs loaded on the current
+build, so deploy-watch could not see it, and Try again did not help (the
+modules stay until a full load). `public/sw.js` now leaves RSC requests to
+the network and never caches them (`scripts/verify-sw-rsc.mts`), and its
+new cache name drops what the earlier one kept.
 
 ## What the app does
 
