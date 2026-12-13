@@ -375,8 +375,16 @@ function onPointerDownWhileDrawn(event: PointerEvent) {
   if (again) return;
   through = transition;
   // Synchronous when the page is in place: it is hit-tested again before anything else sees the press (press-feedback).
-  if (starting !== transition) transition.skipTransition();
-  else transition.updateCallbackDone.then(() => transition.skipTransition(), () => {});
+  whenDrawn(transition, () => transition.skipTransition());
+}
+
+/**
+ * Runs `work` once `transition` is drawn (or dropped). A skip before then
+ * rejects `ready` with an AbortError, which React reports as an error.
+ */
+function whenDrawn(transition: ViewTransition, work: () => void) {
+  if (starting !== transition) work();
+  else transition.ready.then(work, work);
 }
 
 function onClickWhileDrawn(event: MouseEvent) {
@@ -397,8 +405,7 @@ function onClickWhileDrawn(event: MouseEvent) {
     const under = document.elementFromPoint(init.clientX!, init.clientY!);
     if (under && under !== document.documentElement) under.dispatchEvent(new MouseEvent('click', init));
   };
-  if (starting !== transition) send();
-  else transition.updateCallbackDone.then(send, () => {});
+  whenDrawn(transition, send);
 }
 
 /** What a press is on: under it, when the press began over a move's picture (aimed at the root). */

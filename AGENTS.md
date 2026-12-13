@@ -52,8 +52,10 @@ Random in the header, opened directly and from the top page),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load), and
 `verify-translated-page.mts` (the main screens used while the browser's
-translation swaps the text for `<font>`, as Chrome's does), and
-`verify-sw-rsc.mts` (the service worker leaves RSC requests to the network).
+translation swaps the text for `<font>`, as Chrome's does),
+`verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
+and `verify-tap-after-back.mts --quick` (a press as a move starts ends it
+without an error).
 
 ## Layout
 

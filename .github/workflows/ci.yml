@@ -41,7 +41,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-inquiry.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the list pages', solve pages' headers, the header logo and a translated page and the service worker in a browser
+      - name: Verify the list pages', solve pages' headers, the header logo, a translated page, the service worker and a press as a move starts in a browser
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
@@ -51,4 +51,5 @@ jobs:
           node scripts/verify-header-logo.mts http://localhost:3000
           node scripts/verify-translated-page.mts http://localhost:3000 --strict
           node scripts/verify-sw-rsc.mts http://localhost:3000
+          node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
       - run: npm run build:ios:web
