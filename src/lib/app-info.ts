@@ -3,7 +3,6 @@
 // no appInfo; its version then comes from @capacitor/app, the rest unknown.
 // Null on the website.
 
-import { App } from '@capacitor/app';
 import { isNativeApp, NativeBridge, type NativeAppInfo } from '@/lib/native';
 
 let info: Promise<NativeAppInfo | null> | null = null;
@@ -19,6 +18,7 @@ async function read(): Promise<NativeAppInfo | null> {
     return await NativeBridge.appInfo();
   } catch {
     try {
+      const { App } = await import('@capacitor/app');
       const { version, build } = await App.getInfo();
       return { version, build, osVersion: '', model: '', debug: false };
     } catch {
