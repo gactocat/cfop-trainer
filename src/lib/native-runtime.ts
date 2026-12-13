@@ -1,5 +1,6 @@
 import { App } from '@capacitor/app';
 import { Network } from '@capacitor/network';
+import { checkForUpdate } from '@/lib/app-update-store';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import { reportAccountLinkError } from '@/lib/account-session';
 import { flushAccount, getPersistenceSnapshot, setStorageOnline } from '@/lib/persistence';
@@ -49,6 +50,7 @@ export async function startNativeRuntime() {
     const client = getSupabase();
     if (isActive) {
       client?.auth.startAutoRefresh();
+      checkForUpdate();
       void Network.getStatus().then(({ connected }) => setStorageOnline(connected));
     } else {
       client?.auth.stopAutoRefresh();
@@ -56,6 +58,7 @@ export async function startNativeRuntime() {
       void flushAccount();
     }
   });
+  checkForUpdate();
   await App.addListener('appUrlOpen', ({ url }) => { void receiveUrl(url); });
   const launch = await App.getLaunchUrl();
   if (launch?.url) await receiveUrl(launch.url);

@@ -16,6 +16,22 @@ interface NativeBridgePlugin {
   // Rejected with code `canceled` when the person closes the sheet.
   signInWithApple({ nonce }: { nonce: string }): Promise<{ idToken: string; authorizationCode?: string }>;
   signInWithGoogle({ clientId, nonce }: { clientId: string; nonce: string }): Promise<{ idToken: string }>;
+  // Not in builds before 1.1 (lib/app-info.ts).
+  appInfo(): Promise<NativeAppInfo>;
+  requestReview(): Promise<void>;
+  openAppStore({ review }: { review: boolean }): Promise<void>;
+  debugLog({ message }: { message: string }): Promise<void>;
+}
+
+/** What NativeBridge.appInfo answers; the last three in a debug build only. */
+export interface NativeAppInfo {
+  version: string;
+  build: string;
+  osVersion: string;
+  model: string;
+  debug: boolean;
+  configUrl?: string | null;
+  testError?: string | null;
 }
 
 export const NativeBridge = registerPlugin<NativeBridgePlugin>('NativeBridge');

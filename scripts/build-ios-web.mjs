@@ -10,3 +10,5 @@ const result = spawnSync(process.execPath, ['node_modules/next/dist/bin/next', '
 if (result.status !== 0) process.exit(result.status ?? 1);
 // Native assets ship in the app; a service worker must not retain old releases.
 rmSync('out/sw.js', { force: true });
+// The app reads the update config from cfop.app, never from its bundle.
+rmSync('out/app-config.json', { force: true });

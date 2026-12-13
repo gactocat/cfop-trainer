@@ -97,6 +97,10 @@ plugin and asset changes, including Swift Package resolution files.
   the screens' own controls (smart cube, new scramble, settings, Share) stay
   where they are. Without a strip (other devices, the inner screen held
   upright, iOS before 27.1, the website) nothing changes.
+- The app checks cfop.app's `app-config.json` at launch and when it comes
+  back to the front, and closes off a version below the minimum or tells of
+  a newer one once. Offline it does nothing. See
+  [updates](app-store/updates.md).
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app

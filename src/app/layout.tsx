@@ -12,6 +12,7 @@ import { ColorTheme } from '@/components/ColorTheme';
 import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
+import { AppUpdate } from '@/components/AppUpdate';
 import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
@@ -96,6 +97,7 @@ export default function RootLayout({
           </main>
         </PageTransition>
         <AppDialogs />
+        <AppUpdate />
         <TestCubePanel />
         <DevMode />
         <AppFooter />

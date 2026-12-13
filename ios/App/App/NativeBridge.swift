@@ -2,6 +2,7 @@ import AuthenticationServices
 import Capacitor
 import CryptoKit
 import Security
+import StoreKit
 import UIKit
 
 @objc(NativeBridgePlugin)
@@ -17,8 +18,14 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sideStrip", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "signInWithApple", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "signInWithGoogle", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "signInWithGoogle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "appInfo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openAppStore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "debugLog", returnType: CAPPluginReturnPromise)
     ]
+    /// The app's page on the App Store (docs/app-store/README.md).
+    static let appStoreUrl = "https://apps.apple.com/app/id6814041928"
     private let signIn = NativeSignIn()
 
     private func query(_ call: CAPPluginCall) -> [String: Any]? {
@@ -127,6 +134,76 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     func sendSideStrip(_ strip: [String: Any]?) {
         notifyListeners("sideStrip", data: ["strip": strip ?? NSNull()])
+    }
+
+    // The app's version and build, the iOS version and the device's model,
+    // for the update check, the review request and error reports
+    // (lib/app-info.ts). A debug build can be told it is another version,
+    // where to read the update config and to throw a test error, through
+    // launch arguments (-CFOPVersion 1.1); a release build never.
+    @objc func appInfo(_ call: CAPPluginCall) {
+        let bundle = Bundle.main
+        var version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        var info: [String: Any] = [
+            "build": bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
+            "osVersion": UIDevice.current.systemVersion,
+            "model": NativeBridgePlugin.model(),
+            "debug": false
+        ]
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        if let override = defaults.string(forKey: "CFOPVersion"), !override.isEmpty { version = override }
+        info["debug"] = true
+        info["configUrl"] = defaults.string(forKey: "CFOPConfigURL") ?? NSNull()
+        info["testError"] = defaults.string(forKey: "CFOPTestError") ?? NSNull()
+        #endif
+        info["version"] = version
+        call.resolve(info)
+    }
+
+    // The hardware model (iPhone17,1), the simulated one in the simulator.
+    private static func model() -> String {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: &system.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+
+    // StoreKit's review request. The system decides whether it shows (at most
+    // three times a year) and never says; the page decides when to ask
+    // (lib/review-prompt.ts).
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene else {
+                call.resolve()
+                return
+            }
+            AppStore.requestReview(in: scene)
+            call.resolve()
+        }
+    }
+
+    // The app's App Store page, or its page for writing a review.
+    @objc func openAppStore(_ call: CAPPluginCall) {
+        let review = call.getBool("review") ?? false
+        guard let url = URL(string: NativeBridgePlugin.appStoreUrl + (review ? "?action=write-review" : "")) else {
+            call.reject("Invalid App Store URL")
+            return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url)
+            call.resolve()
+        }
+    }
+
+    // A debug build's log line, for checks run on the simulator; nothing in a release build.
+    @objc func debugLog(_ call: CAPPluginCall) {
+        #if DEBUG
+        NSLog("[cfop] %@", call.getString("message") ?? "")
+        #endif
+        call.resolve()
     }
 
     // The page has drawn its first screen: the launch cover goes.

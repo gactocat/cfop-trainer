@@ -45,6 +45,17 @@ export default function nextConfig(phase: string): NextConfig {
     } : {
       // The share image's fonts and logo, read from disk when it is drawn.
       outputFileTracingIncludes: Object.fromEntries(['/api/share-image', '/api/solve-card'].map((route) => [route, ['./src/fonts/share/*', './public/logo.svg']])),
+      // The versions the iOS app asks for (docs/app-store/updates.md): read
+      // by the app from its own origin, and changed within minutes.
+      async headers() {
+        return [{
+          source: '/app-config.json',
+          headers: [
+            { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
+            { key: 'Access-Control-Allow-Origin', value: '*' },
+          ],
+        }];
+      },
       // A solve's stages had pages of their own, under the result and under
       // the solve's page in the records; the solve's page now takes the cube
       // to each stage itself. The query (the solve's id) is passed on. The

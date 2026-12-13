@@ -210,6 +210,10 @@ translation swaps the text for `<font>`, as Chrome's does), and
   own header icons in another, and the screen's primary button below them
   (a page puts one there with `StripPortal` when `useSideStrip()` is set), from what `NativeBridge.swift` reads
   (`docs/ios.md`). Without a strip nothing changes.
+- `public/app-config.json` — the versions the iOS app asks for: below the
+  minimum it is closed off until updated, below the latest it tells once
+  (`lib/app-update*.ts`, `AppUpdate.tsx`). Raise them only as
+  `docs/app-store/updates.md` says.
 - `ios/` — Capacitor project and native bridge. Generated public assets and
   config are ignored. Keep normal and native Next builds sequential.
 
