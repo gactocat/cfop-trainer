@@ -36,7 +36,8 @@ user id of a developer is written in the code.
    again end it without saving.
 
 While choosing, the page does not scroll and its own buttons, keys and
-timers are held back. **Developer notes** (`/dev-notes`) lists the notes,
+timers are held back. **Inquiries** (`/inquiries`), below **Developer notes**,
+lists what people sent with the contact form (see `support.md`). **Developer notes** (`/dev-notes`) lists the notes,
 **Open** or **Done**, newest first (the latest 50), with **Mark done** and
 **Reopen**. The notes are shared: every developer sees every developer's
 notes, each with its writer's short name (the email address's part before

@@ -7,9 +7,11 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
-Next.js has five API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has six API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
+`/api/inquiry`, which saves the contact form's inquiry and tells a webhook
+(`docs/support.md`; the form shows only with `NEXT_PUBLIC_INQUIRY_FORM=1`),
 `/api/share-image`, which draws a solve's share image,
 `/api/solve-card`, a shared solve link's card image, and `/api/build`, the
 deployed build's id, which turns an open tab's next move into a full page
@@ -66,7 +68,8 @@ translation swaps the text for `<font>`, as Chrome's does), and
   (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao100, progress, the five
   best and the stages; `lib/solve/solve-analysis.ts`, each solve read in a
-  worker by `record-facts.ts` / `stats-client.ts`), `/cube-monitor` (developer mode), one solve of them
+  worker by `record-facts.ts` / `stats-client.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
+  `lib/inquiry/`) and `/inquiries` (what it brings, developers only), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
@@ -75,7 +78,7 @@ translation swaps the text for `<font>`, as Chrome's does), and
   `generateStaticParams`. The top page's groups and entries are data in
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
-  (server routes, `/api/supabase-keepalive`, `/api/dev-note`,
+  (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
   `/api/share-image`, `/api/solve-card`, `/api/build`) and `page.web.tsx` (`/s`)
   everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.

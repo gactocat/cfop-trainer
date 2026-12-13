@@ -73,7 +73,7 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // its own (display-init-script.ts). The first session keeps the same tree
   // (no remount, so nothing is drawn again); the iOS app waits as before.
   const preview = !NATIVE && pending && state.mode === 'boot' && CASE_PAGE.test(pathname);
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
   return <>
     <StorageStatus floating />
     <Fragment key={Math.max(state.generation, 1)}>

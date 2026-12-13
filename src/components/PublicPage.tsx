@@ -1,8 +1,10 @@
 'use client';
 
 import { useT } from '@/hooks/useT';
+import Link from 'next/link';
 import { openAccountDialog } from '@/lib/app-dialog';
-import { LINK } from './ui';
+import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
+import { buttonClass, LINK } from './ui';
 
 export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
   const { t } = useT();
@@ -20,6 +22,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
         <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.analytics.posthogPolicy')}</a>
       </span>}
       {section === 'delete' && <button type="button" onClick={openAccountDialog} className={`${LINK} underline`}>{t('account.open')}</button>}
+      {section === 'contact' && INQUIRY_FORM_ON && <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-1`}>{t('support.contact.form')}</Link>}
     </section>)}
     <p><a href="mailto:gactocat@gmail.com" className={`${LINK} break-all underline`}>gactocat@gmail.com</a></p>
   </article>;

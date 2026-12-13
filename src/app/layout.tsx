@@ -6,6 +6,7 @@ import { TestCubePanel } from '@/components/TestCubePanel';
 import { HtmlLang } from '@/components/HtmlLang';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { DeployWatch } from '@/components/DeployWatch';
+import { SupportTrail } from '@/components/SupportTrail';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { ColorTheme } from '@/components/ColorTheme';
@@ -84,6 +85,7 @@ export default function RootLayout({
         <AccountSession />
         <ServiceWorkerRegister />
         <DeployWatch />
+        <SupportTrail />
         <WebAnalytics />
         <HtmlLang />
         <ColorTheme />

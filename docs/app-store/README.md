@@ -197,6 +197,12 @@ The App Privacy answers below stay as they are.
   the device and are not collected.
 - Developer mode is available only to accounts in `dev_users` (the developer);
   no data is collected from other users through it.
+- The contact form (docs/support.md, off until `NEXT_PUBLIC_INQUIRY_FORM` is
+  on) keeps the message, its topic, the reply address, the account ID when
+  signed in and the device details shown on the form, used only to reply and
+  fix problems: "Customer Support", "Email Address", "User ID" and "Other
+  Diagnostic Data" as already declared (App Functionality, linked, no
+  tracking).
 - Vercel Web Analytics and PostHog (docs/analytics.md) are left out of the
   iOS export; the app has no analytics or advertising SDK.
 - Haptics send nothing.

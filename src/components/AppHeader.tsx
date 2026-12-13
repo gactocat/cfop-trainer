@@ -78,7 +78,9 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
     return name ? { title: name, up: home } : null;
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
+  if (first === 'contact') return { title: t('contact.title'), up: home };
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };
+  if (first === 'inquiries') return { title: t('devInquiries.title'), up: home };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: home };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: home };
   if (first === 'stats') {
