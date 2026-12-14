@@ -57,7 +57,8 @@ function imitateTranslation(strict: boolean) {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 900 } });
+// A language the app does not have, so the page is in English and the browser translates it.
+const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
 await context.addInitScript(imitateTranslation, STRICT);
 const page = await context.newPage();
 const errors: string[] = [];

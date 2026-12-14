@@ -32,7 +32,7 @@ export interface Translator {
   scales?: ShownScales;
 }
 
-const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN' };
+const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN', vi: 'vi-VN', fr: 'fr-FR' };
 
 export function makeTranslator(locale: Locale): Translator {
   const messages = MESSAGES[locale];

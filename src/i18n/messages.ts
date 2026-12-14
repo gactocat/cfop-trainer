@@ -14,16 +14,19 @@
 // translated.
 
 //
-// Spanish and Simplified Chinese (messages.es.ts, messages.zh-hans.ts) keep
-// the same words in English as Japanese does. They leave out developer-mode
-// text, which only the developers see: it is shown in English.
+// Spanish, Simplified Chinese, Vietnamese and French (messages.es.ts,
+// messages.zh-hans.ts, messages.vi.ts, messages.fr.ts) keep the same words in
+// English as Japanese does. They leave out developer-mode text, which only
+// the developers see: it is shown in English.
 
 import { es } from './messages.es';
+import { fr } from './messages.fr';
+import { vi } from './messages.vi';
 import { zhHans } from './messages.zh-hans';
 
-export type Locale = 'en' | 'ja' | 'es' | 'zh-Hans';
+export type Locale = 'en' | 'ja' | 'es' | 'zh-Hans' | 'vi' | 'fr';
 
-export const LOCALES: readonly Locale[] = ['en', 'ja', 'es', 'zh-Hans'];
+export const LOCALES: readonly Locale[] = ['en', 'ja', 'es', 'zh-Hans', 'vi', 'fr'];
 
 // Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
@@ -31,6 +34,8 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   ja: '日本語',
   es: 'Español',
   'zh-Hans': '简体中文',
+  vi: 'Tiếng Việt',
+  fr: 'Français',
 };
 
 const en = {
@@ -1763,4 +1768,6 @@ const ja: Messages = {
   "help.stats.stages": "スマートキューブで計ったソルブ (DNF を除く) の段階です。すべてか、直近だけかを選べます。\n- 表は段階ごとの平均で、名前の横にソルブ全体に占める割合、下にベストとスキップの割合を出します。**Recog %** は時間のうち Recog の割合と、その移り変わりです。\n- **vs Fewest**: 同じ Cross やペアの最短より何手多いか。**≤ 8 Moves**: 8 手以内に収まった Cross の割合。\n- 遅いケースを遅い順に出します。押すとケースのページを開き、そこから練習できます。**Unseen**: まだ出ていないケースの数です。",
 };
 
-export const MESSAGES: Record<Locale, Messages> = { en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans) };
+export const MESSAGES: Record<Locale, Messages> = {
+  en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans), vi: withDevText(vi), fr: withDevText(fr),
+};

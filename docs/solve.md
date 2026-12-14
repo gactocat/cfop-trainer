@@ -701,9 +701,11 @@ viewBox, so its proportions stay the icon's), as Satori has no WebGL. The
 time's thousandths stand on the whole seconds' line: each part is a box of
 its own size, set down by what it lacks of the full size, as Satori lines
 up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
-`scripts/share-image-fonts.py` into `src/fonts/share/`: Geist, Geist Mono,
-the timer's segments, and Noto Sans JP or SC for the few Japanese and
-Chinese characters the image can have (`text.ts`, `cjkText`); Trainer is
+`scripts/share-image-fonts.py` into `src/fonts/share/`: Geist and Geist Mono
+(Latin-1, Latin Extended-A and the Vietnamese letters, so a French or
+Vietnamese word draws in the app's face), the timer's segments, and Noto Sans
+JP or SC for the few Japanese and Chinese characters the image can have
+(`text.ts`, `cjkText`); Trainer is
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
 `capacitor://localhost`).

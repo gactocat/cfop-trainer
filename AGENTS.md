@@ -302,9 +302,18 @@ without an error).
   developers' `/help-texts` shows. It goes right after the name it explains
   (a page's title, a panel's or dialog's title, a setting's label). Say what
   the thing is, then how it is used, in 2 to 4 sentences or a short list.
-- UI text is translated (English, Japanese, Spanish, Simplified Chinese; the
-  last two in `messages.es.ts` / `messages.zh-hans.ts`, developer-mode text
-  left in English). Never put user-facing strings in
+- UI text is translated (English, Japanese, Spanish, Simplified Chinese,
+  Vietnamese, French; the last four in `messages.es.ts` /
+  `messages.zh-hans.ts` / `messages.vi.ts` / `messages.fr.ts`, developer-mode
+  text left in English). The first visit takes the browser's language when
+  the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
+  kept in step with `lib/display-init-script.ts`); the settings' Language
+  changes it. The names of measured values and headings (Time, Moves, TPS,
+  Recog, Exec, Stages, Scramble...) stay English in every language, no
+  language calls the cube by a trademark (Rubik's or its local name), and an
+  algorithm is what the language's cubers call it (Vietnamese: công thức).
+  French puts a no-break space before : ; ? ! and inside « ». Never put
+  user-facing strings in
   components: add a key to `src/i18n/messages.ts` (every locale) and read it
   with `useT()` — `t(key, params)` for plain strings, `tn(stem, count)` for
   `_one` / `_other` pairs. Dates go through the translator's `intl` tag. The

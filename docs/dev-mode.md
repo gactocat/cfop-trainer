@@ -139,13 +139,14 @@ Every IndexedDB connection closes itself when its database is deleted
 
 Every (i) in the app shows one help text, listed by id in
 `src/i18n/help.ts` (the screen and component it sits in) with its text as
-the message `help.<id>` in `src/i18n/messages.ts`, both locales. The types
+the message `help.<id>` in `src/i18n/messages.ts` and each language's
+`messages.*.ts`. The types
 keep the two in step, so no (i) is left out of the list. A text may use
 `**bold**`, `` `code` `` and lines starting `- ` for a list
 (`src/lib/help-markup.ts`; no HTML).
 
 **Help texts** (`/help-texts`, below **Developer notes** in the admin console)
-shows them all, grouped by screen, in English and Japanese as the bubble
+shows them all, grouped by screen, in every language as the bubble
 draws them, with their source under **Source**. **Request a change** opens a
 box for what to change; **Save** stores it as a developer note (page
 `/help-texts`, no screenshot) and passes it to the webhook like any other.
@@ -157,7 +158,7 @@ Its `target` has `kind: "help"` and `help`:
   "en": "…text when the note was written…", "ja": "…" }
 ```
 
-To act on one, change `help.key` in `file` (both locales). The notes list
+To act on one, change `help.key` in `file` and in every other language's file. The notes list
 names the note by that key.
 
 ## What a note keeps

@@ -44,6 +44,7 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     if (locales.indexOf(locale) < 0) {
       var lang = (navigator.language || '').toLowerCase();
       locale = /^ja/.test(lang) ? 'ja' : /^es/.test(lang) ? 'es'
+        : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr'
         : /^zh(-|$)/.test(lang) ? (/-hans\\b/.test(lang) || !/-(hant|tw|hk|mo)\\b/.test(lang) ? 'zh-Hans' : 'en') : 'en';
     }
     d.lang = locale;
