@@ -18,7 +18,7 @@ import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE } from './So
 import { Badge, CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
-const { TABLE, ROW, HEAD, TIME, NUM, MUTED, MOVES, NOTATION } = STAGES_TABLE;
+const { TABLE, ROW, HEAD, NAME, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 type Range = 'all' | '100' | '12';
@@ -85,7 +85,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
           <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
           <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
-          <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
+          <span role="columnheader" className={`${HEAD} ${MUTED} ${LAST}`}>{t('solve.stage.execution')}</span>
         </div>
         <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
           {stats.stages.map((s) => {
@@ -96,8 +96,8 @@ function MeansTable({ stats }: { stats: StageStats }) {
             return (
               <div key={s.stage} role="row" className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-zinc-800 dark:text-zinc-100`}>
                 <StageMark stage={s.stage} tall className="absolute inset-y-1.5 left-0" />
-                <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
-                  <span className="pl-0.5">{t(STAGE_LABEL[s.stage])}</span>
+                <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
+                  <span className="pl-0.5 max-[360px]:pl-0">{t(STAGE_LABEL[s.stage])}</span>
                   {/* Its share of the mean solve. */}
                   <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / stats.totalMs) : ''}</span>
                 </span>
@@ -105,7 +105,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves.toFixed(1)}</span>
                 <span role="cell" className={NUM}>{formatTps(s.tps, '')}</span>
                 <span role="cell" className={NUM}>{formatStageTime(s.recognitionMs)}</span>
-                <span role="cell" className={NUM}>{formatStageTime(s.executionMs)}</span>
+                <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(s.executionMs)}</span>
                 {notes && <span role="cell" aria-colspan={6} className={NOTATION}>{notes}</span>}
               </div>
             );

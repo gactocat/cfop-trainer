@@ -256,7 +256,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 sm:p-6 ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 max-[375px]:p-3 max-[360px]:p-2 sm:p-6 ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
         ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : ''}`}
     >

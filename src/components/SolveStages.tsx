@@ -72,15 +72,32 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
  * rather than squeezing the names. In a result's right column too narrow
  * for a larger window's table (a phone on its side, SolveScreens' WIDE),
  * the phone's gaps and sizes.
+ *
+ * A phone under 375 px across has the gaps closer, 3 px, and the
+ * panel around the table a step thinner (`STAGES_PANEL`, `SolveFrame`'s
+ * padding too) and execution a little apart from recognition (`LAST`),
+ * and under 360 px 2 px, the names and figures a pixel smaller and the
+ * case's badge tighter, so the table fits down to
+ * 320 px, a minute's solve with stages over 10 s included, rather than
+ * scrolling; a stage's moves there wrap so no line is left with a move
+ * alone (text-wrap: pretty). From 375 px nothing changes.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px]';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px]';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium text-right @sm:text-xs';
+const HEAD = 'text-[11px] font-medium text-right max-[360px]:text-[10px] @sm:text-xs';
 const CELL = 'font-mono tabular-nums text-right';
+/** A stage's name, the row's head. */
+const NAME = 'text-sm font-medium max-[360px]:text-[13px]';
 /** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
-const TIME = `${CELL} text-[13px] font-semibold sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px]`;
+const TIME = `${CELL} text-[13px] font-semibold max-[360px]:text-xs sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px]`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-zinc-500 sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] dark:text-zinc-400`;
+const NUM = `${CELL} text-[11px] text-zinc-500 max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] dark:text-zinc-400`;
+/** Execution, the last figure: under 375 px a little apart from recognition's, both times, so the two never read as one. */
+const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px]';
+/** The case's badge beside a name, tighter on the narrowest phones. */
+const CASE = 'max-[360px]:px-1 max-[360px]:text-[10px]';
+/** The panel around the table, its padding a step thinner on a narrow phone. */
+const STAGES_PANEL = 'max-[375px]:p-2.5';
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
 /**
  * The moves, a count of one or two digits under a wider name, centred under
@@ -104,7 +121,7 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  */
 const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
-export const STAGES_TABLE = { TABLE, ROW, HEAD, TIME, NUM, MUTED, MOVES, NOTATION } as const;
+export const STAGES_TABLE = { TABLE, ROW, HEAD, NAME, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
 const RING = 20;
 const RING_STROKE = 3;
@@ -224,7 +241,7 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
-  const place = 'relative z-[1]';
+  const place = `relative z-[1] ${CASE}`;
   if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
   return <Badge href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</Badge>;
 }
@@ -295,7 +312,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   if (stages.length === 0) return null;
   return (
-    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} />} className={`w-full ${className}`}>
+    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} />} className={`w-full ${STAGES_PANEL} ${className}`}>
       {/*
         A wide table scrolls sideways, never up and down: a box that scrolls
         one way scrolls the other too, and a vertical range, however small
@@ -312,7 +329,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
             <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.execution')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED} ${LAST}`}>{t('solve.stage.execution')}</span>
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
@@ -337,8 +354,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                   <StageMark stage={stage.stage} faint={stage.skipped} tall={!!lines}
                     className={`absolute left-0 ${lines ? 'inset-y-1.5' : 'top-1/2 -translate-y-1/2'}`} />
                   {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
-                  <span role="rowheader" className="col-span-2 grid grid-cols-subgrid items-center text-sm font-medium">
-                    <span className="flex items-center pl-0.5">
+                  <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
+                    <span className="flex items-center pl-0.5 max-[360px]:pl-0">
                       {onPick ? (
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                         <button type="button" data-press-up aria-current={marked || undefined} onClick={() => { if (!marked) selectionHaptic(); onPick(stage.stage); }}
@@ -351,7 +368,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     <span className="flex min-w-0 items-center gap-0.5">
                       {!stage.skipped && met && <CaseBadge met={met} />}
                       {/* A pair that stood as no case: a piece of it in another slot. The word is the same in every language. */}
-                      {!stage.skipped && !met && stuck.has(stage.stage) && <Badge className="relative z-[1]">{STUCK}</Badge>}
+                      {!stage.skipped && !met && stuck.has(stage.stage) && <Badge className={`relative z-[1] ${CASE}`}>{STUCK}</Badge>}
                     </span>
                   </span>
                   {stage.skipped ? (
@@ -365,7 +382,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{formatTps(stage.tps)}</span>
                       <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
-                      <span role="cell" className={NUM}>{formatStageTime(stage.executionMs)}</span>
+                      <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
                         const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;
                         const bulb = onOptimal && optimal?.has(stage.stage);
@@ -380,7 +397,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                               {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                             </button>
                           )}
-                          <span className="min-w-0 flex-1"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
+                          <span className="min-w-0 flex-1 max-[375px]:text-pretty"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
                           {(bulb || read?.slipped) && (
                             // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
                             <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
