@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import { isTwoLayerStage, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
-import { StepButtons } from './CubeSteps';
+import { REPLAY_STEP_GAP, StepButtons } from './CubeSteps';
 import { ReplaySpeedControl } from './ReplaySpeed';
 import { STAGE_COLOUR, STAGE_LABEL } from './SolveStages';
 import { iconButtonClass, PauseIcon, PlayIcon, ReplayIcon, SkipIcon } from './ui';
@@ -186,7 +186,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
           style={{ left: `${share * 100}%`, opacity: state.timed && (step > 0 || live) ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
       </div>
       <ReplaySpeedControl speed={state.speed} setSpeed={state.setSpeed} className="justify-self-start" />
-      <StepButtons step={step} last={last} go={state.go} quiet gap="gap-3"
+      <StepButtons step={step} last={last} go={state.go} quiet gap={REPLAY_STEP_GAP}
         before={stageButton(state.prevStage, step === 0, t('solve.steps.prevStage'), <SkipIcon className="size-4 rotate-180" />)}
         after={stageButton(state.nextStage, step >= last, t('solve.steps.nextStage'), <SkipIcon />)}>
         <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}

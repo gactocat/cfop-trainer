@@ -38,7 +38,7 @@ import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplay
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
-import { StepButtons, useCubeSteps } from './CubeSteps';
+import { REPLAY_STEP_GAP, StepButtons, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
@@ -217,7 +217,7 @@ function Controls({ player }: { player: Player }) {
   return (
     <div data-ui="PracticeResult.controls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
       <ReplaySpeedControl speed={player.speed} setSpeed={player.setSpeed} className="justify-self-start" />
-      <StepButtons step={step} last={last} go={player.go} quiet gap="gap-3"
+      <StepButtons step={step} last={last} go={player.go} quiet gap={REPLAY_STEP_GAP}
         before={end(0, step === 0, t('solve.steps.first'), <SkipIcon className="size-4 rotate-180" />)}
         after={end(last, step >= last, t('solve.steps.last'), <SkipIcon />)}>
         <PlayButton player={player} />

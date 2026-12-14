@@ -138,6 +138,13 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
 }
 
 /**
+ * The gap between a replay row's step buttons: under 375 px they close up
+ * (6 px, then 2 px under 360) so the speed on their left and the move count
+ * on their right keep clear of them down to 320 px (ReplayControls, PracticeResult).
+ */
+export const REPLAY_STEP_GAP = 'gap-3 max-[375px]:gap-1.5 max-[360px]:gap-0.5';
+
+/**
  * The buttons that step the cube back and forward, and the arrow keys
  * while the buttons are on screen; at the first and the last step the
  * buttons that would go past it are disabled. `children` (where the steps
