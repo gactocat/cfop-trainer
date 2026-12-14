@@ -464,8 +464,8 @@ that is not a legal cube is left as it is, with a note over the button.
 ## Recorded solves
 
 The result screen of a cube-timed solve shows the move count, TPS and (when
-timed) recognition time; the case page's list shows the turns too, in the
-chosen holding's notation.
+timed) recognition time; a case's times open each one with its turns too,
+in the chosen holding's notation.
 
 Turns are read as moves (`lib/smart-cube/slice-moves.ts`). The cube reports
 outer faces only, relative to its centres, so a slice arrives as its two
@@ -498,8 +498,9 @@ algorithm's on its case page, or random practice), recording the time also
 keeps that solve in IndexedDB (`cfop-smart-cube`, store `solves`) on this
 device: turns with cube times, recognition, execution, move count, TPS, the
 setup and the holding. Discarded attempts and hand-started timers are not
-kept. Each case's page lists its solves, newest first, with delete buttons;
-the settings panel shows the total and can delete everything. Beyond 2000
+kept. A case's times show them (a time's page deletes its solve with it,
+and deleting an algorithm deletes its times' solves); the settings panel
+shows the total and can delete everything. Beyond 2000
 solves the oldest are removed. None of this touches the persistence layer:
 the account document, its allow-list and the `RandomSolve` records are
 unchanged, so older app versions are unaffected.
@@ -574,7 +575,8 @@ unchanged, so older app versions are unaffected.
 - `src/lib/smart-cube/slice-moves.ts`: reported turns read as moves, slices
   and the frame they leave included (see Recorded solves).
 - `src/lib/smart-cube/solve-record.ts`, `src/lib/smart-solve-store.ts`: the
-  recorded solve and its IndexedDB store; `SmartSolveHistory.tsx` lists them.
+  recorded solve and its IndexedDB store; `useCaseAttempts.ts` reads them
+  for a case's times, `forget-cube-records.ts` deletes an algorithm's.
 
 ## Checks
 

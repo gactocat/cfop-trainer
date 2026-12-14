@@ -1016,8 +1016,11 @@ table takes any kind), through an outbox of their own
 account when the solves are (or were) brought in, never when that was
 declined (`cfop:practice-solve-import:v1` remembers it once done). An
 attempt whose id is not a UUID (a browser without `randomUUID`) stays on
-the device. The device's smart cube solves (the case page's panel,
-`smart-solve-store.ts`) keep the same id.
+the device. The device's smart cube solves (`smart-solve-store.ts`) keep the same id.
+Deleting a time deletes both; deleting an algorithm deletes its times'
+(`lib/forget-cube-records.ts`). A device's smart cube solve with no time
+(random practice before its times were saved, or a time of another
+sign-in) is no longer shown; the settings panel's Delete all removes it.
 
 A time timed by hand shows the algorithm's moves spread over the time, as
 its result did. A time from before the cube's record was kept beside it

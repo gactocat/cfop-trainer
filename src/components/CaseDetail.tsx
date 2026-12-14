@@ -6,6 +6,7 @@ import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import type { CaseAlgorithm, PresetAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
+import { forgetCubeRecords } from '@/lib/forget-cube-records';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
@@ -13,7 +14,6 @@ import { CaseTimePage } from './CaseTimePage';
 import { CASE_CUBE, useCasePlayback, type PlaybackStart, type PlayedPlayer } from './CasePlayback';
 import { StepButtons } from './CubeSteps';
 import { HeaderPageLink } from './HeaderPageLink';
-import { SmartSolveHistory } from './SmartSolveHistory';
 import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
 import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
@@ -33,8 +33,7 @@ export type CaseView = 'case' | 'times' | 'time';
  * starred algorithm ("Timer" in every language); the case (Panel,
  * named Case) as its list shows it (`figure`: the last layer from above,
  * an F2L case as a still 3D cube); the case's algorithms (Panel, named
- * Algorithms; Add at its right), the starred first; and its smart cube solves, when there
- * are any. A row's play button turns the figure, in its place and at its
+ * Algorithms; Add at its right), the starred first. A row's play button turns the figure, in its place and at its
  * size, into a 3D cube (`player`, for that record) that plays the
  * algorithm from the case; a stop, the end of it or another row's play
  * brings the figure back or plays that one instead. Under the cube, the
@@ -86,6 +85,12 @@ export function CaseDetail<R extends CaseAlgorithm>({
   useEffect(() => {
     if (view === 'case') track('case_detail_viewed', { practice, case_id: caseId });
   }, [view, practice, caseId]);
+  // An algorithm goes with its times and the cube's records of them.
+  const remove = (id: string) => {
+    const record = saved.find((r) => r.id === id);
+    if (record) void forgetCubeRecords(practice, caseId, record);
+    onRemove(id);
+  };
   const setStar = (id: string) => {
     track('algorithm_starred', { practice, case_id: caseId });
     onSetStar(id);
@@ -203,7 +208,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
                 playing={record.id === playing?.id}
                 progress={stepping && record.id === playing?.id ? { step: playback.step, last: playback.last } : null}
                 onPlay={() => { if (record.id === playing?.id) setActive(null); else open(record.id, 'play'); }}
-                onSetStar={setStar} onRemove={onRemove}
+                onSetStar={setStar} onRemove={remove}
                 editForm={(r, done) => form({
                   record: r,
                   onSubmit: (algorithm, auf) => { onUpdate(r.id, { algorithm, auf }); done(); },
@@ -213,8 +218,6 @@ export function CaseDetail<R extends CaseAlgorithm>({
           </ul>
         )}
       </Panel>
-
-      <SmartSolveHistory practice={practice} caseId={caseId} />
 
       {neighbours}
     </div>

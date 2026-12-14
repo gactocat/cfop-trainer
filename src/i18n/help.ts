@@ -32,7 +32,6 @@ export const HELP = {
   'list.f2lBottom': { screen: '/f2l (while selecting)', ui: 'CubeTopSetting (Bottom label)' },
   'list.f2lSlot': { screen: '/f2l (while selecting)', ui: 'F2LSlotSetting (Slot label)' },
   'case.algorithms': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'CaseDetail Panel (Algorithms title)' },
-  'case.smartSolves': { screen: '/pll/[id], /oll/[id], /f2l/[id]', ui: 'SmartSolveHistory Panel (title)' },
   'practice.screen.random': { screen: '/pll/random, /oll/random, /f2l/random', ui: 'PracticeScreens header (page title)' },
   'practice.screen.case': { screen: '/pll/[id]/practice (and OLL, F2L)', ui: 'PracticeScreens header (page title)' },
   'practice.screen.setup': { screen: 'PLL and OLL practice, with setup', ui: 'PracticeScreens header (page title)' },
