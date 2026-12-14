@@ -47,6 +47,7 @@ export const zhHans: TranslatedMessages = {
   "support.delete.body": "在首页的“设置”中选择“账号”，再选择“删除账号”。确认密码后，你的账号及其服务器数据将被永久删除。访客数据会保留在你的设备上。如果无法登录，请重置密码或联系支持。",
   "support.contact.title": "联系我们",
   "support.contact.body": "请发送邮件至 gactocat@gmail.com，说明发生了什么、你的设备和系统版本，以及重现问题的步骤。欢迎附上截图。请不要包含密码或身份验证链接。",
+  "support.contact.formBody": "问题报告、疑问和建议可以通过联系表单发送。",
   "contact.title": "联系我们",
   "contact.intro": "告诉我们遇到的问题、疑问或想法。开发者会阅读每条消息。",
   "support.contact.form": "发送消息",

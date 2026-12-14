@@ -47,6 +47,7 @@ export const es: TranslatedMessages = {
   "support.delete.body": "En Ajustes, en la página principal, elige Cuenta y luego Eliminar cuenta. Confirma tu contraseña para eliminar de forma permanente tu cuenta y sus datos del servidor. Los datos de invitado se quedan en tu dispositivo. Si no puedes iniciar sesión, restablece tu contraseña o contacta con el soporte.",
   "support.contact.title": "Contacto",
   "support.contact.body": "Escribe a gactocat@gmail.com contando qué pasó, tu dispositivo y la versión del sistema, y los pasos para reproducir el problema. Las capturas de pantalla son bienvenidas. No incluyas contraseñas ni enlaces de autenticación.",
+  "support.contact.formBody": "Envía errores, preguntas o sugerencias desde el formulario de contacto.",
   "contact.title": "Contacto",
   "contact.intro": "Cuéntanos un problema, una pregunta o una idea. Los mensajes los lee el desarrollador.",
   "support.contact.form": "Enviar un mensaje",

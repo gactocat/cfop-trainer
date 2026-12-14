@@ -11,8 +11,9 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { collectInquiryContext } from '@/lib/inquiry/collect-context';
 import { INQUIRY_CATEGORIES, INQUIRY_MESSAGE_MAX, isEmail, type InquiryCategory, type InquiryContext } from '@/lib/inquiry/inquiry';
-import { INQUIRY_FORM_ON, sendInquiry, SUPPORT_EMAIL, type SendResult } from '@/lib/inquiry/send-inquiry';
+import { INQUIRY_FORM_ON, sendInquiry, type SendResult } from '@/lib/inquiry/send-inquiry';
 import { analyticsModel } from '@/lib/smart-cube/protocols';
+import { SupportEmail, WithSupportEmail } from './SupportEmail';
 import { BusyLabel, buttonClass, CARD, INPUT, LINK, Select, Switch, TEXTAREA } from './ui';
 
 // The contact form (/contact): a message, an optional topic and, signed
@@ -24,13 +25,6 @@ import { BusyLabel, buttonClass, CARD, INPUT, LINK, Select, Switch, TEXTAREA } f
 // email address. Until NEXT_PUBLIC_INQUIRY_FORM is on, the page gives the
 // email address instead.
 
-const Mail = () => <a href={`mailto:${SUPPORT_EMAIL}`} className={`${LINK} whitespace-nowrap underline`} translate="no">{SUPPORT_EMAIL}</a>;
-
-/** A sentence with `{email}` in it, the address as a link. */
-function WithEmail({ text }: { text: string }) {
-  const [before, after = ''] = text.split('{email}');
-  return <>{before}<Mail />{after}</>;
-}
 
 const FAILURE: Record<Exclude<SendResult, 'sent'>, MessageKey> = {
   failed: 'contact.failed', offline: 'contact.offline', limit: 'contact.limit',
@@ -201,7 +195,7 @@ function ContactForm() {
       {/* The failure goes beside the button, which stays where it is (the row only grows below it). */}
       <div className="flex items-start gap-3">
         <p data-ui="ContactForm.status" role="alert" className="min-w-0 flex-1 pt-1.5 text-sm leading-5 text-rose-600 dark:text-rose-400">
-          {result && result !== 'invalid-email' ? <WithEmail text={t(FAILURE[result], { email: '{email}' })} /> : null}
+          {result && result !== 'invalid-email' ? <WithSupportEmail text={t(FAILURE[result], { email: '{email}' })} /> : null}
         </p>
         <button type="submit" data-ui="ContactForm.send" disabled={busy || !message.trim()} className={`${buttonClass('primary')} shrink-0`}>
           <BusyLabel busy={busy}>{t('contact.send')}</BusyLabel>
@@ -220,10 +214,10 @@ export function ContactPage() {
       {INQUIRY_FORM_ON ? <>
         <p>{t('contact.intro')}</p>
         <ContactForm />
-        <p className="text-xs text-zinc-500 dark:text-zinc-400"><WithEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400"><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
       </> : <>
         <p>{t('support.contact.body')}</p>
-        <p><Mail /></p>
+        <p><SupportEmail /></p>
       </>}
     </article>
   );
