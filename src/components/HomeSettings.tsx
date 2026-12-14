@@ -14,7 +14,6 @@ import { writeReview } from '@/lib/review-store';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
-import { CONTACT_PATH } from '@/lib/inquiry/send-inquiry';
 import { WritableArea } from './AccountBoundary';
 import { AppModal } from './AppModal';
 import { LocaleSelect } from './LocaleSelect';
@@ -72,8 +71,7 @@ const DEV_CUBE_ICON = (
 );
 // A line of a signal for the cube monitor.
 const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
-// An envelope for the contact form; a tray for the inquiries it brings.
-const CONTACT_ICON = <Icon><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></Icon>;
+// A tray for the inquiries the contact form brings.
 const INQUIRIES_ICON = <Icon><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Icon>;
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
@@ -88,8 +86,9 @@ function AppStoreReview() {
   const { t } = useT();
   const mounted = useMounted();
   if (!mounted || !isNativeApp()) return null;
+  // Across both columns, so it does not sit alone beside an empty half.
   return (
-    <SettingsGroup className="overflow-hidden">
+    <SettingsGroup className="overflow-hidden sm:col-span-2">
       <button type="button" onClick={writeReview} data-ui="HomeSettings.review"
         className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(REVIEW_ICON)}
@@ -158,7 +157,7 @@ function DevModeSettings() {
   if (!developer) return null;
   const devCube = cube.virtual && cube.status !== 'idle';
   return (
-    <SettingsGroup className="overflow-hidden">
+    <SettingsGroup className="overflow-hidden sm:col-span-2">
       <SettingRow icon={DEV_MODE_ICON} label={t('devMode.title')}>
         {(labelId) => <Switch checked={enabled} onChange={setEnabled} labelledBy={labelId} />}
       </SettingRow>
@@ -246,18 +245,6 @@ export function HomeSettings() {
           <DialogRow icon={ACCOUNT_ICON} label="account.title" onClick={openAccountDialog} detail={mounted && account} />
         </SettingsGroup>
         <AppStoreReview />
-        <SettingsGroup className="overflow-hidden">
-          {/* The contact form once it is on (NEXT_PUBLIC_INQUIRY_FORM), else the support page's email address. */}
-          <Link href={CONTACT_PATH} data-ui="HomeSettings.contact"
-            className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-            {rowIcon(CONTACT_ICON)}
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{t('contact.open')}</span>
-              <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{t('contact.open.detail')}</span>
-            </span>
-            <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
-          </Link>
-        </SettingsGroup>
         <DevModeSettings />
       </div>
     </Panel>

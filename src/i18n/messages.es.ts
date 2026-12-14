@@ -48,8 +48,6 @@ export const es: TranslatedMessages = {
   "support.contact.body": "Escribe a gactocat@gmail.com contando qué pasó, tu dispositivo y la versión del sistema, y los pasos para reproducir el problema. Las capturas de pantalla son bienvenidas. No incluyas contraseñas ni enlaces de autenticación.",
   "contact.title": "Contacto",
   "contact.intro": "Cuéntanos un problema, una pregunta o una idea. Los mensajes los lee el desarrollador.",
-  "contact.open": "Contacto",
-  "contact.open.detail": "Problemas, preguntas y peticiones",
   "support.contact.form": "Enviar un mensaje",
   "contact.message": "Mensaje",
   "contact.message.placeholder": "¿Qué pasó y qué esperabas? Los pasos para reproducirlo ayudan.",

@@ -2,15 +2,13 @@
 // server of its own), with the account's access token when signed in so
 // the database can tell which account sent it. The form is shown only once
 // NEXT_PUBLIC_INQUIRY_FORM is 1 (after the database has its table); until
-// then the contact entry leads to the support page's email address.
+// then the support page gives the email address only.
 
 import type { InquiryRequest } from '@/lib/inquiry/inquiry';
 import { getPersistenceSnapshot } from '@/lib/persistence';
 import { getSupabase } from '@/lib/supabase';
 
 export const INQUIRY_FORM_ON = process.env.NEXT_PUBLIC_INQUIRY_FORM === '1';
-/** Where the settings' Contact row leads. */
-export const CONTACT_PATH = INQUIRY_FORM_ON ? '/contact' : '/support';
 export const SUPPORT_EMAIL = 'gactocat@gmail.com';
 
 // NEXT_PUBLIC_INQUIRY_ENDPOINT points a local build (the iOS simulator's) at a local server.

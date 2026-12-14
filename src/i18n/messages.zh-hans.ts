@@ -48,8 +48,6 @@ export const zhHans: TranslatedMessages = {
   "support.contact.body": "请发送邮件至 gactocat@gmail.com，说明发生了什么、你的设备和系统版本，以及重现问题的步骤。欢迎附上截图。请不要包含密码或身份验证链接。",
   "contact.title": "联系我们",
   "contact.intro": "告诉我们遇到的问题、疑问或想法。开发者会阅读每条消息。",
-  "contact.open": "联系我们",
-  "contact.open.detail": "问题、疑问和建议",
   "support.contact.form": "发送消息",
   "contact.message": "内容",
   "contact.message.placeholder": "发生了什么？你原本期望怎样？附上重现步骤会很有帮助。",

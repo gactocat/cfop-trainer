@@ -1,17 +1,17 @@
 # Support and inquiries
 
-People reach the developer from **Contact** in the settings (website and
-iOS app) and from the support page. With the contact form on, what they send
-is saved as data in the database and read by the developers on
-**Inquiries** (`/inquiries`); the email address `gactocat@gmail.com` stays
-on the support page and the form as a fallback (it is the App Store's
-support contact).
+People reach the developer from the support page (**Support** at the foot
+of the top page, website and iOS app), which leads to the contact form once
+it is on. With the form on, what they send is saved as data in the database
+and read by the developers on **Inquiries** (`/inquiries`); the email
+address `gactocat@gmail.com` stays on the support page and the form as a
+fallback (it is the App Store's support contact).
 
 ## The switch
 
 The form is shown only when `NEXT_PUBLIC_INQUIRY_FORM` is `1` at build time.
-Off (the default), nothing changes for visitors: **Contact** in the settings
-opens the support page, the support page shows the email address only, and
+Off (the default), nothing changes for visitors: the support page shows the
+email address only, without its link to the form, and
 `/contact` shows the same email text. Turn it on only after the migration
 below is applied, or the form would fail to send.
 
