@@ -7,6 +7,11 @@ import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 import { WithSupportEmail } from './SupportEmail';
 import { buttonClass, LINK } from './ui';
 
+// The contact section's short Japanese sentences break only at their
+// punctuation and spaces, never inside a word or before a lone ます。
+// (auto-phrase splits 問い合わせ). Words too long for a line still wrap.
+const PHRASES = 'break-keep wrap-break-word text-pretty';
+
 export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
   const { t } = useT();
   // With the contact form on, the support page's contact section points to the
@@ -21,7 +26,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
     <p>{t(`${kind}.intro`)}</p>
     {sections.map((section) => <section key={section} className="space-y-2">
       <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{t(`${kind}.${section}.title` as Parameters<typeof t>[0])}</h2>
-      <p className="whitespace-pre-line">{t(form && section === 'contact' ? 'support.contact.formBody' : `${kind}.${section}.body` as Parameters<typeof t>[0])}</p>
+      <p className={`whitespace-pre-line ${form && section === 'contact' ? PHRASES : ''}`}>{t(form && section === 'contact' ? 'support.contact.formBody' : `${kind}.${section}.body` as Parameters<typeof t>[0])}</p>
       {section === 'analytics' && <span className="flex flex-wrap gap-x-4">
         <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.data.vercelPolicy')}</a>
         <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.analytics.posthogPolicy')}</a>
@@ -29,7 +34,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
       {section === 'delete' && <button type="button" onClick={openAccountDialog} className={`${LINK} underline`}>{t('account.open')}</button>}
       {section === 'contact' && form && <>
         <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-1`}>{t('support.contact.form')}</Link>
-        <p className="pt-1"><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
+        <p className={`pt-1 ${PHRASES}`}><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
       </>}
     </section>)}
     {!form && <p><a href="mailto:gactocat@gmail.com" className={`${LINK} break-all underline`}>gactocat@gmail.com</a></p>}
