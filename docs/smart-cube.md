@@ -7,10 +7,14 @@ Bluetooth; the settings panel says so instead of offering a connection.
 
 ## Supported cubes
 
-Only the GAN i4 has been tried on a cube. The others are written from public
-descriptions of their protocols and checked against captures of real cubes
-(below), so they are listed as supported but not yet tested, in the smart
-cube dialog's (i) as here.
+Two cubes are known to work on a real cube: the GAN i4, tried by the
+developer, and the QiYi AI Smart Cube, seen working on 2026-12-15 in a
+user's real use, read from PostHog (`smart_cube_connected` and
+`solve_completed` with the cube's solves, no error or disconnect), in Chrome
+on the web. The others are written from public descriptions of their
+protocols and checked against captures of real cubes (below), so they are
+listed as supported but not yet tested, in the smart cube dialog's (i) as
+here.
 
 | Brand | Protocol | Cubes (names they advertise) | Tested |
 | --- | --- | --- | --- |
@@ -19,7 +23,7 @@ cube dialog's (i) as here.
 | GAN | Gen2 | GAN356 i3, i Carry, i Carry S, GAN12 ui, GAN12 ui FreePlay, GAN Mini ui FreePlay (`GAN…`), Monster Go 3Ai (`MG…`) | no |
 | MoYu | GAN Gen2 with MoYu's key | MoYu AI 2023 (`AiCube…`) | no |
 | MoYu | MoYu32 | WeiLong V10 AI, MoYu AI (`WCU_MY32_…`, `WCU_MY33_…`) | no |
-| QiYi | QiYi | QiYi AI Smart Cube (`QY-QYSC…`), XMD Tornado V4 AI (`XMD-Tornado…`) | no |
+| QiYi | QiYi | QiYi AI Smart Cube (`QY-QYSC…`), XMD Tornado V4 AI (`XMD-Tornado…`) | QiYi AI Smart Cube only |
 | Giiker | Giiker | Giiker i3 / i3s / i3SE, Xiaomi Mi Smart Cube, Hi- cubes (`Gi…`, `Mi Smart…`, `Hi-…`) | no |
 | GoCube | GoCube | GoCube, GoCube Edge, Rubik's Connected (`GoCube…`, `Rubik…`) | no |
 
