@@ -11,6 +11,7 @@ import { ICON_GROUP } from './ui';
 /** iPhone Duo's side strip in the iOS app, null everywhere else (lib/side-strip.ts). */
 export function useSideStrip(): SideStrip | null {
   useEffect(startSideStrip, []);
+  useEffect(applyLookSample, []);
   return useSyncExternalStore(subscribeSideStrip, getSideStrip, getSideStripServerSnapshot);
 }
 
@@ -25,6 +26,15 @@ export function StripPortal({ children, primary = false }: { children: ReactNode
   const slot = useHeaderSlot(primary ? STRIP_PRIMARY_ID : STRIP_ACTIONS_ID);
   const hidden = useOutOfSight();
   return slot && !hidden && createPortal(children, slot);
+}
+
+/** SAMPLE: a look for the strip from localStorage (globals.css), e.g. "b" or "b soft". Not for main. */
+function applyLookSample() {
+  try {
+    const [look, primary] = (localStorage.getItem('pll-app:strip-look-sample:v1') ?? '').split(' ');
+    if (look) document.documentElement.dataset.stripLook = look;
+    if (primary) document.documentElement.dataset.stripPrimary = primary;
+  } catch { /* none */ }
 }
 
 /** The groups' column: a little wider than the bar (48 px) and the groups (53 px), centred on it, not on the strip. */

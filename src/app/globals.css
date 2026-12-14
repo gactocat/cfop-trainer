@@ -485,3 +485,114 @@ html[data-theme="dark"] {
     animation: none !important;
   }
 }
+
+/* SAMPLE (duo-strip-look-samples): other looks for iPhone Duo's side strip,
+   chosen by <html data-strip-look="a|b|c|d|e"> and data-strip-primary="soft"
+   (SideStrip.tsx reads them from localStorage). Not for main. */
+html[data-strip-look] {
+  --strip-fill: rgb(0 0 0 / 0.05);
+  --strip-line: rgb(0 0 0 / 0.08);
+  --strip-soft: color-mix(in oklab, var(--color-emerald-500) 16%, transparent);
+  --strip-soft-ink: var(--color-emerald-700);
+}
+html[data-strip-look][data-theme="dark"] {
+  --strip-fill: rgb(255 255 255 / 0.08);
+  --strip-line: rgb(255 255 255 / 0.1);
+  --strip-soft: color-mix(in oklab, var(--color-emerald-400) 20%, transparent);
+  --strip-soft-ink: var(--color-emerald-300);
+}
+html[data-strip-look] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+html[data-strip-look] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > * {
+  border: 0;
+  transition: scale 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms;
+}
+html[data-strip-look] [data-ui="SideStrip"] :is(a, button)[data-pressed] {
+  scale: 0.92;
+}
+/* A: one rounded group, a hairline frame, no rules between. */
+html[data-strip-look="a"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  padding: 2px;
+  gap: 2px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--strip-line);
+}
+html[data-strip-look="a"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > * {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+html[data-strip-look="a"] [data-ui="SideStrip.primary"] > * {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+/* B: one capsule, a faint fill, no line; a lone button is a circle. */
+html[data-strip-look="b"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  padding: 1px 0;
+  border-radius: 999px;
+  background: var(--strip-fill);
+}
+html[data-strip-look="b"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > * {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+}
+html[data-strip-look="b"] [data-ui="SideStrip.page"]:has(> :only-child) {
+  padding: 0;
+}
+html[data-strip-look="b"] [data-ui="SideStrip.primary"] > * {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+}
+/* C: each button a circle with a faint fill, spaced apart. */
+html[data-strip-look="c"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  gap: 8px;
+}
+html[data-strip-look="c"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > *,
+html[data-strip-look="c"] [data-ui="SideStrip.primary"] > * {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background-color: var(--strip-fill);
+}
+/* D: rounded squares, a fill a step off the page and no line, spaced apart. */
+html[data-strip-look="d"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  gap: 6px;
+}
+html[data-strip-look="d"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > *,
+html[data-strip-look="d"] [data-ui="SideStrip.primary"] > * {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background-color: var(--strip-fill);
+}
+/* E (reference): icons alone, no frame or fill; a press shows a circle. */
+html[data-strip-look="e"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) {
+  gap: 4px;
+}
+html[data-strip-look="e"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > *,
+html[data-strip-look="e"] [data-ui="SideStrip.primary"] > * {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+}
+html[data-strip-look="e"] [data-ui="SideStrip"] :is(a, button)[data-pressed] {
+  background-color: var(--strip-fill);
+}
+/* The primary button, softer: a pale green fill and a green icon (E: the icon alone). */
+html[data-strip-look][data-strip-primary="soft"] [data-ui="SideStrip.primary"] > * {
+  background-color: var(--strip-soft);
+  color: var(--strip-soft-ink);
+}
+html[data-strip-look="e"][data-strip-primary="soft"] [data-ui="SideStrip.primary"] > * {
+  background-color: transparent;
+}
+html[data-strip-look="e"]:not([data-strip-primary="soft"]) [data-ui="SideStrip.primary"] > * {
+  border-radius: 999px;
+}
