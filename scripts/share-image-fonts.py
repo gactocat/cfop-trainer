@@ -4,7 +4,9 @@
 # to the weights and characters the image uses:
 #
 # - Geist (400, 500, 600, 800) and Geist Mono (400, 500, 600), the app's
-#   faces (next/font/google), Latin-1 and the few marks dates use.
+#   faces (next/font/google), Latin-1 and the few marks dates use, with
+#   Latin Extended-A and the Vietnamese letters (precomposed, as the messages
+#   are NFC) so French and Vietnamese words draw in the same face.
 # - Noto Sans JP and Noto Sans SC (400), only the characters the image's
 #   Japanese and Chinese text can have (its words and dates), passed in.
 # - Timer Segments, the app's timer face (src/fonts/timer-segments.woff2,
@@ -29,6 +31,9 @@ fonts_dir, cjk_file, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(out_dir, exist_ok=True)
 
 LATIN = ''.join(chr(c) for c in [*range(0x20, 0x7F), *range(0xA0, 0x100)]) + '  –—‘’“”…·'
+# Latin Extended-A (French œ, Ÿ; Vietnamese ă, đ, ĩ, ũ), Vietnamese ơ, ư and
+# the letters with tone marks (U+1EA0-U+1EF9).
+LATIN += ''.join(chr(c) for c in [*range(0x100, 0x180), 0x1A0, 0x1A1, 0x1AF, 0x1B0, *range(0x1EA0, 0x1EFA)])
 with open(cjk_file, encoding='utf-8') as f:
     CJK = ''.join(sorted(set(f.read()) - set('\n')))
 
