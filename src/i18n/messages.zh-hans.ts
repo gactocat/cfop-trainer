@@ -14,6 +14,7 @@ export const zhHans: TranslatedMessages = {
   "settings.theme.light": "浅色",
   "settings.theme.dark": "深色",
   "legal.links": "隐私与支持",
+  "legal.contact": "联系我们",
   "privacy.title": "隐私政策",
   "privacy.intro": "最后更新：2026 年 12 月 14 日。本政策适用于 CFOP Trainer 网站和 iOS 应用。",
   "privacy.operator.title": "运营者",

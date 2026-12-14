@@ -14,6 +14,7 @@ export const es: TranslatedMessages = {
   "settings.theme.light": "Claro",
   "settings.theme.dark": "Oscuro",
   "legal.links": "Privacidad y soporte",
+  "legal.contact": "Contacto",
   "privacy.title": "Política de privacidad",
   "privacy.intro": "Última actualización: 14 de diciembre de 2026. Esta política se aplica al sitio web y a la app para iOS de CFOP Trainer.",
   "privacy.operator.title": "Quién gestiona la app",

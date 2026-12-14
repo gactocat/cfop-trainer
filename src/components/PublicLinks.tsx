@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useT } from '@/hooks/useT';
+import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 
 export function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useT();
   return <nav data-ui="PublicLinks" aria-label={t('legal.links')} className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
     <Link href="/privacy" onClick={onNavigate} className="press-dim hover:underline">{t('privacy.title')}</Link>
     <Link href="/support" onClick={onNavigate} className="press-dim hover:underline">{t('support.title')}</Link>
+    {INQUIRY_FORM_ON && <Link href="/contact" onClick={onNavigate} className="press-dim hover:underline">{t('legal.contact')}</Link>}
   </nav>;
 }
 
-// The top page (and /account, which shows it) ends with the privacy policy
-// and support links; no other page has them.
+// The top page (and /account, which shows it) ends with the privacy policy,
+// support and (with the inquiry form on) contact links; no other page has them.
 const TOP_PAGES = new Set(['/', '/account']);
 
 export function AppFooter() {
