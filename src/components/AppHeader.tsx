@@ -79,10 +79,13 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   }
   if (first === 'privacy' || first === 'support') return { title: t(`${first}.title`), up: home };
   if (first === 'contact') return { title: t('contact.title'), up: home };
-  if (first === 'dev-notes') return { title: t('devNotes.title'), up: home };
-  if (first === 'inquiries') return { title: t('devInquiries.title'), up: home };
-  if (first === 'help-texts') return { title: t('helpTexts.title'), up: home };
-  if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: home };
+  // The developers' screens are opened from the admin console and lead back to it.
+  if (first === 'console') return { title: t('console.title'), up: home };
+  const adminConsole = { href: '/console', label: t('console.title') };
+  if (first === 'dev-notes') return { title: t('devNotes.title'), up: adminConsole };
+  if (first === 'inquiries') return { title: t('devInquiries.title'), up: adminConsole };
+  if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
+  if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
   if (first === 'stats') {
     // Opened from Full Solve's records, back leads there.
     const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;

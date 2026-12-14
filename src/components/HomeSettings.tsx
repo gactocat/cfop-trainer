@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -9,14 +9,10 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
-import { disconnect } from '@/lib/smart-cube-store';
-import { connectTestCube } from '@/lib/test-cube-store';
-import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
 import { WritableArea } from './AccountBoundary';
-import { AppModal } from './AppModal';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, BusyLabel, buttonClass, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
+import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -55,140 +51,25 @@ const THEME_ICON = (
     <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
   </Icon>
 );
-// Developer mode's rows: code for the mode itself, a sticky note for the notes,
-// a book for the help texts, a signal for the cube monitor, a flask for the cube made in software (not the
-// smart cube's own box), and an arrow turning back for the reset.
-const DEV_MODE_ICON = <Icon><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></Icon>;
-const DEV_NOTES_ICON = <Icon><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6" /></Icon>;
-const HELP_TEXTS_ICON = <Icon><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></Icon>;
-const DEV_CUBE_ICON = (
-  <Icon>
-    <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
-    <path d="M6.453 15h11.094M8.5 2h7" />
-  </Icon>
-);
-// A line of a signal for the cube monitor.
-const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
-// A tray for the inquiries the contact form brings.
-const INQUIRIES_ICON = <Icon><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Icon>;
-const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
-// A link row's icon, drawn as SettingRow and DialogRow draw theirs.
-const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
+// A terminal for the admin console, the developers' own screen.
+const CONSOLE_ICON = <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></Icon>;
 
-// Reset everything (reset-everything.ts): signed in, the account's solves and
-// document are deleted and it is signed out; everything on this device goes.
-// Asked again in a dialog, then the top page loads again as for a first
-// visitor.
-function ResetEverything() {
+// The admin console's row, for the accounts the database lists as developers
+// only: developer mode and the rest of the developers' tools are on its own
+// screen (/console). Across both columns, so it does not sit alone beside an
+// empty half.
+function ConsoleRow() {
   const { t } = useT();
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const reset = async () => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      const { resetEverything } = await import('@/lib/dev-mode/reset-everything');
-      await resetEverything();
-    } catch {
-      // The account could not be emptied; nothing on this device was deleted.
-      setBusy(false);
-      setFailed(true);
-      return;
-    }
-    window.location.replace('/');
-  };
-  return (
-    <SettingRow icon={RESET_ICON} label={t('devMode.reset')} info="dev.reset">
-      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => { setFailed(false); setAsking(true); }}>
-        {t('devMode.reset.action')}
-      </button>
-      {asking && (
-        <AppModal title={t('devMode.reset.confirmTitle')} onClose={() => { if (!busy) setAsking(false); }}>
-          {failed
-            ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('devMode.reset.failed')}</p>
-            : <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>}
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
-            <button data-ui="DevModeSettings.resetConfirm" type="button" disabled={busy} className={buttonClass('danger')} onClick={() => void reset()}>
-              <BusyLabel busy={busy}>{t('devMode.reset.action')}</BusyLabel>
-            </button>
-          </div>
-        </AppModal>
-      )}
-    </SettingRow>
-  );
-}
-
-// Developer mode, for the accounts the database lists as developers only:
-// on or off on this device, the notes written with it and, while it is on,
-// the developer cube (a smart cube made in software; its panel turns it).
-// Nobody else sees it. Turning developer mode off disconnects the cube
-// (DevMode). While it is on, recognition and execution can each be shown
-// scaled for screenshots (shown-time.ts); off, times show as measured.
-function DevModeSettings() {
-  const { t } = useT();
-  const { developer, enabled, setEnabled, timePercents, setTimePercent } = useDevMode();
-  const cube = useSmartCube();
+  const { developer } = useDevMode();
   if (!developer) return null;
-  const devCube = cube.virtual && cube.status !== 'idle';
-  // Across both columns, so it does not sit alone beside an empty half.
   return (
     <SettingsGroup className="overflow-hidden sm:col-span-2">
-      <SettingRow icon={DEV_MODE_ICON} label={t('devMode.title')}>
-        {(labelId) => <Switch checked={enabled} onChange={setEnabled} labelledBy={labelId} />}
-      </SettingRow>
-      <Link href="/dev-notes" data-ui="DevModeSettings.notes"
+      <Link href="/console" data-ui="HomeSettings.console"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(DEV_NOTES_ICON)}
-        <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
+        <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{CONSOLE_ICON}</span>
+        <span className="min-w-0 flex-1 text-sm font-medium">{t('console.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
-      <Link href="/inquiries" data-ui="DevModeSettings.inquiries"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(INQUIRIES_ICON)}
-        <span className="min-w-0 flex-1 text-sm font-medium">{t('devInquiries.title')}</span>
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
-      </Link>
-      <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(HELP_TEXTS_ICON)}
-        <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
-      </Link>
-      {enabled && (
-        <Link href="/cube-monitor" data-ui="DevModeSettings.cubeMonitor"
-          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-          {rowIcon(CUBE_MONITOR_ICON)}
-          <span className="min-w-0 flex-1 text-sm font-medium">{t('cubeMonitor.title')}</span>
-          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
-        </Link>
-      )}
-      {enabled && (
-        <SettingRow icon={DEV_CUBE_ICON} label={t('smartCube.test.title')} info="dev.testCube">
-          {devCube
-            ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
-            : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
-        </SettingRow>
-      )}
-      {enabled && (
-        <SettingRow icon={<StopwatchIcon />} label={t('devMode.timeScale')} info="dev.timeScale">
-          {(labelId) => (
-            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1">
-              {(['recog', 'exec'] as const).map((part) => (
-                <span key={part} className="flex items-center gap-2">
-                  <span id={`${labelId}-${part}`} className="w-11 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    {t(part === 'recog' ? 'solve.stage.recognition' : 'solve.stage.execution')}
-                  </span>
-                  <Slider values={TIME_PERCENTS} value={timePercents[part]} onChange={(percent) => setTimePercent(part, percent)}
-                    format={(percent) => `${percent}%`} labelledBy={`${labelId} ${labelId}-${part}`} />
-                </span>
-              ))}
-            </span>
-          )}
-        </SettingRow>
-      )}
-      {enabled && <ResetEverything />}
     </SettingsGroup>
   );
 }
@@ -221,7 +102,7 @@ export function HomeSettings() {
             detail={mounted && t(cube.status !== 'connected' ? 'smartCube.status.idle' : cube.reconnecting ? 'practice.cube.reconnecting' : 'smartCube.status.connected')} />
           <DialogRow icon={ACCOUNT_ICON} label="account.title" onClick={openAccountDialog} detail={mounted && account} />
         </SettingsGroup>
-        <DevModeSettings />
+        <ConsoleRow />
       </div>
     </Panel>
   );

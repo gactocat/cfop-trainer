@@ -23,7 +23,7 @@
 // viewer's setting; a link made at 60 / 90 (a solve's from Share, a
 // practice attempt's) shows what the screen showed, and the post's time is
 // the link's. A solve's share image's payload and the replays' length are
-// checked too. `--shots` saves the settings row, a solve's result,
+// checked too. `--shots` saves the admin console's Times shown at row, a solve's result,
 // the records, Stats and a practice's result at 100 / 100 and 60 / 90 at
 // 390 px in light and dark.
 import assert from 'node:assert/strict';
@@ -347,9 +347,9 @@ const SCREENS: { name: string; path: string; ready: string; prepare?: (page: Pag
 const SHARED_PRACTICE = { name: 'shared practice', path: `/s?d=${practiceData}`, ready: '[data-ui="PracticeResult.timeline"] [title]' };
 
 async function waitForDevMode(page: Page) {
-  // The settings' developer mode group shows once the database has said yes.
+  // The settings' admin console row shows once the database has said yes.
   await page.goto(`${BASE}/`);
-  await page.locator('[data-ui="DevModeSettings.notes"]').waitFor({ timeout: 20_000 });
+  await page.locator('[data-ui="HomeSettings.console"]').waitFor({ timeout: 20_000 });
 }
 
 async function read(context: BrowserContext, screen: (typeof SCREENS)[number]) {
@@ -539,6 +539,7 @@ try {
         const context = await open(scheme, percents, true);
         const page = await context.newPage();
         await waitForDevMode(page);
+        await page.goto(`${BASE}/console`);
         const row = page.locator('[data-ui="DevModeSettings.timeScale"]').locator('xpath=ancestor::*[@data-ui="SettingRow"][1]');
         await row.scrollIntoViewIfNeeded();
         await page.waitForTimeout(400);

@@ -13,8 +13,15 @@ user id of a developer is written in the code.
 ## Using it
 
 1. Sign in with a developer account. **Settings** on the top page then shows
-   a **Developer mode** switch (開発者モード) and **Developer notes**
-   (開発者メモ). Other accounts and guests see neither.
+   **Admin console** (管理コンソール), a screen of its own (`/console`,
+   `components/AdminConsole.tsx`). Under **App** it has a **Developer mode**
+   switch (開発者モード), **Developer notes** (開発者メモ), **Inquiries** and
+   **Help texts**; under **External services**, links to the dashboards the
+   app runs on (GitHub, Vercel, Supabase, PostHog, App Store Connect, Google
+   Search Console), each opened in a new tab (in the iOS app, in Safari).
+   Only public dashboard URLs go there, never a key, token or webhook URL.
+   Other accounts and guests see none of it, and opening `/console` sends
+   them to the top page; it is not indexed.
 2. Turn **Developer mode** on. It is kept on this device only. While it is
    on, **Developer cube** (デベロッパーキューブ) below connects a smart cube
    made in software, turned from a panel (see `smart-cube.md`). Turning
@@ -50,7 +57,7 @@ with replies shows their number beside its comment.
 ## Times shown scaled
 
 For screenshots, developer mode can show recognition and execution each at
-its own percent, 50 to 150 (steps of 5, 100 at first): the settings' **Times
+its own percent, 50 to 150 (steps of 5, 100 at first): the admin console's **Times
 shown at** row, with a **Recog** and an **Exec** slider, there while
 developer mode is on. The choice is kept on this device only
 (`cfop:dev-time-scale:v1` as `{ recog, exec }`, never the account; the one
@@ -137,7 +144,7 @@ keep the two in step, so no (i) is left out of the list. A text may use
 `**bold**`, `` `code` `` and lines starting `- ` for a list
 (`src/lib/help-markup.ts`; no HTML).
 
-**Help texts** (`/help-texts`, below **Developer notes** in the settings)
+**Help texts** (`/help-texts`, below **Developer notes** in the admin console)
 shows them all, grouped by screen, in English and Japanese as the bubble
 draws them, with their source under **Source**. **Request a change** opens a
 box for what to change; **Save** stores it as a developer note (page
