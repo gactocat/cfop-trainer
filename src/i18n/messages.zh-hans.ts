@@ -91,7 +91,6 @@ export const zhHans: TranslatedMessages = {
   "contact.sent.title": "已收到",
   "contact.sent.reply": "谢谢。回复会通过邮件发送给你。",
   "contact.sent.noReply": "谢谢。你的消息已送达开发者。",
-  "contact.sent.another": "再发送一条",
   "contact.failed": "发送失败。你写的内容仍保留在这里；请重试，或发邮件至 {email}。",
   "contact.offline": "当前处于离线状态。你写的内容仍保留在这里；联网后再发送，或发邮件至 {email}。",
   "contact.limit": "短时间内发送的消息过多。请稍后再试，或发邮件至 {email}。",

@@ -91,7 +91,6 @@ export const es: TranslatedMessages = {
   "contact.sent.title": "Recibido",
   "contact.sent.reply": "Gracias. La respuesta llegará por correo.",
   "contact.sent.noReply": "Gracias. Tu mensaje ha llegado al desarrollador.",
-  "contact.sent.another": "Enviar otro",
   "contact.failed": "No se pudo enviar. Tu mensaje sigue aquí; vuelve a intentarlo o escribe a {email}.",
   "contact.offline": "Estás sin conexión. Tu mensaje sigue aquí; envíalo cuando vuelvas a tener conexión o escribe a {email}.",
   "contact.limit": "Demasiados mensajes en poco tiempo. Inténtalo más tarde o escribe a {email}.",

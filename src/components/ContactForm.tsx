@@ -115,9 +115,6 @@ function ContactForm() {
       return;
     }
     setSent({ reply: !!replyEmail });
-    setMessage('');
-    setCategory(null);
-    setInquiryId(null);
   };
 
   if (sent) {
@@ -125,9 +122,6 @@ function ContactForm() {
       <div data-ui="ContactForm.sent" role="status" className={`${CARD} space-y-3 px-4 py-5`}>
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{t('contact.sent.title')}</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">{t(sent.reply ? 'contact.sent.reply' : 'contact.sent.noReply')}</p>
-        <div className="pt-1">
-          <button type="button" className={buttonClass('secondary')} onClick={() => { setSent(null); setResult(null); }}>{t('contact.sent.another')}</button>
-        </div>
       </div>
     );
   }
