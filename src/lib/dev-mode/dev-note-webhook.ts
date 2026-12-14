@@ -9,6 +9,8 @@
 // Framework-free, with fetch and the settings passed in, so
 // scripts/verify-dev-notes.mts can drive it with fixtures.
 
+import { checkDeveloper } from './developer-check';
+
 export interface DevNoteHandlerOptions {
   supabaseUrl?: string;
   supabaseKey?: string;
@@ -76,21 +78,11 @@ export function createDevNoteHandler(options: DevNoteHandlerOptions) {
     let id: unknown;
     try { id = (JSON.parse(raw) as { id?: unknown } | null)?.id; } catch { /* checked below */ }
     if (typeof id !== 'string' || !UUID.test(id)) return reply(400, { ok: false, reason: 'id' });
-    const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1];
-    if (!token) return reply(401, { ok: false, reason: 'token' });
-
-    const asUser = { apikey: options.supabaseKey, Authorization: `Bearer ${token}` };
+    const asked = { ...options, supabaseUrl: supabase, fetcher };
     try {
-      // The token is the signed-in account's (Auth also refuses one signed out or deleted).
-      const user = await fetcher(`${supabase}/auth/v1/user`, { headers: asUser, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
-      const userId = user.ok ? ((await user.json()) as { id?: unknown }).id : null;
-      if (typeof userId !== 'string') return reply(401, { ok: false, reason: 'token' });
-
-      const developer = await fetcher(`${supabase}/rest/v1/rpc/is_developer`, {
-        method: 'POST', headers: { ...asUser, 'Content-Type': 'application/json' }, body: '{}',
-        cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!developer.ok || (await developer.json()) !== true) return reply(403, { ok: false, reason: 'not a developer' });
+      const check = await checkDeveloper(request, asked);
+      if (!check.ok) return reply(check.status, { ok: false, reason: check.reason });
+      const { userId, asUser } = check;
 
       // Row-level security returns the note only to a developer (only to its
       // writer before 20261203000000_dev_notes_shared.sql); only the writer's

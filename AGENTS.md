@@ -7,13 +7,15 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC; account data is held only in client memory.
-Next.js has six API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has seven API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
 `/api/inquiry`, which saves the contact form's inquiry and tells a webhook
 (`docs/support.md`; the form shows only with `NEXT_PUBLIC_INQUIRY_FORM=1`),
 `/api/share-image`, which draws a solve's share image,
-`/api/solve-card`, a shared solve link's card image, and `/api/build`, the
+`/api/solve-card`, a shared solve link's card image, `/api/reports`, the
+admin console's daily reports and feature pages read from and replied to in
+a private GitHub repository (developers only, `docs/reports.md`), and `/api/build`, the
 deployed build's id, which turns an open tab's next move into a full page
 load after a deploy (`lib/deploy-watch.ts`, `docs/deploys.md`). Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
@@ -81,7 +83,8 @@ without an error).
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
-  `/api/share-image`, `/api/solve-card`, `/api/build`) and `page.web.tsx` (`/s`)
+  `/api/share-image`, `/api/solve-card`, `/api/reports`, `/api/build`) and
+  `page.web.tsx` (`/s`, `/reports`)
   everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,
@@ -213,7 +216,9 @@ without an error).
   `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
-  turns and packets, in memory only. See `docs/dev-mode.md`.
+  turns and packets, in memory only. See `docs/dev-mode.md`. The console's Reports
+  (`/reports`, `components/Reports.tsx`, website only) show Cube Coach's
+  daily reports and feature pages, with replies (`docs/reports.md`).
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

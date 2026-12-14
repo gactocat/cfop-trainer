@@ -35,6 +35,10 @@ const DEV_CUBE_ICON = (
 const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
 // A tray for the inquiries the contact form brings.
 const INQUIRIES_ICON = <Icon><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Icon>;
+// A line rising over a page for the daily reports.
+const REPORTS_ICON = <Icon><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-6" /></Icon>;
+// The reports are read through the website's server; the iOS app has none, so it does not show them.
+const SHOW_REPORTS = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
 const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
@@ -85,7 +89,7 @@ function ResetEverything() {
 }
 
 // Developer mode: on or off on this device, the notes written with it, the
-// inquiries, the help texts and, while it is on, the cube monitor and the
+// inquiries, the daily reports (website only), the help texts and, while it is on, the cube monitor and the
 // developer cube (a smart cube made in software; its panel turns it).
 // Turning developer mode off disconnects the cube
 // (DevMode). While it is on, recognition and execution can each be shown
@@ -112,6 +116,14 @@ function DevModeSettings() {
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devInquiries.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
+      {SHOW_REPORTS && (
+        <Link href="/reports" data-ui="DevModeSettings.reports"
+          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+          {rowIcon(REPORTS_ICON)}
+          <span className="min-w-0 flex-1 text-sm font-medium">{t('reports.title')}</span>
+          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        </Link>
+      )}
       <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(HELP_TEXTS_ICON)}
