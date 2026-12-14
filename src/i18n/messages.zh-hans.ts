@@ -186,7 +186,6 @@ export const zhHans: TranslatedMessages = {
   'update.available.body': 'CFOP Trainer {version} 已在 App Store 上架。',
   'update.openStore': '打开 App Store',
   'update.later': '稍后',
-  'settings.review': '在 App Store 撰写评论',
   'nav.forward': '前进',
   'nav.home': '返回首页',
   'grid.selectShown': '选择（显示 {total} 种情况中的 {count} 种）',

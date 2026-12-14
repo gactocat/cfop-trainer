@@ -186,7 +186,6 @@ export const es: TranslatedMessages = {
   'update.available.body': 'CFOP Trainer {version} ya está en el App Store.',
   'update.openStore': 'Abrir App Store',
   'update.later': 'Más tarde',
-  'settings.review': 'Escribir una reseña en el App Store',
   'nav.forward': 'Adelante',
   'nav.home': 'Ir al inicio',
   'grid.selectShown': 'Seleccionar ({count} de {total} casos visibles)',

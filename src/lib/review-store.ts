@@ -83,8 +83,3 @@ async function ask() {
   write(withAsked(state, version, now));
   void NativeBridge.requestReview().catch(() => {});
 }
-
-/** The App Store's page for writing a review (Settings, any time). */
-export function writeReview() {
-  void NativeBridge.openAppStore({ review: true }).catch(() => {});
-}

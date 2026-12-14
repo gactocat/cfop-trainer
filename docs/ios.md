@@ -110,8 +110,8 @@ plugin and asset changes, including Swift Package resolution files.
   `lib/review-store.ts`, `scripts/verify-review-prompt.mts`). Apple shows it
   at most three times a year and may show nothing; the app cannot tell.
   Never ask first whether someone likes the app, and never give anything
-  for a review. Settings has "Write a review on the App Store" in the app
-  only (`?action=write-review`).
+  for a review. This prompt is the only way the app asks; there is no
+  review row in Settings.
   To try it on the simulator, launch a debug build with
   `-CFOPReviewSeed 12` (as if 12 results on the three days before, first
   opened two weeks ago; debug builds only) and make a PB; the device log
