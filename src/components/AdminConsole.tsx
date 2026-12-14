@@ -155,40 +155,52 @@ function DevModeSettings() {
   );
 }
 
-const EXTERNAL_ICON = <Icon className="size-4"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></Icon>;
+const EXTERNAL_ICON = <Icon className="size-3"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></Icon>;
 
 const POSTHOG = 'https://us.posthog.com/project/786126';
 const VERCEL = 'https://vercel.com/gactocats-projects/cfop-trainer';
 const GITHUB = 'https://github.com/gactocat/cfop-trainer';
 
-// The services, by name (English in every language) and what each link opens.
-const SERVICES: { name: string; detail: MessageKey; href: string }[] = [
-  { name: 'GitHub', detail: 'console.link.repository', href: GITHUB },
-  { name: 'GitHub Actions', detail: 'console.link.actions', href: `${GITHUB}/actions` },
-  { name: 'Vercel', detail: 'console.link.deployments', href: `${VERCEL}/deployments` },
-  { name: 'Vercel Web Analytics', detail: 'console.link.webAnalytics', href: `${VERCEL}/analytics` },
-  { name: 'Supabase', detail: 'console.link.supabase', href: 'https://supabase.com/dashboard/project/lwlsbgcksljmonggtiex' },
-  { name: 'PostHog', detail: 'console.link.dashboard', href: `${POSTHOG}/dashboard/2448933` },
-  { name: 'PostHog Error tracking', detail: 'console.link.errors', href: `${POSTHOG}/error_tracking` },
-  { name: 'PostHog Session replay', detail: 'console.link.replay', href: `${POSTHOG}/replay/home` },
-  { name: 'App Store Connect', detail: 'console.link.appStoreConnect', href: 'https://appstoreconnect.apple.com/apps/6814041928/distribution' },
-  { name: 'Google Search Console', detail: 'console.link.searchConsole', href: 'https://search.google.com/search-console?resource_id=sc-domain%3Acfop.app' },
+// One row a site, by name (English in every language), with a small link for
+// each place opened there; a site with one place has one Open.
+const SERVICES: { name: string; links: { label: MessageKey; href: string }[] }[] = [
+  { name: 'GitHub', links: [
+    { label: 'console.link.repository', href: GITHUB },
+    { label: 'console.link.actions', href: `${GITHUB}/actions` },
+  ] },
+  { name: 'Vercel', links: [
+    { label: 'console.link.deployments', href: `${VERCEL}/deployments` },
+    { label: 'console.link.analytics', href: `${VERCEL}/analytics` },
+  ] },
+  { name: 'Supabase', links: [{ label: 'console.link.open', href: 'https://supabase.com/dashboard/project/lwlsbgcksljmonggtiex' }] },
+  { name: 'PostHog', links: [
+    { label: 'console.link.dashboard', href: `${POSTHOG}/dashboard/2448933` },
+    { label: 'console.link.errors', href: `${POSTHOG}/error_tracking` },
+    { label: 'console.link.replay', href: `${POSTHOG}/replay/home` },
+  ] },
+  { name: 'App Store Connect', links: [{ label: 'console.link.open', href: 'https://appstoreconnect.apple.com/apps/6814041928/distribution' }] },
+  { name: 'Google Search Console', links: [{ label: 'console.link.open', href: 'https://search.google.com/search-console?resource_id=sc-domain%3Acfop.app' }] },
 ];
 
-// Each opens in a new tab (in the iOS app, in Safari).
+// Each link opens in a new tab (in the iOS app, in Safari). Where the links
+// do not fit beside the name, they go whole onto a line of their own under it.
 function ServiceLinks() {
   const { t } = useT();
   return (
     <SettingsGroup className="overflow-hidden">
       {SERVICES.map((service) => (
-        <a key={service.href} href={service.href} target="_blank" rel="noopener noreferrer" data-ui="AdminConsole.service"
-          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-          <span className="min-w-0 flex-1">
-            <span lang="en" className="block text-sm font-medium">{service.name}</span>
-            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{t(service.detail)}</span>
+        <div key={service.name} data-ui="AdminConsole.service" className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+          <span lang="en" className="mr-auto text-sm font-medium">{service.name}</span>
+          <span className="ml-auto flex gap-1">
+            {service.links.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" data-ui="AdminConsole.serviceLink"
+                className={`${buttonClass('secondary', 'sm')} gap-1! px-2!`}>
+                {t(link.label)}
+                <span className="text-zinc-400 dark:text-zinc-500">{EXTERNAL_ICON}</span>
+              </a>
+            ))}
           </span>
-          <span className="shrink-0 text-zinc-400 dark:text-zinc-500">{EXTERNAL_ICON}</span>
-        </a>
+        </div>
       ))}
     </SettingsGroup>
   );
