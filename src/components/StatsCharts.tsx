@@ -236,7 +236,16 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
   const weeks = useMemo(() => activityWeeks(today), [today]);
   const total = (c: DayCount | undefined) => (c ? c.solves + c.practice : 0);
   const level = useMemo(() => activityLevels([...days.values()].map(total)), [days]);
-  const monthName = useMemo(() => new Intl.DateTimeFormat(intl, { month: 'short' }), [intl]);
+  // The month as a date writes it, which is shorter in some languages (Vietnamese
+  // "thg 7" for "Tháng 7"), unless that is a bare number (Japanese, Chinese).
+  const monthName = useMemo(() => {
+    const own = new Intl.DateTimeFormat(intl, { month: 'short' });
+    const inDate = new Intl.DateTimeFormat(intl, { month: 'short', day: 'numeric' });
+    return { format: (date: Date) => {
+      const part = inDate.formatToParts(date).find((p) => p.type === 'month')?.value;
+      return part && /\D/.test(part) ? part : own.format(date);
+    } };
+  }, [intl]);
   const dayName = useMemo(() => new Intl.DateTimeFormat(intl, { month: 'short', day: 'numeric', weekday: 'short' }), [intl]);
   const weekday = useMemo(() => new Intl.DateTimeFormat(intl, { weekday: 'short' }), [intl]);
   // As wide as the panel lets the year be (squares of 11 to 16 px), scrolled to the latest weeks where it does not fit.
