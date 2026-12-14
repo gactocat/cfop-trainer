@@ -14,11 +14,11 @@ import type { PllId } from '@/types/pll';
 import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
-import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE } from './SolveStages';
+import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
 import { Badge, CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
-const { TABLE, ROW, HEAD, NAME, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
+const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 type Range = 'all' | '100' | '12';
@@ -76,8 +76,9 @@ const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-zinc-80
 /** The stages' means as the stages table lays them out: time, moves, TPS, recognition, execution; the share beside the name, the best and skips under. */
 function MeansTable({ stats }: { stats: StageStats }) {
   const { t } = useT();
+  const fit = useStagesFit(stats);
   return (
-    <div className="@container -mx-2 overflow-x-auto overflow-y-hidden px-2">
+    <div ref={fit} className={BOX}>
       <div data-ui="StatsStages.table" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
         <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
           <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
@@ -97,7 +98,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
               <div key={s.stage} role="row" className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-zinc-800 dark:text-zinc-100`}>
                 <StageMark stage={s.stage} tall className="absolute inset-y-1.5 left-0" />
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
-                  <span className="pl-0.5 max-[360px]:pl-0">{t(STAGE_LABEL[s.stage])}</span>
+                  <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
                   {/* Its share of the mean solve. */}
                   <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / stats.totalMs) : ''}</span>
                 </span>

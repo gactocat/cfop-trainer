@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
@@ -81,21 +81,30 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
  * 320 px, a minute's solve with stages over 10 s included, rather than
  * scrolling; a stage's moves there wrap so no line is left with a move
  * alone (text-wrap: pretty). From 375 px nothing changes.
+ *
+ * Wider still than its box at any width (a slow solve's long times), the
+ * box is marked `data-fit` (`useStagesFit`): 1 for the narrow phone's gaps,
+ * 2 for the narrowest's sizes too, as far as it takes to fit. A table that
+ * fits is never marked, so it is drawn as above.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px]';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px] group-data-[fit=1]/stages:gap-x-[3px] group-data-[fit=2]/stages:gap-x-[2px]';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium text-right max-[360px]:text-[10px] @sm:text-xs';
+const HEAD = 'text-[11px] font-medium text-right max-[360px]:text-[10px] @sm:text-xs group-data-[fit=2]/stages:text-[10px]';
 const CELL = 'font-mono tabular-nums text-right';
 /** A stage's name, the row's head. */
-const NAME = 'text-sm font-medium max-[360px]:text-[13px]';
+const NAME = 'text-sm font-medium max-[360px]:text-[13px] group-data-[fit=2]/stages:text-[13px]';
 /** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
-const TIME = `${CELL} text-[13px] font-semibold max-[360px]:text-xs sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px]`;
+const TIME = `${CELL} text-[13px] font-semibold max-[360px]:text-xs sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px] group-data-[fit=2]/stages:text-xs`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-zinc-500 max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] dark:text-zinc-400`;
+const NUM = `${CELL} text-[11px] text-zinc-500 max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] group-data-[fit=2]/stages:text-[10px] dark:text-zinc-400`;
 /** Execution, the last figure: under 375 px a little apart from recognition's, both times, so the two never read as one. */
-const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px]';
+const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px] group-data-[fit=1]/stages:pl-0.5 group-data-[fit=2]/stages:pl-[3px]';
 /** The case's badge beside a name, tighter on the narrowest phones. */
-const CASE = 'max-[360px]:px-1 max-[360px]:text-[10px]';
+const CASE = 'max-[360px]:px-1 max-[360px]:text-[10px] group-data-[fit=2]/stages:px-1 group-data-[fit=2]/stages:text-[10px]';
+/** A name's room after the stage's mark, given up on the narrowest phones. */
+const NAME_ROOM = 'pl-0.5 max-[360px]:pl-0 group-data-[fit=2]/stages:pl-0';
+/** The box the table scrolls in, if it must: the `group` its `data-fit` is read from. */
+const BOX = 'group/stages @container -mx-2 overflow-x-auto overflow-y-hidden px-2';
 /** The panel around the table, its padding a step thinner on a narrow phone. */
 const STAGES_PANEL = 'max-[375px]:p-2.5';
 const MUTED = 'text-zinc-500 dark:text-zinc-400';
@@ -121,7 +130,40 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  */
 const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
-export const STAGES_TABLE = { TABLE, ROW, HEAD, NAME, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
+export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
+
+/** Marks the box one step tighter (`data-fit` 1, then 2) while the table is wider than it; unmarked when it fits as drawn. */
+function fitTable(box: HTMLElement) {
+  delete box.dataset.fit;
+  for (const level of ['1', '2']) {
+    if (box.scrollWidth <= box.clientWidth) return;
+    box.dataset.fit = level;
+  }
+}
+
+/**
+ * The stages table's box, fitted to its width (`data-fit`): measured as it
+ * is set in place, so the first frame is already fitted, again when the box
+ * changes width and once the fonts are in, and anew for other contents
+ * (`contents`, what the table shows). Only the box is watched: marking it
+ * changes the table's width, never the box's.
+ */
+export function useStagesFit(contents: unknown) {
+  return useCallback((box: HTMLDivElement | null) => {
+    if (!box) return;
+    let live = true;
+    fitTable(box);
+    const observer = new ResizeObserver(() => fitTable(box));
+    observer.observe(box);
+    void document.fonts?.ready.then(() => { if (live) fitTable(box); });
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+    // `contents` changes what the table holds, so it is measured again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contents]);
+}
 
 const RING = 20;
 const RING_STROKE = 3;
@@ -310,6 +352,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   const lastLayer = useMemo(() => recordLastLayer(record), [record]);
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
+  const fit = useStagesFit(record);
   if (stages.length === 0) return null;
   return (
     <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} />} className={`w-full ${STAGES_PANEL} ${className}`}>
@@ -320,7 +363,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
         finger's vertical drag from the page on iOS. The room below holds
         that reach, and the hidden overflow keeps the box from ever having one.
       */}
-      <div className="@container -mx-2 -mb-2 overflow-x-auto overflow-y-hidden px-2 pb-2">
+      <div ref={fit} className={`${BOX} -mb-2 pb-2`}>
         <div data-ui="SolveStages" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
@@ -355,7 +398,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     className={`absolute left-0 ${lines ? 'inset-y-1.5' : 'top-1/2 -translate-y-1/2'}`} />
                   {/* The name and what goes beside it in columns of their own, so every badge starts at one place. */}
                   <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
-                    <span className="flex items-center pl-0.5 max-[360px]:pl-0">
+                    <span className={`flex items-center ${NAME_ROOM}`}>
                       {onPick ? (
                         // The name takes the press for the whole row (stretched over it), so the badge beside it can be pressed on its own.
                         <button type="button" data-press-up aria-current={marked || undefined} onClick={() => { if (!marked) selectionHaptic(); onPick(stage.stage); }}
@@ -397,7 +440,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                               {stage.stage === playing ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                             </button>
                           )}
-                          <span className="min-w-0 flex-1 max-[375px]:text-pretty"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
+                          <span className="min-w-0 flex-1 max-[375px]:text-pretty group-data-[fit]/stages:text-pretty"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
                           {(bulb || read?.slipped) && (
                             // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
                             <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
