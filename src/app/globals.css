@@ -559,6 +559,8 @@ html[data-strip-look="c"] [data-ui="SideStrip.primary"] > * {
   width: 44px;
   height: 44px;
   border-radius: 999px;
+}
+html[data-strip-look="c"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > * {
   background-color: var(--strip-fill);
 }
 /* D: rounded squares, a fill a step off the page and no line, spaced apart. */
@@ -570,6 +572,8 @@ html[data-strip-look="d"] [data-ui="SideStrip.primary"] > * {
   width: 46px;
   height: 46px;
   border-radius: 13px;
+}
+html[data-strip-look="d"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > * {
   background-color: var(--strip-fill);
 }
 /* E (reference): icons alone, no frame or fill; a press shows a circle. */
@@ -582,7 +586,7 @@ html[data-strip-look="e"] [data-ui="SideStrip.primary"] > * {
   height: 44px;
   border-radius: 999px;
 }
-html[data-strip-look="e"] [data-ui="SideStrip"] :is(a, button)[data-pressed] {
+html[data-strip-look="e"] :is([data-ui="SideStrip.nav"], [data-ui="SideStrip.page"]) > [data-pressed] {
   background-color: var(--strip-fill);
 }
 /* The primary button, softer: a pale green fill and a green icon (E: the icon alone). */
