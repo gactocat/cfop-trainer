@@ -16,6 +16,7 @@ import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { StopwatchIcon } from './ui';
 import { OLLLLView } from './OLLLLView';
+import { OLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { OLL_IDS, type OLLCategory, type OLLId } from '@/types/oll';
 import { selectionHaptic } from '@/lib/haptics';
 
@@ -44,8 +45,6 @@ const CATEGORY_KEYS: Record<OLLCategory, MessageKey> = {
   'line-shapes': 'oll.category.line-shapes',
 };
 
-const CATEGORY_ORDER: OLLCategory[] = ["dot-case", "square-shapes", "lightning-shapes", "fish-shapes", "knight-move-shapes", "ocll", "all-corners-oriented", "awkward-shapes", "p-shapes", "t-shapes", "c-shapes", "w-shapes", "l-shapes", "line-shapes"];
-
 export function OLLGrid() {
   const { ready: algReady, starredFor } = useOLLAlgorithms();
   const selection = useOLLRandomSelection();
@@ -61,7 +60,7 @@ export function OLLGrid() {
   const visibleFor = (items: typeof ALL_OLLS) =>
     mounted && !selectionMode ? items.filter((p) => selection.isSelected(p.id)) : items;
 
-  const grouped = CATEGORY_ORDER.map((cat) => ({
+  const grouped = OLL_CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: ALL_OLLS.filter((p) => p.category === cat),
   }));

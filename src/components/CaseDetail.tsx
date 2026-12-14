@@ -53,7 +53,7 @@ export type CaseView = 'case' | 'times' | 'time';
  * from anyone with data of their own (see display-init-script.ts).
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  view = 'case', practice, caseId, name, ready, records: saved, presets, presetsPending, figure, player, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  view = 'case', practice, caseId, name, ready, records: saved, presets, presetsPending, figure, player, neighbours, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
   view?: CaseView;
   practice: Practice;
@@ -66,6 +66,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   figure: ReactNode;
   /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
   player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
+  /** Links to the cases before and after this one (CaseNeighbours), at the page's foot. */
+  neighbours: ReactNode;
   form: (props: { record: R | null; onSubmit: (algorithm: string, auf: R['auf']) => void; onCancel: () => void }) => ReactNode;
   onAdd: (algorithm: string, auf: R['auf']) => void;
   onSetStar: (id: string) => void;
@@ -213,6 +215,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
       </Panel>
 
       <SmartSolveHistory practice={practice} caseId={caseId} />
+
+      {neighbours}
     </div>
   );
 }

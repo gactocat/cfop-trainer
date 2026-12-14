@@ -16,6 +16,7 @@ import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { StopwatchIcon } from './ui';
 import { PllLLView } from './PllLLView';
+import { PLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
 import { selectionHaptic } from '@/lib/haptics';
 
@@ -33,7 +34,6 @@ const CATEGORY_KEYS: Record<PllCategory, MessageKey> = {
   'ec-pll': 'pll.category.ec-pll',
 };
 
-const CATEGORY_ORDER: PllCategory[] = ['epll', 'cpll', 'ec-pll'];
 
 export function PllGrid() {
   const { ready: algReady, starredFor } = useAlgorithms();
@@ -50,7 +50,7 @@ export function PllGrid() {
   const visibleFor = (items: typeof ALL_PLLS) =>
     mounted && !selectionMode ? items.filter((p) => selection.isSelected(p.id)) : items;
 
-  const grouped = CATEGORY_ORDER.map((cat) => ({
+  const grouped = PLL_CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: ALL_PLLS.filter((p) => p.category === cat),
   }));

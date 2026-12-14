@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
+import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useT } from '@/hooks/useT';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { uniquePresets } from '@/lib/algorithm-presets';
@@ -11,6 +12,7 @@ import { splitF2LAuf } from '@/lib/f2l-auf';
 import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { F2LId } from '@/types/f2l';
 import { CaseDetail, caseOrder, type CaseView } from './CaseDetail';
+import { CaseNeighbours } from './CaseNeighbours';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { F2LAlgorithmForm } from './F2LAlgorithmForm';
 import { LINK } from './ui';
@@ -24,7 +26,8 @@ interface F2LDetailProps {
 export function F2LDetail({ f2lId, view }: F2LDetailProps) {
   const { t } = useT();
   const def = getF2LDefinition(f2lId);
-  const { ready, all, add, update, setStar, remove, removeTime } = useF2LAlgorithms();
+  const { ready, all, starredFor, add, update, setStar, remove, removeTime } = useF2LAlgorithms();
+  const selection = useF2LRandomSelection();
   const records = useMemo(() => caseOrder(all.filter((r) => r.f2lId === f2lId)), [all, f2lId]);
   const star = ready ? records.find((r) => r.isStarred) ?? null : null;
 
@@ -57,6 +60,12 @@ export function F2LDetail({ f2lId, view }: F2LDetailProps) {
       player={(record, onPlayer) => (
         <F2L3DPlayer algorithm={record.algorithm} setupAlg={def.setupAlg} auf={record.auf} className="size-full" onPlayer={onPlayer} />
       )}
+      neighbours={<CaseNeighbours practice="f2l" caseId={f2lId} selected={selection.ready ? selection.selected : null} figure={(id) => {
+        const d = getF2LDefinition(id as F2LId);
+        const s = ready ? starredFor(id as F2LId) : null;
+        // As the list's card draws it.
+        return d && <F2L3DPlayer algorithm={s?.algorithm ?? d.primaryAlg} setupAlg={d.setupAlg} auf={s?.auf ?? 'U0'} flat className="size-full" />;
+      }} />}
       form={({ record, onSubmit, onCancel }) => (
         <F2LAlgorithmForm f2lId={f2lId} initialValue={record?.algorithm} initialAuf={record?.auf}
           submitLabel={record ? t('common.update') : undefined} onSubmit={onSubmit} onCancel={onCancel} />
