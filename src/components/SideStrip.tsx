@@ -27,10 +27,10 @@ export function StripPortal({ children, primary = false }: { children: ReactNode
   return slot && !hidden && createPortal(children, slot);
 }
 
-/** The groups' column: a little wider than the bar (48 px) and the groups (53 px), centred on it, not on the strip. */
+/** The groups' column: a little wider than the bar (48 px) and the groups (46 px), centred on it, not on the strip. */
 const COLUMN = 60;
 /**
- * The strip's two groups, each one frame (ICON_GROUP): `nav` (home, back,
+ * The strip's two groups, each one capsule (ICON_GROUP): `nav` (home, back,
  * forward) centred in the room the clock and the Dynamic Island leave on
  * the strip (above or below them), at the same height on every page whatever the foot
  * holds; the page's own icons at the foot, shown only when it has some,

@@ -213,7 +213,7 @@ without an error).
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
-  in the iOS app: home, back and forward in one framed group, and the page's
+  in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them
   (a page puts one there with `StripPortal` when `useSideStrip()` is set), from what `NativeBridge.swift` reads
   (`docs/ios.md`). Without a strip nothing changes.

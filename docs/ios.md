@@ -87,7 +87,7 @@ plugin and asset changes, including Swift Package resolution files.
   the bar's top end, or at its foot on the outer screen turned one way), and sends them to
   the page (`NativeBridge.sideStrip` and its `sideStrip` event; it looks again
   every half second while there is a strip). The page then sets the header's
-  icons in it (`SideStrip.tsx`, `lib/side-strip.ts`), in two framed groups
+  icons in it (`SideStrip.tsx`, `lib/side-strip.ts`), in two capsules
   (`ICON_GROUP` in `ui.tsx`): home, back and forward in the middle, and the
   page's own header icons (records, times, session, stats, Select) at the
   foot, then the screen's primary button as a green icon (Random, Timer,
