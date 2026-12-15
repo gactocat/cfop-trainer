@@ -21,8 +21,8 @@ const FIGURE = { f2l: 'size-16 shrink-0', oll: 'size-14 shrink-0', pll: 'size-14
  * Links to the cases before and after this one at the foot of its page,
  * each with the case drawn small as its list's card draws it (`figure`).
  * They step through the list's selection (`selected`; see caseNeighbours):
- * one link at either end, none when the selection is this case alone.
- * Centred, so a lone link does not sit in a corner. Until the selection is
+ * the ends wrap round to the other end, and there are no links when the
+ * selection is this case alone. Until the selection is
  * read (`selected` null: the prerendered page) the links are those of the
  * whole list, kept out of sight so they do not change in view.
  */

@@ -23,13 +23,16 @@ const LIST_ORDER: Record<Practice, string[]> = {
 /**
  * The cases before and after this one, in its list's order, among the cases
  * the list shows: its selection (a loaded set is one), when this case is in
- * it; else every case, as with nothing selected. Null at either end, and
- * both null when the selection holds this case alone.
+ * it; else every case, as with nothing selected. The ends wrap round: the
+ * first case's previous is the last, the last's next the first (with two
+ * cases both are the other one). Both null when the selection holds this
+ * case alone.
  */
 export function caseNeighbours(practice: Practice, caseId: string, selected: ReadonlySet<string> | null): { previous: string | null; next: string | null } {
   const all = LIST_ORDER[practice];
   const ids = selected?.has(caseId) ? all.filter((id) => selected.has(id)) : all;
   const i = ids.indexOf(caseId);
-  if (i < 0) return { previous: null, next: null };
-  return { previous: ids[i - 1] ?? null, next: ids[i + 1] ?? null };
+  const n = ids.length;
+  if (i < 0 || n < 2) return { previous: null, next: null };
+  return { previous: ids[(i - 1 + n) % n], next: ids[(i + 1) % n] };
 }
