@@ -1247,7 +1247,7 @@ const ja: Messages = {
   "reports.frameTitle": "{date} のレポート",
   "reports.generated": "{when} に作成",
   "reports.noHtml": "この日のレポートのページはありません。",
-  "reports.daily": "日報",
+  "reports.daily": "デイリー",
   "reports.tabs": "表示するレポート",
   "reports.closed": "終了",
   "reports.released": "{date} に公開",
