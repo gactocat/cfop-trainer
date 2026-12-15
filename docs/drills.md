@@ -1,6 +1,6 @@
 # Drills
 
-Drills repeat one skill. Two samples are being tried out, shown only while
+Drills repeat one skill. Samples are being tried out, shown only while
 developer mode is on: the top page's **Drills** group (after Solve), with a
 tile for each. Others see nothing of them: the group is left out, their
 pages send them to the top page, the pages say noindex and are not in the
@@ -73,6 +73,67 @@ slowest and the cases missed.
   off the top's axis is read as the case those turns solve (undone on a
   solved cube and named by `pllCaseOf`), which is wrong.
 
+## AUF prediction (`/drills/auf`)
+
+A PLL and its algorithm (the one starred for the case, else its first
+preset without the AUF it is written with), and the turn of the top that
+goes before it or after it (`lib/drills/auf-predict.ts`). The right AUFs
+are found by trying all sixteen pairs on the case's state, so a case that
+looks the same turned (H: any; Z, E, N: two) takes any AUF that works, and
+an AUF is a turn of the top as the case is held, before the algorithm and
+after it. Ten questions make a session, of all 21 cases or those picked for
+PLL's Random, cases missed lately asked more often (as two-side's).
+
+- **Quiz** (no cube): the case as the 3D cube shows it, held from a random
+  side, with the algorithm. Asked about the AUF after it (the case shown
+  ready for the algorithm) or before it (a random AUF either side), answered
+  from None, U, U', U2. A right answer goes on by itself; a wrong one names
+  the right ones and waits for Next. The session ends with the share right,
+  the median time of the right answers, the time of each and the cases
+  missed.
+- **Smart cube**: the case set up as guided (a random AUF either side),
+  then the AUF, the algorithm and the AUF turned in one go; the attempt ends
+  solved, or still for 2.5 s in a PLL's state. The AUF before is the turns
+  of the top before the first turn of another face; the AUF after, the turns
+  of one face from where the cube is solved but for it. Quarter turns over
+  those needed (U then U' back, U U U for U') are extra; the gap from the
+  algorithm's last turn to the AUF's first is a stop when it is over twice
+  the usual gap between the algorithm's turns and 150 ms over it (250 ms on
+  a cube without a clock). The algorithm turned is read as a solve's PLL is
+  (`matchedAlgorithm`, the starred one tried first); any algorithm that
+  solves the case is accepted. The result shows Pre-AUF and Post-AUF (OK or
+  the extra quarters), Gap, Time and the turns on a line (AUFs blue, amber
+  with extra turns, the algorithm grey, the gap shaded); the session panel,
+  each attempt's gap (green clean). Clean is solved with no extra quarter.
+
+## Algorithm repeat (`/drills/alg-repeat`)
+
+One algorithm turned 3, 5 (at first) or 10 times in a row
+(`lib/drills/alg-reps.ts`): the starred one of a case of PLL, OLL or F2L,
+from the list's Random selection (all its cases without one), at random,
+its slowest (the median of the starred algorithm's last five practice
+times) or the case chosen.
+
+- **Timer** (no cube): the hold timer times them all; a repetition's time
+  is the time shared out.
+- **Smart cube**: no setup; the turns are followed through the algorithm's
+  moves as a setup's are (`advanceGuide`), from the cube held as the list's
+  practice holds it, each repetition from how the last left it. A move's
+  time is its first quarter to the quarter that finished it, on the cube's
+  clock; a gap before a move over twice the usual gap (the median) and 150
+  ms over it (250 ms without a clock) is a stop, the gap between two
+  repetitions counting as before move 1. A turn that does not fit marks the
+  repetition broken and stops following: Go on starts the next repetition
+  from the next turn, Start over begins again. The result shows Per rep
+  (the mean of those without a mistake), Spread (their standard deviation),
+  Stops, Longest stop and TPS; a row a repetition with a dot a move from its
+  first and the stops shaded and named by the move after them, so a regrip
+  lines up as a column; and the moves in a row with the repetitions that
+  stopped before each.
+
+Ten attempts make a session (a new one when the way or the count changes);
+its panel shows the time a repetition (and on a cube the stops) of each.
+
 ## Checks
 
 `scripts/verify-drills.mts` (CI): the moves and readings, every look of
@@ -82,3 +143,11 @@ case's algorithms turned on a cube read as that case.
 stand-in Supabase): the gates, the lookahead on the developer cube on the
 beat, with two beats left out and with a pause, and the two-side quiz and
 cube flows, right and wrong; `--shots <dir>` saves the screens.
+`scripts/verify-drills-ll.mts` (CI): the AUF questions of every case's
+every preset, a few by hand, an attempt on a cube read (clean, extra
+quarters, the wrong AUF, a stop), and repetitions followed (a stop before
+one move, a mistake). `scripts/verify-drills-ll-browser.mts` (by hand, as
+the other): the gates, the AUF quiz right and wrong and on the developer
+cube clean, with U U' before and with a stop before the AUF after, and the
+repeat by the timer and on the cube steady, stopping before one move and
+with a wrong turn.

@@ -410,7 +410,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
 }
 
 /** A case's name as written (Ua, not UA), with its time. */
-function CasePill({ missed = false, children }: { missed?: boolean; children: ReactNode }) {
+export function CasePill({ missed = false, children }: { missed?: boolean; children: ReactNode }) {
   return (
     <span translate="no" className={`inline-flex h-6 items-center rounded-md border border-zinc-200 px-2 font-mono text-xs font-semibold tabular-nums dark:border-zinc-700 ${missed
       ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-700 dark:text-zinc-300'}`}>
@@ -419,7 +419,7 @@ function CasePill({ missed = false, children }: { missed?: boolean; children: Re
   );
 }
 
-function CaseRow({ label, children }: { label: string; children: ReactNode }) {
+export function CaseRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex w-full flex-col items-center gap-1.5">
       <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{label}</span>

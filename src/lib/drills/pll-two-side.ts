@@ -84,9 +84,12 @@ export function turnedCase(turns: readonly { face: Face; amount: number }[], cro
   return met && met.stage === 'pll' && !('skip' in met) ? met.id : null;
 }
 
+/** What the weights need of an answer (a two-side's or an AUF drill's). */
+type CaseAnswer = Pick<TwoSideAttempt, 'caseId' | 'correct' | 'ms'>;
+
 /** Each case's pull for the next question: more for one missed lately or slow against the others. */
-export function caseWeights(ids: readonly PllId[], history: readonly TwoSideAttempt[]): Map<PllId, number> {
-  const recent = new Map<PllId, TwoSideAttempt[]>();
+export function caseWeights(ids: readonly PllId[], history: readonly CaseAnswer[]): Map<PllId, number> {
+  const recent = new Map<PllId, CaseAnswer[]>();
   for (const a of history) recent.set(a.caseId, [...(recent.get(a.caseId) ?? []), a].slice(-5));
   const correctTimes = history.filter((a) => a.correct).map((a) => a.ms);
   const typical = median(correctTimes);

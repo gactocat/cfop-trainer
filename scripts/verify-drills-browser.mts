@@ -122,7 +122,8 @@ async function gates(browser: Browser) {
   await page.goto(`${BASE}/`);
   await page.waitForSelector('#drills', { timeout: 15_000 });
   await shot(page, 'home');
-  assert.deepEqual(await page.locator('#drills a').evaluateAll((links) => links.map((a) => a.getAttribute('href'))), ['/drills/f2l-lookahead', '/drills/pll-2side']);
+  const hrefs = await page.locator('#drills a').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+  for (const href of ['/drills/f2l-lookahead', '/drills/pll-2side']) assert.ok(hrefs.includes(href), `${href} on the top page: ${hrefs}`);
   await context.close();
   const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
   assert.ok(!sitemap.includes('drills'), 'not in the sitemap');

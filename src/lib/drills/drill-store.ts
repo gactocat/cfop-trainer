@@ -3,6 +3,8 @@
 // developer-mode sample for now. Developer mode's "Reset everything" clears
 // it with the other `cfop:` keys.
 
+import { DEFAULT_REPS, isRepCount, type RepCount } from '@/lib/drills/alg-reps';
+import type { AufAsk, AufTurn } from '@/lib/drills/auf-predict';
 import { clampTempo, DEFAULT_TEMPO, type LookaheadMode } from '@/lib/drills/lookahead';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
@@ -43,6 +45,57 @@ export interface TwoSideAttempt {
   ms: number;
 }
 
+export type AufWay = 'quiz' | 'cube';
+
+export interface AufAttempt {
+  id: string;
+  session: string;
+  at: string;
+  way: AufWay;
+  caseId: PllId;
+  /** Quiz: which AUF was asked, the one picked (null when skipped). */
+  ask?: AufAsk;
+  answer?: AufTurn | null;
+  /** Quiz: picked right. Cube: solved with no extra quarter on either AUF. */
+  correct: boolean;
+  /** Quiz: shown to answered. Cube: first turn to last. Ms. */
+  ms: number;
+  /** Cube: quarters made over those needed, before and after the algorithm. */
+  preExtra?: number;
+  postExtra?: number;
+  /** Cube: the algorithm's last turn to the AUF's first, ms. */
+  gapMs?: number | null;
+  solved?: boolean;
+  /** Cube: the algorithm turned, when read (the starred one or a preset). */
+  algorithm?: string | null;
+}
+
+export type RepSet = 'pll' | 'oll' | 'f2l';
+export type RepWay = 'cube' | 'timer';
+/** How the algorithm is picked: at random from the list's selection, its slowest case, or one case chosen. */
+export type RepPick = 'random' | 'slow' | 'case';
+
+export interface RepAttempt {
+  id: string;
+  session: string;
+  at: string;
+  way: RepWay;
+  set: RepSet;
+  caseId: string;
+  algorithm: string;
+  reps: number;
+  /** First move to last (or the timer's time), ms. */
+  ms: number;
+  /** Per repetition, ms: the timer's time divided by them; on a cube, each one's own, null for one with a mistake. */
+  repMs: (number | null)[];
+  /** Cube: stops in the repetitions without a mistake, the longest and the move it came before (0-based). */
+  stops?: number;
+  longestStopMs?: number | null;
+  longestBefore?: number | null;
+  tps?: number | null;
+  broken?: number;
+}
+
 export interface DrillSettings {
   lookaheadMode: LookaheadMode;
   bpm: number;
@@ -51,16 +104,31 @@ export interface DrillSettings {
   twoSideWay: TwoSideWay;
   /** Only the cases picked for PLL's Random. */
   twoSideSelected: boolean;
+  aufWay: AufWay;
+  aufAsk: AufAsk;
+  /** Only the cases picked for PLL's Random. */
+  aufSelected: boolean;
+  repSet: RepSet;
+  repPick: RepPick;
+  /** The case chosen (repPick 'case'), of `repSet`. */
+  repCase: string | null;
+  repCount: RepCount;
+  repWay: RepWay;
 }
 
 export interface DrillData {
   settings: DrillSettings;
   lookahead: LookaheadAttempt[];
   twoSide: TwoSideAttempt[];
+  auf: AufAttempt[];
+  reps: RepAttempt[];
 }
 
-const DEFAULT_SETTINGS: DrillSettings = { lookaheadMode: 'metronome', bpm: DEFAULT_TEMPO, beatHaptic: false, twoSideWay: 'quiz', twoSideSelected: false };
-const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [] };
+const DEFAULT_SETTINGS: DrillSettings = {
+  lookaheadMode: 'metronome', bpm: DEFAULT_TEMPO, beatHaptic: false, twoSideWay: 'quiz', twoSideSelected: false,
+  aufWay: 'quiz', aufAsk: 'post', aufSelected: false, repSet: 'pll', repPick: 'random', repCase: null, repCount: DEFAULT_REPS, repWay: 'timer',
+};
+const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [], auf: [], reps: [] };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isPll = (v: unknown): v is PllId => PLL_IDS.includes(v as PllId);
@@ -74,12 +142,24 @@ function normalize(raw: unknown): DrillData {
     beatHaptic: s.beatHaptic === true,
     twoSideWay: s.twoSideWay === 'cube' ? 'cube' : 'quiz',
     twoSideSelected: s.twoSideSelected === true,
+    aufWay: s.aufWay === 'cube' ? 'cube' : 'quiz',
+    aufAsk: s.aufAsk === 'pre' ? 'pre' : 'post',
+    aufSelected: s.aufSelected === true,
+    repSet: s.repSet === 'oll' || s.repSet === 'f2l' ? s.repSet : 'pll',
+    repPick: s.repPick === 'slow' || s.repPick === 'case' ? s.repPick : 'random',
+    repCase: typeof s.repCase === 'string' ? s.repCase : null,
+    repCount: isRepCount(s.repCount) ? s.repCount : DEFAULT_REPS,
+    repWay: s.repWay === 'cube' ? 'cube' : 'timer',
   };
   const lookahead = Array.isArray(raw.lookahead)
     ? raw.lookahead.filter((a): a is LookaheadAttempt => isObject(a) && typeof a.id === 'string' && typeof a.ms === 'number') : [];
   const twoSide = Array.isArray(raw.twoSide)
     ? raw.twoSide.filter((a): a is TwoSideAttempt => isObject(a) && typeof a.id === 'string' && isPll(a.caseId) && (a.answer === null || isPll(a.answer))) : [];
-  return { settings, lookahead, twoSide };
+  const auf = Array.isArray(raw.auf)
+    ? raw.auf.filter((a): a is AufAttempt => isObject(a) && typeof a.id === 'string' && isPll(a.caseId) && typeof a.ms === 'number') : [];
+  const reps = Array.isArray(raw.reps)
+    ? raw.reps.filter((a): a is RepAttempt => isObject(a) && typeof a.id === 'string' && typeof a.algorithm === 'string' && typeof a.ms === 'number' && Array.isArray(a.repMs)) : [];
+  return { settings, lookahead, twoSide, auf, reps };
 }
 
 let cached: DrillData | null = null;
@@ -122,6 +202,16 @@ export const addLookaheadAttempt = (attempt: LookaheadAttempt) => {
 export const addTwoSideAttempt = (attempt: TwoSideAttempt) => {
   const data = getSnapshot();
   save({ ...data, twoSide: [...data.twoSide, attempt].slice(-KEEP) });
+};
+
+export const addAufAttempt = (attempt: AufAttempt) => {
+  const data = getSnapshot();
+  save({ ...data, auf: [...data.auf, attempt].slice(-KEEP) });
+};
+
+export const addRepAttempt = (attempt: RepAttempt) => {
+  const data = getSnapshot();
+  save({ ...data, reps: [...data.reps, attempt].slice(-KEEP) });
 };
 
 export const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto

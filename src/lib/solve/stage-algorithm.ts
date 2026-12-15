@@ -83,10 +83,11 @@ const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B
 /**
  * The case's preset algorithm the stage's turns (cube faces, from the
  * cube held as `frame`) were, for the case `id` with the cross on cube
- * face `cross`; null for none.
+ * face `cross`; null for none. `also` are tried before the presets (an
+ * algorithm of the user's own).
  */
-export function matchedAlgorithm(turns: readonly Turn[], frame: Frame, cross: Face, stage: LastLayerStage, id: string): string | null {
-  const algs: readonly string[] = (stage === 'oll' ? OLL_PRESET_ALGORITHMS[id as OLLId] : PRESET_ALGORITHMS[id as PllId]) ?? [];
+export function matchedAlgorithm(turns: readonly Turn[], frame: Frame, cross: Face, stage: LastLayerStage, id: string, also: readonly string[] = []): string | null {
+  const algs: readonly string[] = [...also, ...((stage === 'oll' ? OLL_PRESET_ALGORITHMS[id as OLLId] : PRESET_ALGORITHMS[id as PllId]) ?? [])];
   const top = OPPOSITE[cross];
   const own = withoutAufs(groups(turns), top);
   if (!own) return null;
