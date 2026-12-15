@@ -96,10 +96,8 @@ assert.deepEqual(content.metrics.map((metric) => [metric.label, metric.level, me
   ['Sessions', 0, 'visits', 'up', 13], ['From search', 1, 'visits', 'up', 13], ['Direct', 1, 'visits', 'up', 0],
   ['Full Solves', 0, 'solves', 'up', 13], ['Errors', 0, 'errors', 'down', 0], ['Mobile share', 0, '%', 'up', 0],
 ]);
-// The trends: the figures marked `chart`, in order, with their series.
-assert.deepEqual(content.trends.map((trend) => [trend.label, trend.unit, trend.series.length]), [
-  ['Visitors', 'visitors', 13], ['From search', 'visits', 13], ['Full Solves', 'solves', 13],
-]);
+// `chart` (the trends' mark, since dropped) is still in written files and read as nothing.
+assert.ok(!('trends' in content));
 assert.deepEqual(content.funnel.map((step) => [step.value, step.unit]), [[412, 'visitors'], [280, ''], [128, '']]);
 // A breakdown is counted as the visitors are unless it names its own unit.
 assert.deepEqual(content.breakdowns.map((breakdown) => [breakdown.title, breakdown.rows.length, breakdown.unit, breakdown.note]), [
@@ -171,8 +169,8 @@ response = await silently(() => handler(get()));
 assert.equal(response.status, 502);
 assert.deepEqual(await response.json(), { ok: false, reason: 'GitHub 401' });
 
-// A file from before `unit`, `better` and `chart`: units from the labels (and the figure above),
-// lower-is-better from the name, and the usual figures for the trends.
+// A file from before `unit` and `better`: units from the labels (and the figure above),
+// lower-is-better from the name.
 const series = [{ date: '2026-12-12', value: 1 }, { date: '2026-12-13', value: 2 }];
 const older2 = readReportContent({
   version: 2,
@@ -196,7 +194,6 @@ assert.deepEqual(older2.metrics.map((metric) => [metric.label, metric.unit, metr
   ['エラー', '件', 'down'], ['エラーが出た人', '人', 'down'], ['連打の記録', '件', 'down'], ['ボタン以外', '件', 'down'],
   ['練習の試行', '回', 'none'],
 ]);
-assert.deepEqual(older2.trends.map((trend) => [trend.label, trend.unit]), [['訪問者', '人'], ['検索から', 'セッション'], ['タイマーか練習を使った人', '人'], ['ソルブ', '回']]);
 assert.deepEqual(older2.funnel.map((step) => step.unit), ['人', '人']);
 assert.equal(older2.breakdowns[0].unit, '人');
 

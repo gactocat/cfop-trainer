@@ -8,7 +8,7 @@ import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { loadReleaseImage, type ReleaseDetail, type ReportDay } from '@/lib/reports/reports-client';
 import type { ReleaseContent, ReleaseEffect, ReleaseImage, ReportContent, ReportMetric, ReportProposal, Verdict } from '@/lib/reports/reports-client';
 import { AppModal } from './AppModal';
-import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendCards, TrendChart, useFigure, useShortDate } from './ReportCharts';
+import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendChart, useFigure, useShortDate } from './ReportCharts';
 import { CARD, ChevronIcon, Icon, LINK, Panel } from './ui';
 
 // A report and a release page drawn from their data (version 2,
@@ -82,14 +82,6 @@ function Tiles({ content }: { content: ReportContent }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function Trends({ content, date }: { content: ReportContent; date: string }) {
-  return (
-    <Panel title="Trends" icon={TREND_ICON}>
-      <TrendCards trends={content.trends} date={date} />
-    </Panel>
   );
 }
 
@@ -335,7 +327,6 @@ export function DayReport({ report, content }: { report: ReportDay; content: Rep
   return (
     <>
       {content.tiles.length > 0 && <Tiles content={content} />}
-      {content.trends.length > 0 && <Trends content={content} date={report.date} />}
       {content.insights.length > 0 && <Insights content={content} />}
       <Visitors content={content} />
       {content.metrics.length > 0 && <Figures content={content} date={report.date} />}

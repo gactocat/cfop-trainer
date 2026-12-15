@@ -29,7 +29,7 @@ holds it, and the screen's note context gives the titles behind the ids:
   one-line summary and, for a release with an effect, its verdict.
 - `/reports/day?date=YYYY-MM-DD`: one day, with previous and next day
   buttons, its date and summary. A version 2 report is drawn from its data,
-  in this order: four tiles, trends, insights, visitors (the funnel and the
+  in this order: four tiles, insights, visitors (the funnel and the
   breakdowns), figures, releases, proposals, and the notes folded at the
   foot.
 - `/reports/release?slug=<slug>`: one release. Its sections, screenshots,
@@ -49,10 +49,6 @@ with `better: "none"`. The pointer over it shows the change in percent.
 - A tile: the figure in large type, the differences from the day before and
   from the 7-day average (with the change in percent), and a line of its
   last 14 days.
-- Trends: the main figures, one chart each, side by side (four across from
-  1280 px). The last 14 days up to the report's (30 when the series goes
-  back that far) on a date axis, values on a scale from 0, a day without
-  data breaking the line. The day under the pointer is named above it.
 - Figures: each row has bars for its last 14 days (the day itself in the
   accent), the value, and the differences. A `level: 1` row is indented
   under the row above it. The exact values are also in a folded table.
@@ -91,9 +87,9 @@ Cube Coach writes every file. The app writes nothing.
      "series": [{"date": "2026-12-01", "value": 41}, {"date": "2026-12-14", "value": 62}]}
   ],
   "metrics": [
-    {"label": "訪問者", "level": 0, "value": 62, "prev": 58, "avg": 46.8, "unit": "人", "chart": true, "series": [...]},
+    {"label": "訪問者", "level": 0, "value": 62, "prev": 58, "avg": 46.8, "unit": "人", "series": [...]},
     {"label": "外からの訪問", "level": 0, "value": 74, "prev": 72, "avg": 56.7, "unit": "セッション", "series": [...]},
-    {"label": "検索から", "level": 1, "value": 42, "prev": 33, "avg": 33.8, "unit": "セッション", "chart": true, "series": [...]},
+    {"label": "検索から", "level": 1, "value": 42, "prev": 33, "avg": 33.8, "unit": "セッション", "series": [...]},
     {"label": "エラー", "level": 0, "value": 4, "prev": 24, "avg": 19, "unit": "件", "better": "down", "series": [...]}
   ],
   "funnel": [{"label": "訪問者", "value": 62, "unit": "人"}, {"label": "ケースのページを開いた人", "value": 42, "unit": "人"}, {"label": "タイマーか練習を使った人", "value": 21, "unit": "人"}],
@@ -117,12 +113,11 @@ Cube Coach writes every file. The app writes nothing.
   (errors, failures, visits over within a second), or `none`. It sets the
   colour of the differences. Without it, a name with エラー, 失敗, 連打,
   離脱 or 直帰 counts as `down`, and a part takes the figure above's.
-- `chart`: `true` on the tiles or metrics to draw in the trends, up to six,
-  in order (visitors, visits from search, people who timed or practised,
-  solves). Without any, the app picks those four by their names.
+- `chart`: no longer read. It marked the figures for a trends panel that
+  repeated the tiles and was dropped; a file that still has it is drawn the
+  same.
 - `tiles`: four.
-- `series`: the last 14 days up to the report's date (30 are drawn in the
-  trends when given), oldest first. Leave out a day without data rather
+- `series`: the last 14 days up to the report's date, oldest first. Leave out a day without data rather
   than writing 0. It is optional on every tile and metric.
 - `metrics`: `level` 0 is a figure and 1 is a part of the figure above it.
   `prev` and `avg` may be `null`.

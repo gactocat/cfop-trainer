@@ -40,17 +40,6 @@ export interface ReportMetric {
   series: Series;
 }
 
-/** A figure drawn day by day in the trends at the top of a day. */
-export interface ReportTrend {
-  label: string;
-  unit: string;
-  better: Better;
-  value: number | null;
-  prev: number | null;
-  avg: number | null;
-  series: Series;
-}
-
 export interface ReportBreakdown {
   title: string;
   rows: { label: string; value: number }[];
@@ -78,8 +67,6 @@ export interface ReportEffect {
 export interface ReportContent {
   tiles: ReportTile[];
   metrics: ReportMetric[];
-  /** The figures marked `chart` (or, in a file with none marked, the usual ones), drawn large. */
-  trends: ReportTrend[];
   /** The visitors' path, widest first (visitors, those who opened a case, those who timed or practised). */
   funnel: { label: string; value: number; unit: string }[];
   breakdowns: ReportBreakdown[];
@@ -157,8 +144,6 @@ const BRACKET_UNITS = new Set(['人', '回', '件', 'セッション', 'ペー�
 const ENDING_UNITS: [RegExp, string][] = [[/回数?$/, '回'], [/ページ数$/, 'ページ'], [/ページビュー$/, '回'], [/(人|者)$/, '人'], [/件数?$/, '件']];
 /** Figures that are better lower, for a file without `better`. */
 const LOWER_IS_BETTER = /エラー|失敗|連打|離脱|直帰|error|fail|bounce/i;
-/** The figures drawn large when a file marks none with `chart`: visitors, from search, timed or practised, solves. */
-const USUAL_TRENDS = [/^訪問者$/, /^検索から/, /^タイマーか練習/, /^ソルブ$/];
 
 /** A label without a unit in brackets at its end, and that unit. */
 function splitUnit(label: string): { label: string; unit: string } {
@@ -207,18 +192,9 @@ export function readReportContent(parsed: Raw): ReportContent {
     const value = number(step?.value);
     return value === null ? [] : [{ ...labelled(step, 80), value }];
   });
-  const marked = [...list(parsed?.tiles, 8).map((raw, i) => [raw, tiles[i]] as const), ...list(parsed?.metrics, 80).map((raw, i) => [raw, metrics[i]] as const)]
-    .filter(([raw]) => raw?.chart === true).map(([, figure]) => figure);
-  // Without marks: each usual figure once, a figure of the list before a tile (a count rather than a share).
-  const usual = USUAL_TRENDS.flatMap((pattern) => [...metrics, ...tiles].find((figure) => pattern.test(figure.label) && figure.series.length > 1) ?? []);
-  const trends = (marked.length > 0 ? marked : usual)
-    .map(({ label, unit, better, value, prev, avg, series }) => ({ label, unit, better, value, prev, avg, series }))
-    .filter((figure, i, all) => figure.series.length > 0 && all.findIndex((other) => other.label === figure.label && other.unit === figure.unit) === i)
-    .slice(0, 6);
   return {
     tiles,
     metrics,
-    trends,
     funnel,
     breakdowns: list(parsed?.breakdowns, 12).map((breakdown) => ({
       title: text(breakdown?.title, 120),
