@@ -523,13 +523,13 @@ function SessionBars({ attempts }: { attempts: readonly AufAttempt[] }) {
         bars={attempts.map((a) => ({
           value: a.gapMs == null ? (a.solved ? 0 : null) : a.gapMs / 1000,
           good: a.correct,
-          text: a.gapMs == null ? (a.solved ? '0' : '-') : (a.gapMs / 1000).toFixed(2),
+          text: a.gapMs == null ? (a.solved ? '0' : '-') : formatSolveTime(a.gapMs),
         }))} />
     );
   }
   return (
     <DrillBars title={t('drills.auf.trend.quiz')} total={AUF_SESSION} good={t('drills.auf.trend.right')} bad={t('drills.auf.trend.wrong')}
-      bars={attempts.map((a) => ({ value: a.answer === null ? null : a.ms / 1000, good: a.correct, text: a.answer === null ? '-' : (a.ms / 1000).toFixed(1) }))} />
+      bars={attempts.map((a) => ({ value: a.answer === null ? null : a.ms / 1000, good: a.correct, text: a.answer === null ? '-' : formatSolveTime(a.ms, { recog: true }) }))} />
   );
 }
 

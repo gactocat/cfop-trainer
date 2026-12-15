@@ -473,7 +473,7 @@ function SessionTrend({ attempts }: { attempts: readonly RepAttempt[] }) {
           return {
             value: ms === null ? null : ms / 1000,
             good: cube ? (a.stops ?? 0) === 0 && (a.broken ?? 0) === 0 : before === null || (ms ?? Infinity) <= before,
-            text: ms === null ? '-' : (ms / 1000).toFixed(2),
+            text: formatSolveTime(ms),
           };
         })} />
       {cube && (
