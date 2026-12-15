@@ -52,5 +52,6 @@ jobs:
           node scripts/verify-header-logo.mts http://localhost:3000
           node scripts/verify-translated-page.mts http://localhost:3000 --strict
           node scripts/verify-sw-rsc.mts http://localhost:3000
+          node scripts/verify-deploy-watch.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
       - run: npm run build:ios:web

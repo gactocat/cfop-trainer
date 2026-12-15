@@ -9,6 +9,7 @@
 
 import { track } from '@/lib/analytics';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
+import { addLinkGuard } from '@/lib/leave-guard';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
@@ -174,6 +175,13 @@ registerNoteContext('smartCube', () => ({
   model: snapshot.model, firmware: snapshot.firmware, battery: snapshot.battery, stateKnown: snapshot.state !== null,
   lastGyro, recentTurns, now: Math.round(performance.now()),
 }));
+
+// A full page load ends a Web Bluetooth connection: after a deploy, moves stay
+// client-side while a cube is connecting, connected or reconnecting (status
+// stays `connected`), the test cube too (lib/deploy-watch.ts).
+if (typeof window !== 'undefined') {
+  addLinkGuard(() => snapshot.status === 'connecting' || snapshot.status === 'connected');
+}
 
 function update(patch: Partial<SmartCubeSnapshot>) {
   snapshot = { ...snapshot, ...patch };

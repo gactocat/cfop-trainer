@@ -12,6 +12,19 @@ export function addLeaveGuard(guard: () => boolean): () => void {
 
 export const leaveHeld = () => [...guards].some((guard) => guard());
 
+// Links a full page load would end, such as a smart cube's Web Bluetooth
+// connection. A move is not made a full load while one is up either, but
+// unlike a save they do not hold the reload after a chunk error: that page
+// is broken already.
+const links = new Set<() => boolean>();
+
+export function addLinkGuard(guard: () => boolean): () => void {
+  links.add(guard);
+  return () => { links.delete(guard); };
+}
+
+export const linkHeld = () => [...links].some((guard) => guard());
+
 /** Counts writes in flight; its guard holds while any is. */
 export function writeCounter() {
   let writing = 0;

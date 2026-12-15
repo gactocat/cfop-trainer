@@ -56,9 +56,18 @@ new cache name drops what the earlier one kept.
   (`timer-focus.ts`) or a save is on its way (`lib/leave-guard.ts`: the
   account's data or solves not yet on the server, an IndexedDB write not
   finished), a move is left to Next.js.
+- While a smart cube is connected (also while it is connecting or trying to
+  reconnect, and the developers' test cube), a move is left to Next.js too
+  (`addLinkGuard` in `lib/smart-cube-store.ts`). A full page load ends a Web
+  Bluetooth connection, and on 2026-12-15, with nine deploys in an hour, a
+  user timing solves on a cube had to connect it again seven times, once
+  with a 2-second solve timed by hand just after the cube dropped. The first
+  move after the cube is disconnected (by the person, or after the app gives
+  up reconnecting) is a full page load as before.
 - A chunk that fails to load (`ChunkLoadError`) reloads the page, at most
-  once per build in a tab (`sessionStorage`), and not under the conditions
-  above.
+  once per build in a tab (`sessionStorage`), and not while a solve is
+  timed or a save is on its way. A connected cube does not hold it: the
+  page is broken, and loading it whole is the way out.
 
 The iOS app carries its own files (`webDir: 'out'`, no `server.url`), so
 its code never mixes; nothing of this runs there, and `/api/build` is not

@@ -10,16 +10,17 @@
 // It asks when the tab comes back to the front and, while it is used, at
 // most every few minutes; a click on a link while the answer is on its way
 // waits for it (a second at most). It never reloads by itself, and a move
-// stays as Next.js makes it while a solve or practice is timed or a save is
-// on its way (lib/leave-guard.ts).
+// stays as Next.js makes it while a solve or practice is timed, a save is
+// on its way or a smart cube is connected (lib/leave-guard.ts); the first
+// move after that is a full load.
 //
 // A chunk that fails to load (a newer deploy has removed it) reloads the
-// page once per build, unless one of those holds; the next move loads its
-// page whole in any case. Nothing runs in the iOS app, which carries its
+// page once per build, unless a timed solve or a save holds (a cube does
+// not: the page is broken); the next move loads its page whole in any case. Nothing runs in the iOS app, which carries its
 // own files, or under `next dev`. See docs/deploys.md.
 
 import { getTimerFocus } from '@/lib/timer-focus';
-import { leaveHeld } from '@/lib/leave-guard';
+import { leaveHeld, linkHeld } from '@/lib/leave-guard';
 import { isNativeApp } from '@/lib/native';
 
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? '';
@@ -58,8 +59,10 @@ function check(gap: number) {
     .finally(() => { checking = null; });
 }
 
-/** Whether a move may load the page whole now. */
+/** Whether the page may be loaded whole now. */
 const mayReload = () => !getTimerFocus() && !leaveHeld();
+/** Whether a move may load its page whole now: also not while a link such as a smart cube's is up. */
+const mayMoveWhole = () => mayReload() && !linkHeld();
 
 const pathOf = (url: URL | Location) => `${url.pathname}${url.search}`;
 
@@ -80,7 +83,7 @@ function onClick(event: MouseEvent) {
   if (!link) return;
   const { anchor, url } = link;
   if (stale) {
-    if (!mayReload()) return;
+    if (!mayMoveWhole()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     location.assign(url.href);
@@ -92,7 +95,7 @@ function onClick(event: MouseEvent) {
   event.preventDefault();
   event.stopImmediatePropagation();
   void Promise.race([pending, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]).then(() => {
-    if ((stale && mayReload()) || !anchor.isConnected) {
+    if ((stale && mayMoveWhole()) || !anchor.isConnected) {
       location.assign(url.href);
       return;
     }
@@ -108,7 +111,7 @@ function onPopState(event: PopStateEvent) {
   const from = shown;
   shown = pathOf(location);
   if (!stale || from === shown) return;
-  if (!mayReload()) return;
+  if (!mayMoveWhole()) return;
   event.stopImmediatePropagation();
   location.reload();
 }
