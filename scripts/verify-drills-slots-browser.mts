@@ -213,7 +213,8 @@ async function adviceChecks(browser: Browser) {
   console.log('  practice:', r.items);
   const twoSide = r.items.find((item) => item.drill === 'pll-2side')!;
   assert.equal(twoSide.href, '/drills/pll-2side?cases=Gb,Ga');
-  assert.equal(r.items.find((item) => item.drill === 'alg-repeat')?.href, '/drills/alg-repeat?set=pll&case=Gb', 'the slowest case to repeat');
+  // Gb, the slowest to repeat too, is not named a second time.
+  assert.equal(r.items.length, 1, `one line for Gb: ${r.items.map((i) => i.drill)}`);
   assert.equal(twoSide.reason, fill(ja['drills.advice.pllPractice'], {
     cases: `${fill(ja['drills.advice.caseTime'], { name: 'Gb', seconds: '2.500' })}、${fill(ja['drills.advice.caseTime'], { name: 'Ga', seconds: '2.300' })}`, median: '1.650',
   }));

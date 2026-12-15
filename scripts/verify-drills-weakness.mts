@@ -185,4 +185,17 @@ const ollTimes = { 'OLL-1': times([3, 3, 3]), 'OLL-2': times([1, 1, 1]), 'OLL-3'
 const repeat = adviceFromPractice({ pllTimes, f2lTimes: {}, ollTimes }).find((a) => a.drill === 'alg-repeat')!;
 eq(adviceHref(repeat, (d) => `/drills/${d}`), '/drills/alg-repeat?set=oll&case=OLL-1', 'OLL 1, twice the median: the slowest');
 
+// Two lines never on one case: PLL practice's slow Gb and Ga, and Gb the slowest to repeat, give one line.
+const both = drillAdvice({ solves: [], pllTimes, f2lTimes: {}, available, now });
+ok(both.kind === 'advice' && both.advice.length === 1, 'Gb once');
+// With a slow F2L case too, the second line is of it.
+const f2lTimes = Object.fromEntries(['F2L-1', 'F2L-2', 'F2L-3', 'F2L-4', 'F2L-5', 'F2L-6'].map((id, i) => [id, times(i === 0 ? [4, 4, 4] : [2, 2, 2])]));
+const mixed = drillAdvice({ solves: [], pllTimes, f2lTimes, available, now });
+ok(mixed.kind === 'advice' && mixed.advice.length === 2, 'two lines');
+if (mixed.kind === 'advice') {
+  const [a, b] = mixed.advice;
+  const cases = (x: Advice) => ('cases' in x ? x.cases.map((c) => c.id) : []);
+  ok(a.drill !== b.drill && !cases(a).some((id) => cases(b).includes(id)), `another drill and another case: ${mixed.advice.map((x) => `${x.drill} ${cases(x)}`)}`);
+}
+
 console.log(`verify-drills-weakness: ok (${checks} checks)`);

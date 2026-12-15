@@ -95,6 +95,12 @@ let shotCount = 0;
 const pages: Page[] = [];
 async function shot(page: Page, name: string) {
   console.log(`  at ${name}`);
+  // Every drill screen's header names the drill beside back, as the other drills' do.
+  if (name !== 'home') {
+    const title = m()[name.startsWith('neutral') ? 'drills.neutral.title' : 'drills.cross.title'];
+    const header = (await page.locator('[data-ui="AppHeader"]').innerText()).replace(/\s+/g, ' ');
+    assert.ok(header.includes(title), `${name}: "${title}" in the header: ${header}`);
+  }
   if (!SHOTS) return;
   const style = await page.addStyleTag({ content: `[data-ui="TestCubePanel"], [aria-label="${m()['smartCube.test.show']}"] { display: none !important; }` });
   await page.waitForTimeout(500);

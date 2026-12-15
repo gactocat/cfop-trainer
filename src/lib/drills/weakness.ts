@@ -253,11 +253,12 @@ export function adviceFromPractice(input: Pick<AdviceInput, 'pllTimes' | 'f2lTim
     const found = slowCases(set === 'pll' ? input.pllTimes : set === 'oll' ? input.ollTimes ?? {} : input.f2lTimes, 1);
     return found ? [{ set, ...found, gainMs: found.cases[0].ms - found.medianMs }] : [];
   }).sort((a, b) => b.gainMs - a.gainMs)[0];
-  if (slowest) out.push({ drill: 'alg-repeat', from: 'practice', ...slowest });
   const pll = slowCases(input.pllTimes, 3);
   if (pll) out.push({ drill: 'pll-2side', from: 'practice', gainMs: pll.cases[0].ms - pll.medianMs, ...pll });
   const f2l = slowCases(input.f2lTimes, 1);
   if (f2l) out.push({ drill: 'f2l-slots', from: 'practice', gainMs: f2l.cases[0].ms - f2l.medianMs, ...f2l });
+  // Last, so a tie leaves the line naming every slow case first (the sort keeps the order of equals).
+  if (slowest) out.push({ drill: 'alg-repeat', from: 'practice', ...slowest });
   return out.sort((a, b) => b.gainMs - a.gainMs);
 }
 
@@ -267,7 +268,7 @@ export function adviceFromPractice(input: Pick<AdviceInput, 'pllTimes' | 'f2lTim
  * worth at least ADVICE_MIN_GAIN_MS.
  */
 export function drillAdvice(input: AdviceInput, facts: readonly SolveWeakFacts[] = recentCubeSolves(input.solves, input.now).flatMap((s) => solveWeakFacts(s) ?? [])): AdviceResult {
-  const usable = (list: Advice[]) => list.filter((a) => input.available.has(a.drill) && a.gainMs >= ADVICE_MIN_GAIN_MS).slice(0, 2);
+  const usable = (list: Advice[]) => pickTwo(list.filter((a) => input.available.has(a.drill) && a.gainMs >= ADVICE_MIN_GAIN_MS));
   if (facts.length >= ADVICE_MIN_SOLVES) {
     const advice = usable(adviceFromSolves(facts, input.crossFewest));
     return advice.length ? { kind: 'advice', advice, solves: facts.length } : { kind: 'none', solves: facts.length };
@@ -275,6 +276,23 @@ export function drillAdvice(input: AdviceInput, facts: readonly SolveWeakFacts[]
   const practice = usable(adviceFromPractice(input));
   if (practice.length) return { kind: 'advice', advice: practice, solves: facts.length };
   return { kind: 'more', solves: facts.length, needed: ADVICE_MIN_SOLVES - facts.length };
+}
+
+/** The cases a piece of advice passes on (none from solves). */
+const adviceCases = (advice: Advice): string[] => ('cases' in advice ? advice.cases.map((c) => c.id) : []);
+
+/**
+ * At most two, strongest first, the second of another drill and of none of
+ * the first's cases (two lines on one case say the same thing twice).
+ */
+export function pickTwo(list: readonly Advice[]): Advice[] {
+  const out: Advice[] = [];
+  for (const advice of list) {
+    if (out.length === 2) break;
+    const clash = out.some((a) => a.drill === advice.drill || adviceCases(a).some((id) => adviceCases(advice).includes(id)));
+    if (!clash) out.push(advice);
+  }
+  return out;
 }
 
 /** The drill's address, with what the advice passes on to it (the cases to drill). */
