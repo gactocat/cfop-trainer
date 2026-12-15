@@ -94,9 +94,13 @@ without an error).
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
   row's play button turns in place into a 3D cube playing that algorithm
-  (`CasePlayback`; cubing.js's own control panel is never shown). At its foot,
-  links to the cases before and after, drawn small, step through the list's
-  selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`). A solve's
+  (`CasePlayback`; cubing.js's own control panel is never shown). Between the
+  case and its algorithms, links to the cases before and after, drawn small, step through the list's
+  selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`).
+  A solve's result, a solve's page and a practice time's page have, at their
+  top, links to the records beside them in their list (older at the left,
+  newer at the right, its order and favourites filter, no wrapping round;
+  `RecordNeighbours`, `SolveNeighbours`). A solve's
   3D cube is stepped with `CubeSteps` (`StepButtons`). Every cube has one
   look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
   WebGL; an F2L case in the 3D player's view, `playerProjector`; `scripts/verify-flat-cube.mts` checks it reads algorithms as

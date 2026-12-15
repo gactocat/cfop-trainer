@@ -1027,8 +1027,10 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false, nav }: {
   record: SolveRecord;
+  /** The records beside this one (SolveNeighbours), in a row over the lead and the corner. */
+  nav?: ReactNode;
   label: string;
   /** Just stopped: the time comes from the timer's place and the rest fades in (result-arrival.ts). */
   arrive?: boolean;
@@ -1046,7 +1048,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   const record = useShownSolve(measured);
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
-  const head = Boolean(lead || corner);
+  const head = Boolean(lead || corner || nav);
   // With no stages (a solve timed by hand), the cube and the time side by side on a tall wide window (WIDE).
   // A cross solve has its shortest crosses where the stages go, so it is never flat.
   const flat = useMemo(() => record.event !== 'cross' && (modeRecordStages(record) ?? []).length === 0, [record]);
@@ -1076,9 +1078,12 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
         <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid} ${areas}`}>
           {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
           {head && (
-            <div data-ui="ResultHead" className={`-mx-1 -mt-1 -mb-1 flex min-h-7 items-start justify-between gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
-              {lead ?? <span />}
-              {corner}
+            <div className={`-mx-1 -mt-1 -mb-1 flex flex-col gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
+              {nav && <div className="-mx-1.5 -mt-1">{nav}</div>}
+              <div data-ui="ResultHead" className="flex min-h-7 items-start justify-between gap-3">
+                {lead ?? <span />}
+                {corner}
+              </div>
             </div>
           )}
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>

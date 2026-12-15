@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useCaseAttempts, type CaseAttempt } from '@/hooks/useCaseAttempts';
 import { useMounted } from '@/hooks/useMounted';
 import { usePracticeHolding } from '@/hooks/usePracticeSettings';
@@ -10,7 +10,7 @@ import type { CaseAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
 import { prefixAuf } from '@/lib/f2l-auf';
 import { solutionMoves } from '@/lib/move-count';
-import { caseTimesPath, TIME_PARAM } from '@/lib/practice-pages';
+import { caseTimePath, caseTimesPath, TIME_PARAM } from '@/lib/practice-pages';
 import { practiceEvent, practiceResultOf } from '@/lib/practice-solve';
 import { deleteSmartSolve } from '@/lib/smart-solve-store';
 import { deletePracticeSolve } from '@/lib/solve-store';
@@ -23,6 +23,8 @@ import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
 import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
+import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
+import { formatSeconds } from '@/lib/stats';
 
 /**
  * Delete, a bin beside Share (as on a solve's page), asked again in a
@@ -72,7 +74,7 @@ function Recorded({ attempt }: { attempt: CaseAttempt }) {
   );
 }
 
-function TimeView({ practice, caseId, name, attempt, onDelete }: { practice: Practice; caseId: string; name: string; attempt: CaseAttempt; onDelete: () => void }) {
+function TimeView({ practice, caseId, name, attempt, onDelete, nav }: { practice: Practice; caseId: string; name: string; attempt: CaseAttempt; onDelete: () => void; nav?: ReactNode }) {
   const { t } = useT();
   const holding = usePracticeHolding(practice);
   const { time, record, cube } = attempt;
@@ -88,7 +90,7 @@ function TimeView({ practice, caseId, name, attempt, onDelete }: { practice: Pra
   return (
     <SolveScale value>
       <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
-        head={<PracticeResultView practice={practice} holding={holding} result={result}
+        head={<PracticeResultView nav={nav} practice={practice} holding={holding} result={result}
           corner={(
             <div className="flex items-center gap-1">
               <PracticeShareButton result={result} practice={practice} holding={holding} from="record" size="sm" />
@@ -113,9 +115,23 @@ function TimeById<R extends CaseAlgorithm>({ practice, caseId, name, ready, reco
   useEffect(() => {
     if (shown) track('practice_time_viewed', { practice, cube });
   }, [shown, practice, cube]);
+  const { intl } = useT();
   if (attempt) {
-    return <TimeView practice={practice} caseId={caseId} name={name} attempt={attempt}
-      onDelete={() => { setDeleted(attempt); onRemove(attempt.record.id, attempt.time.id); goUp(); }} />;
+    // The times beside this one in the case's list (newest first), older at the left, newer at the right.
+    const i = attempts?.findIndex((a) => a.time.id === attempt.time.id) ?? -1;
+    const at = (a: CaseAttempt<R> | undefined): NeighbourRecord | null => a ? {
+      href: caseTimePath(practice, caseId, a.time.id),
+      time: formatSeconds(a.time.seconds),
+      when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(a.time.recordedAt)),
+    } : null;
+    const neighbours = attempts && i >= 0 && (
+      <RecordNeighbours older={at(attempts[i + 1])} newer={at(attempts[i - 1])} />
+    );
+    return (
+      <TimeView practice={practice} caseId={caseId} name={name} attempt={attempt}
+        nav={neighbours}
+        onDelete={() => { setDeleted(attempt); onRemove(attempt.record.id, attempt.time.id); goUp(); }} />
+    );
   }
   if (attempts === null) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('detail.time.missing')}</p>;

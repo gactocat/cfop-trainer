@@ -57,10 +57,10 @@ export function PllDetail({ pllId, view }: PllDetailProps) {
       presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<PllLLView pllId={pllId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
       player={(record, onPlayer) => <Pll3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
-      neighbours={<CaseNeighbours practice="pll" caseId={pllId} selected={selection.ready ? selection.selected : null} figure={(id) => {
+      neighbours={<CaseNeighbours practice="pll" caseId={pllId} selected={selection.ready ? selection.selected : null} figure={(id, px) => {
         const s = ready ? starredFor(id as PllId) : null;
         // As the list's card draws it.
-        return <PllLLView pllId={id as PllId} auf={s?.auf ?? 'U0'} algorithm={s?.algorithm} size={56} />;
+        return <PllLLView pllId={id as PllId} auf={s?.auf ?? 'U0'} algorithm={s?.algorithm} size={px} />;
       }} />}
       form={({ record, onSubmit, onCancel }) => (
         <AlgorithmForm pllId={pllId} initialValue={record?.algorithm} initialAuf={record?.auf}

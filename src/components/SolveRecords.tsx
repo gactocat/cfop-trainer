@@ -26,6 +26,7 @@ import { RecogShare, StageBar } from './SolveStages';
 import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LINK, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import { selectionHaptic } from '@/lib/haptics';
+import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
 
 const PAGE = 50;
 
@@ -228,7 +229,7 @@ function orderKey(record: SolveRecord, order: SolveRecordsOrder): number | null 
  * (solves without moves and DNFs last), newest first among equals, all of
  * them or only the favourites.
  */
-function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean): SolveRecord[] {
+export function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, favoritesOnly: boolean): SolveRecord[] {
   const kept = favoritesOnly ? solves.filter((record) => record.favorite) : [...solves];
   if (order === 'date') return kept;
   // A stable sort keeps the newest first among equal values.
@@ -240,6 +241,30 @@ function listedSolves(solves: readonly SolveRecord[], order: SolveRecordsOrder, 
     if (y === null) return -1;
     return x - y;
   });
+}
+
+/**
+ * The solves beside `id` in its kind's list (RecordNeighbours), in the list's order
+ * and among what it shows (the favourites only, when this solve is one;
+ * else every solve), the one under it at the left and the one over it at
+ * the right (with the newest first, older and newer), no wrapping round.
+ */
+export function SolveNeighbours({ mode, id }: { mode: SolveMode; id: string }) {
+  const { solves } = useSolves(mode);
+  const { order, favoritesOnly } = useSolveRecordsView();
+  const { intl } = useT();
+  const listed = useMemo(() => {
+    const shown = listedSolves(solves, order, favoritesOnly);
+    return shown.some((r) => r.id === id) ? shown : listedSolves(solves, order, false);
+  }, [solves, order, favoritesOnly, id]);
+  const i = listed.findIndex((r) => r.id === id);
+  if (i < 0) return null;
+  const at = (record: SolveRecord | undefined): NeighbourRecord | null => record ? {
+    href: solveRecordPath(mode, record.id),
+    time: record.penalty === 'dnf' ? 'DNF' : `${formatSolveTime(countedMs(record))}${record.penalty === 'plus2' ? '+' : ''}`,
+    when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.recordedAt)),
+  } : null;
+  return <RecordNeighbours older={at(listed[i + 1])} newer={at(listed[i - 1])} />;
 }
 
 // A kind of solve's records, a page under its solve: best single, the

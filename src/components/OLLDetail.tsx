@@ -57,10 +57,10 @@ export function OLLDetail({ ollId, view }: OLLDetailProps) {
       presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
       player={(record, onPlayer) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
-      neighbours={<CaseNeighbours practice="oll" caseId={ollId} selected={selection.ready ? selection.selected : null} figure={(id) => {
+      neighbours={<CaseNeighbours practice="oll" caseId={ollId} selected={selection.ready ? selection.selected : null} figure={(id, px) => {
         const s = ready ? starredFor(id as OLLId) : null;
         // As the list's card draws it.
-        return <OLLLLView ollId={id as OLLId} auf={s?.auf ?? 'U0'} algorithm={s?.algorithm} size={56} />;
+        return <OLLLLView ollId={id as OLLId} auf={s?.auf ?? 'U0'} algorithm={s?.algorithm} size={px} />;
       }} />}
       form={({ record, onSubmit, onCancel }) => (
         <OLLAlgorithmForm ollId={ollId} initialValue={record?.algorithm} initialAuf={record?.auf}

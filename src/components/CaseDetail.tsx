@@ -65,7 +65,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   figure: ReactNode;
   /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
   player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
-  /** Links to the cases before and after this one (CaseNeighbours), at the page's foot. */
+  /** Links to the cases before and after this one (CaseNeighbours), between the case and its algorithms. */
   neighbours: ReactNode;
   form: (props: { record: R | null; onSubmit: (algorithm: string, auf: R['auf']) => void; onCancel: () => void }) => ReactNode;
   onAdd: (algorithm: string, auf: R['auf']) => void;
@@ -184,6 +184,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
         </div>
       </Panel>
 
+      {neighbours}
+
       <Panel title={t('detail.algorithms')} info="case.algorithms" icon={<AlgorithmsIcon />} action={!adding && (
         <button type="button" onClick={() => setAdding(true)} className={buttonClass('secondary', 'sm')}>
           <PlusIcon />
@@ -219,7 +221,6 @@ export function CaseDetail<R extends CaseAlgorithm>({
         )}
       </Panel>
 
-      {neighbours}
     </div>
   );
 }
