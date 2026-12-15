@@ -230,6 +230,12 @@ without an error).
   panels and charts (`ReportContent.tsx`, `ReportCharts.tsx`; an older one's
   HTML in a themed frame); comments on them are developer notes
   (`docs/reports.md`).
+- `src/lib/drills/`, `components/drills/` — drills that repeat one skill,
+  developer mode only for now (the top page's Drills group, `dev` in
+  `home-entries.ts`): F2L lookahead to a metronome or without stops
+  (`/drills/f2l-lookahead`, smart cube) and PLL two-side recognition
+  (`/drills/pll-2side`, a quiz or a smart cube), kept on the device only
+  (`cfop:drills:v1`). See `docs/drills.md`.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

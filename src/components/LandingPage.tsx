@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
+import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';
 import { BrandStack } from './BrandName';
 import { HomeSettings, SECTION_ICON } from './HomeSettings';
@@ -90,7 +91,7 @@ function Group({ group }: { group: HomeGroup }) {
           <StatsIcon />
         </Link>
       )}>
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className={`grid ${group.entries.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2 sm:gap-3`}>
         {group.entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
       </div>
     </Panel>
@@ -102,6 +103,8 @@ function Group({ group }: { group: HomeGroup }) {
 // than the other pages so the tiles stay near square on a wide screen.
 export function LandingPage() {
   const { t } = useT();
+  // A group still being tried out shows only in developer mode (never in the prerendered page).
+  const { active: devMode } = useDevMode();
   return (
     <div data-ui="LandingPage" className="mx-auto max-w-4xl space-y-4 pb-6 sm:space-y-6 sm:pb-10">
       <div className="flex justify-center pt-2 pb-2 sm:pt-6 sm:pb-4">
@@ -111,7 +114,7 @@ export function LandingPage() {
           <BrandStack label={`${t('landing.brandName')} ${t('landing.brandDescriptor')}`} />
         </h1>
       </div>
-      {HOME_GROUPS.map((group) => <Group key={group.id} group={group} />)}
+      {HOME_GROUPS.filter((group) => !group.dev || devMode).map((group) => <Group key={group.id} group={group} />)}
       <HomeSettings />
     </div>
   );

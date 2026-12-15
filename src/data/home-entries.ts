@@ -28,9 +28,11 @@ export interface HomeEntry {
 }
 
 export interface HomeGroup {
-  id: 'algorithms' | 'solve';
+  id: 'algorithms' | 'solve' | 'drills';
   title: MessageKey;
   entries: readonly HomeEntry[];
+  /** Shown only while developer mode is on (a sample being tried out). */
+  dev?: boolean;
 }
 
 // The last layer lights up as PLL's drawing does: the top face and the top
@@ -60,4 +62,14 @@ export const HOME_GROUPS: readonly HomeGroup[] = [
     ],
   },
   { id: 'solve', title: 'landing.group.solve', entries: SOLVE_MODE_ENTRIES },
+  // Drills that repeat one skill (docs/drills.md): developer mode only for now.
+  {
+    id: 'drills',
+    title: 'drills.group',
+    dev: true,
+    entries: [
+      { id: 'f2l-lookahead', href: '/drills/f2l-lookahead', name: 'F2L', sub: 'lookahead', art: 'f2l' },
+      { id: 'pll-2side', href: '/drills/pll-2side', name: 'PLL', sub: '2-side', art: 'pll' },
+    ],
+  },
 ];

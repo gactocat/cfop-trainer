@@ -1,0 +1,335 @@
+// Run with Node 24, against the app built with a stand-in Supabase:
+//   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake npm run build
+//   npm start -- -p 3100
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-drills-browser.mts [base URL] [--shots <dir>]
+//
+// The drills (developer mode only for now, docs/drills.md) in the browser.
+// A developer account is played by the browser (its session and the
+// database's yes to is_developer answered here, as verify-shown-time-browser
+// does); a guest and an account that is not a developer see no Drills on the
+// top page and are sent there from the drills' pages.
+//
+// F2L lookahead, on the developer cube (window.__devCube): the scramble is
+// run, then turned back move by move at the metronome's beats as the page
+// lights them (on the beat: passed), with two beats left out (missed beats,
+// not passed), and without a metronome, steadily with one long pause (one
+// stop). PLL two-side, with two cases picked: a quiz answered wrong (the
+// case it was is shown, Next goes on) and then right, and the session's
+// summary; then on the developer cube, a wrong PLL turned (read as that
+// case) and the case's own solution (right), each after its setup.
+// `--shots` saves each screen at 390 and 1440 px, light and dark, in Japanese.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { MESSAGES } from '@/i18n/messages';
+import { invertAlg } from '@/lib/invert-alg';
+
+const args = process.argv.slice(2);
+const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots') ?? 'http://localhost:3100').replace(/\/$/, '');
+const SHOTS = option('--shots');
+const SUPABASE = 'http://127.0.0.1:54321';
+const USER_ID = '00000000-0000-4000-8000-000000000001';
+const ja = MESSAGES.ja;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+// --- A stand-in Supabase
+
+const now = Date.now();
+const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const user = { id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'developer@example.test', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date(now - 1e10).toISOString() };
+const accessToken = `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url({ sub: USER_ID, aud: 'authenticated', role: 'authenticated', exp: Math.floor(now / 1000) + 86_400 })}.sig`;
+const session = { access_token: accessToken, token_type: 'bearer', expires_in: 86_400, expires_at: Math.floor(now / 1000) + 86_400, refresh_token: 'refresh', user };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+const accountDocument = {
+  'pll-app:locale:v1': 'ja',
+  // Two cases picked for PLL's Random: the quiz's session asks these.
+  'pll-app:pll-random-selection:v1': JSON.stringify(['T', 'Ua']),
+};
+
+async function standIn(context: BrowserContext, developer: boolean) {
+  await context.route(`${SUPABASE}/**`, async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const path = new URL(request.url()).pathname;
+    const json = (body: unknown) => route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (path === '/auth/v1/user') return json(user);
+    if (path.startsWith('/auth/v1/token')) return json(session);
+    if (path === '/rest/v1/rpc/is_developer') return json(developer);
+    if (path === '/rest/v1/rpc/save_account_data') return json(2);
+    if (path.startsWith('/rest/v1/rpc/')) return json(null);
+    if (path === '/rest/v1/account_data') {
+      const row = { data: accountDocument, revision: 1 };
+      return json((request.headers().accept ?? '').includes('vnd.pgrst.object') ? row : [row]);
+    }
+    return json([]);
+  });
+}
+
+type Who = 'guest' | 'account' | 'developer';
+async function open(browser: Browser, who: Who, { width = 390, scheme = 'light' as 'light' | 'dark', drills = {} as object } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale: 'ja-JP' });
+  await standIn(context, who === 'developer');
+  await context.addInitScript(({ session, signedIn, drills }) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    if (signedIn) localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
+    localStorage.setItem('cfop:dev-mode:v1', JSON.stringify({ enabled: true }));
+    localStorage.setItem('cfop:drills:v1', JSON.stringify({ settings: drills }));
+    localStorage.setItem('pll-app:locale:v1', 'ja');
+  }, { session, signedIn: who !== 'guest', drills });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => { throw error; });
+  return { context, page };
+}
+
+let shotCount = 0;
+async function shot(page: Page, name: string) {
+  console.log(`  at ${name}`);
+  if (!SHOTS) return;
+  const style = await page.addStyleTag({ content: `[data-ui="TestCubePanel"], [aria-label="${ja['smartCube.test.show']}"] { display: none !important; }` });
+  await page.waitForTimeout(400);
+  const { width } = page.viewportSize()!;
+  const scheme = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  await page.screenshot({ path: join(SHOTS, `${name}-${width}-${scheme}.png`), fullPage: true });
+  await style.evaluate((element) => (element as Element).remove());
+  shotCount++;
+}
+
+// --- Gates
+
+async function gates(browser: Browser) {
+  console.log('gates…');
+  for (const who of ['guest', 'account'] as const) {
+    const { context, page } = await open(browser, who);
+    console.log(`  ${who}`);
+    await page.goto(`${BASE}/`);
+    await page.waitForSelector('[data-ui="LandingPage"] #solve');
+    await page.waitForTimeout(2500);
+    assert.equal(await page.locator('#drills').count(), 0, `${who}: no Drills on the top page`);
+    for (const path of ['/drills/f2l-lookahead', '/drills/pll-2side']) {
+      await page.goto(`${BASE}${path}`);
+      await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+    }
+    await context.close();
+  }
+  const { context, page } = await open(browser, 'developer');
+  await page.goto(`${BASE}/`);
+  await page.waitForSelector('#drills', { timeout: 15_000 });
+  await shot(page, 'home');
+  assert.deepEqual(await page.locator('#drills a').evaluateAll((links) => links.map((a) => a.getAttribute('href'))), ['/drills/f2l-lookahead', '/drills/pll-2side']);
+  await context.close();
+  const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  assert.ok(!sitemap.includes('drills'), 'not in the sitemap');
+  const html = await (await fetch(`${BASE}/drills/pll-2side`)).text();
+  assert.ok(html.includes('noindex'), 'noindex');
+  console.log('gates: ok');
+}
+
+// --- The developer cube
+
+async function connectDevCube(page: Page) {
+  await page.waitForFunction(() => 'connect' in ((window as unknown as { __devCube?: object }).__devCube ?? {}), null, { timeout: 15_000 });
+  await page.evaluate(() => (window as unknown as { __devCube: { connect(): Promise<void> } }).__devCube.connect());
+  // The panel open, for its hint buttons.
+  const show = page.locator(`[aria-label="${ja['smartCube.test.show']}"]`);
+  if (await show.count()) await show.first().click();
+}
+const hint = (page: Page, key: 'setup' | 'solution' | 'scramble') => page.getByRole('button', { name: ja[`smartCube.test.hint.${key}`], exact: true });
+
+// --- F2L lookahead
+
+/** Turn `moves` (in the grip the scramble left) on the developer cube, one a beat as the page lights them, leaving out the beats in `skip`. */
+async function turnOnBeats(page: Page, moves: string[], skip: number[] = []) {
+  await page.evaluate(async ({ moves, skip }) => {
+    const cube = (window as unknown as { __devCube: { turn(alg: string): boolean } }).__devCube;
+    const lit = () => [...document.querySelectorAll('[data-ui="LookaheadDrill.beat"] span')].some((s) => s.className.includes('bg-emerald'));
+    const nextBeat = () => new Promise<void>((resolve) => {
+      let was = lit();
+      const tick = () => {
+        const now = lit();
+        if ((now && !was) || !document.querySelector('[data-ui="LookaheadDrill.beat"]')) resolve();
+        else { was = now; requestAnimationFrame(tick); }
+      };
+      requestAnimationFrame(tick);
+    });
+    let beat = 0;
+    for (const move of moves) {
+      while (skip.includes(beat)) { await nextBeat(); beat++; }
+      await nextBeat();
+      beat++;
+      // F2L done before the scramble is all turned back: the lights are gone.
+      if (!document.querySelector('[data-ui="LookaheadDrill.beat"]')) return;
+      cube.turn(move);
+    }
+  }, { moves, skip });
+}
+
+async function steadyTurns(page: Page, moves: string[], gapMs: number, pauseAt: number, pauseMs: number) {
+  await page.evaluate(async ({ moves, gapMs, pauseAt, pauseMs }) => {
+    const cube = (window as unknown as { __devCube: { turn(alg: string): boolean } }).__devCube;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < moves.length; i++) {
+      if (!document.querySelector('[data-ui="SolveFrame"]')) return;
+      cube.turn(moves[i]);
+      await sleep(i === pauseAt ? pauseMs : gapMs);
+    }
+  }, { moves, gapMs, pauseAt, pauseMs });
+}
+
+async function scrambleAndReady(page: Page, ready: string) {
+  await hint(page, 'scramble').waitFor({ timeout: 30_000 });
+  const scramble = (await hint(page, 'scramble').getAttribute('title'))!;
+  await hint(page, 'scramble').click();
+  await page.getByText(ready).waitFor({ timeout: 30_000 });
+  return scramble;
+}
+
+async function readFigures(page: Page) {
+  return Object.fromEntries(await page.locator('[data-ui="LookaheadDrill.result"] [data-ui="Figure"]').evaluateAll((figures) =>
+    figures.map((f) => [f.querySelector('dt')?.textContent?.trim(), f.querySelector('dd')?.textContent?.trim()])));
+}
+
+async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dark', full: boolean) {
+  const { context, page } = await open(browser, 'developer', { width, scheme, drills: { lookaheadMode: 'metronome', bpm: 90 } });
+  await page.goto(`${BASE}/drills/f2l-lookahead`);
+  await page.waitForSelector('[data-ui="LookaheadDrill.connect"]', { timeout: 20_000 });
+  await shot(page, 'f2l-connect');
+  await connectDevCube(page);
+  await page.waitForSelector('[data-ui="SolveFrame"]');
+
+  // On the beat: passed.
+  let scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.metronome']);
+  await page.waitForTimeout(600);
+  await shot(page, 'f2l-ready');
+  await turnOnBeats(page, invertAlg(scramble).split(' '));
+  await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
+  let figures = await readFigures(page);
+  console.log('on the beat:', figures);
+  // The page's lights are drawn a frame at a time; a busy frame may put one move off (the tolerance at 120 BPM is 100 ms).
+  assert.ok(parseInt(figures['On beat']) >= 90, 'on the beat');
+  assert.equal(figures.Missed, '0');
+  assert.ok(await page.getByText(ja['drills.lookahead.passed'].replace('{bpm}', '95')).count(), 'passed: 95 BPM next');
+  await shot(page, 'f2l-result-passed');
+  if (!full) { await context.close(); return; }
+
+  // Two beats left out: missed, not passed.
+  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().click();
+  scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.metronome']);
+  await turnOnBeats(page, invertAlg(scramble).split(' '), [5, 6]);
+  await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
+  figures = await readFigures(page);
+  console.log('two beats left out:', figures);
+  assert.ok(Number(figures.Missed) >= 2, 'the two beats left out');
+  assert.ok(Number(figures['Longest gap']) >= 1.2, 'two beats and more at 90 BPM');
+  assert.ok(await page.getByText(ja['drills.lookahead.notPassed']).count(), 'not passed');
+  assert.equal(await page.locator('[data-ui="DrillTrend"] > div').count(), 10, 'ten places in the session');
+  await shot(page, 'f2l-result-missed');
+
+  // No metronome: steady, with one pause of 1.6 s.
+  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().click();
+  await page.getByRole('radio', { name: ja['drills.lookahead.flow'] }).click();
+  scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.flow']);
+  await steadyTurns(page, invertAlg(scramble).split(' '), 350, 4, 1600);
+  await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
+  figures = await readFigures(page);
+  console.log('no stops, one pause:', figures);
+  assert.equal(figures.Stops, '1');
+  assert.ok(Number(figures['Longest gap']) >= 1.5 && Number(figures['Longest gap']) < 1.8, 'the pause');
+  assert.ok(await page.getByText(ja['drills.lookahead.stopped']).count());
+  await shot(page, 'f2l-result-flow');
+  await context.close();
+}
+
+// --- PLL two-side
+
+const feedback = (page: Page) => page.locator('[data-ui="TwoSideDrill.feedback"]');
+/** The case named in "正解は X Perm". */
+async function revealed(page: Page): Promise<string> {
+  const text = (await feedback(page).first().innerText()).replace(/\s+/g, ' ');
+  const m = text.match(/正解は (\w+) Perm/);
+  assert.ok(m, `the case shown: ${text}`);
+  return m[1];
+}
+
+async function twoSideQuiz(browser: Browser, width: number, scheme: 'light' | 'dark') {
+  const { context, page } = await open(browser, 'developer', { width, scheme, drills: { twoSideWay: 'quiz', twoSideSelected: true } });
+  await page.goto(`${BASE}/drills/pll-2side`);
+  await page.waitForSelector('[data-ui="TwoSideDrill.intro"]', { timeout: 20_000 });
+  await page.getByText('選択中 (2)').waitFor();
+  await shot(page, 'pll-intro');
+  await page.click('[data-ui="TwoSideDrill.start"]');
+  await page.waitForSelector('[data-ui="TwoSideDrill.answers"]');
+  await page.waitForTimeout(800);
+  await shot(page, 'pll-question');
+  // Wrong: H is not among the two.
+  await page.locator('[data-ui="TwoSideDrill.answers"] button', { hasText: /^H$/ }).click();
+  const first = await revealed(page);
+  assert.ok(['T', 'Ua'].includes(first));
+  await shot(page, 'pll-wrong');
+  await page.click('[data-ui="TwoSideDrill.next"]');
+  // Right: the other one.
+  const second = first === 'T' ? 'Ua' : 'T';
+  await page.locator('[data-ui="TwoSideDrill.answers"] button:not([disabled])', { hasText: new RegExp(`^${second}$`) }).click();
+  await page.getByText(ja['drills.twoSide.correct']).waitFor();
+  await page.waitForSelector('[data-ui="TwoSideDrill.summary"]', { timeout: 5000 });
+  const summary = await page.locator('[data-ui="TwoSideDrill.summary"]').innerText();
+  assert.ok(/50%/.test(summary), 'half right');
+  assert.ok(summary.includes(first), `the missed case listed: ${summary}`);
+  await shot(page, 'pll-summary');
+  await context.close();
+  console.log(`quiz: ${first} missed, ${second} right`);
+}
+
+async function twoSideCube(browser: Browser, width: number, scheme: 'light' | 'dark') {
+  const { context, page } = await open(browser, 'developer', { width, scheme, drills: { twoSideWay: 'cube', twoSideSelected: true } });
+  await page.goto(`${BASE}/drills/pll-2side`);
+  await page.waitForSelector('[data-ui="TwoSideDrill.intro"]', { timeout: 20_000 });
+  await connectDevCube(page);
+  await page.click('[data-ui="TwoSideDrill.start"]');
+  // The setup, then a Jb perm turned: wrong, read as Jb.
+  await hint(page, 'setup').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(400);
+  await shot(page, 'pll-cube-setup');
+  await hint(page, 'setup').click();
+  await page.getByText(ja['drills.twoSide.ready']).waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => (window as unknown as { __devCube: { turn(alg: string): boolean } }).__devCube.turn("R U R' F' R U R' U' R' F R2 U' R'"));
+  await feedback(page).getByText('回したのは Jb Perm').waitFor({ timeout: 10_000 });
+  const first = await revealed(page);
+  await shot(page, 'pll-cube-wrong');
+  await page.click('[data-ui="TwoSideDrill.next"]');
+  // The next case's setup from where the cube is, then its own solution: right.
+  await hint(page, 'setup').waitFor({ timeout: 30_000 });
+  await hint(page, 'setup').click();
+  await page.getByText(ja['drills.twoSide.ready']).waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(900);
+  await hint(page, 'solution').click();
+  await feedback(page).getByText(ja['drills.twoSide.correct']).waitFor({ timeout: 15_000 });
+  const ms = Number((await feedback(page).innerText()).match(/(\d+\.\d+)/)?.[1]);
+  assert.ok(ms >= 0.8 && ms < 3, `recognition from the setup done to the first turn: ${ms}`);
+  await page.waitForSelector('[data-ui="TwoSideDrill.summary"]', { timeout: 5000 });
+  const summary = await page.locator('[data-ui="TwoSideDrill.summary"]').innerText();
+  assert.ok(/50%/.test(summary) && summary.includes(first));
+  await context.close();
+  console.log(`cube: ${first} turned as Jb (wrong), then right in ${ms} s`);
+}
+
+const browser = await chromium.launch();
+try {
+  await gates(browser);
+  await lookahead(browser, 390, 'light', true);
+  await twoSideQuiz(browser, 390, 'light');
+  await twoSideCube(browser, 390, 'light');
+  if (SHOTS) {
+    for (const [width, scheme] of [[390, 'dark'], [1440, 'light'], [1440, 'dark']] as const) {
+      await lookahead(browser, width, scheme, width === 1440 && scheme === 'light');
+      await twoSideQuiz(browser, width, scheme);
+      await twoSideCube(browser, width, scheme);
+    }
+  }
+} finally {
+  await browser.close();
+}
+console.log(`verify-drills-browser: ok${SHOTS ? `, ${shotCount} shots in ${SHOTS}` : ''}`);

@@ -89,6 +89,9 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'reports') return { title: t('reports.title'), up: id ? { href: '/reports', label: t('reports.title') } : adminConsole };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
+  // The drills (developer mode only for now) are opened from the top page.
+  if (first === 'drills' && id === 'f2l-lookahead') return { title: t('drills.lookahead.title'), up: home };
+  if (first === 'drills' && id === 'pll-2side') return { title: t('drills.twoSide.title'), up: home };
   if (first === 'stats') {
     // Opened from Full Solve's records, back leads there.
     const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;

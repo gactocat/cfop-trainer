@@ -36,6 +36,7 @@ function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: M
 export const SECTION_ICON = {
   algorithms: <AlgorithmsIcon />,
   solve: <StopwatchIcon />,
+  drills: <Icon><path d="M3 12h3l3-8 6 16 3-8h3" /></Icon>,
   settings: <GearIcon />,
 } as const;
 
