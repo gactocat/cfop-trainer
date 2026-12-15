@@ -235,7 +235,7 @@ const SERVICES: { name: string; links: { label: MessageKey; href: string }[] }[]
     { label: 'console.link.replay', href: `${POSTHOG}/replay/home` },
   ] },
   { name: 'App Store Connect', links: [{ label: 'console.link.open', href: 'https://appstoreconnect.apple.com/apps/6814041928/distribution' }] },
-  { name: 'Google Search Console', links: [{ label: 'console.link.open', href: 'https://search.google.com/search-console?resource_id=sc-domain%3Acfop.app' }] },
+  { name: 'Google Search Console', links: [{ label: 'console.link.open', href: 'https://search.google.com/u/2/search-console?resource_id=sc-domain%3Acfop.app' }] },
 ];
 
 // Each link opens in a new tab (in the iOS app, in Safari). Where the links
