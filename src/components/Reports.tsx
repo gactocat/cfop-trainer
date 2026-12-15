@@ -171,14 +171,20 @@ type Tab = 'daily' | 'releases';
 /** The reports' page: the daily reports or the releases, a tab each (`?tab=releases`). */
 export function ReportsHome() {
   const { t } = useT();
-  const router = useRouter();
   const tab: Tab = useSearchParams().get('tab') === 'releases' ? 'releases' : 'daily';
   const { developer } = useDeveloperGate();
   if (!developer) return null;
   return (
     <div data-ui="Reports" data-replay-block className="mx-auto w-full max-w-2xl space-y-3 text-pretty">
       <Segmented label={t('reports.tabs')} value={tab}
-        onChange={(next) => router.replace(next === 'releases' ? RELEASES_TAB_HREF : '/reports', { scroll: false })}
+        onChange={(next) => {
+          // The tab is the query alone, so the history entry is replaced in
+          // place (Next.js keeps useSearchParams in step with it). Not
+          // router.replace: after a load at ?tab=releases, Next.js 16.2 keeps
+          // that URL as the bare path's canonical one, and a move to
+          // '/reports' stays at ?tab=releases.
+          if (next !== tab) window.history.replaceState(null, '', next === 'releases' ? RELEASES_TAB_HREF : '/reports');
+        }}
         options={[{ value: 'daily', label: t('reports.daily') }, { value: 'releases', label: t('reports.releases') }]} />
       {tab === 'daily' ? <DailyList /> : <ReleaseList />}
     </div>
