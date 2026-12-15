@@ -2,10 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
+import { DRILL_STAGES, HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';
 import { BrandStack } from './BrandName';
+import { DrillAdvice } from './drills/DrillAdvice';
 import { HomeSettings, SECTION_ICON } from './HomeSettings';
 import { StatsIcon } from './StatsIcon';
 import { iconButtonClass, Panel } from './ui';
@@ -82,6 +83,30 @@ function Entry({ entry }: { entry: HomeEntry }) {
   );
 }
 
+function Tiles({ entries }: { entries: readonly HomeEntry[] }) {
+  return (
+    <div className={`grid ${entries.length === 2 ? 'grid-cols-2' : entries.length === 1 ? 'grid-cols-1' : 'grid-cols-3'} gap-2 sm:gap-3`}>
+      {entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
+    </div>
+  );
+}
+
+// The drills: what the user's records point to first, then a row for each
+// stage in the solve's order (a row of one or two fills its width as the
+// groups' rows do), a drill without a stage last.
+function DrillRows({ entries }: { entries: readonly HomeEntry[] }) {
+  const rows = [...DRILL_STAGES.map((stage) => entries.filter((e) => e.stage === stage)), entries.filter((e) => !e.stage)]
+    .flatMap((row) => (row.length ? [row] : []))
+    // Rows of four or more wrap three to a line.
+    .flatMap((row) => Array.from({ length: Math.ceil(row.length / 3) }, (_, i) => row.slice(i * 3, i * 3 + 3)));
+  return (
+    <div className="space-y-2 sm:space-y-3">
+      <DrillAdvice drills={entries} />
+      {rows.map((row) => <Tiles key={row[0].id} entries={row} />)}
+    </div>
+  );
+}
+
 // A group: its icon and name, then its entries.
 function Group({ group }: { group: HomeGroup }) {
   const { t } = useT();
@@ -92,9 +117,7 @@ function Group({ group }: { group: HomeGroup }) {
           <StatsIcon />
         </Link>
       )}>
-      <div className={`grid ${group.entries.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2 sm:gap-3`}>
-        {group.entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
-      </div>
+      {group.id === 'drills' ? <DrillRows entries={group.entries} /> : <Tiles entries={group.entries} />}
     </Panel>
   );
 }

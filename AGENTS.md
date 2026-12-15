@@ -238,8 +238,12 @@ without an error).
   (`/drills/auf`, a quiz or a smart cube), algorithm repeat
   (`/drills/alg-repeat`, a timer or a smart cube), cross planning blind and
   colour neutrality (`/drills/cross-plan`, `/drills/color-neutral`, one
-  `CrossDrill`, a smart cube or by hand), kept on the device only
-  (`cfop:drills:v1`). See `docs/drills.md`.
+  `CrossDrill`, a smart cube or by hand), F2L in each of the four slots
+  without a regrip (`/drills/f2l-slots`, a timer or a smart cube, regrips
+  from the gyro), kept on the device only (`cfop:drills:v1`). The group
+  opens with the drills the user's own solves and practice times point to
+  (`lib/drills/weakness.ts`, `DrillAdvice`), then a row per stage. See
+  `docs/drills.md`.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

@@ -131,6 +131,8 @@ interface ChosenCube {
 let snapshot = INITIAL;
 const listeners = new Set<() => void>();
 const turnListeners = new Set<(turn: SmartCubeTurn) => void>();
+// The cube's orientation as it reports it (cubes with a gyro): the drills count regrips from it.
+const gyroListeners = new Set<(quaternion: { x: number; y: number; z: number; w: number }) => void>();
 let chosen: ChosenCube | null = null;
 let connection: CubeConnection | null = null;
 let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -197,6 +199,11 @@ export function subscribe(listener: () => void) {
 export function subscribeTurns(listener: (turn: SmartCubeTurn) => void) {
   turnListeners.add(listener);
   return () => { turnListeners.delete(listener); };
+}
+/** The cube's orientation each time it sends one (only cubes with a gyro do, in whatever axes they use). */
+export function subscribeGyro(listener: (quaternion: { x: number; y: number; z: number; w: number }) => void) {
+  gyroListeners.add(listener);
+  return () => { gyroListeners.delete(listener); };
 }
 
 /** Everything the cube sends and is sent, as it happens: developer mode's cube monitor only. */
@@ -301,6 +308,7 @@ function onEvent(event: CubeEvent) {
     case 'GYRO': {
       const { x, y, z, w } = event.quaternion;
       lastGyro = { x: round3(x), y: round3(y), z: round3(z), w: round3(w), at: Math.round(performance.now()) };
+      gyroListeners.forEach((listener) => listener(event.quaternion));
       break;
     }
     case 'FACELETS': {

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PLL_DEFINITIONS } from '@/data/pll-definitions';
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
@@ -67,12 +68,19 @@ interface Answer {
 export function PllTwoSideDrill() {
   const active = useDevOnly();
   if (!active) return null;
-  return <TwoSideScreens />;
+  return <Suspense fallback={null}><NamedCases /></Suspense>;
+}
+
+/** Cases named in the address (the Drills list's advice, `?cases=Gb,Ga`): drilled on their own until another set is chosen. */
+function NamedCases() {
+  const param = useSearchParams().get('cases') ?? '';
+  const ids = param.split(',').filter((id): id is PllId => PLL_IDS.includes(id as PllId));
+  return <TwoSideScreens key={param} named={ids.length ? ids : null} />;
 }
 
 const name = (id: PllId) => PLL_DEFINITIONS[id].name;
 
-function TwoSideScreens() {
+function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
   const { t } = useT();
   const mounted = useMounted();
   const data = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -80,6 +88,7 @@ function TwoSideScreens() {
   const selection = usePllRandomSelection();
   const selectedIds = useMemo(() => PLL_IDS.filter((id) => selection.selected.has(id)), [selection.selected]);
   const useSelected = twoSideSelected && selectedIds.length > 0;
+  const [named, setNamed] = useState(given);
   const cube = useSmartCube();
   const connected = mounted && cube.status === 'connected';
   const top = holdingColours(useCaseHolding('pll')).top;
@@ -106,7 +115,7 @@ function TwoSideScreens() {
   // The time runs from the question on screen.
   useEffect(() => { if (phase === 'question') shownAt.current = performance.now(); }, [phase, look]);
 
-  const start = () => ask({ id: newId(), ids: useSelected ? selectedIds : PLL_IDS, asked: [], attempts: [] });
+  const start = () => ask({ id: newId(), ids: named ?? (useSelected ? selectedIds : PLL_IDS), asked: [], attempts: [] });
 
   const record = useCallback((given: PllId | null, ms: number, turned?: PllId | null) => {
     if (!session || !look || phase !== 'question') return;
@@ -142,11 +151,16 @@ function TwoSideScreens() {
         <div className="flex flex-col items-center gap-2">
           <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: TwoSideWay) => setDrillSettings({ twoSideWay: value })}
             options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
-          <Segmented label={t('drills.twoSide.set')} value={useSelected ? 'selected' : 'all'}
-            onChange={(value) => setDrillSettings({ twoSideSelected: value === 'selected' })}
+          <Segmented label={t('drills.twoSide.set')} value={named ? 'named' : useSelected ? 'selected' : 'all'}
+            onChange={(value) => {
+              if (value === 'named') return;
+              setNamed(null);
+              setDrillSettings({ twoSideSelected: value === 'selected' });
+            }}
             options={[
               { value: 'all', label: t('drills.twoSide.all') },
               { value: 'selected', label: t('drills.twoSide.selected', { count: selectedIds.length }), disabled: selectedIds.length === 0 },
+              ...(named ? [{ value: 'named', label: t('drills.twoSide.named', { count: named.length }) }] : []),
             ]} />
         </div>
         {way === 'cube' && !connected ? (

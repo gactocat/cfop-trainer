@@ -25,7 +25,13 @@ export interface HomeEntry {
   art: HomeEntryArt;
   /** Takes the whole row of its group (the same tile otherwise). */
   wide?: boolean;
+  /** Drills: the CFOP stage it trains; the group shows a row for each, in DRILL_STAGES' order (one without, last). */
+  stage?: DrillStage;
 }
+
+/** The stages the Drills group's rows follow, the solve's order. */
+export type DrillStage = 'cross' | 'f2l' | 'll';
+export const DRILL_STAGES: readonly DrillStage[] = ['cross', 'f2l', 'll'];
 
 export interface HomeGroup {
   id: 'algorithms' | 'solve' | 'drills';
@@ -62,18 +68,21 @@ export const HOME_GROUPS: readonly HomeGroup[] = [
     ],
   },
   { id: 'solve', title: 'landing.group.solve', entries: SOLVE_MODE_ENTRIES },
-  // Drills that repeat one skill (docs/drills.md): developer mode only for now.
+  // Drills that repeat one skill (docs/drills.md): developer mode only for
+  // now. The group shows the advice from the user's records first, then a
+  // row for each stage (`stage`), so more drills keep it in order.
   {
     id: 'drills',
     title: 'drills.group',
     dev: true,
     entries: [
-      { id: 'f2l-lookahead', href: '/drills/f2l-lookahead', name: 'F2L', sub: 'lookahead', art: 'f2l' },
-      { id: 'pll-2side', href: '/drills/pll-2side', name: 'PLL', sub: '2-side', art: 'pll' },
-      { id: 'auf', href: '/drills/auf', name: 'AUF', sub: 'prediction', art: 'pll' },
-      { id: 'alg-repeat', href: '/drills/alg-repeat', name: 'Alg', sub: 'repeat', art: 'oll' },
-      { id: 'cross-plan', href: '/drills/cross-plan', name: 'Cross', sub: 'planning', art: 'cross' },
-      { id: 'color-neutral', href: '/drills/color-neutral', name: 'Cross', sub: 'color neutral', art: 'cross' },
+      { id: 'cross-plan', href: '/drills/cross-plan', name: 'Cross', sub: 'planning', art: 'cross', stage: 'cross' },
+      { id: 'color-neutral', href: '/drills/color-neutral', name: 'Cross', sub: 'color neutral', art: 'cross', stage: 'cross' },
+      { id: 'f2l-lookahead', href: '/drills/f2l-lookahead', name: 'F2L', sub: 'lookahead', art: 'f2l', stage: 'f2l' },
+      { id: 'f2l-slots', href: '/drills/f2l-slots', name: 'F2L', sub: '4 slots', art: 'f2l', stage: 'f2l' },
+      { id: 'pll-2side', href: '/drills/pll-2side', name: 'PLL', sub: '2-side', art: 'pll', stage: 'll' },
+      { id: 'auf', href: '/drills/auf', name: 'AUF', sub: 'prediction', art: 'pll', stage: 'll' },
+      { id: 'alg-repeat', href: '/drills/alg-repeat', name: 'Alg', sub: 'repeat', art: 'oll', stage: 'll' },
     ],
   },
 ];

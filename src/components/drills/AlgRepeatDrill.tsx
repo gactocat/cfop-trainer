@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
@@ -75,7 +76,19 @@ interface Result {
 export function AlgRepeatDrill() {
   const active = useDevOnly();
   if (!active) return null;
-  return <RepeatScreens />;
+  return <Suspense fallback={null}><NamedCase /><RepeatScreens /></Suspense>;
+}
+
+/** A case named in the address (the Drills list's advice, `?set=oll&case=OLL-21`): chosen, as the case picker would. */
+function NamedCase() {
+  const params = useSearchParams();
+  const set = params.get('set');
+  const caseId = params.get('case');
+  useEffect(() => {
+    if (!set || !caseId || !SETS.includes(set as RepSet) || !IDS[set as RepSet].includes(caseId)) return;
+    setDrillSettings({ repSet: set as RepSet, repPick: 'case', repCase: caseId });
+  }, [set, caseId]);
+  return null;
 }
 
 /** The lists' starred algorithms and selections, as one shape. */

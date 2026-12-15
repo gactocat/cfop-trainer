@@ -36,6 +36,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills-ll.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-cross-drills.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-drills-weakness.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-visitor-type.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-personal-best.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-app-update.mts

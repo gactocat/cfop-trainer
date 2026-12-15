@@ -94,6 +94,7 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'drills' && id === 'pll-2side') return { title: t('drills.twoSide.title'), up: home };
   if (first === 'drills' && id === 'auf') return { title: t('drills.auf.title'), up: home };
   if (first === 'drills' && id === 'alg-repeat') return { title: t('drills.reps.title'), up: home };
+  if (first === 'drills' && id === 'f2l-slots') return { title: t('drills.slots.title'), up: home };
   if (first === 'stats') {
     // Opened from Full Solve's records, back leads there.
     const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;

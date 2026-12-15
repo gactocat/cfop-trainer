@@ -1,8 +1,12 @@
 # Drills
 
 Drills repeat one skill. Samples are being tried out, shown only while
-developer mode is on: the top page's **Drills** group (after Solve), with a
-tile for each. Others see nothing of them: the group is left out, their
+developer mode is on: the top page's **Drills** group (after Solve). Its
+first line is the advice read from the user's records (below), then a row
+of tiles for each stage in the solve's order (`stage` in
+`data/home-entries.ts`): Cross (planning, color neutral), F2L (lookahead,
+4 slots), the last layer (PLL two-side, AUF prediction, algorithm repeat); a
+drill without a stage goes in a last row. Others see nothing of them: the group is left out, their
 pages send them to the top page, the pages say noindex and are not in the
 sitemap. Text is English and Japanese only (`drills.*` keys are developer
 text, so the other languages show English). Nothing is sent to PostHog yet.
@@ -58,7 +62,8 @@ with a random AUF before and after it and the cube held from a random
 side, its top the PLL list's (`lib/drills/pll-two-side.ts`). The 3D cube
 is the app's (`VirtualCube`), without the floating stickers. A session
 asks as many questions as there are cases in it: all 21, or the cases
-picked for PLL's Random. Each question favours cases not yet asked in the
+picked for PLL's Random, or those the advice names (`?cases=Gb,Ga`, shown
+as a third choice until another is picked). Each question favours cases not yet asked in the
 session, then cases missed or slow lately, never the one just asked. It
 ends with the share right, the median time of the right answers, the three
 slowest and the cases missed.
@@ -133,6 +138,85 @@ times) or the case chosen.
 
 Ten attempts make a session (a new one when the way or the count changes);
 its panel shows the time a repetition (and on a cube the stops) of each.
+## F2L 4 slots (`/drills/f2l-slots`)
+
+One F2L case put in each of the four slots without turning the cube over
+(`lib/drills/f2l-slots.ts`). The cube is held as the F2L list holds it (its
+top, its slot colours in front-right) all session; the case is set up as
+practice sets it in a slot of another place (`algorithmInPlace`: the
+starred algorithm, else the primary, inverted, a random U turn on it,
+renamed for the place, then made into varied face turns by the scramble
+worker), the cross and the other three slots solved. A round puts one case
+in front-right, front-left, back-right and back-left in a random order;
+three rounds make a session (12 attempts). The case is the one chosen, or
+for each round one of the cases picked for F2L's Random (not the round
+before's). `?case=F2L-23` chooses one (the advice does).
+
+- **Timer** (no cube): the setup and the cube as it leaves it, the slot
+  named over it; hold, let go and press to stop, as practice's timer.
+- **Smart cube**: the setup guided from wherever the cube is (`useCubeSolve`,
+  mode `f2l`), timed from the first turn to F2L done; the moves, stops (1 s,
+  as the lookahead's) and longest gap are read from the turns as the
+  lookahead reads them, Recog is from the cube ready to the first turn. The
+  pair in another slot (its corner and edge both there, the cross kept) with
+  the cube still for 1.2 s ends the attempt as a wrong slot.
+- **Regrips**: a cube that sends its orientation (GAN Gen2 to Gen4 with a
+  gyro, MoYu's when on, GoCube; `subscribeGyro` in `smart-cube-store.ts`)
+  counts each turn of the whole cube of 60° or more from where it was last
+  counted (a y is 90°; a hand's tilt stays under), from the cube ready to
+  the end. The angle between two orientations does not depend on the axes a
+  cube reports in, so no cube's axes need to be known. A cube that sends
+  none (QiYi, Giiker, a GAN without a gyro) shows a dash and says regrips are
+  not counted; the slots are then compared by time, moves and stops. Not
+  yet tried on a real cube.
+
+Each attempt shows Slot, Time and on a cube Moves, Stops, Regrips, the
+moves on a line in time (the lookahead's picture) and which slot the pair
+went to; under it the session: each attempt's time as a bar, its slot under
+its number (front blue, back violet, a wrong slot red), and each slot's mean
+over the attempts whose pair went there, on a scale in seconds. The session
+ends with Front and Back (the means), Wrong slot, Regrips, the back slots
+against the front in a line (seconds and percent), and the slots compared
+by Time, Moves or Stops.
+
+## Advice from the records
+
+The Drills group's first line (`components/drills/DrillAdvice.tsx`,
+`lib/drills/weakness.ts`): the one or two drills the user's records point
+to, each with the figure behind it, opening the drill with what fits passed
+on. It reads only what is already kept: this device's or the account's smart
+cube Full Solves of the last 30 days (100 at most, DNFs left out), the
+practice times of each case, and nothing new is recorded or sent.
+
+From at least 5 solves (LBL and M2L solves have no pairs and are left out):
+
+| Drill | Figure | Gain a solve |
+| --- | --- | --- |
+| F2L lookahead | gaps of 1 s or more between turns from the cross done to F2L done: how many and their time, a solve | mean stop time less its 25th percentile |
+| PLL two-side | PLL's recognition (the stage table's) | mean less its 25th percentile, over the solves with a PLL |
+| F2L 4 slots | each pair's time, its slot at the back or front as the cube was held to solve | back mean less front mean, times the back pairs a solve |
+| Cross planning | the cross's moves over its fewest (the Stats page's worker, `crossFewest`) | mean over less its 25th percentile, at the cross's time a move |
+| AUF prediction | the gap before the last turns of the top when the cube was solved but for them | mean less its 25th percentile |
+
+The gain is what a solve would save if that part went as in the user's own
+quickest quarter of solves for it (the back slots: as the front ones). The
+two largest, at 0.25 s a solve or more, are offered. No outside figure is
+used: the figures people quote for stage times or a good recognition (CFOP
+stage splits from WCA videos, coaches' rules of thumb) are not measured the
+same way as a smart cube's turns and vary with the solver's level, so none
+was found firm enough to judge a user by. Only the 1 s stop is fixed, as
+the lookahead drill counts one.
+
+Without 5 solves, the practice times (each case's last 10, cases with 3 or
+more, at least 6 such cases a list): the PLL cases 20 % or more over the
+median case (the three slowest) to PLL two-side with `?cases=Gb,Ga`; the
+slowest F2L case to F2L 4 slots with `?case=`; the slowest case of PLL, OLL
+and F2L against its list's median to Algorithm repeat with
+`?set=oll&case=OLL-21`. A line under says how many solves are still needed
+("5 more smart cube Full Solves..."), or which solves the advice read, or
+that nothing stands out. A drill without a page is never offered, so a rule
+for a drill to come waits for its tile.
+
 ## Cross planning (`/drills/cross-plan`) and Color Neutral (`/drills/color-neutral`)
 
 One set of screens (`components/drills/CrossDrill.tsx`, the readings in
@@ -177,6 +261,18 @@ per attempt, numbered 1 to 10, and for Color Neutral the average time and
 moves over the fewest by colour.
 
 ## Checks
+
+`scripts/verify-drills-weakness.mts` (CI): every F2L case set up in every
+slot of every holding (the cross and the other slots kept), its algorithm
+renamed for the slot putting the pair in, and for another slot read as a
+wrong slot; a session's rounds; regrips from orientations; the advice from
+solves made with known pauses (`scripts/drill-solves.mjs`: every turn timed
+by rule), each figure as worked out by hand. `scripts/verify-drills-slots-browser.mts`
+(by hand, as the others): the gates, the Drills rows, the advice with no
+records, three solves, F2L stops, a slow PLL recognition and practice times
+only (its figures checked against the ones worked out, and two-side opened
+with the cases), a four-slot session on the developer cube with two pairs
+put into another slot, and one by the timer; `--shots <dir>`.
 
 `scripts/verify-drills.mts` (CI): the moves and readings, every look of
 every case (21 cases, 8 holdings, 16 AUFs) read back as its case, every

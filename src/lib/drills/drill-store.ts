@@ -8,6 +8,8 @@ import type { AufAsk, AufTurn } from '@/lib/drills/auf-predict';
 import { DEFAULT_PLAN_LIMIT, type ColourSet, type CrossShape, type NeutralWay, type PlanLimit } from '@/lib/drills/cross-drill';
 import { clampTempo, DEFAULT_TEMPO, type LookaheadMode } from '@/lib/drills/lookahead';
 import { CUBE_COLOURS, type CubeColour } from '@/lib/smart-cube/holding';
+import { isF2LSlotPlace, type F2LSlotPlace } from '@/lib/f2l-slot';
+import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
 export const DRILLS_KEY = 'cfop:drills:v1';
@@ -131,6 +133,31 @@ export interface CrossAttempt {
   execMs: number;
 }
 
+export type SlotsWay = 'cube' | 'timer';
+
+export interface SlotAttempt {
+  id: string;
+  session: string;
+  at: string;
+  way: SlotsWay;
+  caseId: F2LId;
+  /** The slot it was set up in. */
+  place: F2LSlotPlace;
+  /** The pair went there (a timer's attempt always counts as right). */
+  correct: boolean;
+  /** The other slot the pair went into instead. */
+  wrongPlace?: F2LSlotPlace;
+  /** First move to the last (cube), or start to stop (timer), ms. */
+  ms: number;
+  /** Smart cube only. */
+  recogMs?: number;
+  moveCount?: number;
+  stops?: number;
+  longestGapMs?: number;
+  /** Whole-cube turns read from the gyro; null when the cube sent none. */
+  regrips?: number | null;
+}
+
 export interface DrillSettings {
   lookaheadMode: LookaheadMode;
   bpm: number;
@@ -156,6 +183,10 @@ export interface DrillSettings {
   /** Colour neutrality: the colours, and a colour given or chosen. */
   neutralSet: ColourSet;
   neutralWay: NeutralWay;
+  slotsWay: SlotsWay;
+  /** The cases picked for F2L's Random, or one case. */
+  slotsSet: 'selected' | 'one';
+  slotsCase: F2LId;
 }
 
 export interface DrillData {
@@ -165,17 +196,20 @@ export interface DrillData {
   auf: AufAttempt[];
   reps: RepAttempt[];
   cross: CrossAttempt[];
+  slots: SlotAttempt[];
 }
 
 const DEFAULT_SETTINGS: DrillSettings = {
   lookaheadMode: 'metronome', bpm: DEFAULT_TEMPO, beatHaptic: false, twoSideWay: 'quiz', twoSideSelected: false,
   aufWay: 'quiz', aufAsk: 'post', aufSelected: false, repSet: 'pll', repPick: 'random', repCase: null, repCount: DEFAULT_REPS, repWay: 'timer',
   crossLimit: DEFAULT_PLAN_LIMIT, crossTarget: false, crossShape: 'cross', neutralSet: 'all', neutralWay: 'given',
+  slotsWay: 'timer', slotsSet: 'one', slotsCase: 'F2L-1',
 };
-const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [], auf: [], reps: [], cross: [] };
+const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [], auf: [], reps: [], cross: [], slots: [] };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isPll = (v: unknown): v is PllId => PLL_IDS.includes(v as PllId);
+const isF2L = (v: unknown): v is F2LId => F2L_IDS.includes(v as F2LId);
 
 function normalize(raw: unknown): DrillData {
   if (!isObject(raw)) return EMPTY;
@@ -199,6 +233,9 @@ function normalize(raw: unknown): DrillData {
     crossShape: s.crossShape === 'xcross' ? 'xcross' : 'cross',
     neutralSet: s.neutralSet === 'one' || s.neutralSet === 'pair' ? s.neutralSet : 'all',
     neutralWay: s.neutralWay === 'choose' ? 'choose' : 'given',
+    slotsWay: s.slotsWay === 'cube' ? 'cube' : 'timer',
+    slotsSet: s.slotsSet === 'selected' ? 'selected' : 'one',
+    slotsCase: isF2L(s.slotsCase) ? s.slotsCase : DEFAULT_SETTINGS.slotsCase,
   };
   const lookahead = Array.isArray(raw.lookahead)
     ? raw.lookahead.filter((a): a is LookaheadAttempt => isObject(a) && typeof a.id === 'string' && typeof a.ms === 'number') : [];
@@ -211,7 +248,9 @@ function normalize(raw: unknown): DrillData {
   const cross = Array.isArray(raw.cross)
     ? raw.cross.filter((a): a is CrossAttempt => isObject(a) && typeof a.id === 'string' && (a.drill === 'plan' || a.drill === 'neutral')
       && typeof a.execMs === 'number' && (a.colour === null || CUBE_COLOURS.includes(a.colour as CubeColour))) : [];
-  return { settings, lookahead, twoSide, auf, reps, cross };
+  const slots = Array.isArray(raw.slots)
+    ? raw.slots.filter((a): a is SlotAttempt => isObject(a) && typeof a.id === 'string' && typeof a.ms === 'number' && isF2L(a.caseId) && isF2LSlotPlace(a.place)) : [];
+  return { settings, lookahead, twoSide, auf, reps, cross, slots };
 }
 
 let cached: DrillData | null = null;
@@ -269,6 +308,11 @@ export const addRepAttempt = (attempt: RepAttempt) => {
 export const addCrossAttempt = (attempt: CrossAttempt) => {
   const data = getSnapshot();
   save({ ...data, cross: [...data.cross, attempt].slice(-KEEP) });
+};
+
+export const addSlotAttempt = (attempt: SlotAttempt) => {
+  const data = getSnapshot();
+  save({ ...data, slots: [...data.slots, attempt].slice(-KEEP) });
 };
 
 export const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto
