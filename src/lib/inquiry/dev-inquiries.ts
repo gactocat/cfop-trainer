@@ -38,6 +38,13 @@ export async function listInquiries(status: InquiryStatus): Promise<Inquiry[]> {
   return data as Inquiry[];
 }
 
+/** How many inquiries are still open (not marked done), counted by the database. */
+export async function countOpenInquiries(): Promise<number> {
+  const { count, error } = await account().from('inquiries').select('id', { count: 'exact', head: true }).eq('status', 'open');
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function setInquiryStatus(id: string, status: InquiryStatus): Promise<void> {
   const { data, error } = await account().rpc('set_inquiry_status', { p_id: id, p_status: status });
   if (error) throw error;

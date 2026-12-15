@@ -26,6 +26,8 @@ export const zhHans: TranslatedMessages = {
   "console.link.errors": "错误",
   "console.link.replay": "录像",
   "console.link.open": "打开",
+  "console.openCount_one": "{count} 个未完成",
+  "console.openCount_other": "{count} 个未完成",
   "reports.title": "报告",
   "reports.notReady": "报告正在准备中。",
   "reports.notReadyDetail": "网站能读取后会显示在这里。",

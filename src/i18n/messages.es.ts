@@ -26,6 +26,8 @@ export const es: TranslatedMessages = {
   "console.link.errors": "Errores",
   "console.link.replay": "Grabaciones",
   "console.link.open": "Abrir",
+  "console.openCount_one": "{count} abierto",
+  "console.openCount_other": "{count} abiertos",
   "reports.title": "Informes",
   "reports.notReady": "Los informes se están preparando.",
   "reports.notReadyDetail": "Aparecerán aquí cuando el sitio pueda leerlos.",

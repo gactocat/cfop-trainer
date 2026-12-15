@@ -88,6 +88,47 @@ function ResetEverything() {
   );
 }
 
+type OpenCounts = { notes: number | null; inquiries: number | null };
+
+// How many developer notes and inquiries are still open, read under the
+// tables' policies (developers only) each time the console is shown, so a
+// note or inquiry marked done on its page is counted out on the way back. A
+// count that cannot be read is null and shows nothing.
+function useOpenCounts(): OpenCounts {
+  const [counts, setCounts] = useState<OpenCounts>({ notes: null, inquiries: null });
+  useEffect(() => {
+    let live = true;
+    const read = () => {
+      const settle = (key: keyof OpenCounts) => (promise: Promise<number>) => promise.then(
+        (count) => { if (live) setCounts((was) => ({ ...was, [key]: count })); },
+        () => { if (live) setCounts((was) => ({ ...was, [key]: null })); },
+      );
+      settle('notes')(import('@/lib/dev-mode/dev-notes').then((m) => m.countOpenDevNotes()));
+      settle('inquiries')(import('@/lib/inquiry/dev-inquiries').then((m) => m.countOpenInquiries()));
+    };
+    read();
+    const onVisible = () => { if (document.visibilityState === 'visible') read(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { live = false; document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
+  return counts;
+}
+
+// A link row's count of what is still open, at its right end before the
+// chevron as the iOS settings place a badge: a quiet pill, none at 0.
+function OpenCount({ count }: { count: number | null }) {
+  const { tn } = useT();
+  if (!count) return null;
+  return (
+    <span data-ui="DevModeSettings.openCount" className="shrink-0">
+      <span aria-hidden translate="no" className="block min-w-6 rounded-full bg-zinc-200 px-2 text-center text-xs leading-6 font-semibold tabular-nums text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">
+        {count}
+      </span>
+      <span className="sr-only">{tn('console.openCount', count)}</span>
+    </span>
+  );
+}
+
 // Developer mode: on or off on this device, the notes written with it, the
 // inquiries, the daily reports (website only), the help texts and, while it is on, the cube monitor and the
 // developer cube (a smart cube made in software; its panel turns it).
@@ -99,6 +140,7 @@ function DevModeSettings() {
   const { enabled, setEnabled, timePercents, setTimePercent } = useDevMode();
   const cube = useSmartCube();
   const devCube = cube.virtual && cube.status !== 'idle';
+  const open = useOpenCounts();
   return (
     <SettingsGroup className="overflow-hidden">
       <SettingRow icon={DEV_MODE_ICON} label={t('devMode.title')}>
@@ -108,12 +150,14 @@ function DevModeSettings() {
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(DEV_NOTES_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
+        <OpenCount count={open.notes} />
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
       <Link href="/inquiries" data-ui="DevModeSettings.inquiries"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(INQUIRIES_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devInquiries.title')}</span>
+        <OpenCount count={open.inquiries} />
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
       {SHOW_REPORTS && (

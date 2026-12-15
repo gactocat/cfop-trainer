@@ -116,6 +116,14 @@ export async function listDevNotes(status: NoteStatus): Promise<DevNote[]> {
   return data as unknown as DevNote[];
 }
 
+/** How many notes are still open, as listDevNotes('open') would read them, counted by the database. */
+export async function countOpenDevNotes(): Promise<number> {
+  const { client } = account();
+  const { count, error } = await client.from('dev_notes').select('id', { count: 'exact', head: true }).eq('status', 'open');
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /**
  * Short names (an email address's part before the @) of the notes' writers
  * and of those who marked them done, by user id. None before the shared

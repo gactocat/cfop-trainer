@@ -16,7 +16,10 @@ user id of a developer is written in the code.
    **Admin console** (管理コンソール), a screen of its own (`/console`,
    `components/AdminConsole.tsx`). Under **App** it has a **Developer mode**
    switch (開発者モード), **Developer notes** (開発者メモ), **Inquiries** and
-   **Help texts**; under **External services**, links to the dashboards the
+   **Help texts**. **Developer notes** and **Inquiries** show how many are
+   still open (status `open`) in a small grey count before the chevron,
+   read under the tables' developer-only policies each time the console is
+   shown; none at 0 or when the count cannot be read. Under **External services**, links to the dashboards the
    app runs on (GitHub, Vercel, Supabase, PostHog, App Store Connect, Google
    Search Console), each opened in a new tab (in the iOS app, in Safari).
    Only public dashboard URLs go there, never a key, token or webhook URL.

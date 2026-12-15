@@ -202,6 +202,8 @@ export const vi: TranslatedMessages = {
   "console.link.errors": "Lỗi",
   "console.link.replay": "Bản ghi",
   "console.link.open": "Mở",
+  "console.openCount_one": "{count} chưa xong",
+  "console.openCount_other": "{count} chưa xong",
   "reports.title": "Báo cáo",
   "reports.notReady": "Báo cáo đang được thiết lập.",
   "reports.notReadyDetail": "Chúng sẽ hiện ở đây khi trang triển khai đọc được.",
