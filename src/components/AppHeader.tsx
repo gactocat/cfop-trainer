@@ -84,8 +84,8 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   const adminConsole = { href: '/console', label: t('console.title') };
   if (first === 'dev-notes') return { title: t('devNotes.title'), up: adminConsole };
   if (first === 'inquiries') return { title: t('devInquiries.title'), up: adminConsole };
-  // A day's report leads to the reports' list, a feature to the features' tab.
-  if (first === 'reports' && id === 'feature') return { title: t('reports.title'), up: { href: '/reports?tab=features', label: t('reports.features') } };
+  // A day's report leads to the reports' list, a release to the releases' tab.
+  if (first === 'reports' && id === 'release') return { title: t('reports.title'), up: { href: '/reports?tab=releases', label: t('reports.releases') } };
   if (first === 'reports') return { title: t('reports.title'), up: id ? { href: '/reports', label: t('reports.title') } : adminConsole };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };

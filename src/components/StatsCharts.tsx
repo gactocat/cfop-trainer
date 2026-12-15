@@ -13,7 +13,7 @@ import { selectionHaptic } from '@/lib/haptics';
  * waits for a frame, which a tab in the background (or a page captured as
  * it is drawn) may not give, leaving a chart unmeasured.
  */
-function useWidth<T extends HTMLElement>() {
+export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {

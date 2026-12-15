@@ -14,7 +14,7 @@ pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
 (`docs/support.md`; the form shows only with `NEXT_PUBLIC_INQUIRY_FORM=1`),
 `/api/share-image`, which draws a solve's share image,
 `/api/solve-card`, a shared solve link's card image, `/api/reports`, the
-admin console's daily reports and feature pages read from and replied to in
+admin console's daily reports and release pages (and their images) read from
 a private GitHub repository (developers only, `docs/reports.md`), and `/api/build`, the
 deployed build's id, which turns an open tab's next move into a full page
 load after a deploy (`lib/deploy-watch.ts`, `docs/deploys.md`). Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
@@ -220,7 +220,10 @@ without an error).
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`. The console's Reports
   (`/reports`, `components/Reports.tsx`, website only) show Cube Coach's
-  daily reports and feature pages, with replies (`docs/reports.md`).
+  daily reports and release pages, drawn from their JSON with the app's
+  panels and charts (`ReportContent.tsx`, `ReportCharts.tsx`; an older one's
+  HTML in a themed frame); comments on them are developer notes
+  (`docs/reports.md`).
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

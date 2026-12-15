@@ -6,25 +6,27 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
-import type { MessageKey } from '@/i18n/messages';
+import { useColorTheme } from '@/hooks/useColorTheme';
 import {
-  listFeatures, listReports, loadFeature, loadReport, REPLY_MAX, ReportsError, sendReply,
-  type FeatureDetail, type FeatureStatus, type FeatureSummary, type ReportDay, type ReportReply, type ReportSummary,
+  listReleases, listReports, loadRelease, loadReport, ReportsError,
+  type ReleaseDetail, type ReleaseSummary, type ReportDay, type ReportSummary,
 } from '@/lib/reports/reports-client';
-import { BusyLabel, buttonClass, CARD, ChevronIcon, LINK, LoaderArea, Segmented, SettingsGroup, TEXTAREA } from './ui';
+import { DayReport, ReleaseReport, releaseHref, Proposals, VerdictLabel } from './ReportContent';
+import { buttonClass, CARD, ChevronIcon, LINK, LoaderArea, Segmented, SettingsGroup } from './ui';
 
-// The daily analytics reports and the features' effect pages (/reports, a
-// tab each; one day at /reports/day?date=YYYY-MM-DD, one feature at
-// /reports/feature?slug=<slug>), for developers only (anyone else is sent to
+// The daily analytics reports and the release pages (/reports, a tab each;
+// one day at /reports/day?date=YYYY-MM-DD, one release at
+// /reports/release?slug=<slug>), for developers only (anyone else is sent to
 // the top page), read through the website's /api/reports (docs/reports.md).
-// A report or a feature's page is its own HTML, shown in a sandboxed frame
-// with no access to this page, and under it the replies and a box to write
-// one (a day has one for each proposal). Website only: the iOS app has
-// neither the pages nor the route.
+// A report or a release page in version 2 is data, drawn with the app's
+// panels (ReportContent); an older one is its own HTML, shown in a sandboxed
+// frame with no access to this page. A developer comments on either with a
+// developer note. Website only: the iOS app has neither the pages nor the
+// route.
 
 export const reportDayHref = (date: string) => `/reports/day?date=${date}`;
-export const featureHref = (slug: string) => `/reports/feature?slug=${encodeURIComponent(slug)}`;
-export const FEATURES_TAB_HREF = '/reports?tab=features';
+export { releaseHref };
+export const RELEASES_TAB_HREF = '/reports?tab=releases';
 
 type Loaded<T> = { key: string; value: T | null; failed: false } | { key: string; failed: true; status: number };
 
@@ -108,8 +110,7 @@ function DailyList() {
     content = (
       <SettingsGroup className="overflow-hidden">
         {loaded.value.map((report) => (
-          <Link key={report.date} href={reportDayHref(report.date)} data-ui="Reports.day"
-            className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+          <Link key={report.date} href={reportDayHref(report.date)} data-ui="Reports.day" className={ROW_LINK}>
             <span className="min-w-0 flex-1">
               <span translate="no" className="block text-sm font-medium tabular-nums">{formatDate(report.date)}</span>
               {report.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-zinc-500 dark:text-zinc-400">{report.summary}</span>}
@@ -123,83 +124,63 @@ function DailyList() {
   return content;
 }
 
-const STATUS_LOOK: Record<FeatureStatus, string> = {
-  measuring: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200',
-  effective: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200',
-  no_change: 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200',
-  inconclusive: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
-};
+const ROW_LINK = 'flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
 
-/** A feature's verdict as a small label: measuring, effective, no change or inconclusive. */
-function FeatureStatusLabel({ status }: { status: FeatureStatus }) {
-  const { t } = useT();
-  return (
-    <span data-ui="Reports.status" className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium leading-none ${STATUS_LOOK[status]}`}>
-      {t(`reports.status.${status}` as MessageKey)}
-    </span>
-  );
-}
-
-function FeatureRows({ features }: { features: FeatureSummary[] }) {
+// Newest first, under the day each came out.
+function ReleaseList() {
   const { t } = useT();
   const formatDate = useReportDate();
-  return (
-    <SettingsGroup className="overflow-hidden">
-      {features.map((feature) => (
-        <Link key={feature.slug} href={featureHref(feature.slug)} data-ui="Reports.feature"
-          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-sm font-medium">{feature.title}</span>
-              <FeatureStatusLabel status={feature.status} />
-            </span>
-            {feature.released && <span translate="no" className="mt-0.5 block text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{t('reports.released', { date: formatDate(feature.released) })}</span>}
-            {feature.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-zinc-600 dark:text-zinc-300">{feature.summary}</span>}
-          </span>
-          <ChevronIcon className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
-        </Link>
-      ))}
-    </SettingsGroup>
-  );
-}
-
-// Open features first, closed ones under them.
-function FeatureList() {
-  const { t } = useT();
-  const { loaded, retry } = useDeveloperLoad<FeatureSummary[]>('features', listFeatures);
+  const { loaded, retry } = useDeveloperLoad<ReleaseSummary[]>('releases', listReleases);
   if (!loaded) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   if (loaded.failed) return <LoadFailed retry={retry} />;
   if (loaded.value === null) return <NotReady />;
-  if (loaded.value.length === 0) return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noFeatures')}</p>;
-  const open = loaded.value.filter((feature) => !feature.closed);
-  const closed = loaded.value.filter((feature) => feature.closed);
+  if (loaded.value.length === 0) return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noReleases')}</p>;
+  const days: { date: string; releases: ReleaseSummary[] }[] = [];
+  for (const release of loaded.value) {
+    const last = days[days.length - 1];
+    if (last?.date === release.released) last.releases.push(release);
+    else days.push({ date: release.released, releases: [release] });
+  }
   return (
     <>
-      {[['open', open], ['closed', closed]].map(([group, features]) => (features as FeatureSummary[]).length > 0 && (
-        <section key={group as string} aria-labelledby={`features-${group}`}>
-          <h2 id={`features-${group}`} className="mb-2 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t(`reports.${group}` as MessageKey)}</h2>
-          <FeatureRows features={features as FeatureSummary[]} />
+      {days.map((day) => (
+        <section key={day.date || 'undated'} aria-label={day.date ? formatDate(day.date) : undefined}>
+          {day.date && <h2 translate="no" className="mb-1.5 mt-1 px-1 text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{formatDate(day.date)}</h2>}
+          <SettingsGroup className="overflow-hidden">
+            {day.releases.map((release) => (
+              <Link key={release.slug} href={releaseHref(release.slug)} data-ui="Reports.release" className={ROW_LINK}>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">{release.title}</span>
+                    {release.status && <VerdictLabel status={release.status} />}
+                  </span>
+                  {release.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-zinc-600 dark:text-zinc-300">{release.summary}</span>}
+                </span>
+                <ChevronIcon className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
+              </Link>
+            ))}
+          </SettingsGroup>
         </section>
       ))}
     </>
   );
 }
 
-type Tab = 'daily' | 'features';
+type Tab = 'daily' | 'releases';
 
-/** The reports' page: the daily reports or the features, a tab each (`?tab=features`). */
+/** The reports' page: the daily reports or the releases, a tab each (`?tab=releases`). */
 export function ReportsHome() {
   const { t } = useT();
   const router = useRouter();
-  const tab: Tab = useSearchParams().get('tab') === 'features' ? 'features' : 'daily';
+  const tab: Tab = useSearchParams().get('tab') === 'releases' ? 'releases' : 'daily';
   const { developer } = useDeveloperGate();
   if (!developer) return null;
   return (
-    <div data-ui="Reports" data-replay-block className="mx-auto w-full max-w-2xl space-y-3">
+    <div data-ui="Reports" data-replay-block className="mx-auto w-full max-w-2xl space-y-3 text-pretty">
       <Segmented label={t('reports.tabs')} value={tab}
-        onChange={(next) => router.replace(next === 'features' ? FEATURES_TAB_HREF : '/reports', { scroll: false })}
-        options={[{ value: 'daily', label: t('reports.daily') }, { value: 'features', label: t('reports.features') }]} />
-      {tab === 'daily' ? <DailyList /> : <FeatureList />}
+        onChange={(next) => router.replace(next === 'releases' ? RELEASES_TAB_HREF : '/reports', { scroll: false })}
+        options={[{ value: 'daily', label: t('reports.daily') }, { value: 'releases', label: t('reports.releases') }]} />
+      {tab === 'daily' ? <DailyList /> : <ReleaseList />}
     </div>
   );
 }
@@ -210,9 +191,22 @@ export function ReportsHome() {
 // the frame grows to it instead of scrolling inside the page; its links
 // open in a new tab.
 const FRAME_SCRIPT = '<base target="_blank"><script>(function(){var h=0;function post(){var n=Math.ceil(document.documentElement.getBoundingClientRect().height);if(n!==h){h=n;parent.postMessage({cfopReportHeight:n},"*");}}addEventListener("load",post);if(window.ResizeObserver)new ResizeObserver(post).observe(document.documentElement);post();})();</script>';
-const framed = (html: string) => (/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => `${head}${FRAME_SCRIPT}`) : `${FRAME_SCRIPT}${html}`);
+// The app's theme and a margin, given to the report's own colours: its CSS
+// reads them from variables (with white stand-ins), which are set here first.
+const frameStyle = (dark: boolean) => {
+  const [background, foreground, card, border, muted, mutedText, accent] = dark
+    ? ['#18181b', '#e4e4e7', '#101012', '#27272a', '#27272a', '#a1a1aa', '#43bd89']
+    : ['#ffffff', '#27272a', '#fafafa', '#e4e4e7', '#f4f4f5', '#71717a', '#059669'];
+  return `<style>:root{color-scheme:${dark ? 'dark' : 'light'};--background:${background};--foreground:${foreground};--card:${card};--card-foreground:${foreground};--border:${border};--muted:${muted};--muted-foreground:${mutedText};--chart-1:${accent};--radius:10px}`
+    + `html,body{background:${background}!important;color:${foreground}!important}body{margin:0!important;padding:16px!important;font-family:system-ui,-apple-system,sans-serif}@media (min-width:640px){body{padding:20px 24px!important}}a{color:${accent}}</style>`;
+};
+const framed = (html: string, dark: boolean) => {
+  const added = `${frameStyle(dark)}${FRAME_SCRIPT}`;
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => `${head}${added}`) : `${added}${html}`;
+};
 
 function ReportFrame({ html, title }: { html: string; title: string }) {
+  const { dark } = useColorTheme();
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(480);
   useEffect(() => {
@@ -225,69 +219,9 @@ function ReportFrame({ html, title }: { html: string; title: string }) {
     return () => window.removeEventListener('message', onMessage);
   }, []);
   return (
-    <div data-ui="Reports.frame" className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800">
-      <iframe ref={ref} title={title} srcDoc={framed(html)} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    <div data-ui="Reports.frame" className={`${CARD} overflow-hidden`}>
+      <iframe ref={ref} title={title} srcDoc={framed(html, dark)} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer" className="block w-full" style={{ height }} />
-    </div>
-  );
-}
-
-/** A proposal's or a feature's replies, oldest first, and a box to write one (`targetId`: the proposal's id, or feature-<slug>). */
-function Replies({ targetId, initial }: { targetId: string; initial: ReportReply[] }) {
-  const { t, intl } = useT();
-  const [replies, setReplies] = useState<ReportReply[]>(initial);
-  const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [state, setState] = useState<'idle' | 'sent' | 'failed' | 'notReady'>('idle');
-  const format = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' });
-  const send = async () => {
-    const body = draft.trim();
-    if (!body) return;
-    setBusy(true);
-    setState('idle');
-    try {
-      const reply = await sendReply(targetId, body);
-      if (reply) {
-        setReplies((current) => [...current, reply]);
-        setDraft('');
-        setState('sent');
-      } else {
-        setState('notReady');
-      }
-    } catch (error) {
-      console.warn('The reply was not sent', error);
-      setState('failed');
-    }
-    setBusy(false);
-  };
-  return (
-    <div data-ui="Reports.replies">
-      <h3 className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{t('reports.replies')}</h3>
-      {replies.length === 0 ? (
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t('reports.noReplies')}</p>
-      ) : (
-        <ul className="mt-1.5 space-y-1.5">
-          {replies.map((reply) => (
-            <li key={reply.created_at} data-ui="Reports.reply" className="rounded-lg bg-surface-inset px-3 py-2">
-              <p className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">{format.format(new Date(reply.created_at))}</p>
-              <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">{reply.body}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label className="mt-3 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{t('reports.reply')}
-        <textarea rows={3} maxLength={REPLY_MAX} value={draft} disabled={busy} data-ui="Reports.replyText"
-          onChange={(event) => { setDraft(event.target.value); setState('idle'); }} className={`${TEXTAREA} mt-1 font-normal`} />
-      </label>
-      <div className="mt-2 flex items-center justify-end gap-3">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${state === 'failed' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
-          {state === 'failed' ? t('reports.sendFailed') : state === 'sent' ? t('reports.sent') : state === 'notReady' ? t('reports.notReady')
-            : draft.length > REPLY_MAX * 0.9 ? `${draft.length} / ${REPLY_MAX}` : ''}
-        </span>
-        <button type="button" data-ui="Reports.send" disabled={busy || !draft.trim()} onClick={() => void send()} className={buttonClass('primary', 'sm')}>
-          <BusyLabel busy={busy}>{t('reports.send')}</BusyLabel>
-        </button>
-      </div>
     </div>
   );
 }
@@ -344,87 +278,56 @@ export function ReportDayView() {
             </p>
           )}
         </header>
-        {report.features.length > 0 && (
-          <section data-ui="Reports.dayFeatures" aria-labelledby="report-features">
-            <h2 id="report-features" className="mb-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">{t('reports.dayFeatures')}</h2>
-            <ul className="flex flex-wrap gap-1.5">
-              {report.features.map((feature) => (
-                <li key={feature.slug}>
-                  <Link href={featureHref(feature.slug)} data-ui="Reports.dayFeature"
-                    className={`${buttonClass('secondary', 'sm')} gap-2`}>
-                    {feature.title}
-                    <FeatureStatusLabel status={feature.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {report.content ? <DayReport report={report} content={report.content} /> : (
+          <>
+            {report.html !== null
+              ? <ReportFrame html={report.html} title={t('reports.frameTitle', { date: formatDate(report.date) })} />
+              : <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noHtml')}</p>}
+            <Proposals proposals={report.proposals} />
+          </>
         )}
-        {report.html !== null
-          ? <ReportFrame html={report.html} title={t('reports.frameTitle', { date: formatDate(report.date) })} />
-          : <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noHtml')}</p>}
-        <section aria-labelledby="report-proposals" className="pt-2">
-          <h2 id="report-proposals" className="mb-2 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('reports.proposals')}</h2>
-          {report.proposals.length === 0
-            ? <p className="px-1 text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noProposals')}</p>
-            : (
-              <ul className="space-y-2">
-                {report.proposals.map((proposal, index) => (
-                  <li key={proposal.id} data-ui="Reports.proposal" className={`${CARD} space-y-3 px-4 py-3`} aria-labelledby={`proposal-${proposal.id}`}>
-                    <p id={`proposal-${proposal.id}`} className="text-sm font-medium">
-                      <span className="mr-1.5 text-zinc-500 tabular-nums dark:text-zinc-400">{index + 1}.</span>{proposal.title}
-                    </p>
-                    <Replies targetId={proposal.id} initial={proposal.replies} />
-                  </li>
-                ))}
-              </ul>
-            )}
-        </section>
       </>
     );
   }
-  return <div data-ui="ReportDay" data-replay-block className="mx-auto w-full max-w-2xl space-y-3">{content}</div>;
+  // As wide as a version 2 report's panels need on a wide screen; an older one's page reads best narrower.
+  const wide = loaded && !loaded.failed && loaded.value?.content ? 'lg:max-w-6xl' : 'lg:max-w-4xl';
+  return <div data-ui="ReportDay" data-replay-block className={`mx-auto w-full max-w-2xl space-y-3 text-pretty sm:space-y-4 ${wide}`}>{content}</div>;
 }
-
-export function FeatureView() {
-  const { t, intl } = useT();
+export function ReleaseView() {
+  const { t } = useT();
   const formatDate = useReportDate();
   const slug = useSearchParams().get('slug') ?? '';
   const valid = /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(slug);
-  const { developer, loaded, retry } = useDeveloperLoad<FeatureDetail>(`feature:${slug}`, () => (valid ? loadFeature(slug) : Promise.reject(new ReportsError(404))));
+  const { developer, loaded, retry } = useDeveloperLoad<ReleaseDetail>(`release:${slug}`, () => (valid ? loadRelease(slug) : Promise.reject(new ReportsError(404))));
   if (!developer) return null;
   let content: ReactNode;
   if (!loaded) content = <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  else if (loaded.failed && loaded.status === 404) content = <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.featureNotFound')}</p>;
+  else if (loaded.failed && loaded.status === 404) content = <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.releaseNotFound')}</p>;
   else if (loaded.failed) content = <LoadFailed retry={retry} />;
   else if (loaded.value === null) content = <NotReady />;
   else {
-    const feature = loaded.value;
-    const updated = feature.updated_at ? new Date(feature.updated_at) : null;
+    const release = loaded.value;
     content = (
       <>
-        <header data-ui="Reports.header">
+        <header data-ui="Reports.header" className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="text-lg font-semibold">{feature.title}</h2>
-            <FeatureStatusLabel status={feature.status} />
-            {feature.closed && <span className="text-xs text-zinc-500 dark:text-zinc-400">{t('reports.closed')}</span>}
+            <h2 className="text-lg font-semibold">{release.title}</h2>
+            {release.status && <VerdictLabel status={release.status} />}
           </div>
-          {feature.summary && <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">{feature.summary}</p>}
-          <p className="mt-0.5 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-            {[
-              feature.released && t('reports.released', { date: formatDate(feature.released) }),
-              updated && !Number.isNaN(updated.getTime()) && t('reports.updated', { when: new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(updated) }),
-            ].filter(Boolean).join(' · ')}
-          </p>
+          {release.released && <p translate="no" className="mt-0.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{t('reports.released', { date: formatDate(release.released) })}</p>}
+          {release.summary && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{release.summary}</p>}
         </header>
-        {feature.html !== null
-          ? <ReportFrame html={feature.html} title={feature.title} />
-          : <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noHtml')}</p>}
-        <section data-ui="Reports.featureReplies" className={`${CARD} px-4 py-3`}>
-          <Replies key={feature.slug} targetId={`feature-${feature.slug}`} initial={feature.replies} />
-        </section>
+        {release.content ? <ReleaseReport release={release} content={release.content} />
+          : release.html !== null ? <ReportFrame html={release.html} title={release.title} />
+            : <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('reports.noHtml')}</p>}
       </>
     );
   }
-  return <div data-ui="ReportFeature" data-replay-block className="mx-auto w-full max-w-2xl space-y-3">{content}</div>;
+  const shown = loaded && !loaded.failed ? loaded.value : null;
+  return (
+    <div data-ui="ReportRelease" id={shown ? `release-${shown.slug}` : undefined} data-replay-block
+      className={`mx-auto w-full max-w-2xl space-y-3 text-pretty sm:space-y-4 ${shown?.content?.effect ? 'lg:max-w-5xl' : 'lg:max-w-3xl'}`}>
+      {content}
+    </div>
+  );
 }

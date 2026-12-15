@@ -4,7 +4,7 @@ import { privatePage } from '@/lib/page-metadata';
 
 export const metadata = privatePage('Reports', '/reports');
 
-// The daily analytics reports and the features' effect pages (?tab=features),
+// The daily analytics reports and the release pages (?tab=releases),
 // for developers only (others are sent to the top page). `.web.tsx`: the iOS
 // app has no server to read them through.
 export default function ReportsPage() {

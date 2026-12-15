@@ -1,36 +1,67 @@
 # Reports
 
 The admin console (`/console`, developers only) has a Reports row. It opens
-the analytics reports that Cube Coach writes every day, and the pages where
-it measures what each released feature did. Developers can reply to a day's
-proposals and to a feature from there. Cube Coach reads the replies on its
-next run.
+the analytics reports that Cube Coach writes every day, and a page for each
+release: what changed, with screenshots, and for a larger release, how its
+effect is measured.
 
-Reports and replies live in the private repository `gactocat/cfop-reports`,
-not in this public one. The app reads and writes that repository only on the
-server, in `/api/reports`. Neither the GitHub token nor a URL of the
-repository's contents reaches a browser.
+Reports live in the private repository `gactocat/cfop-reports`, not in this
+public one. The app only reads that repository, and only on the server, in
+`/api/reports`. Neither the GitHub token nor a URL of the repository's
+contents reaches a browser.
+
+A developer comments on a report with a developer note (developer mode's
+pen, `docs/dev-mode.md`), not in the report. Each block a note may be about
+carries a `data-ui` mark with the id of what it is about. The note's `path`
+holds it, and the screen's note context gives the titles behind the ids:
+
+| Block | Mark in the note's path | Note context (`context.screen`) |
+| --- | --- | --- |
+| A proposal | `Reports.proposal#2026-12-14-p1` | `report.proposals: [{id, title}]` |
+| A release on a day's report | `Reports.effect#effect-<slug>` (`effect-<n>` without a slug) | `report.effects: [{id, slug, title}]` |
+| A release page and its blocks | `ReportRelease#release-<slug>` (around `Reports.releaseAbout`, `Reports.effectTrend`, ...) | `release: {id, slug, title, released}` |
 
 ## Screens
 
 - `/reports`: two tabs. Daily lists each day's report, newest first, with
-  its one-line summary. Features (`?tab=features`) lists the features, open
-  ones first and closed ones under them. Each row shows the title, release
-  date, verdict (measuring, effective, no change, inconclusive) and one-line
-  summary.
-- `/reports/day?date=YYYY-MM-DD`: one day. It has previous and next day
-  buttons, the summary, and links to the features that day's report looked
-  at. Under those come the report's HTML and each proposal with its replies
-  and a reply box.
-- `/reports/feature?slug=<slug>`: one feature's HTML page, with its replies
-  and a reply box under it.
+  its one-line summary. Releases (`?tab=releases`) lists the releases,
+  newest first, under the day each came out. A row shows the title, the
+  one-line summary and, for a release with an effect, its verdict.
+- `/reports/day?date=YYYY-MM-DD`: one day, with previous and next day
+  buttons, its date and summary. A version 2 report is drawn from its data,
+  in this order: four tiles, insights, visitors (the funnel and the
+  breakdowns), figures, releases, proposals, and the notes folded at the
+  foot.
+- `/reports/release?slug=<slug>`: one release. Its sections, screenshots,
+  links and commits, then its effect if it has one: aim, verdict, trend
+  and log.
 
-The HTML is shown in an iframe with `sandbox="allow-scripts allow-popups
+The screens use the app's panels and theme, and they fit any width. Charts
+use one colour, the app's accent, over light grey. Each has one axis, and
+the pointer (or a tap) shows a value. A difference is shown as a plain
+`+4`. Its colour never says whether it is good or bad.
+
+- A tile: the figure in large type, the difference from the day before and
+  from the 7-day average, and a line of its last 14 days.
+- Figures: each row has bars for its last 14 days (the day itself in the
+  accent), the value, and the differences. A `level: 1` row is indented
+  under the row above it. From 1280 px the rows run in two columns. The
+  exact values are also in a folded table.
+- The funnel: one band per step, as wide as its share of the first step.
+- A breakdown: labelled bars, in the order given.
+- A release's trend: the figure day by day, a dashed line down at the
+  release day, and a faint dashed line across at the baseline, all named
+  in a key under the chart.
+
+A report or release page without `"version": 2` is shown as its HTML, in an
+iframe with `sandbox="allow-scripts allow-popups
 allow-popups-to-escape-sandbox"` and without `allow-same-origin`. Its scripts
 run in an opaque origin, so they cannot reach the page, its storage or the
 account. The app adds a `<base target="_blank">`, so links open in a new tab,
 and a small script that posts the document's height to the page, so the frame
-grows to fit and does not scroll on its own.
+grows to fit. It also adds a margin and the app's theme. The theme comes as
+CSS variables (`--background`, `--foreground`, `--card`, `--border`,
+`--muted`, `--muted-foreground`, `--chart-1`) that a page's own CSS may read.
 
 The pages are `page.web.tsx` and the route is `route.web.ts`, so the iOS
 static export has neither. The console row is hidden in the iOS app
@@ -38,66 +69,111 @@ static export has neither. The console row is hidden in the iOS app
 
 ## The repository's layout
 
-Cube Coach writes:
+Cube Coach writes every file. The app writes nothing.
 
-- `reports/YYYY-MM-DD.html`: one day's report. A standalone HTML file: inline
-  CSS, no external loads, and at most a small script.
-- `reports/YYYY-MM-DD.json`:
+### reports/YYYY-MM-DD.json, version 2
 
-  ```json
-  {"date":"YYYY-MM-DD","generated_at":"ISO","summary":"one line",
-   "proposals":[{"id":"YYYY-MM-DD-p1","title":"one line"}],
-   "features":["<slug>"]}
-  ```
+```json
+{
+  "version": 2, "date": "2026-12-14", "generated_at": "2026-12-15T08:34:00+09:00",
+  "summary": "one line",
+  "tiles": [
+    {"label": "訪問者", "value": 62, "unit": "人", "prev": 58, "avg": 46.8,
+     "series": [{"date": "2026-12-01", "value": 41}, {"date": "2026-12-14", "value": 62}]}
+  ],
+  "metrics": [
+    {"label": "訪問 (セッション)", "level": 0, "value": 74, "prev": 72, "avg": 56.7, "unit": "", "series": [...]},
+    {"label": "検索から", "level": 1, "value": 42, "prev": 33, "avg": 33.8, "unit": "", "series": [...]}
+  ],
+  "funnel": [{"label": "訪問者", "value": 62}, {"label": "ケースのページを開いた人", "value": 42}, {"label": "タイマーか練習を使った人", "value": 21}],
+  "breakdowns": [{"title": "ブラウザーの言語", "rows": [{"label": "英語", "value": 44}], "note": "optional"}],
+  "insights": [{"title": "…", "body": "…"}],
+  "effects": [{"slug": "search-metadata", "title": "…", "released": "2026-12-11", "metric": "…",
+               "before": "…", "after": "…", "verdict": "inconclusive", "comment": "…"}],
+  "proposals": [{"id": "2026-12-14-p1", "title": "…", "why": "…", "what": "…", "note": "optional, added later"}],
+  "notes": ["How the figures are counted, one point each"]
+}
+```
 
-  A proposal's id starts with the day's date. `features` is optional and
-  names the features the day looked at. Only slugs with a `features/<slug>.json`
-  are linked.
-- `features/<slug>.html`: one feature's effect page. It covers the release
-  date, the aim and the figures watched, the baseline before release, the
-  trend, the verdict and the next step. It is standalone, like a report.
-- `features/<slug>.json`:
+- `tiles`: four. `unit` is shown after the value (`%` with no space).
+- `series`: the last 14 days up to the report's date, oldest first. Leave
+  out a day without data rather than writing 0. It is optional on every
+  tile and metric.
+- `metrics`: `level` 0 is a figure and 1 is a part of the figure above it.
+  `prev` and `avg` may be `null`. A `%` unit shows on the value. Put any
+  other unit in the label (`訪問者 (人)`).
+- `funnel`: the visitors' path, widest first.
+- `breakdowns`: languages, countries, devices, days since the first visit,
+  and so on. Rows go in the order to show.
+- `effects`: `verdict` is `measuring`, `effective`, `no_change`,
+  `inconclusive` or `working` (something that only has to run, such as a
+  new measure). The card links to the release page when `releases/<slug>.json`
+  exists.
+- `proposals`: an id starts with the day's date.
+- `notes`: shown folded at the foot.
 
-  ```json
-  {"slug":"<slug>","title":"…","released":"YYYY-MM-DD",
-   "status":"measuring|effective|no_change|inconclusive","closed":false,
-   "summary":"one line","updated_at":"ISO"}
-  ```
+Strings are cut to a sensible length and lists to a sensible count. An
+entry with a wrong type is dropped.
 
-  A slug uses letters, digits, `-` and `_`, up to 64 characters.
+### reports/YYYY-MM-DD.json without a version, and its .html
 
-The app writes one file per reply:
+These are the older reports. The JSON has `date`, `generated_at`, `summary` and
+`proposals` (`[{id, title}]`), and `reports/YYYY-MM-DD.html` is a
+standalone page: inline CSS, no external loads, and at most a small script.
+A version 2 report needs no HTML, and any HTML it has is not read.
 
-- `replies/<target id>/<time>.json`, where the target id is a proposal's id
-  (`YYYY-MM-DD-pN`) or `feature-<slug>`:
+### releases/<slug>.json, version 2
 
-  ```json
-  {"target_id":"2026-12-14-p1","kind":"proposal","body":"…","created_at":"2026-12-15T09:30:00.123Z"}
-  ```
+One file per release, small or large:
 
-  `kind` is `proposal` or `feature`. The file name is `created_at` with each
-  `:` written as `-` (`2026-12-15T09-30-00.123Z.json`), so the repository
-  checks out on any system. A body is trimmed and holds 1 to 2000 characters.
-  It never carries an email address or an account ID. The commit message is
-  `reply: <target id>`.
+```json
+{
+  "version": 2, "slug": "search-metadata", "title": "…", "released": "2026-12-11",
+  "size": "small|large", "summary": "one line",
+  "sections": [{"heading": "optional", "body": "Text. Paragraphs are split by a blank line."}],
+  "images": [{"path": "releases/search-metadata/a.png", "caption": "…", "alt": "…"}],
+  "commits": ["8738bf7"],
+  "links": [{"label": "PLL", "path": "/pll"}],
+  "effect": {
+    "status": "measuring|effective|no_change|inconclusive", "closed": false,
+    "aim": "…", "metric": "the figure watched", "unit": "件",
+    "series": [{"date": "2026-12-01", "value": 27}],
+    "baseline": {"label": "出す前 (12-05〜12-09) の平均", "value": 31.2},
+    "before": "…", "after": "…", "verdict_comment": "…", "next_step": "…",
+    "log": [{"date": "2026-12-11", "text": "…"}]
+  }
+}
+```
 
-The server reads the default branch's tree in one request
-(`git/trees/HEAD?recursive=1`) and reads files through the contents API
-(raw). The list shows the latest 120 days and each target's latest 100
-replies.
+- A slug uses letters, digits, `-` and `_`, up to 64 characters.
+- `images`: kept at `releases/<slug>/<name>.png` (or `.jpg`, `.jpeg` or
+  `.webp`), up to 8 MB each. An image outside the release's own folder is
+  dropped. The page shows it at a readable width, and a press shows it
+  larger.
+- `commits`: SHAs in this repository (`gactocat/cfop-trainer`), linked to
+  GitHub.
+- `links`: paths within cfop.app, starting with one `/`.
+- `effect`: only for a larger release. Without it, the release is
+  described and not measured. The chart's x axis runs from the first day of
+  `series` (or the release day, if that is earlier) to the last. The
+  release day comes from `released`.
+
+A release file without `"version": 2` is shown by its
+`releases/<slug>.html`, if it has one, as an older report is.
 
 ## The route and who may use it
 
 `/api/reports` (`src/app/api/reports/route.web.ts`,
-`lib/reports/reports-handler.ts`):
+`lib/reports/reports-handler.ts`, `lib/reports/report-content.ts`) answers
+`GET` only:
 
 | Request | Answer |
 | --- | --- |
 | `GET` | `{reports: [{date, summary}]}`, newest first |
-| `GET ?date=YYYY-MM-DD` | `{report: {date, generated_at, summary, proposals: [{id, title, replies}], features: [{slug, title, status}], html, previous, next}}` |
-| `GET ?features=1` | `{features: [{slug, title, released, status, closed, summary, updated_at}]}`, open first |
-| `GET ?feature=<slug>` | `{feature: {…the same, html, replies}}` |
-| `POST {target_id, body}` | `{reply: {body, created_at}, notified}` |
+| `GET ?date=YYYY-MM-DD` | `{report: {date, generated_at, summary, proposals: [{id, title, text}], content, linked, html, previous, next}}`. `content` is the checked version 2 data or `null`. `linked` lists the effects' slugs that have a release page. `html` is set only without `content`. |
+| `GET ?releases=1` | `{releases: [{slug, title, released, size, summary, status}]}`, newest first. `status` is the effect's, or `null`. |
+| `GET ?release=<slug>` | `{release: {…the same, content, html}}` |
+| `GET ?image=releases/<slug>/<name>.png` | the image's bytes, with its `Content-Type` and `Cache-Control: private, max-age=3600` |
 
 Every request carries the account's Supabase access token
 (`Authorization: Bearer …`). The server checks it the same way
@@ -106,50 +182,42 @@ Supabase Auth for the user, then it asks the database `is_developer()` as
 that user. A request without a token, or with an invalid one, gets 401. Any
 account that is not a developer gets 403. GitHub is never asked for them.
 Pages also send anyone who is not a developer to the top page, as the other
-developer screens do.
+developer screens do. An image goes through the same check. The page reads
+it with the token and shows it from a blob URL, because an `<img>` cannot
+send the token.
 
-Before replying, the server checks that the target exists: the proposal must
-be in its day's JSON, or the feature must have its JSON.
+The server reads the default branch's tree in one request
+(`git/trees/HEAD?recursive=1`) and reads files through the contents API
+(raw). The lists show the latest 120 days and 120 releases.
 
 ## Environment variables
 
-Both are Production-only and Secret on Vercel:
+- `REPORTS_GITHUB_TOKEN` (Production only, Secret on Vercel): a
+  fine-grained personal access token for `gactocat/cfop-reports` only,
+  with Contents read. Without it, every answer is
+  `{ok: true, configured: false}`, and the screens say the reports are
+  being set up. This answer comes only after the developer check.
 
-- `REPORTS_GITHUB_TOKEN`: a fine-grained personal access token for
-  `gactocat/cfop-reports` only, with Contents read and write and nothing else.
-  Without it, every answer is `{ok: true, configured: false}`, and the screens
-  say the reports are being set up. This answer comes only after the
-  developer check.
-- `REPORT_REPLY_WEBHOOK_URL`: Orca's automation URL. After a reply is
-  written, the server POSTs to it:
-
-  ```json
-  {"type":"report_reply","target_id":"2026-12-14-p1","kind":"proposal","created_at":"2026-12-15T09:30:00.123Z"}
-  ```
-
-  The body is not sent: Cube Coach reads it from the repository. A failed or
-  missing webhook does not fail the reply, and the answer's `notified` is
-  false.
-
-The repository is `gactocat/cfop-reports` (`REPORTS_REPOSITORY` in the
-handler).
+`REPORT_REPLY_WEBHOOK_URL` is no longer used. Replies were removed, and
+comments are developer notes, which have their own webhook.
 
 ## Checking it
 
 - `node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts`
-  (in CI) runs the handler against a fake Supabase, a fake GitHub
-  (`scripts/fakes/github-reports.mts`) and a fake webhook. It covers listing,
-  days, features, replies to both kinds, the webhook's body, refused targets
-  and bodies, and 401/403.
+  (in CI) runs the handler against a fake Supabase and a fake GitHub
+  (`scripts/fakes/github-reports.mts`). It covers listing, a version 2 day
+  and an older one, releases (large, small and older), images and the paths
+  they refuse, that nothing is written, and 401/403.
 - To try the screens locally, start the stand-ins with
-  `node scripts/fake-reports-server.mts` (port 54399). They provide a
-  Supabase that treats every token as a developer's, a GitHub with two days
-  and two features, and a webhook that prints what it receives. Then run:
+  `node scripts/fake-reports-server.mts 54399 [files.json]`. They provide a
+  Supabase that treats every token as a developer's and a GitHub with two
+  days and three releases. `files.json` adds or replaces files from outside
+  the repository (`{"path": "text", "path.png": {"base64": "…"}}`). Use it
+  for a copy of real figures, which must not be committed here. Then run:
 
   ```bash
   NEXT_PUBLIC_SUPABASE_URL=http://localhost:54399 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake \
-  REPORTS_GITHUB_TOKEN=gh-token REPORTS_GITHUB_API=http://localhost:54399/gh \
-  REPORT_REPLY_WEBHOOK_URL=http://localhost:54399/hook npm run dev
+  REPORTS_GITHUB_TOKEN=gh-token REPORTS_GITHUB_API=http://localhost:54399/gh npm run dev
   ```
 
   Store a session for the fake account under `sb-localhost-auth-token` in
