@@ -429,8 +429,8 @@ for (const c of initCases) {
 }
 console.log(`Verified ${initCases.length} first-paint theme and language decisions.`);
 
-// A case's page drawn as a new list has it (CaseDetail) is hidden where this
-// device may show it otherwise.
+// A case's page and a list, drawn as a new list has them (CaseDetail, the
+// grids), are hidden where this device may show them otherwise.
 const ownDataCases: { name: string; stored: Record<string, string> | 'throws'; pathname: string; ownData: boolean }[] = [
   { name: 'a new visitor sees the case as prerendered', stored: {}, pathname: '/pll/Ga', ownData: false },
   { name: 'another practice\'s list leaves this one new', stored: { 'pll-app:algorithms:v1': '[]' }, pathname: '/oll/OLL-23', ownData: false },
@@ -440,14 +440,21 @@ const ownDataCases: { name: string; stored: Record<string, string> | 'throws'; p
   { name: 'the AUF on the cube', stored: { [sharedKey]: JSON.stringify({ ...defaults, aufDisplay: 'cube' }) }, pathname: '/oll/OLL-1', ownData: false },
   { name: 'blocked storage', stored: 'throws', pathname: '/pll/Ga', ownData: true },
   { name: 'not a case page: random practice', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll/random', ownData: false },
-  { name: 'not a case page: the list', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll', ownData: false },
+  { name: 'a new visitor sees the list as prerendered', stored: {}, pathname: '/pll', ownData: false },
+  { name: 'a list with a session', stored: { 'sb-project-auth-token': '{}' }, pathname: '/pll', ownData: true },
+  { name: 'a list with its algorithms', stored: { 'pll-app:oll-algorithms:v1': '[]' }, pathname: '/oll/', ownData: true },
+  { name: 'a list with another practice\'s algorithms', stored: { 'pll-app:algorithms:v1': '[]' }, pathname: '/f2l', ownData: false },
+  { name: 'a list with cases selected', stored: { 'pll-app:f2l-random-selection:v1': '[]' }, pathname: '/f2l', ownData: true },
+  { name: 'a list with saved selections', stored: { 'pll-app:pll-selection-presets:v1': '[]' }, pathname: '/pll', ownData: true },
+  { name: 'a list with any practice setting', stored: { [sharedKey]: JSON.stringify(defaults) }, pathname: '/oll', ownData: true },
+  { name: 'a list with blocked storage', stored: 'throws', pathname: '/f2l', ownData: true },
 ];
 for (const c of ownDataCases) {
   const result = runInit(c.stored, false, 'en-US', c.pathname);
   assert.equal(result.theme, 'light', `${c.name}: theme still set`);
   assert.equal(result.ownData, c.ownData, `${c.name}: preview hidden`);
 }
-console.log(`Verified ${ownDataCases.length} case page preview decisions.`);
+console.log(`Verified ${ownDataCases.length} case page and list preview decisions.`);
 
 // Each list's cube colour (F2L's top, opposite its bottom; OLL's and PLL's
 // top): the Practice orientation's top until chosen, pinned for every list

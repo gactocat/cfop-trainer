@@ -9,6 +9,7 @@ import { BrandStack } from './BrandName';
 import { HomeSettings, SECTION_ICON } from './HomeSettings';
 import { StatsIcon } from './StatsIcon';
 import { iconButtonClass, Panel } from './ui';
+import { PageIntro } from './PageIntro';
 
 // Equal tiles on three isometric planes echo the app icon without a WebGL player.
 // Each entry lights up the stickers of its stage, the rest grey; a whole
@@ -99,7 +100,7 @@ function Group({ group }: { group: HomeGroup }) {
 }
 
 // The top page: the app's name, then the algorithms, the solves and the
-// settings, each in its section's panel, one spacing between them, narrower
+// settings, each in its section's panel, and a line on what CFOP is, one spacing between them, narrower
 // than the other pages so the tiles stay near square on a wide screen.
 export function LandingPage() {
   const { t } = useT();
@@ -116,6 +117,7 @@ export function LandingPage() {
       </div>
       {HOME_GROUPS.filter((group) => !group.dev || devMode).map((group) => <Group key={group.id} group={group} />)}
       <HomeSettings />
+      <PageIntro text="landing.intro" />
     </div>
   );
 }

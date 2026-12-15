@@ -8,6 +8,9 @@ import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useSelectionPresets } from '@/hooks/useSelectionPresets';
 import { useT } from '@/hooks/useT';
+import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
+import { splitAuf } from '@/lib/auf-from-algorithm';
+import { presetsUnlisted } from '@/lib/oll-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { ollSelectionPresets } from '@/lib/oll-selection-presets-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
@@ -19,6 +22,7 @@ import { OLLLLView } from './OLLLLView';
 import { OLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { OLL_IDS, type OLLCategory, type OLLId } from '@/types/oll';
 import { selectionHaptic } from '@/lib/haptics';
+import type { Auf } from '@/types/pll';
 
 const CARD_CLASS =
   'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
@@ -46,7 +50,17 @@ const CATEGORY_KEYS: Record<OLLCategory, MessageKey> = {
 };
 
 export function OLLGrid() {
-  const { ready: algReady, starredFor } = useOLLAlgorithms();
+  const { ready: algReady, all, starredFor } = useOLLAlgorithms();
+  // Before a new list's presets are listed (the prerendered page, and while
+  // the session is checked: AccountBoundary's preview), a card shows the
+  // case as the list will have it, the first preset starred.
+  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
+  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
+    const star = algReady ? starredFor(id) : null;
+    if (star || !unlisted) return star;
+    const first = splitAuf(OLL_PRESET_ALGORITHMS[id][0]);
+    return { auf: first.auf, algorithm: first.rest };
+  };
   const selection = useOLLRandomSelection();
   const presets = useSelectionPresets(ollSelectionPresets);
   const { t } = useT();
@@ -105,9 +119,9 @@ export function OLLGrid() {
           </h2>
           <ul className={GRID_CLASS}>
             {visible.map((oll) => {
-              const star = algReady ? starredFor(oll.id) : null;
+              const shown = shownFor(oll.id);
               const { best, ao5 } = statsFor(oll.id);
-              const displayAuf = star?.auf ?? 'U0';
+              const displayAuf = shown?.auf ?? 'U0';
               const isSelected = selection.isSelected(oll.id);
               // In selection mode the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
@@ -141,7 +155,7 @@ export function OLLGrid() {
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
-                      <CaseMorph name={caseMorphName('oll', oll.id)}><OLLLLView ollId={oll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} /></CaseMorph>
+                      <CaseMorph name={caseMorphName('oll', oll.id)}><OLLLLView ollId={oll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>
                     </div>
                     {/* ao5 once there are five times; no dash before that. */}
                     {ao5 !== null && (

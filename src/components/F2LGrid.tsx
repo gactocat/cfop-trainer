@@ -8,6 +8,9 @@ import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useSelectionPresets } from '@/hooks/useSelectionPresets';
 import { useT } from '@/hooks/useT';
+import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
+import { splitF2LAuf } from '@/lib/f2l-auf';
+import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { f2lSelectionPresets } from '@/lib/f2l-selection-presets-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
@@ -18,6 +21,7 @@ import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { F2L_IDS, type F2LCategory, type F2LId } from '@/types/f2l';
 import { selectionHaptic } from '@/lib/haptics';
+import type { Auf } from '@/types/pll';
 
 const CARD_CLASS =
   'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
@@ -37,7 +41,17 @@ const CATEGORY_KEYS: Record<F2LCategory, MessageKey> = {
 };
 
 export function F2LGrid() {
-  const { ready: algReady, starredFor } = useF2LAlgorithms();
+  const { ready: algReady, all, starredFor } = useF2LAlgorithms();
+  // Before a new list's presets are listed (the prerendered page, and while
+  // the session is checked: AccountBoundary's preview), a card shows the
+  // case as the list will have it, the first preset starred.
+  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
+  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
+    const star = algReady ? starredFor(id) : null;
+    if (star || !unlisted) return star;
+    const first = splitF2LAuf(F2L_PRESET_ALGORITHMS[id][0]);
+    return { auf: first.auf, algorithm: first.rest };
+  };
   const selection = useF2LRandomSelection();
   const presets = useSelectionPresets(f2lSelectionPresets);
   const { t } = useT();
@@ -95,8 +109,8 @@ export function F2LGrid() {
           </h2>
           <ul className={GRID_CLASS}>
             {visible.map((f2l) => {
-              const star = algReady ? starredFor(f2l.id) : null;
-              const algForDisplay = star?.algorithm ?? f2l.primaryAlg;
+              const shown = shownFor(f2l.id);
+              const algForDisplay = shown?.algorithm ?? f2l.primaryAlg;
               const { best, ao5 } = statsFor(f2l.id);
               const isSelected = selection.isSelected(f2l.id);
               // In selection mode the whole card is the toggle (a checkbox
@@ -137,7 +151,7 @@ export function F2LGrid() {
                         <F2L3DPlayer
                           algorithm={algForDisplay}
                           setupAlg={f2l.setupAlg}
-                          auf={star?.auf ?? 'U0'}
+                          auf={shown?.auf ?? 'U0'}
                           flat
                           className="w-full h-full"
                         />

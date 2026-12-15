@@ -12,6 +12,16 @@ const GUEST_ALGORITHM_KEYS = {
   oll: 'pll-app:oll-algorithms:v1',
   f2l: 'pll-app:f2l-algorithms:v1',
 };
+// What else a list's cards follow: the cases selected and the saved
+// selections (the *-random-selection and *-selection-presets stores), and
+// how the cube is drawn (practice-settings-store, and the keys it read
+// before it, all of them).
+const GUEST_LIST_KEYS = {
+  pll: ['pll-app:pll-random-selection:v1', 'pll-app:pll-selection-presets:v1', 'pll-app:pll-trainer-settings:v1'],
+  oll: ['pll-app:oll-random-selection:v1', 'pll-app:oll-selection-presets:v1', 'pll-app:oll-trainer-settings:v1'],
+  f2l: ['pll-app:f2l-random-selection:v1', 'pll-app:f2l-selection-presets:v1',
+    'pll-app:f2l-scramble-settings:v1', 'pll-app:f2l-auf-display:v1', 'pll-app:f2l-trainer-mode:v1'],
+};
 
 /**
  * Runs in <head> before the first paint (the pages are prerendered, in
@@ -27,7 +37,9 @@ const GUEST_ALGORITHM_KEYS = {
  * known (CaseDetail, AccountBoundary), sets OWN_DATA_ATTRIBUTE when this
  * device may show it otherwise: a session (Supabase's `sb-` key), a list of
  * that practice's algorithms, or the AUF drawn other than on the cube. The
- * preview then stays hidden, so no one sees it change.
+ * preview then stays hidden, so no one sees it change. A list (/pll, /oll,
+ * /f2l) is drawn the same way, and also follows the cases selected, the
+ * saved selections and any practice setting, so any of them counts too.
  */
 export const DISPLAY_INIT_SCRIPT = `(function () {
   var d = document.documentElement;
@@ -56,6 +68,16 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     d.removeAttribute(${JSON.stringify(LOCALE_PENDING_ATTRIBUTE)});
   }
   var c = /^\\/(pll|oll|f2l)\\/(?!random\\/?$)[^/]+\\/?$/.exec(location.pathname);
+  var l = /^\\/(pll|oll|f2l)\\/?$/.exec(location.pathname);
+  if (l) {
+    try {
+      var keys = [${JSON.stringify(GUEST_ALGORITHM_KEYS)}[l[1]], ${JSON.stringify(GUEST_SETTINGS_KEY)}].concat(${JSON.stringify(GUEST_LIST_KEYS)}[l[1]]);
+      var mine = false;
+      for (var j = 0; !mine && j < keys.length; j++) mine = localStorage.getItem(keys[j]) !== null;
+      for (var k = 0; !mine && k < localStorage.length; k++) mine = String(localStorage.key(k)).indexOf('sb-') === 0;
+    } catch (e) { mine = true; }
+    if (mine) d.setAttribute(${JSON.stringify(OWN_DATA_ATTRIBUTE)}, '');
+  }
   if (c) {
     try {
       var own = localStorage.getItem(${JSON.stringify(GUEST_ALGORITHM_KEYS)}[c[1]]) !== null;

@@ -54,6 +54,8 @@ export function WritableArea({ children, preview = false }: { children: ReactNod
 const NATIVE = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 // /pll/T, /oll/OLL-23, /f2l/F2L-20; not the random practice.
 const CASE_PAGE = /^\/(pll|oll|f2l)\/(?!random\/?$)[^/]+\/?$/;
+// /pll, /oll, /f2l.
+const LIST_PAGE = /^\/(pll|oll|f2l)\/?$/;
 
 export function AccountBoundary({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -70,9 +72,11 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // A case's page is drawn before the session is known, as a new list shows
   // it (CaseDetail), so its algorithms are in the prerendered HTML. The head
   // script hides it, and shows the Loader instead, on a device with data of
-  // its own (display-init-script.ts). The first session keeps the same tree
-  // (no remount, so nothing is drawn again); the iOS app waits as before.
-  const preview = !NATIVE && pending && state.mode === 'boot' && CASE_PAGE.test(pathname);
+  // its own (display-init-script.ts). A list is drawn the same way, every
+  // case as a new list shows it, so its cards and links are in the HTML too.
+  // The first session keeps the same tree (no remount, so nothing is drawn
+  // again); the iOS app waits as before.
+  const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
   if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
   return <>
     <StorageStatus floating />

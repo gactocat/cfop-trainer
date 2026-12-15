@@ -321,6 +321,7 @@ html:not([data-own-data]) [data-preview-loader] {
 html[data-timer-focus] #header-actions,
 html[data-timer-focus] #header-toolbar,
 html[data-timer-focus] [data-strip-hide],
+html[data-timer-focus] [data-timer-hide],
 html[data-timer-focus] body > footer {
   visibility: hidden;
 }

@@ -8,6 +8,9 @@ import { usePllRandomSelection } from '@/hooks/usePllRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useSelectionPresets } from '@/hooks/useSelectionPresets';
 import { useT } from '@/hooks/useT';
+import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
+import { splitAuf } from '@/lib/auf-from-algorithm';
+import { presetsUnlisted } from '@/lib/storage';
 import type { MessageKey } from '@/i18n/messages';
 import { pllSelectionPresets } from '@/lib/pll-selection-presets-store';
 import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
@@ -17,7 +20,7 @@ import { caseMorphName } from '@/lib/page-motion';
 import { StopwatchIcon } from './ui';
 import { PllLLView } from './PllLLView';
 import { PLL_CATEGORY_ORDER } from '@/lib/case-order';
-import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
+import { PLL_IDS, type Auf, type PllCategory, type PllId } from '@/types/pll';
 import { selectionHaptic } from '@/lib/haptics';
 
 const CARD_CLASS =
@@ -36,7 +39,17 @@ const CATEGORY_KEYS: Record<PllCategory, MessageKey> = {
 
 
 export function PllGrid() {
-  const { ready: algReady, starredFor } = useAlgorithms();
+  const { ready: algReady, all, starredFor } = useAlgorithms();
+  // Before a new list's presets are listed (the prerendered page, and while
+  // the session is checked: AccountBoundary's preview), a card shows the
+  // case as the list will have it, the first preset starred.
+  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
+  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
+    const star = algReady ? starredFor(id) : null;
+    if (star || !unlisted) return star;
+    const first = splitAuf(PRESET_ALGORITHMS[id][0]);
+    return { auf: first.auf, algorithm: first.rest };
+  };
   const selection = usePllRandomSelection();
   const presets = useSelectionPresets(pllSelectionPresets);
   const { t } = useT();
@@ -95,9 +108,9 @@ export function PllGrid() {
           </h2>
           <ul className={GRID_CLASS}>
             {visible.map((pll) => {
-              const star = algReady ? starredFor(pll.id) : null;
+              const shown = shownFor(pll.id);
               const { best, ao5 } = statsFor(pll.id);
-              const displayAuf = star?.auf ?? 'U0';
+              const displayAuf = shown?.auf ?? 'U0';
               const isSelected = selection.isSelected(pll.id);
               // In selection mode the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
@@ -131,7 +144,7 @@ export function PllGrid() {
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
-                      <CaseMorph name={caseMorphName('pll', pll.id)}><PllLLView pllId={pll.id} auf={displayAuf} algorithm={star?.algorithm} size={144} /></CaseMorph>
+                      <CaseMorph name={caseMorphName('pll', pll.id)}><PllLLView pllId={pll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>
                     </div>
                     {/* ao5 once there are five times; no dash before that. */}
                     {ao5 !== null && (
