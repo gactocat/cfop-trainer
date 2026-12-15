@@ -87,7 +87,10 @@ function LookaheadScreens() {
   const cubeClock = cube.link?.capabilities.cubeClock ?? true;
   const settings = useSolveSettings('f2l');
   const { scramble, failed, next } = useScramble(useModeScrambleSpec('f2l'));
-  const [session, setSession] = useState(() => newId());
+  // A session is of one way of drilling: choosing the other starts a new one.
+  const [sessionOf, setSessionOf] = useState(() => ({ id: newId(), mode }));
+  if (sessionOf.mode !== mode) setSessionOf({ id: newId(), mode });
+  const session = sessionOf.id;
   const [result, setResult] = useState<Result | null>(null);
   const strip = useSideStrip();
 
@@ -163,10 +166,10 @@ function LookaheadScreens() {
   const sessionAttempts = data.lookahead.filter((a) => a.session === session);
   const sessionDone = sessionAttempts.length >= SESSION_LENGTH;
   const goNext = useCallback(() => {
-    if (sessionDone) setSession(newId());
+    if (sessionDone) setSessionOf({ id: newId(), mode });
     setResult(null);
     next();
-  }, [next, sessionDone]);
+  }, [next, sessionDone, mode]);
   useSpacebar(goNext, result !== null);
 
   const setTempo = (value: number) => setDrillSettings({ bpm: clampTempo(value) });
@@ -223,10 +226,10 @@ function LookaheadScreens() {
             </button>
           )}
         </section>
-        <Panel title={t(sessionDone ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
+        <Panel title={sessionTitle(t(sessionDone ? 'drills.sessionDone' : 'drills.session'), sessionAttempts)} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
           aside={<span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
           <div className={`${CARD} p-3 sm:p-4`}>
-            <DrillTrend attempts={sessionAttempts.filter((a) => a.mode === result.attempt.mode)} total={SESSION_LENGTH} />
+            <DrillTrend attempts={sessionAttempts} total={SESSION_LENGTH} />
           </div>
         </Panel>
       </div>
@@ -270,6 +273,12 @@ function LookaheadScreens() {
     />
   );
 
+}
+
+/** The session's name, with its tempo for a metronome's (the first attempt's; an attempt at another shows its own under its bar). */
+function sessionTitle(name: string, attempts: readonly LookaheadAttempt[]): string {
+  const bpm = attempts[0]?.mode === 'metronome' ? attempts[0].bpm : undefined;
+  return bpm ? `${name} · ${bpm} BPM` : name;
 }
 
 /** Four lights, the beat's own lit as it comes (the first of each four a little larger), so the beat shows without sound. */

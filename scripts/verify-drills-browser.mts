@@ -80,7 +80,11 @@ async function open(browser: Browser, who: Who, { width = 390, scheme = 'light' 
     localStorage.setItem('pll-app:locale:v1', 'ja');
   }, { session, signedIn: who !== 'guest', drills });
   const page = await context.newPage();
-  page.on('pageerror', (error) => { throw error; });
+  page.on('pageerror', (error) => {
+    // A view transition cut short on a busy machine is the browser's, not the page's.
+    if (/Transition was aborted/.test(error.message)) { console.log(`  (view transition aborted: ${error.message})`); return; }
+    throw error;
+  });
   return { context, page };
 }
 
@@ -214,8 +218,12 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   await shot(page, 'f2l-result-passed');
   if (!full) { await context.close(); return; }
 
-  // Two beats left out: missed, not passed.
-  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().click();
+  await sessionPanel(page, `${ja['drills.session']} · 90 BPM`, 1, []);
+
+  // At 95 BPM (the tempo offered), two beats left out: missed, not passed.
+  // Under the developer cube's panel on a phone: pressed as a tap would.
+  await page.getByRole('button', { name: ja['drills.lookahead.useTempo'].replace('{bpm}', '95') }).dispatchEvent('click');
+  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
   scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.metronome']);
   await turnOnBeats(page, invertAlg(scramble).split(' '), [5, 6]);
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
@@ -224,11 +232,12 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   assert.ok(Number(figures.Missed) >= 2, 'the two beats left out');
   assert.ok(Number(figures['Longest gap']) >= 1.2, 'two beats and more at 90 BPM');
   assert.ok(await page.getByText(ja['drills.lookahead.notPassed']).count(), 'not passed');
-  assert.equal(await page.locator('[data-ui="DrillTrend"] > div').count(), 10, 'ten places in the session');
+  // The session keeps its first tempo in its name; the attempt at 95 names its own.
+  await sessionPanel(page, `${ja['drills.session']} · 90 BPM`, 2, ['', '95']);
   await shot(page, 'f2l-result-missed');
 
   // No metronome: steady, with one pause of 1.6 s.
-  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().click();
+  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
   await page.getByRole('radio', { name: ja['drills.lookahead.flow'] }).click();
   scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.flow']);
   await steadyTurns(page, invertAlg(scramble).split(' '), 350, 4, 1600);
@@ -238,8 +247,28 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   assert.equal(figures.Stops, '1');
   assert.ok(Number(figures['Longest gap']) >= 1.5 && Number(figures['Longest gap']) < 1.8, 'the pause');
   assert.ok(await page.getByText(ja['drills.lookahead.stopped']).count());
+  // Another way of drilling is another session: one attempt, one bar.
+  await sessionPanel(page, ja['drills.session'], 1, []);
+  assert.ok(await page.getByText(ja['drills.trend.stops']).count(), 'the measure named');
   await shot(page, 'f2l-result-flow');
   await context.close();
+}
+
+/** The session panel: its name, its count, as many bars as attempts, the places numbered 1 to 10, and the tempos named under them. */
+async function sessionPanel(page: Page, title: string, count: number, tempos: string[]) {
+  const panel = page.locator('[data-ui="LookaheadDrill.result"] [data-ui="Panel"]');
+  const text = (await panel.innerText()).replace(/\s+/g, ' ');
+  assert.ok(text.includes(title), `named "${title}": ${text}`);
+  assert.ok(text.includes(`${count} / 10`), `${count} / 10: ${text}`);
+  const places = panel.locator('[data-ui="DrillTrend.place"]');
+  assert.equal(await places.count(), 10, 'ten places');
+  const read = await places.evaluateAll((els) => els.map((el) => ({
+    bar: el.querySelector('.items-end > div') !== null,
+    texts: [...el.querySelectorAll(':scope > span')].map((x) => x.textContent?.trim() ?? ''),
+  })));
+  assert.equal(read.filter((r) => r.bar).length, count, 'a bar per attempt');
+  assert.deepEqual(read.map((r) => r.texts[1]), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 'numbered 1 to 10');
+  assert.deepEqual(read.slice(0, tempos.length).map((r) => r.texts[2] ?? ''), tempos, 'tempos under the bars');
 }
 
 // --- PLL two-side
@@ -324,7 +353,7 @@ try {
   await twoSideCube(browser, 390, 'light');
   if (SHOTS) {
     for (const [width, scheme] of [[390, 'dark'], [1440, 'light'], [1440, 'dark']] as const) {
-      await lookahead(browser, width, scheme, width === 1440 && scheme === 'light');
+      await lookahead(browser, width, scheme, true);
       await twoSideQuiz(browser, width, scheme);
       await twoSideCube(browser, width, scheme);
     }

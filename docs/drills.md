@@ -42,8 +42,14 @@ at most), since its times carry Bluetooth's delay. The result shows:
 
 Under the figures, the attempt on a line in time: the beats as ticks (red
 where missed), each move a dot (green on the beat, amber off it), the stops
-shaded. Ten attempts make a session, shown side by side (the share on the
-beat and the tempo, or the stops and TPS); the eleventh starts a new one.
+shaded. Ten attempts make a session; the eleventh starts a new one, and so
+does choosing the other way of drilling, so a session is all of one way.
+Its panel names the session's tempo (the first attempt's: "Session · 90
+BPM") and shows its attempts side by side, numbered 1 to 10, one measure a
+chart, named over it with what the colours mean: with a metronome, the
+share of moves on the beat (green passed, amber not), an attempt at
+another tempo naming it small under its number; without, the stops (the
+bar grows with them, fewer is better; green for none).
 
 ## PLL two-side (`/drills/pll-2side`)
 

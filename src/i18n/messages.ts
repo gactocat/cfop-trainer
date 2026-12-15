@@ -1007,6 +1007,12 @@ const en = {
   "drills.twoSide.again": "Again",
   "drills.twoSide.ready": "Read it from the two front sides and solve.",
   "drills.twoSide.answers": "PLL",
+  "drills.trend.onBeat": "Share of moves on the beat",
+  "drills.trend.stops": "Stops (fewer is better)",
+  "drills.trend.passed": "Passed",
+  "drills.trend.notPassed": "Not passed",
+  "drills.trend.clean": "No stops",
+  "drills.trend.stopped": "Stopped",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1904,6 +1910,12 @@ const ja: Messages = {
   "drills.twoSide.again": "もう一度",
   "drills.twoSide.ready": "手前の 2 面で見分けて、そのまま回します。",
   "drills.twoSide.answers": "PLL",
+  "drills.trend.onBeat": "拍に合った手の割合",
+  "drills.trend.stops": "止まった回数 (少ないほど良い)",
+  "drills.trend.passed": "合格",
+  "drills.trend.notPassed": "不合格",
+  "drills.trend.clean": "止まりなし",
+  "drills.trend.stopped": "止まりあり",
 };
 
 export const MESSAGES: Record<Locale, Messages> = {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useT } from '@/hooks/useT';
-import { formatTps } from '@/lib/shown-time';
 import type { LookaheadAttempt } from '@/lib/drills/drill-store';
 import type { DrillMove, LookaheadReading, MetronomeReading } from '@/lib/drills/lookahead';
 
@@ -85,37 +84,56 @@ function Key({ dot, bar, area, label }: { dot?: string; bar?: string; area?: str
 }
 
 /**
- * The session's attempts side by side, `total` places kept: with a
- * metronome, each one's share on the beat (green when passed) and its
- * tempo; without, its stops (green with none) and its TPS.
+ * The session's attempts side by side, `total` places kept, numbered 1 to
+ * `total` under them; one measure per chart, named over it. With a
+ * metronome, each one's share of moves on the beat (green when passed); an
+ * attempt at another tempo than the session's first names it under its
+ * number. Without, its stops: the bar grows with them, so lower is better,
+ * and none is a green mark at the foot.
  */
 export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAttempt[]; total: number }) {
+  const { t } = useT();
   const places = Math.max(total, attempts.length);
   const metronome = attempts[0]?.mode !== 'flow';
+  const tempo = attempts[0]?.bpm;
   const maxStops = Math.max(3, ...attempts.map((a) => a.stops));
+  const otherTempo = metronome && attempts.some((a) => a.bpm !== tempo);
   return (
-    <div data-ui="DrillTrend" className="grid w-full gap-1.5" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
-      {Array.from({ length: places }, (_, i) => {
-        const a = attempts[i];
-        const share = a ? (metronome ? a.onBeatShare ?? 0 : a.stops / maxStops) : 0;
-        const good = a && (metronome ? a.passed : a.stops === 0);
-        return (
-          <div key={i} className="flex min-w-0 flex-col items-center gap-1">
-            <span className="h-4 font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
-              {a ? (metronome ? `${Math.round((a.onBeatShare ?? 0) * 100)}%` : a.stops) : ''}
-            </span>
-            <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
-              {a && (
-                <div className={`w-full rounded-md ${good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
-                  style={{ height: `${Math.max(6, share * 100)}%` }} />
+    <figure data-ui="DrillTrend" className="w-full">
+      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t(metronome ? 'drills.trend.onBeat' : 'drills.trend.stops')}</span>
+        {/* What a bar's colour says: passed (or no stop) or not. */}
+        <span className="flex gap-3 text-zinc-500 dark:text-zinc-400">
+          <Key area="bg-emerald-600 dark:bg-emerald-500" label={t(metronome ? 'drills.trend.passed' : 'drills.trend.clean')} />
+          <Key area="bg-amber-500 dark:bg-amber-400" label={t(metronome ? 'drills.trend.notPassed' : 'drills.trend.stopped')} />
+        </span>
+      </figcaption>
+      <div className="grid w-full gap-1.5" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
+        {Array.from({ length: places }, (_, i) => {
+          const a = attempts[i];
+          const height = !a ? 0 : metronome ? a.onBeatShare ?? 0 : a.stops / maxStops;
+          const good = a && (metronome ? a.passed : a.stops === 0);
+          return (
+            <div key={i} data-ui="DrillTrend.place" className="flex min-w-0 flex-col items-center gap-1">
+              <span className="h-4 font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
+                {a ? (metronome ? `${Math.round((a.onBeatShare ?? 0) * 100)}%` : a.stops) : ''}
+              </span>
+              <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+                {a && (
+                  <div className={`w-full rounded-md ${good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
+                    style={{ height: height > 0 ? `${Math.max(6, height * 100)}%` : '4px' }} />
+                )}
+              </div>
+              <span className="h-4 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}</span>
+              {otherTempo && (
+                <span title={a && a.bpm !== tempo ? `${a.bpm} BPM` : undefined} className="h-3 truncate font-mono text-[9px] leading-3 tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {a && a.bpm !== tempo ? a.bpm : ''}
+                </span>
               )}
             </div>
-            <span className="h-4 truncate font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
-              {a ? (metronome ? a.bpm : formatTps(a.tps)) : i + 1}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+    </figure>
   );
 }
