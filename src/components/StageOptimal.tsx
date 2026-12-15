@@ -6,7 +6,7 @@ import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import { CORNER_FACES, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay, StagePoint } from '@/lib/solve/mode-record';
-import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
+import type { SolveStageOptimalRequest as StageOptimalRequest, StageOptimal } from '@/lib/solver/stage-optimal';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import type { StageReading } from '@/lib/solve/stage-algorithm';
 import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';

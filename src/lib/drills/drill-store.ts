@@ -5,7 +5,9 @@
 
 import { DEFAULT_REPS, isRepCount, type RepCount } from '@/lib/drills/alg-reps';
 import type { AufAsk, AufTurn } from '@/lib/drills/auf-predict';
+import { DEFAULT_PLAN_LIMIT, type ColourSet, type CrossShape, type NeutralWay, type PlanLimit } from '@/lib/drills/cross-drill';
 import { clampTempo, DEFAULT_TEMPO, type LookaheadMode } from '@/lib/drills/lookahead';
+import { CUBE_COLOURS, type CubeColour } from '@/lib/smart-cube/holding';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
 export const DRILLS_KEY = 'cfop:drills:v1';
@@ -96,6 +98,39 @@ export interface RepAttempt {
   broken?: number;
 }
 
+/** The cross drills: planning blind, and colour neutrality. */
+export type CrossDrill = 'plan' | 'neutral';
+
+export interface CrossAttempt {
+  id: string;
+  session: string;
+  at: string;
+  drill: CrossDrill;
+  shape: CrossShape;
+  /** Colour neutrality only. */
+  set?: ColourSet;
+  way?: NeutralWay;
+  /** Timed on a smart cube, or by hand (and said solved or not). */
+  by: 'cube' | 'hand';
+  /** The colour given; choosing, the colour solved (null when none was). */
+  colour: CubeColour | null;
+  solved: boolean;
+  /** Made on the way and broken (smart cube). */
+  broke?: boolean;
+  /** Broken: the move it was first made on. */
+  madeAt?: number;
+  /** Smart cube: the moves turned. */
+  moves?: number;
+  /** The fewest moves for `colour`'s shape. */
+  fewest?: number;
+  /** The fewest of any colour allowed (colour neutrality). */
+  best?: number;
+  /** The inspection: the cube ready (or the inspection started) to the first turn (or the timer started), ms. */
+  planMs: number | null;
+  /** The first turn (or the timer started) to the shape done or the attempt ended, ms. */
+  execMs: number;
+}
+
 export interface DrillSettings {
   lookaheadMode: LookaheadMode;
   bpm: number;
@@ -114,6 +149,13 @@ export interface DrillSettings {
   repCase: string | null;
   repCount: RepCount;
   repWay: RepWay;
+  /** Cross planning: the inspection's limit, the fewest shown while planning, the shape. */
+  crossLimit: PlanLimit;
+  crossTarget: boolean;
+  crossShape: CrossShape;
+  /** Colour neutrality: the colours, and a colour given or chosen. */
+  neutralSet: ColourSet;
+  neutralWay: NeutralWay;
 }
 
 export interface DrillData {
@@ -122,13 +164,15 @@ export interface DrillData {
   twoSide: TwoSideAttempt[];
   auf: AufAttempt[];
   reps: RepAttempt[];
+  cross: CrossAttempt[];
 }
 
 const DEFAULT_SETTINGS: DrillSettings = {
   lookaheadMode: 'metronome', bpm: DEFAULT_TEMPO, beatHaptic: false, twoSideWay: 'quiz', twoSideSelected: false,
   aufWay: 'quiz', aufAsk: 'post', aufSelected: false, repSet: 'pll', repPick: 'random', repCase: null, repCount: DEFAULT_REPS, repWay: 'timer',
+  crossLimit: DEFAULT_PLAN_LIMIT, crossTarget: false, crossShape: 'cross', neutralSet: 'all', neutralWay: 'given',
 };
-const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [], auf: [], reps: [] };
+const EMPTY: DrillData = { settings: DEFAULT_SETTINGS, lookahead: [], twoSide: [], auf: [], reps: [], cross: [] };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isPll = (v: unknown): v is PllId => PLL_IDS.includes(v as PllId);
@@ -150,6 +194,11 @@ function normalize(raw: unknown): DrillData {
     repCase: typeof s.repCase === 'string' ? s.repCase : null,
     repCount: isRepCount(s.repCount) ? s.repCount : DEFAULT_REPS,
     repWay: s.repWay === 'cube' ? 'cube' : 'timer',
+    crossLimit: s.crossLimit === 0 ? 0 : DEFAULT_PLAN_LIMIT,
+    crossTarget: s.crossTarget === true,
+    crossShape: s.crossShape === 'xcross' ? 'xcross' : 'cross',
+    neutralSet: s.neutralSet === 'one' || s.neutralSet === 'pair' ? s.neutralSet : 'all',
+    neutralWay: s.neutralWay === 'choose' ? 'choose' : 'given',
   };
   const lookahead = Array.isArray(raw.lookahead)
     ? raw.lookahead.filter((a): a is LookaheadAttempt => isObject(a) && typeof a.id === 'string' && typeof a.ms === 'number') : [];
@@ -159,7 +208,10 @@ function normalize(raw: unknown): DrillData {
     ? raw.auf.filter((a): a is AufAttempt => isObject(a) && typeof a.id === 'string' && isPll(a.caseId) && typeof a.ms === 'number') : [];
   const reps = Array.isArray(raw.reps)
     ? raw.reps.filter((a): a is RepAttempt => isObject(a) && typeof a.id === 'string' && typeof a.algorithm === 'string' && typeof a.ms === 'number' && Array.isArray(a.repMs)) : [];
-  return { settings, lookahead, twoSide, auf, reps };
+  const cross = Array.isArray(raw.cross)
+    ? raw.cross.filter((a): a is CrossAttempt => isObject(a) && typeof a.id === 'string' && (a.drill === 'plan' || a.drill === 'neutral')
+      && typeof a.execMs === 'number' && (a.colour === null || CUBE_COLOURS.includes(a.colour as CubeColour))) : [];
+  return { settings, lookahead, twoSide, auf, reps, cross };
 }
 
 let cached: DrillData | null = null;
@@ -212,6 +264,11 @@ export const addAufAttempt = (attempt: AufAttempt) => {
 export const addRepAttempt = (attempt: RepAttempt) => {
   const data = getSnapshot();
   save({ ...data, reps: [...data.reps, attempt].slice(-KEEP) });
+};
+
+export const addCrossAttempt = (attempt: CrossAttempt) => {
+  const data = getSnapshot();
+  save({ ...data, cross: [...data.cross, attempt].slice(-KEEP) });
 };
 
 export const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto

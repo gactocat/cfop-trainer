@@ -72,6 +72,8 @@ export const HOME_GROUPS: readonly HomeGroup[] = [
       { id: 'pll-2side', href: '/drills/pll-2side', name: 'PLL', sub: '2-side', art: 'pll' },
       { id: 'auf', href: '/drills/auf', name: 'AUF', sub: 'prediction', art: 'pll' },
       { id: 'alg-repeat', href: '/drills/alg-repeat', name: 'Alg', sub: 'repeat', art: 'oll' },
+      { id: 'cross-plan', href: '/drills/cross-plan', name: 'Cross', sub: 'planning', art: 'cross' },
+      { id: 'color-neutral', href: '/drills/color-neutral', name: 'Cross', sub: 'color neutral', art: 'cross' },
     ],
   },
 ];

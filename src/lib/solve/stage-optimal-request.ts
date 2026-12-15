@@ -11,7 +11,7 @@ import { slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import { ollCaseOf, pllCaseOf } from '@/lib/solve/stage-case';
 import { readModeRecord, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import type { StageOptimalRequest } from '@/lib/solver/stage-optimal';
+import type { SolveStageOptimalRequest as StageOptimalRequest } from '@/lib/solver/stage-optimal';
 
 /** The stages that have a dialog: the cross, each pair, OLL and PLL (not a layer). */
 export const OPTIMAL_STAGES: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'];

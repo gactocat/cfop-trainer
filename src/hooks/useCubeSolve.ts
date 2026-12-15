@@ -113,6 +113,8 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
 }): {
   screen: CubeSolveScreen | null;
   restart: () => void;
+  /** The attempt's turns so far, from the first after the scramble (the cube frame, each with its state after). */
+  turns: () => readonly CubeSolveTurn[];
   /** The clock while the cube times a solve, as shown: `elapsed` with its recognition so far scaled as developer mode shows it (shown-solve.ts). */
   shownElapsed: (elapsed: number) => number;
 } {
@@ -207,6 +209,7 @@ export function useCubeSolve({ mode, cross, active, scramble, holding, onStart, 
   return {
     screen: on ? screen : null,
     shownElapsed,
+    turns: () => holder.session?.turns ?? [],
     // Abandon the attempt: guide from wherever the cube is now.
     restart: () => {
       const session = holder.session;

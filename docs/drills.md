@@ -133,6 +133,48 @@ times) or the case chosen.
 
 Ten attempts make a session (a new one when the way or the count changes);
 its panel shows the time a repetition (and on a cube the stops) of each.
+## Cross planning (`/drills/cross-plan`) and Color Neutral (`/drills/color-neutral`)
+
+One set of screens (`components/drills/CrossDrill.tsx`, the readings in
+`lib/drills/cross-drill.ts`), a page for each so each has few controls.
+The scramble is Cross Solve's (random state, held as Cross Solve's
+scramble orientation). The cross colour set is the bottom of F2L's cases
+(white unless chosen). With a smart cube the scramble is guided and the
+cube ready starts the inspection; without one a tap starts it, then the
+timer is held and let go as a solve's.
+
+- **Cross planning**: a Cross or an X-cross (the cross and any one pair).
+  The inspection is 15 s or without a limit, and can show the fewest moves
+  ("Fewest: 6 moves"). From the first turn (or the timer started), and once
+  the 15 s are up, the cube and the scramble are hidden. On a smart cube,
+  2 s without a turn ends the attempt (a press, Space or Finish too; page
+  clock, so a cube without a clock is no different here). By hand, the
+  timer stopped, you say Solved or Not solved.
+- **Color Neutral**: one colour, the two opposite, or all six; a colour
+  given each time (named with its mark at the top), or your choice. On a
+  smart cube a cross of the colour given (choosing: of any colour allowed)
+  ends it; Give up ends it unsolved. By hand you say Solved (choosing: in
+  which colour) or Not solved. No inspection limit; it counts up.
+
+An attempt on the cube is read from its turns (cube frame, the state after
+each): solved at the end, or made on the way and broken (with the move it
+was made on), or not. Moves count one face's quarters in a row as one move
+(turns that cancel stay, each a move, as they are shown); time is on the
+cube's clock, from the first turn to the turn it was made for good (or the
+last). Plan is the inspection to the first turn, on the page's clock.
+
+The fewest moves are the scramble worker's (`stage-optimal.ts`): a cross,
+each of the six colours' (Optimal Cross's answer; the cross tables'
+distances), and an X-cross, the best of its four slots by `optimal-f2l.ts`'s
+search with no pair kept (a few ms each, the tables 0.2 s the first time).
+The result shows the verdict, Moves, Fewest, Over, Plan, Exec, the moves as
+bars (Color Neutral: each colour's fewest, the shortest marked, and yours),
+the time as bars, and the fewest (for the colour made and the easiest) and
+yours written out, each to play on a cube. Ten attempts make a session;
+another shape or colour setting starts one. Its panel: Solved, Over, Plan,
+Exec, then the moves over the fewest and the time (plan and exec stacked)
+per attempt, numbered 1 to 10, and for Color Neutral the average time and
+moves over the fewest by colour.
 
 ## Checks
 
@@ -151,3 +193,11 @@ the other): the gates, the AUF quiz right and wrong and on the developer
 cube clean, with U U' before and with a stop before the AUF after, and the
 repeat by the timer and on the cube steady, stopping before one move and
 with a wrong turn.
+`scripts/verify-cross-drills.mts` (CI): the cross drills' readings (solved,
+not, made and broken, any of a set), the six colours' fewest against the
+cross tables, the X-cross's fewest against each slot's search.
+`scripts/verify-cross-drills-browser.mts` (by hand, as above): the gates,
+cross planning on the developer cube solved in the fewest, short of it,
+made and broken, an X-cross, and by hand; Color Neutral choosing a colour
+longer than the easiest (the six colours' fewest checked), a colour given,
+and by hand; `--shots <dir>`, and `--en` for one set in English.

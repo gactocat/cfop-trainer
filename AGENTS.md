@@ -235,8 +235,10 @@ without an error).
   `home-entries.ts`): F2L lookahead to a metronome or without stops
   (`/drills/f2l-lookahead`, smart cube) and PLL two-side recognition
   (`/drills/pll-2side`, a quiz or a smart cube), AUF prediction
-  (`/drills/auf`, a quiz or a smart cube) and algorithm repeat
-  (`/drills/alg-repeat`, a timer or a smart cube), kept on the device only
+  (`/drills/auf`, a quiz or a smart cube), algorithm repeat
+  (`/drills/alg-repeat`, a timer or a smart cube), cross planning blind and
+  colour neutrality (`/drills/cross-plan`, `/drills/color-neutral`, one
+  `CrossDrill`, a smart cube or by hand), kept on the device only
   (`cfop:drills:v1`). See `docs/drills.md`.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's

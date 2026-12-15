@@ -10,9 +10,10 @@ import { FACES, type Amount, type CubeState, type Face } from '@/lib/smart-cube/
 import { colourFace, CUBE_COLOURS, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import { crossDistances, optimalCrosses, type OptimalCross } from '@/lib/solver/optimal-cross';
 import { optimalPairs } from '@/lib/solver/optimal-f2l';
+import { slotPieces } from '@/lib/solve/cfop-split';
 import { optimalLastLayer } from '@/lib/solver/optimal-ll';
 
-export type StageOptimalRequest =
+export type SolveStageOptimalRequest =
   /**
    * The cross: the solve's colour, the shortest crosses of any colour.
    * `ends`: a cross of another colour on the way ends it (a cross solve).
@@ -22,6 +23,9 @@ export type StageOptimalRequest =
   | { stage: 'f2l'; state: CubeState; frame: Frame; cross: Face; target: number; keep: number[] }
   /** OLL or PLL: the case the solve met (`id`). */
   | { stage: 'oll' | 'pll'; state: CubeState; frame: Frame; cross: Face; id: string };
+
+/** A solve's stage, or an X-cross (the cross and any one pair) of one colour: the cross drills' (docs/drills.md). */
+export type StageOptimalRequest = SolveStageOptimalRequest | { stage: 'xcross'; state: CubeState; frame: Frame; colour: CubeColour };
 
 /** One shortest way through the stage. */
 export interface StageSolution {
@@ -72,6 +76,15 @@ export function stageOptimal(request: StageOptimalRequest): StageOptimal {
     const ways = optimalLastLayer(state, frame, request.cross, request.stage, request.id, STAGE_OPTIMAL_SHOWN);
     const solutions = ways.map((way): StageSolution => ({ rotation: '', frame, moves: way.moves, turns: [], after: way.after }));
     return { solutions, fewest: solutions[0]?.moves.length ?? 0 };
+  }
+  if (request.stage === 'xcross') {
+    // Each of the four slots' fewest, written after the rotation that puts the cross at the bottom.
+    const down = turnedDown(frame, request.colour);
+    const face = colourFace(request.colour);
+    const solutions = slotPieces(face).slots.flatMap((_, slot) => optimalPairs(state, down.frame, face, slot, [], 1))
+      .map((pair): StageSolution => ({ ...pair, rotation: down.rotation, colour: request.colour }))
+      .sort((a, b) => a.moves.length - b.moves.length);
+    return { solutions: solutions.slice(0, STAGE_OPTIMAL_SHOWN), fewest: solutions[0]?.moves.length ?? 0 };
   }
   if (request.stage === 'f2l') {
     const solutions = optimalPairs(state, frame, request.cross, request.target, request.keep, STAGE_OPTIMAL_SHOWN);
