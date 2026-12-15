@@ -3,6 +3,7 @@
 // (scripts/fakes/github-reports.mts): read only, version 2 data and older
 // HTML, releases and their images.
 import assert from 'node:assert/strict';
+import { readReportContent } from '@/lib/reports/report-content';
 import { createReportsHandler, type ReleaseDetail, type ReleaseSummary, type ReportDay, type ReportSummary } from '@/lib/reports/reports-handler';
 import type * as Fake from './fakes/github-reports.mts';
 
@@ -84,18 +85,25 @@ assert.equal(report.html, null);
 const content = report.content!;
 assert.ok(content);
 assert.deepEqual(content.tiles.map((tile) => [tile.label, tile.value, tile.unit, tile.prev, tile.avg]), [
-  ['Visitors', 412, '', 380, 365.4], ['From search', 120, '', 101, 98.2], ['Timed or practised', 31, '%', 29, 28.7], ['Sign-ups', 9, '', 7, 6.1],
+  ['Visitors', 412, 'visitors', 380, 365.4], ['From search', 120, 'visits', 101, 98.2], ['Timed or practised', 31, '%', 29, 28.7], ['Sign-ups', 9, 'people', 7, 6.1],
 ]);
 // A series: oldest first, the day without data left out.
 assert.equal(content.tiles[0].series.length, 13);
 assert.deepEqual(content.tiles[0].series.at(-1), { date: '2026-12-14', value: 412 });
 assert.ok(!content.tiles[0].series.some((point) => point.date === '2026-12-10'));
-assert.deepEqual(content.metrics.map((metric) => [metric.label, metric.level, metric.series.length]), [
-  ['Sessions', 0, 13], ['From search', 1, 13], ['Direct', 1, 0], ['Full Solves', 0, 0], ['Mobile share', 0, 0],
+// A part takes its figure's unit when it names none; errors are better down.
+assert.deepEqual(content.metrics.map((metric) => [metric.label, metric.level, metric.unit, metric.better, metric.series.length]), [
+  ['Sessions', 0, 'visits', 'up', 13], ['From search', 1, 'visits', 'up', 13], ['Direct', 1, 'visits', 'up', 0],
+  ['Full Solves', 0, 'solves', 'up', 13], ['Errors', 0, 'errors', 'down', 0], ['Mobile share', 0, '%', 'up', 0],
 ]);
-assert.deepEqual(content.funnel.map((step) => step.value), [412, 280, 128]);
-assert.deepEqual(content.breakdowns.map((breakdown) => [breakdown.title, breakdown.rows.length, breakdown.note]), [
-  ['Browser language', 3, ''], ['Country', 2, 'Counted by Vercel, apart from the visitors above.'],
+// The trends: the figures marked `chart`, in order, with their series.
+assert.deepEqual(content.trends.map((trend) => [trend.label, trend.unit, trend.series.length]), [
+  ['Visitors', 'visitors', 13], ['From search', 'visits', 13], ['Full Solves', 'solves', 13],
+]);
+assert.deepEqual(content.funnel.map((step) => [step.value, step.unit]), [[412, 'visitors'], [280, ''], [128, '']]);
+// A breakdown is counted as the visitors are unless it names its own unit.
+assert.deepEqual(content.breakdowns.map((breakdown) => [breakdown.title, breakdown.rows.length, breakdown.unit, breakdown.note]), [
+  ['Browser language', 3, 'visitors', ''], ['Country', 2, 'visits', 'Counted by Vercel, apart from the visitors above.'],
 ]);
 assert.deepEqual(content.effects.map((effect) => [effect.slug, effect.verdict]), [['stats-page', 'measuring'], ['not-there', 'effective'], ['', 'working']]);
 assert.equal(content.notes.length, 2);
@@ -162,5 +170,34 @@ github.failWith = 401;
 response = await silently(() => handler(get()));
 assert.equal(response.status, 502);
 assert.deepEqual(await response.json(), { ok: false, reason: 'GitHub 401' });
+
+// A file from before `unit`, `better` and `chart`: units from the labels (and the figure above),
+// lower-is-better from the name, and the usual figures for the trends.
+const series = [{ date: '2026-12-12', value: 1 }, { date: '2026-12-13', value: 2 }];
+const older2 = readReportContent({
+  version: 2,
+  tiles: [{ label: '訪問者', unit: '人', series }, { label: 'タイマーか練習を使った人', unit: '%', series }],
+  metrics: [
+    { label: '訪問者 (人)', level: 0, unit: '', series }, { label: 'スマホ', level: 1, unit: '' },
+    { label: '外からの訪問 (セッション)', level: 0 }, { label: '検索から', level: 1, series },
+    { label: 'ページビュー', level: 0 }, { label: '1 人あたりのページ数', level: 1 },
+    { label: 'タイマーか練習を使った人 (人)', level: 0, series },
+    { label: 'ソルブ (回)', level: 0, series }, { label: 'ソルブした人 1 人あたりの回数 (中央値)', level: 1 }, { label: 'CFOP', level: 1 },
+    { label: 'エラー (件)', level: 0 }, { label: 'エラーが出た人', level: 1 }, { label: '連打の記録 (件)', level: 0 }, { label: 'ボタン以外', level: 1 },
+    { label: '練習の試行 (回)', level: 0, better: 'none' },
+  ],
+  funnel: [{ label: '訪問者', value: 10 }, { label: 'ケースのページを開いた人', value: 5 }],
+  breakdowns: [{ title: '端末', rows: [{ label: 'パソコン', value: 7 }] }],
+});
+assert.deepEqual(older2.metrics.map((metric) => [metric.label, metric.unit, metric.better]), [
+  ['訪問者', '人', 'up'], ['スマホ', '人', 'up'], ['外からの訪問', 'セッション', 'up'], ['検索から', 'セッション', 'up'],
+  ['ページビュー', '回', 'up'], ['1 人あたりのページ数', 'ページ', 'up'], ['タイマーか練習を使った人', '人', 'up'],
+  ['ソルブ', '回', 'up'], ['ソルブした人 1 人あたりの回数 (中央値)', '回', 'up'], ['CFOP', '回', 'up'],
+  ['エラー', '件', 'down'], ['エラーが出た人', '人', 'down'], ['連打の記録', '件', 'down'], ['ボタン以外', '件', 'down'],
+  ['練習の試行', '回', 'none'],
+]);
+assert.deepEqual(older2.trends.map((trend) => [trend.label, trend.unit]), [['訪問者', '人'], ['検索から', 'セッション'], ['タイマーか練習を使った人', '人'], ['ソルブ', '回']]);
+assert.deepEqual(older2.funnel.map((step) => step.unit), ['人', '人']);
+assert.equal(older2.breakdowns[0].unit, '人');
 
 console.log('reports: route checks passed');

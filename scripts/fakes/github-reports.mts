@@ -70,22 +70,23 @@ export const SAMPLE_REPORTS: Record<string, string | Uint8Array> = {
   'reports/2026-12-14.json': JSON.stringify({
     version: 2, date: '2026-12-14', generated_at: '2026-12-14T21:00:00Z', summary: 'Full Solve sessions grew 18 %; the Stats page is opened from records more than from the top page.',
     tiles: [
-      { label: 'Visitors', value: 412, unit: '', prev: 380, avg: 365.4, series: days([300, 320, 310, 330, 350, 340, 360, 345, 370, 0, 390, 395, 380, 412]) },
-      { label: 'From search', value: 120, unit: '', prev: 101, avg: 98.2, series: days([80, 85, 90, 88, 95, 92, 99, 97, 100, 0, 104, 98, 101, 120]) },
+      { label: 'Visitors', value: 412, unit: 'visitors', chart: true, prev: 380, avg: 365.4, series: days([300, 320, 310, 330, 350, 340, 360, 345, 370, 0, 390, 395, 380, 412]) },
+      { label: 'From search', value: 120, unit: 'visits', chart: true, prev: 101, avg: 98.2, series: days([80, 85, 90, 88, 95, 92, 99, 97, 100, 0, 104, 98, 101, 120]) },
       { label: 'Timed or practised', value: 31, unit: '%', prev: 29, avg: 28.7, series: days([27, 28, 26, 29, 30, 28, 27, 29, 28, 0, 30, 28, 29, 31]) },
-      { label: 'Sign-ups', value: 9, unit: '', prev: 7, avg: 6.1, series: days([5, 6, 4, 7, 6, 5, 8, 6, 7, 0, 5, 6, 7, 9]) },
+      { label: 'Sign-ups', value: 9, unit: 'people', prev: 7, avg: 6.1, series: days([5, 6, 4, 7, 6, 5, 8, 6, 7, 0, 5, 6, 7, 9]) },
     ],
     metrics: [
-      { label: 'Sessions', level: 0, value: 520, prev: 488, avg: 470.2, unit: '', series: days([400, 420, 415, 430, 450, 440, 460, 455, 470, 0, 480, 470, 488, 520]) },
+      { label: 'Sessions', level: 0, value: 520, prev: 488, avg: 470.2, unit: 'visits', series: days([400, 420, 415, 430, 450, 440, 460, 455, 470, 0, 480, 470, 488, 520]) },
       { label: 'From search', level: 1, value: 120, prev: 101, avg: 98.2, unit: '', series: days([80, 85, 90, 88, 95, 92, 99, 97, 100, 0, 104, 98, 101, 120]) },
       { label: 'Direct', level: 1, value: 300, prev: 290, avg: 280, unit: '' },
-      { label: 'Full Solves', level: 0, value: 1204, prev: 1020, avg: 990.5, unit: '' },
+      { label: 'Full Solves', level: 0, value: 1204, prev: 1020, avg: 990.5, unit: 'solves', chart: true, series: days([900, 950, 920, 980, 1000, 990, 1010, 1005, 1020, 0, 1030, 1000, 1020, 1204]) },
+      { label: 'Errors', level: 0, value: 12, prev: 20, avg: 18, unit: 'errors', better: 'down' },
       { label: 'Mobile share', level: 0, value: 27, prev: 19, avg: 25, unit: '%' },
     ],
-    funnel: [{ label: 'Visitors', value: 412 }, { label: 'Opened a case', value: 280 }, { label: 'Timed or practised', value: 128 }],
+    funnel: [{ label: 'Visitors', value: 412, unit: 'visitors' }, { label: 'Opened a case', value: 280 }, { label: 'Timed or practised', value: 128 }],
     breakdowns: [
       { title: 'Browser language', rows: [{ label: 'English', value: 300 }, { label: 'Japanese', value: 60 }, { label: 'Other', value: 52 }] },
-      { title: 'Country', rows: [{ label: 'United States', value: 150 }, { label: 'Japan', value: 70 }], note: 'Counted by Vercel, apart from the visitors above.' },
+      { title: 'Country', unit: 'visits', rows: [{ label: 'United States', value: 150 }, { label: 'Japan', value: 70 }], note: 'Counted by Vercel, apart from the visitors above.' },
     ],
     insights: [{ title: 'Full Solve sessions grew 18 %', body: 'Most of the growth came from returning visitors.' }],
     effects: [

@@ -50,8 +50,6 @@ export const es: TranslatedMessages = {
   "reports.status.no_change": "Sin cambios",
   "reports.status.inconclusive": "Sin conclusión",
   "reports.status.working": "Funciona",
-  "reports.vsPrevious": "Día ant. {diff}",
-  "reports.vsAverage": "Media 7 d {diff}",
   "reports.trendOf": "{name}, últimos 14 días",
   "reports.col.item": "Dato",
   "reports.col.trend": "14 días",

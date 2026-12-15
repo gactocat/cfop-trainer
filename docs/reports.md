@@ -29,7 +29,7 @@ holds it, and the screen's note context gives the titles behind the ids:
   one-line summary and, for a release with an effect, its verdict.
 - `/reports/day?date=YYYY-MM-DD`: one day, with previous and next day
   buttons, its date and summary. A version 2 report is drawn from its data,
-  in this order: four tiles, insights, visitors (the funnel and the
+  in this order: four tiles, trends, insights, visitors (the funnel and the
   breakdowns), figures, releases, proposals, and the notes folded at the
   foot.
 - `/reports/release?slug=<slug>`: one release. Its sections, screenshots,
@@ -38,15 +38,24 @@ holds it, and the screen's note context gives the titles behind the ids:
 
 The screens use the app's panels and theme, and they fit any width. Charts
 use one colour, the app's accent, over light grey. Each has one axis, and
-the pointer (or a tap) shows a value. A difference is shown as a plain
-`+4`. Its colour never says whether it is good or bad.
+the pointer (or a tap) shows a value. Every figure and difference carries
+its unit (`58 人`, `+7 人`; a `%` figure's difference is in `pt`).
 
-- A tile: the figure in large type, the difference from the day before and
-  from the 7-day average, and a line of its last 14 days.
+A difference from the day before or the 7-day average has an arrow (up,
+down, or a bar for none) and a colour: green when it moved the better way,
+red when the worse, grey within 5% of where it came from or for a figure
+with `better: "none"`. The pointer over it shows the change in percent.
+
+- A tile: the figure in large type, the differences from the day before and
+  from the 7-day average (with the change in percent), and a line of its
+  last 14 days.
+- Trends: the main figures, one chart each, side by side (four across from
+  1280 px). The last 14 days up to the report's (30 when the series goes
+  back that far) on a date axis, values on a scale from 0, a day without
+  data breaking the line. The day under the pointer is named above it.
 - Figures: each row has bars for its last 14 days (the day itself in the
   accent), the value, and the differences. A `level: 1` row is indented
-  under the row above it. From 1280 px the rows run in two columns. The
-  exact values are also in a folded table.
+  under the row above it. The exact values are also in a folded table.
 - The funnel: one band per step, as wide as its share of the first step.
 - A breakdown: labelled bars, in the order given.
 - A release's trend: the figure day by day, a dashed line down at the
@@ -78,15 +87,17 @@ Cube Coach writes every file. The app writes nothing.
   "version": 2, "date": "2026-12-14", "generated_at": "2026-12-15T08:34:00+09:00",
   "summary": "one line",
   "tiles": [
-    {"label": "訪問者", "value": 62, "unit": "人", "prev": 58, "avg": 46.8,
+    {"label": "訪問者", "value": 62, "unit": "人", "better": "up", "prev": 58, "avg": 46.8,
      "series": [{"date": "2026-12-01", "value": 41}, {"date": "2026-12-14", "value": 62}]}
   ],
   "metrics": [
-    {"label": "訪問 (セッション)", "level": 0, "value": 74, "prev": 72, "avg": 56.7, "unit": "", "series": [...]},
-    {"label": "検索から", "level": 1, "value": 42, "prev": 33, "avg": 33.8, "unit": "", "series": [...]}
+    {"label": "訪問者", "level": 0, "value": 62, "prev": 58, "avg": 46.8, "unit": "人", "chart": true, "series": [...]},
+    {"label": "外からの訪問", "level": 0, "value": 74, "prev": 72, "avg": 56.7, "unit": "セッション", "series": [...]},
+    {"label": "検索から", "level": 1, "value": 42, "prev": 33, "avg": 33.8, "unit": "セッション", "chart": true, "series": [...]},
+    {"label": "エラー", "level": 0, "value": 4, "prev": 24, "avg": 19, "unit": "件", "better": "down", "series": [...]}
   ],
-  "funnel": [{"label": "訪問者", "value": 62}, {"label": "ケースのページを開いた人", "value": 42}, {"label": "タイマーか練習を使った人", "value": 21}],
-  "breakdowns": [{"title": "ブラウザーの言語", "rows": [{"label": "英語", "value": 44}], "note": "optional"}],
+  "funnel": [{"label": "訪問者", "value": 62, "unit": "人"}, {"label": "ケースのページを開いた人", "value": 42, "unit": "人"}, {"label": "タイマーか練習を使った人", "value": 21, "unit": "人"}],
+  "breakdowns": [{"title": "ブラウザーの言語", "unit": "人", "rows": [{"label": "英語", "value": 44}], "note": "optional"}],
   "insights": [{"title": "…", "body": "…"}],
   "effects": [{"slug": "search-metadata", "title": "…", "released": "2026-12-11", "metric": "…",
                "before": "…", "after": "…", "verdict": "inconclusive", "comment": "…"}],
@@ -95,13 +106,26 @@ Cube Coach writes every file. The app writes nothing.
 }
 ```
 
-- `tiles`: four. `unit` is shown after the value (`%` with no space).
-- `series`: the last 14 days up to the report's date, oldest first. Leave
-  out a day without data rather than writing 0. It is optional on every
-  tile and metric.
+- `unit`: what the figure counts (`人`, `回`, `件`, `セッション`, `%`), on
+  every tile, metric, funnel step and breakdown, and not in the label. It
+  is shown after the value and its differences (`%` with no space; a `%`
+  figure's difference in `pt`). For a file without it, the app takes a
+  unit in brackets at the end of the label (`訪問者 (人)`), then one the
+  label's ending names (`…した人`, `…回数`), then the figure above's (a
+  part); a breakdown takes the funnel's first step's.
+- `better`: `up` (the default), `down` for a figure that is better lower
+  (errors, failures, visits over within a second), or `none`. It sets the
+  colour of the differences. Without it, a name with エラー, 失敗, 連打,
+  離脱 or 直帰 counts as `down`, and a part takes the figure above's.
+- `chart`: `true` on the tiles or metrics to draw in the trends, up to six,
+  in order (visitors, visits from search, people who timed or practised,
+  solves). Without any, the app picks those four by their names.
+- `tiles`: four.
+- `series`: the last 14 days up to the report's date (30 are drawn in the
+  trends when given), oldest first. Leave out a day without data rather
+  than writing 0. It is optional on every tile and metric.
 - `metrics`: `level` 0 is a figure and 1 is a part of the figure above it.
-  `prev` and `avg` may be `null`. A `%` unit shows on the value. Put any
-  other unit in the label (`訪問者 (人)`).
+  `prev` and `avg` may be `null`.
 - `funnel`: the visitors' path, widest first.
 - `breakdowns`: languages, countries, devices, days since the first visit,
   and so on. Rows go in the order to show.

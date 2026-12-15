@@ -2,13 +2,17 @@
 
 import { useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import type { Series } from '@/lib/reports/report-content';
+import type { Better, ReportTrend, Series } from '@/lib/reports/report-content';
 import { niceTicks, useWidth } from './StatsCharts';
+import { CARD } from './ui';
 
 // The reports' charts (docs/reports.md): a figure's last two weeks as a
-// small line or bars, the visitors' path as bands, a breakdown as bars and a
-// feature's trend. One colour, the app's accent, over light grey; one axis;
-// the pointer (or a tap) over a chart gives its value.
+// small line or bars, the main figures' trends, the visitors' path as bands,
+// a breakdown as bars and a feature's trend. One colour, the app's accent,
+// over light grey; one axis; the pointer (or a tap) over a chart gives its
+// value. A change from the day before or the average is the one place with
+// a judgement: an arrow, green when it went the better way, red when the
+// worse, grey when about the same.
 
 /** The accent, as the Stats page's mean line has it, in each theme. */
 const ACCENT_STROKE = 'stroke-emerald-600 dark:stroke-[#43bd89]';
@@ -43,6 +47,59 @@ export function useShortDate() {
 }
 
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000;
+const dayOf = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+
+/** Within this share of where it came from, a change counts as about the same. */
+const FLAT_SHARE = 0.05;
+
+const CHANGE_LOOK = {
+  better: 'text-emerald-700 dark:text-emerald-400',
+  worse: 'text-rose-600 dark:text-rose-400',
+  flat: 'text-zinc-500 dark:text-zinc-400',
+} as const;
+
+/** How a figure moved from another: which way, how far, and whether that is better, worse or about the same. */
+export function changeOf(value: number | null, from: number | null, better: Better) {
+  if (value === null || from === null) return null;
+  const diff = Math.round((value - from) * 10) / 10;
+  const share = from !== 0 ? (value - from) / Math.abs(from) : null;
+  const flat = diff === 0 || (share !== null && Math.abs(share) <= FLAT_SHARE);
+  const look: keyof typeof CHANGE_LOOK = flat || better === 'none' ? 'flat' : (diff > 0) === (better === 'up') ? 'better' : 'worse';
+  return { diff, share, direction: diff > 0 ? 'up' : diff < 0 ? 'down' : 'same', look } as const;
+}
+
+/** A change's arrow: up, down or level (about the same reads as level, whatever its sign). */
+function ChangeArrow({ direction }: { direction: 'up' | 'down' | 'same' }) {
+  return (
+    <svg viewBox="0 0 10 10" aria-hidden className="size-2.5 shrink-0 fill-current">
+      {direction === 'up' ? <path d="M5 1.5 9.5 8.5h-9z" /> : direction === 'down' ? <path d="M5 8.5.5 1.5h9z" /> : <rect x="1" y="4.25" width="8" height="1.5" rx="0.75" />}
+    </svg>
+  );
+}
+
+/**
+ * A figure's change from the day before or the average: an arrow, the
+ * signed difference with the figure's unit (a share's in points), and the
+ * colour of better or worse. `share` adds the change as a percentage.
+ */
+export function Change({ value, from, unit, better, share = false, className = '' }: {
+  value: number | null; from: number | null; unit: string; better: Better; share?: boolean; className?: string;
+}) {
+  const figure = useFigure();
+  const change = changeOf(value, from, better);
+  if (!change) return <span translate="no" className={`${CHANGE_LOOK.flat} ${className}`}>–</span>;
+  const sign = change.diff > 0 ? '+' : change.diff < 0 ? '−' : '±';
+  const shownUnit = unit === '%' ? 'pt' : unit;
+  const percent = change.share === null ? '' : `${change.share >= 0 ? '+' : '−'}${figure(Math.abs(Math.round(change.share * 1000) / 10))}%`;
+  return (
+    <span translate="no" title={percent || undefined} data-change={change.look}
+      className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${CHANGE_LOOK[change.look]} ${className}`}>
+      <ChangeArrow direction={change.direction} />
+      <span>{sign}{figure(Math.abs(change.diff))}{shownUnit && <span className="ml-0.5 font-sans text-[0.9em]">{shownUnit}</span>}</span>
+      {share && percent && <span className="opacity-75">({percent})</span>}
+    </span>
+  );
+}
 
 /** The value under the pointer, in a small label over the chart (it takes no place of its own). */
 function Tip({ x, width, children }: { x: number; width: number; children: ReactNode }) {
@@ -76,6 +133,17 @@ function usePick(xs: number[]) {
   };
 }
 
+/** The runs of days in a row, as first and last index: a day without data breaks the line. */
+function runsOf(series: Series): [number, number][] {
+  const runs: [number, number][] = [];
+  series.forEach((point, i) => {
+    const run = runs[runs.length - 1];
+    if (run && dayNumber(point.date) - dayNumber(series[i - 1].date) === 1) run[1] = i;
+    else runs.push([i, i]);
+  });
+  return runs;
+}
+
 /**
  * A figure's last days as a line (a tile's), the latest marked, scaled to
  * its own range: its shape, not its size, is what it shows.
@@ -104,10 +172,10 @@ export function Sparkline({ series, unit, label, height = 36 }: { series: Series
     <div ref={ref} data-ui="Reports.sparkline" className="relative w-full" style={{ height }}>
       {chart && (
         <svg role="img" aria-label={label} width={width} height={height} className="block touch-pan-y select-none overflow-visible" {...handlers}>
-          {series.length > 1 && (
-            <polyline fill="none" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" className={ACCENT_STROKE}
-              points={chart.xs.map((x, i) => `${x},${chart.ys[i]}`).join(' ')} />
-          )}
+          {runsOf(series).map(([from, to]) => to > from && (
+            <polyline key={from} fill="none" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" className={ACCENT_STROKE}
+              points={chart.xs.slice(from, to + 1).map((x, i) => `${x},${chart.ys[from + i]}`).join(' ')} />
+          ))}
           {picked !== null && <line x1={chart.xs[shown]} x2={chart.xs[shown]} y1={0} y2={height} strokeWidth={1} className="stroke-zinc-300 dark:stroke-zinc-600" />}
           <circle cx={chart.xs[shown]} cy={chart.ys[shown]} r={3} strokeWidth={1.5} className={`${ACCENT_FILL} ${RING}`} />
         </svg>
@@ -162,7 +230,7 @@ export function MiniBars({ series, unit, label, date, height = 22 }: { series: S
 }
 
 /** Labelled bars, longest first as given: a breakdown (languages, countries, days since the first visit). */
-export function BreakdownBars({ rows }: { rows: { label: string; value: number }[] }) {
+export function BreakdownBars({ rows, unit }: { rows: { label: string; value: number }[]; unit: string }) {
   const figure = useFigure();
   const most = Math.max(0, ...rows.map((row) => row.value));
   return (
@@ -170,10 +238,10 @@ export function BreakdownBars({ rows }: { rows: { label: string; value: number }
       {rows.map((row, i) => (
         <div key={i} className="contents">
           <dt className="max-w-40 truncate text-zinc-700 dark:text-zinc-300">{row.label}</dt>
-          <dd className="h-2.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800" title={`${row.label}: ${figure(row.value)}`}>
+          <dd className="h-2.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800" title={`${row.label}: ${figure(row.value, unit)}`}>
             <div className={`h-full rounded-full ${ACCENT_BG}`} style={{ width: most > 0 ? `${Math.max(row.value > 0 ? 2 : 0, (row.value / most) * 100)}%` : 0 }} />
           </dd>
-          <dd translate="no" className="min-w-6 text-right font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{figure(row.value)}</dd>
+          <dd translate="no" className="min-w-6 whitespace-nowrap text-right font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{figure(row.value, unit)}</dd>
         </div>
       ))}
     </dl>
@@ -181,7 +249,7 @@ export function BreakdownBars({ rows }: { rows: { label: string; value: number }
 }
 
 /** The visitors' path as bands, each as wide as its share of the first, centred like a funnel. */
-export function FunnelBands({ steps }: { steps: { label: string; value: number }[] }) {
+export function FunnelBands({ steps }: { steps: { label: string; value: number; unit: string }[] }) {
   const figure = useFigure();
   const first = steps[0]?.value ?? 0;
   return (
@@ -193,7 +261,7 @@ export function FunnelBands({ steps }: { steps: { label: string; value: number }
             <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="min-w-0 text-zinc-700 dark:text-zinc-300">{step.label}</span>
               <span translate="no" className="shrink-0 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                <span className="font-semibold text-zinc-900 dark:text-zinc-50">{figure(step.value)}</span>
+                <span className="font-semibold text-zinc-900 dark:text-zinc-50">{figure(step.value, step.unit)}</span>
                 {i > 0 && first > 0 && <> · {Math.round(share * 100)}%</>}
               </span>
             </div>
@@ -302,6 +370,99 @@ export function TrendChart({ series, unit, released, baseline, label }: {
         )}
         {released && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 border-l border-dashed border-zinc-500 dark:border-zinc-400" />{t('reports.releasedMark')}</span>}
       </div>
+    </div>
+  );
+}
+
+const TREND_PAD = { top: 8, right: 8, bottom: 20, left: 34 };
+
+/**
+ * One of the main figures day by day, larger than a tile's line: the last 14
+ * days up to the report's (30 when the data goes back that far) on a date
+ * axis, values on a scale, a day without data breaking the line. The day
+ * under the pointer (the latest until then) is named above it.
+ */
+function TrendCard({ trend, date }: { trend: ReportTrend; date: string }) {
+  const { t } = useT();
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const figure = useFigure();
+  const short = useShortDate();
+  const height = 150;
+  const end = dayNumber(date);
+  const span = trend.series.some((point) => dayNumber(point.date) <= end - 14) ? 30 : 14;
+  const start = end - span + 1;
+  const series = useMemo(() => trend.series.filter((point) => dayNumber(point.date) >= start && dayNumber(point.date) <= end), [trend.series, start, end]);
+  const chart = useMemo(() => {
+    if (width <= 0 || series.length === 0) return null;
+    const values = series.map((point) => point.value);
+    const lo = Math.min(0, ...values);
+    let hi = Math.max(...values);
+    if (hi - lo < 1e-9) hi = lo + 1;
+    const { ticks } = niceTicks(lo, hi * 1.05);
+    hi = Math.max(hi, ticks[ticks.length - 1]);
+    const plotW = width - TREND_PAD.left - TREND_PAD.right;
+    const plotH = height - TREND_PAD.top - TREND_PAD.bottom;
+    const x = (day: number) => TREND_PAD.left + ((day - start) / (end - start)) * plotW;
+    const y = (value: number) => TREND_PAD.top + (1 - (value - lo) / (hi - lo)) * plotH;
+    // A date every few days, back from the report's own, as many as fit.
+    const every = [1, 2, 3, 7, 14].find((step) => (span / step) * 38 <= plotW) ?? 14;
+    const labels: number[] = [];
+    for (let day = end; day >= start; day -= every) labels.push(day);
+    return { x, y, ticks, labels, xs: series.map((point) => x(dayNumber(point.date))) };
+  }, [width, series, start, end, span]);
+  const { picked, handlers } = usePick(chart?.xs ?? []);
+  const shown = picked ?? series.length - 1;
+  const point = series[shown];
+  const label = t('reports.trendOf', { name: trend.label });
+  return (
+    <section data-ui="Reports.trendCard" className={`${CARD} flex min-w-0 flex-col px-3 pb-2 pt-3 sm:px-4`}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 truncate text-xs font-medium text-zinc-600 dark:text-zinc-300">{trend.label}</h3>
+        <Change value={trend.value} from={trend.prev} unit={trend.unit} better={trend.better} className="text-[11px]" />
+      </div>
+      {/* The day under the pointer, or the latest: a line kept for it, so nothing moves. */}
+      <p translate="no" className="mt-0.5 flex h-6 items-baseline gap-1.5 tabular-nums" aria-live="polite">
+        {point && (
+          <>
+            <span className="font-mono text-lg font-semibold leading-none text-zinc-900 dark:text-zinc-50">
+              {figure(point.value)}{trend.unit === '%' ? '%' : trend.unit && <span className="ml-1 font-sans text-xs font-medium text-zinc-500 dark:text-zinc-400">{trend.unit}</span>}
+            </span>
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{short(point.date)}</span>
+          </>
+        )}
+      </p>
+      <div ref={ref} className="mt-1 w-full" style={{ height }}>
+        {chart && (
+          <svg role="img" aria-label={label} width={width} height={height} className="block touch-pan-y select-none" {...handlers}>
+            {chart.ticks.map((value) => (
+              <g key={value}>
+                <line x1={TREND_PAD.left} x2={width - TREND_PAD.right} y1={chart.y(value)} y2={chart.y(value)} strokeWidth={1} className={GRID} />
+                <text x={TREND_PAD.left - 6} y={chart.y(value)} dy="0.32em" textAnchor="end" className={`${AXIS_TEXT} font-mono`}>{figure(value)}</text>
+              </g>
+            ))}
+            {chart.labels.map((day) => (
+              <text key={day} x={chart.x(day)} y={height - 5} textAnchor={day === end ? 'end' : 'middle'} className={AXIS_TEXT}>{short(dayOf(day))}</text>
+            ))}
+            {picked !== null && <line x1={chart.xs[shown]} x2={chart.xs[shown]} y1={TREND_PAD.top} y2={height - TREND_PAD.bottom} strokeWidth={1} className="stroke-zinc-300 dark:stroke-zinc-600" />}
+            {runsOf(series).map(([from, to]) => to > from && (
+              <polyline key={from} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className={ACCENT_STROKE}
+                points={series.slice(from, to + 1).map((p, i) => `${chart.xs[from + i]},${chart.y(p.value)}`).join(' ')} />
+            ))}
+            {series.map((p, i) => (
+              <circle key={p.date} cx={chart.xs[i]} cy={chart.y(p.value)} r={i === shown ? 4 : 2.25} strokeWidth={i === shown ? 2 : 0} className={`${ACCENT_FILL} ${RING}`} />
+            ))}
+          </svg>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The main figures' trends, side by side as far as the width allows. */
+export function TrendCards({ trends, date }: { trends: ReportTrend[]; date: string }) {
+  return (
+    <div data-ui="Reports.trends" className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+      {trends.map((trend) => <TrendCard key={`${trend.label}|${trend.unit}`} trend={trend} date={date} />)}
     </div>
   );
 }

@@ -226,8 +226,6 @@ export const vi: TranslatedMessages = {
   "reports.status.no_change": "Không thay đổi",
   "reports.status.inconclusive": "Chưa kết luận",
   "reports.status.working": "Đang chạy",
-  "reports.vsPrevious": "Hôm trước {diff}",
-  "reports.vsAverage": "TB 7 ngày {diff}",
   "reports.trendOf": "{name}, 14 ngày gần nhất",
   "reports.col.item": "Mục",
   "reports.col.trend": "14 ngày",

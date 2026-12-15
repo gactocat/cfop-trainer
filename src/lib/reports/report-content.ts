@@ -14,11 +14,16 @@ export type Verdict = (typeof VERDICTS)[number];
 /** A figure day by day: the latest 14 days, days without data left out. */
 export type Series = { date: string; value: number }[];
 
+/** Which way a figure is better: up (visitors), down (errors), or neither. */
+export type Better = 'up' | 'down' | 'none';
+
 export interface ReportTile {
   label: string;
   series: Series;
   value: number | null;
+  /** What it counts (人, 件, %), from the data or, for an older file, its label. */
   unit: string;
+  better: Better;
   prev: number | null;
   avg: number | null;
 }
@@ -31,12 +36,25 @@ export interface ReportMetric {
   prev: number | null;
   avg: number | null;
   unit: string;
+  better: Better;
+  series: Series;
+}
+
+/** A figure drawn day by day in the trends at the top of a day. */
+export interface ReportTrend {
+  label: string;
+  unit: string;
+  better: Better;
+  value: number | null;
+  prev: number | null;
+  avg: number | null;
   series: Series;
 }
 
 export interface ReportBreakdown {
   title: string;
   rows: { label: string; value: number }[];
+  unit: string;
   note: string;
 }
 
@@ -60,8 +78,10 @@ export interface ReportEffect {
 export interface ReportContent {
   tiles: ReportTile[];
   metrics: ReportMetric[];
+  /** The figures marked `chart` (or, in a file with none marked, the usual ones), drawn large. */
+  trends: ReportTrend[];
   /** The visitors' path, widest first (visitors, those who opened a case, those who timed or practised). */
-  funnel: { label: string; value: number }[];
+  funnel: { label: string; value: number; unit: string }[];
   breakdowns: ReportBreakdown[];
   insights: ReportInsight[];
   effects: ReportEffect[];
@@ -127,27 +147,87 @@ function readSeries(value: unknown, max = 60): Series {
 /** Whether a report's or a release's JSON is drawn from its data (version 2). */
 export const isVersion2 = (parsed: Raw) => parsed?.version === 2;
 
+/**
+ * The units a label may end with in brackets ("訪問者 (人)"), as files from
+ * before `unit` was on every figure wrote them. Anything else in brackets
+ * ("(中央値)") is part of the name.
+ */
+const BRACKET_UNITS = new Set(['人', '回', '件', 'セッション', 'ページ', '日', '秒', '分', '時間', '個', '手', '%']);
+/** A unit read from how a label ends, for a file without one: "開いた人" counts people, "開いた回数" times. */
+const ENDING_UNITS: [RegExp, string][] = [[/回数?$/, '回'], [/ページ数$/, 'ページ'], [/ページビュー$/, '回'], [/(人|者)$/, '人'], [/件数?$/, '件']];
+/** Figures that are better lower, for a file without `better`. */
+const LOWER_IS_BETTER = /エラー|失敗|連打|離脱|直帰|error|fail|bounce/i;
+/** The figures drawn large when a file marks none with `chart`: visitors, from search, timed or practised, solves. */
+const USUAL_TRENDS = [/^訪問者$/, /^検索から/, /^タイマーか練習/, /^ソルブ$/];
+
+/** A label without a unit in brackets at its end, and that unit. */
+function splitUnit(label: string): { label: string; unit: string } {
+  const match = /^(.*\S)\s*[(（]([^()（）]{1,8})[)）]$/.exec(label);
+  if (match && BRACKET_UNITS.has(match[2].trim())) return { label: match[1], unit: match[2].trim() };
+  return { label, unit: '' };
+}
+
+/** The unit a label's ending names ("練習した人"), past a qualifier in brackets ("(中央値)"). */
+function endingUnit(label: string) {
+  const name = label.replace(/\s*[(（][^()（）]*[)）]$/, '');
+  return ENDING_UNITS.find(([ending]) => ending.test(name))?.[1] ?? '';
+}
+
+/** A figure's label and unit: the data's unit, else one its label names, else its parent's. */
+function labelled(raw: Raw, max: number, parentUnit = '') {
+  const given = text(raw?.unit, 12).trim();
+  const split = splitUnit(text(raw?.label, max));
+  return { label: split.label, unit: given || split.unit || endingUnit(split.label) || parentUnit };
+}
+
+/** The data's `better`, else down for a name like an error's, else the figure above's (a part), else up. */
+function readBetter(raw: Raw, label: string, parent: Better = 'up'): Better {
+  const given = raw?.better;
+  if (given === 'up' || given === 'down' || given === 'none') return given;
+  return LOWER_IS_BETTER.test(label) ? 'down' : parent;
+}
+
 export function readReportContent(parsed: Raw): ReportContent {
+  const tiles: ReportTile[] = list(parsed?.tiles, 8).map((tile) => {
+    const { label, unit } = labelled(tile, 80);
+    return { label, unit, better: readBetter(tile, label), value: number(tile?.value), prev: number(tile?.prev), avg: number(tile?.avg), series: readSeries(tile?.series) };
+  });
+  let parent: { unit: string; better: Better } = { unit: '', better: 'up' };
+  const metrics: ReportMetric[] = list(parsed?.metrics, 80).map((metric) => {
+    const level = metric?.level === 1 ? 1 : 0;
+    const { label, unit } = labelled(metric, 120, level === 1 ? parent.unit : '');
+    const better = readBetter(metric, label, level === 1 ? parent.better : 'up');
+    if (level === 0) parent = { unit, better };
+    return {
+      label, level, unit, better,
+      value: number(metric?.value), prev: number(metric?.prev), avg: number(metric?.avg), series: readSeries(metric?.series),
+    };
+  });
+  const funnel = list(parsed?.funnel, 8).flatMap((step) => {
+    const value = number(step?.value);
+    return value === null ? [] : [{ ...labelled(step, 80), value }];
+  });
+  const marked = [...list(parsed?.tiles, 8).map((raw, i) => [raw, tiles[i]] as const), ...list(parsed?.metrics, 80).map((raw, i) => [raw, metrics[i]] as const)]
+    .filter(([raw]) => raw?.chart === true).map(([, figure]) => figure);
+  // Without marks: each usual figure once, a figure of the list before a tile (a count rather than a share).
+  const usual = USUAL_TRENDS.flatMap((pattern) => [...metrics, ...tiles].find((figure) => pattern.test(figure.label) && figure.series.length > 1) ?? []);
+  const trends = (marked.length > 0 ? marked : usual)
+    .map(({ label, unit, better, value, prev, avg, series }) => ({ label, unit, better, value, prev, avg, series }))
+    .filter((figure, i, all) => figure.series.length > 0 && all.findIndex((other) => other.label === figure.label && other.unit === figure.unit) === i)
+    .slice(0, 6);
   return {
-    tiles: list(parsed?.tiles, 8).map((tile) => ({
-      label: text(tile?.label, 80), value: number(tile?.value), unit: text(tile?.unit, 12), prev: number(tile?.prev), avg: number(tile?.avg),
-      series: readSeries(tile?.series),
-    })),
-    metrics: list(parsed?.metrics, 80).map((metric) => ({
-      label: text(metric?.label, 120), level: metric?.level === 1 ? 1 : 0,
-      value: number(metric?.value), prev: number(metric?.prev), avg: number(metric?.avg), unit: text(metric?.unit, 12),
-      series: readSeries(metric?.series),
-    })),
-    funnel: list(parsed?.funnel, 8).flatMap((step) => {
-      const value = number(step?.value);
-      return value === null ? [] : [{ label: text(step?.label, 80), value }];
-    }),
+    tiles,
+    metrics,
+    trends,
+    funnel,
     breakdowns: list(parsed?.breakdowns, 12).map((breakdown) => ({
       title: text(breakdown?.title, 120),
       rows: list(breakdown?.rows, 30).flatMap((row) => {
         const value = number(row?.value);
         return value === null ? [] : [{ label: text(row?.label, 80), value }];
       }),
+      // A breakdown is of the visitors unless it says otherwise.
+      unit: text(breakdown?.unit, 12).trim() || funnel[0]?.unit || '',
       note: text(breakdown?.note, 600),
     })),
     insights: list(parsed?.insights, 20).map((insight) => ({ title: text(insight?.title, 200), body: text(insight?.body, 1500) })),

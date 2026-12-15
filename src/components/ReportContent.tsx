@@ -8,7 +8,7 @@ import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { loadReleaseImage, type ReleaseDetail, type ReportDay } from '@/lib/reports/reports-client';
 import type { ReleaseContent, ReleaseEffect, ReleaseImage, ReportContent, ReportMetric, ReportProposal, Verdict } from '@/lib/reports/reports-client';
 import { AppModal } from './AppModal';
-import { BreakdownBars, FunnelBands, MiniBars, Sparkline, TrendChart, useFigure, useShortDate } from './ReportCharts';
+import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendCards, TrendChart, useFigure, useShortDate } from './ReportCharts';
 import { CARD, ChevronIcon, Icon, LINK, Panel } from './ui';
 
 // A report and a release page drawn from their data (version 2,
@@ -56,21 +56,9 @@ const VERDICT_ICON = <Icon><path d="M20 6 9 17l-5-5" /></Icon>;
 const ABOUT_ICON = <Icon><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></Icon>;
 const LOG_ICON = <Icon><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></Icon>;
 
-/** A difference as "+4", "−3.2" or "±0". */
-function useDiff() {
-  const figure = useFigure();
-  return (value: number | null, from: number | null) => {
-    if (value === null || from === null) return '–';
-    const diff = Math.round((value - from) * 10) / 10;
-    if (diff === 0) return '±0';
-    return `${diff > 0 ? '+' : '−'}${figure(Math.abs(diff))}`;
-  };
-}
-
 function Tiles({ content }: { content: ReportContent }) {
   const { t } = useT();
   const figure = useFigure();
-  const diff = useDiff();
   return (
     <div data-ui="Reports.tiles" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
       {content.tiles.map((tile, i) => (
@@ -80,10 +68,12 @@ function Tiles({ content }: { content: ReportContent }) {
             <span className="text-[26px] leading-none sm:text-3xl">{tile.value === null ? '–' : figure(tile.value)}</span>
             {tile.unit && <span className="font-sans text-sm font-medium text-zinc-500 dark:text-zinc-400">{tile.unit}</span>}
           </p>
-          <p translate="no" className={`mt-1.5 flex flex-wrap gap-x-2.5 text-[11px] tabular-nums ${MUTED}`}>
-            <span className="whitespace-nowrap">{t('reports.vsPrevious', { diff: diff(tile.value, tile.prev) })}</span>
-            <span className="whitespace-nowrap">{t('reports.vsAverage', { diff: diff(tile.value, tile.avg) })}</span>
-          </p>
+          <dl className="mt-2 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 text-[11px]">
+            <dt className={MUTED}>{t('reports.col.previous')}</dt>
+            <dd className="min-w-0"><Change value={tile.value} from={tile.prev} unit={tile.unit} better={tile.better} share /></dd>
+            <dt className={MUTED}>{t('reports.col.average')}</dt>
+            <dd className="min-w-0"><Change value={tile.value} from={tile.avg} unit={tile.unit} better={tile.better} share /></dd>
+          </dl>
           {tile.series.length > 0 && (
             <div className="mt-auto pt-2.5">
               <Sparkline series={tile.series} unit={tile.unit} label={t('reports.trendOf', { name: tile.label })} />
@@ -92,6 +82,14 @@ function Tiles({ content }: { content: ReportContent }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function Trends({ content, date }: { content: ReportContent; date: string }) {
+  return (
+    <Panel title="Trends" icon={TREND_ICON}>
+      <TrendCards trends={content.trends} date={date} />
+    </Panel>
   );
 }
 
@@ -114,7 +112,7 @@ function Visitors({ content }: { content: ReportContent }) {
   const { t } = useT();
   const blocks: { key: string; title: string; body: ReactNode; note?: string }[] = [
     ...(content.funnel.length > 0 ? [{ key: 'funnel', title: t('reports.funnel'), body: <FunnelBands steps={content.funnel} /> }] : []),
-    ...content.breakdowns.map((breakdown, i) => ({ key: `b${i}`, title: breakdown.title, body: <BreakdownBars rows={breakdown.rows} />, note: breakdown.note })),
+    ...content.breakdowns.map((breakdown, i) => ({ key: `b${i}`, title: breakdown.title, body: <BreakdownBars rows={breakdown.rows} unit={breakdown.unit} />, note: breakdown.note })),
   ];
   if (blocks.length === 0) return null;
   return (
@@ -142,28 +140,15 @@ function groupsOf(metrics: ReportMetric[]): ReportMetric[][] {
   return groups;
 }
 
-/** Two columns of whole groups, about as long as each other. */
-function halves(groups: ReportMetric[][]): ReportMetric[][][] {
-  const total = groups.reduce((sum, group) => sum + group.length, 0);
-  let count = 0;
-  let split = groups.length;
-  for (let i = 0; i < groups.length; i++) {
-    if (count >= total / 2) { split = i; break; }
-    count += groups[i].length;
-  }
-  return [groups.slice(0, split), groups.slice(split)].filter((half) => half.length > 0);
-}
+const ROW = 'grid grid-cols-[minmax(0,1fr)_5.5rem_6.75rem_6.75rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_8rem_5.5rem_7rem_7rem] sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_16rem_6.5rem_8rem_8rem] lg:gap-x-5';
 
-const ROW = 'grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_7rem_3.25rem_3.25rem_3.5rem] sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_14rem_4rem_4rem_4rem] xl:grid-cols-[minmax(0,1fr)_7rem_3.25rem_3.25rem_3.5rem]';
-
-function FigureRows({ groups, date, second }: { groups: ReportMetric[][]; date: string; second: boolean }) {
+function FigureRows({ groups, date }: { groups: ReportMetric[][]; date: string }) {
   const { t } = useT();
   const figure = useFigure();
-  const diff = useDiff();
   const head = `text-[11px] font-medium ${MUTED}`;
   return (
-    <div className={`min-w-0 ${second ? 'max-xl:border-t max-xl:border-zinc-200/70 dark:max-xl:border-zinc-800/70' : ''}`}>
-      <div className={`${ROW} border-b border-zinc-200 pb-1.5 dark:border-zinc-800 ${second ? 'max-xl:hidden' : ''}`}>
+    <div className="min-w-0">
+      <div className={`${ROW} border-b border-zinc-200 pb-1.5 dark:border-zinc-800`}>
         <span className={head}><span className="max-sm:hidden">{t('reports.col.item')}</span><span className="sm:hidden">{t('reports.col.trend')}</span></span>
         <span className={`${head} max-sm:hidden`}>{t('reports.col.trend')}</span>
         <span className={`${head} text-right`}>{t('reports.col.day')}</span>
@@ -179,16 +164,23 @@ function FigureRows({ groups, date, second }: { groups: ReportMetric[][]; date: 
                 {metric.series.length > 0 && <MiniBars series={metric.series} unit={metric.unit} date={date} label={t('reports.trendOf', { name: metric.label })} />}
               </span>
               <span translate="no" className="text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
-                {metric.value === null ? '–' : figure(metric.value, metric.unit === '%' ? '%' : '')}
+                {metric.value === null ? '–' : <>{figure(metric.value)}<Unit unit={metric.unit} /></>}
               </span>
-              <span translate="no" className={`text-right font-mono text-xs tabular-nums ${MUTED}`}>{diff(metric.value, metric.prev)}</span>
-              <span translate="no" className={`text-right font-mono text-xs tabular-nums ${MUTED}`}>{diff(metric.value, metric.avg)}</span>
+              <span className="text-right font-mono text-xs"><Change value={metric.value} from={metric.prev} unit={metric.unit} better={metric.better} /></span>
+              <span className="text-right font-mono text-xs"><Change value={metric.value} from={metric.avg} unit={metric.unit} better={metric.better} /></span>
             </div>
           ))}
         </div>
       ))}
     </div>
   );
+}
+
+/** A figure's unit after its value, smaller and in the text's face (a share's % stays with the figure). */
+function Unit({ unit }: { unit: string }) {
+  if (!unit) return null;
+  if (unit === '%') return <>%</>;
+  return <span className="ml-0.5 font-sans text-[11px] font-normal text-zinc-500 dark:text-zinc-400">{unit}</span>;
 }
 
 function ExactTable({ metrics }: { metrics: ReportMetric[] }) {
@@ -215,7 +207,7 @@ function ExactTable({ metrics }: { metrics: ReportMetric[] }) {
             {metrics.map((metric, i) => (
               <tr key={i}>
                 <td translate="yes" className={`px-2 py-1.5 ${metric.level === 1 ? `pl-6 ${MUTED}` : ''}`}>{metric.label}</td>
-                {[metric.value, metric.prev, metric.avg].map((value, j) => <td key={j} className={cell}>{value === null ? '–' : figure(value)}</td>)}
+                {[metric.value, metric.prev, metric.avg].map((value, j) => <td key={j} className={cell}>{value === null ? '–' : figure(value, metric.unit)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -226,14 +218,11 @@ function ExactTable({ metrics }: { metrics: ReportMetric[] }) {
 }
 
 function Figures({ content, date }: { content: ReportContent; date: string }) {
-  const columns = halves(groupsOf(content.metrics));
   return (
     <Panel title="Figures" icon={FIGURES_ICON}>
       <div className={`${CARD} px-3 py-3 sm:px-4`}>
-        {/* Two columns where both have room for their names; one, with one head, below that. */}
-        <div className="grid gap-x-8 xl:grid-cols-2">
-          {columns.map((groups, i) => <FigureRows key={i} groups={groups} date={date} second={i > 0} />)}
-        </div>
+        {/* One column: each row's changes carry their units, which two columns had no room for. */}
+        <FigureRows groups={groupsOf(content.metrics)} date={date} />
       </div>
       <ExactTable metrics={content.metrics} />
     </Panel>
@@ -346,6 +335,7 @@ export function DayReport({ report, content }: { report: ReportDay; content: Rep
   return (
     <>
       {content.tiles.length > 0 && <Tiles content={content} />}
+      {content.trends.length > 0 && <Trends content={content} date={report.date} />}
       {content.insights.length > 0 && <Insights content={content} />}
       <Visitors content={content} />
       {content.metrics.length > 0 && <Figures content={content} date={report.date} />}

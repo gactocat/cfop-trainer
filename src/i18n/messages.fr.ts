@@ -225,8 +225,6 @@ export const fr: TranslatedMessages = {
   "reports.status.no_change": "Sans changement",
   "reports.status.inconclusive": "Non concluant",
   "reports.status.working": "Fonctionne",
-  "reports.vsPrevious": "Veille {diff}",
-  "reports.vsAverage": "Moy. 7 j {diff}",
   "reports.trendOf": "{name}, 14 derniers jours",
   "reports.col.item": "Donnée",
   "reports.col.trend": "14 jours",

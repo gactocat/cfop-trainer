@@ -50,8 +50,6 @@ export const zhHans: TranslatedMessages = {
   "reports.status.no_change": "无变化",
   "reports.status.inconclusive": "无法判断",
   "reports.status.working": "运行中",
-  "reports.vsPrevious": "前一天 {diff}",
-  "reports.vsAverage": "7 日平均 {diff}",
   "reports.trendOf": "{name}，最近 14 天",
   "reports.col.item": "项目",
   "reports.col.trend": "14 天",
