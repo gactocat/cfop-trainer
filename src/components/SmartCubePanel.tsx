@@ -175,10 +175,14 @@ export function SmartCubePanel() {
               ))}
             </ul>
           )}
-          {/* Kept while not connected (showing "-"), so connecting adds no rows. */}
-          <SettingRow label={t('smartCube.battery')}>
-            <span className="text-sm">{!connected || cube.battery === null ? '-' : <BatteryLevel level={cube.battery} labelled />}</span>
-          </SettingRow>
+          {/* Only once the connected cube has reported its level: every
+              driver asks for it on connecting, so a cube that never answers
+              shows no row at all rather than a dash. */}
+          {connected && cube.battery !== null && (
+            <SettingRow label={t('smartCube.battery')}>
+              <span className="text-sm"><BatteryLevel level={cube.battery} labelled /></span>
+            </SettingRow>
+          )}
           <SettingRow label={t('smartCube.state')} info="smartCube.state">
             <span className="flex items-center gap-3">
               <span className="text-sm text-zinc-600 dark:text-zinc-300">{connected ? state : '-'}</span>
