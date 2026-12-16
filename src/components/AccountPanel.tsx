@@ -24,6 +24,8 @@ type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
 const input = `${INPUT} mt-1 font-normal`;
 const textAction = `${LINK} text-xs`;
+/** Words for an action that should not draw the eye (Delete account). */
+const quietAction = 'press-dim text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-200';
 function authError(error: unknown): MessageKey {
   // A paused or failing server, a timeout or no network: say so, not "try again".
   if (isAuthRetryableFetchError(error)) return 'account.serverUnavailable';
@@ -198,7 +200,9 @@ export function AccountPanel() {
           if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
         }}><BusyLabel busy={state.mode === 'loading' && !state.error}>{t('account.reload')}</BusyLabel></button>}
         <div><button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button></div>
-        <section className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
+        {/* Deleting is kept apart from Sign out, below a wide gap, and asked
+            for by quiet words; the danger colour waits for the confirmation. */}
+        <section data-ui="AccountPanel.delete" className="mt-8 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
             <h3 className="text-sm font-medium">{t('account.delete')}</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteWarning')}</p>
@@ -214,7 +218,7 @@ export function AccountPanel() {
               <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
               <button type="button" className={textAction} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
             </div>
-          </form> : <button type="button" disabled={busy || !state.online} className={buttonClass('danger', 'sm')} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
+          </form> : <button type="button" disabled={busy || !state.online} className={quietAction} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
         </section>
       </div> : sentTo && !recovery ? <section data-ui="AccountPanel.checkEmail" className="space-y-3">
         <h3 className="text-sm font-medium">{t('account.checkEmail.title')}</h3>
