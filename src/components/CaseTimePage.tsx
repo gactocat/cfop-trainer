@@ -121,7 +121,7 @@ function TimeById<R extends CaseAlgorithm>({ practice, caseId, name, ready, reco
     const i = attempts?.findIndex((a) => a.time.id === attempt.time.id) ?? -1;
     const at = (a: CaseAttempt<R> | undefined): NeighbourRecord | null => a ? {
       href: caseTimePath(practice, caseId, a.time.id),
-      time: formatSeconds(a.time.seconds),
+      time: `${formatSeconds(a.time.seconds)}s`,
       when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(a.time.recordedAt)),
     } : null;
     const neighbours = attempts && i >= 0 && (

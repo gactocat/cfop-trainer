@@ -261,7 +261,7 @@ export function SolveNeighbours({ mode, id }: { mode: SolveMode; id: string }) {
   if (i < 0) return null;
   const at = (record: SolveRecord | undefined): NeighbourRecord | null => record ? {
     href: solveRecordPath(mode, record.id),
-    time: record.penalty === 'dnf' ? 'DNF' : `${formatSolveTime(countedMs(record))}${record.penalty === 'plus2' ? '+' : ''}`,
+    time: record.penalty === 'dnf' ? 'DNF' : `${formatSolveTime(countedMs(record))}s${record.penalty === 'plus2' ? '+' : ''}`,
     when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.recordedAt)),
   } : null;
   return <RecordNeighbours older={at(listed[i + 1])} newer={at(listed[i - 1])} />;
