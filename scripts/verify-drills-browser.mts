@@ -69,7 +69,7 @@ async function standIn(context: BrowserContext, developer: boolean) {
 
 type Who = 'guest' | 'account' | 'developer';
 async function open(browser: Browser, who: Who, { width = 390, scheme = 'light' as 'light' | 'dark', drills = {} as object } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale: 'ja-JP' });
+  const context = await browser.newContext({ viewport: { width, height: width > 1000 ? 900 : width > 600 ? 951 : 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale: 'ja-JP' });
   await standIn(context, who === 'developer');
   await context.addInitScript(({ session, signedIn, drills }) => {
     if (sessionStorage.getItem('seeded')) return;
@@ -191,9 +191,13 @@ async function scrambleAndReady(page: Page, ready: string) {
   return scramble;
 }
 
+/** The result's figures by name, with a metronome's On beat, the big figure over the row. */
 async function readFigures(page: Page) {
-  return Object.fromEntries(await page.locator('[data-ui="LookaheadDrill.result"] [data-ui="Figure"]').evaluateAll((figures) =>
+  const figures: Record<string, string> = Object.fromEntries(await page.locator('[data-ui="LookaheadDrill.result"] [data-ui="Figure"]').evaluateAll((figures) =>
     figures.map((f) => [f.querySelector('dt')?.textContent?.trim(), f.querySelector('dd')?.textContent?.trim()])));
+  const onBeat = page.locator('[data-ui="LookaheadDrill.onBeat"]');
+  if (await onBeat.count()) figures['On beat'] = (await onBeat.innerText()).replace(/\s/g, '');
+  return figures;
 }
 
 async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dark', full: boolean) {

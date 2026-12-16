@@ -30,10 +30,11 @@ import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { DEFAULT_MODE_CROSS } from '@/lib/solve/solve-modes';
 import { remainingGuide } from '@/lib/test-cube-hints';
 import { Figure, Figures } from '../Figure';
-import { cubeSolveStatus, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
+import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
+import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
@@ -298,17 +299,36 @@ function BeatLights({ metronome }: { metronome: { current: Metronome | null } })
   );
 }
 
+/**
+ * A metronome attempt's on-beat share, the result's main figure, in the big
+ * timer's digits as a solve's time is shown (DigitsArea, TimerDigits), named
+ * over it small. The face has no %, so it follows in the
+ * page's own face, as a unit.
+ */
+function OnBeatHero({ share }: { share: number }) {
+  return (
+    <DigitsArea room={false} under={null} over={<span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">On beat</span>}>
+      <div data-ui="LookaheadDrill.onBeat" translate="no" className="flex items-baseline">
+        <TimerDigits text={String(Math.round(share * 100))} />
+        <span className="ml-1.5 text-3xl font-semibold text-zinc-900 sm:text-5xl dark:text-zinc-50">%</span>
+      </div>
+    </DigitsArea>
+  );
+}
+
 function ResultFigures({ reading }: { reading: LookaheadReading }) {
   const metro = 'beats' in reading ? reading as MetronomeReading : null;
   return (
+    <>
+    {metro && <OnBeatHero share={metro.onBeatShare} />}
     <Figures fill className="w-full max-w-xl">
-      {metro && <Figure label="On beat" value={`${Math.round(metro.onBeatShare * 100)}%`} />}
       {metro && <Figure label="Missed" value={metro.missedCount} />}
       {!metro && <Figure label="Stops" value={reading.stops.length} />}
       <Figure label="Longest gap" value={formatSolveTime(reading.longestGapMs)} />
       <Figure label="F2L" value={formatSolveTime(reading.ms)} />
       {!metro && <Figure label="TPS" value={formatTps(reading.tps)} />}
     </Figures>
+    </>
   );
 }
 
