@@ -18,5 +18,5 @@ export function RecordsIcon() {
 export function SolveRecordsButton({ mode, show }: { mode: SolveMode; show: boolean | null }) {
   const { t } = useT();
   return <HeaderPageLink label={t('solve.records.title')} icon={<RecordsIcon />} href={solveRecordsPath(mode)} show={show}
-    lead={<InfoTip help="solve.screen" className="shrink-0" />} />;
+    lead={<InfoTip help={`solve.screen.${mode}`} className="shrink-0" />} />;
 }

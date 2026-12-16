@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
+import { helpHtml } from '@/lib/help-markup';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
 import { TOUCH_TARGET } from './ui';
 
@@ -16,6 +17,8 @@ import { TOUCH_TARGET } from './ui';
  * else in the body (out of any header or panel that would clip it), so
  * nothing around the icon moves.
  */
+const OPEN_EVENT = 'infotip:open';
+
 export function InfoTip({ help, params, className = '' }: {
   help: HelpId;
   params?: Record<string, string | number>;
@@ -36,6 +39,16 @@ export function InfoTip({ help, params, className = '' }: {
   useLayoutEffect(() => {
     if (open && bubble.current && button.current) placeFloating(bubble.current, button.current);
   }, [open]);
+
+  // Find in page reaching this (i)'s text written into the page (InfoTipText) opens it.
+  useEffect(() => {
+    const reveal = (event: Event) => {
+      if ((event as CustomEvent<HelpId>).detail !== help) return;
+      setOpen({ by: 'pin', host: button.current?.closest('dialog') ?? document.body });
+    };
+    window.addEventListener(OPEN_EVENT, reveal);
+    return () => window.removeEventListener(OPEN_EVENT, reveal);
+  }, [help]);
 
   // A tap that closes an open bubble does only that; another (i) still opens at once.
   useDismiss(!!open, [button, bubble], button, hide, (target) => open?.by === 'pin' && !target.closest?.('[data-ui="InfoTip"]'));
@@ -64,5 +77,34 @@ export function InfoTip({ help, params, className = '' }: {
         open.host,
       )}
     </span>
+  );
+}
+
+/**
+ * An (i)'s text written into the page, closed, for a screen whose (i) is
+ * drawn only on the client (in the app header), so the server's HTML has
+ * it as a collapsed section's text, for search engines too. It is
+ * `hidden="until-found"`: out of sight and of the layout through
+ * content-visibility (not display: none), yet find in page reaches it, and
+ * then opens the (i) instead of showing it here. React writes `hidden` only
+ * as a boolean (display: none), so the element is written as HTML.
+ */
+export function InfoTipText({ help }: { help: HelpId }) {
+  const { t } = useT();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const found = (event: Event) => {
+      window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: help }));
+      const text = event.target as HTMLElement;
+      requestAnimationFrame(() => text.setAttribute('hidden', 'until-found'));
+    };
+    el.addEventListener('beforematch', found);
+    return () => el.removeEventListener('beforematch', found);
+  }, [help]);
+  return (
+    <div ref={box} data-ui="InfoTip.text" data-help={help} className="sr-only"
+      dangerouslySetInnerHTML={{ __html: `<div hidden="until-found">${helpHtml(helpText(t, help))}</div>` }} />
   );
 }

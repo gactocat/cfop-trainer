@@ -37,3 +37,17 @@ export function parseHelp(text: string): HelpBlock[] {
   }
   return blocks;
 }
+
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+function inlineHtml(parts: HelpInline[]): string {
+  return parts.map((part) => part.kind === 'bold' ? `<strong>${escapeHtml(part.text)}</strong>`
+    : part.kind === 'code' ? `<code>${escapeHtml(part.text)}</code>` : escapeHtml(part.text)).join('');
+}
+
+/** A help text as plain HTML (paragraphs and lists, no styling), its text escaped. */
+export function helpHtml(text: string): string {
+  return parseHelp(text).map((block) => block.kind === 'list'
+    ? `<ul>${block.items.map((item) => `<li>${inlineHtml(item)}</li>`).join('')}</ul>`
+    : `<p>${inlineHtml(block.parts)}</p>`).join('');
+}
