@@ -140,7 +140,7 @@ export function LandingPage() {
       </div>
       {HOME_GROUPS.filter((group) => !group.dev || devMode).map((group) => <Group key={group.id} group={group} />)}
       <HomeSettings />
-      <PageIntro text="landing.intro" />
+      <PageIntro title="CFOP" text="landing.intro" />
     </div>
   );
 }

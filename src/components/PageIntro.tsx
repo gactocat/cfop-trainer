@@ -2,18 +2,24 @@
 
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import { Icon, Panel } from './ui';
+
+const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5v0A2.5 2.5 0 0 0 6.5 24" /><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /></Icon>;
 
 /**
- * A page's few words on what it is for (the top page's and the lists'),
- * small at its foot, so the page says so in its HTML (for search engines
- * too) without taking a place on the screen. It steps aside while timing,
- * as the footer does.
+ * A page's few words on what it is for (the top page's and the lists'), in
+ * a panel of its own at the page's end, named after what the page is about
+ * (CFOP, PLL, ...; panel titles stay English), so the page says so in its
+ * HTML (for search engines too) in the same look as the rest of the page.
+ * It steps aside while timing, as the footer does.
  */
-export function PageIntro({ text }: { text: MessageKey }) {
+export function PageIntro({ title, text }: { title: string; text: MessageKey }) {
   const { t } = useT();
   return (
-    <div data-ui="PageIntro" data-timer-hide="" className="mx-auto max-w-xl pt-2 text-center">
-      <p className="text-balance text-xs [word-break:auto-phrase] leading-5 text-zinc-500 dark:text-zinc-400">{t(text)}</p>
+    <div data-ui="PageIntro" data-timer-hide="">
+      <Panel title={title} icon={BOOK_ICON}>
+        <p className="max-w-3xl px-1 text-pretty text-sm leading-6 text-zinc-600 [word-break:auto-phrase] dark:text-zinc-400">{t(text)}</p>
+      </Panel>
     </div>
   );
 }

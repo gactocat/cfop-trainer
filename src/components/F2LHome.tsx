@@ -6,9 +6,9 @@ import { PageIntro } from './PageIntro';
 // The list; its random practice is a page of its own (lib/practice-pages.ts).
 export function F2LHome() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <F2LGrid />
-      <PageIntro text="list.intro.f2l" />
+      <PageIntro title="F2L" text="list.intro.f2l" />
     </div>
   );
 }
