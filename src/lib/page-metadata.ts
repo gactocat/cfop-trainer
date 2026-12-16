@@ -71,14 +71,14 @@ function caseFacts(practice: Practice, caseId: string): CaseFacts | null {
 export const caseName = (practice: Practice, caseId: string) => caseFacts(practice, caseId)?.name ?? caseId;
 
 /**
- * A case's page: "Ga Perm Algorithms – PLL | CFOP Trainer", described by
+ * A case's page: "Ga Perm Algorithms | CFOP Trainer", described by
  * its starred algorithm (a new list's: the first preset) and how many more.
  */
 export function caseMetadata(practice: Practice, caseId: string): Metadata {
   const facts = caseFacts(practice, caseId);
   if (!facts) return {};
   const { name, group, presets } = facts;
-  const title = practice === 'pll' ? `${name} Algorithms – PLL | ${SITE_NAME}` : `${name} Algorithms | ${SITE_NAME}`;
+  const title = `${name} Algorithms | ${SITE_NAME}`;
   const [first, ...rest] = presets;
   const more = rest.length === 0 ? '' : ` and ${rest.length} more algorithm${rest.length === 1 ? '' : 's'}`;
   const label = practice === 'pll' ? `${name} (PLL)` : `${name} (${group})`;
@@ -89,15 +89,15 @@ export function caseMetadata(practice: Practice, caseId: string): Metadata {
 /** A list of every case: /pll, /oll, /f2l. */
 const LIST_PAGE: Record<Practice, { title: string; description: string }> = {
   pll: {
-    title: 'PLL Trainer – All 21 PLL Algorithms',
+    title: 'PLL Trainer & Algorithms',
     description: 'All 21 PLL algorithms, each case on a 3D cube. Practice random PLL cases to train recognition, time them with a timer or a smart cube, and star the algorithm you use.',
   },
   oll: {
-    title: 'OLL Trainer – All 57 OLL Algorithms',
+    title: 'OLL Trainer & Algorithms',
     description: 'All 57 OLL algorithms, each case on a 3D cube. Practice random OLL cases to train recognition, time them with a timer or a smart cube, and star the algorithm you use.',
   },
   f2l: {
-    title: 'F2L Trainer – All 41 F2L Cases and Algorithms',
+    title: 'F2L Trainer & Algorithms',
     description: 'All 41 F2L cases with their algorithms, each on a 3D cube. Practice random F2L cases to train recognition, time them with a timer or a smart cube, and star the algorithm you use.',
   },
 };
@@ -112,19 +112,19 @@ export function listMetadata(practice: Practice): Metadata {
 // speedcubing, and the UI never names it).
 const SOLVE_PAGE: Record<SolveMode, { title: string; description: string }> = {
   cfop: {
-    title: "Rubik's Cube Timer – Speedcubing Timer with Smart Cube Splits",
+    title: "Rubik's Cube Timer",
     description: 'A free speedcubing timer for full CFOP solves: random-state scrambles, inspection, ao5 and ao12. As a smart cube timer, it splits each solve into cross, F2L pairs, OLL and PLL.',
   },
   cross: {
-    title: 'Cross Trainer – Cross Practice Timer with the Shortest Crosses',
+    title: 'Cross Trainer',
     description: 'Practice the CFOP cross from random-state scrambles with a timer, then see the shortest crosses for each scramble.',
   },
   f2l: {
-    title: 'F2L Practice Timer – First Two Layers from a Solved Cross',
+    title: 'F2L Practice Timer',
     description: 'Practice the first two layers from a solved cross: random scrambles, a timer, and with a smart cube each pair timed beside its fewest moves.',
   },
   ll: {
-    title: 'Last Layer Trainer – OLL and PLL Practice Timer',
+    title: 'Last Layer Trainer',
     description: 'Practice the last layer, OLL, PLL and the last AUF, from random scrambles with a timer or a smart cube.',
   },
 };

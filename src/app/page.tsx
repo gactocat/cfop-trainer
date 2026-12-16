@@ -5,7 +5,7 @@ import { SITE_NAME, SITE_URL } from '@/lib/site-metadata';
 const DESCRIPTION = "Practice the CFOP method on the Rubik's Cube for free: every F2L, OLL and PLL algorithm, random case drills, and a speedcubing timer that splits Cross, F2L, OLL and PLL.";
 
 export const metadata = pageMetadata({
-  title: `${SITE_NAME} – Practice the CFOP Method: F2L, OLL, PLL, Timer`,
+  title: SITE_NAME,
   description: DESCRIPTION,
   path: '/',
 });
