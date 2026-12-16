@@ -19,7 +19,7 @@ import {
   clampTempo, drillMoves, PASS_ON_BEAT, readLookahead, readMetronome, TEMPO_MAX, TEMPO_MIN, TEMPO_STEP,
   type DrillMove, type LookaheadReading, type MetronomeReading, type TimedQuarter,
 } from '@/lib/drills/lookahead';
-import { startMetronome, unlockAudio, type Metronome } from '@/lib/drills/metronome';
+import { keepAudioAwake, startMetronome, type Metronome } from '@/lib/drills/metronome';
 import { invertAlg } from '@/lib/invert-alg';
 import { isNativeApp } from '@/lib/native';
 import { formatTps } from '@/lib/shown-time';
@@ -156,6 +156,8 @@ function LookaheadScreens() {
     return () => m.stop();
   }, [ticking, bpm, beatHaptic]);
   useEffect(() => () => metronome.current?.stop(), []);
+  // Any press on the page (connecting, Next, the cube's own buttons...) wakes the beat's audio, and so does coming back to the page.
+  useEffect(() => (mode === 'metronome' ? keepAudioAwake() : undefined), [mode]);
 
   // For the developer cube: the scramble still to make, and F2L solved at its pace.
   useOfferTestCubeMoves(!byCube || !scramble ? [] : [
@@ -175,7 +177,7 @@ function LookaheadScreens() {
 
   const setTempo = (value: number) => setDrillSettings({ bpm: clampTempo(value) });
   const controls = mounted && (
-    <div data-ui="LookaheadDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-2" onPointerDown={unlockAudio}>
+    <div data-ui="LookaheadDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-2">
       <Segmented label={t('drills.lookahead.mode')} value={mode} onChange={(value) => setDrillSettings({ lookaheadMode: value })}
         options={[{ value: 'metronome', label: t('drills.lookahead.metronome') }, { value: 'flow', label: t('drills.lookahead.flow') }]} />
       {mode === 'metronome' && (

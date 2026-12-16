@@ -28,7 +28,16 @@ done ends it.
   beat is a click from Web Audio (`lib/drills/metronome.ts`) and four lights
   under the cube, from the cube being ready until F2L is done, so the first
   move can come on a beat. In the iOS app the beat can be a tap too (the
-  existing Haptics plugin, timed by the page).
+  existing Haptics plugin, timed by the page). The audio runs only after a
+  press and stops when iOS interrupts it (a lock, the background, a call,
+  another app, a long silence), so the beats stay on one grid on the page's
+  clock while the audio clock does not move (lights only), any press on the
+  page and coming back to it wake the audio, and the clicks join the grid
+  once its clock moves again. The click obeys the silent switch: the ways
+  around it on the web (`navigator.audioSession.type = 'playback'`, an
+  `<audio>` element) stop music playing from another app, so neither is
+  used; the iOS app's `AVAudioSession` (playback, mixing with others) would
+  need native code.
 - **No stops**: no beat; a gap of 1 s or more between moves is a stop.
 
 The cube's quarter turns are read as moves (two on one axis within 150 ms

@@ -4,13 +4,27 @@
 // looser). Every beat is kept on the page's clock (performance.now()), as
 // heard: the audio clock read through getOutputTimestamp, so the output's
 // latency is in it. The drill scores the cube's moves against these.
+//
+// The audio context is not running at every start: a browser starts it only
+// from a press, resume() settles later, and iOS suspends or interrupts it
+// when the screen locks, the app goes to the background or another app takes
+// the audio, and a context that says it runs may have stopped rendering
+// (its clock still) after a silence. So the beats run on the page's clock
+// while its clock does not move (lights and haptics only), it is woken on
+// every press, on coming back and every second while a metronome waits for
+// it, and the clicks join the same grid of beats as soon as its clock moves.
 
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { isNativeApp } from '@/lib/native';
 
 const LOOKAHEAD_S = 0.15;
+// A hidden page's timers run about once a second: schedule further ahead then.
+const HIDDEN_LOOKAHEAD_S = 1.5;
 const TICK_MS = 25;
 const CLICK_S = 0.03;
+const WAKE_EVERY_MS = 1000;
+// An audio clock that has not moved for this long is taken as stopped, whatever its state says.
+const STALL_MS = 250;
 
 type AudioContextClass = typeof AudioContext;
 
@@ -19,6 +33,8 @@ export interface Metronome {
   readonly beats: readonly number[];
   /** The next beat's page-clock time, for a view that pulses with it. */
   nextBeat(): number | null;
+  /** Beats given a click, and beats that passed without one (no running audio). */
+  readonly counts: { readonly sounded: number; readonly silent: number };
   stop(): void;
 }
 
@@ -28,13 +44,53 @@ function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctor = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextClass }).webkitAudioContext);
   if (!Ctor) return null;
-  context ??= new Ctor();
-  if (context.state === 'suspended') void context.resume().catch(() => {});
+  if (!context || context.state === 'closed') context = new Ctor();
+  wake(context);
   return context;
 }
 
-/** Wake the audio from a press (Safari plays only once a press has started it). */
-export const unlockAudio = () => { audio(); };
+/** Resume a suspended (or, on iOS, interrupted) context; it settles later, or not without a press. */
+function wake(ctx: AudioContext) {
+  if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+}
+
+/** Wake the audio from a press: start the context and play a silent sample, which is what Safari unlocks on. */
+export function unlockAudio() {
+  const ctx = audio();
+  if (ctx) silence(ctx);
+}
+
+/** A silent sample: starts the rendering of a context that has stopped it. */
+function silence(ctx: AudioContext) {
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    source.connect(ctx.destination);
+    source.start();
+  } catch { /* nothing to unlock */ }
+}
+
+const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+
+/**
+ * While a page with a metronome is open: any press on it wakes the audio,
+ * and so does coming back to it. Returns the cleanup.
+ */
+export function keepAudioAwake(): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const onPress = () => unlockAudio();
+  const onShow = () => { if (!document.hidden && context) wake(context); };
+  for (const type of PRESSES) document.addEventListener(type, onPress, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', onShow);
+  window.addEventListener('pageshow', onShow);
+  window.addEventListener('focus', onShow);
+  return () => {
+    for (const type of PRESSES) document.removeEventListener(type, onPress, { capture: true });
+    document.removeEventListener('visibilitychange', onShow);
+    window.removeEventListener('pageshow', onShow);
+    window.removeEventListener('focus', onShow);
+  };
+}
 
 /** Page-clock ms for an audio-clock time, as it will be heard. */
 function pageTime(ctx: AudioContext, audioTime: number): number {
@@ -46,7 +102,13 @@ function pageTime(ctx: AudioContext, audioTime: number): number {
   return performance.now() + (audioTime - ctx.currentTime + latency) * 1000;
 }
 
-function click(ctx: AudioContext, at: number, accent: boolean) {
+/** The audio-clock time heard at a page-clock time (pageTime's inverse). */
+function audioTimeAt(ctx: AudioContext, page: number): number {
+  return ctx.currentTime + (page - pageTime(ctx, ctx.currentTime)) / 1000;
+}
+
+/** A click at `at`; its gain node, to cut it off if the metronome stops first. */
+function click(ctx: AudioContext, at: number, accent: boolean): GainNode {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.frequency.value = accent ? 1760 : 1320;
@@ -56,6 +118,7 @@ function click(ctx: AudioContext, at: number, accent: boolean) {
   osc.connect(gain).connect(ctx.destination);
   osc.start(at);
   osc.stop(at + CLICK_S + 0.01);
+  return gain;
 }
 
 /**
@@ -64,38 +127,77 @@ function click(ctx: AudioContext, at: number, accent: boolean) {
  */
 export function startMetronome({ bpm, sound, haptic }: { bpm: number; sound: boolean; haptic: boolean }): Metronome {
   const period = 60 / bpm;
+  const periodMs = period * 1000;
   const beats: number[] = [];
-  // Without a running audio clock (no press yet on the page) the beats are silent, on the page's clock.
-  const shared = sound ? audio() : null;
-  const ctx = shared?.state === 'running' ? shared : null;
+  const counts = { sounded: 0, silent: 0 };
+  const ctx = sound ? audio() : null;
   const tapping = haptic && isNativeApp();
   let n = 0;
+  // The next beat's page-clock time, the grid every beat is on; the first a moment from now.
+  let next = performance.now() + 100;
+  // Beat `n` on the audio clock, while the context runs: later beats count from it, so they keep its time.
+  let anchor: { n: number; at: number } | null = null;
+  let lastWake = performance.now();
+  // The audio clock as last seen moving: a beat is sounded only while it moves.
+  let seen = ctx ? { audio: ctx.currentTime, page: performance.now() } : null;
+  if (ctx) silence(ctx);
   let timer: ReturnType<typeof setInterval> | null = null;
   const timeouts = new Set<ReturnType<typeof setTimeout>>();
-  // The first beat a moment from now.
-  const startAudio = ctx ? ctx.currentTime + 0.1 : 0;
-  const startPage = performance.now() + 100;
-  const schedule = () => {
-    for (;;) {
-      const audioAt = startAudio + n * period;
-      if (ctx ? audioAt > ctx.currentTime + LOOKAHEAD_S : startPage + n * period * 1000 > performance.now() + LOOKAHEAD_S * 1000) break;
-      const page = ctx ? pageTime(ctx, audioAt) : startPage + n * period * 1000;
-      if (ctx) click(ctx, audioAt, n % 4 === 0);
-      if (tapping) {
-        const id = setTimeout(() => {
-          timeouts.delete(id);
-          void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
-        }, Math.max(0, page - performance.now()));
-        timeouts.add(id);
-      }
-      beats.push(page);
-      n++;
+  const pending = new Set<GainNode>();
+
+  const push = (page: number) => {
+    if (tapping) {
+      const id = setTimeout(() => {
+        timeouts.delete(id);
+        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+      }, Math.max(0, page - performance.now()));
+      timeouts.add(id);
     }
+    beats.push(page);
+    n++;
+    next = page + periodMs;
+  };
+
+  const schedule = () => {
+    const now = performance.now();
+    const ahead = typeof document !== 'undefined' && document.hidden ? HIDDEN_LOOKAHEAD_S : LOOKAHEAD_S;
+    if (ctx && seen && ctx.currentTime !== seen.audio) seen = { audio: ctx.currentTime, page: now };
+    const live = ctx && seen && ctx.state === 'running' && now - seen.page < STALL_MS ? ctx : null;
+    if (ctx && !live) {
+      anchor = null;
+      if (now - lastWake >= WAKE_EVERY_MS) { lastWake = now; wake(ctx); silence(ctx); }
+    }
+    if (live && !anchor) {
+      // The audio has just started (or come back): the clicks join the grid at the next beat.
+      let at = audioTimeAt(live, next);
+      while (at < live.currentTime + 0.01) { counts.silent++; push(next); at += period; }
+      anchor = { n, at };
+    }
+    if (live && anchor) {
+      for (;;) {
+        const at = anchor.at + (n - anchor.n) * period;
+        if (at > live.currentTime + ahead) break;
+        // A beat already past (timers held back while hidden) keeps its place, but is not sounded late.
+        if (at >= live.currentTime - 0.005) {
+          const gain = click(live, at, n % 4 === 0);
+          pending.add(gain);
+          setTimeout(() => pending.delete(gain), (at - live.currentTime + CLICK_S) * 1000 + 100);
+          counts.sounded++;
+        } else {
+          counts.silent++;
+        }
+        push(pageTime(live, at));
+      }
+      return;
+    }
+    // No running audio: the beats on the page's clock, seen (and felt) but not heard.
+    while (next <= now + ahead * 1000) { counts.silent++; push(next); }
   };
   schedule();
   timer = setInterval(schedule, TICK_MS);
   return {
     beats,
+    counts,
     nextBeat: () => {
       const now = performance.now();
       return beats.find((b) => b >= now) ?? null;
@@ -105,6 +207,9 @@ export function startMetronome({ bpm, sound, haptic }: { bpm: number; sound: boo
       timer = null;
       timeouts.forEach(clearTimeout);
       timeouts.clear();
+      // Clicks scheduled ahead are cut off, so a new tempo does not overlap the old one's.
+      pending.forEach((gain) => gain.disconnect());
+      pending.clear();
     },
   };
 }
