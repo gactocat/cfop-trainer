@@ -34,7 +34,7 @@ export function AppDialogs() {
 
   if (!dialog) return null;
   return (
-    <AppModal key={dialog} title={t(DIALOG_TITLES[dialog])} info={dialog === 'smartCube' ? 'smartCube.dialog' : undefined} onClose={closeAppDialog}>
+    <AppModal key={dialog} inPage={dialog === 'account'} title={t(DIALOG_TITLES[dialog])} info={dialog === 'smartCube' ? 'smartCube.dialog' : undefined} onClose={closeAppDialog}>
       {dialog === 'account' ? <AccountPanel key={state.generation} /> : <SmartCubePanel />}
     </AppModal>
   );

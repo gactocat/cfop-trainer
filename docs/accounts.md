@@ -258,6 +258,22 @@ Before enabling production sign-in, verify with a configured test project:
 - Test guest offline writes and account offline read-only behavior, including
   the full-screen trainer. Confirm private data never appears in Cache Storage.
 
+Password managers (1Password, Bitwarden, Chrome's own, iCloud Keychain) fill
+the account dialog's fields. Each mode (sign in, create account, reset, a new
+password) is a `<form>` of its own with `name`, `id` and `autocomplete`
+(`username`, `current-password`, `new-password`; a hidden `username` beside a
+new password). The fields are uncontrolled and read on submit, so a value
+filled without a typing event is the one sent. The dialog is an `AppModal`
+with `inPage`: shown with `show()`, not `showModal()`, because a modal
+dialog's top layer covers a manager's fill menu and makes it inert. Check it
+against a build with a stand-in Supabase:
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake npm run build
+npm start -- -p 3100
+node scripts/verify-account-autofill.mts
+```
+
 References: [password authentication](https://supabase.com/docs/guides/auth/passwords),
 [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp),
 [row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security).

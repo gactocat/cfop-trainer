@@ -48,9 +48,10 @@ export function AccountPanel() {
   const accountProviders = useSyncExternalStore(subscribeRecovery, getAccountProviders, getAccountProvidersServerSnapshot);
   const reauthState = useSyncExternalStore(subscribeRecovery, getReauth, getReauthServerSnapshot);
   const [mode, setMode] = useState<Mode>('signIn');
+  // The address, kept across the form's modes and the confirmation page.
+  // The fields themselves are uncontrolled and read on submit, so a value
+  // a password manager fills without a typing event is the one sent.
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
@@ -98,10 +99,19 @@ export function AccountPanel() {
       if (!(error instanceof OAuthCanceled)) setError(isAuthRetryableFetchError(error) ? 'account.serverUnavailable' : 'account.providerFailed');
     } finally { setBusy(false); setPending(null); }
   };
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const client = getSupabase();
     if (!client || busy) return;
+    const form = event.currentTarget;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const email = (field('email')?.value ?? '').trim();
+    const password = field('password')?.value ?? '';
+    const confirmPassword = field('confirm-password')?.value ?? '';
+    if (field('email')) setEmail(email);
+    const clearPasswords = () => {
+      for (const name of ['password', 'confirm-password']) { const input = field(name); if (input) input.value = ''; }
+    };
     setError(null); setNotice(null);
     if ((mode === 'signUp' || recovery) && password !== confirmPassword) {
       setError('account.passwordMismatch'); return;
@@ -114,15 +124,15 @@ export function AccountPanel() {
         if (result.error) throw result.error;
         finishRecovery(); setNotice('account.passwordUpdated');
       } else if (mode === 'signIn') {
-        const result = await client.auth.signInWithPassword({ email: email.trim(), password });
+        const result = await client.auth.signInWithPassword({ email, password });
         if (result.error?.code === 'email_not_confirmed') {
           // Lead to the confirmation page, where the email can be sent again.
-          setSentTo(email.trim()); setPassword(''); setError('account.unconfirmed'); return;
+          setSentTo(email); setError('account.unconfirmed'); return;
         }
         if (result.error) throw result.error;
         track('account_signed_in', { method: 'password' });
       } else if (mode === 'signUp') {
-        const result = await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirectTo } });
+        const result = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
         if (result.error) throw result.error;
         if (result.data.user && result.data.user.identities?.length === 0) {
           // Supabase answers an address that already has an account with a
@@ -131,14 +141,14 @@ export function AccountPanel() {
           setMode('signIn'); setError('account.alreadyRegistered');
         } else {
           track('account_signed_up', {});
-          if (!result.data.session) setSentTo(email.trim());
+          if (!result.data.session) setSentTo(email);
         }
       } else {
-        const result = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        const result = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (result.error) throw result.error;
         setNotice('account.resetSent');
       }
-      setPassword(''); setConfirmPassword('');
+      clearPasswords();
     } catch (error) { setError(authError(error)); }
     finally { setBusy(false); }
   };
@@ -192,8 +202,9 @@ export function AccountPanel() {
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
             <h3 className="text-sm font-medium">{t('account.delete')}</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteWarning')}</p>
+            {deleteWith === 'password' && state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
             {deleteWith === 'password' ? <label className="block text-sm font-medium">{t('account.deletePassword')}
-              <input type="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
+              <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
             </label> : reauth ? <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t('account.deleteReauthDone')}</p> : <>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
@@ -224,24 +235,28 @@ export function AccountPanel() {
             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />{t('account.or')}<span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
         </>}
-        <form onSubmit={(event) => { void submit(event); }} className="space-y-3">
-          {!recovery && <label className="block text-sm font-medium">{t('account.email')}
-            <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className={input} />
-          </label>}
+        {/* One form per mode (its own key), so a password manager reads sign
+            in, sign up, reset and a new password as different forms. The
+            address is the login's username; a new password is saved under
+            the signed-in address, given in a hidden field. */}
+        <form key={recovery ? 'recovery' : mode} id={`account-${recovery ? 'recovery' : mode}`} onSubmit={(event) => { void submit(event); }} className="space-y-3">
+          {!recovery ? <label className="block text-sm font-medium">{t('account.email')}
+            <input type="email" id="account-email" name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={email} onChange={(event) => setEmail(event.target.value)} className={input} />
+          </label> : state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
           {(mode !== 'reset' || recovery) && <label className="block text-sm font-medium">{t('account.password')}
-            <input type="password" autoComplete={mode === 'signIn' && !recovery ? 'current-password' : 'new-password'} minLength={mode === 'signIn' && !recovery ? undefined : 8} required value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
+            <input type="password" id="account-password" name="password" autoComplete={mode === 'signIn' && !recovery ? 'current-password' : 'new-password'} minLength={mode === 'signIn' && !recovery ? undefined : 8} required className={input} />
           </label>}
           {(mode === 'signUp' || recovery) && <>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.passwordHint')}</p>
             <label className="block text-sm font-medium">{t('account.confirmPassword')}
-              <input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={input} />
+              <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>
           </>}
           <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
         {!recovery && <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={textAction} onClick={() => {
-            setMode(item); setPassword(''); setConfirmPassword(''); setError(null); setNotice(null);
+            setMode(item); setError(null); setNotice(null);
           }}>{t(`account.${item}`)}</button>)}
         </div>}
         {(recovery || state.error === 'session') && <button className={textAction} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}

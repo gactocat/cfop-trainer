@@ -45,7 +45,13 @@ export function TitleBar({ title, titleId, lead, underline, info, onClose, hidde
 // solve's settings, the smart cube, the account). It holds the page's
 // timers and keys back while open (data-app-overlay). It hangs from the top,
 // so rows that come and go (a cube connecting) move only what is below them.
-export function AppModal({ title, lead, underline, info, wide = false, onClose, children }: {
+//
+// `inPage` keeps it out of the browser's top layer: shown with show(), not
+// showModal(), over a backdrop of its own, with the rest of the page made
+// inert by hand. Password managers (1Password, Bitwarden) draw their fill
+// menu as an element of the page, which a modal dialog covers and makes
+// inert, so a dialog with sign-in fields must not be modal.
+export function AppModal({ title, lead, underline, info, wide = false, inPage = false, onClose, children }: {
   title: string;
   /** Beside and under the title, as TitleBar's. */
   lead?: ReactNode;
@@ -53,33 +59,60 @@ export function AppModal({ title, lead, underline, info, wide = false, onClose, 
   info?: HelpId;
   /** As wide as a page's column (max-w-3xl), not a narrow dialog: a cube and its moves (a stage's fewest moves). */
   wide?: boolean;
+  /** Drawn in the page, not the top layer, so a password manager's menu shows over it. */
+  inPage?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const previousOverflow = document.body.style.overflow;
-    element.showModal();
+    // In the page: the page's other parts as they are now are made inert
+    // (what a password manager adds later stays usable), and Escape closes.
+    const made: Element[] = [];
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault(); closeRef.current();
+    };
+    if (inPage) {
+      element.show();
+      const root = element.parentElement;
+      for (const child of Array.from(document.body.children)) {
+        if (child === root || child.hasAttribute('inert') || child.tagName === 'SCRIPT') continue;
+        child.setAttribute('inert', ''); made.push(child);
+      }
+      document.addEventListener('keydown', escape);
+    } else element.showModal();
     // Start on a field marked to take the first key (a name to type), or
     // else on close, as before the title had an (i) ahead of it.
     (element.querySelector<HTMLElement>('[data-dialog-focus]') ?? element.querySelector<HTMLElement>('[data-dialog-close]'))?.focus();
     document.body.style.overflow = 'hidden';
     return () => {
       element.close();
+      document.removeEventListener('keydown', escape);
+      for (const child of made) child.removeAttribute('inert');
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [inPage]);
 
-  return createPortal(
+  const box = (
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className={`mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
+      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
-    </dialog>, document.body,
+    </dialog>
   );
+  return createPortal(inPage ? (
+    <div>
+      <div aria-hidden="true" className="fixed inset-0 z-50 bg-black/40" onClick={onClose} />
+      {box}
+    </div>
+  ) : box, document.body);
 }
