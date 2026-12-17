@@ -45,6 +45,22 @@ export function CubeColourMark({ colour, bare = false, className = 'size-2.5' }:
   );
 }
 
+// The cross's colour (a solve's Cross, the records' rows, the drills) as
+// the cross's five stickers, one solid plus with a grey outline: a square
+// read as an empty checkbox for a white cross. Named for screen readers as
+// `CubeColourMark` is, in its place and size.
+export function CrossColourMark({ colour, className = 'size-2.5' }: { colour: CubeColour; className?: string }) {
+  const { t } = useT();
+  return (
+    <svg role="img" aria-label={t(COLOUR_NAME[colour])} viewBox="0 0 18 18" data-ui="CrossColourMark"
+      className={`inline-block shrink-0 text-zinc-500 dark:text-zinc-500 ${className}`}>
+      <title>{t(COLOUR_NAME[colour])}</title>
+      <path d="M6.5 1h5v5.5H17v5h-5.5V17h-5v-5.5H1v-5h5.5z" fill={STICKER_COLOURS[colour]}
+        stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /**
  * Colours joined into one rounded shape about as tall as a line's letters,
  * a straight edge between them: the colours a stage was built in, the

@@ -32,7 +32,7 @@ import { DEFAULT_MODE_CROSS } from '@/lib/solve/solve-modes';
 import type { StageOptimalRequest, StageSolution } from '@/lib/solver/stage-optimal';
 import { applyTurn, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { remainingGuide } from '@/lib/test-cube-hints';
-import { COLOUR_LABEL, CubeColourMark } from '../CubeColourMark';
+import { COLOUR_LABEL, CrossColourMark, CubeColourMark } from '../CubeColourMark';
 import { Figure, Figures } from '../Figure';
 import { rotatedSteps, useStepsPlay, type PlaySteps } from '../OptimalCross';
 import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
@@ -432,7 +432,7 @@ function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: Cros
   return (
     <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100 ${drill === 'neutral' && way === 'given' ? 'text-base' : 'text-sm'}`}>
       <span className="flex gap-1">
-        {colours.map((c) => <CubeColourMark key={c} colour={c} className={drill === 'neutral' && way === 'given' ? 'size-5 rounded' : 'size-3.5'} />)}
+        {colours.map((c) => <CrossColourMark key={c} colour={c} className={drill === 'neutral' && way === 'given' ? 'size-5' : 'size-3.5'} />)}
       </span>
       {way === 'choose' ? t('drills.neutral.chooseFrom', { name }) : t('drills.cross.colour', { colour: t(COLOUR_LABEL[colours[0]]), name })}
     </span>
@@ -551,7 +551,7 @@ function MovesChart({ result, drill }: { result: Result; drill: Drill }) {
       const shortest = best.colours.includes(c);
       rows.push({
         key: c, strong: c === attempt.colour,
-        label: <><CubeColourMark colour={c} className="size-3" />{t(COLOUR_LABEL[c])}</>,
+        label: <><CrossColourMark colour={c} className="size-3" />{t(COLOUR_LABEL[c])}</>,
         segments: [{ value: fewest[c]!, className: shortest ? FEWEST_FILL : colours.includes(c) ? PLAN_FILL : 'bg-zinc-300 dark:bg-zinc-600' }],
         text: String(fewest[c]),
       });
@@ -581,7 +581,7 @@ function Ways({ result }: { result: Result }) {
       const way = solutions.find((x) => x.colour === c);
       if (!way) continue;
       shown.add(c);
-      out.push({ key: `fewest-${c}`, label: <><CubeColourMark colour={c} className="size-3" />Fewest</>, rotation: way.rotation, moves: way.moves, steps: rotatedSteps(start, way.frame, way) });
+      out.push({ key: `fewest-${c}`, label: <><CrossColourMark colour={c} className="size-3" />Fewest</>, rotation: way.rotation, moves: way.moves, steps: rotatedSteps(start, way.frame, way) });
     }
     if (turns && turns.length > 0) {
       const colour = attempt.colour ?? best.colours[0] ?? 'white';
@@ -657,7 +657,7 @@ function Session({ attempts, drill, colours, done }: { attempts: readonly CrossA
             <RowChart ui="CrossDrill.colourTime" title={t('drills.neutral.chart.colourTime')} unit="s" legend={timeLegend}
               rows={perColour.filter((c) => c.count > 0).map((c) => ({
                 key: c.colour,
-                label: <><CubeColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}<span className="text-zinc-500 dark:text-zinc-400">×{c.count}</span></>,
+                label: <><CrossColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}<span className="text-zinc-500 dark:text-zinc-400">×{c.count}</span></>,
                 segments: [{ value: (c.planMean ?? 0) / 1000, className: PLAN_FILL }, { value: (c.execMean ?? 0) / 1000, className: EXEC_FILL }],
                 text: formatSolveTime((c.planMean ?? 0) + (c.execMean ?? 0), { average: true }),
               }))} />
@@ -666,7 +666,7 @@ function Session({ attempts, drill, colours, done }: { attempts: readonly CrossA
                 legend={[]}
                 rows={perColour.filter((c) => c.count > 0).map((c) => ({
                   key: c.colour,
-                  label: <><CubeColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}</>,
+                  label: <><CrossColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}</>,
                   segments: [{ value: c.overMean ?? 0, className: SOLVED_FILL }],
                   text: c.overMean === null ? '–' : `+${c.overMean.toFixed(1)}`,
                 }))} />

@@ -13,7 +13,7 @@ import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-
 import { colourFace, FACE_COLOUR, rotationBetween, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import type { StageFocus } from '@/lib/stage-stickering-mask';
 import { AppModal } from './AppModal';
-import { ColourUnderline, JoinedColours } from './CubeColourMark';
+import { ColourUnderline, CrossColourMark } from './CubeColourMark';
 import { StepButtons, Tokens } from './CubeSteps';
 import { MovesHead, MovesHeadCell, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
@@ -165,7 +165,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
             </MovesHead>
             <div className={`${ROW} ${CARD} mb-2 overflow-hidden`}>
               <div data-ui="StageOptimal.yours" {...pickable(0)}>
-                {cross && <span role="gridcell"><JoinedColours colours={[request.colour]} /></span>}
+                {cross && <span role="gridcell"><CrossColourMark colour={request.colour} className="size-3.5" /></span>}
                 <span role="gridcell" translate="no" className={`${MOVES} break-words`}>{tokens(0, own, reading?.marks)}</span>
                 <span role="gridcell" className={COUNT}>{count}</span>
                 <span role="gridcell" className="flex justify-end">
@@ -198,7 +198,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                 <div className={`${ROW} ${CARD} divide-y divide-zinc-100 overflow-hidden dark:divide-zinc-800`}>
                   {solutions.map((solution, i) => (
                     <div key={i} data-ui="StageOptimal.row" {...pickable(i + 1)}>
-                      {cross && <span role="gridcell">{solution.colour && <JoinedColours colours={[solution.colour]} />}</span>}
+                      {cross && <span role="gridcell">{solution.colour && <CrossColourMark colour={solution.colour} className="size-3.5" />}</span>}
                       <span role="gridcell" data-ui="StageOptimal.moves" translate="no" className={`${MOVES} truncate`}>
                         {solution.rotation && <span className={MUTED}>{solution.rotation} </span>}
                         {tokens(i + 1, solution.moves)}

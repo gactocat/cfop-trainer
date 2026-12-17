@@ -17,7 +17,7 @@ import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
-import { CubeColourMark } from './CubeColourMark';
+import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
 import { StatsIcon } from './StatsIcon';
@@ -135,7 +135,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
           <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{formatInspection(inspection)}</span>
         </RowFigure>
       )}
-      {cross && <RowFigure label={t('solve.stage.cross')}><CubeColourMark colour={cross} /></RowFigure>}
+      {cross && <RowFigure label={t('solve.stage.cross')}><CrossColourMark colour={cross} /></RowFigure>}
     </span>
   );
   return (

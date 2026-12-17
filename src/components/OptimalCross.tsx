@@ -8,7 +8,7 @@ import type { CubeColour } from '@/lib/smart-cube/holding';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
 import type { StageOptimalRequest, StageSolution } from '@/lib/solver/stage-optimal';
-import { JoinedColours } from './CubeColourMark';
+import { CrossColourMark } from './CubeColourMark';
 import { Icon, iconButtonClass, Loader, Panel, PlayIcon, StopIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
@@ -189,7 +189,7 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
                         {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                       </button>
                     </span>
-                    <span role="cell">{cross.colour && <JoinedColours colours={[cross.colour]} ui="OptimalCross.colour" />}</span>
+                    <span role="cell">{cross.colour && <CrossColourMark colour={cross.colour} className="size-3.5" />}</span>
                     <span role="cell" data-ui="OptimalCross.moves" translate="no" className="min-w-0 truncate font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100">
                       {cross.rotation && <span className={MUTED}>{cross.rotation} </span>}
                       {cross.moves.join(' ')}

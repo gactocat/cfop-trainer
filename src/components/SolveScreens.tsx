@@ -20,7 +20,7 @@ import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
-import { CubeColourMark, JoinedColours } from './CubeColourMark';
+import { CrossColourMark } from './CubeColourMark';
 import { Tokens, useCubeSteps } from './CubeSteps';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { ReplayControls, type ReplayState } from './ReplayControls';
@@ -537,7 +537,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
       <BestValue ui="SolveFigures.tpsBest">{formatTps(tps)}</BestValue>
     ) : formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
-    crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
+    crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-1 size-4" />} />,
   ].filter(Boolean);
   if (figures.length === 0) return null;
   return <Figures fill={figures.length > 1}>{figures}</Figures>;
@@ -917,7 +917,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     over: crossOn ? (
       <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
         {t(STAGE_LABEL.cross)}
-        {crossPlay!.colour && <JoinedColours colours={[crossPlay!.colour]} className="[&>*]:size-2.5" />}
+        {crossPlay!.colour && <CrossColourMark colour={crossPlay!.colour} className="size-3.5" />}
       </span>
     ) : undefined,
   };

@@ -11,7 +11,7 @@ import { PLL_IDS } from '@/types/pll';
 import type { F2LId } from '@/types/f2l';
 import type { OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
-import { CubeColourMark } from './CubeColourMark';
+import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
@@ -201,7 +201,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {stats.cross.colours.map(({ colour, count }) => (
                   <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-200">
-                    <CubeColourMark colour={colour} />{pct(count / stats.solves)}
+                    <CrossColourMark colour={colour} />{pct(count / stats.solves)}
                   </span>
                 ))}
               </div>
