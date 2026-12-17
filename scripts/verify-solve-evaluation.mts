@@ -5,12 +5,14 @@
 // on the fixtures of scripts/evaluation-solves.mjs: the time's three
 // looks and none for a slow one, nothing with fewer than 20 to compare with,
 // the stages' marks (at most two good and two bad, the most extreme first),
-// recognition's share, the averages as of the solve, DNFs and ties, and the
-// preview's forced looks.
+// recognition's share, the averages as of the solve, DNFs and ties, the
+// best moves and TPS, and the preview's forced looks (a personal best's
+// with every Best).
 import assert from 'node:assert/strict';
 import { evaluationFixtures } from './evaluation-solves.mjs';
 import { EVALUATION, evaluateSolve, placingPercent, previewEvaluation } from '@/lib/solve/solve-evaluation';
-import { modeHandSolve } from '@/lib/solve/mode-record';
+import { modeHandSolve, modeMoveCount } from '@/lib/solve/mode-record';
+import { solveTps } from '@/lib/solve/cfop-split';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 
 const { cfop, cross, ids } = evaluationFixtures();
@@ -78,9 +80,46 @@ assert.notEqual(evaluateSolve(cfop, plus2).time?.look, 'great', '+2 is slower');
 const same = Array.from({ length: 30 }, (_, i) => ({ ...modeHandSolve('cfop', "R U R' U'", 20_000), id: `same-${i}` }));
 assert.equal(evaluateSolve(same, same[0]).time, null, 'a tie is no top quarter');
 
+// Moves and TPS: a best beats every earlier solve with them, strictly; never the first; DNFs left out.
+let movesBests = 0;
+let tpsBests = 0;
+cfop.forEach((record, i) => {
+  const earlier = cfop.slice(i + 1).filter((s) => s.penalty !== 'dnf');
+  const moves = modeMoveCount(record)!;
+  const counts = earlier.map((s) => modeMoveCount(s)!);
+  const tpses = earlier.map((s) => solveTps(modeMoveCount(s)!, s.ms)!);
+  const judged = evaluateSolve(cfop, record);
+  const movesBest = counts.length > 0 && moves < Math.min(...counts);
+  const tpsBest = tpses.length > 0 && solveTps(moves, record.ms)! > Math.max(...tpses);
+  assert.equal(!!judged.moves, movesBest, `${record.id}: moves best`);
+  assert.equal(!!judged.tps, tpsBest, `${record.id}: TPS best`);
+  if (judged.moves) assert.equal(judged.moves.previous, Math.min(...counts));
+  if (movesBest) movesBests++;
+  if (tpsBest) tpsBests++;
+});
+assert.ok(movesBests > 0 && tpsBests > 0, 'some bests among the fixtures');
+assert.equal(evaluateSolve(cfop, cfop[cfop.length - 1]).moves, null, 'the first solve is no best');
+// A tie is no best: the fewest moves again, newest.
+const fewest = [...cfop].sort((a, b) => modeMoveCount(a)! - modeMoveCount(b)!)[0];
+assert.equal(evaluateSolve(cfop, { ...fewest, id: 'again', ms: 60_000 }).moves, null, 'a tie on moves');
+// A DNF is never a best, and an earlier DNF does not count.
+assert.equal(evaluateSolve(cfop, { ...fewest, id: 'dnf', penalty: 'dnf' }).moves, null, 'a DNF');
+const fastest = cfop.indexOf(fewest);
+const withDnf = cfop.map((s, i) => (i === fastest ? { ...s, penalty: 'dnf' as const } : s));
+const next = [...withDnf.filter((s) => s.penalty !== 'dnf')].sort((a, b) => modeMoveCount(a)! - modeMoveCount(b)!)[0];
+if (modeMoveCount(next)! > modeMoveCount(fewest)!) {
+  assert.ok(evaluateSolve(withDnf, { ...fewest, id: 'after-dnf' }).moves, 'an earlier DNF is left out');
+}
+// Hand-timed solves have no moves: no best.
+assert.equal(evaluateSolve(cross, cross[0]).moves, null);
+assert.equal(evaluateSolve(cross, cross[0]).tps, null);
+
 // The preview forces each look.
 const none = judge(ids.slow);
-assert.equal(previewEvaluation(none, byId(ids.slow), 'best').time?.look, 'best');
+const forcedBest = previewEvaluation(none, byId(ids.slow), 'best');
+assert.equal(forcedBest.time?.look, 'best');
+assert.ok(forcedBest.ao5?.best && forcedBest.ao12?.best && forcedBest.moves && forcedBest.tps, 'every Best at once');
+assert.equal(previewEvaluation(none, byId(ids.slow), 'great').moves, none.moves, 'other looks leave the bests');
 assert.equal(previewEvaluation(none, byId(ids.slow), 'great').time?.look, 'great');
 assert.equal(previewEvaluation(none, byId(ids.slow), 'good').time?.look, 'good');
 const forced = previewEvaluation(none, byId(ids.slow), 'stages');

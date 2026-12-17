@@ -609,6 +609,7 @@ export const vi: TranslatedMessages = {
   'solve.eval.lowest': 'Thấp thứ {rank} trong {of} lần gần nhất',
   'solve.eval.stage': '{measure} của {stage}: {placing}',
   'solve.eval.measure': '{measure}: {placing}',
+  'solve.eval.figureBest': '{figure} tốt nhất của bạn (trước đó: {previous})',
   "solve.inspection.aria": "Quan sát: giữ, rồi thả ra để bắt đầu",
   "solve.penalty.plus2Aria": "Cộng 2 giây",
   "solve.penalty.dnfAria": "Không hoàn thành (DNF)",

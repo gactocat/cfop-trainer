@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
@@ -34,7 +34,7 @@ import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { AverageLine, JudgedTime, StageEvaluationContext, useEvaluationOn, useSolveEvaluation } from './SolveEvaluation';
+import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useEvaluationOn, useReasons, useSolveEvaluation } from './SolveEvaluation';
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatTps, shownPace } from '@/lib/shown-time';
 import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
@@ -536,16 +536,23 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
  * records. Only what is known is shown: a solve timed by hand has no moves,
  * TPS or cross, one without inspection no inspection; with none, no row.
  * A lone figure keeps its own width rather than drawing a rule across.
+ * Judged (developer mode), a best Moves or TPS has its Best tag.
  */
 export function SolveFigures({ record }: { record: SolveRecord }) {
   const { t } = useT();
+  const reasons = useReasons();
+  const evaluation = useContext(StageEvaluationContext);
   const moves = modeMoveCount(record);
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
   const reading = readModeRecord(record);
   const crossColour = record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross];
   const figures = [
-    moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={String(moves)} />,
-    tps !== null && <Figure key="tps" size="sm" label="TPS" value={formatTps(tps)} />,
+    moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={evaluation.moves ? (
+      <BestValue ui="SolveFigures.movesBest" reason={reasons.figureBest('Moves', String(evaluation.moves.previous))}>{moves}</BestValue>
+    ) : String(moves)} />,
+    tps !== null && <Figure key="tps" size="sm" label="TPS" value={evaluation.tps ? (
+      <BestValue ui="SolveFigures.tpsBest" reason={reasons.figureBest('TPS', formatTps(evaluation.tps.previous))}>{formatTps(tps)}</BestValue>
+    ) : formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
     crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
   ].filter(Boolean);
@@ -1067,6 +1074,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   // Its times as developer mode shows them (shown-solve.ts).
   const record = useShownSolve(measured);
   const evaluation = useSolveEvaluation(record, history);
+  // Its marks play their moment as the result first shows, or on a record's page while a preview is chosen.
+  const preview = useEvalPreview();
+  const fresh = arrive || preview !== 'none';
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
   const head = Boolean(lead || corner || nav);
@@ -1108,6 +1118,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
             </div>
           )}
           <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
+          <EvaluationFreshContext.Provider value={fresh}>
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
               <DigitsArea room={false} under={(
@@ -1121,12 +1132,12 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               )}>
                 <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
-                    <JudgedTime judgement={evaluation?.time ?? null} fresh={arrive} copy={(
+                    <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh} copy={(
                       record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" /> : <TimerDigits ms={record.ms} size="inherit" />
                     )}>
                       {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
-                        : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" tone={evaluation?.time ? 'good' : 'plain'} />
-                        : <ReplayClock ms={record.ms} size="inherit" tone={evaluation?.time ? 'good' : 'plain'} />}
+                        : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
+                        : <ReplayClock ms={record.ms} size="inherit" />}
                     </JudgedTime>
                   </div>
                 </div>
@@ -1136,6 +1147,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>
           </ResultBody>
+          </EvaluationFreshContext.Provider>
           </StageEvaluationContext.Provider>
         </div>
         </div>

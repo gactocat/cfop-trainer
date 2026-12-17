@@ -505,26 +505,37 @@ cannot be read. Nothing is written back.
 
 While developer mode is on, a solve's result and a solve's page are judged
 against the solver's own recent solves of the kind
-(`lib/solve/solve-evaluation.ts`, `components/SolveEvaluation.tsx`), with
-colour only; a press (or the pointer, or focus) on a coloured figure gives
-its reason in one line. The numbers are `EVALUATION`'s first values.
+(`lib/solve/solve-evaluation.ts`, `components/SolveEvaluation.tsx`); a
+press (or the pointer, or focus) on a marked figure gives its reason in one
+line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
 
 - The time, against the 50 solves before it (DNFs left out, +2 counted),
-  from 20: green in the best quarter, a soft green glow behind it in the
-  best tenth, and a personal best (the PB single rule) has one light sweep
-  across the digits as its result first shows.
+  from 20, keeps its colour. As a result first shows, the best quarter has
+  a glint across the digits and three sparkles (1 s), the best tenth the
+  glint and six sparkles on and around them (1.5 s), and a personal best
+  (the PB single rule) the glint, the sparkles and a burst of confetti in
+  the cube's colours (1.2 s). After that, and on a record reopened, one
+  small sparkle at the digits' upper right (best quarter), two (best
+  tenth), or the green Best tag (personal best). Reduce Motion: the marks
+  only.
+- A Best tag (English in every language) on the corner of ao5, ao12,
+  Moves and TPS when it beats every earlier one of the kind (ao: the PB
+  rule; Moves fewer, TPS higher, against the solves with them, DNFs left
+  out, ties no Best, never the first), judged as of the solve.
 - Recognition's share, against the last 50 cube solves with stages: green
   ring and figure in the lowest fifth.
 - Each CFOP stage (not LBL / M2L layers): Time in the fastest tenth or TPS
   in the highest green; Time or Recog in the slowest tenth orange. At most
   two of each, the most extreme first.
 - Under the time, where the PB chip was (gone in developer mode, on
-  practice results too): ao5 and ao12 as of the solve, a best one green.
+  practice results too): ao5 and ao12 as of the solve.
   The share image and the post keep their PB.
 
 Figures are read as shown, so the time scale applies. A shared solve's
 page has no history and is never judged. The settings' Evaluation preview
-forces one look on every judged result while it is chosen.
+forces one look on every judged result while it is chosen (Personal best
+tags ao5, ao12, Moves and TPS too), and a record's page then plays the
+moment as it opens.
 `scripts/verify-solve-evaluation.mts` checks the rules on fixtures
 (`scripts/evaluation-solves.mjs`);
 `verify-solve-evaluation-browser.mts` checks the screens.

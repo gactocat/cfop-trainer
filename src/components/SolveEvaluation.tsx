@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';
@@ -8,17 +8,20 @@ import { getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, subscribeEvalPrev
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import {
-  evaluateSolve, NO_EVALUATION, placingPercent, previewEvaluation,
-  type Average, type PlacingEnd, type Placing, type SolveEvaluation, type StageMark, type StageMeasure, type TimeJudgement,
+  evaluateSolve, EVALUATION_LOOK, NO_EVALUATION, placingPercent, previewEvaluation,
+  type Average, type PlacingEnd, type Placing, type SolveEvaluation, type StageMark, type StageMeasure, type TimeJudgement, type TimeLook,
 } from '@/lib/solve/solve-evaluation';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
+import type { EvaluationPreview } from '@/lib/dev-mode/dev-mode-settings';
 import { STAGE_LABEL } from './SolveStages';
 
 // A result judged against the solver's recent solves (solve-evaluation.ts),
-// developer mode only for now: colour alone, no words on the screen; a
-// press (or the pointer over it, or focus) on a coloured figure gives its
-// reason in one line (ReasonTip). The ao5 / ao12 line under the time takes
-// the PB chip's place.
+// developer mode only for now: the time sparkles as it first shows (and a
+// personal best bursts into confetti), then keeps a small mark; a best
+// time, ao5, ao12, moves or TPS has a green Best tag on its corner; the
+// stages are coloured. A press (or the pointer over it, or focus) on a
+// marked figure gives its reason in one line (ReasonTip). The ao5 / ao12
+// line under the time takes the PB chip's place.
 
 /** The app's green for a figure that did well, and orange (not red: red marks a Mistake) for one that did not. */
 export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
@@ -39,15 +42,26 @@ export function useEvaluationOn(): boolean {
  */
 export function useSolveEvaluation(record: SolveRecord, history: readonly SolveRecord[] | undefined): SolveEvaluation | null {
   const on = useEvaluationOn();
-  const preview = useSyncExternalStore(subscribeEvalPreview, getEvalPreviewSnapshot, getEvalPreviewServerSnapshot);
+  const preview = useEvalPreview();
   return useMemo(() => {
     if (!on || !history) return null;
     return previewEvaluation(evaluateSolve(history, record), record, preview);
   }, [on, history, record, preview]);
 }
 
-/** The stages' marks and recognition's share, for the stages table under the result (SolveStages). */
+/** The preview chosen in developer mode ('none' on the server). */
+export const useEvalPreview = (): EvaluationPreview =>
+  useSyncExternalStore(subscribeEvalPreview, getEvalPreviewSnapshot, getEvalPreviewServerSnapshot);
+
+/** The result's evaluation, for what is drawn under the time: its figures' Best tags (SolveFigures) and the stages table (SolveStages). */
 export const StageEvaluationContext = createContext<SolveEvaluation>(NO_EVALUATION);
+
+/**
+ * Whether the result's marks play their moment as they come: as a result
+ * first shows, or on a record's page while a preview is chosen. Each mark
+ * reads it as it first appears, so one reopened later is drawn still.
+ */
+export const EvaluationFreshContext = createContext(false);
 
 /** The one-line reasons, written in the user's language; the figures' names stay English. */
 export function useReasons() {
@@ -60,6 +74,8 @@ export function useReasons() {
       : t('solve.eval.rank', { rank: judgement.rank, of: judgement.of, pct: placingPercent(judgement) })),
     stage: (mark: StageMark) => t('solve.eval.stage', { stage: t(STAGE_LABEL[mark.stage]), measure: MEASURE[mark.measure], placing: placing(mark, mark.end) }),
     recogShare: (p: Placing) => t('solve.eval.measure', { measure: t('solve.stage.recognition'), placing: placing(p, 'lowest') }),
+    /** A best figure (ao5, ao12, Moves, TPS), with the best before it as written. */
+    figureBest: (figure: string, previous: string) => t('solve.eval.figureBest', { figure, previous }),
   };
 }
 
@@ -140,24 +156,174 @@ function TipLine({ id, anchor, text }: { id: string; anchor: RefObject<HTMLSpanE
   );
 }
 
+/** A four-point star: gold, its heart white. */
+function Sparkle({ className = '', style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={`eval-sparkle pointer-events-none absolute ${className}`} style={style}>
+      <path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" fill="currentColor" />
+      <path d="M12 6.5C12.4 10.2 13.8 11.6 17.5 12 13.8 12.4 12.4 13.8 12 17.5 11.6 13.8 10.2 12.4 6.5 12 10.2 11.6 11.6 10.2 12 6.5Z" fill="#fff" />
+    </svg>
+  );
+}
+
 /**
- * The result's time as judged: green among the solver's best quarter, with
- * a soft green glow behind it among the best tenth, and one light sweep
- * across it as a fresh personal best first shows (`fresh`; none with
- * Reduce Motion). The glow and the sweep are drawn over and behind the
- * digits, taking no room. `copy` is the digits again, for the sweep.
+ * Where the moment's sparkles twinkle, in the digits' box (x and y in %,
+ * size in em of the digits): the first three on the digits (the best
+ * quarter's), the rest around them.
+ */
+const SPARKLES = [
+  { x: 18, y: 20, size: 0.56 },
+  { x: 62, y: 76, size: 0.46 },
+  { x: 88, y: 14, size: 0.42 },
+  { x: -7, y: 68, size: 0.38 },
+  { x: 46, y: -18, size: 0.48 },
+  { x: 106, y: 86, size: 0.36 },
+] as const;
+
+const LOOK_MS: Record<TimeLook, number> = { good: EVALUATION_LOOK.goodMs, great: EVALUATION_LOOK.greatMs, best: EVALUATION_LOOK.bestMs };
+const LOOK_SPARKLES: Record<TimeLook, number> = { good: EVALUATION_LOOK.goodSparkles, great: EVALUATION_LOOK.greatSparkles, best: EVALUATION_LOOK.bestSparkles };
+
+/** When a small value's Best tag pops in: after the time's moment. */
+export const smallTagDelay = (look: TimeLook | undefined) => EVALUATION_LOOK.leadMs + (look ? LOOK_MS[look] * 0.75 : 0);
+
+/** The cube's colours, for a personal best's confetti (white outlined, so it shows on a light page). */
+const CONFETTI_COLOURS = ['#e11d48', '#2563eb', '#facc15', '#16a34a', '#f97316', '#ffffff'] as const;
+
+/** The confetti's pieces, the same every time: where each flies (a share of the spread), how it turns and falls. */
+const CONFETTI = (() => {
+  let seed = 20261217;
+  const random = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Array.from({ length: EVALUATION_LOOK.confetti }, (_, i) => {
+    // Mostly up and out to the sides, a few a little down.
+    const angle = -Math.PI / 2 + (random() - 0.5) * Math.PI * 1.35;
+    const reach = 0.55 + 0.45 * random();
+    const square = i % 4 === 0;
+    return {
+      fx: Math.cos(angle) * reach,
+      dy: Math.sin(angle) * reach * EVALUATION_LOOK.confettiRisePx,
+      fall: 40 + random() * 60,
+      rot: (random() - 0.5) * 900,
+      w: square ? 9 : 7 + random() * 3,
+      h: square ? 9 : 12 + random() * 4,
+      colour: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
+      delay: random() * 90,
+    };
+  });
+})();
+
+/**
+ * The time's moment as the result first shows: a glint across the digits
+ * (`copy`, the digits again, the band clipped to their shapes), sparkles
+ * twinkling on them (around them too in the best tenth), and a personal
+ * best's confetti bursting from them. Drawn over the digits, taking no
+ * room; none with Reduce Motion (globals.css).
+ */
+function TimeMoment({ look, copy }: { look: TimeLook; copy: ReactNode }) {
+  const lead = EVALUATION_LOOK.leadMs;
+  const ms = LOOK_MS[look];
+  const sparkles = SPARKLES.slice(0, LOOK_SPARKLES[look]);
+  const twinkle = EVALUATION_LOOK.twinkleMs;
+  const step = sparkles.length > 1 ? (ms - twinkle) / (sparkles.length - 1) : 0;
+  return (
+    <span aria-hidden data-ui="ResultTime.moment" data-look={look} className="eval-moment pointer-events-none absolute inset-0">
+      <span className="eval-glint absolute inset-0" style={{ animationDelay: `${lead}ms`, animationDuration: `${EVALUATION_LOOK.glintMs}ms` }}>{copy}</span>
+      {sparkles.map((s, i) => (
+        <Sparkle key={i} style={{
+          left: `${s.x}%`, top: `${s.y}%`, width: `${s.size}em`, height: `${s.size}em`, margin: `-${s.size / 2}em 0 0 -${s.size / 2}em`,
+          animationDelay: `${lead + 120 + i * step}ms`, animationDuration: `${twinkle}ms`,
+        }} />
+      ))}
+      {look === 'best' && (
+        <span data-ui="ResultTime.confetti" className="absolute top-1/2 left-1/2 z-10">
+          {CONFETTI.map((c, i) => (
+            <span key={i} className="eval-confetti absolute rounded-[2px]" style={{
+              width: c.w, height: c.h, margin: `${-c.h / 2}px 0 0 ${-c.w / 2}px`, background: c.colour,
+              boxShadow: c.colour === '#ffffff' ? 'inset 0 0 0 1px rgb(161 161 170)' : undefined,
+              '--dx': `calc(${c.fx.toFixed(3)} * min(${EVALUATION_LOOK.confettiSpreadPx}px, 46vw))`,
+              '--dy': `${c.dy.toFixed(1)}px`, '--fall': `${c.fall.toFixed(1)}px`, '--rot': `${c.rot.toFixed(0)}deg`,
+              animationDelay: `${lead + c.delay}ms`, animationDuration: `${EVALUATION_LOOK.confettiMs}ms`,
+            } as CSSProperties} />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The green Best tag, its word in English in every language, set on its
+ * value's upper right corner like a sticker (over it a little, taking no
+ * room). It pops in after `delay` when `pop`, else is simply there.
+ */
+export function BestTag({ size, pop, delay = 0 }: { size: 'lg' | 'sm'; pop: boolean; delay?: number }) {
+  const shape = size === 'lg'
+    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-[13px] sm:text-[15px] tracking-wide'
+    : 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-[9px] tracking-wide';
+  return (
+    <span translate="no" data-ui="BestTag"
+      className={`pointer-events-none absolute z-10 font-sans leading-none font-bold whitespace-nowrap text-white shadow-sm bg-emerald-600 dark:bg-emerald-500 ${shape} ${pop ? 'eval-pop' : ''}`}
+      style={pop ? { animationDelay: `${delay}ms` } : undefined}>
+      Best
+    </span>
+  );
+}
+
+/**
+ * The result's time as judged: its moment once as the result first shows
+ * (`fresh`; TimeMoment), then what it keeps: one small sparkle at the
+ * digits' upper right in the best quarter, two in the best tenth, the Best
+ * tag for a personal best. `copy` is the digits again, for the glint.
  */
 export function JudgedTime({ judgement, fresh, copy, children }: { judgement: TimeJudgement | null; fresh: boolean; copy: ReactNode; children: ReactNode }) {
-  const reasons = useReasons();
-  // The sweep once, as the result first shows: a record reopened or a look coming later has none.
-  const [sweep] = useState(fresh);
   if (!judgement) return children;
-  const glow = judgement.look !== 'good';
+  return <Judged judgement={judgement} fresh={fresh} copy={copy}>{children}</Judged>;
+}
+
+function Judged({ judgement, fresh, copy, children }: { judgement: TimeJudgement; fresh: boolean; copy: ReactNode; children: ReactNode }) {
+  const reasons = useReasons();
+  // The moment once, as the judgement first shows: a record reopened has its marks only.
+  const [play] = useState(fresh);
+  // While it plays, the time is drawn over what is around it (the cube kept in view above), so the confetti is seen.
+  const [over, setOver] = useState(play);
+  useEffect(() => {
+    if (!over) return;
+    const done = setTimeout(() => setOver(false), EVALUATION_LOOK.leadMs + Math.max(EVALUATION_LOOK.greatMs, EVALUATION_LOOK.confettiMs) + 200);
+    return () => clearTimeout(done);
+  }, [over]);
+  const { look } = judgement;
+  const marks = look === 'best' ? 0 : look === 'great' ? EVALUATION_LOOK.greatMarks : EVALUATION_LOOK.goodMarks;
+  const after = EVALUATION_LOOK.leadMs + LOOK_MS[look];
   return (
-    <ReasonTip reason={reasons.time(judgement)} ui="ResultTime.judged" className="relative isolate inline-flex">
-      {glow && <span aria-hidden data-ui="ResultTime.glow" className="eval-glow pointer-events-none absolute -inset-x-[0.35em] -inset-y-[0.3em] -z-10" />}
+    <ReasonTip reason={reasons.time(judgement)} ui="ResultTime.judged" className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
       {children}
-      {sweep && judgement.look === 'best' && <span aria-hidden className="eval-sweep pointer-events-none absolute inset-0">{copy}</span>}
+      {Array.from({ length: marks }, (_, i) => (
+        <Sparkle key={i} className={`eval-mark ${play ? 'eval-mark-in' : ''} ${i === 0 ? 'top-[-0.12em] right-[-0.3em] size-[0.3em]' : 'top-[0.16em] right-[-0.5em] size-[0.19em]'}`}
+          style={play ? { animationDelay: `${after - 200 + i * 120}ms` } : undefined} />
+      ))}
+      {look === 'best' && <BestTag size="lg" pop={play} delay={EVALUATION_LOOK.leadMs + 150} />}
+      {play && <TimeMoment look={look} copy={copy} />}
+    </ReasonTip>
+  );
+}
+
+/**
+ * A small value with a Best tag (ao5, ao12, Moves, TPS), giving its reason
+ * on a press. It pops in after the time's moment when the result is fresh.
+ */
+export function BestValue({ reason, ui, children }: { reason: string; ui: string; children: ReactNode }) {
+  const fresh = useContext(EvaluationFreshContext);
+  const evaluation = useContext(StageEvaluationContext);
+  const [pop] = useState(fresh);
+  return (
+    <ReasonTip reason={reason} ui={ui} className="relative inline-flex">
+      {children}
+      <BestTag size="sm" pop={pop} delay={smallTagDelay(evaluation.time?.look)} />
     </ReasonTip>
   );
 }
@@ -165,21 +331,31 @@ export function JudgedTime({ judgement, fresh, copy, children }: { judgement: Ti
 /**
  * The averages as of the solve, in the line under the time: "ao5 17.512
  * ao12 18.034", small and muted, each once there are enough solves; a
- * personal best's in green.
+ * personal best's with its Best tag.
  */
 export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average | null }) {
+  const reasons = useReasons();
   const items = [['ao5', ao5], ['ao12', ao12]] as const;
   if (!ao5 && !ao12) return null;
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-3 text-xs">
-      {items.map(([name, average]) => average && (
-        <span key={name} className="flex items-baseline gap-1">
-          <span className="font-medium text-zinc-400 dark:text-zinc-500">{name}</span>
-          <span className={`font-mono tabular-nums ${average.best ? `${GOOD_TEXT} font-semibold` : 'text-zinc-500 dark:text-zinc-400'}`}>
-            {formatSolveTime(average.ms, { average: true })}
+    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-4 text-xs">
+      {items.map(([name, average]) => {
+        if (!average) return null;
+        const value = (
+          <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{formatSolveTime(average.ms, { average: true })}</span>
+        );
+        return (
+          <span key={name} className="flex items-baseline gap-1">
+            <span className="font-medium text-zinc-400 dark:text-zinc-500">{name}</span>
+            {average.best ? (
+              <BestValue ui={`ResultTime.${name}Best`}
+                reason={reasons.figureBest(name, average.previous === null ? '-' : formatSolveTime(average.previous, { average: true }))}>
+                {value}
+              </BestValue>
+            ) : value}
           </span>
-        </span>
-      ))}
+        );
+      })}
     </span>
   );
 }

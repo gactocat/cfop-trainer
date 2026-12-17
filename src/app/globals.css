@@ -414,33 +414,70 @@ html[data-timer-focus] body > footer {
   .pb-in { animation: loader-in 200ms ease-out both; }
 }
 
-/* A result judged among the solver's best tenth (JudgedTime): a soft green
-   glow behind the digits, faded out well inside its box. */
-.eval-glow {
-  background: radial-gradient(closest-side, rgb(16 185 129 / 0.16), rgb(16 185 129 / 0.06) 60%, transparent);
-}
-html[data-theme="dark"] .eval-glow {
-  background: radial-gradient(closest-side, rgb(52 211 153 / 0.16), rgb(52 211 153 / 0.05) 60%, transparent);
-}
-/* A fresh personal best: one light band across the digits (a copy of them
-   over them, the band clipped to their shapes), after the time lands. */
-@keyframes eval-sweep {
+/* A judged result's time (SolveEvaluation.tsx): its moment as it first
+   shows, a glint across the digits (a copy of them over them, the band
+   clipped to their shapes), sparkles twinkling, a personal best's confetti
+   bursting from them; then the marks it keeps, a small sparkle or two and
+   the green Best tag, which pops in. Timings come inline (EVALUATION_LOOK).
+   With Reduce Motion, the marks only, still. */
+@keyframes eval-glint {
   from { background-position: 100% 0; }
   to { background-position: 0% 0; }
 }
-.eval-sweep {
-  background-image: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.85) 50%, transparent 60%);
+.eval-glint {
+  background-image: linear-gradient(105deg, transparent 34%, rgb(252 211 77) 44%, rgb(245 158 11) 50%, rgb(252 211 77) 56%, transparent 66%);
   background-size: 300% 100%;
   background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
-  animation: eval-sweep 700ms ease-in-out 350ms 1 both;
+  animation: eval-glint 650ms ease-in-out 1 both;
 }
-.eval-sweep, .eval-sweep * {
+.eval-glint, .eval-glint * {
   color: transparent !important;
 }
+.eval-sparkle {
+  color: rgb(245 158 11);
+  filter: drop-shadow(0 0 3px rgb(251 191 36 / 0.75));
+}
+html[data-theme="dark"] .eval-sparkle {
+  color: rgb(252 211 77);
+}
+@keyframes eval-twinkle {
+  0% { scale: 0; rotate: -40deg; opacity: 0; }
+  35% { scale: 1.2; opacity: 1; }
+  65% { scale: 0.9; opacity: 1; }
+  100% { scale: 0; rotate: 50deg; opacity: 0; }
+}
+.eval-moment .eval-sparkle {
+  animation: eval-twinkle 620ms ease-in-out 1 both;
+}
+@keyframes eval-confetti {
+  0% { translate: 0 0; rotate: 0deg; scale: 0.3; opacity: 1; }
+  38% { translate: var(--dx) var(--dy); scale: 1; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  78% { opacity: 1; }
+  100% { translate: calc(var(--dx) * 1.12) calc(var(--dy) + var(--fall)); rotate: var(--rot); scale: 0.9; opacity: 0; }
+}
+.eval-confetti {
+  animation: eval-confetti 1200ms cubic-bezier(0.1, 0.75, 0.3, 1) 1 both;
+}
+@keyframes eval-pop {
+  0% { scale: 0; opacity: 0; }
+  60% { scale: 1.25; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
+}
+.eval-pop {
+  animation: eval-pop 280ms cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
+}
+@keyframes eval-mark-in {
+  from { scale: 0.3; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+.eval-mark-in {
+  animation: eval-mark-in 320ms ease-out 1 both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .eval-sweep { display: none; }
+  .eval-moment { display: none; }
+  .eval-pop, .eval-mark-in { animation: none; }
 }
 
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while

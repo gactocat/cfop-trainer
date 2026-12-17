@@ -1,12 +1,13 @@
 // A solve's result judged against the solver's own recent solves of its
 // kind (Full Solve, Cross, F2L and LL each apart): how its time placed,
 // how its recognition's share placed, which stage figures stood out, and
-// its ao5 / ao12 as of that solve. Developer mode only for now
+// its ao5 / ao12 as of that solve, and whether its time, ao5, ao12, moves
+// or TPS is its best yet. Developer mode only for now
 // (SolveResult). Everything is read from the records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
 
-import type { SolveStage } from '@/lib/solve/cfop-split';
-import { modeRecordStages } from '@/lib/solve/mode-record';
+import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
+import { modeMoveCount, modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
@@ -30,6 +31,38 @@ export const EVALUATION = {
   /** At most this many good and this many bad stage figures on one solve, the most extreme first. */
   stageGoodMax: 2,
   stageBadMax: 2,
+} as const;
+
+/**
+ * How a judged time is drawn (SolveEvaluation.tsx), in one place: the
+ * moment as a result first shows (a glint across the digits, sparkles,
+ * a personal best's confetti), then the marks it keeps.
+ */
+export const EVALUATION_LOOK = {
+  /** The moment starts this long after the result shows, once the time has landed. */
+  leadMs: 350,
+  /** How long the moment lasts: the best quarter, the best tenth, a personal best. */
+  goodMs: 1000,
+  greatMs: 1500,
+  bestMs: 1200,
+  /** The glint's pass across the digits. */
+  glintMs: 650,
+  /** Sparkles twinkling on (and, in the best tenth, around) the digits. */
+  goodSparkles: 3,
+  greatSparkles: 6,
+  bestSparkles: 6,
+  /** One sparkle's twinkle. */
+  twinkleMs: 620,
+  /** A personal best's confetti: pieces, how far they fly sideways and up at most (px), how long they last. */
+  confetti: 36,
+  confettiSpreadPx: 190,
+  confettiRisePx: 150,
+  confettiMs: 1200,
+  /** The marks kept after the moment: static sparkles by the digits. */
+  goodMarks: 1,
+  greatMarks: 2,
+  /** A small value's Best tag pops in this long. */
+  tagPopMs: 280,
 } as const;
 
 /** The stages judged one by one: CFOP's, not a layer of LBL / M2L. */
@@ -62,6 +95,13 @@ export interface Average {
   ms: number;
   /** Better than every average of as many before it. */
   best: boolean;
+  /** The best average of as many before it (null with none). */
+  previous: number | null;
+}
+
+/** A figure that beat every earlier one of its kind (fewest moves, highest TPS): the best before it. */
+export interface FigureBest {
+  previous: number;
 }
 
 export interface SolveEvaluation {
@@ -71,9 +111,13 @@ export interface SolveEvaluation {
   stages: StageMark[];
   ao5: Average | null;
   ao12: Average | null;
+  /** Fewer moves than every earlier solve with a count. */
+  moves: FigureBest | null;
+  /** A higher TPS than every earlier solve with one. */
+  tps: FigureBest | null;
 }
 
-export const NO_EVALUATION: SolveEvaluation = { time: null, recogShare: null, stages: [], ao5: null, ao12: null };
+export const NO_EVALUATION: SolveEvaluation = { time: null, recogShare: null, stages: [], ao5: null, ao12: null, moves: null, tps: null };
 
 /**
  * `value`'s place among `others` counted from the good end (`lower` is
@@ -120,6 +164,31 @@ function solveFigures(record: SolveRecord): SolveFigures | null {
   return figures;
 }
 
+const countOf = new WeakMap<SolveRecord, number | null>();
+
+/** A solve's move count as its figures show it, read once; null for one without (timed by hand) or a DNF. */
+function moveCount(record: SolveRecord): number | null {
+  if (countOf.has(record)) return countOf.get(record)!;
+  const moves = record.penalty === 'dnf' ? undefined : modeMoveCount(record);
+  const count = moves === undefined || moves <= 0 ? null : moves;
+  countOf.set(record, count);
+  return count;
+}
+
+const tpsOf = (record: SolveRecord): number | null => {
+  const moves = moveCount(record);
+  return moves === null ? null : solveTps(moves, record.ms);
+};
+
+/** Whether `value` beats every one of `before` (fewer, or more with `higher`), strictly; never with none before. */
+function figureBest(value: number | null, before: readonly (number | null)[], higher: boolean): FigureBest | null {
+  if (value === null) return null;
+  const known = before.filter((v): v is number => v !== null);
+  if (known.length === 0) return null;
+  const previous = higher ? Math.max(...known) : Math.min(...known);
+  return (higher ? value > previous : value < previous) ? { previous } : null;
+}
+
 /**
  * The solve `record` judged against `solves`, its kind's solves newest first
  * (with or without it: one just recorded may not be kept yet), the solves
@@ -138,11 +207,15 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
     const ms = averageOf(times, n, index);
     if (ms === null) return null;
     const best = bestAverageOf(times.slice(index + 1), n);
-    return { ms, best: ms !== DNF && best !== null && best !== DNF && ms < best };
+    return { ms, best: ms !== DNF && best !== null && best !== DNF && ms < best, previous: best === DNF ? null : best };
   };
 
   const evaluation: SolveEvaluation = { ...NO_EVALUATION, ao5: averageAt(5), ao12: averageAt(12) };
   if (record.penalty === 'dnf') return evaluation;
+
+  // Moves and TPS, against every earlier solve with them (DNFs left out).
+  evaluation.moves = figureBest(moveCount(record), before.map(moveCount), false);
+  evaluation.tps = figureBest(tpsOf(record), before.map(tpsOf), true);
 
   // The time, against the finished solves of the last 50.
   const finished = recent.map(countedMs).filter((t) => t !== DNF);
@@ -199,7 +272,17 @@ export function previewEvaluation(evaluation: SolveEvaluation, record: SolveReco
   const of = EVALUATION.window;
   if (preview !== 'stages') {
     const rank = preview === 'best' ? 1 : preview === 'great' ? 3 : 9;
-    return { ...evaluation, time: { look: preview, rank, of } };
+    const time: TimeJudgement = { look: preview, rank, of };
+    if (preview !== 'best') return { ...evaluation, time };
+    // A personal best shows every Best at once: its averages, moves and TPS as well (as far as it has them).
+    const average = (a: Average | null): Average | null => a && a.ms !== DNF ? { ...a, best: true, previous: a.previous ?? a.ms + 500 } : a;
+    const moves = moveCount(record);
+    const tps = tpsOf(record);
+    return {
+      ...evaluation, time, ao5: average(evaluation.ao5), ao12: average(evaluation.ao12),
+      moves: moves === null ? null : evaluation.moves ?? { previous: moves + 4 },
+      tps: tps === null ? null : evaluation.tps ?? { previous: Math.max(0, tps - 0.4) },
+    };
   }
   const own = solveFigures(record);
   if (!own) return evaluation;

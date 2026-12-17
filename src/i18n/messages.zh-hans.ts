@@ -618,6 +618,7 @@ export const zhHans: TranslatedMessages = {
   'solve.eval.lowest': '最近 {of} 次中第 {rank} 低',
   'solve.eval.stage': '{stage} 的 {measure}：{placing}',
   'solve.eval.measure': '{measure}：{placing}',
+  'solve.eval.figureBest': '{figure} 个人最佳 (此前 {previous})',
   'solve.inspection.aria': '观察中：长按后松开开始',
   'solve.penalty.plus2Aria': '加 2 秒',
   'solve.penalty.dnfAria': '记为 DNF',

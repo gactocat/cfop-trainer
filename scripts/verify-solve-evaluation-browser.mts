@@ -8,11 +8,17 @@
 // served for a developer account by a stand-in Supabase (nothing reaches a
 // real one). Checked: with developer mode off, a fresh personal best has its
 // PB chip and no averages, as before; on, the chip is gone and the averages
-// take its line, a solve's page has its time green (and its glow in the best
-// tenth), the stages two green and two orange figures and a green
-// recognition ring, a reason line opens on a press, nothing is judged with
-// fewer than 20 solves, and the time stays where it was. `--shots` saves the
-// screens for the owner at 390 and 1440 px, light and dark.
+// take its line; the time keeps its colour, plays its moment (glint,
+// sparkles, a personal best's confetti) as a result first shows or while a
+// preview is chosen, and a record reopened has its still marks only (a
+// sparkle or two, a best's Best tag); a personal best preview tags the
+// time, ao5, ao12, Moves and TPS, inside a 320 px window in every language
+// and over no other value; the stages two green and two orange figures and
+// a green recognition ring; a reason line opens on a press; nothing is
+// judged with fewer than 20 solves; Reduce Motion has no moment; and the
+// time stays where it was throughout. `--shots` saves the screens for the
+// owner at 390 and 1440 px, light and dark, the moments frame by frame and
+// as a video.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,11 +75,13 @@ async function standIn(context: BrowserContext) {
 
 const browser = await chromium.launch();
 
-async function open(options: { scheme?: 'light' | 'dark'; locale?: string; devMode?: boolean; width?: number; preview?: string; reduced?: boolean } = {}) {
-  const { scheme = 'light', locale = 'ja-JP', devMode = true, width = 390, preview = 'none', reduced = false } = options;
+async function open(options: { scheme?: 'light' | 'dark'; locale?: string; devMode?: boolean; width?: number; preview?: string; reduced?: boolean; video?: string } = {}) {
+  const { scheme = 'light', locale = 'ja-JP', devMode = true, width = 390, preview = 'none', reduced = false, video } = options;
+  const viewport = { width, height: width >= 1000 ? 900 : 844 };
   const context = await browser.newContext({
-    viewport: { width, height: width >= 1000 ? 900 : 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale,
+    viewport, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
+    ...(video ? { recordVideo: { dir: video, size: viewport } } : {}),
   });
   await standIn(context);
   await context.addInitScript(({ session, devMode, preview }) => {
@@ -120,7 +128,14 @@ for (const scheme of ['light', 'dark'] as const) {
   await context.close();
 }
 
-// --- A solve's page in each look, at 390 and 1440, light and dark.
+/** The page scrolled so the time is near the top, its line and figures in view. */
+async function toTime(page: Page) {
+  // Its top just under the header, or under the cube kept in view above it.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(150);
+}
+
+// --- A solve's page reopened in each look, at 390 and 1440, light and dark: still marks, no moment.
 for (const width of [390, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
     const context = await open({ scheme, width });
@@ -131,13 +146,14 @@ for (const width of [390, 1440]) {
       if (look === 'slow') assert.equal(await judged.count(), 0, 'a slow solve has nothing');
       else {
         assert.equal(await judged.count(), 1, `${look} judged`);
-        assert.equal(await page.locator('[data-ui="ResultTime.glow"]').count(), look === 'top25' ? 0 : 1, `${look} glow`);
+        assert.equal(await page.locator('[data-ui="ResultTime.moment"]').count(), 0, `${look}: no moment on a record reopened`);
+        assert.equal(await judged.locator('.eval-mark').count(), look === 'top25' ? 1 : look === 'top10' ? 2 : 0, `${look} marks`);
+        assert.equal(await judged.locator('[data-ui="BestTag"]').count(), look === 'best' ? 1 : 0, `${look} Best tag`);
       }
       assert.ok(await centred(page) < 1, `${look}: the time centred`);
-      assert.match(await page.locator('[data-ui="ResultTime.averages"]').innerText(), /ao5\s+\d+\.\d{3}\s+ao12\s+\d+\.\d{3}/);
-      await page.evaluate(() => window.scrollTo(0, document.querySelector('[data-ui="ResultTime"]')!.getBoundingClientRect().top + window.scrollY - 360));
-      await page.waitForTimeout(200);
-      await shot(page, `${look}-${width}-${scheme}`);
+      assert.match(await page.locator('[data-ui="ResultTime.averages"]').innerText(), /ao5\s+\d+\.\d{3}(\s+Best)?\s+ao12\s+\d+\.\d{3}(\s+Best)?/);
+      await toTime(page);
+      await shot(page, `record-${look}-${width}-${scheme}`);
     }
     // The stages: two green, two orange and the green ring.
     await record(page, 'cfop', ids.stages);
@@ -153,7 +169,6 @@ for (const width of [390, 1440]) {
     const tip = page.locator('[data-ui="ReasonTip"]');
     await tip.waitFor();
     assert.match(await tip.innerText(), /直近 50 回で(遅い|速い|高い)方から \d+ 番目/);
-    await shot(page, `stages-reason-${width}-${scheme}`);
     await page.mouse.click(5, 300);
     assert.equal(await tip.count(), 0, 'closed by a press elsewhere');
     // The time's reason.
@@ -165,31 +180,146 @@ for (const width of [390, 1440]) {
   }
 }
 
-// --- English, top 10 %.
-{
-  const context = await open({ locale: 'en-US' });
+/** The evaluation's animations held at `ms` from its start (delays included). */
+async function holdAt(page: Page, ms: number) {
+  await page.evaluate((ms) => document.getAnimations().forEach((a) => {
+    if (!(a as CSSAnimation).animationName?.startsWith('eval-')) return;
+    a.pause();
+    a.currentTime = ms;
+  }), ms);
+  await page.waitForTimeout(60);
+}
+
+/** The digits' box, to see that nothing moves while the moment plays. */
+const digitsBox = (page: Page) => page.locator('[data-ui="ResultTime"] [data-ui="TimerDigits"]').first().boundingBox();
+
+/** A record's page opened with a preview chosen: the moment plays; held mid-way and after it. */
+async function previewMoment(page: Page, look: 'good' | 'great' | 'best', name: string, mid: number) {
+  await record(page, 'cfop', ids.slow);
+  await page.waitForSelector('[data-ui="ResultTime.moment"]', { state: 'attached' });
+  await holdAt(page, 0);
+  await toTime(page);
+  const before = await digitsBox(page);
+  await holdAt(page, mid);
+  await shot(page, `${name}-mid`);
+  const during = await digitsBox(page);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.waitForTimeout(80);
+  await shot(page, `${name}-after`);
+  const after = await digitsBox(page);
+  for (const box of [during, after]) assert.deepEqual(box, before, `${look}: the digits stay put`);
+  assert.ok(await centred(page) < 1, `${look}: centred`);
+}
+
+// --- The moments, by the preview, at 390 and 1440, light and dark.
+for (const width of [390, 1440]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const [look, mid] of [['good', 800], ['great', 900], ['best', 820]] as const) {
+      const context = await open({ scheme, width, preview: look });
+      const page = await context.newPage();
+      await previewMoment(page, look, `moment-${look}-${width}-${scheme}`, mid);
+      const sparkles = await page.locator('[data-ui="ResultTime.moment"] .eval-sparkle').count();
+      assert.equal(sparkles, look === 'good' ? 3 : 6, `${look}: sparkles`);
+      assert.equal(await page.locator('[data-ui="ResultTime.confetti"]').count(), look === 'best' ? 1 : 0, `${look}: confetti`);
+      if (look === 'best') {
+        assert.equal(await page.locator('[data-ui="BestTag"]').count(), 5, 'Best on the time, ao5, ao12, Moves and TPS');
+        // A small value's reason.
+        await page.locator('[data-ui="SolveFigures.movesBest"]').click();
+        assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /Moves の自己ベスト \(これまで \d+\)/);
+        await shot(page, `best-reason-moves-${width}-${scheme}`);
+      }
+      await context.close();
+    }
+  }
+}
+
+// --- The moments frame by frame, and as a video, at 390 light.
+for (const look of ['best', 'great'] as const) {
+  if (!SHOTS) break;
+  const context = await open({ preview: look });
   const page = await context.newPage();
-  await record(page, 'cfop', ids.great);
-  await page.evaluate(() => window.scrollTo(0, document.querySelector('[data-ui="ResultTime"]')!.getBoundingClientRect().top + window.scrollY - 360));
-  await page.locator('[data-ui="ResultTime.judged"]').click();
-  assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /#2 of your last 50 \(top 4%\)/);
-  await shot(page, 'top10-390-light-en');
+  await record(page, 'cfop', ids.slow);
+  await page.waitForSelector('[data-ui="ResultTime.moment"]', { state: 'attached' });
+  await holdAt(page, 0);
+  await toTime(page);
+  const frames = look === 'best' ? [0, 380, 480, 600, 760, 950, 1200, 1700] : [0, 450, 650, 850, 1100, 1400, 1700, 2100];
+  for (const [i, ms] of frames.entries()) {
+    await holdAt(page, ms);
+    await shot(page, `frames-${look}-390-light-${i + 1}-${ms}ms`);
+  }
+  await context.close();
+  // The video: the page opened, then reloaded twice, the moment playing each time.
+  const recorded = await open({ preview: look, video: join(SHOTS, `video-${look}`) });
+  const playing = await recorded.newPage();
+  for (let i = 0; i < 2; i++) {
+    await record(playing, 'cfop', ids.slow);
+    await playing.evaluate(() => document.getAnimations().forEach((a) => { a.currentTime = 0; }));
+    await playing.waitForTimeout(2200);
+  }
+  await recorded.close();
+}
+
+// --- Reduce Motion: the marks and tags only, still.
+for (const scheme of ['light', 'dark'] as const) {
+  const context = await open({ scheme, preview: 'best', reduced: true });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.slow);
+  assert.equal(await page.locator('[data-ui="ResultTime.moment"]').isVisible(), false, 'no moment');
+  assert.equal(await page.locator('[data-ui="BestTag"]').count(), 5);
+  assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith('eval-')).length), 0, 'nothing moves');
+  await toTime(page);
+  await shot(page, `reduced-best-390-${scheme}`);
   await context.close();
 }
 
-// --- 320 wide, every language: the ao line fits on one line.
-for (const locale of ['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR']) {
-  const context = await open({ locale, width: 320 });
+// --- English, a personal best.
+{
+  const context = await open({ locale: 'en-US', preview: 'best' });
   const page = await context.newPage();
-  await record(page, 'cfop', ids.great);
+  await record(page, 'cfop', ids.slow);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await toTime(page);
+  await shot(page, 'best-390-light-en');
+  await page.locator('[data-ui="SolveFigures.tpsBest"]').click();
+  assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /Your best TPS \(before: \d+\.\d\d\)/);
+  await context.close();
+  // English, top 10 %: the time's reason.
+  const top10 = await open({ locale: 'en-US' });
+  const page2 = await top10.newPage();
+  await record(page2, 'cfop', ids.great);
+  await page2.locator('[data-ui="ResultTime.judged"]').click();
+  assert.match(await page2.locator('[data-ui="ReasonTip"]').innerText(), /#2 of your last 50 \(top 4%\)/);
+  await top10.close();
+}
+
+// --- 320 wide, every language, a personal best: every tag inside the window and over no other value.
+for (const locale of ['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR']) {
+  const context = await open({ locale, width: 320, preview: 'best' });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.slow);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
   const line = page.locator('[data-ui="ResultTime.averages"]');
   const box = (await line.boundingBox())!;
   assert.ok(box.height <= 20 && box.x >= 0 && box.x + box.width <= 320, `${locale}: the ao line fits`);
-  await page.evaluate(() => window.scrollTo(0, document.querySelector('[data-ui="ResultTime"]')!.getBoundingClientRect().top + window.scrollY - 300));
-  await page.locator('[data-ui="ResultTime.judged"]').click();
-  const tip = (await page.locator('[data-ui="ReasonTip"]').boundingBox())!;
-  assert.ok(tip.x >= 0 && tip.x + tip.width <= 320, `${locale}: the reason inside the window`);
-  await shot(page, `ao-320-${locale}`);
+  const clash = await page.evaluate(() => {
+    const tags = [...document.querySelectorAll('[data-ui="BestTag"]')];
+    const values = [...document.querySelectorAll('[data-ui="ResultTime.averages"] .font-mono, [data-ui="ResultTime.averages"] .font-medium, [data-ui="Figure"] dd, [data-ui="Figure"] dt')];
+    const problems: string[] = [];
+    for (const tag of tags) {
+      const t = tag.getBoundingClientRect();
+      if (t.left < 0 || t.right > document.documentElement.clientWidth) problems.push(`${tag.parentElement?.dataset.ui} outside`);
+      for (const value of values) {
+        if (value.contains(tag) || tag.parentElement?.contains(value) || value.closest('[data-ui="Figure"]')?.contains(tag)) continue;
+        const v = value.getBoundingClientRect();
+        const overlap = Math.min(t.right, v.right) - Math.max(t.left, v.left) > 1 && Math.min(t.bottom, v.bottom) - Math.max(t.top, v.top) > 1;
+        if (overlap) problems.push(`${tag.parentElement?.dataset.ui} over ${value.textContent}`);
+      }
+    }
+    return problems;
+  });
+  assert.deepEqual(clash, [], `${locale}: the tags clear`);
+  await toTime(page);
+  await shot(page, `best-320-${locale}`);
   await context.close();
 }
 
@@ -216,31 +346,31 @@ for (const scheme of ['light', 'dark'] as const) {
     await handSolve(page);
     await page.waitForSelector('[data-ui="ResultTime.judged"]');
     assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip in developer mode');
-    // Mid-sweep, held there, then after it.
-    await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'eval-sweep'));
-    await page.evaluate(() => {
-      const sweep = document.getAnimations().find((a) => (a as CSSAnimation).animationName === 'eval-sweep')!;
-      sweep.pause();
-      sweep.currentTime = 350 + 330;
-    });
+    // Mid-moment, held there, then after it.
+    await page.waitForSelector('[data-ui="ResultTime.confetti"]', { state: 'attached' });
+    await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'eval-glint'));
+    await page.evaluate(() => document.getAnimations().forEach((a) => {
+      if ((a as CSSAnimation).animationName?.startsWith('eval-')) { a.pause(); a.currentTime = 760; }
+    }));
     await page.waitForTimeout(100);
-    await shot(page, `pb-sweep-mid-${width}-${scheme}`);
+    await shot(page, `pb-fresh-mid-${width}-${scheme}`);
     await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
     await page.waitForTimeout(100);
     assert.ok(await centred(page) < 1, 'the PB time centred');
-    await shot(page, `pb-after-${width}-${scheme}`);
+    assert.equal(await page.locator('[data-ui="ResultTime.judged"] [data-ui="BestTag"]').count(), 1, 'Best on the time');
+    await shot(page, `pb-fresh-after-${width}-${scheme}`);
     await context.close();
   }
 }
 
-// --- Developer mode off: today's screen, its PB chip, no averages, no colour.
+// --- Developer mode off: today's screen, its PB chip, no averages, no marks.
 {
   const context = await open({ devMode: false });
   const page = await context.newPage();
   await handSolve(page);
   await page.waitForSelector('[data-ui="PbChip"]');
   assert.equal(await page.locator('[data-ui="ResultTime.averages"]').count(), 0);
-  assert.equal(await page.locator('[data-ui="ResultTime.judged"]').count(), 0);
+  assert.equal(await page.locator('[data-ui="ResultTime.judged"], [data-ui="BestTag"]').count(), 0);
   await page.waitForTimeout(600);
   await shot(page, 'devmode-off-pb-390-light');
   await record(page, 'cfop', ids.stages, false);
@@ -249,7 +379,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 // --- The preview forces each look on a slow solve.
-for (const [preview, selector] of [['good', 'ResultTime.judged'], ['great', 'ResultTime.glow'], ['best', 'ResultTime.glow'], ['stages', 'SolveStages.judged']] as const) {
+for (const [preview, selector] of [['good', 'ResultTime.judged'], ['great', 'ResultTime.moment'], ['best', 'BestTag'], ['stages', 'SolveStages.judged']] as const) {
   const context = await open({ preview });
   const page = await context.newPage();
   await record(page, 'cfop', ids.slow);
