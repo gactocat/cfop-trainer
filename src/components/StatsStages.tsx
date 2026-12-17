@@ -15,7 +15,7 @@ import { CubeColourMark } from './CubeColourMark';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
-import { Badge, CARD, Icon, Loader, Panel, Segmented } from './ui';
+import { CARD, Icon, LinkChip, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
@@ -59,7 +59,7 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
         const met = caseOf(c.id);
         return (
           <div key={c.id} role="row" className="col-span-full grid grid-cols-subgrid items-center py-1">
-            <span role="rowheader" className="min-w-0"><Badge href={stageCaseHref(met)}>{stageCaseName(met)}</Badge></span>
+            <span role="rowheader" className="min-w-0"><LinkChip href={stageCaseHref(met)}>{stageCaseName(met)}</LinkChip></span>
             <span role="cell" className={`${NUM} text-right`}>{c.count}</span>
             <span role="cell" className={`${CELL_TIME} text-right`}>{caseTime(c.ms)}</span>
             <span role="cell" className={`${NUM} text-right`}>{caseTime(c.recognitionMs)}</span>

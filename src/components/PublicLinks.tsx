@@ -8,9 +8,9 @@ import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 export function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useT();
   return <nav data-ui="PublicLinks" aria-label={t('legal.links')} className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
-    <Link href="/privacy" onClick={onNavigate} className="press-dim hover:underline">{t('privacy.title')}</Link>
-    <Link href="/support" onClick={onNavigate} className="press-dim hover:underline">{t('support.title')}</Link>
-    {INQUIRY_FORM_ON && <Link href="/contact" onClick={onNavigate} className="press-dim hover:underline">{t('legal.contact')}</Link>}
+    <Link href="/privacy" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-zinc-700 dark:hover:text-zinc-200">{t('privacy.title')}</Link>
+    <Link href="/support" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-zinc-700 dark:hover:text-zinc-200">{t('support.title')}</Link>
+    {INQUIRY_FORM_ON && <Link href="/contact" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-zinc-700 dark:hover:text-zinc-200">{t('legal.contact')}</Link>}
   </nav>;
 }
 

@@ -21,6 +21,7 @@ export function CubeColourChoice({ practice }: { practice: Practice }) {
   const f2l = practice === 'f2l';
   return (
     <Segmented
+      swatches
       label={t(f2l ? 'settings.cubeColour.bottom' : 'settings.cubeColour.top')}
       value={mounted ? (f2l ? oppositeColour(top) : top) : null}
       onChange={(colour) => setTop(f2l ? oppositeColour(colour) : colour)}

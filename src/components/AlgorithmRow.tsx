@@ -9,7 +9,7 @@ import { prefixAuf } from '@/lib/f2l-auf';
 import { bestSeconds, formatSeconds } from '@/lib/stats';
 import type { Practice } from '@/types/practice';
 import { Tokens } from './CubeSteps';
-import { Chip, DeleteIcon, EditIcon, iconButtonClass, PlayIcon, StarIcon, StopIcon, StopwatchIcon } from './ui';
+import { DeleteIcon, EditIcon, iconButtonClass, MarkChip, PlayIcon, StarIcon, StopIcon, StopwatchIcon } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
 const STARRED: Record<Practice, MessageKey> = {
@@ -83,7 +83,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
               <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-sm leading-7 break-words text-zinc-900 dark:text-zinc-50">
                 {aufDisplay === 'cube' ? (
                   <>
-                    {record.auf !== 'U0' && <Chip className="mr-2 align-[1px]">{record.auf}</Chip>}
+                    {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
                     {moves}
                   </>
                 ) : moves}

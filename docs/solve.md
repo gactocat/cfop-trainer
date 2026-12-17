@@ -1414,7 +1414,8 @@ page is an outlined chip with a small chevron (`LinkChip`), something that
 opens in place a small tinted box (the hint mark), and a
 mark that is not pressed (Stuck, a skip) a dashed outline with no fill
 (`MarkChip`). The evaluation's figures and tags are not pressed, and a
-stage's play is muted as the row's other marks, not green.
+stage's play is muted as the row's other marks, not green. The rest of the
+app follows the same rule (AGENTS.md, Conventions).
 The hint mark opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;
 the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,

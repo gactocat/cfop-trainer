@@ -18,12 +18,11 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, INPUT, LINK, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, CARD, INPUT, LoaderArea } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
 const input = `${INPUT} mt-1 font-normal`;
-const textAction = `${LINK} text-xs`;
 /** Words for an action that should not draw the eye (Delete account). */
 const quietAction = 'press-dim text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-200';
 function authError(error: unknown): MessageKey {
@@ -196,10 +195,12 @@ export function AccountPanel() {
           </div>
         </section>}
         {/* Kept while the account loads, its words giving way to the Loader. */}
-        {(state.mode === 'account' || state.mode === 'loading') && <button className={textAction} disabled={busy || !state.online || state.saving || state.mode === 'loading'} onClick={() => {
+        <div className="flex flex-wrap gap-2">
+        {(state.mode === 'account' || state.mode === 'loading') && <button className={button} disabled={busy || !state.online || state.saving || state.mode === 'loading'} onClick={() => {
           if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
         }}><BusyLabel busy={state.mode === 'loading' && !state.error}>{t('account.reload')}</BusyLabel></button>}
-        <div><button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button></div>
+        <button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>
+        </div>
         {/* Deleting is kept apart from Sign out, below a wide gap, and asked
             for by quiet words; the danger colour waits for the confirmation. */}
         <section data-ui="AccountPanel.delete" className="mt-8 border-t border-zinc-200 pt-3 dark:border-zinc-800">
@@ -216,7 +217,7 @@ export function AccountPanel() {
             </>}
             <div className="flex flex-wrap gap-3">
               <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
-              <button type="button" className={textAction} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
+              <button type="button" className={button} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
             </div>
           </form> : <button type="button" disabled={busy || !state.online} className={quietAction} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
         </section>
@@ -226,9 +227,9 @@ export function AccountPanel() {
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.checkEmail.open')}</p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.checkEmail.missing')}</p>
         <button type="button" className={button} disabled={busy || !state.online} onClick={() => { void resend(); }}><BusyLabel busy={busy}>{t('account.checkEmail.resend')}</BusyLabel></button>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-          <button type="button" disabled={busy} className={textAction} onClick={() => leaveSent('signIn')}>{t('account.signIn')}</button>
-          <button type="button" disabled={busy} className={textAction} onClick={() => leaveSent('signUp')}>{t('account.checkEmail.otherAddress')}</button>
+        <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+          <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signIn')}>{t('account.signIn')}</button>
+          <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signUp')}>{t('account.checkEmail.otherAddress')}</button>
         </div>
       </section> : <>
         {(recovery || mode !== 'signIn') && <h3 className="text-sm font-medium">{t(recovery ? 'account.newPassword' : `account.${mode}`)}</h3>}
@@ -258,12 +259,12 @@ export function AccountPanel() {
           </>}
           <button className={buttonClass('primary')} disabled={busy || !state.online || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
-        {!recovery && <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-          {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={textAction} onClick={() => {
+        {!recovery && <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+          {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {
             setMode(item); setError(null); setNotice(null);
           }}>{t(`account.${item}`)}</button>)}
         </div>}
-        {(recovery || state.error === 'session') && <button className={textAction} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
+        {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
       {notice && <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t(notice)}</p>}
       {(error || callbackError) && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t(error ?? callbackError ?? 'account.linkFailed')}</p>}

@@ -6,7 +6,7 @@ import { startAccountSession } from '@/lib/account-session';
 import { reloadAccount } from '@/lib/persistence';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from 'next/navigation';
-import { LINK, LoaderArea } from './ui';
+import { buttonClass, LoaderArea } from './ui';
 import { PREVIEW_ATTRIBUTE, PREVIEW_LOADER_ATTRIBUTE } from '@/lib/display-hint';
 
 export function AccountSession() {
@@ -35,7 +35,7 @@ export function StorageStatus({ floating = false }: { floating?: boolean }) {
       {(state.error === 'load' || state.error === 'conflict') && (
         <button disabled={!state.online} onClick={() => {
           if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
-        }} className={`${LINK} mt-1`}>{t('account.reload')}</button>
+        }} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('account.reload')}</button>
       )}
     </div>
   );
@@ -85,7 +85,7 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
       {ready || preview ? <WritableArea preview={preview}>{children}</WritableArea> : pending ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : (
-        <button className={`${LINK} text-sm`} onClick={openAccountDialog}>{t('account.open')}</button>
+        <button className={buttonClass('secondary')} onClick={openAccountDialog}>{t('account.open')}</button>
       )}
     </Fragment>
   </>;

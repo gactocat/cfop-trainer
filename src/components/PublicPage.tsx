@@ -31,7 +31,7 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
         <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.data.vercelPolicy')}</a>
         <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.analytics.posthogPolicy')}</a>
       </span>}
-      {section === 'delete' && <button type="button" onClick={openAccountDialog} className={`${LINK} underline`}>{t('account.open')}</button>}
+      {section === 'delete' && <button type="button" onClick={openAccountDialog} className={buttonClass('secondary', 'sm')}>{t('account.open')}</button>}
       {section === 'contact' && form && <>
         <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-1`}>{t('support.contact.form')}</Link>
         <p className={`pt-1 ${PHRASES}`}><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>

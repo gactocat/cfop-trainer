@@ -282,21 +282,10 @@ export function Chip({ children, className = '' }: { children: ReactNode; classN
 }
 
 /**
- * A short name on a quiet fill (a case met in a solve's stages), unlike
- * `Chip`, which is a word in an outline. With `href` it leads there.
- */
-export function Badge({ children, href, className = '' }: { children: ReactNode; href?: string; className?: string }) {
-  const look = `inline-flex h-[18px] items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium leading-none bg-zinc-200/80 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200 ${className}`;
-  return href
-    ? <Link data-ui="Badge" href={href} className={`${look} transition-colors hover:bg-zinc-300/80 dark:hover:bg-zinc-600/70`}>{children}</Link>
-    : <span data-ui="Badge" className={look}>{children}</span>;
-}
-
-/**
- * The result screens' rule for what can be pressed (shape, not colour):
- * a short name that leads to another page (a case met in a solve's stages)
- * is an outline with no fill and a small chevron at its end. Elsewhere a
- * case's link is still a `Badge` until those screens follow the rule too.
+ * The app's rule for what can be pressed (shape, not colour): a short name
+ * that leads to another page (a case met in a solve's stages, a slow case in
+ * Stats, a missed case in a drill) is an outline with no fill and a small
+ * chevron at its end.
  */
 export function LinkChip({ children, href, className = '' }: { children: ReactNode; href: string; className?: string }) {
   return (
@@ -310,7 +299,7 @@ export function LinkChip({ children, href, className = '' }: { children: ReactNo
 
 /**
  * A mark that is not a control (a pair that stood as no case, Stuck; a
- * stage's skip), beside the result's case chips: a dashed outline, no fill,
+ * stage's skip; an algorithm's AUF), beside the result's case chips: a dashed outline, no fill,
  * muted words, so it never reads as one of them.
  */
 export function MarkChip({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -402,10 +391,14 @@ export interface SegmentedOption<T extends string> {
 
 /**
  * One choice among a few, side by side (theme, AUF, setup on or
- * off). The chosen one is filled. `value` null shows none chosen (before the
- * stored choice is known in the browser). `vertical` stacks long options.
+ * off). The chosen one is a raised pill on the grey track, never the primary
+ * buttons' green fill, so a choice does not read as the button that starts
+ * something. `swatches` (options that are colours) rings the chosen colour
+ * instead, as the solve settings' `Swatches` do. `value` null shows none
+ * chosen (before the stored choice is known in the browser). `vertical`
+ * stacks long options.
  */
-export function Segmented<T extends string>({ label, value, options, onChange, vertical = false, mono = false, className = '' }: {
+export function Segmented<T extends string>({ label, value, options, onChange, vertical = false, mono = false, swatches = false, className = '' }: {
   /** The choice's name, for screen readers. */
   label: string;
   value: T | null;
@@ -413,6 +406,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
   onChange: (value: T) => void;
   vertical?: boolean;
   mono?: boolean;
+  swatches?: boolean;
   className?: string;
 }) {
   return (
@@ -437,11 +431,13 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
             }}
             className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
               iconOnly ? 'w-9 justify-center' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5'
-            } ${mono ? 'font-mono' : ''} ${active
-              ? 'bg-emerald-600 text-white'
+            } ${mono ? 'font-mono' : ''} ${active && !swatches
+              ? 'bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:text-zinc-50 dark:ring-white/10'
               : 'text-zinc-600 hover:bg-white/70 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-100'}`}
           >
-            {option.icon}
+            {swatches && active
+              ? <span className="flex rounded-[3px] ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-800">{option.icon}</span>
+              : option.icon}
             {option.label}
           </button>
         );

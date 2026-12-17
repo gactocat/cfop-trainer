@@ -26,6 +26,7 @@ export function F2LSlotColours() {
   return (
     <Segmented
       label={t('settings.f2lSlot.coloursAria')}
+      swatches
       value={mounted ? slot.colours : null}
       onChange={(colours) => setSlot({ colours })}
       options={slotPairs(mounted ? top : 'yellow').map((colours) => ({

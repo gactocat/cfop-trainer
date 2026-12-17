@@ -33,12 +33,12 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
-import { CasePill, CaseRow } from './PllTwoSideDrill';
+import { CaseRow } from './PllTwoSideDrill';
 
 // The AUF drill (developer mode only for now, docs/drills.md): a PLL with
 // its algorithm, and the turn of the top before it or after it
@@ -567,7 +567,8 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
         </div>
         {missed.length > 0 && (
           <CaseRow label={cube ? 'Hesitated' : 'Missed'}>
-            {missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
+            {/* Each missed case leads to its page, to look at it again. */}
+            {missed.map((id) => <LinkChip key={id} href={`/pll/${id}`}><span translate="no">{id}</span></LinkChip>)}
           </CaseRow>
         )}
         <button data-ui="AufDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>

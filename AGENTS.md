@@ -301,6 +301,20 @@ without an error).
   `press-shrink`, and something that must not look pressed with `press-none`.
   A choice made by hand also calls `selectionHaptic()` (`lib/haptics.ts`),
   once per change.
+- What can be pressed is told by its shape, never by colour alone; colour
+  carries meaning (green good, orange bad, amber a hint). A short name that
+  leads to another page is a `LinkChip` (an outline, no fill, a small
+  chevron: a case in a result's stages, in Stats, a drill's missed case);
+  something that opens in place a small tinted box (the hint mark); a mark
+  that is not pressed a `MarkChip` (a dashed outline: Stuck, a skip, an
+  algorithm's AUF). Numbers and values are never pressed. Green fill means
+  a primary button only: a chosen option is a raised white pill
+  (`Segmented`) or a dark ring round a colour (`Swatches`, `Segmented`'s
+  `swatches`), never the green fill (a `Switch`'s green "on" is allowed as
+  a meaning colour). A link to another page at a page's foot or in running
+  text is underlined (`PublicLinks`, `LINK` with `underline`). An action
+  outside running text is never coloured words alone: it is a button
+  (`buttonClass('secondary', 'sm')` for a quiet one).
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.
