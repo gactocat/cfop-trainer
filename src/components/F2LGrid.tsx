@@ -13,9 +13,9 @@ import { splitF2LAuf } from '@/lib/f2l-auf';
 import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { f2lSelectionPresets } from '@/lib/f2l-selection-presets-store';
-import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
+import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
-import { StopwatchIcon } from './ui';
+import { CaseCardStats } from './CaseCardStats';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
@@ -136,14 +136,6 @@ export function F2LGrid() {
                           {t('common.f2lCase', { number: f2l.number })}
                         </span>
                       </span>
-                      {/* The best time, as text: no fill, so it does not look like a button. */}
-                      {best !== null && (
-                        <span title={t('common.best')} className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
-                          <StopwatchIcon className="size-3.5 text-zinc-400 dark:text-zinc-500" />
-                          <span className="sr-only">{t('common.best')} </span>
-                          {formatSeconds(best)}
-                        </span>
-                      )}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
@@ -157,13 +149,7 @@ export function F2LGrid() {
                         />
                       </CaseMorph>
                     </div>
-                    {/* ao5 once there are five times; no dash before that. */}
-                    {ao5 !== null && (
-                      <div className="mt-auto pt-2 text-center text-[11px] text-zinc-500 font-mono">
-                        ao5{' '}
-                        <span className="text-zinc-700 dark:text-zinc-300">{formatSeconds(ao5)}</span>
-                      </div>
-                    )}
+                    <CaseCardStats best={best} ao5={ao5} />
                 </>
               );
               return (
