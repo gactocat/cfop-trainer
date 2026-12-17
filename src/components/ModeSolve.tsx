@@ -323,6 +323,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
           corner={<ShareButton record={result} size="sm" from="result" pb={pb} />}
           pb={pb}
+          history={solves.status === 'loading' ? undefined : solves.solves}
           arrive
           penalty={result.timer === 'hand' && <PenaltyButtons record={result} />}
           scrambleAction={(

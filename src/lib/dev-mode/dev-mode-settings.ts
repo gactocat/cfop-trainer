@@ -111,3 +111,43 @@ export function setTimePercent(part: keyof TimePercents, percent: number) {
   try { window.localStorage.setItem(DEV_TIME_SCALE_KEY, JSON.stringify(next)); } catch { /* kept for this page */ }
   percentListeners.forEach((listener) => listener());
 }
+
+// The evaluation preview (solve-evaluation.ts): a look forced on every
+// result judged while developer mode is on, so each can be seen without a
+// solve that fast. Kept on this device only; 'none' leaves results as they are.
+export const DEV_EVAL_PREVIEW_KEY = 'cfop:dev-eval-preview:v1';
+
+/** The looks the preview forces: none, the time's three, or the stages' colours. */
+export type EvaluationPreview = 'none' | 'good' | 'great' | 'best' | 'stages';
+export const EVALUATION_PREVIEWS: readonly EvaluationPreview[] = ['none', 'good', 'great', 'best', 'stages'];
+
+let cachedPreview: EvaluationPreview | null = null;
+const previewListeners = new Set<() => void>();
+
+function readPreview(): EvaluationPreview {
+  try {
+    const raw = window.localStorage.getItem(DEV_EVAL_PREVIEW_KEY);
+    const value: unknown = raw === null ? null : JSON.parse(raw);
+    return EVALUATION_PREVIEWS.includes(value as EvaluationPreview) ? value as EvaluationPreview : 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+export function getEvalPreviewSnapshot(): EvaluationPreview {
+  if (typeof window === 'undefined') return 'none';
+  cachedPreview ??= readPreview();
+  return cachedPreview;
+}
+export const getEvalPreviewServerSnapshot = (): EvaluationPreview => 'none';
+
+export function subscribeEvalPreview(listener: () => void) {
+  previewListeners.add(listener);
+  return () => { previewListeners.delete(listener); };
+}
+
+export function setEvalPreview(preview: EvaluationPreview) {
+  cachedPreview = preview;
+  try { window.localStorage.setItem(DEV_EVAL_PREVIEW_KEY, JSON.stringify(preview)); } catch { /* kept for this page */ }
+  previewListeners.forEach((listener) => listener());
+}

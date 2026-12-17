@@ -34,6 +34,8 @@ import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
+import { AverageLine, JudgedTime, StageEvaluationContext, useEvaluationOn, useSolveEvaluation } from './SolveEvaluation';
+import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatTps, shownPace } from '@/lib/shown-time';
 import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
 
@@ -457,8 +459,11 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
  * A personal best on a result (personal-best.ts): a small green chip, its
  * words in English in every language, in the line kept under the time
  * (DigitsArea's `under`), so nothing moves as it comes. It fades in.
+ * Not in developer mode, whose result has its averages there instead.
  */
 export function PbChip({ label }: { label: string }) {
+  // Developer mode judges a result instead (SolveEvaluation): no chip there.
+  if (useEvaluationOn()) return null;
   return (
     <span data-ui="PbChip" className="pb-in inline-flex h-5 items-center rounded-full bg-emerald-50 px-2 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-600/20 ring-inset dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-400/25">
       {label}
@@ -1036,8 +1041,14 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false, nav }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false, nav, history }: {
   record: SolveRecord;
+  /**
+   * Its kind's solves as shown, newest first, to judge it against (developer
+   * mode, SolveEvaluation): its time's colour, its stages' and its averages.
+   * None on a shared solve's page, which has no history.
+   */
+  history?: readonly SolveRecord[];
   /** The records beside this one (SolveNeighbours), in a row over the lead and the corner. */
   nav?: ReactNode;
   label: string;
@@ -1055,6 +1066,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
 }) {
   // Its times as developer mode shows them (shown-solve.ts).
   const record = useShownSolve(measured);
+  const evaluation = useSolveEvaluation(record, history);
   // A solve timed by hand is shown held as the scramble orientation set for its kind.
   const { frame } = useSolveSettings(record.event);
   const head = Boolean(lead || corner || nav);
@@ -1095,16 +1107,27 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               </div>
             </div>
           )}
+          <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
-              <DigitsArea room={false} under={record.penalty === 'dnf' ? (
-                <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>
-              ) : pb && <PbChip key={pb} label={pb} />}>
+              <DigitsArea room={false} under={(
+                <>
+                  {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>}
+                  {/* Judged, the averages as of the solve take the PB chip's place (beside a DNF's time measured). */}
+                  {evaluation ? (
+                    <span className={record.penalty === 'dnf' ? 'ml-3' : ''}><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></span>
+                  ) : record.penalty !== 'dnf' && pb && <PbChip key={pb} label={pb} />}
+                </>
+              )}>
                 <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
-                    {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
-                      : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
-                      : <ReplayClock ms={record.ms} size="inherit" />}
+                    <JudgedTime judgement={evaluation?.time ?? null} fresh={arrive} copy={(
+                      record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" /> : <TimerDigits ms={record.ms} size="inherit" />
+                    )}>
+                      {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
+                        : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" tone={evaluation?.time ? 'good' : 'plain'} />
+                        : <ReplayClock ms={record.ms} size="inherit" tone={evaluation?.time ? 'good' : 'plain'} />}
+                    </JudgedTime>
                   </div>
                 </div>
               </DigitsArea>
@@ -1113,6 +1136,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               {actions && <div className="flex items-center gap-2">{actions}</div>}
             </div>
           </ResultBody>
+          </StageEvaluationContext.Provider>
         </div>
         </div>
       )}

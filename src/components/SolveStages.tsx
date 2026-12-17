@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
@@ -19,6 +19,8 @@ import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { selectionHaptic } from '@/lib/haptics';
+import type { Placing, StageMeasure } from '@/lib/solve/solve-evaluation';
+import { BAD_TEXT, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, useReasons } from './SolveEvaluation';
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -174,11 +176,11 @@ const RING_C = 2 * Math.PI * RING_R;
  * Recognition's share as a ring: the share as its arc from the top round in
  * the timer digits' colour (execution, the rest, the gray track).
  */
-export function RecogRing({ pct, className = 'size-5' }: { pct: number; className?: string }) {
+export function RecogRing({ pct, className = 'size-5', good = false }: { pct: number; className?: string; good?: boolean }) {
   return (
     <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
       <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-900 dark:stroke-zinc-50"
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-zinc-900 dark:stroke-zinc-50'}
         strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
     </svg>
   );
@@ -190,17 +192,20 @@ export function RecogRing({ pct, className = 'size-5' }: { pct: number; classNam
  * (`ring` smaller), at the end of the stages' bar. From the table's own
  * figures (recog-exec.ts), the final ones whatever the replay.
  */
-export function RecogShare({ split, ring, className = 'px-1' }: { split: RecogExec; ring?: string; className?: string }) {
+export function RecogShare({ split, ring, className = 'px-1', low = null }: { split: RecogExec; ring?: string; className?: string; low?: Placing | null }) {
   const { t } = useT();
-  return (
+  const reasons = useReasons();
+  const share = (
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
-      <RecogRing pct={split.recognitionPct} className={ring} />
+      <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{split.recognitionPct}%</span>
+        <span className={`font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>{split.recognitionPct}%</span>
       </span>
     </span>
   );
+  // Among the solver's lowest (developer mode, SolveEvaluation): green, its reason on a press.
+  return low ? <ReasonTip reason={reasons.recogShare(low)} ui="RecogShare.judged">{share}</ReasonTip> : share;
 }
 
 /**
@@ -353,9 +358,21 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   const fit = useStagesFit(record);
+  // A result judged in developer mode: its standing-out figures coloured (SolveEvaluation).
+  const evaluation = useContext(StageEvaluationContext);
+  const reasons = useReasons();
+  const judged = (stage: SolveStage, measure: StageMeasure, figure: string): ReactNode => {
+    const mark = stageMarkOf(evaluation, stage, measure);
+    if (!mark) return figure;
+    return (
+      <ReasonTip reason={reasons.stage(mark)} ui="SolveStages.judged" className={`relative z-[1] ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
+        {figure}
+      </ReasonTip>
+    );
+  };
   if (stages.length === 0) return null;
   return (
-    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} />} className={`w-full ${STAGES_PANEL} ${className}`}>
+    <Panel title={t('solve.stage.section')} icon={STAGES_ICON} aside={split && <RecogShare split={split} low={evaluation.recogShare} />} className={`w-full ${STAGES_PANEL} ${className}`}>
       {/*
         A wide table scrolls sideways, never up and down: a box that scrolls
         one way scrolls the other too, and a vertical range, however small
@@ -421,10 +438,10 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     </span>
                   ) : (
                     <>
-                      <span role="cell" className={TIME}>{formatStageTime(stage.ms)}</span>
+                      <span role="cell" className={TIME}>{judged(stage.stage, 'time', formatStageTime(stage.ms))}</span>
                       <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
-                      <span role="cell" className={NUM}>{formatTps(stage.tps)}</span>
-                      <span role="cell" className={NUM}>{formatStageTime(stage.recognitionMs)}</span>
+                      <span role="cell" className={NUM}>{judged(stage.stage, 'tps', formatTps(stage.tps))}</span>
+                      <span role="cell" className={NUM}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span>
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
                         const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;

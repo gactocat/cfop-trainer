@@ -23,8 +23,9 @@ export const ReplayClockContext = createContext<ReplayClockMode | null>(null);
  * its end. A time on the way is a shade lighter, so it does not read as the
  * result. The time recorded is laid under it, unseen, so the digits keep
  * its width and place whatever they read (a minute's figures included).
+ * `tone` is the time recorded's (green for a result judged good).
  */
-export function ReplayClock({ ms, size }: { ms: number; size?: 'lg' | 'inherit' }) {
+export function ReplayClock({ ms, size, tone = 'plain' }: { ms: number; size?: 'lg' | 'inherit'; tone?: 'plain' | 'good' }) {
   const mode = useContext(ReplayClockContext) ?? { kind: 'final' as const };
   const running = mode.kind === 'run' ? mode : null;
   const [tick, setTick] = useState<{ origin: number; ms: number } | null>(null);
@@ -43,7 +44,7 @@ export function ReplayClock({ ms, size }: { ms: number; size?: 'lg' | 'inherit' 
   return (
     <span data-ui="ReplayClock" className="grid justify-items-end [&>*]:[grid-area:1/1]">
       <span aria-hidden className="invisible flex"><TimerDigits ms={ms} size={size} /></span>
-      <TimerDigits ms={Math.min(ms, Math.max(0, shown))} tone={mode.kind === 'final' ? 'plain' : 'replay'} size={size} />
+      <TimerDigits ms={Math.min(ms, Math.max(0, shown))} tone={mode.kind === 'final' ? tone : 'replay'} size={size} />
     </span>
   );
 }

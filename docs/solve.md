@@ -501,6 +501,34 @@ do not replay to its stored stages (the cube resynced to another state
 mid-solve) keeps them, as does one from the first version whose scramble
 cannot be read. Nothing is written back.
 
+## A result judged (developer mode)
+
+While developer mode is on, a solve's result and a solve's page are judged
+against the solver's own recent solves of the kind
+(`lib/solve/solve-evaluation.ts`, `components/SolveEvaluation.tsx`), with
+colour only; a press (or the pointer, or focus) on a coloured figure gives
+its reason in one line. The numbers are `EVALUATION`'s first values.
+
+- The time, against the 50 solves before it (DNFs left out, +2 counted),
+  from 20: green in the best quarter, a soft green glow behind it in the
+  best tenth, and a personal best (the PB single rule) has one light sweep
+  across the digits as its result first shows.
+- Recognition's share, against the last 50 cube solves with stages: green
+  ring and figure in the lowest fifth.
+- Each CFOP stage (not LBL / M2L layers): Time in the fastest tenth or TPS
+  in the highest green; Time or Recog in the slowest tenth orange. At most
+  two of each, the most extreme first.
+- Under the time, where the PB chip was (gone in developer mode, on
+  practice results too): ao5 and ao12 as of the solve, a best one green.
+  The share image and the post keep their PB.
+
+Figures are read as shown, so the time scale applies. A shared solve's
+page has no history and is never judged. The settings' Evaluation preview
+forces one look on every judged result while it is chosen.
+`scripts/verify-solve-evaluation.mts` checks the rules on fixtures
+(`scripts/evaluation-solves.mjs`);
+`verify-solve-evaluation-browser.mts` checks the screens.
+
 ## Scrambles
 
 `lib/solver/two-phase.ts` is Kociemba's two-phase algorithm, written for this

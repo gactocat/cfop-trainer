@@ -2,16 +2,18 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { TIME_PERCENTS } from '@/lib/dev-mode/dev-mode-settings';
+import {
+  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, setEvalPreview, subscribeEvalPreview, TIME_PERCENTS, type EvaluationPreview,
+} from '@/lib/dev-mode/dev-mode-settings';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { AppModal } from './AppModal';
-import { BusyLabel, buttonClass, ChevronIcon, Icon, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
+import { BusyLabel, buttonClass, ChevronIcon, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // The admin console (/console), for the accounts the database lists as
 // developers only (others are sent to the top page): the app's developer
@@ -206,8 +208,34 @@ function DevModeSettings() {
           )}
         </SettingRow>
       )}
+      {enabled && <EvaluationPreviewRow />}
       {enabled && <ResetEverything />}
     </SettingsGroup>
+  );
+}
+
+const PREVIEW_LABEL: Record<EvaluationPreview, MessageKey> = {
+  none: 'devMode.evalPreview.none',
+  good: 'devMode.evalPreview.good',
+  great: 'devMode.evalPreview.great',
+  best: 'devMode.evalPreview.best',
+  stages: 'devMode.evalPreview.stages',
+};
+const PREVIEW_ICON = <Icon><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></Icon>;
+
+// The result's evaluation forced to one look (solve-evaluation.ts), so each
+// can be seen without a solve that fast: on every result and solve page
+// judged while it is chosen, back to the solves' own with None.
+function EvaluationPreviewRow() {
+  const { t } = useT();
+  const preview = useSyncExternalStore(subscribeEvalPreview, getEvalPreviewSnapshot, getEvalPreviewServerSnapshot);
+  return (
+    <SettingRow icon={PREVIEW_ICON} label={t('devMode.evalPreview')}>
+      <span data-ui="DevModeSettings.evalPreview">
+        <Select label={t('devMode.evalPreview')} value={preview} onChange={setEvalPreview} className="w-36"
+          options={EVALUATION_PREVIEWS.map((value) => ({ value, label: t(PREVIEW_LABEL[value]) }))} />
+      </span>
+    </SettingRow>
   );
 }
 

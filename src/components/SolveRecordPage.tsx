@@ -75,11 +75,12 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   );
 }
 
-function RecordView({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
+function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; onDelete: () => void }) {
   const { t } = useT();
   return (
     <SolveResult
       record={record}
+      history={history}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
       corner={(
@@ -107,7 +108,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
     if (shown) track('solve_record_viewed', { mode });
   }, [shown, mode]);
   if (record) {
-    return <RecordView mode={mode} record={record} onDelete={() => { setDeleted(record); goUp(); }} />;
+    return <RecordView mode={mode} record={record} history={solves} onDelete={() => { setDeleted(record); goUp(); }} />;
   }
   if (status === 'loading') return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;

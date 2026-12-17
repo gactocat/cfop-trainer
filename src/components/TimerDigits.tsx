@@ -17,12 +17,14 @@ const segments = localFont({
   fallback: ['ui-monospace', 'monospace'],
 });
 
-const TONE: Record<TimerTone | 'replay', string> = {
+const TONE: Record<TimerTone | 'replay' | 'good', string> = {
   held: 'text-rose-600 dark:text-rose-400',
   ready: 'text-emerald-600 dark:text-emerald-400',
   plain: 'text-zinc-900 dark:text-zinc-50',
   /** A replay's clock on the way, a shade lighter than the time recorded (ReplayClock). */
   replay: 'text-zinc-500 dark:text-zinc-400',
+  /** A result's time among the solver's best (SolveEvaluation), in the app's green. */
+  good: 'text-emerald-600 dark:text-emerald-400',
 };
 
 // `inherit` takes the size of what holds it (a result's time fitted to its column, SolveScreens).
@@ -65,7 +67,7 @@ export function TimerDigits({ ms, text, figure, suffix, tone = 'plain', mean = f
   text?: string;
   figure?: string;
   suffix?: string;
-  tone?: TimerTone | 'replay';
+  tone?: TimerTone | 'replay' | 'good';
   mean?: boolean;
   size?: keyof typeof SIZE;
 }) {

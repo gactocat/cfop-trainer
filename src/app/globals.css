@@ -414,6 +414,35 @@ html[data-timer-focus] body > footer {
   .pb-in { animation: loader-in 200ms ease-out both; }
 }
 
+/* A result judged among the solver's best tenth (JudgedTime): a soft green
+   glow behind the digits, faded out well inside its box. */
+.eval-glow {
+  background: radial-gradient(closest-side, rgb(16 185 129 / 0.16), rgb(16 185 129 / 0.06) 60%, transparent);
+}
+html[data-theme="dark"] .eval-glow {
+  background: radial-gradient(closest-side, rgb(52 211 153 / 0.16), rgb(52 211 153 / 0.05) 60%, transparent);
+}
+/* A fresh personal best: one light band across the digits (a copy of them
+   over them, the band clipped to their shapes), after the time lands. */
+@keyframes eval-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+.eval-sweep {
+  background-image: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.85) 50%, transparent 60%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: eval-sweep 700ms ease-in-out 350ms 1 both;
+}
+.eval-sweep, .eval-sweep * {
+  color: transparent !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eval-sweep { display: none; }
+}
+
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while
    it is held. It is drawn a step darker (lighter in dark) as a tint over
    its own fill, so every control's colours, hover included, go one step
