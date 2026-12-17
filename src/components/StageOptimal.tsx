@@ -17,7 +17,7 @@ import { ColourUnderline, JoinedColours } from './CubeColourMark';
 import { StepButtons, Tokens } from './CubeSteps';
 import { MovesHead, MovesHeadCell, useStepsPlay, type PlaySteps } from './OptimalCross';
 import { STAGE_LABEL, StageMark } from './SolveStages';
-import { AlgorithmsIcon, Badge, CARD, CubeIcon, Icon, Panel } from './ui';
+import { AlgorithmsIcon, CARD, CubeIcon, Icon, LinkChip, Panel } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
@@ -184,7 +184,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                 </MovesHead>
                 <div className={`${ROW} ${CARD} px-2 py-2 sm:px-3`}>
                   <span role="gridcell" className="col-span-full flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    {met && <Badge href={stageCaseHref(met)}>{stageCaseName(met)}</Badge>}
+                    {met && <LinkChip href={stageCaseHref(met)}>{stageCaseName(met)}</LinkChip>}
                     <span translate="no" className={`${MOVES} break-words`}>{algorithm}</span>
                   </span>
                 </div>

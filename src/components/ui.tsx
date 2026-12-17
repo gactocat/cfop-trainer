@@ -292,6 +292,35 @@ export function Badge({ children, href, className = '' }: { children: ReactNode;
     : <span data-ui="Badge" className={look}>{children}</span>;
 }
 
+/**
+ * The result screens' rule for what can be pressed (shape, not colour):
+ * a short name that leads to another page (a case met in a solve's stages)
+ * is an outline with no fill and a small chevron at its end. Elsewhere a
+ * case's link is still a `Badge` until those screens follow the rule too.
+ */
+export function LinkChip({ children, href, className = '' }: { children: ReactNode; href: string; className?: string }) {
+  return (
+    <Link data-ui="LinkChip" href={href}
+      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-[11px] font-medium leading-none text-zinc-700 transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:text-zinc-200 dark:hover:border-zinc-400 ${className}`}>
+      {children}
+      <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+    </Link>
+  );
+}
+
+/**
+ * A mark that is not a control (a pair that stood as no case, Stuck; a
+ * stage's skip), beside the result's case chips: a dashed outline, no fill,
+ * muted words, so it never reads as one of them.
+ */
+export function MarkChip({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-[11px] font-medium leading-none text-zinc-500 dark:border-zinc-600 dark:text-zinc-400 ${className}`}>
+      {children}
+    </span>
+  );
+}
+
 export function GearIcon() {
   return (
     <Icon>

@@ -89,13 +89,22 @@ export function stageMarkOf(evaluation: SolveEvaluation, stage: SolveStage, meas
 }
 
 /**
- * A figure that gives its reason in one line: on a press (again, or a
+ * A dotted line under a value that gives a reason when pressed (as an
+ * abbreviation's), in the value's own colour: the result screens show what
+ * can be pressed by its shape. `DOTTED_LG` is the big time's, thicker.
+ */
+export const DOTTED = "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[2px] after:border-b-[1.5px] after:border-dotted after:border-current after:content-['']";
+const DOTTED_LG = "after:pointer-events-none after:absolute after:inset-x-[0.04em] after:bottom-[-0.04em] after:border-b-2 after:border-dotted after:border-current after:opacity-60 after:content-['']";
+
+/**
+ * A figure that gives its reason in one line, a dotted line under it
+ * (`dotted`; none where the line goes under a part of it, RecogShare): on a press (again, or a
  * press anywhere else, closes it), while the pointer is over it, or while
  * it has the keyboard's focus. The line floats over the page next to it
  * (above when there is no room below), kept within the window, so nothing
  * moves; scrolling closes it.
  */
-export function ReasonTip({ reason, children, className = '', ui }: { reason: string; children: ReactNode; className?: string; ui?: string }) {
+export function ReasonTip({ reason, children, className = '', ui, dotted = DOTTED }: { reason: string; children: ReactNode; className?: string; ui?: string; dotted?: string }) {
   const [pinned, setPinned] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -126,7 +135,7 @@ export function ReasonTip({ reason, children, className = '', ui }: { reason: st
         if (event.key === 'Escape') { setPinned(false); setFocus(false); }
         if (event.key === 'Enter') setPinned((was) => !was);
       }}
-      className={`press-none cursor-help outline-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${className}`}>
+      className={`press-none relative cursor-help outline-none ${dotted} focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${className}`}>
       {children}
       {open && <TipLine id={id} anchor={anchor} text={reason} />}
     </span>
@@ -346,7 +355,7 @@ function Judged({ judgement, fresh, copy, children }: { judgement: TimeJudgement
   const marks = look === 'best' ? 0 : look === 'great' ? EVALUATION_LOOK.greatMarks : EVALUATION_LOOK.goodMarks;
   const after = EVALUATION_LOOK.leadMs + LOOK_MS[look];
   return (
-    <ReasonTip reason={reasons.time(judgement)} ui="ResultTime.judged" className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
+    <ReasonTip reason={reasons.time(judgement)} ui="ResultTime.judged" dotted={DOTTED_LG} className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
       {children}
       {Array.from({ length: marks }, (_, i) => (
         <Sparkle key={i} className={`eval-mark ${play ? 'eval-mark-in' : ''} ${i === 0 ? 'top-[-0.12em] right-[-0.3em] size-[0.3em]' : 'top-[0.16em] right-[-0.5em] size-[0.19em]'}`}
@@ -362,12 +371,12 @@ function Judged({ judgement, fresh, copy, children }: { judgement: TimeJudgement
  * A small value with a Best tag (ao5, ao12, Moves, TPS), giving its reason
  * on a press. It pops in after the time's moment when the result is fresh.
  */
-export function BestValue({ reason, ui, children }: { reason: string; ui: string; children: ReactNode }) {
+export function BestValue({ reason, ui, className = '', children }: { reason: string; ui: string; className?: string; children: ReactNode }) {
   const fresh = useContext(EvaluationFreshContext);
   const evaluation = useContext(StageEvaluationContext);
   const [pop] = useState(fresh);
   return (
-    <ReasonTip reason={reason} ui={ui} className="relative isolate inline-flex">
+    <ReasonTip reason={reason} ui={ui} className={`relative isolate inline-flex ${className}`}>
       {children}
       <BestTag size="sm" pop={pop} delay={smallTagDelay(evaluation.time?.look)} />
     </ReasonTip>
@@ -394,7 +403,7 @@ export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average 
           <span key={name} className="flex items-baseline gap-1">
             <span className="font-medium text-zinc-400 dark:text-zinc-500">{name}</span>
             {average.best ? (
-              <BestValue ui={`ResultTime.${name}Best`}
+              <BestValue ui={`ResultTime.${name}Best`} className="text-zinc-500 dark:text-zinc-400"
                 reason={reasons.figureBest(name, average.previous === null ? '-' : formatSolveTime(average.previous, { average: true }))}>
                 {value}
               </BestValue>

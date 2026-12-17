@@ -14,13 +14,13 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { MISTAKE, Tokens } from './CubeSteps';
-import { Badge, Chip, Icon, iconButtonClass, Loader, Panel, PlayIcon, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { Chip, Icon, iconButtonClass, LinkChip, Loader, MarkChip, Panel, PlayIcon, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Placing, StageMark as JudgedMark, StageMeasure } from '@/lib/solve/solve-evaluation';
-import { BAD_TEXT, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, StageTag, useReasons } from './SolveEvaluation';
+import { BAD_TEXT, DOTTED, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, StageTag, useReasons } from './SolveEvaluation';
 
 /** The judged figures' columns, left to right, for the order the stickers pop in. */
 const COLUMN_ORDER: Record<StageMeasure, number> = { time: 0, tps: 1, recog: 2 };
@@ -203,7 +203,7 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
-        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
+        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? `${GOOD_TEXT} ${DOTTED}` : 'text-zinc-600 dark:text-zinc-300'}`}>
           {split.recognitionPct}%
           {low && <StageTag kind="fast" index={0} />}
         </span>
@@ -211,7 +211,7 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
     </span>
   );
   // Among the solver's lowest (developer mode, SolveEvaluation): green and tagged Fast, its reason on a press.
-  return low ? <ReasonTip reason={reasons.recogShare(low)} ui="RecogShare.judged">{share}</ReasonTip> : share;
+  return low ? <ReasonTip reason={reasons.recogShare(low)} ui="RecogShare.judged" dotted="">{share}</ReasonTip> : share;
 }
 
 /**
@@ -246,7 +246,7 @@ function StageMoves({ notation, done, slips }: { notation: string; done: number 
 
 /**
  * A stage with a slip (a face turned more than needed, its moves' Mistake
- * tags), at the right end of its moves' line before the bulb: a badge's
+ * tags), at the right end of its moves' line before the hint mark: a badge's
  * height and corners on a faint red, a turn coming back on itself.
  */
 export function SlipMark() {
@@ -258,28 +258,47 @@ export function SlipMark() {
   );
 }
 
-/** The stage dialog's light bulb, the better way, at a badge's size. */
-const OPTIMAL_ICON = (
-  <Icon className="-mx-px size-3">
-    <path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />
-  </Icon>
-);
-const CHECK_ICON = <Icon className="size-3"><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+/** The bulb's glass and its base, at a badge's size: outlined while the hint is not known yet, filled when there is one. */
+function Bulb({ filled }: { filled: boolean }) {
+  return (
+    <Icon className="size-3 shrink-0">
+      <path d="M9 18h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" fill={filled ? 'currentColor' : 'none'} />
+    </Icon>
+  );
+}
+const CHECK_ICON = <Icon className="size-3 shrink-0"><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+
+/**
+ * The hint mark's tints, colour for meaning only: green for a stage already
+ * as short as the shortest (or one of its case's algorithms), amber (a
+ * hint: a golden yellow, never near the orange of Slow) for one the shortest beats, neutral
+ * until that is known.
+ */
+const HINT_TONE = {
+  done: 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25',
+  hint: 'bg-yellow-400/25 text-yellow-600 hover:bg-yellow-400/40 dark:bg-yellow-300/15 dark:text-yellow-300 dark:hover:bg-yellow-300/25',
+  unknown: 'bg-zinc-500/10 text-zinc-500 hover:bg-zinc-500/20 dark:bg-zinc-400/15 dark:text-zinc-400 dark:hover:bg-zinc-400/25',
+} as const;
 
 /**
  * A stage's shortest moves (its dialog), at the right end of the line of
- * the stage's moves: a badge's height, corners and size of type on a faint
- * green, with a bulb and how many moves fewer the shortest is, the number
- * alone (a check when the stage was already the shortest; the bulb alone
- * until that is known, a loader while a press waits for it). Over the name's press,
- * which is stretched over the row, and 44 pt on a touch screen.
+ * the stage's moves: a small tinted box, a badge's height and corners, so it
+ * reads as something that opens in place. One mark: a check alone when the
+ * stage was already the shortest; a filled bulb and how many moves fewer
+ * the shortest is, both in amber, when it was not; an outlined bulb until
+ * that is known, a loader while a press waits for it. As wide in every
+ * state (the widest's, "12"), so the moves beside it never wrap again. Over
+ * the name's press, which is stretched over the row, and 44 pt on a touch
+ * screen.
  */
-function OptimalBadge({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
+function HintMark({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
+  const state = waiting || fewer === null ? 'unknown' : fewer > 0 ? 'hint' : 'done';
   return (
-    <button type="button" data-ui="SolveStages.optimal" onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
-      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1 font-mono text-[11px] font-medium leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25`}>
-      {waiting ? <Loader className="size-3" /> : OPTIMAL_ICON}
-      {fewer === null ? null : fewer > 0 ? <span>{fewer}</span> : CHECK_ICON}
+    <button type="button" data-ui="SolveStages.hint" data-state={waiting ? 'waiting' : state} onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
+      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded px-1 font-mono text-[11px] font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
+      {waiting ? <Loader className="size-3" /> : state === 'done' ? CHECK_ICON : <Bulb filled={state === 'hint'} />}
+      {!waiting && state === 'hint' && <span>{fewer}</span>}
     </button>
   );
 }
@@ -287,16 +306,17 @@ function OptimalBadge({ fewer, waiting, label, onClick }: { fewer: number | null
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
 /**
- * The F2L (a pair's), OLL or PLL case the solve met, as a badge
- * beside the stage's name: its name as the app's lists give it, leading to
- * its page, or the skip.
+ * The F2L (a pair's), OLL or PLL case the solve met, beside the stage's
+ * name: its name as the app's lists give it in an outlined chip with a
+ * chevron, leading to its page (LinkChip), or the skip as a dashed mark
+ * that is not pressed (MarkChip; a press there is the row's).
  */
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = `relative z-[1] ${CASE}`;
-  if ('skip' in met) return <Badge className={place}>{t('solve.stage.skip')}</Badge>;
-  return <Badge href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</Badge>;
+  if ('skip' in met) return <MarkChip className={CASE}>{t('solve.stage.skip')}</MarkChip>;
+  return <LinkChip href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</LinkChip>;
 }
 
 /**
@@ -331,7 +351,7 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // the solve's page in the records (the share image draws the same table,
 // lib/share-image/card.tsx, without it); nothing without a cube. With
 // `onOptimal`, the stages in `optimal` (the cross, the pairs, OLL and PLL)
-// have a bulb at the right end of their moves' line that opens their
+// have a hint mark (HintMark) at the right end of their moves' line that opens their
 // shortest moves (StageOptimal.tsx). Recognition's share of
 // the whole sits at the right of the head (RecogShare). With `made` (where
 // the replay's cube is), each stage's moves are marked as a scramble's on a
@@ -342,7 +362,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   /** The stages whose shortest moves can be shown (the cross, the pairs that were made, OLL and PLL of a case), with `onOptimal`. */
   optimal?: ReadonlySet<SolveStage>;
   onOptimal?: (stage: SolveStage) => void;
-  /** A stage whose bulb was pressed before its answer was in: the loader in the bulb's place. */
+  /** A stage whose hint mark was pressed before its answer was in: the loader in its box. */
   optimalWaiting?: SolveStage | null;
   /** Per stage, the fewest moves it could have taken, once worked out. */
   optimalFewest?: Partial<Record<SolveStage, number>>;
@@ -441,13 +461,13 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                     <span className="flex min-w-0 items-center gap-0.5">
                       {!stage.skipped && met && <CaseBadge met={met} />}
                       {/* A pair that stood as no case: a piece of it in another slot. The word is the same in every language. */}
-                      {!stage.skipped && !met && stuck.has(stage.stage) && <Badge className={`relative z-[1] ${CASE}`}>{STUCK}</Badge>}
+                      {!stage.skipped && !met && stuck.has(stage.stage) && <MarkChip className={CASE}>{STUCK}</MarkChip>}
                     </span>
                   </span>
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
                     <span role="cell" aria-colspan={5} className="col-span-5 flex">
-                      <Chip>{t('solve.stage.skip')}</Chip>
+                      <Chip className="border-dashed">{t('solve.stage.skip')}</Chip>
                     </span>
                   ) : (
                     <>
@@ -458,7 +478,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
                         const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;
-                        const bulb = onOptimal && optimal?.has(stage.stage);
+                        const hint = onOptimal && optimal?.has(stage.stage);
                         // One of the case's algorithms: as good as the shortest (a check).
                         const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;
                         return (
@@ -471,13 +491,14 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                             </button>
                           )}
                           <span className="min-w-0 flex-1 max-[375px]:text-pretty group-data-[fit]/stages:text-pretty"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
-                          {(bulb || read?.slipped) && (
-                            // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the bulb.
+                          {(hint || read?.slipped) && (
+                            // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the hint mark.
                             <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
                               {read?.slipped && <SlipMark />}
-                              {bulb && (
-                                <OptimalBadge waiting={optimalWaiting === stage.stage} label={`${t('solve.stageOptimal.open')}: ${name}${fewer && fewer > 0 ? `, ${tn('solve.stageOptimal.more', fewer)}` : ''}`}
-                                  fewer={fewer} onClick={() => onOptimal!(stage.stage)} />
+                              {hint && (
+                                <HintMark waiting={optimalWaiting === stage.stage} fewer={fewer} onClick={() => onOptimal!(stage.stage)}
+                                  label={`${t('solve.stageOptimal.open')}: ${name}${fewer === null ? '' : `, ${fewer > 0 ? tn('solve.stageOptimal.more', fewer)
+                                    : t(read?.algorithm ? 'solve.stageOptimal.matched' : 'solve.stageOptimal.shortest')}`}`} />
                               )}
                             </span>
                           )}

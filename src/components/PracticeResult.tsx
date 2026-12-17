@@ -47,7 +47,7 @@ import { PracticeRuns } from './PracticeRuns';
 import { DigitsArea, PbChip } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import { STAGE_COLOUR } from './SolveStages';
-import { Badge, Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
+import { Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { formatTps, shownPace } from '@/lib/shown-time';
 
@@ -346,6 +346,9 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 // --- The result
 
 
+/** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
+const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-sm leading-5 font-semibold text-zinc-800 dark:text-zinc-100">{name}</p>;
+
 /** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
 const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
 
@@ -361,7 +364,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
           <div className="flex items-start gap-3">
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
-              <Badge>{result.name}</Badge>
+              <CaseName name={result.name} />
               {/* A smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
               <AlgorithmMoves player={player} follow={!replay.timed} className="mt-1" />
             </div>
@@ -393,7 +396,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
         <div className="flex items-start gap-3">
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">
-            <Badge>{result.name}</Badge>
+            <CaseName name={result.name} />
             <p translate="no" className="mt-1 font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{result.solution}</p>
           </div>
         </div>

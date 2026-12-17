@@ -1392,15 +1392,26 @@ that colour.
 ### A stage's shortest moves
 
 In Stages, the Cross row, each pair's, OLL's and PLL's (in every kind of
-solve that has them) have a light bulb at the right end of the line of
-the stage's moves (`SolveStages.optimal`), its room kept from the first
-frame for its widest ("−12") so the moves do not wrap again as its count
-comes in, and drawn over the line's height so the row is no taller: a
-badge's height, corners and type on a faint
-accent green, with how many moves fewer the shortest is than the stage's
-("−2"), a check when the stage was already the shortest, and the bulb
-alone until its answer is in (44 pt on a touch screen). The share image and
+solve that has them) have a hint mark at the right end of the line of
+the stage's moves (`SolveStages.hint`, `HintMark`): one small tinted box, a
+badge's height and corners, as wide in every state as its widest ("12") so
+the moves do not wrap again as its count comes in, and drawn over the
+line's height so the row is no taller. A check alone on green when the
+stage was already the shortest (or OLL / PLL was one of the case's
+algorithms); a filled bulb and how many moves fewer the shortest is, both
+in amber (a golden yellow, never near Slow's orange), when it was not; an
+outlined bulb on a neutral tint until its answer is in, a loader in the
+same box while a press waits (44 pt on a touch screen). The share image and
 a shared link's card have none.
+
+The result screens (a solve's result, its record page, a practice
+result) show what can be pressed by its shape and use colour only for
+meaning (green good, orange bad, amber a hint): a case that leads to its
+page is an outlined chip with a small chevron (`LinkChip`), something that
+opens in place a small tinted box (the hint mark), a value that gives its
+reason on a press (developer mode's evaluation) a dotted underline, and a
+mark that is not pressed (Stuck, a skip) a dashed outline with no fill
+(`MarkChip`).
 It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;
 the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,
@@ -1454,12 +1465,12 @@ have it; nothing is stored.
   or a wide turn one move, turns of one face in a row joined); the three
   shortest, presets of one count in their order. Their rows' cube follows
   the algorithm's rotations, wide turns and slices.
-- Every bulb's answer is worked out in the background as the solve is
+- Every hint mark's answer is worked out in the background as the solve is
   shown (result, record, shared solve), in the scramble worker
   (`findStageOptimal`), and kept for the page's life. The dialog opens with
   its answer in, as large as it stays: as many rows as there are of the
-  fewest (one to three), never room kept for more. A bulb pressed before its
-  answer is in shows the loader in its place, and the dialog opens when the
+  fewest (one to three), never room kept for more. A hint mark pressed before its
+  answer is in shows the loader in its box, and the dialog opens when the
   answer comes. `stage_optimal_opened` is sent once per opening.
 
 ```sh
