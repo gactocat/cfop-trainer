@@ -813,6 +813,7 @@ export const vi: TranslatedMessages = {
   "drillGuide.twoSide.slow": "Ba câu đúng chậm nhất",
   "drillGuide.twoSide.missed": "Các trường hợp sai",
   "drillGuide.cross.result": "Over: số bước thừa so với ít nhất",
+  "drillGuide.cross.result.time": "Plan và Exec: thời gian lên kế hoạch và giải",
   "drillGuide.cross.moves": "Số bước cross của bạn",
   "drillGuide.cross.fewest": "Số bước ít nhất có thể",
   "drillGuide.cross.over": "Số bước của bạn trừ số ít nhất",

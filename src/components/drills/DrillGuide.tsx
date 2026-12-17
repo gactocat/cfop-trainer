@@ -15,6 +15,13 @@ import { ChevronIcon } from '../ui';
 
 type Params = Record<string, string | number>;
 
+/**
+ * A term in Latin letters or digits stays on one line with the CJK word
+ * after it (F2L を, 1 拍, 15 秒): the space between them does not break, so
+ * a line never starts with a particle or a counter.
+ */
+const keepTerms = (text: string) => text.replace(/([A-Za-z0-9)%]) (?=[\u3040-\u30ff\u3400-\u9fff])/g, '$1\u00a0');
+
 export interface GuideRow {
   /** A heading (translated) or a figure's name (English in every language). */
   label: string;
@@ -93,7 +100,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
             <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>
             {title}
           </span>
-          <span className={`text-zinc-600 dark:text-zinc-400 ${shown && !keepSummary ? 'sr-only' : ''}`}>{summary}</span>
+          <span className={`text-zinc-600 dark:text-zinc-400 ${shown && !keepSummary ? 'sr-only' : ''}`}>{keepTerms(summary)}</span>
         </span>
         <ChevronIcon className={`size-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none dark:text-zinc-400 ${shown ? '-rotate-90' : 'rotate-90'}`} />
       </button>
@@ -106,7 +113,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
                 {steps.map((step, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="w-4 shrink-0 text-right font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}.</span>
-                    <span className="min-w-0">{step}</span>
+                    <span className="min-w-0">{keepTerms(step)}</span>
                   </li>
                 ))}
               </ol>
@@ -127,7 +134,7 @@ function Row({ row, wide }: { row: GuideRow; wide: boolean }): ReactNode {
   return (
     <div className={`grid grid-cols-subgrid ${wide ? 'col-span-2' : 'sm:col-span-2'}`}>
       <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm`}>{row.label}</dt>
-      <dd className="min-w-0">{row.text}</dd>
+      <dd className="min-w-0">{keepTerms(row.text)}</dd>
     </div>
   );
 }

@@ -822,6 +822,7 @@ export const zhHans: TranslatedMessages = {
   "drillGuide.twoSide.slow": "答对中最慢的 3 题",
   "drillGuide.twoSide.missed": "答错的情况",
   "drillGuide.cross.result": "Over：比最少步多出的步数",
+  "drillGuide.cross.result.time": "Plan 和 Exec：规划和还原的时间",
   "drillGuide.cross.moves": "你完成十字的步数",
   "drillGuide.cross.fewest": "最少步数",
   "drillGuide.cross.over": "你的步数减去最少步数",

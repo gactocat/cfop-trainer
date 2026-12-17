@@ -294,9 +294,10 @@ function CrossScreens({ drill }: { drill: Drill }) {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="CrossDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
-        <DrillResultGuide summary={'drillGuide.cross.result'} rows={[
+        {/* The line names a figure the result shows: Over with the moves counted (a smart cube), else Plan and Exec. */}
+        <DrillResultGuide summary={result.attempt.moves !== undefined ? 'drillGuide.cross.result' : 'drillGuide.cross.result.time'} rows={[
           ...(result.attempt.moves !== undefined ? [['Moves', 'drillGuide.cross.moves']] as const : []),
-          ['Fewest', 'drillGuide.cross.fewest'],
+          ...(result.attempt.fewest !== undefined ? [['Fewest', 'drillGuide.cross.fewest']] as const : []),
           ...(result.attempt.moves !== undefined ? [['Over', 'drillGuide.cross.over']] as const : []),
           ...(result.attempt.planMs !== null ? [['Plan', 'drillGuide.cross.plan']] as const : []),
           ['Exec', 'drillGuide.cross.exec'], ['Solved', 'drillGuide.cross.solved'],

@@ -812,6 +812,7 @@ export const fr: TranslatedMessages = {
   "drillGuide.twoSide.slow": "Vos trois bonnes réponses les plus lentes",
   "drillGuide.twoSide.missed": "Cas mal nommés",
   "drillGuide.cross.result": "Over : vos mouvements en trop sur le minimum",
+  "drillGuide.cross.result.time": "Plan et Exec : le temps de planifier et de résoudre",
   "drillGuide.cross.moves": "Vos mouvements pour la croix",
   "drillGuide.cross.fewest": "Le minimum de mouvements possible",
   "drillGuide.cross.over": "Vos mouvements moins le minimum",
