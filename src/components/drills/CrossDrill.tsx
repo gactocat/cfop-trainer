@@ -43,6 +43,7 @@ import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
+import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, resultKey, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The cross drills (developer mode only for now, docs/drills.md), one set
@@ -287,11 +288,19 @@ function CrossScreens({ drill }: { drill: Drill }) {
   if (!mounted) return null;
 
   const badge = <ColourBadge drill={drill} shape={shape} way={way} colours={wanted} />;
+  const useGuide = plan ? USE_GUIDES.crossPlan : USE_GUIDES.colourNeutral;
 
   if (result) {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="CrossDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+        <DrillResultGuide summary={resultKey('cross.result')} rows={[
+          ...(result.attempt.moves !== undefined ? [['Moves', resultKey('cross.moves')]] as const : []),
+          ['Fewest', resultKey('cross.fewest')],
+          ...(result.attempt.moves !== undefined ? [['Over', resultKey('cross.over')]] as const : []),
+          ...(result.attempt.planMs !== null ? [['Plan', resultKey('cross.plan')]] as const : []),
+          ['Exec', resultKey('cross.exec')], ['Solved', resultKey('cross.solved')],
+        ]} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -314,12 +323,14 @@ function CrossScreens({ drill }: { drill: Drill }) {
     const move = connected && screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' };
     return <VirtualCube practice={null} holding={null} guide={{ state, move }} still className="h-full w-full" />;
   })();
-  const ROOM = 'large:[--solve-room:13rem] large:[--solve-tail:2.25rem]';
+  // The guide band keeps its place, hidden, from the inspection to the report, so the cube stays as large.
+  const ROOM = GUIDED_ROOM;
+  const hiddenGuide = <DrillUseGuide guide={useGuide} hidden />;
 
   if (report) {
     // By hand: the timer stopped, say whether it is done (choosing, in which colour).
     return (
-      <SolveFrame label={t('drills.cross.report')} cube={<Blindfold open />} cubeSize="large" className={ROOM}
+      <SolveFrame label={t('drills.cross.report')} guide={hiddenGuide} cube={<Blindfold open />} cubeSize="large" className={ROOM}
         head={(
           <DigitsArea over={badge} under={report.planMs !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}</span>}>
             <TimerDigits ms={report.execMs} />
@@ -339,6 +350,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     return (
       <SolveFrame
         label={t('drills.cross.planning')}
+        guide={hiddenGuide}
         onPress={cubeRunning ? () => finish.current() : run === null && !connected ? hold.pressProps.onPointerDown : undefined}
         cube={cubeView}
         cubeSize="large"
@@ -381,11 +393,12 @@ function CrossScreens({ drill }: { drill: Drill }) {
   const tokens = rerouted ? screen!.tokens : scramble?.split(' ') ?? [];
   const done = !byCube || !screen ? null : screen.phase === 'ready' ? tokens.length : screen.routeKind === null ? null : screen.doneTokens;
   const cubeStatus = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
-  const status = cubeStatus ? (cubeStatus === 'solve.cube.syncing' || cubeStatus === 'solve.cube.routing' ? <Loader label={t(cubeStatus)} /> : t(cubeStatus))
-    : !connected && scramble ? t(plan ? 'drills.cross.tap.blind' : 'drills.cross.tap') : null;
+  // How to start without a cube is the guide band's.
+  const status = cubeStatus ? (cubeStatus === 'solve.cube.syncing' || cubeStatus === 'solve.cube.routing' ? <Loader label={t(cubeStatus)} /> : t(cubeStatus)) : null;
   return (
     <SolveFrame
       label={t(plan ? 'drills.cross.title' : 'drills.neutral.title')}
+      guide={<DrillUseGuide guide={useGuide} />}
       onPress={tapToInspect ? (event) => { event.preventDefault(); startInspection(); } : undefined}
       pressNear
       cube={cubeView}

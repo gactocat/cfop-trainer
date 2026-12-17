@@ -33,6 +33,7 @@ import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
+import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The PLL two-side drill (developer mode only for now, docs/drills.md): a
@@ -143,35 +144,37 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
 
   if (phase === 'intro' || !session) {
     return (
-      <section data-ui="TwoSideDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
-        <div className="size-48 sm:size-56">
-          <VirtualCube practice={null} holding={null} still guide={{ state: SOLVED, move: { frame: holdingFrame(holdingWithTop(top)), alg: '' } }} className="h-full w-full" />
-        </div>
-        <p className="text-center text-sm text-zinc-600 dark:text-zinc-300">{t(way === 'cube' ? 'drills.twoSide.introCube' : 'drills.twoSide.intro')}</p>
-        <div className="flex flex-col items-center gap-2">
-          <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: TwoSideWay) => setDrillSettings({ twoSideWay: value })}
-            options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
-          <Segmented label={t('drills.twoSide.set')} value={named ? 'named' : useSelected ? 'selected' : 'all'}
-            onChange={(value) => {
-              if (value === 'named') return;
-              setNamed(null);
-              setDrillSettings({ twoSideSelected: value === 'selected' });
-            }}
-            options={[
-              { value: 'all', label: t('drills.twoSide.all') },
-              { value: 'selected', label: t('drills.twoSide.selected', { count: selectedIds.length }), disabled: selectedIds.length === 0 },
-              ...(named ? [{ value: 'named', label: t('drills.twoSide.named', { count: named.length }) }] : []),
-            ]} />
-        </div>
-        {way === 'cube' && !connected ? (
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
-            <CubeConnection />
+      <div className="mx-auto w-full max-w-md space-y-4">
+        <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.twoSideCube : USE_GUIDES.twoSideQuiz} />
+        <section data-ui="TwoSideDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+          <div className="size-48 sm:size-56">
+            <VirtualCube practice={null} holding={null} still guide={{ state: SOLVED, move: { frame: holdingFrame(holdingWithTop(top)), alg: '' } }} className="h-full w-full" />
           </div>
-        ) : (
-          <button data-ui="TwoSideDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
-        )}
-      </section>
+          <div className="flex flex-col items-center gap-2">
+            <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: TwoSideWay) => setDrillSettings({ twoSideWay: value })}
+              options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
+            <Segmented label={t('drills.twoSide.set')} value={named ? 'named' : useSelected ? 'selected' : 'all'}
+              onChange={(value) => {
+                if (value === 'named') return;
+                setNamed(null);
+                setDrillSettings({ twoSideSelected: value === 'selected' });
+              }}
+              options={[
+                { value: 'all', label: t('drills.twoSide.all') },
+                { value: 'selected', label: t('drills.twoSide.selected', { count: selectedIds.length }), disabled: selectedIds.length === 0 },
+                ...(named ? [{ value: 'named', label: t('drills.twoSide.named', { count: named.length }) }] : []),
+              ]} />
+          </div>
+          {way === 'cube' && !connected ? (
+            <div className="flex flex-col items-center gap-2">
+              <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+              <CubeConnection />
+            </div>
+          ) : (
+            <button data-ui="TwoSideDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
+          )}
+        </section>
+      </div>
     );
   }
 
@@ -399,27 +402,33 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const { t } = useT();
   const summary = sessionSummary(session.attempts);
   return (
-    <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
-      <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
-      <Figures fill className="w-full">
-        <Figure label="Correct" value={`${Math.round(summary.share * 100)}%`} />
-        <Figure label="Median" value={formatSolveTime(summary.medianMs, { recog: true })} />
-        <Figure label="Cases" value={summary.count} />
-      </Figures>
-      {summary.slow.length > 0 && (
-        <CaseRow label="Slow">
-          {summary.slow.map((a) => (
-            <CasePill key={a.id}>{a.caseId} {formatSolveTime(a.ms, { recog: true })}</CasePill>
-          ))}
-        </CaseRow>
-      )}
-      {summary.missed.length > 0 && (
-        <CaseRow label="Missed">
-          {summary.missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
-        </CaseRow>
-      )}
-      <button data-ui="TwoSideDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
-    </section>
+    <div className="mx-auto w-full max-w-md space-y-4">
+      <DrillResultGuide summary={resultKey('twoSide.result')} rows={[
+        ['Median', resultKey('twoSide.median')], ['Cases', resultKey('twoSide.cases')],
+        ['Slow', resultKey('twoSide.slow')], ['Missed', resultKey('twoSide.missed')],
+      ]} />
+      <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
+        <Figures fill className="w-full">
+          <Figure label="Correct" value={`${Math.round(summary.share * 100)}%`} />
+          <Figure label="Median" value={formatSolveTime(summary.medianMs, { recog: true })} />
+          <Figure label="Cases" value={summary.count} />
+        </Figures>
+        {summary.slow.length > 0 && (
+          <CaseRow label="Slow">
+            {summary.slow.map((a) => (
+              <CasePill key={a.id}>{a.caseId} {formatSolveTime(a.ms, { recog: true })}</CasePill>
+            ))}
+          </CaseRow>
+        )}
+        {summary.missed.length > 0 && (
+          <CaseRow label="Missed">
+            {summary.missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
+          </CaseRow>
+        )}
+        <button data-ui="TwoSideDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
+      </section>
+    </div>
   );
 }
 

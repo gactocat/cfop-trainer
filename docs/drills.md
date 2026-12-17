@@ -9,7 +9,26 @@ of tiles for each stage in the solve's order (`stage` in
 drill without a stage goes in a last row. Others see nothing of them: the group is left out, their
 pages send them to the top page, the pages say noindex and are not in the
 sitemap. Text is English and Japanese only (`drills.*` keys are developer
-text, so the other languages show English). Nothing is sent to PostHog yet.
+text, so the other languages show English), but for the guide bands below.
+Nothing is sent to PostHog yet.
+
+Every drill's screen opens with one band, folded, directly under the
+header (`components/drills/DrillGuide.tsx`): **How to use** and the drill's
+line on its setup screen, **Reading the result** and its main figure's line
+on a result. Pressed (or Enter / Space), it opens in place to up to three
+steps, what is measured, what passes (where the drill has a rule) and the
+way without a smart cube (where there is one); a result's opens to what
+each figure means. It always starts folded and is not remembered; during
+an attempt it is hidden but keeps its place, so nothing under it moves. Its
+text is `drillGuide.*`, in all six languages, written from what the code
+does (defaults, pass rules); figures' names stay English. A drill's steps
+follow the way it is drilled (`USE_GUIDES`). Over a SolveFrame the band sits
+at the top of its head (`guide`), as wide as the scramble's panel, and the
+cube gives up the band's room (`data-solve-guided`, globals.css), so the
+frame still fits the window. The band takes Space for itself
+(`data-own-space`, skipped by `useSpacebar` and `useHoldTimer`); a press by
+pointer leaves no focus on it. The advice at the top of the Drills group
+has no page and so no band.
 
 Attempts and the drills' settings are kept on this device only
 (`cfop:drills:v1`, `lib/drills/drill-store.ts`), apart from the solves'

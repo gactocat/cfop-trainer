@@ -235,9 +235,15 @@ export function useNow(on: boolean): number {
  * window, a screen around the cube (`fit` "set", any with a cube in its
  * frame) takes its own zoom, and a result the result's (globals.css).
  */
-export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNear = false, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
+export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, pressNear = false, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
   label: string;
   className?: string;
+  /**
+   * A drill's guide band (DrillGuide) over the head, as wide as the
+   * scramble's panel; the cube gives up its room (globals.css,
+   * data-solve-guided), so the frame stays as tall.
+   */
+  guide?: ReactNode;
   head: ReactNode;
   cube: ReactNode;
   cubeSize: keyof typeof CUBE_SIZE;
@@ -252,7 +258,7 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
   const aroundCube = cubeSize === 'large';
   const frame = aroundCube ? `${scaled ? STACKED.frame : ''} ${BESIDE.frame} ${scaled ? BESIDE.frameLarge : ''}` : scaled ? SCALED.frameResult : '';
   return (
-    <section data-ui="SolveFrame" data-solve-scaled={scaled || undefined} data-solve-columns={aroundCube || undefined} data-solve-fit={scaled ? fit : undefined}
+    <section data-ui="SolveFrame" data-solve-guided={guide ? '' : undefined} data-solve-scaled={scaled || undefined} data-solve-columns={aroundCube || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
@@ -260,7 +266,10 @@ export function SolveFrame({ label, head, cube, cubeSize, tail, onPress, pressNe
         ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : ''}`}
     >
-      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (aroundCube ? STACKED.head : SCALED.head) : ''} ${aroundCube ? `${FILLED.over} ${BESIDE.head}` : ''}`}>{head}</div>
+      <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (aroundCube ? STACKED.head : SCALED.head) : ''} ${aroundCube ? `${FILLED.over} ${BESIDE.head}` : ''}`}>
+        {guide && <div data-ui="SolveFrame.guide" className={`mx-auto mb-3 w-full ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>{guide}</div>}
+        {head}
+      </div>
       <div className={`${CUBE_PLACE[cubeSize]} ${aroundCube ? `${scaled ? STACKED.place : ''} ${BESIDE.place}` : ''}`}>
         <div data-press-near className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
       </div>

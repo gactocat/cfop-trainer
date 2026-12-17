@@ -13,7 +13,8 @@ type TrainerState = 'idle' | 'running' | 'stopped';
 const typing = (target: EventTarget | null) => {
   const element = target as (HTMLElement & { isContentEditable?: boolean }) | null;
   const tag = element?.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!element?.isContentEditable;
+  // A control that takes Space itself (a drill's guide band, DrillGuide) keeps it.
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!element?.isContentEditable || !!element?.closest?.('[data-own-space]');
 };
 /** How near the screen's side a touch may be the edge swipe back (CSS px). */
 const EDGE = 24;

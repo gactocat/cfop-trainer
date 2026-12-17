@@ -4,7 +4,8 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { Icon, Panel } from './ui';
 
-const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5v0A2.5 2.5 0 0 0 6.5 24" /><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /></Icon>;
+/** The book the page intros and the drills' guide bands are marked with. */
+export const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5v0A2.5 2.5 0 0 0 6.5 24" /><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /></Icon>;
 
 /**
  * A page's few words on what it is for (the top page's and the lists'), in

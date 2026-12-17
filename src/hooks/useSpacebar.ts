@@ -20,7 +20,9 @@ export function useSpacebar(handler: () => void, active = true): void {
         tag === 'INPUT' ||
         tag === 'TEXTAREA' ||
         tag === 'SELECT' ||
-        target?.isContentEditable
+        target?.isContentEditable ||
+        // A control that takes Space itself (a drill's guide band, DrillGuide).
+        target?.closest?.('[data-own-space]')
       ) {
         return;
       }

@@ -36,6 +36,7 @@ import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
+import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 import { CasePill, CaseRow } from './PllTwoSideDrill';
 
@@ -159,36 +160,38 @@ function AufScreens() {
   if (!mounted) return null;
 
   if (phase === 'intro' || !session) {
-    const intro = way === 'cube' ? 'drills.auf.introCube' : aufAsk === 'pre' ? 'drills.auf.introPre' : 'drills.auf.intro';
+    const guide = way === 'cube' ? USE_GUIDES.aufCube : aufAsk === 'pre' ? USE_GUIDES.aufPre : USE_GUIDES.aufPost;
     return (
-      <section data-ui="AufDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
-        <div className="size-48 sm:size-56">
-          <IntroCube top={top} />
-        </div>
-        <p className="text-center text-sm text-zinc-600 dark:text-zinc-300">{t(intro)}</p>
-        <div className="flex flex-col items-center gap-2">
-          <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: AufWay) => setDrillSettings({ aufWay: value })}
-            options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
-          {way === 'quiz' && (
-            <Segmented label={t('drills.auf.ask')} value={aufAsk} onChange={(value: AufAsk) => setDrillSettings({ aufAsk: value })}
-              options={[{ value: 'post', label: t('drills.auf.askPost') }, { value: 'pre', label: t('drills.auf.askPre') }]} />
-          )}
-          <Segmented label={t('drills.twoSide.set')} value={useSelected ? 'selected' : 'all'}
-            onChange={(value) => setDrillSettings({ aufSelected: value === 'selected' })}
-            options={[
-              { value: 'all', label: t('drills.twoSide.all') },
-              { value: 'selected', label: t('drills.twoSide.selected', { count: selectedIds.length }), disabled: selectedIds.length === 0 },
-            ]} />
-        </div>
-        {way === 'cube' && !connected ? (
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
-            <CubeConnection />
+      <div className="mx-auto w-full max-w-md space-y-4">
+        <DrillUseGuide guide={guide} />
+        <section data-ui="AufDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+          <div className="size-48 sm:size-56">
+            <IntroCube top={top} />
           </div>
-        ) : (
-          <button data-ui="AufDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
-        )}
-      </section>
+          <div className="flex flex-col items-center gap-2">
+            <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: AufWay) => setDrillSettings({ aufWay: value })}
+              options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
+            {way === 'quiz' && (
+              <Segmented label={t('drills.auf.ask')} value={aufAsk} onChange={(value: AufAsk) => setDrillSettings({ aufAsk: value })}
+                options={[{ value: 'post', label: t('drills.auf.askPost') }, { value: 'pre', label: t('drills.auf.askPre') }]} />
+            )}
+            <Segmented label={t('drills.twoSide.set')} value={useSelected ? 'selected' : 'all'}
+              onChange={(value) => setDrillSettings({ aufSelected: value === 'selected' })}
+              options={[
+                { value: 'all', label: t('drills.twoSide.all') },
+                { value: 'selected', label: t('drills.twoSide.selected', { count: selectedIds.length }), disabled: selectedIds.length === 0 },
+              ]} />
+          </div>
+          {way === 'cube' && !connected ? (
+            <div className="flex flex-col items-center gap-2">
+              <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+              <CubeConnection />
+            </div>
+          ) : (
+            <button data-ui="AufDrill.start" type="button" onClick={start} className={buttonClass('primary')}>{t('drills.twoSide.start')}</button>
+          )}
+        </section>
+      </div>
     );
   }
 
@@ -419,6 +422,10 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
   const clean = attempt.correct && !reading?.gapLong;
   return (
     <div data-ui="AufDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+      <DrillResultGuide summary={resultKey('auf.result.cube')} rows={[
+        ['Pre-AUF', resultKey('auf.preAuf')], ['Post-AUF', resultKey('auf.postAuf')],
+        ['Gap', resultKey('auf.gap')], ['Time', resultKey('auf.time')],
+      ]} />
       <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
         <div className="flex w-full items-center justify-between">
           <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{session.attempts.length} / {AUF_SESSION}</span>
@@ -542,22 +549,29 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const gaps = attempts.flatMap((a) => (a.gapMs == null ? [] : [a.gapMs]));
   const missed = [...new Set(attempts.filter((a) => !a.correct).map((a) => a.caseId))];
   return (
-    <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
-      <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
-      <Figures fill className="w-full">
-        <Figure label={cube ? 'Clean' : 'Correct'} value={`${share}%`} />
-        <Figure label={cube ? 'Median gap' : 'Median'} value={formatSolveTime(cube ? median(gaps) : median(right.map((a) => a.ms)), { recog: !cube })} />
-        <Figure label={cube ? 'Attempts' : 'Questions'} value={attempts.length} />
-      </Figures>
-      <div className="w-full">
-        <SessionBars attempts={attempts} />
-      </div>
-      {missed.length > 0 && (
-        <CaseRow label={cube ? 'Hesitated' : 'Missed'}>
-          {missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
-        </CaseRow>
-      )}
-      <button data-ui="AufDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
-    </section>
+    <div className="mx-auto w-full max-w-md space-y-4">
+      <DrillResultGuide summary={resultKey(cube ? 'auf.result.clean' : 'auf.result.quiz')} rows={cube ? [
+        ['Median gap', resultKey('auf.medianGap')], ['Attempts', resultKey('auf.count')], ['Hesitated', resultKey('auf.missed')],
+      ] : [
+        ['Median', resultKey('auf.median')], ['Questions', resultKey('auf.count')], ['Missed', resultKey('auf.missed')],
+      ]} />
+      <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
+        <Figures fill className="w-full">
+          <Figure label={cube ? 'Clean' : 'Correct'} value={`${share}%`} />
+          <Figure label={cube ? 'Median gap' : 'Median'} value={formatSolveTime(cube ? median(gaps) : median(right.map((a) => a.ms)), { recog: !cube })} />
+          <Figure label={cube ? 'Attempts' : 'Questions'} value={attempts.length} />
+        </Figures>
+        <div className="w-full">
+          <SessionBars attempts={attempts} />
+        </div>
+        {missed.length > 0 && (
+          <CaseRow label={cube ? 'Hesitated' : 'Missed'}>
+            {missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
+          </CaseRow>
+        )}
+        <button data-ui="AufDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
+      </section>
+    </div>
   );
 }

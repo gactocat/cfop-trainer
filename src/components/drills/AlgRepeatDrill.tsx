@@ -43,6 +43,7 @@ import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
+import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The algorithm repeat drill (developer mode only for now, docs/drills.md):
@@ -231,6 +232,13 @@ function RepeatScreens() {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="RepeatDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+        {result.reading ? (
+          <DrillResultGuide summary={resultKey('reps.result.cube')} rows={[
+            ['Spread', resultKey('reps.spread')], ['Stops', resultKey('reps.stops')], ['Longest', resultKey('reps.longest')], ['TPS', resultKey('tps')],
+          ]} />
+        ) : (
+          <DrillResultGuide summary={resultKey('reps.result.timer')} rows={[['Time', resultKey('reps.time')], ['Reps', resultKey('reps.reps')]]} />
+        )}
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -291,32 +299,36 @@ function RepeatScreens() {
 
   const view = track ? guideView(track.plan, track.progress) : null;
   return (
-    <section data-ui="RepeatDrill" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 sm:p-6`}>
-      {controls}
-      <div data-ui="RepeatDrill.algorithm" className="flex w-full flex-col items-center gap-1">
-        <span className="flex items-center gap-2 text-sm">
-          <span translate="no" className="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{caseName(target.caseId)}</span>
-          <span translate="no" className="font-mono text-zinc-500 dark:text-zinc-400">×{reps}</span>
-        </span>
-        <ScrambleMoves tokens={track?.plan.tokens ?? target.algorithm.split(' ')} done={way === 'cube' && connected && view ? view.doneTokens : null} />
-      </div>
-      {way === 'cube' ? (
-        !connected ? (
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
-            <CubeConnection />
-          </div>
-        ) : track ? (
-          <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
-        ) : <p className="text-sm text-rose-700 dark:text-rose-300">{t('drills.reps.unreadable')}</p>
-      ) : (
-        <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
-          className="flex w-full cursor-pointer touch-none flex-col items-center gap-1 select-none">
-          <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
-          <p className="h-5 text-center text-xs text-zinc-500 dark:text-zinc-400">{timing === null ? t('drills.reps.hold', { count: reps }) : t('drills.reps.stop')}</p>
+    <div className="mx-auto w-full max-w-xl space-y-4">
+      <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.repsCube : USE_GUIDES.repsTimer} params={{ count: reps }} hidden={busy} />
+      <section data-ui="RepeatDrill" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 sm:p-6`}>
+        {controls}
+        <div data-ui="RepeatDrill.algorithm" className="flex w-full flex-col items-center gap-1">
+          <span className="flex items-center gap-2 text-sm">
+            <span translate="no" className="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{caseName(target.caseId)}</span>
+            <span translate="no" className="font-mono text-zinc-500 dark:text-zinc-400">×{reps}</span>
+          </span>
+          <ScrambleMoves tokens={track?.plan.tokens ?? target.algorithm.split(' ')} done={way === 'cube' && connected && view ? view.doneTokens : null} />
         </div>
-      )}
-    </section>
+        {way === 'cube' ? (
+          !connected ? (
+            <div className="flex flex-col items-center gap-2">
+              <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+              <CubeConnection />
+            </div>
+          ) : track ? (
+            <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
+          ) : <p className="text-sm text-rose-700 dark:text-rose-300">{t('drills.reps.unreadable')}</p>
+        ) : (
+          <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
+            className="flex w-full cursor-pointer touch-none flex-col items-center gap-1 select-none">
+            <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
+            {/* How to start is the guide band's; the line keeps its place for how to stop. */}
+            <p className="h-5 text-center text-xs text-zinc-500 dark:text-zinc-400">{timing !== null && t('drills.reps.stop')}</p>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -346,7 +358,8 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
             </div>
           </>
         ) : (
-          <p className="text-zinc-500 dark:text-zinc-400">{t(started ? 'drills.reps.going' : 'drills.reps.ready', { count: track.reps })}</p>
+          // What to do before the first turn is the guide band's.
+          started && <p className="text-zinc-500 dark:text-zinc-400">{t('drills.reps.going')}</p>
         )}
       </div>
     </div>

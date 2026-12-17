@@ -39,6 +39,7 @@ import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
+import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, resultKey, USE_GUIDES } from './DrillGuide';
 
 // The F2L lookahead drill (developer mode only for now, docs/drills.md):
 // from an F2L scramble (the cross solved, the rest random, as F2L Solve
@@ -203,12 +204,16 @@ function LookaheadScreens() {
 
   if (!mounted) return null;
 
+  const guide = mode === 'metronome' ? USE_GUIDES.lookaheadMetronome : USE_GUIDES.lookaheadFlow;
   if (!connected) {
     return (
-      <section data-ui="LookaheadDrill.connect" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center`}>
-        <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('drills.connect')}</p>
-        <CubeConnection />
-      </section>
+      <div className="mx-auto w-full max-w-md space-y-4">
+        <DrillUseGuide guide={guide} />
+        <section data-ui="LookaheadDrill.connect" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center`}>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('drills.connect')}</p>
+          <CubeConnection />
+        </section>
+      </div>
     );
   }
 
@@ -216,6 +221,7 @@ function LookaheadScreens() {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="LookaheadDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+        <ResultGuide reading={result.reading} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -246,17 +252,18 @@ function LookaheadScreens() {
   const tokens = rerouted ? screen!.tokens : scramble?.split(' ') ?? [];
   const done = !screen ? null : screen.phase === 'ready' || screen.phase === 'running' ? tokens.length : screen.routeKind === null ? null : screen.doneTokens;
   const cubeStatus = scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
-  const status = cubeStatus ? (cubeStatus === 'solve.cube.syncing' || cubeStatus === 'solve.cube.routing' ? <Loader label={t(cubeStatus)} /> : t(cubeStatus))
-    : ready || timing ? t(mode === 'metronome' ? 'drills.lookahead.ready.metronome' : 'drills.lookahead.ready.flow') : null;
-  const guide = cube.state
+  // What to do once ready is the guide band's line.
+  const status = cubeStatus ? (cubeStatus === 'solve.cube.syncing' || cubeStatus === 'solve.cube.routing' ? <Loader label={t(cubeStatus)} /> : t(cubeStatus)) : null;
+  const shown = cube.state
     ? { state: cube.state, move: screen?.phase === 'scramble' ? screen.nextMove : { frame: settings.frame, alg: '' } }
     : scramble ? { state: scrambleState(scramble, settings.frame), move: { frame: settings.frame, alg: '' } } : null;
   return (
     <SolveFrame
       label={t('drills.lookahead.title')}
-      cube={guide && <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />}
+      guide={<DrillUseGuide guide={guide} hidden={timing} phase={screen?.phase} />}
+      cube={shown && <VirtualCube practice={null} holding={null} guide={shown} still className="h-full w-full" />}
       cubeSize="large"
-      className="large:[--solve-room:13rem] large:[--solve-tail:2.25rem]"
+      className={GUIDED_ROOM}
       head={(
         <ScrambleHead
           toolbar={controls}
@@ -318,6 +325,22 @@ function OnBeatHero({ share }: { share: number }) {
         <span className="ml-1.5 text-3xl font-semibold text-zinc-900 sm:text-5xl dark:text-zinc-50">%</span>
       </div>
     </DigitsArea>
+  );
+}
+
+/** What the result's figures mean. */
+function ResultGuide({ reading }: { reading: LookaheadReading }) {
+  const metro = 'beats' in reading;
+  return metro ? (
+    <DrillResultGuide summary={resultKey('lookahead.result.metronome')} rows={[
+      ['On beat', resultKey('lookahead.onBeat')], ['Missed', resultKey('lookahead.missed')],
+      ['Longest gap', resultKey('lookahead.gap')], ['F2L', resultKey('lookahead.f2l')],
+    ]} />
+  ) : (
+    <DrillResultGuide summary={resultKey('lookahead.result.flow')} rows={[
+      ['Stops', resultKey('lookahead.stops')], ['Longest gap', resultKey('lookahead.gap')],
+      ['F2L', resultKey('lookahead.f2l')], ['TPS', resultKey('tps')],
+    ]} />
   );
 }
 

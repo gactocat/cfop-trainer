@@ -39,6 +39,7 @@ import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
+import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 import { SlotCompare, SlotTrend } from './SlotCharts';
 
@@ -142,6 +143,9 @@ function SlotsScreens() {
     const nextLabel = t(last ? 'drills.slots.toSummary' : 'trainer.noScramble.next');
     return (
       <div data-ui="SlotsDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+        <DrillResultGuide summary={resultKey('slots.result')} rows={shown.attempt.way === 'cube' ? [
+          ['Slot', resultKey('slots.place')], ['Time', resultKey('slots.time')], ['Moves', resultKey('slots.moves')], ['Stops', resultKey('lookahead.stops')], ['Regrips', resultKey('slots.regrips')],
+        ] : [['Slot', resultKey('slots.place')], ['Time', resultKey('slots.time')]]} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -191,34 +195,36 @@ function Intro({ way, useSelected, selectedCount, oneCase, connected, onStart }:
     }
   }, [shownCase, frame]);
   return (
-    <section data-ui="SlotsDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
-      <div className="size-48 sm:size-56">
-        <VirtualCube practice={null} holding={null} still guide={{ state, move: { frame, alg: '' } }} className="h-full w-full" />
-      </div>
-      <p className="text-center text-sm text-zinc-600 dark:text-zinc-300">{t('drills.slots.intro')}</p>
-      <div className="flex flex-col items-center gap-2">
-        <Segmented label={t('drills.slots.way')} value={way} onChange={(value: SlotsWay) => setDrillSettings({ slotsWay: value })}
-          options={[{ value: 'timer', label: t('drills.slots.timer') }, { value: 'cube', label: t('drills.slots.cube') }]} />
-        <Segmented label={t('drills.slots.set')} value={useSelected ? 'selected' : 'one'}
-          onChange={(value) => setDrillSettings({ slotsSet: value === 'selected' ? 'selected' : 'one' })}
-          options={[
-            { value: 'one', label: t('drills.slots.one') },
-            { value: 'selected', label: t('drills.slots.selected', { count: selectedCount }), disabled: selectedCount === 0 },
-          ]} />
-        {!useSelected && (
-          <Select label={t('drills.slots.case')} value={oneCase} onChange={(value: F2LId) => setDrillSettings({ slotsCase: value })}
-            options={F2L_IDS.map((id) => ({ value: id, label: caseName(id) }))} className="w-32" />
-        )}
-      </div>
-      {way === 'cube' && !connected ? (
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
-          <CubeConnection />
+    <div className="mx-auto w-full max-w-md space-y-4">
+      <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.slotsCube : USE_GUIDES.slotsTimer} />
+      <section data-ui="SlotsDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+        <div className="size-48 sm:size-56">
+          <VirtualCube practice={null} holding={null} still guide={{ state, move: { frame, alg: '' } }} className="h-full w-full" />
         </div>
-      ) : (
-        <button data-ui="SlotsDrill.start" type="button" onClick={onStart} className={buttonClass('primary')}>{t('drills.slots.start')}</button>
-      )}
-    </section>
+        <div className="flex flex-col items-center gap-2">
+          <Segmented label={t('drills.slots.way')} value={way} onChange={(value: SlotsWay) => setDrillSettings({ slotsWay: value })}
+            options={[{ value: 'timer', label: t('drills.slots.timer') }, { value: 'cube', label: t('drills.slots.cube') }]} />
+          <Segmented label={t('drills.slots.set')} value={useSelected ? 'selected' : 'one'}
+            onChange={(value) => setDrillSettings({ slotsSet: value === 'selected' ? 'selected' : 'one' })}
+            options={[
+              { value: 'one', label: t('drills.slots.one') },
+              { value: 'selected', label: t('drills.slots.selected', { count: selectedCount }), disabled: selectedCount === 0 },
+            ]} />
+          {!useSelected && (
+            <Select label={t('drills.slots.case')} value={oneCase} onChange={(value: F2LId) => setDrillSettings({ slotsCase: value })}
+              options={F2L_IDS.map((id) => ({ value: id, label: caseName(id) }))} className="w-32" />
+          )}
+        </div>
+        {way === 'cube' && !connected ? (
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+            <CubeConnection />
+          </div>
+        ) : (
+          <button data-ui="SlotsDrill.start" type="button" onClick={onStart} className={buttonClass('primary')}>{t('drills.slots.start')}</button>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -457,30 +463,36 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
   const wrong = attempts.filter((a) => !a.correct).length;
   const regrips = attempts.map((a) => a.regrips).filter((r): r is number => typeof r === 'number');
   return (
-    <section data-ui="SlotsDrill.summary" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-5 p-5 sm:p-6`}>
-      {strip && (
-        <StripPortal primary>
-          <button type="button" onClick={onAgain} aria-label={t('drills.newSession')} title={t('drills.newSession')} className={primaryIconButtonClass()}><NextIcon /></button>
-        </StripPortal>
-      )}
-      <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
-      <SummaryFigures attempts={attempts} wrong={wrong} regrips={way === 'cube' && regrips.length ? regrips.reduce((a, b) => a + b, 0) : null} cube={way === 'cube'} />
-      <BackLine attempts={attempts} />
-      <div className="w-full space-y-6">
-        {way === 'cube' && (
-          <div className="flex justify-center">
-            <Segmented label={t('drills.slots.measure')} value={measure} onChange={setMeasure}
-              options={[{ value: 'ms', label: 'Time' }, { value: 'moves', label: 'Moves' }, { value: 'stops', label: 'Stops' }]} />
-          </div>
+    <div className="mx-auto w-full max-w-xl space-y-4">
+      <DrillResultGuide summary={resultKey('slots.summary.result')} rows={[
+        ['Front', resultKey('slots.front')], ['Back', resultKey('slots.back')],
+        ...(way === 'cube' ? [['Wrong slot', resultKey('slots.wrong')], ['Regrips', resultKey('slots.regrips')]] as const : []),
+      ]} />
+      <section data-ui="SlotsDrill.summary" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-5 p-5 sm:p-6`}>
+        {strip && (
+          <StripPortal primary>
+            <button type="button" onClick={onAgain} aria-label={t('drills.newSession')} title={t('drills.newSession')} className={primaryIconButtonClass()}><NextIcon /></button>
+          </StripPortal>
         )}
-        <SlotCompare attempts={attempts} measure={measure} />
-        <SlotTrend attempts={attempts} total={SLOT_SESSION} />
-      </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={onChange} className={buttonClass('secondary')}>{t('drills.slots.change')}</button>
-        {!strip && <button data-ui="SlotsDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.newSession')}</button>}
-      </div>
-    </section>
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
+        <SummaryFigures attempts={attempts} wrong={wrong} regrips={way === 'cube' && regrips.length ? regrips.reduce((a, b) => a + b, 0) : null} cube={way === 'cube'} />
+        <BackLine attempts={attempts} />
+        <div className="w-full space-y-6">
+          {way === 'cube' && (
+            <div className="flex justify-center">
+              <Segmented label={t('drills.slots.measure')} value={measure} onChange={setMeasure}
+                options={[{ value: 'ms', label: 'Time' }, { value: 'moves', label: 'Moves' }, { value: 'stops', label: 'Stops' }]} />
+            </div>
+          )}
+          <SlotCompare attempts={attempts} measure={measure} />
+          <SlotTrend attempts={attempts} total={SLOT_SESSION} />
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={onChange} className={buttonClass('secondary')}>{t('drills.slots.change')}</button>
+          {!strip && <button data-ui="SlotsDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.newSession')}</button>}
+        </div>
+      </section>
+    </div>
   );
 }
 

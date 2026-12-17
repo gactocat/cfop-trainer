@@ -187,7 +187,8 @@ async function scrambleAndReady(page: Page, ready: string) {
   await hint(page, 'scramble').waitFor({ timeout: 30_000 });
   const scramble = (await hint(page, 'scramble').getAttribute('title'))!;
   await hint(page, 'scramble').click();
-  await page.getByText(ready).waitFor({ timeout: 30_000 });
+  await page.locator(`[data-ui="DrillGuide"][data-phase="ready"]`).waitFor({ state: 'attached', timeout: 30_000 });
+  await page.getByRole('button', { name: new RegExp(ready) }).waitFor({ timeout: 30_000 });
   return scramble;
 }
 
@@ -209,7 +210,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   await page.waitForSelector('[data-ui="SolveFrame"]');
 
   // On the beat: passed.
-  let scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.metronome']);
+  let scramble = await scrambleAndReady(page, ja['drillGuide.lookahead.metronome.summary']);
   await page.waitForTimeout(600);
   await shot(page, 'f2l-ready');
   await turnOnBeats(page, invertAlg(scramble).split(' '));
@@ -229,7 +230,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   // Under the developer cube's panel on a phone: pressed as a tap would.
   await page.getByRole('button', { name: ja['drills.lookahead.useTempo'].replace('{bpm}', '95') }).dispatchEvent('click');
   await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
-  scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.metronome']);
+  scramble = await scrambleAndReady(page, ja['drillGuide.lookahead.metronome.summary']);
   await turnOnBeats(page, invertAlg(scramble).split(' '), [5, 6]);
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
   figures = await readFigures(page);
@@ -244,7 +245,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   // No metronome: steady, with one pause of 1.6 s.
   await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
   await page.getByRole('radio', { name: ja['drills.lookahead.flow'] }).click();
-  scramble = await scrambleAndReady(page, ja['drills.lookahead.ready.flow']);
+  scramble = await scrambleAndReady(page, ja['drillGuide.lookahead.flow.summary']);
   await steadyTurns(page, invertAlg(scramble).split(' '), 350, 4, 1600);
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
   figures = await readFigures(page);
