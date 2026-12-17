@@ -16,7 +16,12 @@
 // and over no other value; the stages two green and two orange figures and
 // a green recognition ring; a reason line opens on a press; nothing is
 // judged with fewer than 20 solves; Reduce Motion has no moment; and the
-// time stays where it was throughout. `--shots` saves the screens for the
+// time stays where it was throughout. The stages' stickers: a stage's best
+// so far tagged Best, Fast and Slow on the others, Fast on a low
+// recognition share, still on a record reopened and popping in after the
+// time's moment while previewed, each within its row and over no other
+// text, the table no wider, in every language at 320 px; their reasons.
+// `--only stages` checks the stickers alone. `--shots` saves the screens for the
 // owner at 390 and 1440 px, light and dark, the moments frame by frame and
 // as a video.
 import assert from 'node:assert/strict';
@@ -27,7 +32,7 @@ import { evaluationFixtures } from './evaluation-solves.mjs';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots') ?? 'http://localhost:3100').replace(/\/$/, '');
+const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots' && args[i - 1] !== '--only') ?? 'http://localhost:3100').replace(/\/$/, '');
 const SHOTS = option('--shots');
 const SUPABASE = 'http://127.0.0.1:54321';
 const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -75,9 +80,9 @@ async function standIn(context: BrowserContext) {
 
 const browser = await chromium.launch();
 
-async function open(options: { scheme?: 'light' | 'dark'; locale?: string; devMode?: boolean; width?: number; preview?: string; reduced?: boolean; video?: string } = {}) {
+async function open(options: { scheme?: 'light' | 'dark'; locale?: string; devMode?: boolean; width?: number; height?: number; preview?: string; reduced?: boolean; video?: string } = {}) {
   const { scheme = 'light', locale = 'ja-JP', devMode = true, width = 390, preview = 'none', reduced = false, video } = options;
-  const viewport = { width, height: width >= 1000 ? 900 : 844 };
+  const viewport = { width, height: options.height ?? (width >= 1000 ? 900 : 844) };
   const context = await browser.newContext({
     viewport, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
@@ -113,6 +118,210 @@ async function centred(page: Page) {
     const digits = document.querySelector('[data-ui="ResultTime"] [data-ui="TimerDigits"]')!.getBoundingClientRect();
     return Math.abs(time.left + time.width / 2 - (digits.left + digits.width / 2));
   });
+}
+
+// --- The stages' stickers: Best, Fast and Slow on the judged figures, Fast on a low recognition share.
+
+/** The stages panel in view, its stickers' animations done. */
+async function toStages(page: Page) {
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.locator('[data-ui="SolveStages"]').evaluate((table) => {
+    const panel = table.closest('section') ?? table;
+    window.scrollTo(0, window.scrollY + panel.getBoundingClientRect().top - 70);
+  });
+  await page.waitForTimeout(200);
+}
+
+/** The panel's own screenshot. */
+const panelShot = async (page: Page, name: string) => {
+  if (SHOTS) await page.locator('[data-ui="SolveStages"]').locator('xpath=ancestor::section[1]').screenshot({ path: join(SHOTS, `${name}.png`) });
+};
+
+/** The stickers' kinds in the table, top to bottom, and the recognition share's. */
+const stageTags = (page: Page) => page.evaluate(() => ({
+  table: [...document.querySelectorAll('[data-ui="SolveStages"] [data-ui$="Tag"]')].map((t) => t.textContent),
+  recog: [...document.querySelectorAll('[data-ui="RecogShare"] [data-ui$="Tag"]')].map((t) => t.textContent),
+  popping: [...document.querySelectorAll('[data-ui="SolveStages"] [data-ui$="Tag"], [data-ui="RecogShare"] [data-ui$="Tag"]')]
+    .filter((t) => t.classList.contains('eval-pop')).length,
+}));
+
+/**
+ * Every sticker within its row (below the rule over it, the head's line for
+ * the first) and over no other text (a glyph's box from about a quarter of
+ * its size under its line's top), and the table no wider than its box.
+ */
+const stageClash = (page: Page) => page.evaluate(() => {
+  const problems: string[] = [];
+  const box = document.querySelector('[data-ui="SolveStages"]')!.parentElement!;
+  if (box.scrollWidth > box.clientWidth) problems.push(`the table is wider than its box (${box.scrollWidth} > ${box.clientWidth})`);
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('the page scrolls sideways');
+  const texts: { rect: DOMRect; text: string; node: Node }[] = [];
+  const walker = document.createTreeWalker(document.querySelector('[data-ui="SolveStages"]')!.closest('section')!, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim() || node.parentElement?.closest('[data-ui$="Tag"], .sr-only')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const size = parseFloat(getComputedStyle(node.parentElement!).fontSize);
+    for (const rect of range.getClientRects()) {
+      texts.push({ rect: new DOMRect(rect.x, rect.y + size * 0.25, rect.width, rect.height - size * 0.5), text: node.textContent, node });
+    }
+  }
+  for (const tag of document.querySelectorAll('[data-ui="SolveStages"] [data-ui$="Tag"], [data-ui="RecogShare"] [data-ui$="Tag"]')) {
+    const t = tag.getBoundingClientRect();
+    const own = tag.closest('[data-ui="SolveStages.judged"], [data-ui="RecogShare"] .font-mono')!;
+    const row = tag.closest('[role="row"]');
+    if (row) {
+      const previous = row.previousElementSibling ?? row.parentElement!.previousElementSibling;
+      const top = row.previousElementSibling ? row.getBoundingClientRect().top + 1 : previous!.getBoundingClientRect().bottom;
+      if (t.top < top - 0.01) problems.push(`${tag.textContent} on ${own.textContent} reaches above its row by ${(top - t.top).toFixed(2)}`);
+    }
+    for (const { rect, text, node } of texts) {
+      if (own.contains(node)) continue;
+      const overlap = Math.min(t.right, rect.right) - Math.max(t.left, rect.left) > 0.5 && Math.min(t.bottom, rect.bottom) - Math.max(t.top, rect.top) > 0.5;
+      if (overlap) problems.push(`${tag.textContent} on ${own.textContent} over ${text}`);
+    }
+    const ownText = own.getBoundingClientRect();
+    if (t.left < 0 || t.right > document.documentElement.clientWidth) problems.push(`${tag.textContent} outside the window`);
+    if (t.bottom > ownText.top + parseFloat(getComputedStyle(own).fontSize) * 0.36) problems.push(`${tag.textContent} over its own digits`);
+  }
+  return problems;
+});
+
+// A record reopened (no preview): its own marks, still; its reasons on a press.
+for (const width of [390, 1440]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    const context = await open({ scheme, width });
+    const page = await context.newPage();
+    await record(page, 'cfop', ids.stages);
+    // The fixture: Cross's TPS and F2L 1's time the stage's best so far, F2L 4's Recog and PLL's time slow.
+    assert.deepEqual(await stageTags(page), { table: ['Best', 'Best', 'Slow', 'Slow'], recog: ['Fast'], popping: 0 }, 'the stickers, still');
+    await toStages(page);
+    assert.deepEqual(await stageClash(page), [], `${width} ${scheme}: the stickers clear`);
+    await panelShot(page, `stages-record-${width}-${scheme}`);
+    const tip = page.locator('[data-ui="ReasonTip"]');
+    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).first().click();
+    assert.match(await tip.innerText(), /^Cross の TPS: これまでで一番高い$/);
+    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).nth(1).click();
+    assert.match(await tip.innerText(), /^F2L1 の Time: これまでで一番速い$/);
+    await shot(page, `stages-reason-best-${width}-${scheme}`);
+    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="SlowTag"]') }).last().click();
+    assert.match(await tip.innerText(), /^PLL の Time: 直近 50 回で遅い方から \d+ 番目$/);
+    await shot(page, `stages-reason-slow-${width}-${scheme}`);
+    await context.close();
+  }
+}
+
+// The Stage marks preview: every sticker at once (a Best, a Fast, two Slow, the recognition share's Fast), popping in.
+for (const width of [390, 1440]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    const context = await open({ scheme, width, preview: 'stages' });
+    const page = await context.newPage();
+    await record(page, 'cfop', ids.great);
+    const tags = await stageTags(page);
+    assert.deepEqual([tags.table.toSorted(), tags.recog], [['Best', 'Fast', 'Slow', 'Slow'], ['Fast']], 'every sticker');
+    assert.equal(tags.popping, 5, 'they pop in on a record while previewed');
+    // After the time's moment, one after another, top to bottom.
+    const delays = await page.evaluate(() => [...document.querySelectorAll('[data-ui="RecogShare"] .eval-pop, [data-ui="SolveStages"] .eval-pop')]
+      .map((t) => parseFloat((t as HTMLElement).style.animationDelay)));
+    assert.ok(delays[0] >= 350 + 1500 * 0.75, 'after the time\'s moment');
+    assert.ok(delays.every((d, i) => i === 0 || d > delays[i - 1]), `staggered: ${delays}`);
+    await toStages(page);
+    assert.deepEqual(await stageClash(page), [], `${width} ${scheme}: the stickers clear`);
+    await panelShot(page, `stages-all-${width}-${scheme}`);
+    await shot(page, `stages-all-page-${width}-${scheme}`);
+    await context.close();
+  }
+}
+
+// 320 wide, every language: the stickers inside their rows, over nothing else, the table not wider; English at 390.
+for (const [locale, width] of [['ja-JP', 320], ['en-US', 320], ['es-ES', 320], ['zh-CN', 320], ['vi-VN', 320], ['fr-FR', 320], ['en-US', 390], ['ja-JP', 360], ['ja-JP', 375]] as const) {
+  const context = await open({ locale, width, preview: 'stages' });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.great);
+  await toStages(page);
+  assert.deepEqual(await stageClash(page), [], `${locale} ${width}: the stickers clear`);
+  await panelShot(page, `stages-all-${width}-${locale}`);
+  if (locale === 'en-US') {
+    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).click();
+    assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /: faster than ever before$/);
+  }
+  await context.close();
+}
+
+// Reduce Motion: the stickers, still.
+for (const scheme of ['light', 'dark'] as const) {
+  const context = await open({ scheme, preview: 'stages', reduced: true });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.great);
+  assert.equal(await page.locator('[data-ui="SolveStages"] [data-ui$="Tag"]').count(), 4);
+  assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName?.startsWith('eval-')).length), 0, 'nothing moves');
+  await toStages(page);
+  await panelShot(page, `stages-reduced-390-${scheme}`);
+  await context.close();
+}
+
+// Scrolled under the cube kept in view above (a short window), no sticker shows through it: the ao5's Best, the stages'.
+{
+  const context = await open({ preview: 'stages', height: 560 });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.great);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  // Scrolled under the cube kept in view above, no sticker shows through it.
+  const through = await page.evaluate(async () => {
+    const kept = [...document.querySelectorAll('main *')].find((e) => getComputedStyle(e).position === 'sticky')!;
+    // As far down as the page goes, the averages and the stages' head under it.
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise((done) => setTimeout(done, 200));
+    const k = kept.getBoundingClientRect();
+    const under = [...document.querySelectorAll('[data-ui$="Tag"]')].filter((tag) => {
+      const t = tag.getBoundingClientRect();
+      return t.top + t.height / 2 > k.top && t.top + t.height / 2 < k.bottom;
+    });
+    return {
+      under: under.length,
+      through: under.filter((tag) => {
+        const t = tag.getBoundingClientRect();
+        const top = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+        return top !== null && (tag === top || tag.contains(top));
+      }).map((tag) => tag.textContent),
+    };
+  });
+  assert.ok(through.under >= 2, 'stickers scrolled under the cube');
+  assert.deepEqual(through.through, [], 'no sticker over the cube kept in view');
+  await shot(page, 'stages-under-cube-390-light');
+  await context.close();
+}
+
+// Developer mode off: today's table, coloured nowhere, no stickers.
+{
+  const context = await open({ devMode: false });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.stages, false);
+  await page.waitForSelector('[data-ui="SolveStages"]');
+  assert.equal(await page.locator('[data-ui="SolveStages.judged"], [data-ui="RecogShare.judged"], [data-ui$="Tag"]').count(), 0);
+  await toStages(page);
+  await panelShot(page, 'stages-devmode-off-390-light');
+  await context.close();
+}
+
+// The result appearing, as a video at 390 light: the time's moment, then the stickers. The window tall enough for
+// the time and the stages together, as the cube kept in view above would cover the time scrolled up to it.
+if (SHOTS) {
+  const recorded = await open({ preview: 'stages', video: join(SHOTS, 'video-stages'), height: 1320 });
+  const started = Date.now();
+  const page = await recorded.newPage();
+  await record(page, 'cfop', ids.great);
+  await page.evaluate(() => document.getAnimations().forEach((a) => { a.currentTime = 0; }));
+  // Where the video's loaded page starts, to trim the load before it.
+  console.log(`video-stages: the moment from ${((Date.now() - started) / 1000).toFixed(2)} s`);
+  await page.waitForTimeout(3200);
+  await recorded.close();
+}
+
+if (option('--only') === 'stages') {
+  await browser.close();
+  console.log('solve evaluation in the browser (stages): ok');
+  process.exit(0);
 }
 
 // --- Fewer than 20 solves of the kind: nothing judged, ao5 only.

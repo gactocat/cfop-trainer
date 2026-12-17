@@ -609,6 +609,8 @@ export const fr: TranslatedMessages = {
   'solve.eval.stage': '{measure} de {stage}\u00a0: {placing}',
   'solve.eval.measure': '{measure}\u00a0: {placing}',
   'solve.eval.figureBest': 'Votre meilleur {figure} (avant\u00a0: {previous})',
+  'solve.eval.bestFastest': 'le plus rapide jusqu’ici',
+  'solve.eval.bestHighest': 'le plus haut jusqu’ici',
   "solve.inspection.aria": "Inspection : maintenez, puis relâchez pour commencer",
   "solve.penalty.plus2Aria": "Ajouter 2 secondes",
   "solve.penalty.dnfAria": "Non terminé (DNF)",

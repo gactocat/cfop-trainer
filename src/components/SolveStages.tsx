@@ -19,8 +19,11 @@ import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { selectionHaptic } from '@/lib/haptics';
-import type { Placing, StageMeasure } from '@/lib/solve/solve-evaluation';
-import { BAD_TEXT, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, useReasons } from './SolveEvaluation';
+import type { Placing, StageMark as JudgedMark, StageMeasure } from '@/lib/solve/solve-evaluation';
+import { BAD_TEXT, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, StageTag, useReasons } from './SolveEvaluation';
+
+/** The judged figures' columns, left to right, for the order the stickers pop in. */
+const COLUMN_ORDER: Record<StageMeasure, number> = { time: 0, tps: 1, recog: 2 };
 
 export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   cross: 'solve.stage.cross',
@@ -200,11 +203,14 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
-        <span className={`font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>{split.recognitionPct}%</span>
+        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
+          {split.recognitionPct}%
+          {low && <StageTag kind="fast" index={0} />}
+        </span>
       </span>
     </span>
   );
-  // Among the solver's lowest (developer mode, SolveEvaluation): green, its reason on a press.
+  // Among the solver's lowest (developer mode, SolveEvaluation): green and tagged Fast, its reason on a press.
   return low ? <ReasonTip reason={reasons.recogShare(low)} ui="RecogShare.judged">{share}</ReasonTip> : share;
 }
 
@@ -358,15 +364,22 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   const fit = useStagesFit(record);
-  // A result judged in developer mode: its standing-out figures coloured (SolveEvaluation).
+  // A result judged in developer mode: its standing-out figures coloured and tagged Best, Fast or Slow (SolveEvaluation).
   const evaluation = useContext(StageEvaluationContext);
   const reasons = useReasons();
+  // The stickers pop in top to bottom: the recognition share's first, then the table's row by row, left to right.
+  const tagOrder = useMemo(() => {
+    const at = (m: JudgedMark) => stages.findIndex((s) => s.stage === m.stage) * 3 + COLUMN_ORDER[m.measure];
+    return [...evaluation.stages].sort((a, b) => at(a) - at(b));
+  }, [evaluation.stages, stages]);
   const judged = (stage: SolveStage, measure: StageMeasure, figure: string): ReactNode => {
     const mark = stageMarkOf(evaluation, stage, measure);
     if (!mark) return figure;
+    const kind = mark.tone === 'bad' ? 'slow' : mark.best ? 'best' : 'fast';
     return (
-      <ReasonTip reason={reasons.stage(mark)} ui="SolveStages.judged" className={`relative z-[1] ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
+      <ReasonTip reason={reasons.stage(mark)} ui="SolveStages.judged" className={`relative z-[1] inline-block ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
         {figure}
+        <StageTag kind={kind} index={tagOrder.indexOf(mark) + (evaluation.recogShare ? 1 : 0)} />
       </ReasonTip>
     );
   };

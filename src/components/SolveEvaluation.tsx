@@ -8,7 +8,7 @@ import { getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, subscribeEvalPrev
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import {
-  evaluateSolve, EVALUATION_LOOK, NO_EVALUATION, placingPercent, previewEvaluation,
+  evaluateSolve, EVALUATION_LOOK, NO_EVALUATION, STAGE_TAG_LOOK, placingPercent, previewEvaluation,
   type Average, type PlacingEnd, type Placing, type SolveEvaluation, type StageMark, type StageMeasure, type TimeJudgement, type TimeLook,
 } from '@/lib/solve/solve-evaluation';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
@@ -19,7 +19,8 @@ import { STAGE_LABEL } from './SolveStages';
 // developer mode only for now: the time sparkles as it first shows (and a
 // personal best bursts into confetti), then keeps a small mark; a best
 // time, ao5, ao12, moves or TPS has a green Best tag on its corner; the
-// stages are coloured. A press (or the pointer over it, or focus) on a
+// stages' standing-out figures are coloured and tagged Best, Fast or Slow
+// (and a low recognition share Fast). A press (or the pointer over it, or focus) on a
 // marked figure gives its reason in one line (ReasonTip). The ao5 / ao12
 // line under the time takes the PB chip's place.
 
@@ -72,7 +73,10 @@ export function useReasons() {
   return {
     time: (judgement: TimeJudgement) => (judgement.look === 'best' ? t('solve.eval.pb')
       : t('solve.eval.rank', { rank: judgement.rank, of: judgement.of, pct: placingPercent(judgement) })),
-    stage: (mark: StageMark) => t('solve.eval.stage', { stage: t(STAGE_LABEL[mark.stage]), measure: MEASURE[mark.measure], placing: placing(mark, mark.end) }),
+    stage: (mark: StageMark) => t('solve.eval.stage', {
+      stage: t(STAGE_LABEL[mark.stage]), measure: MEASURE[mark.measure],
+      placing: mark.best ? t(mark.end === 'highest' ? 'solve.eval.bestHighest' : 'solve.eval.bestFastest') : placing(mark, mark.end),
+    }),
     recogShare: (p: Placing) => t('solve.eval.measure', { measure: t('solve.stage.recognition'), placing: placing(p, 'lowest') }),
     /** A best figure (ao5, ao12, Moves, TPS), with the best before it as written. */
     figureBest: (figure: string, previous: string) => t('solve.eval.figureBest', { figure, previous }),
@@ -186,6 +190,21 @@ const LOOK_SPARKLES: Record<TimeLook, number> = { good: EVALUATION_LOOK.goodSpar
 /** When a small value's Best tag pops in: after the time's moment. */
 export const smallTagDelay = (look: TimeLook | undefined) => EVALUATION_LOOK.leadMs + (look ? LOOK_MS[look] * 0.75 : 0);
 
+/** When the stages' `index`th sticker pops in (top to bottom): after the small values', one after another. */
+export const stageTagDelay = (look: TimeLook | undefined, index: number) =>
+  smallTagDelay(look) + STAGE_TAG_LOOK.afterMs + index * STAGE_TAG_LOOK.staggerMs;
+
+/**
+ * A stages table's sticker (or the recognition share's), popping in as the
+ * result first shows (EvaluationFreshContext), else simply there.
+ */
+export function StageTag({ kind, index }: { kind: ValueTagKind; index: number }) {
+  const fresh = useContext(EvaluationFreshContext);
+  const evaluation = useContext(StageEvaluationContext);
+  const [pop] = useState(fresh);
+  return <ValueTag kind={kind} size="xs" pop={pop} delay={stageTagDelay(evaluation.time?.look, index)} />;
+}
+
 /** The cube's colours, for a personal best's confetti (white outlined, so it shows on a light page). */
 const CONFETTI_COLOURS = ['#e11d48', '#2563eb', '#facc15', '#16a34a', '#f97316', '#ffffff'] as const;
 
@@ -256,23 +275,50 @@ function TimeMoment({ look, copy }: { look: TimeLook; copy: ReactNode }) {
   );
 }
 
+/** A value's sticker: a best (filled green), a fast stage figure (light green) or a slow one (light orange). */
+export type ValueTagKind = 'best' | 'fast' | 'slow';
+
+const TAG_FILL: Record<ValueTagKind, string> = {
+  best: 'text-white shadow-sm bg-emerald-600 dark:bg-emerald-500',
+  fast: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  slow: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+};
+/** The words, English in every language (as Stuck and Mistake). */
+const TAG_WORD: Record<ValueTagKind, string> = { best: 'Best', fast: 'Fast', slow: 'Slow' };
+const TAG_UI: Record<ValueTagKind, string> = { best: 'BestTag', fast: 'FastTag', slow: 'SlowTag' };
+
 /**
- * The green Best tag, its word in English in every language, set on its
- * value's upper right corner like a sticker (over it a little, taking no
- * room). It pops in after `delay` when `pop`, else is simply there.
+ * A value's sticker, set on its upper right corner (over it a little,
+ * taking no room): `lg` on the result's time, `sm` on a small value (ao5,
+ * ao12, Moves, TPS), `xs` on a stages table's figure, smaller on the
+ * narrowest phones. It pops in after `delay` when `pop`, else is simply there.
  */
-export function BestTag({ size, pop, delay = 0 }: { size: 'lg' | 'sm'; pop: boolean; delay?: number }) {
+export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-[13px] sm:text-[15px] tracking-wide'
-    : 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-[9px] tracking-wide';
-  return (
-    <span translate="no" data-ui="BestTag"
-      className={`pointer-events-none absolute z-10 font-sans leading-none font-bold whitespace-nowrap text-white shadow-sm bg-emerald-600 dark:bg-emerald-500 ${shape} ${pop ? 'eval-pop' : ''}`}
+    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-[13px] leading-none sm:text-[15px] tracking-wide'
+    : size === 'sm'
+      ? 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-[9px] leading-none tracking-wide'
+      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-1 h-[9px] text-[9px] leading-[9px] tracking-wide '
+        // A size smaller on the narrowest phones, as the table's figures are.
+        + 'max-[360px]:h-[8px] max-[360px]:px-[3px] max-[360px]:text-[8px] max-[360px]:leading-[8px] '
+        + 'group-data-[fit=2]/stages:h-[8px] group-data-[fit=2]/stages:px-[3px] group-data-[fit=2]/stages:text-[8px] group-data-[fit=2]/stages:leading-[8px]';
+  const tag = (
+    <span translate="no" data-ui={TAG_UI[kind]}
+      className={`pointer-events-none absolute z-10 font-sans font-bold whitespace-nowrap ${TAG_FILL[kind]} ${shape} ${pop ? 'eval-pop' : ''}`}
       style={pop ? { animationDelay: `${delay}ms` } : undefined}>
-      Best
+      {TAG_WORD[kind]}
     </span>
   );
+  // A stages table's row has little room above its figures (6 px or so): the tag stands on the digits' tops, a
+  // little over a quarter of the figure's own size below its line's top, not on the line's, so it stays within its row.
+  if (size === 'xs') {
+    return <span className="pointer-events-none absolute top-[0.3em] right-0 h-0 w-full max-[360px]:top-[0.25em] group-data-[fit=2]/stages:top-[0.25em]">{tag}</span>;
+  }
+  return tag;
 }
+
+/** The green Best tag. */
+export const BestTag = (props: { size: 'lg' | 'sm'; pop: boolean; delay?: number }) => <ValueTag kind="best" {...props} />;
 
 /**
  * The result's time as judged: its moment once as the result first shows
@@ -321,7 +367,7 @@ export function BestValue({ reason, ui, children }: { reason: string; ui: string
   const evaluation = useContext(StageEvaluationContext);
   const [pop] = useState(fresh);
   return (
-    <ReasonTip reason={reason} ui={ui} className="relative inline-flex">
+    <ReasonTip reason={reason} ui={ui} className="relative isolate inline-flex">
       {children}
       <BestTag size="sm" pop={pop} delay={smallTagDelay(evaluation.time?.look)} />
     </ReasonTip>

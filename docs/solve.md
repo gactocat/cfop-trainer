@@ -523,10 +523,17 @@ line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
   rule; Moves fewer, TPS higher, against the solves with them, DNFs left
   out, ties no Best, never the first), judged as of the solve.
 - Recognition's share, against the last 50 cube solves with stages: green
-  ring and figure in the lowest fifth.
+  ring and figure in the lowest fifth, the figure tagged Fast.
 - Each CFOP stage (not LBL / M2L layers): Time in the fastest tenth or TPS
-  in the highest green; Time or Recog in the slowest tenth orange. At most
-  two of each, the most extreme first.
+  in the highest green and tagged Fast; Time or Recog in the slowest tenth
+  orange and tagged Slow. A green figure that beats every earlier cube
+  solve with stages of that stage (Time faster, TPS higher, strictly, DNFs
+  left out) is the stage's best so far and tagged Best instead, first
+  among the green. At most two of each, the most extreme first. The tags
+  (English in every language) sit on the figure's upper right within its
+  row, a size smaller under 360 px, and pop in one after another, top to
+  bottom, after the time's moment (`STAGE_TAG_LOOK`), still on a record
+  reopened and with Reduce Motion.
 - Under the time, where the PB chip was (gone in developer mode, on
   practice results too): ao5 and ao12 as of the solve.
   The share image and the post keep their PB.
@@ -534,7 +541,8 @@ line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
 Figures are read as shown, so the time scale applies. A shared solve's
 page has no history and is never judged. The settings' Evaluation preview
 forces one look on every judged result while it is chosen (Personal best
-tags ao5, ao12, Moves and TPS too), and a record's page then plays the
+tags ao5, ao12, Moves and TPS too; Stage marks a Best, a Fast, two Slow
+and a Fast recognition share), and a record's page then plays the
 moment as it opens.
 `scripts/verify-solve-evaluation.mts` checks the rules on fixtures
 (`scripts/evaluation-solves.mjs`);

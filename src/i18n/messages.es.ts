@@ -619,6 +619,8 @@ export const es: TranslatedMessages = {
   'solve.eval.stage': '{measure} de {stage}: {placing}',
   'solve.eval.measure': '{measure}: {placing}',
   'solve.eval.figureBest': 'Tu mejor {figure} (antes: {previous})',
+  'solve.eval.bestFastest': 'la más rápida hasta ahora',
+  'solve.eval.bestHighest': 'la más alta hasta ahora',
   'solve.inspection.aria': 'Inspección: mantén pulsado y suelta para empezar',
   'solve.penalty.plus2Aria': 'Sumar 2 segundos',
   'solve.penalty.dnfAria': 'Marcar como DNF',

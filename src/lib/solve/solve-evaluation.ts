@@ -34,6 +34,18 @@ export const EVALUATION = {
 } as const;
 
 /**
+ * How the stages table's marks are drawn (SolveStages.tsx): each judged
+ * figure's sticker (Best, Fast or Slow) pops in after the time's moment,
+ * one after another.
+ */
+export const STAGE_TAG_LOOK = {
+  /** The first sticker pops in this long after the time's Best tag would (smallTagDelay). */
+  afterMs: 120,
+  /** Each next sticker this much later. */
+  staggerMs: 90,
+} as const;
+
+/**
  * How a judged time is drawn (SolveEvaluation.tsx), in one place: the
  * moment as a result first shows (a glint across the digits, sparkles,
  * a personal best's confetti), then the marks it keeps.
@@ -89,6 +101,12 @@ export interface StageMark extends Placing {
   measure: StageMeasure;
   tone: 'good' | 'bad';
   end: PlacingEnd;
+  /**
+   * A good mark better than every earlier cube solve with stages has had
+   * for this stage (its time faster or its TPS higher, strictly; DNFs left
+   * out): that stage's best so far, tagged Best rather than Fast.
+   */
+  best?: boolean;
 }
 
 export interface Average {
@@ -229,7 +247,8 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
   // Recognition's share and the stages, against the last 50 cube solves with stages.
   const own = solveFigures(record);
   if (!own) return evaluation;
-  const staged = before.map(solveFigures).filter((f): f is SolveFigures => f !== null).slice(0, EVALUATION.window);
+  const everStaged = before.map(solveFigures).filter((f): f is SolveFigures => f !== null);
+  const staged = everStaged.slice(0, EVALUATION.window);
   const shares = staged.map((f) => f.recogShare).filter((s): s is number => s !== null);
   if (own.recogShare !== null && shares.length >= EVALUATION.minimum) {
     const { share, rank } = place(own.recogShare, shares, true);
@@ -248,7 +267,13 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
       if (value === null || compared.length < EVALUATION.minimum) return;
       const { share, rank } = place(value, compared, lower);
       if (share < (tone === 'good' ? EVALUATION.stageGood : EVALUATION.stageBad)) {
-        (tone === 'good' ? good : bad).push({ mark: { stage, measure, tone, end, rank, of: compared.length }, share });
+        const mark: StageMark = { stage, measure, tone, end, rank, of: compared.length };
+        // A good figure that beats every earlier one of the stage's, not the last 50 only: its best so far.
+        if (tone === 'good') {
+          const ever = everStaged.map((f) => f.stages[stage]).map((s) => (s ? (measure === 'tps' ? s.tps : s.ms) : null));
+          if (figureBest(value, ever, measure === 'tps')) mark.best = true;
+        }
+        (tone === 'good' ? good : bad).push({ mark, share });
       }
     };
     judge('time', mine.ms, others.map((s) => s.ms), true, 'good', 'fastest');
@@ -256,16 +281,18 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
     judge('time', mine.ms, others.map((s) => s.ms), false, 'bad', 'slowest');
     judge('recog', mine.recognitionMs, others.map((s) => s.recognitionMs), false, 'bad', 'slowest');
   }
+  // The most extreme first, a stage's best before every other.
   const extreme = (list: { mark: StageMark; share: number }[], max: number) =>
-    list.sort((a, b) => a.share - b.share || a.mark.rank - b.mark.rank).slice(0, max).map((m) => m.mark);
+    list.sort((a, b) => Number(!!b.mark.best) - Number(!!a.mark.best) || a.share - b.share || a.mark.rank - b.mark.rank).slice(0, max).map((m) => m.mark);
   evaluation.stages = [...extreme(good, EVALUATION.stageGoodMax), ...extreme(bad, EVALUATION.stageBadMax)];
   return evaluation;
 }
 
 /**
  * `evaluation` with the preview's look put on it: the time's look (with a
- * placing to match), or two good and two bad stage figures and a low
- * recognition share on a cube solve's stages (as many as it has).
+ * placing to match), or two good (the first a stage's best) and two bad
+ * stage figures and a low recognition share on a cube solve's stages (as
+ * many as it has), so every sticker shows at once.
  */
 export function previewEvaluation(evaluation: SolveEvaluation, record: SolveRecord, preview: EvaluationPreview): SolveEvaluation {
   if (preview === 'none' || record.penalty === 'dnf') return evaluation;
@@ -291,7 +318,8 @@ export function previewEvaluation(evaluation: SolveEvaluation, record: SolveReco
   const add = (stage: SolveStage | undefined, measure: StageMeasure, tone: 'good' | 'bad', end: PlacingEnd, rank: number) => {
     if (stage) marks.push({ stage, measure, tone, end, rank, of });
   };
-  add(stages[0], 'time', 'good', 'fastest', 2);
+  add(stages[0], 'time', 'good', 'fastest', 1);
+  if (marks[0]) marks[0].best = true;
   add(stages[1], 'tps', 'good', 'highest', 3);
   add(stages[stages.length - 1], 'time', 'bad', 'slowest', 2);
   add(stages[stages.length - 2], 'recog', 'bad', 'slowest', 4);

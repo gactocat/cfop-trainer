@@ -4,7 +4,8 @@
 // A result judged against the solver's recent solves (lib/solve/solve-evaluation.ts),
 // on the fixtures of scripts/evaluation-solves.mjs: the time's three
 // looks and none for a slow one, nothing with fewer than 20 to compare with,
-// the stages' marks (at most two good and two bad, the most extreme first),
+// the stages' marks (at most two good and two bad, the most extreme first,
+// a stage's best so far tagged and first),
 // recognition's share, the averages as of the solve, DNFs and ties, the
 // best moves and TPS, and the preview's forced looks (a personal best's
 // with every Best).
@@ -59,6 +60,32 @@ for (const id of Object.values(ids)) {
   assert.ok(marks.filter((m) => m.tone === 'good').length <= 2 && marks.filter((m) => m.tone === 'bad').length <= 2, `${id}: at most 2 and 2`);
   assert.ok(marks.every((m) => !m.stage.startsWith('layer')), 'CFOP stages only');
 }
+
+// A stage's best so far (Best rather than Fast): a good time faster, or a
+// good TPS higher, than every earlier cube solve with that stage (DNFs left
+// out, all of them, not the last 50 only); first among the good marks.
+const { modeRecordStages } = await import('@/lib/solve/mode-record');
+let stageBests = 0;
+cfop.forEach((record, i) => {
+  const marks = evaluateSolve(cfop, record).stages;
+  const earlier = cfop.slice(i + 1).filter((s) => s.penalty !== 'dnf' && s.timer === 'cube').map((s) => modeRecordStages(s) ?? []);
+  for (const mark of marks) {
+    if (mark.tone === 'bad') { assert.ok(!mark.best, `${record.id}: a bad mark is no best`); continue; }
+    const own = modeRecordStages(record)!.find((s) => s.stage === mark.stage)!;
+    const value = mark.measure === 'tps' ? own.tps! : own.ms;
+    const others = earlier.map((stages) => stages.find((s) => s.stage === mark.stage && !s.skipped)).filter((s) => !!s)
+      .map((s) => (mark.measure === 'tps' ? s.tps : s.ms)).filter((v): v is number => v !== null);
+    const best = mark.measure === 'tps' ? value > Math.max(...others) : value < Math.min(...others);
+    assert.equal(!!mark.best, best, `${record.id}: ${mark.stage} ${mark.measure} best`);
+    if (best) stageBests++;
+  }
+  const good = marks.filter((m) => m.tone === 'good');
+  assert.ok(good.findIndex((m) => !m.best) === -1 || good.findIndex((m) => !m.best) >= good.filter((m) => m.best).length, `${record.id}: bests first`);
+});
+assert.ok(stageBests > 0, 'some stage bests among the fixtures');
+assert.ok(judge(ids.stages).stages.some((m) => m.best), 'the stages fixture has a Best');
+// Never before the marks apply: 19 solves with stages before it, no marks and so no Best.
+assert.deepEqual(evaluateSolve(few, { ...byId(ids.stages), id: few[0].id }).stages, [], 'no stage marks under 20');
 
 // The averages as of the solve: the 5 and 12 ending with it, a best one marked.
 const at = cfop.indexOf(byId(ids.great));
@@ -124,6 +151,7 @@ assert.equal(previewEvaluation(none, byId(ids.slow), 'great').time?.look, 'great
 assert.equal(previewEvaluation(none, byId(ids.slow), 'good').time?.look, 'good');
 const forced = previewEvaluation(none, byId(ids.slow), 'stages');
 assert.equal(forced.stages.length, 4);
+assert.deepEqual(forced.stages.map((m) => [m.tone, !!m.best]), [['good', true], ['good', false], ['bad', false], ['bad', false]], 'a Best, a Fast and two Slow');
 assert.ok(forced.recogShare);
 assert.equal(previewEvaluation(none, byId(ids.slow), 'none'), none);
 
