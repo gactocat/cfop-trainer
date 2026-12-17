@@ -33,11 +33,15 @@ done ends it.
   another app, a long silence), so the beats stay on one grid on the page's
   clock while the audio clock does not move (lights only), any press on the
   page and coming back to it wake the audio, and the clicks join the grid
-  once its clock moves again. The click obeys the silent switch: the ways
-  around it on the web (`navigator.audioSession.type = 'playback'`, an
-  `<audio>` element) stop music playing from another app, so neither is
-  used; the iOS app's `AVAudioSession` (playback, mixing with others) would
-  need native code.
+  once its clock moves again. While the beat runs (the cube ready until F2L
+  is done) and the page is shown, the click plays through the silent switch
+  (`lib/drills/playback-session.ts`): `navigator.audioSession.type` is
+  `'playback'` (Safari and WKWebView from iOS 16.4), or on an older iOS a
+  silent looping `<audio>` element plays (started by a press if Safari
+  refuses it). Either stops music playing from another app, which the owner
+  accepted; it does not come back by itself. A result, No stops, leaving the
+  page or hiding it puts the session back as it was (the earlier type; the
+  element stopped and let go).
 - **No stops**: no beat; a gap of 1 s or more between moves is a stop.
 
 The cube's quarter turns are read as moves (two on one axis within 150 ms

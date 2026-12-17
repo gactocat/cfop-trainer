@@ -20,6 +20,7 @@ import {
   type DrillMove, type LookaheadReading, type MetronomeReading, type TimedQuarter,
 } from '@/lib/drills/lookahead';
 import { keepAudioAwake, startMetronome, type Metronome } from '@/lib/drills/metronome';
+import { holdPlayback } from '@/lib/drills/playback-session';
 import { invertAlg } from '@/lib/invert-alg';
 import { isNativeApp } from '@/lib/native';
 import { formatTps } from '@/lib/shown-time';
@@ -150,10 +151,12 @@ function LookaheadScreens() {
   const ticking = mode === 'metronome' && (ready || timing);
   useEffect(() => {
     if (!ticking) return;
+    // The beat through the silent switch while it runs (stopping other apps' music), put back when it stops.
+    const release = holdPlayback();
     const m = startMetronome({ bpm, sound: true, haptic: beatHaptic });
     metronome.current = m;
     // Stopped, its beats kept: F2L done reads them once every listener has had the last turn.
-    return () => m.stop();
+    return () => { m.stop(); release(); };
   }, [ticking, bpm, beatHaptic]);
   useEffect(() => () => metronome.current?.stop(), []);
   // Any press on the page (connecting, Next, the cube's own buttons...) wakes the beat's audio, and so does coming back to the page.

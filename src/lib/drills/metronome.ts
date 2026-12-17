@@ -16,6 +16,7 @@
 
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { isNativeApp } from '@/lib/native';
+import { pressPlayback } from '@/lib/drills/playback-session';
 
 const LOOKAHEAD_S = 0.15;
 // A hidden page's timers run about once a second: schedule further ahead then.
@@ -78,7 +79,7 @@ const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as 
  */
 export function keepAudioAwake(): () => void {
   if (typeof document === 'undefined') return () => {};
-  const onPress = () => unlockAudio();
+  const onPress = () => { unlockAudio(); pressPlayback(); };
   const onShow = () => { if (!document.hidden && context) wake(context); };
   for (const type of PRESSES) document.addEventListener(type, onPress, { capture: true, passive: true });
   document.addEventListener('visibilitychange', onShow);
