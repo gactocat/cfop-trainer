@@ -43,7 +43,7 @@ import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
-import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The cross drills (developer mode only for now, docs/drills.md), one set
@@ -294,12 +294,12 @@ function CrossScreens({ drill }: { drill: Drill }) {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="CrossDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
-        <DrillResultGuide summary={resultKey('cross.result')} rows={[
-          ...(result.attempt.moves !== undefined ? [['Moves', resultKey('cross.moves')]] as const : []),
-          ['Fewest', resultKey('cross.fewest')],
-          ...(result.attempt.moves !== undefined ? [['Over', resultKey('cross.over')]] as const : []),
-          ...(result.attempt.planMs !== null ? [['Plan', resultKey('cross.plan')]] as const : []),
-          ['Exec', resultKey('cross.exec')], ['Solved', resultKey('cross.solved')],
+        <DrillResultGuide summary={'drillGuide.cross.result'} rows={[
+          ...(result.attempt.moves !== undefined ? [['Moves', 'drillGuide.cross.moves']] as const : []),
+          ['Fewest', 'drillGuide.cross.fewest'],
+          ...(result.attempt.moves !== undefined ? [['Over', 'drillGuide.cross.over']] as const : []),
+          ...(result.attempt.planMs !== null ? [['Plan', 'drillGuide.cross.plan']] as const : []),
+          ['Exec', 'drillGuide.cross.exec'], ['Solved', 'drillGuide.cross.solved'],
         ]} />
         {strip && (
           <StripPortal primary>

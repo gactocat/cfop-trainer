@@ -33,7 +33,7 @@ import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
-import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The PLL two-side drill (developer mode only for now, docs/drills.md): a
@@ -403,9 +403,9 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const summary = sessionSummary(session.attempts);
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <DrillResultGuide summary={resultKey('twoSide.result')} rows={[
-        ['Median', resultKey('twoSide.median')], ['Cases', resultKey('twoSide.cases')],
-        ['Slow', resultKey('twoSide.slow')], ['Missed', resultKey('twoSide.missed')],
+      <DrillResultGuide summary={'drillGuide.twoSide.result'} rows={[
+        ['Median', 'drillGuide.twoSide.median'], ['Cases', 'drillGuide.twoSide.cases'],
+        ['Slow', 'drillGuide.twoSide.slow'], ['Missed', 'drillGuide.twoSide.missed'],
       ]} />
       <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
         <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>

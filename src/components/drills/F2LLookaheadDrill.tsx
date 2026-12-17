@@ -39,7 +39,7 @@ import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
-import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
 
 // The F2L lookahead drill (developer mode only for now, docs/drills.md):
 // from an F2L scramble (the cross solved, the rest random, as F2L Solve
@@ -332,14 +332,14 @@ function OnBeatHero({ share }: { share: number }) {
 function ResultGuide({ reading }: { reading: LookaheadReading }) {
   const metro = 'beats' in reading;
   return metro ? (
-    <DrillResultGuide summary={resultKey('lookahead.result.metronome')} rows={[
-      ['On beat', resultKey('lookahead.onBeat')], ['Missed', resultKey('lookahead.missed')],
-      ['Longest gap', resultKey('lookahead.gap')], ['F2L', resultKey('lookahead.f2l')],
+    <DrillResultGuide summary={'drillGuide.lookahead.result.metronome'} rows={[
+      ['On beat', 'drillGuide.lookahead.onBeat'], ['Missed', 'drillGuide.lookahead.missed'],
+      ['Longest gap', 'drillGuide.lookahead.gap'], ['F2L', 'drillGuide.lookahead.f2l'],
     ]} />
   ) : (
-    <DrillResultGuide summary={resultKey('lookahead.result.flow')} rows={[
-      ['Stops', resultKey('lookahead.stops')], ['Longest gap', resultKey('lookahead.gap')],
-      ['F2L', resultKey('lookahead.f2l')], ['TPS', resultKey('tps')],
+    <DrillResultGuide summary={'drillGuide.lookahead.result.flow'} rows={[
+      ['Stops', 'drillGuide.lookahead.stops'], ['Longest gap', 'drillGuide.lookahead.gap'],
+      ['F2L', 'drillGuide.lookahead.f2l'], ['TPS', 'drillGuide.tps'],
     ]} />
   );
 }

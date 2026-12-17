@@ -43,7 +43,7 @@ import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
-import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 
 // The algorithm repeat drill (developer mode only for now, docs/drills.md):
@@ -233,11 +233,11 @@ function RepeatScreens() {
     return (
       <div data-ui="RepeatDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
         {result.reading ? (
-          <DrillResultGuide summary={resultKey('reps.result.cube')} rows={[
-            ['Spread', resultKey('reps.spread')], ['Stops', resultKey('reps.stops')], ['Longest', resultKey('reps.longest')], ['TPS', resultKey('tps')],
+          <DrillResultGuide summary={'drillGuide.reps.result.cube'} rows={[
+            ['Spread', 'drillGuide.reps.spread'], ['Stops', 'drillGuide.reps.stops'], ['Longest', 'drillGuide.reps.longest'], ['TPS', 'drillGuide.tps'],
           ]} />
         ) : (
-          <DrillResultGuide summary={resultKey('reps.result.timer')} rows={[['Time', resultKey('reps.time')], ['Reps', resultKey('reps.reps')]]} />
+          <DrillResultGuide summary={'drillGuide.reps.result.timer'} rows={[['Time', 'drillGuide.reps.time'], ['Reps', 'drillGuide.reps.reps']]} />
         )}
         {strip && (
           <StripPortal primary>

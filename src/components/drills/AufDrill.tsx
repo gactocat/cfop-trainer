@@ -36,7 +36,7 @@ import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
-import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 import { CasePill, CaseRow } from './PllTwoSideDrill';
 
@@ -422,9 +422,9 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
   const clean = attempt.correct && !reading?.gapLong;
   return (
     <div data-ui="AufDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
-      <DrillResultGuide summary={resultKey('auf.result.cube')} rows={[
-        ['Pre-AUF', resultKey('auf.preAuf')], ['Post-AUF', resultKey('auf.postAuf')],
-        ['Gap', resultKey('auf.gap')], ['Time', resultKey('auf.time')],
+      <DrillResultGuide summary={'drillGuide.auf.result.cube'} rows={[
+        ['Pre-AUF', 'drillGuide.auf.preAuf'], ['Post-AUF', 'drillGuide.auf.postAuf'],
+        ['Gap', 'drillGuide.auf.gap'], ['Time', 'drillGuide.auf.time'],
       ]} />
       <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
         <div className="flex w-full items-center justify-between">
@@ -550,10 +550,10 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const missed = [...new Set(attempts.filter((a) => !a.correct).map((a) => a.caseId))];
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <DrillResultGuide summary={resultKey(cube ? 'auf.result.clean' : 'auf.result.quiz')} rows={cube ? [
-        ['Median gap', resultKey('auf.medianGap')], ['Attempts', resultKey('auf.count')], ['Hesitated', resultKey('auf.missed')],
+      <DrillResultGuide summary={cube ? 'drillGuide.auf.result.clean' : 'drillGuide.auf.result.quiz'} rows={cube ? [
+        ['Median gap', 'drillGuide.auf.medianGap'], ['Attempts', 'drillGuide.auf.count'], ['Hesitated', 'drillGuide.auf.missed'],
       ] : [
-        ['Median', resultKey('auf.median')], ['Questions', resultKey('auf.count')], ['Missed', resultKey('auf.missed')],
+        ['Median', 'drillGuide.auf.median'], ['Questions', 'drillGuide.auf.count'], ['Missed', 'drillGuide.auf.missed'],
       ]} />
       <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
         <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>

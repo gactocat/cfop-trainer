@@ -132,89 +132,82 @@ function Row({ row, wide }: { row: GuideRow; wide: boolean }): ReactNode {
   );
 }
 
-const G = 'drillGuide.' as const;
-type GuideKey<K extends string> = `${typeof G}${K}` & MessageKey;
-const k = <K extends string>(key: K) => `${G}${key}` as GuideKey<K>;
-
 /** Each drill's "How to use", by the way it is drilled. */
 export const USE_GUIDES = {
   lookaheadMetronome: {
-    summary: k('lookahead.metronome.summary'),
-    steps: [k('lookahead.metronome.step1'), k('lookahead.metronome.step2'), k('lookahead.metronome.step3')],
-    measure: k('lookahead.metronome.measure'),
-    pass: k('lookahead.metronome.pass'),
+    summary: 'drillGuide.lookahead.metronome.summary',
+    steps: ['drillGuide.lookahead.metronome.step1', 'drillGuide.lookahead.metronome.step2', 'drillGuide.lookahead.metronome.step3'],
+    measure: 'drillGuide.lookahead.metronome.measure',
+    pass: 'drillGuide.lookahead.metronome.pass',
   },
   lookaheadFlow: {
-    summary: k('lookahead.flow.summary'),
-    steps: [k('lookahead.flow.step1'), k('lookahead.flow.step2'), k('lookahead.flow.step3')],
-    measure: k('lookahead.flow.measure'),
+    summary: 'drillGuide.lookahead.flow.summary',
+    steps: ['drillGuide.lookahead.flow.step1', 'drillGuide.lookahead.flow.step2', 'drillGuide.lookahead.flow.step3'],
+    measure: 'drillGuide.lookahead.flow.measure',
   },
   twoSideQuiz: {
-    summary: k('twoSide.quiz.summary'),
-    steps: [k('twoSide.quiz.step1'), k('twoSide.quiz.step2'), k('twoSide.quiz.step3')],
-    measure: k('quizMeasure'),
+    summary: 'drillGuide.twoSide.quiz.summary',
+    steps: ['drillGuide.twoSide.quiz.step1', 'drillGuide.twoSide.quiz.step2', 'drillGuide.twoSide.quiz.step3'],
+    measure: 'drillGuide.quizMeasure',
   },
   twoSideCube: {
-    summary: k('twoSide.cube.summary'),
-    steps: [k('setUp'), k('twoSide.quiz.step1'), k('twoSide.cube.step3')],
-    measure: k('quizMeasure'),
-    noCube: k('twoSide.noCube'),
+    summary: 'drillGuide.twoSide.cube.summary',
+    steps: ['drillGuide.setUp', 'drillGuide.twoSide.quiz.step1', 'drillGuide.twoSide.cube.step3'],
+    measure: 'drillGuide.quizMeasure',
+    noCube: 'drillGuide.twoSide.noCube',
   },
   crossPlan: {
-    summary: k('cross.summary'),
-    steps: [k('cross.step1'), k('cross.step2'), k('cross.step3')],
-    measure: k('cross.measure'),
-    noCube: k('byHand'),
+    summary: 'drillGuide.cross.summary',
+    steps: ['drillGuide.cross.step1', 'drillGuide.cross.step2', 'drillGuide.cross.step3'],
+    measure: 'drillGuide.cross.measure',
+    noCube: 'drillGuide.byHand',
   },
   colourNeutral: {
-    summary: k('neutral.summary'),
-    steps: [k('neutral.step1'), k('neutral.step2'), k('neutral.step3')],
-    measure: k('neutral.measure'),
-    noCube: k('byHand'),
+    summary: 'drillGuide.neutral.summary',
+    steps: ['drillGuide.neutral.step1', 'drillGuide.neutral.step2', 'drillGuide.neutral.step3'],
+    measure: 'drillGuide.neutral.measure',
+    noCube: 'drillGuide.byHand',
   },
   aufPost: {
-    summary: k('auf.post.summary'),
-    steps: [k('auf.quiz.step1'), k('auf.post.step2'), k('auf.quiz.step3')],
-    measure: k('quizMeasure'),
+    summary: 'drillGuide.auf.post.summary',
+    steps: ['drillGuide.auf.quiz.step1', 'drillGuide.auf.post.step2', 'drillGuide.auf.quiz.step3'],
+    measure: 'drillGuide.quizMeasure',
   },
   aufPre: {
-    summary: k('auf.pre.summary'),
-    steps: [k('auf.quiz.step1'), k('auf.pre.step2'), k('auf.quiz.step3')],
-    measure: k('quizMeasure'),
+    summary: 'drillGuide.auf.pre.summary',
+    steps: ['drillGuide.auf.quiz.step1', 'drillGuide.auf.pre.step2', 'drillGuide.auf.quiz.step3'],
+    measure: 'drillGuide.quizMeasure',
   },
   aufCube: {
-    summary: k('auf.cube.summary'),
-    steps: [k('setUp'), k('auf.cube.step2'), k('auf.cube.step3')],
-    measure: k('auf.cube.measure'),
-    pass: k('auf.cube.pass'),
-    noCube: k('auf.noCube'),
+    summary: 'drillGuide.auf.cube.summary',
+    steps: ['drillGuide.setUp', 'drillGuide.auf.cube.step2', 'drillGuide.auf.cube.step3'],
+    measure: 'drillGuide.auf.cube.measure',
+    pass: 'drillGuide.auf.cube.pass',
+    noCube: 'drillGuide.auf.noCube',
   },
   repsCube: {
-    summary: k('reps.summary'),
-    steps: [k('reps.step1'), k('reps.cube.step2'), k('reps.cube.step3')],
-    measure: k('reps.cube.measure'),
-    noCube: k('reps.cube.noCube'),
+    summary: 'drillGuide.reps.summary',
+    steps: ['drillGuide.reps.step1', 'drillGuide.reps.cube.step2', 'drillGuide.reps.cube.step3'],
+    measure: 'drillGuide.reps.cube.measure',
+    noCube: 'drillGuide.reps.cube.noCube',
   },
   repsTimer: {
-    summary: k('reps.summary'),
-    steps: [k('reps.step1'), k('reps.timer.step2'), k('reps.timer.step3')],
-    measure: k('reps.timer.measure'),
+    summary: 'drillGuide.reps.summary',
+    steps: ['drillGuide.reps.step1', 'drillGuide.reps.timer.step2', 'drillGuide.reps.timer.step3'],
+    measure: 'drillGuide.reps.timer.measure',
   },
   slotsCube: {
-    summary: k('slots.summary'),
-    steps: [k('slots.step1'), k('slots.cube.step2'), k('slots.cube.step3')],
-    measure: k('slots.cube.measure'),
-    noCube: k('slots.cube.noCube'),
+    summary: 'drillGuide.slots.summary',
+    steps: ['drillGuide.slots.step1', 'drillGuide.slots.cube.step2', 'drillGuide.slots.cube.step3'],
+    measure: 'drillGuide.slots.cube.measure',
+    noCube: 'drillGuide.slots.cube.noCube',
   },
   slotsTimer: {
-    summary: k('slots.summary'),
-    steps: [k('slots.step1'), k('slots.timer.step2'), k('slots.timer.step3')],
-    measure: k('slots.timer.measure'),
+    summary: 'drillGuide.slots.summary',
+    steps: ['drillGuide.slots.step1', 'drillGuide.slots.timer.step2', 'drillGuide.slots.timer.step3'],
+    measure: 'drillGuide.slots.timer.measure',
   },
 } satisfies Record<string, UseGuide>;
-
-/** A result guide's key. */
-export const resultKey = k;
 
 /** On a large window a guided frame's room at the top holds the band too (globals.css, data-solve-guided). */
 export const GUIDED_ROOM = 'large:[--solve-room:calc(13rem+var(--guide-room))] large:[--solve-tail:2.25rem]';

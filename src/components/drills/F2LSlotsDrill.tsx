@@ -39,7 +39,7 @@ import { StripPortal, useSideStrip } from '../SideStrip';
 import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
-import { DrillResultGuide, DrillUseGuide, resultKey, USE_GUIDES } from './DrillGuide';
+import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
 import { SlotCompare, SlotTrend } from './SlotCharts';
 
@@ -143,9 +143,9 @@ function SlotsScreens() {
     const nextLabel = t(last ? 'drills.slots.toSummary' : 'trainer.noScramble.next');
     return (
       <div data-ui="SlotsDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
-        <DrillResultGuide summary={resultKey('slots.result')} rows={shown.attempt.way === 'cube' ? [
-          ['Slot', resultKey('slots.place')], ['Time', resultKey('slots.time')], ['Moves', resultKey('slots.moves')], ['Stops', resultKey('lookahead.stops')], ['Regrips', resultKey('slots.regrips')],
-        ] : [['Slot', resultKey('slots.place')], ['Time', resultKey('slots.time')]]} />
+        <DrillResultGuide summary={'drillGuide.slots.result'} rows={shown.attempt.way === 'cube' ? [
+          ['Slot', 'drillGuide.slots.place'], ['Time', 'drillGuide.slots.time'], ['Moves', 'drillGuide.slots.moves'], ['Stops', 'drillGuide.lookahead.stops'], ['Regrips', 'drillGuide.slots.regrips'],
+        ] : [['Slot', 'drillGuide.slots.place'], ['Time', 'drillGuide.slots.time']]} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -464,9 +464,9 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
   const regrips = attempts.map((a) => a.regrips).filter((r): r is number => typeof r === 'number');
   return (
     <div className="mx-auto w-full max-w-xl space-y-4">
-      <DrillResultGuide summary={resultKey('slots.summary.result')} rows={[
-        ['Front', resultKey('slots.front')], ['Back', resultKey('slots.back')],
-        ...(way === 'cube' ? [['Wrong slot', resultKey('slots.wrong')], ['Regrips', resultKey('slots.regrips')]] as const : []),
+      <DrillResultGuide summary={'drillGuide.slots.summary.result'} rows={[
+        ['Front', 'drillGuide.slots.front'], ['Back', 'drillGuide.slots.back'],
+        ...(way === 'cube' ? [['Wrong slot', 'drillGuide.slots.wrong'], ['Regrips', 'drillGuide.slots.regrips']] as const : []),
       ]} />
       <section data-ui="SlotsDrill.summary" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-5 p-5 sm:p-6`}>
         {strip && (
