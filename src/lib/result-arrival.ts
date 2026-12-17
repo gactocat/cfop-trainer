@@ -24,8 +24,6 @@ const MOVE_MS = 240;
 const FADE_MS = 180;
 const FADE_DELAY_MS = 50;
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-/** A PB chip comes once the time has landed under it, in its own fade (PbChip). */
-const PB_DELAY_MS = 160;
 /** The timer's place, read as its screen went, is the result's only this soon after. */
 const FRESH_MS = 250;
 /** The still of the timer's cube gives way to the result's cube this quickly, or after this long whatever happens. */
@@ -267,11 +265,6 @@ export function arriveResult(frame: HTMLElement, time: HTMLElement) {
   for (let node: HTMLElement = time; node !== frame && node.parentElement; node = node.parentElement) {
     for (const sibling of node.parentElement.children) {
       if (sibling === node || !(sibling instanceof HTMLElement)) continue;
-      const pb = sibling.querySelector<HTMLElement>('[data-ui="PbChip"]');
-      if (pb) {
-        pb.style.animationDelay = `${PB_DELAY_MS}ms`;
-        continue;
-      }
       // Where the timer's time and cube fade out in place, once they are gone.
       fadeIn(sibling, swap ? SWAP_OUT_MS : FADE_DELAY_MS);
     }

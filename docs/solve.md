@@ -501,13 +501,13 @@ do not replay to its stored stages (the cube resynced to another state
 mid-solve) keeps them, as does one from the first version whose scramble
 cannot be read. Nothing is written back.
 
-## A result judged (developer mode)
+## A result judged
 
-While developer mode is on, a solve's result and a solve's page are judged
+A solve's result and a solve's page are judged
 against the solver's own recent solves of the kind
-(`lib/solve/solve-evaluation.ts`, `components/SolveEvaluation.tsx`); a
-press (or the pointer, or focus) on a marked figure gives its reason in one
-line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
+(`lib/solve/solve-evaluation.ts`, `components/SolveEvaluation.tsx`). The
+marked figures are plain text with their tags: nothing on them is pressed,
+and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
 
 - The time, against the 50 solves before it (DNFs left out, +2 counted),
   from 20, keeps its colour. As a result first shows, the best quarter has
@@ -534,12 +534,15 @@ line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
   row, a size smaller under 360 px, and pop in one after another, top to
   bottom, after the time's moment (`STAGE_TAG_LOOK`), still on a record
   reopened and with Reduce Motion.
-- Under the time, where the PB chip was (gone in developer mode, on
-  practice results too): ao5 and ao12 as of the solve.
-  The share image and the post keep their PB.
+- Under the time: ao5 and ao12 as of the solve, each once there are
+  enough solves. There is no PB chip on a result; the share image and the
+  post keep their PB, and the success haptic and the App Store review
+  request still follow a PB (`usePersonalBest`).
+- A practice result whose attempt beats its algorithm's best time has the
+  personal best's look: confetti as it first shows, then the Best tag.
 
 Figures are read as shown, so the time scale applies. A shared solve's
-page has no history and is never judged. The settings' Evaluation preview
+page has no history and is never judged. Developer mode's Evaluation preview
 forces one look on every judged result while it is chosen (Personal best
 tags ao5, ao12, Moves and TPS too; Stage marks a Best, a Fast, two Slow
 and a Fast recognition share), and a record's page then plays the
@@ -1408,11 +1411,11 @@ The result screens (a solve's result, its record page, a practice
 result) show what can be pressed by its shape and use colour only for
 meaning (green good, orange bad, amber a hint): a case that leads to its
 page is an outlined chip with a small chevron (`LinkChip`), something that
-opens in place a small tinted box (the hint mark), a value that gives its
-reason on a press (developer mode's evaluation) a dotted underline, and a
+opens in place a small tinted box (the hint mark), and a
 mark that is not pressed (Stuck, a skip) a dashed outline with no fill
-(`MarkChip`).
-It opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
+(`MarkChip`). The evaluation's figures and tags are not pressed, and a
+stage's play is muted as the row's other marks, not green.
+The hint mark opens a dialog (`StageOptimalDialog`) with the stage's name and its colour
 mark (a pair's slot colours as a line under the name, as its row has them;
 the cross's colour only in its own row), the cube as the stage began (held as the replay holds it,
 the cross at the bottom), the stage's own moves and count (Your moves), then under Shortest the

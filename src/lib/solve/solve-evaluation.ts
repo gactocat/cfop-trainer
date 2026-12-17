@@ -2,8 +2,8 @@
 // kind (Full Solve, Cross, F2L and LL each apart): how its time placed,
 // how its recognition's share placed, which stage figures stood out, and
 // its ao5 / ao12 as of that solve, and whether its time, ao5, ao12, moves
-// or TPS is its best yet. Developer mode only for now
-// (SolveResult). Everything is read from the records as shown (shown-solve.ts),
+// or TPS is its best yet (SolveResult). Everything is read from the
+// records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
 
 import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';

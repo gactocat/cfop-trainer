@@ -34,7 +34,7 @@ import { TimerDigits, timerDigitsEm } from './TimerDigits';
 import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useEvaluationOn, useReasons, useSolveEvaluation } from './SolveEvaluation';
+import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatTps, shownPace } from '@/lib/shown-time';
 import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
@@ -456,22 +456,6 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
 }
 
 /**
- * A personal best on a result (personal-best.ts): a small green chip, its
- * words in English in every language, in the line kept under the time
- * (DigitsArea's `under`), so nothing moves as it comes. It fades in.
- * Not in developer mode, whose result has its averages there instead.
- */
-export function PbChip({ label }: { label: string }) {
-  // Developer mode judges a result instead (SolveEvaluation): no chip there.
-  if (useEvaluationOn()) return null;
-  return (
-    <span data-ui="PbChip" className="pb-in inline-flex h-5 items-center rounded-full bg-emerald-50 px-2 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-600/20 ring-inset dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-400/25">
-      {label}
-    </span>
-  );
-}
-
-/**
  * The timer screen's digits: the solve running, the inspection counting up
  * (of 15 s: +2 after 15 s, DNF after 17 s, with the 8 and 12 s calls under
  * it; of 45 s the same from its limit), or
@@ -536,11 +520,10 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
  * records. Only what is known is shown: a solve timed by hand has no moves,
  * TPS or cross, one without inspection no inspection; with none, no row.
  * A lone figure keeps its own width rather than drawing a rule across.
- * Judged (developer mode), a best Moves or TPS has its Best tag.
+ * Judged, a best Moves or TPS has its Best tag.
  */
 export function SolveFigures({ record }: { record: SolveRecord }) {
   const { t } = useT();
-  const reasons = useReasons();
   const evaluation = useContext(StageEvaluationContext);
   const moves = modeMoveCount(record);
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
@@ -548,10 +531,10 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   const crossColour = record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross];
   const figures = [
     moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={evaluation.moves ? (
-      <BestValue ui="SolveFigures.movesBest" reason={reasons.figureBest('Moves', String(evaluation.moves.previous))}>{moves}</BestValue>
+      <BestValue ui="SolveFigures.movesBest">{moves}</BestValue>
     ) : String(moves)} />,
     tps !== null && <Figure key="tps" size="sm" label="TPS" value={evaluation.tps ? (
-      <BestValue ui="SolveFigures.tpsBest" reason={reasons.figureBest('TPS', formatTps(evaluation.tps.previous))}>{formatTps(tps)}</BestValue>
+      <BestValue ui="SolveFigures.tpsBest">{formatTps(tps)}</BestValue>
     ) : formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
     crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CubeColourMark colour={crossColour} className="my-1 size-4" />} />,
@@ -1048,11 +1031,11 @@ function ResultBody({ record, fallback, scrambleAction, flat, children }: { reco
  * the scramble's name (Try again: the same scramble once more, on both).
  * `cube` is the player kept mounted behind the result.
  */
-export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, pb = null, arrive = false, nav, history }: {
+export function SolveResult({ record: measured, label, cube = null, lead, corner, penalty, actions, scrambleAction, arrive = false, nav, history }: {
   record: SolveRecord;
   /**
-   * Its kind's solves as shown, newest first, to judge it against (developer
-   * mode, SolveEvaluation): its time's colour, its stages' and its averages.
+   * Its kind's solves as shown, newest first, to judge it against
+   * (SolveEvaluation): its time's marks, its stages' and its averages.
    * None on a shared solve's page, which has no history.
    */
   history?: readonly SolveRecord[];
@@ -1061,8 +1044,6 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   label: string;
   /** Just stopped: the time comes from the timer's place and the rest fades in (result-arrival.ts). */
   arrive?: boolean;
-  /** A personal best's words under the time (the result screen's, not the records'). */
-  pb?: string | null;
   cube?: ReactNode;
   lead?: ReactNode;
   /** Quiet at the top right (a solve's page's Delete). */
@@ -1124,10 +1105,10 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               <DigitsArea room={false} under={(
                 <>
                   {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>}
-                  {/* Judged, the averages as of the solve take the PB chip's place (beside a DNF's time measured). */}
-                  {evaluation ? (
+                  {/* Judged, the averages as of the solve (beside a DNF's time measured). */}
+                  {evaluation && (
                     <span className={record.penalty === 'dnf' ? 'ml-3' : ''}><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></span>
-                  ) : record.penalty !== 'dnf' && pb && <PbChip key={pb} label={pb} />}
+                  )}
                 </>
               )}>
                 <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>

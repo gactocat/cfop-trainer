@@ -389,7 +389,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         {header}
         {/* The case's cube stays mounted behind it, out of sight, for the next attempt. */}
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
-          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} pb={latestPb}
+          head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} pb={latestPb !== null}
             corner={<ResultCorner result={results[0]} practice={practice} holding={holding} pb={latestPb} />} />
             : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>

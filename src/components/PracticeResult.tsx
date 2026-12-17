@@ -44,8 +44,10 @@ import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
 import { ReplayClock, ReplayClockContext, type ReplayClockMode } from './ReplayClock';
 import { PracticeRuns } from './PracticeRuns';
-import { DigitsArea, PbChip } from './SolveScreens';
+import { JudgedTime } from './SolveEvaluation';
+import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
+import type { TimeJudgement } from '@/lib/solve/solve-evaluation';
 import { STAGE_COLOUR } from './SolveStages';
 import { Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
@@ -230,11 +232,28 @@ function Controls({ player }: { player: Player }) {
 }
 
 /** The time, in the big clock, running with the replay. */
-function BigTime({ player, ms, under = null }: { player: Player; ms: number; under?: ReactNode }) {
+function BigTime({ player, ms, pb }: { player: Player; ms: number; pb: boolean }) {
   return (
     <ReplayClockContext.Provider value={player.clock}>
-      <DigitsArea room={false} under={under}><ReplayClock ms={ms} /></DigitsArea>
+      <DigitsArea room={false} under={null}><PbTime pb={pb} ms={ms}><ReplayClock ms={ms} size="inherit" /></PbTime></DigitsArea>
     </ReplayClockContext.Provider>
+  );
+}
+
+/** A personal best judged as a solve's is: its time the best of all. */
+const PERSONAL_BEST: TimeJudgement = { look: 'best', rank: 1, of: 1 };
+
+/**
+ * The time at the big timer's size; a personal best as a solve's result
+ * shows one (JudgedTime): confetti as it first shows, then the Best tag.
+ */
+function PbTime({ pb, ms, children }: { pb: boolean; ms: number; children: ReactNode }) {
+  return (
+    <div className="flex text-[4rem] sm:text-[6rem]">
+      <JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh copy={<TimerDigits ms={ms} size="inherit" />}>
+        {children}
+      </JudgedTime>
+    </div>
   );
 }
 
@@ -265,8 +284,8 @@ export interface PracticeResultViewProps {
   lead?: ReactNode;
   /** At the top right, over the panel (Share and Delete on a recorded attempt). */
   corner?: ReactNode;
-  /** A personal best's words under the time (the practice's result, not a recorded or shared attempt). */
-  pb?: string | null;
+  /** A personal best (the practice's result, not a recorded or shared attempt): the time's Best tag and its moment. */
+  pb?: boolean;
   /** The times beside this one (RecordNeighbours), in a row over the lead and the corner. */
   nav?: ReactNode;
 }
@@ -377,7 +396,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
         </div>
       </div>
       <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-5">
-        <BigTime player={player} ms={result.seconds * 1000} under={pb && <PbChip key={pb} label={pb} />} />
+        <BigTime player={player} ms={result.seconds * 1000} pb={pb ?? false} />
         <ResultFigures result={result} />
         {actions}
       </div>
@@ -401,7 +420,9 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
           </div>
         </div>
       </Panel>
-      <DigitsArea room={false} under={pb && <PbChip key={pb} label={pb} />}><TimerDigits ms={result.seconds * 1000} /></DigitsArea>
+      <DigitsArea room={false} under={null}>
+        <PbTime key={result.key} pb={pb ?? false} ms={result.seconds * 1000}><TimerDigits ms={result.seconds * 1000} size="inherit" /></PbTime>
+      </DigitsArea>
       <ResultFigures result={result} />
       {actions}
     </div>

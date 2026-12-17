@@ -20,7 +20,7 @@ import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Placing, StageMark as JudgedMark, StageMeasure } from '@/lib/solve/solve-evaluation';
-import { BAD_TEXT, DOTTED, GOOD_TEXT, ReasonTip, StageEvaluationContext, stageMarkOf, StageTag, useReasons } from './SolveEvaluation';
+import { BAD_TEXT, GOOD_TEXT, StageEvaluationContext, stageMarkOf, StageTag } from './SolveEvaluation';
 
 /** The judged figures' columns, left to right, for the order the stickers pop in. */
 const COLUMN_ORDER: Record<StageMeasure, number> = { time: 0, tps: 1, recog: 2 };
@@ -131,9 +131,10 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11p
  * margins take back what the button adds), so the row is as tall as without
  * it, and over the row's press (stretched over the row) so it is its own.
  * On a touch screen it reaches up into its row and to the sides, not down
- * past the row's foot into the next row.
+ * past the row's foot into the next row. Muted as the row's other marks,
+ * not green: on a result green says how a figure did, never what can be pressed.
  */
-const PLAY = `${iconButtonClass('ghostAccent', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
+const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
@@ -197,21 +198,20 @@ export function RecogRing({ pct, className = 'size-5', good = false }: { pct: nu
  */
 export function RecogShare({ split, ring, className = 'px-1', low = null }: { split: RecogExec; ring?: string; className?: string; low?: Placing | null }) {
   const { t } = useT();
-  const reasons = useReasons();
   const share = (
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
-        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? `${GOOD_TEXT} ${DOTTED}` : 'text-zinc-600 dark:text-zinc-300'}`}>
+        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
           {split.recognitionPct}%
           {low && <StageTag kind="fast" index={0} />}
         </span>
       </span>
     </span>
   );
-  // Among the solver's lowest (developer mode, SolveEvaluation): green and tagged Fast, its reason on a press.
-  return low ? <ReasonTip reason={reasons.recogShare(low)} ui="RecogShare.judged" dotted="">{share}</ReasonTip> : share;
+  // Among the solver's lowest (SolveEvaluation): green and tagged Fast.
+  return low ? <span data-ui="RecogShare.judged" className="contents">{share}</span> : share;
 }
 
 /**
@@ -384,9 +384,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
   // Recognition's share in the head; none for a DNF or a solve with no recognition.
   const split = useMemo(() => (record.penalty === 'dnf' ? null : recogExec(stages)), [record.penalty, stages]);
   const fit = useStagesFit(record);
-  // A result judged in developer mode: its standing-out figures coloured and tagged Best, Fast or Slow (SolveEvaluation).
+  // A result judged: its standing-out figures coloured and tagged Best, Fast or Slow (SolveEvaluation).
   const evaluation = useContext(StageEvaluationContext);
-  const reasons = useReasons();
   // The stickers pop in top to bottom: the recognition share's first, then the table's row by row, left to right.
   const tagOrder = useMemo(() => {
     const at = (m: JudgedMark) => stages.findIndex((s) => s.stage === m.stage) * 3 + COLUMN_ORDER[m.measure];
@@ -397,10 +396,10 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
     if (!mark) return figure;
     const kind = mark.tone === 'bad' ? 'slow' : mark.best ? 'best' : 'fast';
     return (
-      <ReasonTip reason={reasons.stage(mark)} ui="SolveStages.judged" className={`relative z-[1] inline-block ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
+      <span data-ui="SolveStages.judged" className={`relative z-[1] inline-block ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
         {figure}
         <StageTag kind={kind} index={tagOrder.indexOf(mark) + (evaluation.recogShare ? 1 : 0)} />
-      </ReasonTip>
+      </span>
     );
   };
   if (stages.length === 0) return null;

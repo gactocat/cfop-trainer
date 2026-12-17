@@ -101,7 +101,8 @@ plugin and asset changes, including Swift Package resolution files.
   back to the front, and closes off a version below the minimum or tells of
   a newer one once. Offline it does nothing. See
   [updates](app-store/updates.md).
-- After a result with a PB chip, the app may ask for an App Store review
+- After a personal best (single, ao5 or ao12; a practice attempt its
+  algorithm's best time), the app may ask for an App Store review
   with StoreKit's own prompt (`NativeBridge.requestReview`), two seconds
   later and only if no timer, inspection or press has begun. Only for
   someone with 10 results (solves or practice attempts, no DNF) on 3 days

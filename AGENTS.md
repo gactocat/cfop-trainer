@@ -166,11 +166,15 @@ without an error).
   first byte 2, `lib/practice-link.ts`); see `docs/solve.md`. A smart
   cube's attempt has its moves on a line in proportion to time, in runs
   between pauses under the pace (`PracticeRuns`, `lib/practice-runs.ts`,
-  also drawn by the share image). A result that beats its kind's best single,
-  ao5 or ao12 (a practice attempt: its algorithm's best time) shows a small
-  green PB chip under its time, in the line kept there, and taps iOS's
-  success haptic once (`lib/personal-best.ts`, `usePersonalBest`); its share
-  image and post carry it too. Not on a record's page.
+  also drawn by the share image). A solve's result and page are judged
+  against the solver's recent solves (`lib/solve/solve-evaluation.ts`,
+  `SolveEvaluation.tsx`: the time's sparkles or a personal best's confetti
+  and Best tag, Best on ao5 / ao12 / Moves / TPS, the stages' Best / Fast /
+  Slow, the ao5 / ao12 line under the time); a practice attempt that beats
+  its algorithm's best time gets the same Best tag and confetti. A result
+  that beats its kind's best single, ao5 or ao12 taps iOS's success haptic
+  once (`lib/personal-best.ts`, `usePersonalBest`); its share image and post
+  carry a PB chip.
 - `src/data/` — static case definitions and preset algorithms.
   `f2l-definitions.ts` case numbering and orientation follow speedcubedb.
 - `scripts/` — Node scripts run outside the app. They import app modules through

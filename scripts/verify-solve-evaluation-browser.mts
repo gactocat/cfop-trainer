@@ -4,23 +4,25 @@
 //   node --import ./scripts/register-src-alias.mjs scripts/verify-solve-evaluation-browser.mts [base URL] [--shots <dir>]
 //
 // A result judged against the solver's recent solves (SolveEvaluation.tsx),
-// developer mode only, on the fixtures of scripts/evaluation-solves.mjs
-// served for a developer account by a stand-in Supabase (nothing reaches a
-// real one). Checked: with developer mode off, a fresh personal best has its
-// PB chip and no averages, as before; on, the chip is gone and the averages
-// take its line; the time keeps its colour, plays its moment (glint,
+// for everyone, on the fixtures of scripts/evaluation-solves.mjs served for
+// an account by a stand-in Supabase (nothing reaches a real one), developer
+// mode off but where a preview is chosen. Checked: a fresh personal best has
+// no PB chip, the averages under the time; nothing judged is pressed (no
+// button, no reason line, no dotted line); a preview left chosen does nothing
+// outside developer mode; a practice attempt that beats its algorithm's
+// best time has the Best tag and the confetti; the time keeps its colour, plays its moment (glint,
 // sparkles, a personal best's confetti) as a result first shows or while a
 // preview is chosen, and a record reopened has its still marks only (a
 // sparkle or two, a best's Best tag); a personal best preview tags the
 // time, ao5, ao12, Moves and TPS, inside a 320 px window in every language
 // and over no other value; the stages two green and two orange figures and
-// a green recognition ring; a reason line opens on a press; nothing is
+// a green recognition ring; nothing is
 // judged with fewer than 20 solves; Reduce Motion has no moment; and the
 // time stays where it was throughout. The stages' stickers: a stage's best
 // so far tagged Best, Fast and Slow on the others, Fast on a low
 // recognition share, still on a record reopened and popping in after the
 // time's moment while previewed, each within its row and over no other
-// text, the table no wider, in every language at 320 px; their reasons.
+// text, the table no wider, in every language at 320 px.
 // `--only stages` checks the stickers alone. `--shots` saves the screens for the
 // owner at 390 and 1440 px, light and dark, the moments frame by frame and
 // as a video.
@@ -53,7 +55,7 @@ const accessToken = `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url({ su
 const session = { access_token: accessToken, token_type: 'bearer', expires_in: 86_400, expires_at: Math.floor(now / 1000) + 86_400, refresh_token: 'refresh', user };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 
-async function standIn(context: BrowserContext) {
+async function standIn(context: BrowserContext, developer: boolean) {
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
@@ -62,7 +64,7 @@ async function standIn(context: BrowserContext) {
     const path = url.pathname;
     if (path === '/auth/v1/user') return json(user);
     if (path.startsWith('/auth/v1/token')) return json(session);
-    if (path === '/rest/v1/rpc/is_developer') return json(true);
+    if (path === '/rest/v1/rpc/is_developer') return json(developer);
     if (path === '/rest/v1/rpc/save_account_data') return json(2);
     if (path.startsWith('/rest/v1/rpc/')) return json(null);
     if (path === '/rest/v1/account_data') {
@@ -80,15 +82,16 @@ async function standIn(context: BrowserContext) {
 
 const browser = await chromium.launch();
 
+/** A context signed in to the stand-in; developer mode on only where asked (a preview chosen asks for it). */
 async function open(options: { scheme?: 'light' | 'dark'; locale?: string; devMode?: boolean; width?: number; height?: number; preview?: string; reduced?: boolean; video?: string } = {}) {
-  const { scheme = 'light', locale = 'ja-JP', devMode = true, width = 390, preview = 'none', reduced = false, video } = options;
+  const { scheme = 'light', locale = 'ja-JP', preview = 'none', devMode = preview !== 'none', width = 390, reduced = false, video } = options;
   const viewport = { width, height: options.height ?? (width >= 1000 ? 900 : 844) };
   const context = await browser.newContext({
     viewport, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
     ...(video ? { recordVideo: { dir: video, size: viewport } } : {}),
   });
-  await standIn(context);
+  await standIn(context, devMode);
   await context.addInitScript(({ session, devMode, preview }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
@@ -103,7 +106,7 @@ const shot = async (page: Page, name: string, fullPage = false) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
 };
 
-/** A solve's page, once its averages (developer mode) or its time are in. */
+/** A solve's page, once its averages or its time are in. */
 async function record(page: Page, event: string, id: string, judged = true) {
   await page.goto(`${BASE}/solve/${event}/records/detail?id=${id}`);
   await page.waitForSelector('[data-ui="ResultTime"]');
@@ -118,6 +121,21 @@ async function centred(page: Page) {
     const digits = document.querySelector('[data-ui="ResultTime"] [data-ui="TimerDigits"]')!.getBoundingClientRect();
     return Math.abs(time.left + time.width / 2 - (digits.left + digits.width / 2));
   });
+}
+
+/** Nothing judged is pressed: no button, no focus, no reason line, no dotted line, and a press opens nothing. */
+async function notPressed(page: Page) {
+  const judged = page.locator('[data-ui="ResultTime.judged"], [data-ui$="Best"], [data-ui="SolveStages.judged"], [data-ui="RecogShare.judged"]');
+  const problems = await judged.evaluateAll((all) => all.flatMap((e) => {
+    const own = [e, ...e.querySelectorAll('*')];
+    return [
+      ...own.filter((x) => x.getAttribute('role') === 'button' || x.hasAttribute('tabindex')).map(() => `${(e as HTMLElement).dataset.ui} is a button`),
+      ...own.filter((x) => getComputedStyle(x, '::after').borderBottomStyle === 'dotted').map(() => `${(e as HTMLElement).dataset.ui} is underlined`),
+    ];
+  }));
+  assert.deepEqual(problems, [], 'nothing judged is pressed');
+  if (await judged.count()) await judged.first().click({ force: true });
+  assert.equal(await page.locator('[data-ui="ReasonTip"], [role="tooltip"]').count(), 0, 'no reason line');
 }
 
 // --- The stages' stickers: Best, Fast and Slow on the judged figures, Fast on a low recognition share.
@@ -187,7 +205,7 @@ const stageClash = (page: Page) => page.evaluate(() => {
   return problems;
 });
 
-// A record reopened (no preview): its own marks, still; its reasons on a press.
+// A record reopened (no preview): its own marks, still, not pressed.
 for (const width of [390, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
     const context = await open({ scheme, width });
@@ -198,15 +216,7 @@ for (const width of [390, 1440]) {
     await toStages(page);
     assert.deepEqual(await stageClash(page), [], `${width} ${scheme}: the stickers clear`);
     await panelShot(page, `stages-record-${width}-${scheme}`);
-    const tip = page.locator('[data-ui="ReasonTip"]');
-    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).first().click();
-    assert.match(await tip.innerText(), /^Cross の TPS: これまでで一番高い$/);
-    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).nth(1).click();
-    assert.match(await tip.innerText(), /^F2L1 の Time: これまでで一番速い$/);
-    await shot(page, `stages-reason-best-${width}-${scheme}`);
-    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="SlowTag"]') }).last().click();
-    assert.match(await tip.innerText(), /^PLL の Time: 直近 50 回で遅い方から \d+ 番目$/);
-    await shot(page, `stages-reason-slow-${width}-${scheme}`);
+    await notPressed(page);
     await context.close();
   }
 }
@@ -241,10 +251,6 @@ for (const [locale, width] of [['ja-JP', 320], ['en-US', 320], ['es-ES', 320], [
   await toStages(page);
   assert.deepEqual(await stageClash(page), [], `${locale} ${width}: the stickers clear`);
   await panelShot(page, `stages-all-${width}-${locale}`);
-  if (locale === 'en-US') {
-    await page.locator('[data-ui="SolveStages.judged"]', { has: page.locator('[data-ui="BestTag"]') }).click();
-    assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /: faster than ever before$/);
-  }
   await context.close();
 }
 
@@ -292,15 +298,12 @@ for (const scheme of ['light', 'dark'] as const) {
   await context.close();
 }
 
-// Developer mode off: today's table, coloured nowhere, no stickers.
+// A preview left chosen does nothing with developer mode off: the solve's own marks only.
 {
-  const context = await open({ devMode: false });
+  const context = await open({ preview: 'stages', devMode: false });
   const page = await context.newPage();
-  await record(page, 'cfop', ids.stages, false);
-  await page.waitForSelector('[data-ui="SolveStages"]');
-  assert.equal(await page.locator('[data-ui="SolveStages.judged"], [data-ui="RecogShare.judged"], [data-ui$="Tag"]').count(), 0);
-  await toStages(page);
-  await panelShot(page, 'stages-devmode-off-390-light');
+  await record(page, 'cfop', ids.stages);
+  assert.deepEqual(await stageTags(page), { table: ['Best', 'Best', 'Slow', 'Slow'], recog: ['Fast'], popping: 0 }, 'no preview outside developer mode');
   await context.close();
 }
 
@@ -373,18 +376,9 @@ for (const width of [390, 1440]) {
     await page.evaluate(() => window.scrollBy(0, 200));
     await page.waitForTimeout(200);
     await shot(page, `stages-${width}-${scheme}`);
-    // A reason, on a press.
-    await marks.nth(2).click();
-    const tip = page.locator('[data-ui="ReasonTip"]');
-    await tip.waitFor();
-    assert.match(await tip.innerText(), /直近 50 回で(遅い|速い|高い)方から \d+ 番目/);
-    await page.mouse.click(5, 300);
-    assert.equal(await tip.count(), 0, 'closed by a press elsewhere');
-    // The time's reason.
+    await notPressed(page);
     await record(page, 'cfop', ids.great);
-    await page.locator('[data-ui="ResultTime.judged"]').click();
-    assert.match(await tip.innerText(), /直近 50 回で 2 番目 \(上位 4%\)/);
-    await shot(page, `top10-reason-${width}-${scheme}`);
+    await notPressed(page);
     await context.close();
   }
 }
@@ -432,10 +426,7 @@ for (const width of [390, 1440]) {
       assert.equal(await page.locator('[data-ui="ResultTime.confetti"]').count(), look === 'best' ? 1 : 0, `${look}: confetti`);
       if (look === 'best') {
         assert.equal(await page.locator('[data-ui="BestTag"]').count(), 5, 'Best on the time, ao5, ao12, Moves and TPS');
-        // A small value's reason.
-        await page.locator('[data-ui="SolveFigures.movesBest"]').click();
-        assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /Moves の自己ベスト \(これまで \d+\)/);
-        await shot(page, `best-reason-moves-${width}-${scheme}`);
+        await notPressed(page);
       }
       await context.close();
     }
@@ -489,16 +480,7 @@ for (const scheme of ['light', 'dark'] as const) {
   await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
   await toTime(page);
   await shot(page, 'best-390-light-en');
-  await page.locator('[data-ui="SolveFigures.tpsBest"]').click();
-  assert.match(await page.locator('[data-ui="ReasonTip"]').innerText(), /Your best TPS \(before: \d+\.\d\d\)/);
   await context.close();
-  // English, top 10 %: the time's reason.
-  const top10 = await open({ locale: 'en-US' });
-  const page2 = await top10.newPage();
-  await record(page2, 'cfop', ids.great);
-  await page2.locator('[data-ui="ResultTime.judged"]').click();
-  assert.match(await page2.locator('[data-ui="ReasonTip"]').innerText(), /#2 of your last 50 \(top 4%\)/);
-  await top10.close();
 }
 
 // --- 320 wide, every language, a personal best: every tag inside the window and over no other value.
@@ -554,7 +536,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const page = await context.newPage();
     await handSolve(page);
     await page.waitForSelector('[data-ui="ResultTime.judged"]');
-    assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip in developer mode');
+    assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip');
     // Mid-moment, held there, then after it.
     await page.waitForSelector('[data-ui="ResultTime.confetti"]', { state: 'attached' });
     await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'eval-glint'));
@@ -572,18 +554,46 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
-// --- Developer mode off: today's screen, its PB chip, no averages, no marks.
-{
-  const context = await open({ devMode: false });
+// --- A practice attempt that beats its algorithm's best time (a guest's T Perm, one earlier time of 9.5 s): the Best
+// tag and the confetti on its time, no PB chip, nothing pressed; one slower than the best has nothing.
+for (const scheme of ['light', 'dark'] as const) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', locale: 'ja-JP' });
+  await context.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    localStorage.setItem('pll-app:algorithms:v1', JSON.stringify([{
+      id: 'alg-t', pllId: 'T', auf: 'U0', algorithm: "R U R' U' R' F R2 U' R' U' R U R' F'",
+      times: [{ id: 'time-1', seconds: 9.5, recordedAt: at, scope: 'case' }], isStarred: true, createdAt: at, updatedAt: at,
+    }]));
+  });
   const page = await context.newPage();
-  await handSolve(page);
-  await page.waitForSelector('[data-ui="PbChip"]');
-  assert.equal(await page.locator('[data-ui="ResultTime.averages"]').count(), 0);
-  assert.equal(await page.locator('[data-ui="ResultTime.judged"], [data-ui="BestTag"]').count(), 0);
-  await page.waitForTimeout(600);
-  await shot(page, 'devmode-off-pb-390-light');
-  await record(page, 'cfop', ids.stages, false);
-  assert.equal(await page.locator('[data-ui="SolveStages.judged"], [data-ui="RecogShare.judged"]').count(), 0);
+  const attempt = async (ms: number) => {
+    await page.waitForSelector('[data-ui="ScrambleHead"]');
+    await page.waitForTimeout(600);
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(ms);
+    await page.keyboard.press('Space');
+    await page.waitForSelector('[data-ui="PracticeResult.time"]');
+  };
+  await page.goto(`${BASE}/pll/T/practice?alg=alg-t`);
+  await attempt(800);
+  await page.waitForSelector('[data-ui="ResultTime.confetti"]', { state: 'attached' });
+  await holdAt(page, 760);
+  await shot(page, `practice-pb-mid-390-${scheme}`);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('[data-ui="PracticeResult.time"] [data-ui="BestTag"]').count(), 1, 'a practice PB has its Best tag');
+  assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip on a practice');
+  await notPressed(page);
+  await shot(page, `practice-pb-after-390-${scheme}`);
+  // Next, and an attempt slower than the best: nothing.
+  await page.keyboard.press('Space');
+  await attempt(1800);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('[data-ui="ResultTime.judged"], [data-ui="BestTag"]').count(), 0, 'not a PB: nothing');
   await context.close();
 }
 
