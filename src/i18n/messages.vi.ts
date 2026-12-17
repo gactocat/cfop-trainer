@@ -631,7 +631,7 @@ export const vi: TranslatedMessages = {
   "solve.heading.cross": "Bấm giờ luyện Cross",
   "solve.heading.f2l": "Bấm giờ luyện F2L",
   "solve.heading.ll": "Bấm giờ luyện LL",
-  "landing.intro": "CFOP là phương pháp speedcubing giải cube qua bốn bước: Cross, F2L, OLL và PLL. Tại đây bạn học mọi công thức, luyện các trường hợp ngẫu nhiên và bấm giờ lượt giải. Với smart cube, đồng hồ chạy từ lượt xoay đầu tiên, tự dừng khi cube được giải xong và ghi riêng thời gian của Cross, F2L, OLL và PLL.",
+  "landing.intro": "CFOP là phương pháp speedcubing giải cube qua bốn bước: Cross, F2L, OLL và PLL. Tại đây bạn học mọi công thức, luyện các trường hợp ngẫu nhiên và bấm giờ lượt giải. Với smart cube, việc bấm giờ diễn ra tự động và mỗi lượt giải được phân tích chi tiết theo từng bước.",
   "help.list.pll": "21 trường hợp PLL, cùng các công thức bạn lưu cho từng trường hợp.\n- Mở một thẻ để thêm công thức, gắn sao công thức bạn dùng và luyện tập nó.\n- Mỗi thẻ hiện Best và ao5 của công thức gắn sao.\n- **Chọn** quyết định các trường hợp hiện ở đây và được **Random** đưa ra.",
   "help.list.oll": "57 trường hợp OLL, cùng các công thức bạn lưu cho từng trường hợp.\n- Mở một thẻ để thêm công thức, gắn sao công thức bạn dùng và luyện tập nó.\n- Mỗi thẻ hiện Best và ao5 của công thức gắn sao.\n- **Chọn** quyết định các trường hợp hiện ở đây và được **Random** đưa ra.",
   "help.list.f2l": "41 trường hợp F2L, mỗi trường hợp ở slot trước phải, cùng các công thức bạn lưu cho từng trường hợp.\n- Mở một thẻ để thêm công thức, gắn sao công thức bạn dùng và luyện tập nó.\n- Mỗi thẻ hiện Best và ao5 của công thức gắn sao.\n- **Chọn** quyết định các trường hợp hiện ở đây và được **Random** đưa ra.",

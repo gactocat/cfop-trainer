@@ -881,7 +881,7 @@ const en = {
   'solve.heading.cross': 'Cross Practice Timer',
   'solve.heading.f2l': 'F2L Practice Timer',
   'solve.heading.ll': 'Last Layer Practice Timer',
-  'landing.intro': 'CFOP is the speedcubing method that solves the cube in four steps: Cross, F2L, OLL and PLL. Here you learn every algorithm, drill random cases and time your solves. With a smart cube, the timer starts on your first turn, stops the moment the cube is solved, and splits your time into Cross, F2L, OLL and PLL.',
+  'landing.intro': 'CFOP is the speedcubing method that solves the cube in four steps: Cross, F2L, OLL and PLL. Here you learn every algorithm, drill random cases and time your solves. With a smart cube, timing is automatic and every solve is broken down stage by stage.',
   // The (i) texts, listed in i18n/help.ts.
   "help.list.pll": "The 21 PLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- **Select** picks the cases shown here and dealt by **Random**.",
   "help.list.oll": "The 57 OLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- **Select** picks the cases shown here and dealt by **Random**.",
@@ -2056,7 +2056,7 @@ const ja: Messages = {
   'solve.heading.cross': 'Cross の練習タイマー',
   'solve.heading.f2l': 'F2L の練習タイマー',
   'solve.heading.ll': 'LL の練習タイマー',
-  'landing.intro': 'CFOP は、Cross、F2L、OLL、PLL の 4 段階でキューブをそろえるスピードキューブの解法です。ここではアルゴリズムを覚え、ランダムなケースで練習し、ソルブの時間を計測できます。さらにスマートキューブを使えば、回し始めると計測が始まってそろった瞬間に止まり、Cross、F2L、OLL、PLL それぞれの時間も記録できます。',
+  'landing.intro': 'CFOP は、Cross、F2L、OLL、PLL の 4 段階でキューブをそろえるスピードキューブの解法です。ここではアルゴリズムを覚え、ランダムなケースで練習し、ソルブの時間を計測できます。さらにスマートキューブを使えば、計測を自動化し、ソルブを段階ごとに詳しく分析できます。',
   // The (i) texts, listed in i18n/help.ts.
   "help.list.pll": "PLL の 21 ケースと、ケースごとに登録した手順の一覧です。\n- カードを開くと、手順を登録し、使う手順にスターを付けて練習できます。\n- カードには、スター付き手順の Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **Random** で出すケースを選びます。",
   "help.list.oll": "OLL の 57 ケースと、ケースごとに登録した手順の一覧です。\n- カードを開くと、手順を登録し、使う手順にスターを付けて練習できます。\n- カードには、スター付き手順の Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **Random** で出すケースを選びます。",

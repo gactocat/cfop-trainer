@@ -640,7 +640,7 @@ export const zhHans: TranslatedMessages = {
   'solve.heading.cross': 'Cross 练习计时器',
   'solve.heading.f2l': 'F2L 练习计时器',
   'solve.heading.ll': 'LL 练习计时器',
-  'landing.intro': 'CFOP 是用四个步骤还原魔方的速拧方法：Cross、F2L、OLL 和 PLL。在这里可以学习每个公式、练习随机情况，并为还原计时。使用智能魔方时，转动第一下即开始计时，还原完成时自动停止，并分别记录 Cross、F2L、OLL 和 PLL 的用时。',
+  'landing.intro': 'CFOP 是用四个步骤还原魔方的速拧方法：Cross、F2L、OLL 和 PLL。在这里可以学习每个公式、练习随机情况，并为还原计时。使用智能魔方时，可以自动计时，并按步骤详细分析每次还原。',
   "help.list.pll": "PLL 的 21 种情况，以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **选择** 用来挑选这里显示的情况和 **Random** 中出现的情况。",
   "help.list.oll": "OLL 的 57 种情况，以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **选择** 用来挑选这里显示的情况和 **Random** 中出现的情况。",
   "help.list.f2l": "F2L 的 41 种情况（都在右前槽位），以及你为每种情况保存的公式。\n- 打开卡片可以添加公式、为常用的公式加星标并练习。\n- 卡片上显示星标公式的 Best 和 ao5。\n- **选择** 用来挑选这里显示的情况和 **Random** 中出现的情况。",
