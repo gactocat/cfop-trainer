@@ -4,8 +4,8 @@
 // its ao5 / ao12 as of that solve, and whether its time, ao5, ao12, moves
 // or TPS is its best yet (SolveResult). A record opened later is tagged
 // Best only while it is still the best of all its kind's (`now`), and a
-// personal best since beaten has no time mark at all (no sparkles); other
-// placings (the time's sparkles, Fast, Slow) stay as they were then. Everything is read from the
+// personal best since beaten has no time judgement at all; other placings
+// (the time's look, Fast, Slow) stay as they were then. Everything is read from the
 // records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
 
@@ -49,37 +49,22 @@ export const STAGE_TAG_LOOK = {
 } as const;
 
 /**
- * How a judged time is drawn (SolveEvaluation.tsx), in one place: the
- * moment as a result first shows (a glint across the digits, sparkles,
- * a personal best's confetti), then the marks it keeps.
+ * How a judged time is drawn (SolveEvaluation.tsx), in one place: its
+ * moment as a result first shows (the whole time's glow, a personal best's
+ * confetti), after which the tags pop in.
  */
 export const EVALUATION_LOOK = {
   /** The moment starts this long after the result shows, once the time has landed. */
   leadMs: 350,
-  /** How long the moment lasts: the best quarter, the best tenth, a personal best. */
-  goodMs: 1000,
-  greatMs: 1500,
-  bestMs: 1200,
-  /** The glint's pass across the digits. */
-  glintMs: 650,
-  /** Sparkles twinkling on (and, in the best tenth, around) the digits. */
-  goodSparkles: 3,
-  greatSparkles: 6,
-  bestSparkles: 6,
-  /** One sparkle's twinkle. */
-  twinkleMs: 620,
+  /** The time's glow: it lifts and glows, settles and fades. */
+  glowMs: 2200,
+  /** A small value's Best tag pops in this long after the lead, once the glow has settled. */
+  tagsAfterMs: 1150,
   /** A personal best's confetti: pieces, how far they fly sideways and up at most (px), how long they last. */
   confetti: 36,
   confettiSpreadPx: 190,
   confettiRisePx: 150,
   confettiMs: 1200,
-  /** The whole-time moments on trial (developer mode's Time moment): a sheen's pass, a glow's rise and fade, a colour wash's. */
-  sheenMs: 1600,
-  glowMs: 2200,
-  washMs: 2400,
-  /** The marks kept after the moment: static sparkles by the digits. */
-  goodMarks: 1,
-  greatMarks: 2,
   /** A small value's Best tag pops in this long. */
   tagPopMs: 280,
 } as const;
@@ -273,7 +258,7 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
     const { share, rank } = place(countedMs(record), finished, true);
     const pb = solvePersonalBest(all, record.id).includes('single');
     const best = now ? stillBest(countedMs(record), others.map(countedMs), false) : pb;
-    // A personal best since beaten has no mark now, not even the sparkles its placing would have.
+    // A personal best since beaten has no judgement now, not even the look its placing would have.
     const look: TimeLook | null = best ? 'best' : pb ? null : share < EVALUATION.timeGreat ? 'great' : share < EVALUATION.timeGood ? 'good' : null;
     if (look) evaluation.time = { look, rank, of: finished.length };
   }

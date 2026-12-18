@@ -2,10 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
-import {
-  getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, getTimeMomentServerSnapshot, getTimeMomentSnapshot, subscribeEvalPreview, subscribeTimeMoment,
-  type TimeMomentStyle,
-} from '@/lib/dev-mode/dev-mode-settings';
+import { getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, subscribeEvalPreview } from '@/lib/dev-mode/dev-mode-settings';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import {
@@ -16,14 +13,13 @@ import { formatSolveTime } from '@/lib/solve/solve-stats';
 import type { EvaluationPreview } from '@/lib/dev-mode/dev-mode-settings';
 
 // A result judged against the solver's recent solves (solve-evaluation.ts):
-// the time sparkles as it first shows (and a personal best bursts into
-// confetti), then keeps a small mark; a best time, ao5, ao12, moves or TPS
-// has a green Best tag on its corner; the stages' standing-out figures are
-// coloured and tagged Best, Fast or Slow (and a low recognition share
-// Fast). The ao5 / ao12 line sits under the time. The figures are not
-// pressed: their tags say what stood out. Developer mode can try another
-// look for the time's moment (TimeMomentStyle: a sheen, a glow or a colour
-// wash on the whole time, nothing kept beside it).
+// the whole time lifts a little and glows once as it first shows (and a
+// personal best bursts into confetti), then is plain again, nothing kept
+// beside it; a best time, ao5, ao12, moves or TPS has a green Best tag on
+// its corner; the stages' standing-out figures are coloured and tagged
+// Best, Fast or Slow (and a low recognition share Fast). The ao5 / ao12
+// line sits under the time. The figures are not pressed: their tags say
+// what stood out.
 
 /** The app's green for a figure that did well, and orange (not red: red marks a Mistake) for one that did not. */
 export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
@@ -48,12 +44,6 @@ export function useEvalPreview(): EvaluationPreview {
   const preview = useSyncExternalStore(subscribeEvalPreview, getEvalPreviewSnapshot, getEvalPreviewServerSnapshot);
   // A preview left chosen stays in this browser; it applies only while developer mode is on.
   return useDevMode().active ? preview : 'none';
-}
-
-/** How the time plays its moment: the style on trial in developer mode, else the sparkles. */
-function useTimeMomentStyle(): TimeMomentStyle {
-  const style = useSyncExternalStore(subscribeTimeMoment, getTimeMomentSnapshot, getTimeMomentServerSnapshot);
-  return useDevMode().active ? style : 'sparkles';
 }
 
 /** The result's evaluation, for what is drawn under the time: its figures' Best tags (SolveFigures) and the stages table (SolveStages). */
@@ -82,35 +72,8 @@ export function stageMarkOf(evaluation: SolveEvaluation, stage: SolveStage, meas
   return evaluation.stages.find((m) => m.stage === stage && m.measure === measure);
 }
 
-/** A four-point star: gold, its heart white. */
-function Sparkle({ className = '', style }: { className?: string; style?: CSSProperties }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={`eval-sparkle pointer-events-none absolute ${className}`} style={style}>
-      <path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" fill="currentColor" />
-      <path d="M12 6.5C12.4 10.2 13.8 11.6 17.5 12 13.8 12.4 12.4 13.8 12 17.5 11.6 13.8 10.2 12.4 6.5 12 10.2 11.6 11.6 10.2 12 6.5Z" fill="#fff" />
-    </svg>
-  );
-}
-
-/**
- * Where the moment's sparkles twinkle, in the digits' box (x and y in %,
- * size in em of the digits): the first three on the digits (the best
- * quarter's), the rest around them.
- */
-const SPARKLES = [
-  { x: 18, y: 20, size: 0.56 },
-  { x: 62, y: 76, size: 0.46 },
-  { x: 88, y: 14, size: 0.42 },
-  { x: -7, y: 68, size: 0.38 },
-  { x: 46, y: -18, size: 0.48 },
-  { x: 106, y: 86, size: 0.36 },
-] as const;
-
-const LOOK_MS: Record<TimeLook, number> = { good: EVALUATION_LOOK.goodMs, great: EVALUATION_LOOK.greatMs, best: EVALUATION_LOOK.bestMs };
-const LOOK_SPARKLES: Record<TimeLook, number> = { good: EVALUATION_LOOK.goodSparkles, great: EVALUATION_LOOK.greatSparkles, best: EVALUATION_LOOK.bestSparkles };
-
-/** When a small value's Best tag pops in: after the time's moment. */
-export const smallTagDelay = (look: TimeLook | undefined) => EVALUATION_LOOK.leadMs + (look ? LOOK_MS[look] * 0.75 : 0);
+/** When a small value's Best tag pops in: once the time's glow has settled. */
+export const smallTagDelay = (look: TimeLook | undefined) => EVALUATION_LOOK.leadMs + (look ? EVALUATION_LOOK.tagsAfterMs : 0);
 
 /** When the stages' `index`th sticker pops in (top to bottom): after the small values', one after another. */
 export const stageTagDelay = (look: TimeLook | undefined, index: number) =>
@@ -157,33 +120,6 @@ const CONFETTI = (() => {
   });
 })();
 
-/**
- * The time's moment as the result first shows: a glint across the digits
- * (`copy`, the digits again, the band clipped to their shapes), sparkles
- * twinkling on them (around them too in the best tenth), and a personal
- * best's confetti bursting from them. Drawn over the digits, taking no
- * room; none with Reduce Motion (globals.css).
- */
-function TimeMoment({ look, copy }: { look: TimeLook; copy: ReactNode }) {
-  const lead = EVALUATION_LOOK.leadMs;
-  const ms = LOOK_MS[look];
-  const sparkles = SPARKLES.slice(0, LOOK_SPARKLES[look]);
-  const twinkle = EVALUATION_LOOK.twinkleMs;
-  const step = sparkles.length > 1 ? (ms - twinkle) / (sparkles.length - 1) : 0;
-  return (
-    <span aria-hidden data-ui="ResultTime.moment" data-look={look} className="eval-moment pointer-events-none absolute inset-0">
-      <span className="eval-glint absolute inset-0" style={{ animationDelay: `${lead}ms`, animationDuration: `${EVALUATION_LOOK.glintMs}ms` }}>{copy}</span>
-      {sparkles.map((s, i) => (
-        <Sparkle key={i} style={{
-          left: `${s.x}%`, top: `${s.y}%`, width: `${s.size}em`, height: `${s.size}em`, margin: `-${s.size / 2}em 0 0 -${s.size / 2}em`,
-          animationDelay: `${lead + 120 + i * step}ms`, animationDuration: `${twinkle}ms`,
-        }} />
-      ))}
-      {look === 'best' && <Confetti />}
-    </span>
-  );
-}
-
 /** A personal best's confetti, bursting from the digits' middle. */
 function Confetti() {
   const lead = EVALUATION_LOOK.leadMs;
@@ -202,38 +138,21 @@ function Confetti() {
   );
 }
 
-/** How long each style's moment on the whole time lasts, after the lead. */
-const WHOLE_MS: Record<Exclude<TimeMomentStyle, 'sparkles'>, number> = {
-  sheen: EVALUATION_LOOK.sheenMs, glow: EVALUATION_LOOK.glowMs, wash: EVALUATION_LOOK.washMs,
-};
-
 /**
- * The time's moment on trial (TimeMomentStyle) on the whole time, once,
- * calm, then plain again, nothing kept beside it: the digits themselves
- * lit by a band of light passing (a sheen), lifted a little in a glow, or
- * washed by a colour flowing through them. Gold for a personal best,
- * green otherwise, a little stronger the better the time (globals.css).
- * The look is taken off once it has played, so the replay's clock has its
- * own colours again. None with Reduce Motion.
+ * The time's moment as the result first shows: the whole time lifts a
+ * little (about 3 % for a personal best) and glows, gold for a personal
+ * best and green otherwise, then settles and fades, plain again (globals.css,
+ * a little stronger the better the time). Its look is taken off once it has
+ * played, so the replay's clock is drawn as ever. Still with Reduce Motion.
  */
-function WholeTime({ look, style, children }: { look: TimeLook; style: Exclude<TimeMomentStyle, 'sparkles'>; children: ReactNode }) {
+function Glow({ children }: { children: ReactNode }) {
   const [done, setDone] = useState(false);
   if (done) return children;
   return (
-    <span data-ui="ResultTime.whole" data-look={look} className={`eval-${style} inline-flex`}
-      style={{ animationDelay: `${EVALUATION_LOOK.leadMs}ms`, animationDuration: `${WHOLE_MS[style]}ms` }}
+    <span data-ui="ResultTime.glow" className="eval-glow inline-flex"
+      style={{ animationDelay: `${EVALUATION_LOOK.leadMs}ms`, animationDuration: `${EVALUATION_LOOK.glowMs}ms` }}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) setDone(true); }}>
       {children}
-    </span>
-  );
-}
-
-/** A sheen's light in the dark theme: the band glowing over white digits (`copy`, the digits again). */
-function SheenLight({ copy }: { copy: ReactNode }) {
-  return (
-    <span aria-hidden className="eval-moment pointer-events-none absolute inset-0">
-      <span className="eval-sheen-light absolute inset-0 flex justify-end"
-        style={{ animationDelay: `${EVALUATION_LOOK.leadMs}ms`, animationDuration: `${EVALUATION_LOOK.sheenMs}ms` }}>{copy}</span>
     </span>
   );
 }
@@ -285,43 +204,33 @@ export const BestTag = (props: { size: 'lg' | 'sm'; pop: boolean; delay?: number
 
 /**
  * The result's time as judged: its moment once as the result first shows
- * (`fresh`; TimeMoment), then what it keeps: one small sparkle at the
- * digits' upper right in the best quarter, two in the best tenth, the Best
- * tag for a personal best. `copy` is the digits again, for the glint.
+ * (`fresh`; Glow, and a personal best's confetti), then the Best tag for a
+ * personal best and nothing else beside it.
  */
-export function JudgedTime({ judgement, fresh, copy, children }: { judgement: TimeJudgement | null; fresh: boolean; copy: ReactNode; children: ReactNode }) {
+export function JudgedTime({ judgement, fresh, children }: { judgement: TimeJudgement | null; fresh: boolean; children: ReactNode }) {
   if (!judgement) return children;
-  return <Judged judgement={judgement} fresh={fresh} copy={copy}>{children}</Judged>;
+  return <Judged judgement={judgement} fresh={fresh}>{children}</Judged>;
 }
 
-function Judged({ judgement, fresh, copy, children }: { judgement: TimeJudgement; fresh: boolean; copy: ReactNode; children: ReactNode }) {
-  // The moment once, as the judgement first shows: a record reopened has its marks only.
+function Judged({ judgement, fresh, children }: { judgement: TimeJudgement; fresh: boolean; children: ReactNode }) {
+  // The moment once, as the judgement first shows: a record reopened is drawn still.
   const play = usePlayed(fresh);
-  const style = useTimeMomentStyle();
-  const whole = style === 'sparkles' ? null : style;
   // While it plays, the time is drawn over what is around it (the cube kept in view above), so the confetti is seen.
   const [played, setPlayed] = useState(false);
   useEffect(() => {
     if (!play) return;
-    const done = setTimeout(() => setPlayed(true), EVALUATION_LOOK.leadMs + Math.max(EVALUATION_LOOK.greatMs, EVALUATION_LOOK.confettiMs) + 200);
+    const done = setTimeout(() => setPlayed(true), EVALUATION_LOOK.leadMs + Math.max(EVALUATION_LOOK.glowMs, EVALUATION_LOOK.confettiMs) + 200);
     return () => clearTimeout(done);
   }, [play]);
   const over = play && !played;
   const { look } = judgement;
-  // The whole-time styles keep nothing beside the time: the Best tag says it.
-  const marks = whole || look === 'best' ? 0 : look === 'great' ? EVALUATION_LOOK.greatMarks : EVALUATION_LOOK.goodMarks;
-  const after = EVALUATION_LOOK.leadMs + LOOK_MS[look];
   return (
     <span data-ui="ResultTime.judged" data-look={look} className={`relative isolate inline-flex ${over ? 'z-[3]' : ''}`}>
-      {whole && play ? <WholeTime look={look} style={whole}>{children}</WholeTime> : children}
-      {Array.from({ length: marks }, (_, i) => (
-        <Sparkle key={i} className={`eval-mark ${play ? 'eval-mark-in' : ''} ${i === 0 ? 'top-[-0.12em] right-[-0.3em] size-[0.3em]' : 'top-[0.16em] right-[-0.5em] size-[0.19em]'}`}
-          style={play ? { animationDelay: `${after - 200 + i * 120}ms` } : undefined} />
-      ))}
+      {play ? <Glow>{children}</Glow> : children}
       {look === 'best' && <BestTag size="lg" pop={play} delay={EVALUATION_LOOK.leadMs + 150} />}
-      {play && whole === 'sheen' && <SheenLight copy={copy} />}
-      {play && (whole ? look === 'best' && <span aria-hidden className="eval-moment pointer-events-none absolute inset-0"><Confetti /></span>
-        : <TimeMoment look={look} copy={copy} />)}
+      {play && look === 'best' && (
+        <span aria-hidden data-ui="ResultTime.moment" className="eval-moment pointer-events-none absolute inset-0"><Confetti /></span>
+      )}
     </span>
   );
 }

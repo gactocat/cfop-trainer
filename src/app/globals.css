@@ -402,41 +402,40 @@ html[data-timer-focus] body > footer {
 }
 
 /* A judged result's time (SolveEvaluation.tsx): its moment as it first
-   shows, a glint across the digits (a copy of them over them, the band
-   clipped to their shapes), sparkles twinkling, a personal best's confetti
-   bursting from them; then the marks it keeps, a small sparkle or two and
-   the green Best tag, which pops in. Timings come inline (EVALUATION_LOOK).
-   With Reduce Motion, the marks only, still. */
-@keyframes eval-glint {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
+   shows, the whole time lifting a little and glowing, gold for a personal
+   best and green for a good time, a little stronger the better (data-look),
+   then settling and fading, plain again; a personal best's confetti
+   bursting from it; the green Best tags popping in. Timings come inline
+   (EVALUATION_LOOK). With Reduce Motion, the tags only, still. */
+[data-ui="ResultTime.judged"] {
+  --moment-glow: rgb(16 185 129 / 0.45);
+  --moment-lift: 1.02;
 }
-.eval-glint {
-  background-image: linear-gradient(105deg, transparent 34%, rgb(252 211 77) 44%, rgb(245 158 11) 50%, rgb(252 211 77) 56%, transparent 66%);
-  background-size: 300% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: eval-glint 650ms ease-in-out 1 both;
+[data-ui="ResultTime.judged"][data-look="great"] {
+  --moment-glow: rgb(16 185 129 / 0.55);
+  --moment-lift: 1.025;
 }
-.eval-glint, .eval-glint * {
-  color: transparent !important;
+[data-ui="ResultTime.judged"][data-look="best"] {
+  --moment-glow: rgb(245 158 11 / 0.6);
+  --moment-lift: 1.03;
 }
-.eval-sparkle {
-  color: rgb(245 158 11);
-  filter: drop-shadow(0 0 3px rgb(251 191 36 / 0.75));
+html[data-theme="dark"] [data-ui="ResultTime.judged"] {
+  --moment-glow: rgb(52 211 153 / 0.4);
 }
-html[data-theme="dark"] .eval-sparkle {
-  color: rgb(252 211 77);
+html[data-theme="dark"] [data-ui="ResultTime.judged"][data-look="great"] {
+  --moment-glow: rgb(52 211 153 / 0.5);
 }
-@keyframes eval-twinkle {
-  0% { scale: 0; rotate: -40deg; opacity: 0; }
-  35% { scale: 1.2; opacity: 1; }
-  65% { scale: 0.9; opacity: 1; }
-  100% { scale: 0; rotate: 50deg; opacity: 0; }
+html[data-theme="dark"] [data-ui="ResultTime.judged"][data-look="best"] {
+  --moment-glow: rgb(251 191 36 / 0.55);
 }
-.eval-moment .eval-sparkle {
-  animation: eval-twinkle 620ms ease-in-out 1 both;
+@keyframes eval-glow {
+  0% { scale: 1; filter: drop-shadow(0 0 0 transparent); }
+  28% { scale: var(--moment-lift); filter: drop-shadow(0 0 0.14em var(--moment-glow)); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  60% { scale: 1; }
+  100% { scale: 1; filter: drop-shadow(0 0 0 transparent); }
+}
+.eval-glow {
+  animation: eval-glow 2200ms cubic-bezier(0.3, 0, 0.3, 1) 1 backwards;
 }
 @keyframes eval-confetti {
   0% { translate: 0 0; rotate: 0deg; scale: 0.3; opacity: 1; }
@@ -455,123 +454,9 @@ html[data-theme="dark"] .eval-sparkle {
 .eval-pop {
   animation: eval-pop 280ms cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
-@keyframes eval-mark-in {
-  from { scale: 0.3; opacity: 0; }
-  to { scale: 1; opacity: 1; }
-}
-.eval-mark-in {
-  animation: eval-mark-in 320ms ease-out 1 both;
-}
-/* The whole-time moments on trial (developer mode's Time moment,
-   SolveEvaluation.tsx's WholeTime): the whole time once, calm, then plain
-   again. Gold for a personal best, green for a good time, a little
-   stronger the better (data-look). A sheen: a soft band of light across
-   the digits, their colour kept (in the dark theme, where the digits are
-   white already, the band glows over them instead). A glow: the digits
-   lift a little and glow, then settle. A wash: a colour flows through the
-   digits from the left and back to theirs. The sheen and the wash paint
-   the digits themselves (their own colour clipped to their shapes, so no
-   edge of another colour shows); they start and end as the digits' own
-   colour. Timings come inline. With Reduce Motion, none of it. */
-[data-ui="ResultTime.whole"] {
-  --digits: rgb(24 24 27);
-  --sheen: rgb(150 150 160);
-  --sheen-soft: rgb(80 80 88);
-  --moment-glow: rgb(16 185 129 / 0.45);
-  --moment-lift: 1.02;
-  --wash-edge: rgb(4 120 87);
-  --wash-mid: rgb(5 150 105);
-  --wash-peak: rgb(52 211 153);
-}
-[data-ui="ResultTime.whole"][data-look="great"] {
-  --sheen: rgb(170 170 180);
-  --sheen-soft: rgb(90 90 98);
-  --moment-glow: rgb(16 185 129 / 0.55);
-  --moment-lift: 1.025;
-}
-[data-ui="ResultTime.whole"][data-look="best"] {
-  --sheen: rgb(200 200 208);
-  --sheen-soft: rgb(100 100 108);
-  --moment-glow: rgb(245 158 11 / 0.6);
-  --moment-lift: 1.03;
-  --wash-edge: rgb(180 83 9);
-  --wash-mid: rgb(217 119 6);
-  --wash-peak: rgb(251 191 36);
-}
-html[data-theme="dark"] [data-ui="ResultTime.whole"] {
-  --digits: rgb(250 250 250);
-  --sheen: rgb(250 250 250);
-  --sheen-soft: rgb(250 250 250);
-  --moment-glow: rgb(52 211 153 / 0.4);
-  --wash-edge: rgb(16 185 129);
-  --wash-mid: rgb(52 211 153);
-  --wash-peak: rgb(167 243 208);
-}
-html[data-theme="dark"] [data-ui="ResultTime.whole"][data-look="great"] {
-  --moment-glow: rgb(52 211 153 / 0.5);
-}
-html[data-theme="dark"] [data-ui="ResultTime.whole"][data-look="best"] {
-  --moment-glow: rgb(251 191 36 / 0.55);
-  --wash-edge: rgb(245 158 11);
-  --wash-mid: rgb(251 191 36);
-  --wash-peak: rgb(253 230 138);
-}
-[data-ui="ResultTime.judged"] { --sheen-light: rgb(255 255 255 / 0.5); }
-[data-ui="ResultTime.judged"][data-look="great"] { --sheen-light: rgb(255 255 255 / 0.6); }
-[data-ui="ResultTime.judged"][data-look="best"] { --sheen-light: rgb(255 255 255 / 0.75); }
-@media (prefers-reduced-motion: no-preference) {
-  .eval-sheen *, .eval-wash * {
-    color: transparent !important;
-  }
-  .eval-sheen, .eval-wash {
-    -webkit-background-clip: text;
-    background-clip: text;
-    background-position: 100% 0;
-  }
-  .eval-sheen {
-    background-image: linear-gradient(100deg, var(--digits) 39%, var(--sheen-soft) 46%, var(--sheen) 50%, var(--sheen-soft) 54%, var(--digits) 61%);
-    background-size: 300% 100%;
-    animation: eval-flow 1600ms cubic-bezier(0.45, 0, 0.3, 1) 1 both;
-  }
-  .eval-wash {
-    background-image: linear-gradient(100deg in oklab, var(--digits) 25%, var(--wash-edge) 29%, var(--wash-mid) 38%, var(--wash-peak) 50%,
-      var(--wash-mid) 62%, var(--wash-edge) 71%, var(--digits) 75%);
-    background-size: 400% 100%;
-    animation: eval-flow 2400ms cubic-bezier(0.4, 0, 0.4, 1) 1 both;
-  }
-  .eval-glow {
-    animation: eval-glow 2200ms cubic-bezier(0.3, 0, 0.3, 1) 1 backwards;
-  }
-  /* The dark theme's sheen: a copy of the digits over them, a white band glowing across it. */
-  html[data-theme="dark"] .eval-sheen-light {
-    background-image: linear-gradient(100deg, transparent 38%, var(--sheen-light) 50%, transparent 62%);
-    background-size: 300% 100%;
-    background-position: 100% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    filter: drop-shadow(0 0 0.08em var(--sheen-light));
-    animation: eval-flow 1600ms cubic-bezier(0.45, 0, 0.3, 1) 1 both;
-  }
-  html[data-theme="dark"] .eval-sheen-light, html[data-theme="dark"] .eval-sheen-light * {
-    color: transparent !important;
-  }
-}
-html:not([data-theme="dark"]) .eval-sheen-light {
-  display: none;
-}
-@keyframes eval-flow {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
-}
-@keyframes eval-glow {
-  0% { scale: 1; filter: drop-shadow(0 0 0 transparent); }
-  28% { scale: var(--moment-lift); filter: drop-shadow(0 0 0.14em var(--moment-glow)); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  60% { scale: 1; }
-  100% { scale: 1; filter: drop-shadow(0 0 0 transparent); }
-}
 @media (prefers-reduced-motion: reduce) {
   .eval-moment { display: none; }
-  .eval-pop, .eval-mark-in { animation: none; }
+  .eval-glow, .eval-pop { animation: none; }
 }
 
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while

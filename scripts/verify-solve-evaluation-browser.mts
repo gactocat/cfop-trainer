@@ -10,10 +10,10 @@
 // no PB chip, the averages under the time; nothing judged is pressed (no
 // button, no reason line, no dotted line); a preview left chosen does nothing
 // outside developer mode; a practice attempt that beats its algorithm's
-// best time has the Best tag and the confetti; the time keeps its colour, plays its moment (glint,
-// sparkles, a personal best's confetti) as a result first shows or while a
-// preview is chosen, and a record reopened has its still marks only (a
-// sparkle or two, a best's Best tag); a personal best preview tags the
+// best time has the Best tag and the confetti; the time keeps its colour, plays its moment (the
+// whole time's glow, a personal best's confetti) as a result first shows or while a
+// preview is chosen, and a record reopened has nothing beside the time but
+// a best's Best tag, still; a personal best preview tags the
 // time, ao5, ao12, Moves and TPS, inside a 320 px window in every language
 // and over no other value; the stages two green and two orange figures and
 // a green recognition ring; nothing is
@@ -233,7 +233,7 @@ for (const width of [390, 1440]) {
     // After the time's moment, one after another, top to bottom.
     const delays = await page.evaluate(() => [...document.querySelectorAll('[data-ui="RecogShare"] .eval-pop, [data-ui="SolveStages"] .eval-pop')]
       .map((t) => parseFloat((t as HTMLElement).style.animationDelay)));
-    assert.ok(delays[0] >= 350 + 1500 * 0.75, 'after the time\'s moment');
+    assert.ok(delays[0] >= 350 + 1150, 'after the time\'s moment');
     assert.ok(delays.every((d, i) => i === 0 || d > delays[i - 1]), `staggered: ${delays}`);
     await toStages(page);
     assert.deepEqual(await stageClash(page), [], `${width} ${scheme}: the stickers clear`);
@@ -359,7 +359,8 @@ for (const width of [390, 1440]) {
       else {
         assert.equal(await judged.count(), 1, `${look} judged`);
         assert.equal(await page.locator('[data-ui="ResultTime.moment"]').count(), 0, `${look}: no moment on a record reopened`);
-        assert.equal(await judged.locator('.eval-mark').count(), look === 'top25' ? 1 : look === 'top10' ? 2 : 0, `${look} marks`);
+        assert.equal(await judged.locator('svg, [data-ui="ResultTime.glow"]').count(), 0, `${look}: no mark, no glow`);
+        assert.equal(await judged.getAttribute('data-look'), look === 'top25' ? 'good' : look === 'top10' ? 'great' : 'best', `${look} look`);
         assert.equal(await judged.locator('[data-ui="BestTag"]').count(), look === 'best' ? 1 : 0, `${look} Best tag`);
       }
       assert.ok(await centred(page) < 1, `${look}: the time centred`);
@@ -393,13 +394,13 @@ async function holdAt(page: Page, ms: number) {
   await page.waitForTimeout(60);
 }
 
-/** The digits' box, to see that nothing moves while the moment plays. */
-const digitsBox = (page: Page) => page.locator('[data-ui="ResultTime"] [data-ui="TimerDigits"]').first().boundingBox();
+/** The time's place in the layout (the glow only scales what is drawn), to see that nothing moves while the moment plays. */
+const digitsBox = (page: Page) => page.locator('[data-ui="ResultTime.judged"]').boundingBox();
 
 /** A record's page opened with a preview chosen: the moment plays; held mid-way and after it. */
 async function previewMoment(page: Page, look: 'good' | 'great' | 'best', name: string, mid: number) {
   await record(page, 'cfop', ids.slow);
-  await page.waitForSelector('[data-ui="ResultTime.moment"]', { state: 'attached' });
+  await page.waitForSelector('[data-ui="ResultTime.glow"]', { state: 'attached' });
   await holdAt(page, 0);
   await toTime(page);
   const before = await digitsBox(page);
@@ -421,8 +422,8 @@ for (const width of [390, 1440]) {
       const context = await open({ scheme, width, preview: look });
       const page = await context.newPage();
       await previewMoment(page, look, `moment-${look}-${width}-${scheme}`, mid);
-      const sparkles = await page.locator('[data-ui="ResultTime.moment"] .eval-sparkle').count();
-      assert.equal(sparkles, look === 'good' ? 3 : 6, `${look}: sparkles`);
+      assert.equal(await page.locator('[data-ui="ResultTime.judged"]').getAttribute('data-look'), look, `${look}: its look`);
+      assert.equal(await page.locator('[data-ui="ResultTime.judged"] svg').count(), 0, `${look}: no icon by the time`);
       assert.equal(await page.locator('[data-ui="ResultTime.confetti"]').count(), look === 'best' ? 1 : 0, `${look}: confetti`);
       if (look === 'best') {
         assert.equal(await page.locator('[data-ui="BestTag"]').count(), 5, 'Best on the time, ao5, ao12, Moves and TPS');
@@ -439,7 +440,7 @@ for (const look of ['best', 'great'] as const) {
   const context = await open({ preview: look });
   const page = await context.newPage();
   await record(page, 'cfop', ids.slow);
-  await page.waitForSelector('[data-ui="ResultTime.moment"]', { state: 'attached' });
+  await page.waitForSelector('[data-ui="ResultTime.glow"]', { state: 'attached' });
   await holdAt(page, 0);
   await toTime(page);
   const frames = look === 'best' ? [0, 380, 480, 600, 760, 950, 1200, 1700] : [0, 450, 650, 850, 1100, 1400, 1700, 2100];
@@ -459,7 +460,7 @@ for (const look of ['best', 'great'] as const) {
   await recorded.close();
 }
 
-// --- Reduce Motion: the marks and tags only, still.
+// --- Reduce Motion: the tags only, still.
 for (const scheme of ['light', 'dark'] as const) {
   const context = await open({ scheme, preview: 'best', reduced: true });
   const page = await context.newPage();
@@ -539,7 +540,7 @@ for (const scheme of ['light', 'dark'] as const) {
     assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip');
     // Mid-moment, held there, then after it.
     await page.waitForSelector('[data-ui="ResultTime.confetti"]', { state: 'attached' });
-    await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'eval-glint'));
+    await page.waitForFunction(() => document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'eval-glow'));
     await page.evaluate(() => document.getAnimations().forEach((a) => {
       if ((a as CSSAnimation).animationName?.startsWith('eval-')) { a.pause(); a.currentTime = 760; }
     }));
@@ -598,11 +599,12 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 // --- The preview forces each look on a slow solve.
-for (const [preview, selector] of [['good', 'ResultTime.judged'], ['great', 'ResultTime.moment'], ['best', 'BestTag'], ['stages', 'SolveStages.judged']] as const) {
+for (const [preview, selector] of [['good', '[data-ui="ResultTime.judged"][data-look="good"]'], ['great', '[data-ui="ResultTime.judged"][data-look="great"]'],
+  ['best', '[data-ui="BestTag"]'], ['stages', '[data-ui="SolveStages.judged"]']] as const) {
   const context = await open({ preview });
   const page = await context.newPage();
   await record(page, 'cfop', ids.slow);
-  assert.ok(await page.locator(`[data-ui="${selector}"]`).count() > 0, `preview ${preview}`);
+  assert.ok(await page.locator(selector).count() > 0, `preview ${preview}`);
   await context.close();
 }
 

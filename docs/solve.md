@@ -510,14 +510,13 @@ marked figures are plain text with their tags: nothing on them is pressed,
 and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOOK`'s first values.
 
 - The time, against the 50 solves before it (DNFs left out, +2 counted),
-  from 20, keeps its colour. As a result first shows, the best quarter has
-  a glint across the digits and three sparkles (1 s), the best tenth the
-  glint and six sparkles on and around them (1.5 s), and a personal best
-  (the PB single rule) the glint, the sparkles and a burst of confetti in
-  the cube's colours (1.2 s). After that, and on a record reopened, one
-  small sparkle at the digits' upper right (best quarter), two (best
-  tenth), or the green Best tag (personal best). Reduce Motion: the marks
-  only.
+  from 20, keeps its colour. As a result first shows, the whole time
+  lifts a little and glows once, then settles and fades (2.2 s): green
+  for the best quarter (2 %), a little stronger for the best tenth, gold
+  and about 3 % for a personal best (the PB single rule), which also
+  bursts into confetti in the cube's colours (1.2 s). Nothing stays beside
+  the time but a personal best's green Best tag; a record reopened plays
+  nothing. Reduce Motion: the tags only, still.
 - A Best tag (English in every language) on the corner of ao5, ao12,
   Moves and TPS when it beats every earlier one of the kind (ao: the PB
   rule; Moves fewer, TPS higher, against the solves with them, DNFs left
@@ -539,19 +538,15 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   post keep their PB, and the success haptic and the App Store review
   request still follow a PB (`usePersonalBest`).
 - A practice result whose attempt beats its algorithm's best time has the
-  personal best's look: confetti as it first shows, then the Best tag.
+  personal best's look: the gold glow and confetti as it first shows, then
+  the Best tag.
 
 Figures are read as shown, so the time scale applies. A shared solve's
 page has no history and is never judged. Developer mode's Evaluation preview
 forces one look on every judged result while it is chosen (Personal best
 tags ao5, ao12, Moves and TPS too; Stage marks a Best, a Fast, two Slow
 and a Fast recognition share), and a record's page then plays the
-moment as it opens. Its Time moment tries other looks for the time's
-moment, in developer mode only (everyone else keeps the sparkles): A, a
-soft band of light across the whole time; B, the time lifting about 3 %
-with a glow that fades; C, a colour flowing through the digits and back.
-Each is gold for a personal best and green otherwise, over in about 2 to
-3 s, keeps no mark beside the time, and is still with Reduce Motion.
+moment as it opens.
 `scripts/verify-solve-evaluation.mts` checks the rules on fixtures
 (`scripts/evaluation-solves.mjs`);
 `verify-solve-evaluation-browser.mts` checks the screens.

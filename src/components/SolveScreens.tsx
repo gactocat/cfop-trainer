@@ -1114,9 +1114,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               )}>
                 <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
-                    <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh} copy={(
-                      record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" /> : <TimerDigits ms={record.ms} size="inherit" />
-                    )}>
+                    <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
                       {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
                         : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
                         : <ReplayClock ms={record.ms} size="inherit" />}

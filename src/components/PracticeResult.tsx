@@ -235,7 +235,7 @@ function Controls({ player }: { player: Player }) {
 function BigTime({ player, ms, pb }: { player: Player; ms: number; pb: boolean }) {
   return (
     <ReplayClockContext.Provider value={player.clock}>
-      <DigitsArea room={false} under={null}><PbTime pb={pb} ms={ms}><ReplayClock ms={ms} size="inherit" /></PbTime></DigitsArea>
+      <DigitsArea room={false} under={null}><PbTime pb={pb}><ReplayClock ms={ms} size="inherit" /></PbTime></DigitsArea>
     </ReplayClockContext.Provider>
   );
 }
@@ -245,12 +245,12 @@ const PERSONAL_BEST: TimeJudgement = { look: 'best', rank: 1, of: 1 };
 
 /**
  * The time at the big timer's size; a personal best as a solve's result
- * shows one (JudgedTime): confetti as it first shows, then the Best tag.
+ * shows one (JudgedTime): its glow and confetti as it first shows, then the Best tag.
  */
-function PbTime({ pb, ms, children }: { pb: boolean; ms: number; children: ReactNode }) {
+function PbTime({ pb, children }: { pb: boolean; children: ReactNode }) {
   return (
     <div className="flex text-[4rem] sm:text-[6rem]">
-      <JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh copy={<TimerDigits ms={ms} size="inherit" />}>
+      <JudgedTime judgement={pb ? PERSONAL_BEST : null} fresh>
         {children}
       </JudgedTime>
     </div>
@@ -421,7 +421,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
         </div>
       </Panel>
       <DigitsArea room={false} under={null}>
-        <PbTime key={result.key} pb={pb ?? false} ms={result.seconds * 1000}><TimerDigits ms={result.seconds * 1000} size="inherit" /></PbTime>
+        <PbTime key={result.key} pb={pb ?? false}><TimerDigits ms={result.seconds * 1000} size="inherit" /></PbTime>
       </DigitsArea>
       <ResultFigures result={result} />
       {actions}
