@@ -149,8 +149,10 @@ const allBest = Math.min(...cfop.filter((s) => s.penalty !== 'dnf').map((s) => s
 // A faster solve after the personal best: it is no longer the best.
 const beaten = [{ ...pb, id: 'faster', ms: allBest - 500, turns: undefined, timer: 'hand' as const }, ...cfop];
 assert.equal(evaluateSolve(beaten, pb).time?.look, 'best', 'then: a personal best');
-assert.notEqual(nowOf(pb, beaten).time?.look, 'best', 'now: beaten since');
-assert.ok(nowOf(pb, beaten).time, 'now: still placed');
+assert.equal(nowOf(pb, beaten).time, null, 'now: beaten since, no Best and no sparkles');
+// A placing that was never a personal best keeps its sparkles now.
+assert.equal(nowOf(byId(ids.great), beaten).time?.look, 'great', 'now: the best tenth as then');
+assert.equal(nowOf(byId(ids.good), beaten).time?.look, 'good', 'now: the best quarter as then');
 // Still the best: tagged now as then; a tie with a later solve tags both.
 if (pb.ms === allBest) {
   assert.equal(nowOf(pb).time?.look, 'best', 'now: still the best');

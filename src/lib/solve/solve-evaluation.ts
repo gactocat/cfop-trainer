@@ -3,7 +3,8 @@
 // how its recognition's share placed, which stage figures stood out, and
 // its ao5 / ao12 as of that solve, and whether its time, ao5, ao12, moves
 // or TPS is its best yet (SolveResult). A record opened later is tagged
-// Best only while it is still the best of all its kind's (`now`); its
+// Best only while it is still the best of all its kind's (`now`), and a
+// personal best since beaten has no time mark at all (no sparkles); other
 // placings (the time's sparkles, Fast, Slow) stay as they were then. Everything is read from the
 // records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
@@ -266,10 +267,10 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
   const finished = recent.map(countedMs).filter((t) => t !== DNF);
   if (finished.length >= EVALUATION.minimum) {
     const { share, rank } = place(countedMs(record), finished, true);
-    const best = now
-      ? stillBest(countedMs(record), others.map(countedMs), false)
-      : solvePersonalBest(all, record.id).includes('single');
-    const look: TimeLook | null = best ? 'best' : share < EVALUATION.timeGreat ? 'great' : share < EVALUATION.timeGood ? 'good' : null;
+    const pb = solvePersonalBest(all, record.id).includes('single');
+    const best = now ? stillBest(countedMs(record), others.map(countedMs), false) : pb;
+    // A personal best since beaten has no mark now, not even the sparkles its placing would have.
+    const look: TimeLook | null = best ? 'best' : pb ? null : share < EVALUATION.timeGreat ? 'great' : share < EVALUATION.timeGood ? 'good' : null;
     if (look) evaluation.time = { look, rank, of: finished.length };
   }
 
