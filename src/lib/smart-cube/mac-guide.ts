@@ -32,6 +32,12 @@ function osOf(userAgent: string): MacGuideOs {
   return 'other';
 }
 
+/**
+ * Whether the iOS app is out, so the guide offers copying the MAC from it.
+ * Its tab and words stay in place for then: set this to true to show them.
+ */
+export const IOS_APP_RELEASED = false;
+
 export function macGuideEnvironment(userAgent: string): MacGuideEnvironment {
   const edge = /Edg(A|iOS)?\//.test(userAgent);
   const os = osOf(userAgent);
@@ -39,7 +45,7 @@ export function macGuideEnvironment(userAgent: string): MacGuideEnvironment {
     browser: edge ? 'edge' : 'chrome',
     browserName: edge ? 'Edge' : 'Chrome',
     os,
-    ways: os === 'mac' ? ['flag', 'mac-menu', 'app'] : ['internals', 'flag', 'app'],
+    ways: [...(os === 'mac' ? ['flag', 'mac-menu'] as const : ['internals', 'flag'] as const), ...(IOS_APP_RELEASED ? ['app'] as const : [])],
   };
 }
 

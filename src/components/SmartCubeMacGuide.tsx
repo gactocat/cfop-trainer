@@ -44,7 +44,7 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
   };
 
   return (
-    <GuideBand ui="SmartCubeMacGuide" title={t('smartCube.mac.guide')} summary={t('smartCube.mac.guide.summary', { browser })} oneLine
+    <GuideBand ui="SmartCubeMacGuide" title={t('smartCube.mac.guide')} oneLine
       onOpenChange={(next) => {
         setOpen(next);
         if (next) trackConnectStep({ step: 'mac_guide_opened', way });

@@ -126,11 +126,13 @@ Connecting in the browser goes in steps in the smart cube dialog
    it is, with colons, dashes or none (Windows shows twelve digits alone).
    The line under the field, its height kept, says where the tail came
    from, that the MAC ends as the name does, that it does not, or that what
-   was typed is not a MAC. One Connect (Other cube opens the chooser again).
+   was typed is not a MAC. One Connect; Back under it returns to the step
+   before (`leaveMacStep`: the brand, or the settings on a device that has
+   connected a cube), where a brand opens the chooser again.
    A typed MAC's link that fails is tried once more after a second, as
    Windows' first link after the chooser can fail. Under it, "Finding the
-   MAC" is a folded band (`GuideBand`, as the drills' guides, its line cut
-   short rather than wrapped) with a tab per way, the first the one that
+   MAC address" is a folded band (`GuideBand`, as the drills' guides, its
+   title alone, as "MAC" alone reads as the Mac) with a tab per way, the first the one that
    suits the system (`lib/smart-cube/mac-guide.ts`): on Windows, Android,
    ChromeOS and Linux the browser's Bluetooth page
    (`chrome://bluetooth-internals/#devices`, Start scan, the row's Address;

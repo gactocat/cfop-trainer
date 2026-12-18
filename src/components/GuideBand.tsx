@@ -21,7 +21,8 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
   /** Its data-ui mark; its toggle and body are `<ui>.toggle` and `<ui>.body`. */
   ui: string;
   title: string;
-  summary: string;
+  /** What it is in a few words, beside the title (none where the title says it). */
+  summary?: string;
   /** The line stays when open. */
   keepSummary?: boolean;
   /** The title and the line on one line at any width, the line cut short where it does not fit (a dialog's narrow band). */
@@ -54,7 +55,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
               <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>
               {title}
             </span>
-            <span className={`min-w-0 truncate text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{summary}</span>
+            {summary && <span className={`min-w-0 truncate text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{summary}</span>}
           </span>
         ) : (
           <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-5 [word-break:auto-phrase] sm:line-clamp-1">
@@ -62,7 +63,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
               <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>
               {title}
             </span>
-            <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{keepTerms(summary)}</span>
+            {summary && <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{keepTerms(summary)}</span>}
           </span>
         )}
         <ChevronIcon className={`size-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none dark:text-zinc-400 ${shown ? '-rotate-90' : 'rotate-90'}`} />

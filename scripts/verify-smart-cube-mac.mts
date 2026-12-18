@@ -503,7 +503,7 @@ async function scanAndPick(typed = '') {
 
 // The web's MAC guide: which browser's pages to copy.
 {
-  const { macGuideEnvironment, flagsUrl, internalsUrl } = await import('@/lib/smart-cube/mac-guide');
+  const { macGuideEnvironment, flagsUrl, internalsUrl, IOS_APP_RELEASED } = await import('@/lib/smart-cube/mac-guide');
   const UA = {
     chromeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     edgeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
@@ -522,7 +522,7 @@ async function scanAndPick(typed = '') {
   for (const [name, ua] of Object.entries(UA)) {
     const env = macGuideEnvironment(ua);
     const way = firstWay[name as keyof typeof firstWay];
-    check(`guide ${name}: ${way} first`, env.ways[0] === way && env.ways.includes('app') && env.ways.length === 3, JSON.stringify(env));
+    check(`guide ${name}: ${way} first`, env.ways[0] === way && env.ways.includes('app') === IOS_APP_RELEASED && env.ways.length === (IOS_APP_RELEASED ? 3 : 2), JSON.stringify(env));
   }
   check('guide: a Mac offers its menu, not the Bluetooth page', macGuideEnvironment(UA.chromeMac).ways.includes('mac-menu') && !macGuideEnvironment(UA.chromeMac).ways.includes('internals'));
   check('guide: Android reads as Android', macGuideEnvironment(UA.chromeAndroid).os === 'android');

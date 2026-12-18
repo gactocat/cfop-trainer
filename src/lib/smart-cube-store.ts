@@ -755,6 +755,15 @@ export function connectBrand(brand: SmartCubeBrand | null) {
   return connect('', brand);
 }
 
+/**
+ * Leave the MAC step for the one before it (the brand to pick, or the
+ * settings on a device that has connected a cube), with nothing connecting.
+ */
+export function leaveMacStep() {
+  if (snapshot.status !== 'needs-mac' || connection) return;
+  update({ status: 'idle', problem: null });
+}
+
 /** The check after a first connection is done: close it (and the dialog). */
 export function finishVerify() {
   if (snapshot.verify) update({ verify: false });

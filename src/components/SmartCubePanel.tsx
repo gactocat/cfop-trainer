@@ -22,6 +22,7 @@ import {
   disconnect,
   finishVerify,
   hasChosenDevice,
+  leaveMacStep,
   openBluetoothSettings,
   startScan,
   stopScan,
@@ -216,9 +217,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
           <span aria-live="polite" className={cube.problem ? 'text-amber-800 dark:text-amber-200' : ''}>
             {cube.problem || busy ? <CubeStatusText cube={cube} /> : t('smartCube.mac.once')}
           </span>
-        )} wrapDetail>
-          <button type="button" className={sm('secondary')} disabled={busy} onClick={() => void connect()}>{t('smartCube.otherCube')}</button>
-        </SettingRow>
+        )} wrapDetail />
         <SettingRow label={t('smartCube.mac.label')} stacked info="smartCube.mac">
           {(labelId) => (
             <form className="space-y-1.5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
@@ -244,6 +243,11 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
         </SettingRow>
       </SettingsGroup>
       <SmartCubeMacGuide name={name} />
+      <div className="flex">
+        <button type="button" data-ui="SmartCubePanel.macBack" className={sm('secondary')} disabled={busy} onClick={leaveMacStep}>
+          <ChevronIcon className="-ml-1 size-4 rotate-180" />{t('smartCube.steps.back')}
+        </button>
+      </div>
     </div>
   );
 }
