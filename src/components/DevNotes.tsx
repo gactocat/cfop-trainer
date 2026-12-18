@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import { listDevNotePeople, listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
 import type { DevNoteReply } from '@/lib/dev-mode/note-replies';
 import { partName } from '@/lib/dev-mode/note-target';
-import { buttonClass, CARD, Icon, LINK, LoaderArea, Segmented } from './ui';
+import { buttonClass, CARD, Icon, LoaderArea, Segmented } from './ui';
 
 // The notes developers wrote in developer mode (/dev-notes), every
 // developer's (each with its writer's short name) once the shared notes'
@@ -191,10 +191,10 @@ export function DevNotes() {
       {!loaded ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : loaded.notes === null ? (
-        <p role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">
-          {t('devNotes.loadFailed')}{' '}
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={LINK}>{t('devNotes.retry')}</button>
-        </p>
+        <div role="alert">
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devNotes.loadFailed')}</p>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devNotes.retry')}</button>
+        </div>
       ) : notes.length === 0 ? (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('devNotes.empty')}</p>
       ) : (

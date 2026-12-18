@@ -254,7 +254,7 @@ function Effects({ content, linked }: { content: ReportContent; linked: string[]
             )}
             {effect.comment && <p className={`mt-2.5 ${BODY}`}>{effect.comment}</p>}
             {effect.slug && linked.includes(effect.slug) && (
-              <Link href={releaseHref(effect.slug)} data-ui="Reports.effectLink" className={`${LINK} mt-auto inline-flex items-center gap-0.5 self-start pt-2.5 text-xs`}>
+              <Link href={releaseHref(effect.slug)} data-ui="Reports.effectLink" className={`${LINK} mt-auto inline-flex underline items-center gap-0.5 self-start pt-2.5 text-xs`}>
                 {t('reports.openRelease')}<ChevronIcon className="size-3.5" />
               </Link>
             )}
@@ -413,7 +413,7 @@ function About({ content }: { content: ReleaseContent }) {
               <div data-ui="Reports.releaseLinks">
                 <p className={`text-[11px] font-medium ${MUTED}`}>{t('reports.links')}</p>
                 <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
-                  {content.links.map((link) => <li key={link.path}><Link href={link.path} className={LINK}>{link.label}</Link></li>)}
+                  {content.links.map((link) => <li key={link.path}><Link href={link.path} className={`${LINK} underline`}>{link.label}</Link></li>)}
                 </ul>
               </div>
             )}
@@ -422,7 +422,7 @@ function About({ content }: { content: ReleaseContent }) {
                 <p className={`text-[11px] font-medium ${MUTED}`}>{t('reports.commits')}</p>
                 <ul translate="no" className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs">
                   {content.commits.map((sha) => (
-                    <li key={sha}><a href={`${COMMIT_URL}${sha}`} target="_blank" rel="noreferrer" className={LINK}>{sha.slice(0, 7)}</a></li>
+                    <li key={sha}><a href={`${COMMIT_URL}${sha}`} target="_blank" rel="noreferrer" className={`${LINK} underline`}>{sha.slice(0, 7)}</a></li>
                   ))}
                 </ul>
               </div>

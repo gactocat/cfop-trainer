@@ -35,7 +35,7 @@ export function F2LDetail({ f2lId, view }: F2LDetailProps) {
     return (
       <div className="space-y-4">
         <p>{t('f2l.detail.notFound', { id: f2lId })}</p>
-        <Link href="/f2l" className={`${LINK} text-sm`}>
+        <Link href="/f2l" className={`${LINK} text-sm underline`}>
           {t('f2l.detail.backToAll')}
         </Link>
       </div>

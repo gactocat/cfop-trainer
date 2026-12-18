@@ -130,7 +130,7 @@ export function SmartCubePanel() {
               <span aria-live="polite" className={cube.problem && !connected ? 'text-amber-800 dark:text-amber-200' : ''}>
                 <CubeStatusText cube={cube} />
                 {cube.problem === 'bluetooth-denied' && !connected && (
-                  <>{' '}<button type="button" className={LINK} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
+                  <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
                 )}
               </span>
             )}
@@ -219,7 +219,7 @@ export function SmartCubePanel() {
                 {/* Always there in the browser (closed until a way is picked), so asking for the MAC moves nothing. */}
                 {!native && <SmartCubeMacGuide />}
                 {Object.keys(macs).length > 0 && (
-                  <button type="button" className={`${LINK} text-xs`} onClick={() => { forgetMac(); setForgot(true); }}>
+                  <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => { forgetMac(); setForgot(true); }}>
                     {t('smartCube.forgetMacs')}
                   </button>
                 )}

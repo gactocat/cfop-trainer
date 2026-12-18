@@ -31,7 +31,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -417,28 +417,18 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
         {summary.slow.length > 0 && (
           <CaseRow label="Slow">
             {summary.slow.map((a) => (
-              <CasePill key={a.id}>{a.caseId} {formatSolveTime(a.ms, { recog: true })}</CasePill>
+              <LinkChip key={a.id} href={`/pll/${a.caseId}`}><span translate="no" className="tabular-nums">{a.caseId} {formatSolveTime(a.ms, { recog: true })}</span></LinkChip>
             ))}
           </CaseRow>
         )}
         {summary.missed.length > 0 && (
           <CaseRow label="Missed">
-            {summary.missed.map((id) => <CasePill key={id} missed>{id}</CasePill>)}
+            {summary.missed.map((id) => <LinkChip key={id} href={`/pll/${id}`}><span translate="no">{id}</span></LinkChip>)}
           </CaseRow>
         )}
         <button data-ui="TwoSideDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.twoSide.again')}</button>
       </section>
     </div>
-  );
-}
-
-/** A case's name as written (Ua, not UA), with its time. */
-export function CasePill({ missed = false, children }: { missed?: boolean; children: ReactNode }) {
-  return (
-    <span translate="no" className={`inline-flex h-6 items-center rounded-md border border-zinc-200 px-2 font-mono text-xs font-semibold tabular-nums dark:border-zinc-700 ${missed
-      ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-700 dark:text-zinc-300'}`}>
-      {children}
-    </span>
   );
 }
 

@@ -12,7 +12,7 @@ import {
   type ReleaseDetail, type ReleaseSummary, type ReportDay, type ReportSummary,
 } from '@/lib/reports/reports-client';
 import { DayReport, ReleaseReport, releaseHref, Proposals, VerdictLabel } from './ReportContent';
-import { buttonClass, CARD, ChevronIcon, LINK, LoaderArea, Segmented, SettingsGroup } from './ui';
+import { buttonClass, CARD, ChevronIcon, LoaderArea, Segmented, SettingsGroup } from './ui';
 
 // The daily analytics reports and the release pages (/reports, a tab each;
 // one day at /reports/day?date=YYYY-MM-DD, one release at
@@ -90,10 +90,10 @@ function NotReady() {
 function LoadFailed({ retry }: { retry: () => void }) {
   const { t } = useT();
   return (
-    <p role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">
-      {t('reports.loadFailed')}{' '}
-      <button type="button" onClick={retry} className={LINK}>{t('reports.retry')}</button>
-    </p>
+    <div role="alert">
+      <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('reports.loadFailed')}</p>
+      <button type="button" onClick={retry} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('reports.retry')}</button>
+    </div>
   );
 }
 

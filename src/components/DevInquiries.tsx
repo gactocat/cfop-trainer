@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { INQUIRIES_PAGE, inquiryText, listInquiries, replyMailto, setInquiryNote, setInquiryStatus, type Inquiry, type InquiryStatus } from '@/lib/inquiry/dev-inquiries';
 import { isInquiryCategory } from '@/lib/inquiry/inquiry';
-import { buttonClass, CARD, CopyButton, LINK, LoaderArea, Segmented, TEXTAREA } from './ui';
+import { buttonClass, CARD, CopyButton, LoaderArea, Segmented, TEXTAREA } from './ui';
 
 // The inquiries sent with the contact form (/inquiries), for developers only
 // (anyone else is sent to the top page), as the developer notes' page is:
@@ -156,10 +156,10 @@ export function DevInquiries() {
       {!loaded ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : loaded.inquiries === null ? (
-        <p role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">
-          {t('devInquiries.loadFailed')}{' '}
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={LINK}>{t('devInquiries.retry')}</button>
-        </p>
+        <div role="alert">
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devInquiries.loadFailed')}</p>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devInquiries.retry')}</button>
+        </div>
       ) : inquiries.length === 0 ? (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('devInquiries.empty')}</p>
       ) : (
