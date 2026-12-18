@@ -461,7 +461,7 @@ export const fr: TranslatedMessages = {
   "smartCube.mac.scan.copy": "Copiez l’Address de la ligne nommée {name} et collez-la ci-dessus",
   "smartCube.mac.scan.nrf": "Si la page ne s’ouvre pas, une app Bluetooth comme nRF Connect affiche l’adresse à côté du nom.",
   "smartCube.mac.macos.inspect": "Appuyez sur Start scan, puis sur Inspect sur la ligne nommée {name}",
-  "smartCube.mac.macos.menu": "Maintenez Option et cliquez sur Bluetooth dans la barre des menus : l’adresse est sous le nom du cube",
+  "smartCube.mac.macos.menu": "Maintenez la touche Option (⌥) et cliquez sur l’icône Bluetooth dans la barre des menus, en haut à droite de l’écran : l’adresse est sous le nom du cube",
   "smartCube.steps.label": "Étapes de connexion",
   "smartCube.steps.cube": "Cube",
   "smartCube.steps.mac": "Adresse MAC",
