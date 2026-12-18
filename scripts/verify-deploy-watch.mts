@@ -83,6 +83,12 @@ const browser = await chromium.launch();
 // The service worker would answer /api/build itself; the check routes it.
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
 await context.addInitScript(fakeBluetooth);
+// A device that has connected this cube before, so the connect button opens
+// the chooser at once (a first cube's steps are not this check's matter).
+await context.addInitScript(() => {
+  const key = 'cfop:smart-cube:v1';
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ webBrand: 'gocube', verified: true }));
+});
 // A newer deploy is out.
 await context.route('**/api/build', (route) => route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'a-newer-build\n' }));
 const errors: string[] = [];

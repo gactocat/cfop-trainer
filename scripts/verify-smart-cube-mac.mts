@@ -13,6 +13,7 @@ register(`data:text/javascript,${encodeURIComponent(`
     '@/lib/native': '${fakes}native.mts',
     '@capacitor-community/bluetooth-le': '${fakes}bluetooth-le.mts',
     'fake:web-bluetooth': '${fakes}web-bluetooth.mts',
+    '@/lib/analytics': '${fakes}analytics.mts',
   };
   export async function resolve(specifier, context, next) {
     if (specifier in fakes) return { url: fakes[specifier], shortCircuit: true };
@@ -24,6 +25,8 @@ const SETTINGS_KEY = 'cfop:smart-cube:v1';
 const events = new EventTarget();
 const storage = new Map<string, string>();
 let chooserDevice: BluetoothDevice | null = null;
+/** The name prefixes the last chooser was opened with. */
+let chooserPrefixes: string[] = [];
 Object.assign(globalThis, {
   window: globalThis,
   isSecureContext: true,
@@ -44,7 +47,8 @@ Object.defineProperty(globalThis, 'navigator', {
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
     maxTouchPoints: 0,
     bluetooth: {
-      requestDevice: async () => {
+      requestDevice: async (options: { filters: { namePrefix: string }[] }) => {
+        chooserPrefixes = options.filters.map((f) => f.namePrefix);
         if (!chooserDevice) throw new DOMException('User cancelled the requestDevice() chooser.', 'NotFoundError');
         return chooserDevice;
       },
@@ -288,6 +292,107 @@ for (const [label, deviceInfo] of [
   await disconnect(() => cube.connected);
 }
 
+// --- browser: the steps of connecting, and what analytics is told
+{
+  const sent = () => (globalThis as { __analyticsEvents?: { event: string; properties: Record<string, unknown> }[] }).__analyticsEvents!;
+  const since = (n: number) => sent().slice(n);
+  const steps = (list: ReturnType<typeof sent>) => list.filter((e) => e.event === 'smart_cube_connect_step').map((e) => e.properties.step);
+  const dialog = await import('@/lib/app-dialog');
+  const noName = (list: ReturnType<typeof sent>) => list.every((e) => !JSON.stringify(e.properties).includes(NAME) && !JSON.stringify(e.properties).toUpperCase().includes(TEST_CUBE_MAC));
+
+  // A MAC that cannot be read is said so, and no chooser opens.
+  savedBefore({});
+  let n = sent().length;
+  await store.connect('AB:12');
+  check('web invalid MAC: told so', store.getSnapshot().problem === 'invalid-mac', show());
+  check('web invalid MAC: ... without opening the chooser', !steps(since(n)).includes('chooser_opened'), steps(since(n)).join());
+
+  // Closing the chooser: a step, not a failure.
+  chooserDevice = null;
+  n = sent().length;
+  await store.connect();
+  const closed = since(n).find((e) => e.properties.step === 'chooser_closed');
+  check('web chooser closed: noted as cancelled', closed?.properties.result === 'cancelled' && closed.properties.error_name === null, JSON.stringify(closed));
+  check('web chooser closed: ... not as a failed attempt', !since(n).some((e) => e.event === 'smart_cube_connect_failed'));
+
+  // A first cube: the brand picked, the chooser lists only its cubes, the MAC is asked for in the dialog.
+  savedBefore({});
+  check('web first cube: not known here', !settings.cubeKnownHere());
+  dialog.closeAppDialog();
+  const cube = fakeWebCube(NAME);
+  chooserDevice = cube.device;
+  n = sent().length;
+  await store.connectBrand('gan');
+  check('web first cube: the chooser lists GAN cubes only', chooserPrefixes.join() === 'GAN,MG', chooserPrefixes.join());
+  check('web first cube: asks for the MAC', await until(() => store.getSnapshot().status === 'needs-mac', 15000), show());
+  check('web first cube: ... in the dialog, opened by itself', dialog.getAppDialog() === 'smartCube');
+  const failed = since(n).find((e) => e.event === 'smart_cube_connect_failed');
+  check('web first cube: the attempt ends at mac_needed, by the chooser, flag off',
+    failed?.properties.stage === 'mac_needed' && failed.properties.via === 'chooser' && failed.properties.flag === false && typeof failed.properties.attempt === 'number', JSON.stringify(failed?.properties));
+  check('web first cube: steps in order', steps(since(n)).join() === 'model_picked,chooser_opened,chooser_closed,mac_shown,dialog_opened', steps(since(n)).join());
+  check('web first cube: dialog_opened says auto', since(n).some((e) => e.properties.step === 'dialog_opened' && e.properties.source === 'auto'));
+
+  // The MAC typed, its link failing once: tried again after a second, connected, no failure reported.
+  cube.away = true;
+  n = sent().length;
+  const typing = store.connectChosen(TYPED);
+  await delay(300);
+  cube.away = false;
+  await typing;
+  check('web typed MAC, link fails once: connects on the second try', await ready(), show());
+  check('web typed MAC, link fails once: ... with no failure reported', !since(n).some((e) => e.event === 'smart_cube_connect_failed'), JSON.stringify(since(n)));
+  check('web typed MAC: the check after a first connection shows', await until(() => store.getSnapshot().verify), show());
+  check('web typed MAC: ... noted', steps(sent()).includes('verify_shown'));
+  check('web typed MAC: connected says flag off', since(n).some((e) => e.event === 'smart_cube_connected' && e.properties.flag === false));
+  cube.cube.turn('R', 1);
+  check('web check: a turn passes it', await until(() => settings.getSnapshot().verified) && steps(sent()).includes('verify_passed'));
+  check('web check: the brand is kept, so the next connect skips the steps', settings.getSnapshot().webBrand === 'gan' && settings.cubeKnownHere());
+  store.finishVerify();
+  check('web check: Start ends it and closes the dialog', !store.getSnapshot().verify && dialog.getAppDialog() === null);
+  await disconnect(() => cube.connected);
+
+  // A typed MAC whose link fails twice: one failure, from the field.
+  savedBefore({});
+  const away = fakeWebCube(NAME);
+  chooserDevice = away.device;
+  await store.connect();
+  await until(() => store.getSnapshot().status === 'needs-mac', 15000);
+  away.away = true;
+  n = sent().length;
+  await store.connectChosen(TYPED);
+  await until(() => store.getSnapshot().status === 'idle', 5000);
+  const twice = since(n).filter((e) => e.event === 'smart_cube_connect_failed');
+  check('web typed MAC, link fails twice: one failure, via the field', twice.length === 1 && twice[0].properties.via === 'field' && twice[0].properties.stage === 'failed', JSON.stringify(twice));
+  check('web: no event carries the cube name or MAC', noName(sent()));
+  dialog.closeAppDialog();
+}
+
+// --- pure: reading what is typed on the MAC step
+{
+  const { parseMac, formatMac } = await import('@/lib/smart-cube/gan-gen4');
+  const { readMacEntry, macTailFromName } = await import('@/lib/smart-cube/mac-entry');
+  const mac = (text: string) => { const b = parseMac(text); return b ? formatMac(b) : null; };
+  check('parseMac: twelve digits alone (Windows)', mac('cf0d00007e57') === TEST_CUBE_MAC);
+  check('parseMac: eleven digits are not a MAC', mac('cf0d00007e5') === null);
+  check('tail: four digits give two bytes', macTailFromName('GANi4_B5F0') === 'B5:F0' && macTailFromName('GAN12ui--B3C') === null);
+  const cases: [string, string, string | null, string, boolean | null][] = [
+    ['CF0D0000', NAME, TEST_CUBE_MAC, 'plain', true],
+    ['cf:0d:00:00', NAME, TEST_CUBE_MAC, 'colons', true],
+    ['cf-0d-00-00-', NAME, TEST_CUBE_MAC, 'dashes', true],
+    [TYPED, NAME, TEST_CUBE_MAC, 'dashes', true],
+    ['cf0d00007e57', NAME, TEST_CUBE_MAC, 'plain', true],
+    ['CF:0D:00:00:12:34', NAME, 'CF:0D:00:00:12:34', 'colons', false],
+    ['CF:0D:00', NAME, null, 'invalid', null],
+    ['CF0D0000', 'GAN12ui--B3C', null, 'invalid', null],
+    ['AB:12:CD:34:5B:3C', 'GAN12ui--B3C', 'AB:12:CD:34:5B:3C', 'colons', true],
+    ['cf:0d-00:00', NAME, TEST_CUBE_MAC, 'mixed', true],
+  ];
+  for (const [typed, name, want, format, tail] of cases) {
+    const entry = readMacEntry(typed, name);
+    check(`entry "${typed}" for ${name}`, entry.mac === want && entry.format === format && entry.tailMatches === tail, JSON.stringify(entry));
+  }
+}
+
 // --- iOS app (Capacitor Bluetooth plugin)
 native(true);
 chooserDevice = null;
@@ -313,7 +418,25 @@ async function scanAndPick(typed = '') {
     `${show()} ${store.getSnapshot().link?.protocol}`);
   stop();
   check('app saved: ... without asking', !seen.has('needs-mac'), [...seen].join());
+  check('app: the check after a first connection shows in the app too', await until(() => store.getSnapshot().verify), show());
   await disconnect(() => ble.fakeBle.connected);
+}
+
+{
+  // The app asks for no MAC in a dialog of its own and sends no connection steps.
+  const dialog = await import('@/lib/app-dialog');
+  const sent = (globalThis as { __analyticsEvents?: { event: string }[] }).__analyticsEvents!;
+  const n = sent.length;
+  dialog.closeAppDialog();
+  savedBefore({});
+  ble.resetFakeBle();
+  Object.assign(ble.fakeBle, { name: NAME, advertisedMac: null });
+  await scanAndPick();
+  await until(() => store.getSnapshot().status === 'needs-mac' || store.getSnapshot().status === 'connected', 5000);
+  check('app: no web step is noted', !sent.slice(n).some((e) => e.event === 'smart_cube_connect_step'));
+  check('app: the dialog is not opened by the store', dialog.getAppDialog() === null);
+  if (store.getSnapshot().status === 'connected') await disconnect(() => ble.fakeBle.connected);
+  else store.disconnect();
 }
 
 {
@@ -380,7 +503,7 @@ async function scanAndPick(typed = '') {
 
 // The web's MAC guide: which browser's pages to copy.
 {
-  const { macGuideEnvironment, flagsUrl } = await import('@/lib/smart-cube/mac-guide');
+  const { macGuideEnvironment, flagsUrl, internalsUrl } = await import('@/lib/smart-cube/mac-guide');
   const UA = {
     chromeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     edgeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
@@ -395,6 +518,15 @@ async function scanAndPick(typed = '') {
     const browser = expect[name as keyof typeof expect];
     check(`guide ${name}: ${browser}`, env.browser === browser, JSON.stringify(env));
   }
+  const firstWay = { chromeMac: 'flag', edgeMac: 'flag', chromeWindows: 'internals', edgeWindows: 'internals', chromeAndroid: 'internals', edgeAndroid: 'internals' } as const;
+  for (const [name, ua] of Object.entries(UA)) {
+    const env = macGuideEnvironment(ua);
+    const way = firstWay[name as keyof typeof firstWay];
+    check(`guide ${name}: ${way} first`, env.ways[0] === way && env.ways.includes('app') && env.ways.length === 3, JSON.stringify(env));
+  }
+  check('guide: a Mac offers its menu, not the Bluetooth page', macGuideEnvironment(UA.chromeMac).ways.includes('mac-menu') && !macGuideEnvironment(UA.chromeMac).ways.includes('internals'));
+  check('guide: Android reads as Android', macGuideEnvironment(UA.chromeAndroid).os === 'android');
+  check('guide: Edge Bluetooth page', internalsUrl('edge') === 'edge://bluetooth-internals/#devices');
   check('guide: Chrome flag', flagsUrl('chrome') === 'chrome://flags/#enable-experimental-web-platform-features');
   check('guide: Edge flag', flagsUrl('edge') === 'edge://flags/#enable-experimental-web-platform-features');
 }

@@ -8,7 +8,8 @@ import { usePersistence } from '@/hooks/usePersistence';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { openAccountDialog, openAppDialog } from '@/lib/app-dialog';
+import { openAccountDialog } from '@/lib/app-dialog';
+import { openSmartCubeDialog } from '@/lib/smart-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
@@ -99,7 +100,7 @@ export function HomeSettings() {
           </SettingsGroup>
         </WritableArea>
         <SettingsGroup className="overflow-hidden">
-          <DialogRow icon={CUBE_ICON} label="smartCube.title" onClick={() => openAppDialog('smartCube')}
+          <DialogRow icon={CUBE_ICON} label="smartCube.title" onClick={() => openSmartCubeDialog('home')}
             detail={mounted && t(cube.status !== 'connected' ? 'smartCube.status.idle' : cube.reconnecting ? 'practice.cube.reconnecting' : 'smartCube.status.connected')} />
           <DialogRow icon={ACCOUNT_ICON} label="account.title" onClick={openAccountDialog} detail={mounted && account} />
         </SettingsGroup>

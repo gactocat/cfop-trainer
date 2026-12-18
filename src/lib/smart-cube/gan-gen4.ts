@@ -50,9 +50,14 @@ export interface CubeRootKey {
 }
 export const GAN_ROOT_KEY: CubeRootKey = { key: GAN_KEY, iv: GAN_IV };
 
-/** Parse "AA:BB:CC:DD:EE:FF" (also "-" or space separated) into 6 bytes in display order. */
+/**
+ * Parse "AA:BB:CC:DD:EE:FF" (also "-" or space separated, or the 12 digits
+ * alone as Windows shows them) into 6 bytes in display order.
+ */
 export function parseMac(input: string): Uint8Array | null {
-  const parts = input.trim().split(/[:\-\s]+/).filter(Boolean);
+  const trimmed = input.trim();
+  const plain = /^[0-9a-f]{12}$/i.test(trimmed) ? trimmed.match(/../g) : null;
+  const parts = plain ?? trimmed.split(/[:\-\s]+/).filter(Boolean);
   if (parts.length !== 6 || parts.some((p) => !/^[0-9a-f]{1,2}$/i.test(p))) return null;
   return new Uint8Array(parts.map((p) => parseInt(p, 16)));
 }

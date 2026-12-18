@@ -1,36 +1,47 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import type { SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
 import { stateEquals, SOLVED } from '@/lib/smart-cube/cube-state';
+import { holdingFrame } from '@/lib/smart-cube/holding';
+import { nameMacSuffix } from '@/lib/smart-cube/device-info';
+import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
+import { cubeFamily } from '@/lib/smart-cube/protocols';
 import type { SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import { isNativeApp } from '@/lib/native';
 import {
   connect,
+  connectBrand,
   connectChosen,
   connectFound,
   connectLast,
   disconnect,
+  finishVerify,
   hasChosenDevice,
   openBluetoothSettings,
   startScan,
   stopScan,
+  subscribeTurns,
+  trackConnectStep,
   unsupportedReason,
   type SmartCubeProblem,
   type SmartCubeSnapshot,
   type SmartCubeStatus,
+  type SmartCubeTurn,
 } from '@/lib/smart-cube-store';
-import { forgetMac } from '@/lib/smart-cube-settings-store';
+import { cubeKnownHere, forgetMac } from '@/lib/smart-cube-settings-store';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
-import { buttonClass, CopyButton, INPUT, LINK, Loader, SettingRow, SettingsGroup } from './ui';
+import { VirtualCube, type CubeGuide } from './VirtualCube';
+import { BusyLabel, buttonClass, ChevronIcon, CopyButton, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -81,23 +92,241 @@ export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status
 }
 
 
-// The smart cube dialog, as setting rows like the top page's: the cube
-// (what it is doing, and connecting or disconnecting it; once connected its
-// battery, state and "mark as solved"), the MAC address, how it is held and
-// the solves it recorded. Explanations are behind each (i). The developer
-// cube is connected from developer mode (HomeSettings) and shows here as the
-// cube.
+const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
+const CHECK = <Icon className="size-3.5"><path d="M20 6 9 17l-5-5" /></Icon>;
+
+/** The brands to pick from before the browser's chooser, with the models people know them by (names, not translated). */
+const BRANDS: readonly { brand: SmartCubeBrand; name: string; models: string }[] = [
+  { brand: 'gan', name: 'GAN', models: 'i4, 12 ui, 356 i3, Monster Go 3Ai' },
+  { brand: 'moyu', name: 'MoYu', models: 'AI 2023, WeiLong V10 AI' },
+  { brand: 'qiyi', name: 'QiYi', models: 'AI Smart Cube, Tornado V4 AI' },
+  { brand: 'giiker', name: 'Giiker / Xiaomi', models: 'i3s, Mi Smart' },
+  { brand: 'gocube', name: 'GoCube', models: 'GoCube, Edge, Connected' },
+];
+
+/** The cube needs its MAC typed in when the browser cannot read it (GAN, MoYu AI 2023). */
+const macStepFor = (name: string | null) => cubeFamily(name)?.mac === 'advertised';
+
+type Step = 'cube' | 'mac' | 'verify';
+
+/** Where the steps are: a dot each (MAC only where the cube needs it), done ones checked. */
+function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
+  const { t } = useT();
+  const steps: { id: Step; label: MessageKey }[] = [
+    { id: 'cube', label: 'smartCube.steps.cube' },
+    ...(mac ? [{ id: 'mac' as const, label: 'smartCube.steps.mac' as const }] : []),
+    { id: 'verify', label: 'smartCube.steps.verify' },
+  ];
+  const current = steps.findIndex((step) => step.id === at);
+  return (
+    <ol data-ui="ConnectSteps" aria-label={t('smartCube.steps.label')} className="flex items-center justify-center gap-2 text-xs">
+      {steps.map((step, i) => (
+        <li key={step.id} aria-current={i === current ? 'step' : undefined}
+          className={`flex items-center gap-1.5 ${i === current ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          <span className={`flex size-5 items-center justify-center rounded-full border text-[11px] tabular-nums ${i < current
+            ? 'border-emerald-600 bg-emerald-600 text-white'
+            : i === current ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
+            {i < current ? CHECK : i + 1}
+          </span>
+          {t(step.label)}
+          {i < steps.length - 1 && <span aria-hidden className="ml-0.5 h-px w-4 bg-zinc-300 dark:bg-zinc-700" />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A line kept for what the cube is doing or what went wrong, so nothing moves when it comes or goes. */
+function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
+  const shown = cube.problem !== null || cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
+  return (
+    <p aria-live="polite" className={`flex min-h-8 items-center justify-center text-center text-xs ${cube.problem ? 'text-amber-800 dark:text-amber-200' : 'text-zinc-500 dark:text-zinc-400'}`}>
+      {shown && <span><CubeStatusText cube={cube} /></span>}
+    </p>
+  );
+}
+
+// Step 1 on a device that has not connected a cube: which brand, so the
+// browser's chooser lists only those cubes (or every cube, "not sure").
+function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
+  const { t } = useT();
+  const busy = cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
+  const row = 'press-shrink flex min-h-12 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-surface px-4 py-2 text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
+  return (
+    <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
+      <ConnectSteps at="cube" mac />
+      <p className="text-center text-zinc-600 dark:text-zinc-300">{t('smartCube.pick.title')}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        {BRANDS.map((item) => (
+          <button key={item.brand} type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(item.brand)} className={row}>
+            <span className="min-w-0 flex-1">
+              <span translate="no" className="block font-medium">{item.name}</span>
+              <span translate="no" className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{item.models}</span>
+            </span>
+            {item.brand === 'gan' && <MarkChip>{t('smartCube.pick.macOnce')}</MarkChip>}
+            <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
+          </button>
+        ))}
+        <button type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(null)} className={row}>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t('smartCube.pick.unknown')}</span>
+            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.pick.unknownDetail')}</span>
+          </span>
+          <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
+        </button>
+      </div>
+      <StatusLine cube={cube} />
+    </div>
+  );
+}
+
+type MacNote = 'hint' | 'match' | 'mismatch' | 'invalid';
+
+// Step 2, a GAN cube (or MoYu AI 2023) whose MAC the browser cannot read:
+// the field, with the last two bytes from the cube's name already in it, one
+// Connect, and the ways to find the MAC folded under it.
+function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
+  const { t } = useT();
+  const [typed, setTyped] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const name = cube.deviceName;
+  const tail = macTailFromName(name);
+  const entry = readMacEntry(typed, name);
+  const busy = cube.status !== 'needs-mac';
+  // A whole MAC typed (or pasted) takes the field: the tail is not added to it.
+  const whole = parseMac(typed.trim().replace(/[:\-\s]+$/, '')) !== null;
+  const note: MacNote = submitted && !entry.mac ? 'invalid'
+    : entry.mac && entry.tailMatches === true ? 'match'
+    : entry.mac && entry.tailMatches === false ? 'mismatch' : 'hint';
+  const submit = () => {
+    trackConnectStep({ step: 'mac_submitted', format: entry.format, tail_matches: entry.tailMatches });
+    if (!entry.mac) { setSubmitted(true); return; }
+    void connectChosen(entry.mac);
+  };
+  const suffix = nameMacSuffix(name ?? '') ?? '';
+  const noteText = note === 'hint' ? (tail ? t('smartCube.mac.fromName', { tail }) : t('smartCube.mac.example'))
+    : note === 'match' ? t('smartCube.mac.match')
+    : note === 'mismatch' ? t('smartCube.mac.mismatch', { tail: suffix })
+    : t('smartCube.mac.invalid');
+  return (
+    <div data-ui="SmartCubePanel.macStep" className="space-y-3">
+      <ConnectSteps at="mac" mac />
+      <SettingsGroup>
+        <SettingRow label={name ?? t('smartCube.device')} detail={(
+          <span aria-live="polite" className={cube.problem ? 'text-amber-800 dark:text-amber-200' : ''}>
+            {cube.problem || busy ? <CubeStatusText cube={cube} /> : t('smartCube.mac.once')}
+          </span>
+        )} wrapDetail>
+          <button type="button" className={sm('secondary')} disabled={busy} onClick={() => void connect()}>{t('smartCube.otherCube')}</button>
+        </SettingRow>
+        <SettingRow label={t('smartCube.mac.label')} stacked info="smartCube.mac">
+          {(labelId) => (
+            <form className="space-y-1.5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+              <div className="flex gap-2">
+                <label className={`${INPUT} flex items-center font-mono focus-within:ring-2 focus-within:ring-emerald-500`}>
+                  <input value={typed} onChange={(event) => { setTyped(event.target.value); setSubmitted(false); }} aria-labelledby={labelId}
+                    data-dialog-focus placeholder={tail ? 'AB12CD34' : 'AB:12:CD:34:EF:56'} spellCheck={false} autoCapitalize="characters"
+                    autoComplete="off" translate="no" className="w-0 min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-600" />
+                  {tail && !whole && <span aria-hidden translate="no" className="text-zinc-500 dark:text-zinc-400">:{tail}</span>}
+                </label>
+                <button type="submit" disabled={busy} className={buttonClass('primary')}>
+                  <BusyLabel busy={cube.status === 'connecting'}>{t('practice.cube.connectShort')}</BusyLabel>
+                </button>
+              </div>
+              <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-4 items-center gap-1 text-xs ${note === 'match'
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : 'text-amber-800 dark:text-amber-200'}`}>
+                {note === 'match' && CHECK}
+                <span className="truncate">{noteText}</span>
+              </p>
+            </form>
+          )}
+        </SettingRow>
+      </SettingsGroup>
+      <SmartCubeMacGuide name={name} />
+    </div>
+  );
+}
+
+/** A turn as notation (R, U'). */
+const notation = (turn: SmartCubeTurn) => `${turn.face}${turn.amount === 3 ? "'" : ''}`;
+const SHOWN_TURNS = 8;
+
+// Step 3, once on a device: the cube is connected; a turn shows it comes through.
+function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
+  const { t } = useT();
+  const { holding } = useSmartCubeSettings();
+  const [turns, setTurns] = useState<string[]>([]);
+  // The cube as it is, held as set, each turn played as it comes (as the
+  // cube monitor and a scramble's screen show it). Until the cube has
+  // reported its state, the place stays with a loader, and the turns still
+  // show as notation.
+  const frame = holdingFrame(holding);
+  const guide = useMemo<CubeGuide | null>(() => (cube.state ? { state: cube.state, move: { frame, alg: '' } } : null), [cube.state, frame]);
+  useEffect(() => subscribeTurns((turn) => setTurns((before) => [...before, notation(turn)].slice(-SHOWN_TURNS))), []);
+  const model = cube.model ? ` (${cube.model})` : '';
+  return (
+    <div data-ui="SmartCubePanel.verifyStep" className="space-y-3">
+      <ConnectSteps at="verify" mac={mac} />
+      <SettingsGroup>
+        <SettingRow label={`${cube.deviceName ?? t('smartCube.device')}${model}`}
+          detail={<span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">{CHECK}{t('smartCube.verify.connected')}</span>}>
+          {cube.battery !== null && <span className="text-sm"><BatteryLevel level={cube.battery} labelled /></span>}
+        </SettingRow>
+        <div className="flex flex-col items-center gap-2 px-4 py-4">
+          <p className="text-center text-zinc-600 dark:text-zinc-300">{t('smartCube.verify.prompt')}</p>
+          <div data-ui="SmartCubePanel.verifyCube" className="flex aspect-square w-full max-w-48 items-center justify-center">
+            {guide ? <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" /> : <Loader className="size-5 text-[#43bd89]" />}
+          </div>
+          {/* Until the first turn, faint dashes hold the place the turns will take. */}
+          <p translate="no" className={`flex h-9 items-center font-mono text-2xl tracking-wide ${turns.length > 0 ? '' : 'text-zinc-300 dark:text-zinc-700'}`}>
+            {turns.length > 0 ? turns.join(' ') : '– – –'}
+          </p>
+          <p className={`flex h-4 items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300 ${turns.length > 0 ? '' : 'invisible'}`}>
+            {CHECK}{t('smartCube.verify.passed')}
+          </p>
+        </div>
+      </SettingsGroup>
+      <div className="flex justify-center">
+        <button type="button" className={buttonClass('primary')} onClick={finishVerify}>{t('smartCube.verify.start')}</button>
+      </div>
+    </div>
+  );
+}
+
+// The smart cube dialog. In the browser, connecting goes in steps: which
+// cube (only on a device that has not connected one), its MAC (only where
+// the browser cannot read it) and, once per device, a turn to see it works.
+// Otherwise, and in the iOS app (which lists the cubes it finds and reads
+// their MACs), it is setting rows like the top page's: the cube (what it is
+// doing, and connecting or disconnecting it; once connected its battery,
+// state and "mark as solved"), the MAC address and the solves it recorded.
+// Explanations are behind each (i). The developer cube is connected from
+// developer mode (HomeSettings) and shows here as the cube.
 export function SmartCubePanel() {
-  const { t, tn } = useT();
   const mounted = useMounted();
+  const cube = useSmartCube();
+  useSmartCubeSettings();
+  // The app scans while this panel is open; closing it ends the scan.
+  useEffect(() => () => { void stopScan(); }, []);
+  if (!mounted) return null;
+  const native = isNativeApp();
+  const steps = !unsupportedReason() && !cube.virtual;
+  const connected = cube.status === 'connected';
+  const mac = macStepFor(cube.deviceName);
+  if (steps && connected && cube.verify) return <VerifyStep cube={cube} mac={mac && !native} />;
+  if (steps && !native && cube.status === 'needs-mac') return <MacStep key={cube.deviceName ?? ''} cube={cube} />;
+  if (steps && !native && !connected && !cubeKnownHere()) return <CubeStep cube={cube} />;
+  return <SettingsView />;
+}
+
+function SettingsView() {
+  const { t, tn } = useT();
   const solveCount = useSmartSolveCount();
   const cube = useSmartCube();
   const { macs, lastCube } = useSmartCubeSettings();
   const [mac, setMac] = useState('');
   const [forgot, setForgot] = useState(false);
-  // The app scans while this panel is open; closing it ends the scan.
-  useEffect(() => () => { void stopScan(); }, []);
-  if (!mounted) return null;
 
   const unsupported = unsupportedReason();
   // The iOS app has no browser dialog to choose a cube in: it scans and lists them.
@@ -113,12 +342,14 @@ export function SmartCubePanel() {
   const testCube = cube.virtual && (connected || cube.status === 'connecting');
   // The app offers the last cube by name instead (connectLast).
   const canReconnect = !native && cube.status === 'idle' && hasChosenDevice();
+  // In the browser the MAC is typed on its own step; here it shows once
+  // connected (to copy), with the button that forgets the saved ones.
+  const macRow = native || connectedMac !== null || Object.keys(macs).length > 0;
   const state = cube.state === null
     ? t('smartCube.state.unknown')
     : t(stateEquals(cube.state, SOLVED) ? 'smartCube.state.solved' : 'smartCube.state.unsolved');
   const name = cube.virtual ? t('smartCube.test.title') : cube.deviceName;
   const model = connected && cube.model && !cube.virtual ? ` (${cube.model}${cube.firmware ? ` ${cube.firmware}` : ''})` : '';
-  const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
 
   return (
     <div data-ui="SmartCubePanel" className="space-y-3 text-sm">
@@ -154,7 +385,7 @@ export function SmartCubePanel() {
                   )}
                 </>
               ) : (
-                <button type="button" className={sm('primary')} disabled={busy} onClick={() => void connect(mac)}>{t('smartCube.connect')}</button>
+                <button type="button" className={sm('primary')} disabled={busy} onClick={() => void connect()}>{t('smartCube.connect')}</button>
               )}
               {canReconnect && (
                 <button type="button" className={sm('secondary')} onClick={() => void connectChosen()}>{t('smartCube.reconnect')}</button>
@@ -196,7 +427,7 @@ export function SmartCubePanel() {
         </SettingsGroup>
       )}
 
-      {!unsupported && (
+      {!unsupported && macRow && (
         <SettingsGroup>
           <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
             {(labelId) => (
@@ -206,7 +437,7 @@ export function SmartCubePanel() {
                     <span className="select-all font-mono text-[13px]">{connectedMac}</span>
                     <CopyButton text={connectedMac} />
                   </div>
-                ) : (
+                ) : native && (
                   <div className="flex gap-2">
                     <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
                       placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
@@ -216,8 +447,6 @@ export function SmartCubePanel() {
                     )}
                   </div>
                 )}
-                {/* Always there in the browser (closed until a way is picked), so asking for the MAC moves nothing. */}
-                {!native && <SmartCubeMacGuide />}
                 {Object.keys(macs).length > 0 && (
                   <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => { forgetMac(); setForgot(true); }}>
                     {t('smartCube.forgetMacs')}

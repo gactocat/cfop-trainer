@@ -3,9 +3,9 @@
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import type { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useT } from '@/hooks/useT';
-import { openAppDialog } from '@/lib/app-dialog';
 import { isNativeApp } from '@/lib/native';
-import { connect, connectLast, startScan, unsupportedReason } from '@/lib/smart-cube-store';
+import { connect, connectLast, openSmartCubeDialog, startScan, unsupportedReason } from '@/lib/smart-cube-store';
+import { cubeKnownHere } from '@/lib/smart-cube-settings-store';
 import { BatteryLevel } from './BatteryLevel';
 import { cubeStatusKey } from './SmartCubePanel';
 import { SolveSettingsButton } from './SolveSettings';
@@ -38,7 +38,7 @@ export function CubeConnection() {
     // sit in one grid cell, the one not shown kept invisible, so the button
     // is as wide either way and nothing moves when the link drops.
     return (
-      <button data-ui="CubeConnection" type="button" onClick={() => openAppDialog('smartCube')} title={name} aria-label={`${name}, ${stateText}`} className={chip}>
+      <button data-ui="CubeConnection" type="button" onClick={() => openSmartCubeDialog('toolbar')} title={name} aria-label={`${name}, ${stateText}`} className={chip}>
         <span aria-hidden className={`size-2 rounded-full ${back ? 'bg-amber-500' : 'bg-emerald-500'}`} />
         <span aria-hidden className="grid items-center justify-items-center">
           <span className={`col-start-1 row-start-1 inline-flex items-center ${back ? 'invisible' : ''}`}>
@@ -57,11 +57,14 @@ export function CubeConnection() {
   const busy = BUSY.includes(cube.status);
   const onConnect = () => {
     if (cube.status === 'needs-mac') {
-      openAppDialog('smartCube');
+      openSmartCubeDialog('toolbar');
     } else if (isNativeApp()) {
       // The app has no system chooser: the dialog lists the cubes it finds.
-      openAppDialog('smartCube');
+      openSmartCubeDialog('toolbar');
       void (lastCube ? connectLast() : startScan());
+    } else if (!cubeKnownHere()) {
+      // A first cube on this device: the dialog asks which (then opens the chooser).
+      openSmartCubeDialog('toolbar');
     } else {
       // Opens the browser's chooser, so it has to run in the click.
       void connect();

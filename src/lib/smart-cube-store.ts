@@ -7,7 +7,8 @@
 // has no such dialog: it scans with the Bluetooth plugin, lists the cubes found
 // and connects the one picked, or the cube it connected last time.
 
-import { track } from '@/lib/analytics';
+import { track, type AnalyticsEvents } from '@/lib/analytics';
+import { getAppDialog, openAppDialog } from '@/lib/app-dialog';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { addLinkGuard } from '@/lib/leave-guard';
 import { isNativeApp } from '@/lib/native';
@@ -16,10 +17,10 @@ import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId }
 import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
-import { MacNeededError, connectCube, requestCube, watchGanMac } from '@/lib/smart-cube/gan-web-bluetooth';
+import { MacNeededError, connectCube, requestCube, watchGanMac, webBluetoothSupport } from '@/lib/smart-cube/gan-web-bluetooth';
 import { macCandidatesFromDeviceInfo, macsMatchingName, type DeviceInfoReport } from '@/lib/smart-cube/device-info';
 import { getDevModeSnapshot } from '@/lib/dev-mode/dev-mode-settings';
-import { analyticsModel, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
+import { analyticsModel, CUBE_FAMILIES, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { smartCubeUnsupported, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import * as settings from '@/lib/smart-cube-settings-store';
@@ -77,6 +78,11 @@ export interface SmartCubeSnapshot {
    * RECONNECT_MS, and only then goes idle with the problem `lost`.
    */
   reconnecting: boolean;
+  /**
+   * The first cube connected on this device: the dialog asks for a turn to
+   * show the link works (once per device, `verified` in the settings).
+   */
+  verify: boolean;
 }
 
 export interface SmartCubeTurn {
@@ -94,7 +100,7 @@ export interface SmartCubeTurn {
 const INITIAL: SmartCubeSnapshot = {
   status: 'idle', problem: null, deviceName: null, battery: null, batteryAt: null, model: null, firmware: null, hardware: null,
   link: null, deviceInfo: null, connectedAt: null, state: null, found: [],
-  calibration: 0, virtual: false, reconnecting: false,
+  calibration: 0, virtual: false, reconnecting: false, verify: false,
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
 const SILENCE_MS = 3000;
@@ -147,8 +153,11 @@ let guessing = false;
 // After "mark as solved" on a cube that cannot be reset, its own reports would bring the old state back.
 let ignoreReports = false;
 let lastPing = 0;
-// Analytics: a failed attempt is reported once.
+// Analytics: a failed attempt is reported once, with which attempt of this
+// page load it was and how it was started.
 let failureReported = false;
+let attempts = 0;
+let attemptVia: ConnectVia = 'chooser';
 let endReason: SmartCubeProblem | 'user' | null = null;
 let lastMoveSerial: number | null = null;
 // Cube clock minus host clock, for turns recovered from the cube's history.
@@ -243,6 +252,36 @@ function problemOf(error: unknown): SmartCubeProblem {
   return /Gen4|services the app knows/.test(message) ? 'unsupported' : 'failed';
 }
 
+/** How an attempt was started, for analytics: the browser's chooser (or the app's scan), a MAC typed on the MAC step, or Reconnect. */
+type ConnectVia = 'chooser' | 'field' | 'reconnect';
+
+/** A new attempt to connect the chosen cube: its failure is reported once. */
+function newAttempt(via: ConnectVia) {
+  failureReported = false;
+  attempts++;
+  attemptVia = via;
+}
+
+/** Whether the browser reads advertisements (Chrome's experimental flag), so a GAN cube's MAC; for analytics. */
+const advertisementsFlag = () => !isNativeApp() && webBluetoothSupport().watchAdvertisements;
+
+type ConnectStep = AnalyticsEvents['smart_cube_connect_step'];
+/** One step of connecting in the browser, for analytics (never the cube's name or MAC). */
+export function trackConnectStep(step: ConnectStep) {
+  if (isNativeApp()) return;
+  track('smart_cube_connect_step', step);
+}
+
+/** Where the smart cube dialog was opened from, for analytics. */
+export type SmartCubeDialogSource = Extract<ConnectStep, { step: 'dialog_opened' }>['source'];
+
+/** Open the smart cube dialog (unless it is open already), noting where from. */
+export function openSmartCubeDialog(source: SmartCubeDialogSource) {
+  if (getAppDialog() === 'smartCube') return;
+  trackConnectStep({ step: 'dialog_opened', source });
+  openAppDialog('smartCube');
+}
+
 /** Where a connection attempt stopped, for analytics. */
 type FailedStage = 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
 
@@ -257,6 +296,9 @@ function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily |
     // The protocol is known once connected, or when the brand has only one.
     protocol: connection?.protocol ?? (family && family.protocols.length === 1 ? family.protocols[0].id : null),
     stage: stage === 'failed' && timedOut ? 'timeout' : stage,
+    attempt: attempts,
+    via: attemptVia,
+    flag: advertisementsFlag(),
   });
 }
 
@@ -284,11 +326,16 @@ function onEvent(event: CubeEvent) {
       // Reported once the model is known: the model, brand and protocol only, never the cube's name or MAC.
       if (!announced && !snapshot.virtual && connection) {
         announced = true;
+        if (!settings.getSnapshot().verified) {
+          update({ verify: true });
+          trackConnectStep({ step: 'verify_shown' });
+        }
         track('smart_cube_connected', {
           model: analyticsModel(connection.protocol, event.hardwareName ?? null, connection.deviceName),
           brand: connection.brand,
           protocol: connection.protocol,
           screen: window.location.pathname,
+          flag: advertisementsFlag(),
         });
       }
       // A readable model name proves the MAC decrypts the data; remember it.
@@ -300,6 +347,7 @@ function onEvent(event: CubeEvent) {
           pendingMacs = [connection.mac];
         }
         if (chosen.nativeId) settings.rememberLastCube(chosen.nativeId, chosen.name);
+        else settings.rememberWebBrand(connection.brand);
       }
       break;
     case 'BATTERY':
@@ -348,6 +396,11 @@ function onEvent(event: CubeEvent) {
       recentTurns = [...recentTurns, { face, amount: amount as 1 | 3, at: Math.round(performance.now()) }].slice(-RECENT_TURNS);
       const turn: SmartCubeTurn = { face, amount, cubeTime, hostTime: event.localTimestamp ?? event.timestamp, state };
       turnListeners.forEach((l) => l(turn));
+      // The first turn on the check after a first connection: the link works.
+      if (snapshot.verify && !settings.getSnapshot().verified) {
+        settings.markVerified();
+        trackConnectStep({ step: 'verify_passed' });
+      }
       break;
     }
   }
@@ -411,7 +464,7 @@ function onDisconnect(_reason?: string, wrongMac?: boolean) {
       lastMoveSerial = null;
       resetUntil = 0;
       endConnection('needs-mac', null);
-      reportFailure('mac_needed');
+      askForMac();
       return;
     }
   }
@@ -440,7 +493,7 @@ function endConnection(status: SmartCubeStatus, problem: SmartCubeProblem | null
     announced = false;
     track('smart_cube_disconnected', { reason: problem === null ? 'user' : problem === 'lost' ? 'lost' : 'other' });
   }
-  update({ status, problem, state: null, virtual: false, reconnecting: false, link: null, connectedAt: null });
+  update({ status, problem, state: null, virtual: false, reconnecting: false, link: null, connectedAt: null, verify: false });
 }
 
 function stopReconnect() {
@@ -518,7 +571,10 @@ function reconnected() {
   update({ reconnecting: false });
 }
 
-async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoReport) => string[]) {
+/** Before the one try again a MAC typed on the MAC step gets when the link fails (Windows' first link after the chooser's can). */
+const FIELD_RETRY_MS = 1000;
+
+async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoReport) => string[], retry = false) {
   const cube = chosen;
   if (!cube) return;
   update({ status: 'connecting', problem: null, deviceName: cube.name, virtual: cube.virtual ?? false });
@@ -541,6 +597,12 @@ async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoR
       return;
     }
     const problem = problemOf(error);
+    if (retry && problem === 'failed') {
+      await new Promise((resolve) => setTimeout(resolve, FIELD_RETRY_MS));
+      // Still this cube, still waiting: try once more before reporting.
+      if (chosen === cube && !connection && snapshot.status === 'connecting') return connectWith(macs, guess);
+      return;
+    }
     reportFailure(STAGE_OF[problem] ?? 'failed', error);
     update({ status: 'idle', problem });
     return;
@@ -593,8 +655,20 @@ function macsFor(typedMac: string): readonly string[] | null {
 }
 
 function needMac(problem: SmartCubeProblem | null = null) {
-  reportFailure('mac_needed');
   update({ status: 'needs-mac', problem });
+  askForMac();
+}
+
+/**
+ * The status is needs-mac: report the attempt's end and, in the browser,
+ * show the MAC step wherever the attempt was started (a solve's toolbar
+ * only names it otherwise).
+ */
+function askForMac() {
+  reportFailure('mac_needed');
+  if (isNativeApp()) return;
+  trackConnectStep({ step: 'mac_shown' });
+  openSmartCubeDialog('auto');
 }
 
 /** A cube whose name the app does not know: nothing to connect. */
@@ -609,22 +683,34 @@ function unknownCube() {
  * `typedMac`, then the one remembered for the cube, then the cube's
  * advertisements; otherwise the status becomes `needs-mac`.
  */
-export async function connect(typedMac = '') {
+export async function connect(typedMac = '', brand: SmartCubeBrand | null = null) {
   dropTestCube();
   if (connection || unsupportedReason()) return;
+  // A MAC that cannot be read is said so, not dropped on the way to the chooser.
+  if (typedMac.trim() && !parseMac(typedMac)) {
+    update({ problem: 'invalid-mac' });
+    return;
+  }
   if (isNativeApp()) return startScan();
   update({ status: 'choosing', problem: null });
   let device: BluetoothDevice;
+  trackConnectStep({ step: 'chooser_opened' });
   try {
     // First await in the handler, so the click still counts as the user's gesture.
-    device = await requestCube();
-  } catch {
-    // Closing the dialog without choosing ends up here too; nothing to report.
+    device = await requestCube(brand ? CUBE_FAMILIES.filter((f) => f.brand === brand).flatMap((f) => f.prefixes) : undefined);
+  } catch (error) {
+    // Closing the dialog without choosing ends up here too: not a failed
+    // attempt, but noted as a step (the error's name only, such as
+    // NotFoundError when no adapter is there).
+    const name = error instanceof Error ? error.name : null;
+    const cancelled = error instanceof Error && /cancel/i.test(error.message);
+    trackConnectStep({ step: 'chooser_closed', result: cancelled ? 'cancelled' : 'error', error_name: cancelled ? null : name });
     update({ status: 'idle' });
     return;
   }
+  trackConnectStep({ step: 'chooser_closed', result: 'picked', error_name: null });
   const family = cubeFamily(device.name);
-  failureReported = false;
+  newAttempt('chooser');
   chosen = {
     name: device.name ?? null,
     nativeId: null,
@@ -659,6 +745,22 @@ function guessFor(family: CubeFamily, name: string) {
   };
 }
 
+/**
+ * The first step of connecting on a device that has not connected a cube:
+ * the brand picked (or none, "not sure"), then the browser's chooser with
+ * only that brand's cubes. Must run from the click.
+ */
+export function connectBrand(brand: SmartCubeBrand | null) {
+  trackConnectStep({ step: 'model_picked', brand: brand ?? 'unknown' });
+  return connect('', brand);
+}
+
+/** The check after a first connection is done: close it (and the dialog). */
+export function finishVerify() {
+  if (snapshot.verify) update({ verify: false });
+  if (getAppDialog() === 'smartCube') openAppDialog(null);
+}
+
 /** Connect the cube already chosen, with a typed MAC (or the remembered one when empty). */
 export async function connectChosen(typedMac = '') {
   dropTestCube();
@@ -670,13 +772,15 @@ export async function connectChosen(typedMac = '') {
   if (!chosen.family) return unknownCube();
   const macs = macsFor(typedMac);
   // A MAC typed in after one was asked for is a new attempt.
+  const typed = !!parseMac(typedMac);
   if (macs && (chosen.family.mac === 'none' || knownMac(typedMac) || chosen.nativeId)) {
-    failureReported = false;
-    return connectWith(macs);
+    newAttempt(typed ? 'field' : 'reconnect');
+    // In the browser a typed MAC's link is tried once more if it fails.
+    return connectWith(macs, undefined, typed && !chosen.nativeId);
   }
   // In the browser, nothing typed or remembered: guess again from the cube's Device Information.
   if (!chosen.nativeId && !chosen.virtual) {
-    failureReported = false;
+    newAttempt('reconnect');
     return connectWith([], guessFor(chosen.family, chosen.name ?? ''));
   }
   // Nothing typed and nothing remembered is a request for the MAC, not an error.

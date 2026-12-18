@@ -32,12 +32,27 @@ type From = 'result' | 'record';
 
 /** Every event the app sends, with its properties. See docs/analytics.md. */
 export interface AnalyticsEvents {
-  smart_cube_connected: { model: string | null; brand: SmartCubeBrand; protocol: SmartCubeProtocolId; screen: string };
+  smart_cube_connected: { model: string | null; brand: SmartCubeBrand; protocol: SmartCubeProtocolId; screen: string; flag: boolean };
   smart_cube_connect_failed: {
     brand: SmartCubeBrand | null;
     protocol: SmartCubeProtocolId | null;
     stage: 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
+    /** This page load's attempt, from 1. */
+    attempt: number;
+    via: 'chooser' | 'field' | 'reconnect';
+    /** The browser reads advertisements (Chrome's experimental flag). */
+    flag: boolean;
   };
+  smart_cube_connect_step:
+    | { step: 'dialog_opened'; source: 'home' | 'toolbar' | 'monitor' | 'auto' }
+    | { step: 'model_picked'; brand: SmartCubeBrand | 'unknown' }
+    | { step: 'chooser_opened' }
+    | { step: 'chooser_closed'; result: 'picked' | 'cancelled' | 'error'; error_name: string | null }
+    | { step: 'mac_shown' }
+    | { step: 'mac_guide_opened'; way: 'internals' | 'mac-menu' | 'flag' | 'app' }
+    | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'invalid'; tail_matches: boolean | null }
+    | { step: 'verify_shown' }
+    | { step: 'verify_passed' };
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };
   smart_cube_reconnect: { success: boolean };
   practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart; auto_next: number | null };

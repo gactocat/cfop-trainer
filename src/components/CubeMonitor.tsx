@@ -5,7 +5,6 @@ import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNod
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
-import { openAppDialog } from '@/lib/app-dialog';
 import * as monitor from '@/lib/dev-mode/cube-monitor';
 import type { MonitorPacket, MonitorSnapshot, MonitorTurn } from '@/lib/dev-mode/cube-monitor';
 import { isNativeApp } from '@/lib/native';
@@ -14,7 +13,7 @@ import { DEVICE_INFO_CHARACTERISTICS, macCandidatesFromDeviceInfo, type DeviceIn
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { readEachTurn } from '@/lib/smart-cube/slice-moves';
 import {
-  connectChosen, connectLast, disconnect, hasChosenDevice, markSolved, requestBattery,
+  connectChosen, connectLast, disconnect, hasChosenDevice, markSolved, openSmartCubeDialog, requestBattery,
   type SmartCubeSnapshot,
 } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
@@ -164,7 +163,7 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
               {canReconnect && (
                 <button type="button" className={sm('primary')} onClick={() => void reconnect()}>{t('smartCube.reconnect')}</button>
               )}
-              <button type="button" className={sm(canReconnect ? 'secondary' : 'primary')} onClick={() => openAppDialog('smartCube')}>
+              <button type="button" className={sm(canReconnect ? 'secondary' : 'primary')} onClick={() => openSmartCubeDialog('monitor')}>
                 {t('cubeMonitor.connect')}
               </button>
               <button type="button" className={sm('secondary')} onClick={() => void connectTestCube()}>{t('cubeMonitor.connectDevCube')}</button>

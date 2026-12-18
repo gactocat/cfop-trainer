@@ -106,15 +106,53 @@ name without regard to case or spaces, and is kept when an attempt reads
 noise (it made that cube answer before, so the link is the likelier fault);
 "Forget saved MAC addresses" clears it.
 
-When the MAC is asked for in the browser, the field has a guide under it
-(`SmartCubeMacGuide`, `lib/smart-cube/mac-guide.ts`), with two tabs,
-closed until one is picked: let the browser read it (the flag's address to
-copy, as a site cannot open `chrome://` pages, then Enabled, restart and
-connect again) or copy it from the iOS app. Edge gets the `edge://` address.
-A MAC known some other way is typed into the field. While a
-cube that uses a MAC is connected, in the browser and in the app, the field
-gives way to that MAC and a copy button, so the app can hand it to the web.
-The MAC is never sent to analytics.
+Connecting in the browser goes in steps in the smart cube dialog
+(`SmartCubePanel`, marked ① Cube ② MAC ③ Check by `ConnectSteps`):
+
+1. Cube, only on a device that has not connected a cube (no brand kept,
+   no MAC saved, no check passed: `cubeKnownHere` in
+   `smart-cube-settings-store.ts`): the brands with the models people know
+   them by, GAN marked as needing its MAC once, and "Not sure" last. A brand
+   opens the browser's chooser with only its names (`requestCube(prefixes)`);
+   "Not sure" lists every cube the app knows, as a device that knows a cube
+   always does (the connect buttons then open the chooser at once). A
+   solve's or practice's connect button opens the dialog for this step.
+2. MAC, only for a cube whose MAC the browser cannot read (GAN, MoYu AI
+   2023: `mac: 'advertised'`) when none is saved. Wherever the attempt was
+   started, the dialog opens by itself on it (`askForMac`). The cube's name
+   ends with the last digits of its MAC: with four (`GANi4_B5F0`) the field
+   holds `:B5:F0` and only the first four bytes are typed
+   (`lib/smart-cube/mac-entry.ts`); a whole MAC typed or pasted is taken as
+   it is, with colons, dashes or none (Windows shows twelve digits alone).
+   The line under the field, its height kept, says where the tail came
+   from, that the MAC ends as the name does, that it does not, or that what
+   was typed is not a MAC. One Connect (Other cube opens the chooser again).
+   A typed MAC's link that fails is tried once more after a second, as
+   Windows' first link after the chooser can fail. Under it, "Finding the
+   MAC" is a folded band (`GuideBand`, as the drills' guides, its line cut
+   short rather than wrapped) with a tab per way, the first the one that
+   suits the system (`lib/smart-cube/mac-guide.ts`): on Windows, Android,
+   ChromeOS and Linux the browser's Bluetooth page
+   (`chrome://bluetooth-internals/#devices`, Start scan, the row's Address;
+   Android adds nRF Connect), then the flag, then the iOS app; on a Mac the
+   flag first (the Bluetooth page shows a made-up address there), then the
+   Bluetooth menu with Option held after Inspect on the Bluetooth page, then
+   the iOS app. A site cannot open `chrome://` pages, so their addresses are
+   copied; Edge gets `edge://`.
+3. Check, once per device (`verified`): connected, the cube's name, model
+   and battery, "Turn any face", the 3D cube as the cube is (held as set,
+   as the cube monitor shows it; a loader until the cube reports its state,
+   the turns still listed), the turns as notation and, from the first turn,
+   that they come through. Start closes the dialog.
+
+The brand of the cube last connected in the browser (`webBrand`) and the
+check passed (`verified`) are kept in `cfop:smart-cube:v1` with the MACs.
+The iOS app keeps its own way (Find cubes, the list, `lastCube`) and reads
+the MAC from the scan, so it never shows steps 1 and 2; it shows the check
+after its first connection. While a cube that uses a MAC is connected, in
+the browser and in the app, the dialog shows that MAC with a copy button, so
+the app can hand it to the web. The MAC is never sent to analytics; the
+steps are (`smart_cube_connect_step`, `docs/analytics.md`).
 
 Practice has two modes, no setup and with setup. A connected cube changes how
 each runs: no setup becomes no scramble (below), and with setup, for F2L, OLL

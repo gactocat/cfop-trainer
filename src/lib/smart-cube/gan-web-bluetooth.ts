@@ -57,10 +57,14 @@ export function webBluetoothSupport(): WebBluetoothSupport {
   };
 }
 
-/** Open the browser's device chooser, listing every cube the app knows. Must be called from a user gesture. */
-export function requestCube(): Promise<BluetoothDevice> {
+/**
+ * Open the browser's device chooser, listing the cubes whose names start
+ * with `prefixes` (every cube the app knows by default). Must be called from
+ * a user gesture.
+ */
+export function requestCube(prefixes: readonly string[] = CUBE_NAME_PREFIXES): Promise<BluetoothDevice> {
   return navigator.bluetooth.requestDevice({
-    filters: CUBE_NAME_PREFIXES.map((namePrefix) => ({ namePrefix })),
+    filters: prefixes.map((namePrefix) => ({ namePrefix })),
     // Device Information: some cubes' MAC can be read there (device-info.ts).
     optionalServices: [...CUBE_SERVICES, DEVICE_INFO_SERVICE],
     // Needed to read a GAN cube's MAC from its advertisements.

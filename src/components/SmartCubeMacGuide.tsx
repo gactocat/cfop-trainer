@@ -1,47 +1,92 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import { flagsUrl, macGuideEnvironment } from '@/lib/smart-cube/mac-guide';
+import type { MessageKey } from '@/i18n/messages';
+import { flagsUrl, internalsUrl, macGuideEnvironment, type MacGuideWay } from '@/lib/smart-cube/mac-guide';
+import { trackConnectStep } from '@/lib/smart-cube-store';
+import { GuideBand } from './GuideBand';
 import { CopyText, Segmented } from './ui';
 
-type Way = 'auto' | 'app';
+/** One numbered step, its text and anything to copy under it. */
+function Step({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <span className="w-4 shrink-0 text-right font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{n}.</span>
+      <div className="min-w-0 flex-1 space-y-1">{children}</div>
+    </li>
+  );
+}
 
-const STEPS = 'list-decimal space-y-1 pl-4 marker:text-zinc-400 dark:marker:text-zinc-500';
-
-// The web's ways to a GAN cube's MAC address: let the browser read it (a
-// flag) or copy it from the iOS app, closed until one is picked. The browser's
-// own pages cannot be opened from a site, so the flag's address is copied.
+// The web's ways to a GAN cube's MAC address, folded into one band under the
+// MAC step's field (GuideBand, as the drills' guides): the browser's
+// Bluetooth page (Windows, Android, ChromeOS, Linux), the Bluetooth menu on
+// a Mac, the browser's flag to read it by itself, or the iOS app. Its first
+// tab is the way that suits this system (mac-guide.ts). The browser's own
+// pages cannot be opened from a site, so their addresses are copied.
 // Rendered after mount (SmartCubePanel), so the user agent is known.
-export function SmartCubeMacGuide() {
+export function SmartCubeMacGuide({ name }: { name: string | null }) {
   const { t } = useT();
   const [env] = useState(() => macGuideEnvironment(navigator.userAgent));
-  const [way, setWay] = useState<Way | null>(null);
+  const [way, setWay] = useState<MacGuideWay>(env.ways[0]);
+  const [open, setOpen] = useState(false);
   const browser = env.browserName;
+  const cubeName = name ?? t('smartCube.device');
+  const label: Record<MacGuideWay, MessageKey> = {
+    internals: env.os === 'android' ? 'smartCube.mac.guide.phone' : 'smartCube.mac.guide.pc',
+    'mac-menu': 'smartCube.mac.guide.mac',
+    flag: 'smartCube.mac.guide.auto',
+    app: 'smartCube.mac.guide.app',
+  };
+  const choose = (next: MacGuideWay) => {
+    setWay(next);
+    if (open && next !== way) trackConnectStep({ step: 'mac_guide_opened', way: next });
+  };
 
   return (
-    <div data-ui="SmartCubeMacGuide" className="space-y-2">
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.guide')}</p>
-      <Segmented label={t('smartCube.mac.guide')} value={way} onChange={(next) => setWay(next === way ? null : next)} options={[
-        { value: 'auto', label: t('smartCube.mac.guide.auto') },
-        { value: 'app', label: t('smartCube.mac.guide.app') },
-      ]} />
-      {way === 'auto' && (
-        <div data-ui="SmartCubeMacGuide.auto" className="space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
+    <GuideBand ui="SmartCubeMacGuide" title={t('smartCube.mac.guide')} summary={t('smartCube.mac.guide.summary', { browser })} oneLine
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) trackConnectStep({ step: 'mac_guide_opened', way });
+      }}>
+      <Segmented label={t('smartCube.mac.guide')} value={way} onChange={choose}
+        options={env.ways.map((value) => ({ value, label: t(label[value]) }))} />
+      {(way === 'internals' || way === 'mac-menu') && (
+        <ol data-ui={`SmartCubeMacGuide.${way}`} className="space-y-1.5">
+          <Step n={1}>
+            <p>{t('smartCube.mac.step.paste')}</p>
+            <CopyText text={internalsUrl(env.browser)} />
+          </Step>
+          {way === 'internals' ? (
+            <>
+              <Step n={2}><p>{t('smartCube.mac.scan.start')}</p></Step>
+              <Step n={3}><p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p></Step>
+            </>
+          ) : (
+            <>
+              <Step n={2}><p>{t('smartCube.mac.macos.inspect', { name: cubeName })}</p></Step>
+              <Step n={3}><p>{t('smartCube.mac.macos.menu')}</p></Step>
+            </>
+          )}
+        </ol>
+      )}
+      {way === 'internals' && env.os === 'android' && (
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.scan.nrf')}</p>
+      )}
+      {way === 'flag' && (
+        <div data-ui="SmartCubeMacGuide.flag" className="space-y-1.5">
           <p>{t('smartCube.mac.auto.intro', { browser })}</p>
-          <ol className={STEPS}>
-            <li className="space-y-1">
-              <span>{t('smartCube.mac.step.paste')}</span>
+          <ol className="space-y-1.5">
+            <Step n={1}>
+              <p>{t('smartCube.mac.step.paste')}</p>
               <CopyText text={flagsUrl(env.browser)} />
-            </li>
-            <li>{t('smartCube.mac.step.enable')}</li>
-            <li>{t('smartCube.mac.step.restart', { browser })}</li>
+            </Step>
+            <Step n={2}><p>{t('smartCube.mac.step.enable')}</p></Step>
+            <Step n={3}><p>{t('smartCube.mac.step.restart', { browser })}</p></Step>
           </ol>
         </div>
       )}
-      {way === 'app' && (
-        <p data-ui="SmartCubeMacGuide.app" className="text-xs text-zinc-600 dark:text-zinc-300">{t('smartCube.mac.app.text')}</p>
-      )}
-    </div>
+      {way === 'app' && <p data-ui="SmartCubeMacGuide.app">{t('smartCube.mac.app.text')}</p>}
+    </GuideBand>
   );
 }
