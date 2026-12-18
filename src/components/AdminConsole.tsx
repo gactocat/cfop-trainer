@@ -8,7 +8,9 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import {
-  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, setEvalPreview, subscribeEvalPreview, TIME_PERCENTS, type EvaluationPreview,
+  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, getTimeMomentServerSnapshot, getTimeMomentSnapshot,
+  setEvalPreview, setTimeMoment, subscribeEvalPreview, subscribeTimeMoment, TIME_MOMENT_STYLES, TIME_PERCENTS,
+  type EvaluationPreview, type TimeMomentStyle,
 } from '@/lib/dev-mode/dev-mode-settings';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
@@ -209,6 +211,7 @@ function DevModeSettings() {
         </SettingRow>
       )}
       {enabled && <EvaluationPreviewRow />}
+      {enabled && <TimeMomentRow />}
       {enabled && <ResetEverything />}
     </SettingsGroup>
   );
@@ -234,6 +237,29 @@ function EvaluationPreviewRow() {
       <span data-ui="DevModeSettings.evalPreview">
         <Select label={t('devMode.evalPreview')} value={preview} onChange={setEvalPreview} className="w-36"
           options={EVALUATION_PREVIEWS.map((value) => ({ value, label: t(PREVIEW_LABEL[value]) }))} />
+      </span>
+    </SettingRow>
+  );
+}
+
+const MOMENT_LABEL: Record<TimeMomentStyle, MessageKey> = {
+  sparkles: 'devMode.timeMoment.sparkles',
+  sheen: 'devMode.timeMoment.sheen',
+  glow: 'devMode.timeMoment.glow',
+  wash: 'devMode.timeMoment.wash',
+};
+const MOMENT_ICON = <Icon><path d="M4 17l4-10 4 10M5.6 13h4.8M15 7h5M15 12h5M15 17h5" /></Icon>;
+
+// How the judged time plays its moment as a result first shows, on trial
+// (dev-mode-settings.ts): today's sparkles or a calm animation of the whole time.
+function TimeMomentRow() {
+  const { t } = useT();
+  const style = useSyncExternalStore(subscribeTimeMoment, getTimeMomentSnapshot, getTimeMomentServerSnapshot);
+  return (
+    <SettingRow icon={MOMENT_ICON} label={t('devMode.timeMoment')}>
+      <span data-ui="DevModeSettings.timeMoment">
+        <Select label={t('devMode.timeMoment')} value={style} onChange={setTimeMoment} className="w-36"
+          options={TIME_MOMENT_STYLES.map((value) => ({ value, label: t(MOMENT_LABEL[value]) }))} />
       </span>
     </SettingRow>
   );

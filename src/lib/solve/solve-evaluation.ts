@@ -73,6 +73,10 @@ export const EVALUATION_LOOK = {
   confettiSpreadPx: 190,
   confettiRisePx: 150,
   confettiMs: 1200,
+  /** The whole-time moments on trial (developer mode's Time moment): a sheen's pass, a glow's rise and fade, a colour wash's. */
+  sheenMs: 1600,
+  glowMs: 2200,
+  washMs: 2400,
   /** The marks kept after the moment: static sparkles by the digits. */
   goodMarks: 1,
   greatMarks: 2,

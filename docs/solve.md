@@ -546,7 +546,12 @@ page has no history and is never judged. Developer mode's Evaluation preview
 forces one look on every judged result while it is chosen (Personal best
 tags ao5, ao12, Moves and TPS too; Stage marks a Best, a Fast, two Slow
 and a Fast recognition share), and a record's page then plays the
-moment as it opens.
+moment as it opens. Its Time moment tries other looks for the time's
+moment, in developer mode only (everyone else keeps the sparkles): A, a
+soft band of light across the whole time; B, the time lifting about 3 %
+with a glow that fades; C, a colour flowing through the digits and back.
+Each is gold for a personal best and green otherwise, over in about 2 to
+3 s, keeps no mark beside the time, and is still with Reduce Motion.
 `scripts/verify-solve-evaluation.mts` checks the rules on fixtures
 (`scripts/evaluation-solves.mjs`);
 `verify-solve-evaluation-browser.mts` checks the screens.
