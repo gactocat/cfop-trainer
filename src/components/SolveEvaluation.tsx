@@ -26,15 +26,16 @@ export const BAD_TEXT = 'text-orange-600 dark:text-orange-400';
 
 /**
  * `record` (as shown) judged against `history` (its kind's solves as shown,
- * newest first); nothing without a history (a shared solve's page). The
- * preview chosen in developer mode is put on it while developer mode is on.
+ * newest first); nothing without a history (a shared solve's page). Its
+ * Best tags as of `asOf` (evaluateSolve). The preview chosen in developer
+ * mode is put on it while developer mode is on.
  */
-export function useSolveEvaluation(record: SolveRecord, history: readonly SolveRecord[] | undefined): SolveEvaluation | null {
+export function useSolveEvaluation(record: SolveRecord, history: readonly SolveRecord[] | undefined, asOf: 'then' | 'now' = 'then'): SolveEvaluation | null {
   const preview = useEvalPreview();
   return useMemo(() => {
     if (!history) return null;
-    return previewEvaluation(evaluateSolve(history, record), record, preview);
-  }, [history, record, preview]);
+    return previewEvaluation(evaluateSolve(history, record, asOf), record, preview);
+  }, [history, record, preview, asOf]);
 }
 
 /** The preview chosen in developer mode ('none' on the server). */

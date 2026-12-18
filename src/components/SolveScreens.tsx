@@ -1054,7 +1054,8 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
 }) {
   // Its times as developer mode shows them (shown-solve.ts).
   const record = useShownSolve(measured);
-  const evaluation = useSolveEvaluation(record, history);
+  // Just recorded, its Best tags as of the solve; a record opened later has them only while still the best.
+  const evaluation = useSolveEvaluation(record, history, arrive ? 'then' : 'now');
   // Its marks play their moment as the result first shows, or on a record's page while a preview is chosen.
   const preview = useEvalPreview();
   const fresh = arrive || preview !== 'none';

@@ -2,7 +2,9 @@
 // kind (Full Solve, Cross, F2L and LL each apart): how its time placed,
 // how its recognition's share placed, which stage figures stood out, and
 // its ao5 / ao12 as of that solve, and whether its time, ao5, ao12, moves
-// or TPS is its best yet (SolveResult). Everything is read from the
+// or TPS is its best yet (SolveResult). A record opened later is tagged
+// Best only while it is still the best of all its kind's (`now`); its
+// placings (the time's sparkles, Fast, Slow) stay as they were then. Everything is read from the
 // records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
 
@@ -208,38 +210,65 @@ function figureBest(value: number | null, before: readonly (number | null)[], hi
 }
 
 /**
+ * Whether `value` is still the best now: as good as every one of `others`
+ * (the kind's other solves, before and after it), a tie counting; never
+ * with nothing to compare with.
+ */
+function stillBest(value: number | null, others: readonly (number | null)[], higher: boolean): boolean {
+  if (value === null || value === DNF) return false;
+  const known = others.filter((v): v is number => v !== null && v !== DNF);
+  return known.length > 0 && known.every((v) => (higher ? value >= v : value <= v));
+}
+
+/**
  * The solve `record` judged against `solves`, its kind's solves newest first
  * (with or without it: one just recorded may not be kept yet), the solves
- * before it compared.
+ * before it compared. Its Best tags are as of the solve (`then`, a result
+ * just recorded: better than every one before it) or as of `now` (a record
+ * opened later: as good as every other solve kept, later ones too, so one
+ * since beaten has none and a tie has it on both).
  */
-export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecord): SolveEvaluation {
+export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecord, asOf: 'then' | 'now' = 'then'): SolveEvaluation {
   const at = solves.findIndex((s) => s.id === record.id);
   const all = at >= 0 ? [...solves.slice(0, at), record, ...solves.slice(at + 1)] : [record, ...solves];
   const index = at >= 0 ? at : 0;
   const before = all.slice(index + 1);
+  const others = [...all.slice(0, index), ...before];
   const recent = before.slice(0, EVALUATION.window);
+  const now = asOf === 'now';
 
-  // The averages as of this solve, and whether each beats every one before it.
+  // The averages as of this solve, and whether each beats every one before it (or, now, is the best of all).
   const times = all.map(countedMs);
   const averageAt = (n: number): Average | null => {
     const ms = averageOf(times, n, index);
     if (ms === null) return null;
     const best = bestAverageOf(times.slice(index + 1), n);
-    return { ms, best: ms !== DNF && best !== null && best !== DNF && ms < best, previous: best === DNF ? null : best };
+    const isBest = now
+      ? stillBest(ms, all.map((_, i) => (i === index ? null : averageOf(times, n, i))), false)
+      : ms !== DNF && best !== null && best !== DNF && ms < best;
+    return { ms, best: isBest, previous: best === DNF ? null : best };
   };
 
   const evaluation: SolveEvaluation = { ...NO_EVALUATION, ao5: averageAt(5), ao12: averageAt(12) };
   if (record.penalty === 'dnf') return evaluation;
 
-  // Moves and TPS, against every earlier solve with them (DNFs left out).
-  evaluation.moves = figureBest(moveCount(record), before.map(moveCount), false);
-  evaluation.tps = figureBest(tpsOf(record), before.map(tpsOf), true);
+  // Moves and TPS, against every earlier solve with them (now: every other), DNFs left out.
+  const figure = (value: number | null, of: (r: SolveRecord) => number | null, higher: boolean): FigureBest | null => {
+    if (!now) return figureBest(value, before.map(of), higher);
+    if (!stillBest(value, others.map(of), higher)) return null;
+    const earlier = before.map(of).filter((v): v is number => v !== null);
+    return { previous: earlier.length ? (higher ? Math.max(...earlier) : Math.min(...earlier)) : value! };
+  };
+  evaluation.moves = figure(moveCount(record), moveCount, false);
+  evaluation.tps = figure(tpsOf(record), tpsOf, true);
 
   // The time, against the finished solves of the last 50.
   const finished = recent.map(countedMs).filter((t) => t !== DNF);
   if (finished.length >= EVALUATION.minimum) {
     const { share, rank } = place(countedMs(record), finished, true);
-    const best = solvePersonalBest(all, record.id).includes('single');
+    const best = now
+      ? stillBest(countedMs(record), others.map(countedMs), false)
+      : solvePersonalBest(all, record.id).includes('single');
     const look: TimeLook | null = best ? 'best' : share < EVALUATION.timeGreat ? 'great' : share < EVALUATION.timeGood ? 'good' : null;
     if (look) evaluation.time = { look, rank, of: finished.length };
   }
@@ -248,6 +277,7 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
   const own = solveFigures(record);
   if (!own) return evaluation;
   const everStaged = before.map(solveFigures).filter((f): f is SolveFigures => f !== null);
+  const otherStaged = now ? others.map(solveFigures).filter((f): f is SolveFigures => f !== null) : everStaged;
   const staged = everStaged.slice(0, EVALUATION.window);
   const shares = staged.map((f) => f.recogShare).filter((s): s is number => s !== null);
   if (own.recogShare !== null && shares.length >= EVALUATION.minimum) {
@@ -255,8 +285,8 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
     if (share < EVALUATION.recogShareLow) evaluation.recogShare = { rank, of: shares.length };
   }
 
-  const good: { mark: StageMark; share: number }[] = [];
-  const bad: { mark: StageMark; share: number }[] = [];
+  const good: { mark: StageMark; share: number; now?: boolean }[] = [];
+  const bad: { mark: StageMark; share: number; now?: boolean }[] = [];
   for (const stage of JUDGED_STAGES) {
     const mine = own.stages[stage];
     if (!mine) continue;
@@ -268,12 +298,15 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
       const { share, rank } = place(value, compared, lower);
       if (share < (tone === 'good' ? EVALUATION.stageGood : EVALUATION.stageBad)) {
         const mark: StageMark = { stage, measure, tone, end, rank, of: compared.length };
-        // A good figure that beats every earlier one of the stage's, not the last 50 only: its best so far.
+        // A good figure that beats every earlier one of the stage's, not the last 50 only: its best so far
+        // (now: as good as every other solve's, later ones too; the marks shown are still chosen as then).
+        let stillNow: boolean | undefined;
         if (tone === 'good') {
-          const ever = everStaged.map((f) => f.stages[stage]).map((s) => (s ? (measure === 'tps' ? s.tps : s.ms) : null));
-          if (figureBest(value, ever, measure === 'tps')) mark.best = true;
+          const figure = (f: SolveFigures) => { const s = f.stages[stage]; return s ? (measure === 'tps' ? s.tps : s.ms) : null; };
+          if (figureBest(value, everStaged.map(figure), measure === 'tps')) mark.best = true;
+          if (now) stillNow = stillBest(value, otherStaged.map(figure), measure === 'tps');
         }
-        (tone === 'good' ? good : bad).push({ mark, share });
+        (tone === 'good' ? good : bad).push({ mark, share, now: stillNow });
       }
     };
     judge('time', mine.ms, others.map((s) => s.ms), true, 'good', 'fastest');
@@ -282,8 +315,15 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
     judge('recog', mine.recognitionMs, others.map((s) => s.recognitionMs), false, 'bad', 'slowest');
   }
   // The most extreme first, a stage's best before every other.
-  const extreme = (list: { mark: StageMark; share: number }[], max: number) =>
-    list.sort((a, b) => Number(!!b.mark.best) - Number(!!a.mark.best) || a.share - b.share || a.mark.rank - b.mark.rank).slice(0, max).map((m) => m.mark);
+  const extreme = (list: { mark: StageMark; share: number; now?: boolean }[], max: number) =>
+    list.sort((a, b) => Number(!!b.mark.best) - Number(!!a.mark.best) || a.share - b.share || a.mark.rank - b.mark.rank).slice(0, max)
+      .map(({ mark, now: best }) => {
+        if (best === undefined) return mark;
+        const shown: StageMark = { ...mark };
+        if (best) shown.best = true;
+        else delete shown.best;
+        return shown;
+      });
   evaluation.stages = [...extreme(good, EVALUATION.stageGoodMax), ...extreme(bad, EVALUATION.stageBadMax)];
   return evaluation;
 }

@@ -141,6 +141,69 @@ if (modeMoveCount(next)! > modeMoveCount(fewest)!) {
 assert.equal(evaluateSolve(cross, cross[0]).moves, null);
 assert.equal(evaluateSolve(cross, cross[0]).tps, null);
 
+// As of now (a record opened later): Best only while it is still the best
+// of all its kind's, later solves too; Fast and the time's placing stay.
+const nowOf = (record: SolveRecord, solves: readonly SolveRecord[] = cfop) => evaluateSolve(solves, record, 'now');
+const pb = byId(ids.best);
+const allBest = Math.min(...cfop.filter((s) => s.penalty !== 'dnf').map((s) => s.ms));
+// A faster solve after the personal best: it is no longer the best.
+const beaten = [{ ...pb, id: 'faster', ms: allBest - 500, turns: undefined, timer: 'hand' as const }, ...cfop];
+assert.equal(evaluateSolve(beaten, pb).time?.look, 'best', 'then: a personal best');
+assert.notEqual(nowOf(pb, beaten).time?.look, 'best', 'now: beaten since');
+assert.ok(nowOf(pb, beaten).time, 'now: still placed');
+// Still the best: tagged now as then; a tie with a later solve tags both.
+if (pb.ms === allBest) {
+  assert.equal(nowOf(pb).time?.look, 'best', 'now: still the best');
+  const tie = [{ ...pb, id: 'tie', turns: undefined, timer: 'hand' as const }, ...cfop];
+  assert.equal(nowOf(pb, tie).time?.look, 'best', 'now: a tie, the earlier');
+  assert.equal(nowOf(tie[0], tie).time?.look, 'best', 'now: a tie, the later');
+  assert.notEqual(evaluateSolve(tie, tie[0]).time?.look, 'best', 'then: a tie is no best');
+  // Deleting the faster one makes it the best again.
+  assert.equal(nowOf(pb, beaten.filter((s) => s.id !== 'faster')).time?.look, 'best', 'now: the faster one deleted');
+}
+// The newest solve: now and then agree, but on a tie (now tags it too).
+const newest = cfop[0];
+assert.deepEqual(nowOf(newest).ao5, evaluateSolve(cfop, newest).ao5, 'newest: ao5 alike');
+assert.equal(!!nowOf(newest).moves, !!evaluateSolve(cfop, newest).moves, 'newest: moves alike');
+// Moves, TPS, ao5 and ao12 now: as good as every other solve's.
+const others = (record: SolveRecord) => cfop.filter((s) => s !== record && s.penalty !== 'dnf');
+const allTimes = cfop.map((s) => s.ms);
+for (const record of cfop) {
+  const judged = nowOf(record);
+  const moves = modeMoveCount(record)!;
+  const tps = solveTps(moves, record.ms)!;
+  assert.equal(!!judged.moves, others(record).every((s) => moves <= modeMoveCount(s)!), `${record.id}: moves best now`);
+  assert.equal(!!judged.tps, others(record).every((s) => tps >= solveTps(modeMoveCount(s)!, s.ms)!), `${record.id}: TPS best now`);
+  const i = cfop.indexOf(record);
+  const ao5 = judged.ao5;
+  if (ao5) {
+    const every = allTimes.map((_, j) => (j + 5 <= allTimes.length ? allTimes.slice(j, j + 5).sort((a, b) => a - b).slice(1, 4).reduce((a, b) => a + b, 0) / 3 : Infinity));
+    assert.equal(ao5.best, every.every((v, j) => j === i || ao5.ms <= v), `${record.id}: ao5 best now`);
+  }
+  // Fast and Slow stay as then; a stage's Best now only where it was a good mark then.
+  const then = evaluateSolve(cfop, record);
+  assert.deepEqual(judged.stages.filter((m) => m.tone === 'bad'), then.stages.filter((m) => m.tone === 'bad'), `${record.id}: Slow as then`);
+  for (const mark of judged.stages.filter((m) => m.tone === 'good')) {
+    assert.ok(then.stages.some((m) => m.tone === 'good' && m.stage === mark.stage && m.measure === mark.measure), `${record.id}: a good mark then`);
+  }
+}
+// Some marks were Best then and have been beaten since.
+assert.ok(cfop.some((r) => evaluateSolve(cfop, r).ao5?.best && !nowOf(r).ao5?.best), 'an ao5 best beaten since');
+const stageBeaten = cfop.find((r) => evaluateSolve(cfop, r).stages.some((m) => m.best) && !nowOf(r).stages.some((m) => m.best));
+if (stageBeaten) {
+  const mark = evaluateSolve(cfop, stageBeaten).stages.find((m) => m.best)!;
+  assert.ok(nowOf(stageBeaten).stages.every((m) => !(m.stage === mark.stage && m.measure === mark.measure) || !m.best), 'a stage best beaten since');
+}
+// The same solve again later: a tie keeps a stage's Best on both now.
+const staged = byId(ids.stages);
+const stageBest = nowOf(staged).stages.find((m) => m.best);
+if (stageBest) {
+  const withTie = [{ ...staged, id: 'again' }, ...cfop];
+  const same = (m: { stage: string; measure: string; best?: boolean }) => m.stage === stageBest.stage && m.measure === stageBest.measure && m.best;
+  assert.ok(nowOf(staged, withTie).stages.some(same), 'a stage tie, the earlier');
+  assert.ok(nowOf(withTie[0], withTie).stages.some(same), 'a stage tie, the later');
+}
+
 // The preview forces each look.
 const none = judge(ids.slow);
 const forcedBest = previewEvaluation(none, byId(ids.slow), 'best');
