@@ -33,8 +33,8 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
   const browser = env.browserName;
   const cubeName = name ?? t('smartCube.device');
   const label: Record<MacGuideWay, MessageKey> = {
-    internals: env.os === 'android' ? 'smartCube.mac.guide.phone' : 'smartCube.mac.guide.pc',
-    'mac-menu': 'smartCube.mac.guide.mac',
+    internals: 'smartCube.mac.guide.browser',
+    'mac-menu': 'smartCube.mac.guide.browser',
     flag: 'smartCube.mac.guide.auto',
     app: 'smartCube.mac.guide.app',
   };
@@ -49,8 +49,12 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
         setOpen(next);
         if (next) trackConnectStep({ step: 'mac_guide_opened', way });
       }}>
-      <Segmented label={t('smartCube.mac.guide')} value={way} onChange={choose}
-        options={env.ways.map((value) => ({ value, label: t(label[value]) }))} />
+      {/* The tabs are ways to the same MAC, any one of them, not steps in turn. */}
+      <div data-ui="SmartCubeMacGuide.ways" className="space-y-1.5">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.guide.pick')}</p>
+        <Segmented label={t('smartCube.mac.guide.pick')} value={way} onChange={choose}
+          options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
+      </div>
       {(way === 'internals' || way === 'mac-menu') && (
         <ol data-ui={`SmartCubeMacGuide.${way}`} className="space-y-1.5">
           <Step n={1}>
