@@ -6,6 +6,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { flagsUrl, internalsUrl, macGuideEnvironment, type MacGuideWay } from '@/lib/smart-cube/mac-guide';
 import { trackConnectStep } from '@/lib/smart-cube-store';
 import { GuideBand } from './GuideBand';
+import { AddressBarFigure, ControlCenterFigure, FlagFigure, InternalsFigure, RelaunchFigure, figureCube } from './MacGuideFigures';
 import { CopyText, Segmented } from './ui';
 
 /** One numbered step, its text and anything to copy under it. */
@@ -32,6 +33,7 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
   const [open, setOpen] = useState(false);
   const browser = env.browserName;
   const cubeName = name ?? t('smartCube.device');
+  const drawn = figureCube(name);
   const label: Record<MacGuideWay, MessageKey> = {
     internals: 'smartCube.mac.guide.browser',
     'mac-menu': 'smartCube.mac.guide.browser',
@@ -60,16 +62,29 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
           <Step n={1}>
             <p>{t('smartCube.mac.step.paste')}</p>
             <CopyText text={internalsUrl(env.browser)} />
+            <AddressBarFigure url={internalsUrl(env.browser)} />
           </Step>
           {way === 'internals' ? (
             <>
-              <Step n={2}><p>{t('smartCube.mac.scan.start')}</p></Step>
-              <Step n={3}><p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p></Step>
+              <Step n={2}>
+                <p>{t('smartCube.mac.scan.start')}</p>
+                <InternalsFigure url={internalsUrl(env.browser)} mark="scan" cube={drawn} />
+              </Step>
+              <Step n={3}>
+                <p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p>
+                <InternalsFigure url={internalsUrl(env.browser)} mark="copy" cube={drawn} />
+              </Step>
             </>
           ) : (
             <>
-              <Step n={2}><p>{t('smartCube.mac.macos.inspect', { name: cubeName })}</p></Step>
-              <Step n={3}><p>{t('smartCube.mac.macos.menu')}</p></Step>
+              <Step n={2}>
+                <p>{t('smartCube.mac.macos.inspect', { name: cubeName })}</p>
+                <InternalsFigure url={internalsUrl(env.browser)} mark="inspect" cube={drawn} />
+              </Step>
+              <Step n={3}>
+                <p>{t('smartCube.mac.macos.menu')}</p>
+                <ControlCenterFigure cube={drawn} />
+              </Step>
             </>
           )}
         </ol>
@@ -84,9 +99,16 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
             <Step n={1}>
               <p>{t('smartCube.mac.step.paste')}</p>
               <CopyText text={flagsUrl(env.browser)} />
+              <AddressBarFigure url={flagsUrl(env.browser)} />
             </Step>
-            <Step n={2}><p>{t('smartCube.mac.step.enable')}</p></Step>
-            <Step n={3}><p>{t('smartCube.mac.step.restart', { browser })}</p></Step>
+            <Step n={2}>
+              <p>{t('smartCube.mac.step.enable')}</p>
+              <FlagFigure url={flagsUrl(env.browser)} />
+            </Step>
+            <Step n={3}>
+              <p>{t('smartCube.mac.step.restart', { browser })}</p>
+              <RelaunchFigure url={flagsUrl(env.browser)} />
+            </Step>
           </ol>
         </div>
       )}
