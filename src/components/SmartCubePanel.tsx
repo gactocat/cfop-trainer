@@ -6,7 +6,7 @@ import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import type { SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
-import { stateEquals, SOLVED } from '@/lib/smart-cube/cube-state';
+import { stateEquals, SOLVED, type CubeState } from '@/lib/smart-cube/cube-state';
 import { holdingFrame } from '@/lib/smart-cube/holding';
 import { nameMacSuffix } from '@/lib/smart-cube/device-info';
 import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
@@ -39,6 +39,7 @@ import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
+import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
@@ -257,19 +258,30 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
 /** A turn as notation (R, U'). */
 const notation = (turn: SmartCubeTurn) => `${turn.face}${turn.amount === 3 ? "'" : ''}`;
 const SHOWN_TURNS = 8;
-// The check holds the cube in its own frame, white on top and green in front,
-// whatever the practice holding: the turns listed are the cube's own, so the
-// faces they name are where the 3D cube turns.
-const VERIFY_FRAME = holdingFrame('white-green');
+// The dialog holds the cube in its own frame, white on top and green in front,
+// whatever the practice holding: the turns the check lists are the cube's own,
+// so the faces they name are where the 3D cube turns.
+const CUBE_FRAME = holdingFrame('white-green');
+
+/**
+ * The connected cube as it is, white on top and green in front, each turn
+ * played as it comes. Until the cube has reported its state, a loader keeps
+ * its place. Mounted only while the dialog is open, so nothing draws or turns
+ * behind a closed one.
+ */
+function LiveCube({ state, className }: { state: CubeState | null; className: string }) {
+  const guide = useMemo<CubeGuide | null>(() => (state ? { state, move: { frame: CUBE_FRAME, alg: '' } } : null), [state]);
+  return (
+    <div className={`flex aspect-square items-center justify-center ${className}`}>
+      {guide ? <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" /> : <Loader className="size-5 text-[#43bd89]" />}
+    </div>
+  );
+}
 
 // Step 3, once on a device: the cube is connected; a turn shows it comes through.
 function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
   const { t } = useT();
   const [turns, setTurns] = useState<string[]>([]);
-  // The cube as it is, white on top and green in front, each turn played as
-  // it comes. Until the cube has reported its state, the place stays with a
-  // loader, and the turns still show as notation.
-  const guide = useMemo<CubeGuide | null>(() => (cube.state ? { state: cube.state, move: { frame: VERIFY_FRAME, alg: '' } } : null), [cube.state]);
   useEffect(() => subscribeTurns((turn) => setTurns((before) => [...before, notation(turn)].slice(-SHOWN_TURNS))), []);
   const model = cube.model ? ` (${cube.model})` : '';
   return (
@@ -282,9 +294,7 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
         </SettingRow>
         <div className="flex flex-col items-center gap-2 px-4 py-4">
           <p className="text-center text-zinc-600 dark:text-zinc-300">{t('smartCube.verify.prompt')}</p>
-          <div data-ui="SmartCubePanel.verifyCube" className="flex aspect-square w-full max-w-48 items-center justify-center">
-            {guide ? <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" /> : <Loader className="size-5 text-[#43bd89]" />}
-          </div>
+          <div data-ui="SmartCubePanel.verifyCube" className="w-full max-w-48"><LiveCube state={cube.state} className="w-full" /></div>
           {/* Until the first turn, faint dashes hold the place the turns will take. */}
           <p translate="no" className={`flex h-9 items-center font-mono text-2xl tracking-wide ${turns.length > 0 ? '' : 'text-zinc-300 dark:text-zinc-700'}`}>
             {turns.length > 0 ? turns.join(' ') : '– – –'}
@@ -422,12 +432,27 @@ function SettingsView() {
               <span className="text-sm"><BatteryLevel level={cube.battery} labelled /></span>
             </SettingRow>
           )}
-          <SettingRow label={t('smartCube.state')} info="smartCube.state">
-            <span className="flex items-center gap-3">
-              <span className="text-sm text-zinc-600 dark:text-zinc-300">{connected ? state : '-'}</span>
-              <MarkSolvedButton variant="button" />
-            </span>
-          </SettingRow>
+          {connected ? (
+            // The cube beside its state, with the button that sets both back
+            // to solved when the screen no longer matches the cube in hand.
+            <div data-ui="SmartCubePanel.state" className="flex items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <div className="flex items-center gap-1 text-sm font-medium">
+                    <span>{t('smartCube.state')}</span>
+                    <InfoTip help="smartCube.state" />
+                  </div>
+                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{state}</p>
+                </div>
+                <MarkSolvedButton variant="button" />
+              </div>
+              <LiveCube state={cube.state} className="w-24 shrink-0 [--cube-fill:1]" />
+            </div>
+          ) : (
+            <SettingRow label={t('smartCube.state')} info="smartCube.state">
+              <span className="text-sm text-zinc-600 dark:text-zinc-300">-</span>
+            </SettingRow>
+          )}
         </SettingsGroup>
       ) : (
         <SettingsGroup>
