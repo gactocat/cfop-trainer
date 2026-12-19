@@ -460,7 +460,7 @@ export const vi: TranslatedMessages = {
   "smartCube.mac.scan.start": "Nhấn Start scan rồi xoay cube để đánh thức nó",
   "smartCube.mac.scan.copy": "Sao chép Address ở hàng có tên {name} và dán vào ô ở trên",
   "smartCube.mac.scan.nrf": "Nếu trang không mở được, ứng dụng Bluetooth như nRF Connect cũng hiện địa chỉ cạnh tên.",
-  "smartCube.mac.macos.inspect": "Nhấn Start scan, rồi nhấn Inspect ở hàng có tên {name} để kết nối cube (trên máy Mac, Address ở trang này không phải địa chỉ thật)",
+  "smartCube.mac.macos.inspect": "Nhấn Start scan, rồi nhấn Inspect ở hàng có tên {name} để kết nối cube (trên macOS, Address ở trang này không phải địa chỉ thật)",
   "smartCube.mac.macos.menu": "Mở Trung tâm điều khiển (biểu tượng hai công tắc ở góc trên bên phải màn hình), rồi giữ phím Option (⌥) và bấm Bluetooth: địa chỉ nằm dưới tên cube",
   "smartCube.steps.label": "Các bước kết nối",
   "smartCube.steps.cube": "Cube",
