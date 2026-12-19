@@ -135,7 +135,7 @@ Connecting in the browser goes in steps in the smart cube dialog
    title alone, as "MAC" alone reads as the Mac) with a tab per way, the first the one that
    suits the system (`lib/smart-cube/mac-guide.ts`): on Windows, Android,
    ChromeOS and Linux the browser's Bluetooth page
-   (`chrome://bluetooth-internals/#devices`, Start scan, the row's Address;
+   (`chrome://bluetooth-internals/#devices`, Start Scan, the row's Address;
    Android adds nRF Connect), then the flag, then the iOS app; on a Mac the
    flag first (the Bluetooth page shows a made-up address there), then the
    Bluetooth item in Control Center, Option-clicked, after Inspect on the Bluetooth page connects the cube, then

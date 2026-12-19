@@ -103,7 +103,7 @@ function FindGuide({ os, open }: { os: Os; open: boolean }) {
       {way === 'scan' && (
         <Steps steps={[
           <><p>この URL を新しいタブで開く</p><CopyText text="chrome://bluetooth-internals/#devices" /></>,
-          <p key="2">「Start scan」を押して、キューブを回して起こす</p>,
+          <p key="2">「Start Scan」を押して、キューブを回して起こす</p>,
           <p key="3">名前が <span translate="no" className="font-mono">{NAME}</span> の行の Address をコピーして、ここに貼る</p>,
         ]} />
       )}

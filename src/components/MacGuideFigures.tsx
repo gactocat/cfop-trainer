@@ -81,8 +81,8 @@ export function AddressBarFigure({ url }: { url: string }) {
 }
 
 /**
- * The browser's Bluetooth page after a scan. `scan` rings Start scan,
- * `inspect` Start scan and the cube's Inspect (on a Mac, whose address there
+ * The browser's Bluetooth page after a scan. `scan` rings Start Scan,
+ * `inspect` Start Scan and the cube's Inspect (on a Mac, whose address there
  * is made up), `copy` the cube's address.
  */
 export function InternalsFigure({ url, mark, cube: shown }: { url: string; mark: 'scan' | 'inspect' | 'copy'; cube: FigureCube }) {
@@ -101,9 +101,11 @@ export function InternalsFigure({ url, mark, cube: shown }: { url: string; mark:
     <Figure ui={`internals-${mark}`} width={300} height={166}>
       <BrowserTop url={url} />
       <BrowserPage bottom={166} />
-      <rect x={12} y={58} width={66} height={18} rx={4} className={FRAME} />
-      <text x={45} y={71} textAnchor="middle" className={TEXT} fontSize={10}>Start scan</text>
-      {mark !== 'copy' && <Ring x={12} y={58} w={66} h={18} r={4} />}
+      {/* The Devices heading, Start Scan at its right end above the table. */}
+      <text x={16} y={71} className={TEXT} fontSize={11} fontWeight={600}>Devices</text>
+      <rect x={216} y={58} width={66} height={18} rx={4} className={FRAME} />
+      <text x={249} y={71} textAnchor="middle" className={TEXT} fontSize={10}>Start Scan</text>
+      {mark !== 'copy' && <Ring x={216} y={58} w={66} h={18} r={4} />}
       <text x={16} y={96} className={MUTED} fontSize={9}>Name</text>
       <text x={120} y={96} className={MUTED} fontSize={9}>Address</text>
       {row(114, false)}

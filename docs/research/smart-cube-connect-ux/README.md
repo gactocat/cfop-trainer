@@ -28,7 +28,7 @@ Readings from the code:
 - chromestatus: `watchAdvertisements()` is "No longer pursuing" (2023 note: folded into `requestLEScan` with `listenOnlyGrantedDevices`, also behind the flag). `getDevices()` is a developer trial behind a flag (169). Nothing ships the MAC to a page by default, on any platform. Edge follows Chromium.
 - `optionalManufacturerData` only allows reading manufacturer data from advertisements, which still needs `watchAdvertisements`.
 - No automatic way exists without the flag. GAN i4 has no Device Information service; the app's guesses from it cannot help there.
-- Finding it by hand (afedotov's GAN MAC FAQ, MIT library author): `chrome://bluetooth-internals/#devices`, Start scan, the cube's row's Address. Works on Windows, Linux, Android (and ChromeOS); on macOS the address there is randomised and wrong. Mac: Option-click the Bluetooth menu or `system_profiler SPBluetoothDataType` after connecting. Android: nRF Connect lists it. The iOS app reads it from the scan.
+- Finding it by hand (afedotov's GAN MAC FAQ, MIT library author): `chrome://bluetooth-internals/#devices`, Start Scan, the cube's row's Address. Works on Windows, Linux, Android (and ChromeOS); on macOS the address there is randomised and wrong. Mac: Option-click the Bluetooth menu or `system_profiler SPBluetoothDataType` after connecting. Android: nRF Connect lists it. The iOS app reads it from the scan.
 - The cube's name gives the last 2 bytes (`GANi4_B5F0` ends `B5:F0`), so 4 bytes are left to type and a typo in the tail can be caught.
 
 ## Proposals
