@@ -387,6 +387,22 @@ for (const [label, deviceInfo] of [
     ['AB:12:CD:34:5B:3C', 'GAN12ui--B3C', 'AB:12:CD:34:5B:3C', 'colons', true],
     ['cf:0d-00:00', NAME, TEST_CUBE_MAC, 'mixed', true],
   ];
+  // The Bluetooth page's Manufacturer Data for a GAN i4 (chrome://bluetooth-internals,
+  // a real cube's, 2026-12-19): bytes 3 to 8 of the data, backwards, are its MAC.
+  const I4 = 'GANi4_B5F0';
+  const I4_MAC = 'C8:17:F5:D7:B5:F0';
+  cases.push(
+    ['0x0001 0x000000f0b5d7f517c8', I4, I4_MAC, 'manufacturer_data', true],
+    ['0x0001 0x000000f0b5d7f517c8…', I4, I4_MAC, 'manufacturer_data', true],
+    ['  0x0001\n0x000000F0B5D7F517C8a1b2  ', I4, I4_MAC, 'manufacturer_data', true],
+    ['0x0001 0x00 00 00 f0:b5:d7:f5:17:c8', I4, I4_MAC, 'manufacturer_data', true],
+    ['0x004c 0x0215aabbccddeeff00 | 0x0101 0x000000f0b5d7f517c8', I4, I4_MAC, 'manufacturer_data', true],
+    ['000000f0b5d7f517c8', I4, I4_MAC, 'manufacturer_data', true],
+    ['0x0001 0x000000f0b5d7f517c8', 'GANi4_1234', null, 'manufacturer_data', false],
+    ['0x0001 0x000000f0b5d7f517c8', 'GAN356i3', I4_MAC, 'manufacturer_data', null],
+    ['0x004c 0x000000f0b5d7f517c8', I4, null, 'invalid', null],
+    ['0x0001 0x000000f0b5d7f5', I4, null, 'invalid', null],
+  );
   for (const [typed, name, want, format, tail] of cases) {
     const entry = readMacEntry(typed, name);
     check(`entry "${typed}" for ${name}`, entry.mac === want && entry.format === format && entry.tailMatches === tail, JSON.stringify(entry));
@@ -518,13 +534,13 @@ async function scanAndPick(typed = '') {
     const browser = expect[name as keyof typeof expect];
     check(`guide ${name}: ${browser}`, env.browser === browser, JSON.stringify(env));
   }
-  const firstWay = { chromeMac: 'flag', edgeMac: 'flag', chromeWindows: 'internals', edgeWindows: 'internals', chromeAndroid: 'internals', edgeAndroid: 'internals' } as const;
+  const firstWay = { chromeMac: 'internals', edgeMac: 'internals', chromeWindows: 'internals', edgeWindows: 'internals', chromeAndroid: 'internals', edgeAndroid: 'internals' } as const;
   for (const [name, ua] of Object.entries(UA)) {
     const env = macGuideEnvironment(ua);
     const way = firstWay[name as keyof typeof firstWay];
     check(`guide ${name}: ${way} first`, env.ways[0] === way && env.ways.includes('app') === IOS_APP_RELEASED && env.ways.length === (IOS_APP_RELEASED ? 3 : 2), JSON.stringify(env));
   }
-  check('guide: a Mac offers its menu, not the Bluetooth page', macGuideEnvironment(UA.chromeMac).ways.includes('mac-menu') && !macGuideEnvironment(UA.chromeMac).ways.includes('internals'));
+  check('guide: every system the same ways', Object.values(UA).every((ua) => macGuideEnvironment(ua).ways.join() === macGuideEnvironment(UA.chromeWindows).ways.join()));
   check('guide: Android reads as Android', macGuideEnvironment(UA.chromeAndroid).os === 'android');
   check('guide: Edge Bluetooth page', internalsUrl('edge') === 'edge://bluetooth-internals/#devices');
   check('guide: Chrome flag', flagsUrl('chrome') === 'chrome://flags/#enable-experimental-web-platform-features');

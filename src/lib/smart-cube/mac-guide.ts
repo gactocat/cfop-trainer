@@ -6,13 +6,12 @@
 export type MacGuideBrowser = 'chrome' | 'edge';
 export type MacGuideOs = 'windows' | 'android' | 'mac' | 'chromeos' | 'linux' | 'other';
 /**
- * A way to the MAC: `internals`, the browser's Bluetooth page lists it
- * (Windows, Android, ChromeOS, Linux; on a Mac it shows a made-up address);
- * `mac-menu`, on a Mac, Control Center's Bluetooth, Option-clicked, once the cube is
- * linked; `flag`, let the browser read it itself; `app`, copy it from the
- * iOS app.
+ * A way to the MAC: `internals`, the browser's Bluetooth page, whose
+ * Manufacturer Data for the cube holds its MAC (every system; the Address
+ * column is made up on a Mac); `flag`, let the browser read it itself;
+ * `app`, copy it from the iOS app.
  */
-export type MacGuideWay = 'internals' | 'mac-menu' | 'flag' | 'app';
+export type MacGuideWay = 'internals' | 'flag' | 'app';
 
 export interface MacGuideEnvironment {
   browser: MacGuideBrowser;
@@ -45,12 +44,12 @@ export function macGuideEnvironment(userAgent: string): MacGuideEnvironment {
     browser: edge ? 'edge' : 'chrome',
     browserName: edge ? 'Edge' : 'Chrome',
     os,
-    ways: [...(os === 'mac' ? ['flag', 'mac-menu'] as const : ['internals', 'flag'] as const), ...(IOS_APP_RELEASED ? ['app'] as const : [])],
+    ways: ['internals', 'flag', ...(IOS_APP_RELEASED ? ['app'] as const : [])],
   };
 }
 
 /** The flag that lets the browser read a cube's advertisements, so its MAC. */
 export const flagsUrl = (browser: MacGuideBrowser) => `${browser}://flags/#enable-experimental-web-platform-features`;
 
-/** The browser's Bluetooth page: a scan there lists each device's address. */
+/** The browser's Bluetooth page: a scan there lists each device's Manufacturer Data. */
 export const internalsUrl = (browser: MacGuideBrowser) => `${browser}://bluetooth-internals/#devices`;

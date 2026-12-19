@@ -132,19 +132,29 @@ Connecting in the browser goes in steps in the smart cube dialog
    A typed MAC's link that fails is tried once more after a second, as
    Windows' first link after the chooser can fail. Under it, "Finding the
    MAC address" is a folded band (`GuideBand`, as the drills' guides, its
-   title alone, as "MAC" alone reads as the Mac) with a tab per way, the first the one that
-   suits the system (`lib/smart-cube/mac-guide.ts`): on Windows, Android,
-   ChromeOS and Linux the browser's Bluetooth page
-   (`chrome://bluetooth-internals/#devices`, Start Scan, the row's Address;
-   Android adds nRF Connect), then the flag, then the iOS app; on a Mac the
-   flag first (the Bluetooth page shows a made-up address there), then the
-   Bluetooth item in Control Center, Option-clicked, after Inspect on the Bluetooth page connects the cube, then
-   the iOS app. A site cannot open `chrome://` pages, so their addresses are
-   copied; Edge gets `edge://`. Each step has a small drawing of the screen
-   (`components/MacGuideFigures.tsx`). On a Mac, Chrome's Address is the
-   first bytes of a SHA-256 of CoreBluetooth's peripheral UUID
+   title alone, as "MAC" alone reads as the Mac) with a tab per way, the same
+   on every system (`lib/smart-cube/mac-guide.ts`): the browser's Bluetooth
+   page (`chrome://bluetooth-internals/#devices`, Start Scan, the cube's row's
+   Manufacturer Data pasted into the field as it is; Android adds nRF
+   Connect), then the flag, then the iOS app. A site cannot open `chrome://`
+   pages, so their addresses are copied; Edge gets `edge://`. Each step has a
+   small drawing of the screen (`components/MacGuideFigures.tsx`).
+   The page writes Manufacturer Data as `0x0001 0x000000f0b5d7f517c8`, a
+   company identifier then the data, several joined by ` | `
+   (`device_utils.ts` in Chromium). A GAN cube advertises under 0x0001,
+   0x0101 ... 0xFF01, and bytes 3 to 8 of its data are its MAC backwards,
+   as the app reads its advertisement (`macFromManufacturerData`, ported
+   from smartcube-web-bluetooth): f0 b5 d7 f5 17 c8 is C8:17:F5:D7:B5:F0, a
+   GANi4_B5F0 that connected so (2026-12-19). `readMacEntry`
+   (`lib/smart-cube/mac-entry.ts`) takes that text, with or without 0x,
+   spaces, colons or line breaks, and only when its MAC ends as the name
+   does. The page shows it with no flag and on every system, unlike its
+   Address column: on a Mac, Chrome's Address is the first bytes of a
+   SHA-256 of CoreBluetooth's peripheral UUID
    (`bluetooth_low_energy_device_mac.mm`), never the MAC; Windows (WinRT),
-   Android and BlueZ (Linux, ChromeOS) show the real one.
+   Android and BlueZ (Linux, ChromeOS) show the real one. Control Center's
+   Bluetooth on a Mac lists only paired devices, so a cube connected from
+   the page's Inspect is not there.
 3. Check, once per device (`verified`): connected, the cube's name, model
    and battery, "Turn any face", the 3D cube as the cube is (held as set,
    as the cube monitor shows it; a loader until the cube reports its state,

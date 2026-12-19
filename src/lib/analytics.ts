@@ -49,8 +49,8 @@ export interface AnalyticsEvents {
     | { step: 'chooser_opened' }
     | { step: 'chooser_closed'; result: 'picked' | 'cancelled' | 'error'; error_name: string | null }
     | { step: 'mac_shown' }
-    | { step: 'mac_guide_opened'; way: 'internals' | 'mac-menu' | 'flag' | 'app' }
-    | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'invalid'; tail_matches: boolean | null }
+    | { step: 'mac_guide_opened'; way: 'internals' | 'flag' | 'app' }
+    | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'manufacturer_data' | 'invalid'; tail_matches: boolean | null }
     | { step: 'verify_shown' }
     | { step: 'verify_passed' };
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };

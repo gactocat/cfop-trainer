@@ -194,11 +194,13 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
   const tail = macTailFromName(name);
   const entry = readMacEntry(typed, name);
   const busy = cube.status !== 'needs-mac';
-  // A whole MAC typed (or pasted) takes the field: the tail is not added to it.
-  const whole = parseMac(typed.trim().replace(/[:\-\s]+$/, '')) !== null;
-  const note: MacNote = submitted && !entry.mac ? 'invalid'
-    : entry.mac && entry.tailMatches === true ? 'match'
-    : entry.mac && entry.tailMatches === false ? 'mismatch' : 'hint';
+  // A whole MAC typed (or pasted), or the Bluetooth page's Manufacturer
+  // Data, takes the field: the tail is not added to it.
+  const read = entry.format === 'manufacturer_data';
+  const whole = read || /0x/i.test(typed) || parseMac(typed.trim().replace(/[:\-\s]+$/, '')) !== null;
+  const note: MacNote = entry.mac && (entry.tailMatches === true || read) ? 'match'
+    : entry.tailMatches === false ? 'mismatch'
+    : submitted && !entry.mac ? 'invalid' : 'hint';
   const submit = () => {
     trackConnectStep({ step: 'mac_submitted', format: entry.format, tail_matches: entry.tailMatches });
     if (!entry.mac) { setSubmitted(true); return; }
@@ -206,7 +208,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
   };
   const suffix = nameMacSuffix(name ?? '') ?? '';
   const noteText = note === 'hint' ? (tail ? t('smartCube.mac.fromName', { tail }) : t('smartCube.mac.example'))
-    : note === 'match' ? t('smartCube.mac.match')
+    : note === 'match' ? (read ? t('smartCube.mac.read', { mac: entry.mac ?? '' }) : t('smartCube.mac.match'))
     : note === 'mismatch' ? t('smartCube.mac.mismatch', { tail: suffix })
     : t('smartCube.mac.invalid');
   return (
