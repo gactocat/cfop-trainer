@@ -264,7 +264,7 @@ export function FunnelBands({ steps }: { steps: { label: string; value: number; 
               </span>
             </div>
             <div className="flex h-5 justify-center rounded-md bg-zinc-200/70 dark:bg-zinc-800">
-              <div className={`h-full rounded-md ${ACCENT_BG}`} style={{ width: `${Math.max(step.value > 0 ? 1 : 0, Math.min(1, share) * 100)}%`, opacity: 1 - i * 0.18 }} />
+              <div className={`h-full rounded-md ${ACCENT_BG}`} style={{ width: `${Math.max(step.value > 0 ? 1 : 0, Math.min(1, share) * 100)}%`, opacity: Math.max(0.4, 1 - i * (steps.length > 5 ? 0.6 / (steps.length - 1) : 0.18)) }} />
             </div>
           </li>
         );

@@ -105,6 +105,17 @@ assert.deepEqual(content.breakdowns.map((breakdown) => [breakdown.title, breakdo
 ]);
 assert.deepEqual(content.effects.map((effect) => [effect.slug, effect.verdict]), [['stats-page', 'measuring'], ['not-there', 'effective'], ['', 'working']]);
 assert.equal(content.notes.length, 2);
+// The smart cube section: four tiles, the funnel, breakdowns, and each attempt checked (a wrong one dropped, an unknown step left out).
+const cube = content.smartCube!;
+assert.ok(cube);
+assert.deepEqual(cube.tiles.map((tile) => [tile.value, tile.unit]), [[38, 'people'], [17, 'people'], [62, '%'], [41, 'people']]);
+assert.equal(cube.funnel.length, 7);
+assert.deepEqual(cube.funnel.map((step) => step.unit), ['people', '', '', '', '', '', '']);
+assert.deepEqual(cube.breakdowns.map((breakdown) => [breakdown.title, breakdown.unit]), [['Brand', 'people'], ['Stage failed', 'attempts']]);
+assert.equal(cube.attempts.length, 13);
+assert.deepEqual(cube.attempts[0], { time: '2026-12-14T08:00:00+09:00', platform: 'web', os: 'macOS', browser: 'Chrome', brand: 'gan', model: 'GANi4', steps: ['dialog', 'chooser', 'picked', 'connected', 'solved'], result: 'connected', stage: '' });
+assert.deepEqual(cube.attempts[5].steps, ['dialog', 'chooser', 'picked']);
+assert.equal(cube.attemptsTotal, 52);
 // Only effects whose release has a page are linked.
 assert.deepEqual(report.linked, ['stats-page']);
 assert.deepEqual(report.proposals.map((proposal) => [proposal.id, proposal.text?.why.length !== 0, proposal.text?.note]), [
@@ -115,6 +126,9 @@ assert.ok(!(github.log as string[]).some((line) => line.includes('2026-12-14.htm
 // An older day: its HTML, and no data.
 const older = (await (await handler(get('?date=2026-12-13'))).json() as { report: ReportDay }).report;
 assert.equal(older.content, null);
+// A version 2 day without the smart cube section has none.
+assert.equal(readReportContent({ version: 2, tiles: [] }).smartCube, null);
+assert.equal(readReportContent({ version: 2, smart_cube: { attempts: [{ time: 'x' }] } }).smartCube, null);
 assert.match(older.html ?? '', /Report for 2026-12-13/);
 assert.deepEqual(older.proposals, [{ id: '2026-12-13-p1', title: 'Show the F2L list before the PLL list on the top page', text: null }]);
 assert.equal(older.previous, null);

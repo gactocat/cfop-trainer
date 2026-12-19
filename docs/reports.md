@@ -30,7 +30,7 @@ holds it, and the screen's note context gives the titles behind the ids:
 - `/reports/day?date=YYYY-MM-DD`: one day, with previous and next day
   buttons, its date and summary. A version 2 report is drawn from its data,
   in this order: four tiles, insights, visitors (the funnel and the
-  breakdowns), figures, releases, proposals, and the notes folded at the
+  breakdowns), the smart cube (when the day has it), figures, releases, proposals, and the notes folded at the
   foot.
 - `/reports/release?slug=<slug>`: one release. Its sections, screenshots,
   links and commits, then its effect if it has one: aim, verdict, trend
@@ -54,6 +54,13 @@ with `better: "none"`. The pointer over it shows the change in percent.
   under the row above it. The exact values are also in a folded table.
 - The funnel: one band per step, as wide as its share of the first step.
 - A breakdown: labelled bars, in the order given.
+- The smart cube's attempts: one bar of how they ended (connected in the
+  accent, failed in orange, left in grey), then a row each: the time, the
+  device (a Web or iOS app mark, OS and browser), the cube, how far it went
+  (a segment a step: gone through in the accent, skipped as an outline,
+  where a failure stopped in orange, the rest grey) and the result with its
+  stage. The first 10 show; the rest are folded. On a phone a row takes
+  three lines.
 - A release's trend: the figure day by day, a dashed line down at the
   release day, and a faint dashed line across at the baseline, all named
   in a key under the chart.
@@ -98,7 +105,34 @@ Cube Coach writes every file. The app writes nothing.
   "effects": [{"slug": "search-metadata", "title": "…", "released": "2026-12-11", "metric": "…",
                "before": "…", "after": "…", "verdict": "inconclusive", "comment": "…"}],
   "proposals": [{"id": "2026-12-14-p1", "title": "…", "why": "…", "what": "…", "note": "optional, added later"}],
-  "notes": ["How the figures are counted, one point each"]
+  "notes": ["How the figures are counted, one point each"],
+  "smart_cube": {
+    "tiles": [
+      {"label": "キューブで解いた・練習した人 (7 日)", "value": 38, "unit": "人", "prev": 35, "avg": 33.1, "series": [...]},
+      {"label": "つながった人", "value": 17, "unit": "人", "prev": 14, "avg": 13.4, "series": [...]},
+      {"label": "接続の成功率", "value": 62, "unit": "%", "prev": 58, "avg": 57.5, "series": [...]},
+      {"label": "ダイアログを開いた人", "value": 41, "unit": "人", "prev": 44, "avg": 39.2, "series": [...]}
+    ],
+    "funnel": [{"label": "ダイアログを開いた", "value": 41, "unit": "人"}, {"label": "種類を選んだ", "value": 30, "unit": "人"},
+               {"label": "機器を選んだ", "value": 26, "unit": "人"}, {"label": "MAC の段", "value": 12, "unit": "人"},
+               {"label": "つながった", "value": 17, "unit": "人"}, {"label": "確認した", "value": 9, "unit": "人"},
+               {"label": "キューブで解いた・練習した", "value": 14, "unit": "人"}],
+    "breakdowns": [{"title": "メーカー別 (つながった人)", "unit": "人", "rows": [{"label": "GAN", "value": 10}]},
+                   {"title": "OS とブラウザー別 (試した人)", "unit": "人", "rows": [{"label": "macOS · Chrome", "value": 14}]},
+                   {"title": "失敗した段", "unit": "回", "rows": [{"label": "MAC が要る (mac_needed)", "value": 7}]},
+                   {"title": "Bluetooth が使えない", "unit": "人", "rows": [{"label": "Web Bluetooth がない (iPhone)", "value": 11}]}],
+    "attempts": [
+      {"time": "2026-12-14T21:26:00+09:00", "platform": "web", "os": "Android", "browser": "Chrome",
+       "brand": "moyu", "model": "WCU_MY32", "steps": ["dialog", "model", "chooser", "picked", "connected", "verified", "solved"],
+       "result": "connected"},
+      {"time": "2026-12-14T20:40:00+09:00", "platform": "web", "os": "Windows", "browser": "Edge",
+       "brand": "gan", "model": "", "steps": ["dialog", "model", "chooser", "picked", "mac"], "result": "failed", "stage": "decrypt_failed"},
+      {"time": "2026-12-14T16:45:00+09:00", "platform": "ios", "os": "iOS", "browser": "",
+       "brand": "qiyi", "model": "", "steps": [], "result": "failed", "stage": "not_found"}
+    ],
+    "attempts_total": 31,
+    "notes": ["optional, shown under the section"]
+  }
 }
 ```
 
@@ -130,6 +164,39 @@ Cube Coach writes every file. The app writes nothing.
   exists.
 - `proposals`: an id starts with the day's date.
 - `notes`: shown folded at the foot.
+- `smart_cube`: optional. A day without it (every day before it was added)
+  is drawn as before. It comes after the visitors. Its figures come from
+  the events in [analytics](analytics.md): the KPI is the visitors with a
+  `solve_completed` or `practice_attempt` whose `smart_cube` is true.
+  - `tiles`: two to four (more are dropped), as the day's tiles, with
+    `series`. Suggested: solved or practised with a cube (the last 7 days),
+    connected, the connection success rate (`%`), opened the dialog.
+  - `funnel`: connecting, widest first, as many of these as there are data
+    for (eight at most): opened the dialog (`dialog_opened`), picked a brand
+    (`model_picked`), picked a device (`chooser_closed` `picked`), the MAC
+    step (`mac_shown`), connected (`smart_cube_connected`), checked
+    (`verify_passed`), solved or practised with the cube. Not every cube
+    has a MAC step, so a later step may be wider than it.
+  - `breakdowns`: as the day's (brand, OS and browser, the stage that
+    failed, Bluetooth that cannot be used, ...). The unit defaults to the
+    funnel's first step's.
+  - `attempts`: one per attempt to connect, newest first, at most 200 read.
+    An attempt is a page load's `attempt` with its `$session_id`; one that
+    went no further than the chooser is `left`. `time` is ISO 8601 with
+    its offset, and the screen shows its hour and minute as written.
+    `platform` is `web` or `ios`; `os` and `browser` are PostHog's `$os`
+    and `$browser` (`browser` empty for the iOS app). `brand` is the
+    events' id (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), shown by its
+    name, or empty; `model` as the events have it. `steps` lists those it
+    went through, from `dialog`, `model`, `chooser`, `picked`, `mac`,
+    `connected`, `verified`, `solved` (others are dropped; the iOS app has
+    only `connected` and `solved`). `result` is `connected`, `failed` or
+    `left`; `stage` is a failure's stage, or for `left` the step it stopped
+    after (letters, digits and `_`). An attempt with a wrong `time` or
+    `result` is dropped.
+  - `attempts_total`: how many attempts there were, when `attempts` was cut
+    (keep it to 100 or so). The screen says how many are listed.
+  - `notes`: shown under the section.
 
 Strings are cut to a sensible length and lists to a sensible count. An
 entry with a wrong type is dropped.

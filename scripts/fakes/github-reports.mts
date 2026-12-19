@@ -55,6 +55,39 @@ export const SAMPLE_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAUAAAADI
 const days = (values: number[]) => values.map((value, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, value }))
   .filter((point) => point.date !== '2026-12-10');
 
+const ATTEMPT_KINDS = [
+  { platform: 'web', os: 'macOS', browser: 'Chrome', brand: 'gan', model: 'GANi4', steps: ['dialog', 'chooser', 'picked', 'connected', 'solved'], result: 'connected' },
+  { platform: 'web', os: 'Windows', browser: 'Edge', brand: 'gan', model: '', steps: ['dialog', 'model', 'chooser', 'picked', 'mac'], result: 'failed', stage: 'decrypt_failed' },
+  { platform: 'web', os: 'Android', browser: 'Chrome', brand: 'moyu', model: 'WCU_MY32', steps: ['dialog', 'model', 'chooser', 'picked', 'connected', 'verified'], result: 'connected' },
+  { platform: 'ios', os: 'iOS', browser: '', brand: 'qiyi', model: '', steps: [], result: 'failed', stage: 'not_found' },
+  { platform: 'web', os: 'macOS', browser: 'Chrome', brand: '', model: '', steps: ['dialog', 'model', 'chooser'], result: 'left', stage: 'chooser' },
+  { platform: 'web', os: 'Windows', browser: 'Chrome', brand: 'giiker', model: 'Gi', steps: ['dialog', 'chooser', 'bogus', 'picked'], result: 'failed', stage: 'timeout' },
+];
+
+/** A day's smart cube section: four tiles, the connecting funnel, two breakdowns and fourteen attempts (one written wrong). */
+export const SAMPLE_SMART_CUBE = {
+  tiles: [
+    { label: 'Solved or practised with a cube (7 days)', value: 38, unit: 'people', prev: 35, avg: 33.1, series: days([24, 25, 27, 26, 28, 30, 29, 31, 33, 0, 34, 35, 35, 38]) },
+    { label: 'Connected', value: 17, unit: 'people', prev: 14, avg: 13.4, series: days([10, 12, 11, 13, 12, 14, 13, 15, 14, 0, 13, 15, 14, 17]) },
+    { label: 'Connection success', value: 62, unit: '%', prev: 58, avg: 57.5, series: days([50, 52, 55, 51, 54, 56, 58, 57, 59, 0, 60, 58, 58, 62]) },
+    { label: 'Opened the dialog', value: 41, unit: 'people', prev: 44, avg: 39.2, series: days([30, 33, 35, 34, 38, 36, 40, 39, 42, 0, 41, 43, 44, 41]) },
+  ],
+  funnel: [
+    { label: 'Opened the dialog', value: 41, unit: 'people' }, { label: 'Picked a brand', value: 30 }, { label: 'Picked a device', value: 26 },
+    { label: 'MAC step', value: 12 }, { label: 'Connected', value: 17 }, { label: 'Checked', value: 9 }, { label: 'Solved or practised', value: 14 },
+  ],
+  breakdowns: [
+    { title: 'Brand', rows: [{ label: 'GAN', value: 21 }, { label: 'MoYu', value: 9 }, { label: 'QiYi', value: 6 }, { label: 'Giiker', value: 2 }] },
+    { title: 'Stage failed', unit: 'attempts', rows: [{ label: 'mac_needed', value: 7 }, { label: 'decrypt_failed', value: 4 }, { label: 'timeout', value: 2 }] },
+  ],
+  attempts: [
+    ...Array.from({ length: 13 }, (_, i) => ({ time: `2026-12-14T${String(8 + i).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}:00+09:00`, ...ATTEMPT_KINDS[i % ATTEMPT_KINDS.length] })),
+    { time: 'yesterday', result: 'connected' },
+  ],
+  attempts_total: 52,
+  notes: ['An attempt is a page load\'s attempt number with its session.'],
+};
+
 /**
  * Two days of reports (an older one as HTML, the latest as data, version 2)
  * and three releases: a larger one with its effect, a small one with a
@@ -99,6 +132,7 @@ export const SAMPLE_REPORTS: Record<string, string | Uint8Array> = {
       { id: '2026-12-14-p2', title: 'Ask for a smart cube after the third Full Solve', why: 'Few visitors find the smart cube settings.', what: 'Show one line after the third solve.', note: 'Waits for the 1.0 review.' },
     ],
     notes: ['Days run 0:00 to 24:00 JST.', 'The 7-day average leaves out the 10th.'],
+    smart_cube: SAMPLE_SMART_CUBE,
   }),
   'releases/stats-page.json': JSON.stringify({
     version: 2, slug: 'stats-page', title: 'Stats page', released: '2026-12-08', size: 'large', summary: 'Two weeks of data so far; returning visitors open it twice a week.',

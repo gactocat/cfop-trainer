@@ -64,6 +64,43 @@ export interface ReportEffect {
   comment: string;
 }
 
+/** The steps of connecting a smart cube, in order, as a report's attempt lists those it went through. */
+export const CONNECT_STEPS = ['dialog', 'model', 'chooser', 'picked', 'mac', 'connected', 'verified', 'solved'] as const;
+export type ConnectStep = (typeof CONNECT_STEPS)[number];
+export const ATTEMPT_RESULTS = ['connected', 'failed', 'left'] as const;
+export type AttemptResult = (typeof ATTEMPT_RESULTS)[number];
+
+/** One attempt to connect a smart cube: when, on what, which cube, how far it went and how it ended. */
+export interface SmartCubeAttempt {
+  /** As written (ISO with the report's offset); the screen shows its hour and minute. */
+  time: string;
+  platform: 'web' | 'ios' | '';
+  os: string;
+  browser: string;
+  /** A brand id (gan, moyu, ...) or ''. */
+  brand: string;
+  model: string;
+  /** The steps it went through, in CONNECT_STEPS' order. */
+  steps: ConnectStep[];
+  result: AttemptResult;
+  /** Where it stopped: a failure's stage (mac_needed, ...) or the step a left attempt reached. */
+  stage: string;
+}
+
+/** A report's smart cube section (optional): its own tiles, the connecting funnel, breakdowns and the attempts. */
+export interface SmartCubeReport {
+  tiles: ReportTile[];
+  funnel: { label: string; value: number; unit: string }[];
+  breakdowns: ReportBreakdown[];
+  attempts: SmartCubeAttempt[];
+  /** How many attempts there were when the list was cut, else null. */
+  attemptsTotal: number | null;
+  notes: string[];
+}
+
+/** Attempts read from a report at most. */
+export const ATTEMPTS_MAX = 200;
+
 export interface ReportContent {
   tiles: ReportTile[];
   metrics: ReportMetric[];
@@ -73,6 +110,8 @@ export interface ReportContent {
   insights: ReportInsight[];
   effects: ReportEffect[];
   notes: string[];
+  /** The smart cube section, for a report that has one. */
+  smartCube: SmartCubeReport | null;
 }
 
 /** A proposal's own text in a version 2 report (its id and title are read for every report). */
@@ -172,11 +211,72 @@ function readBetter(raw: Raw, label: string, parent: Better = 'up'): Better {
   return LOWER_IS_BETTER.test(label) ? 'down' : parent;
 }
 
-export function readReportContent(parsed: Raw): ReportContent {
-  const tiles: ReportTile[] = list(parsed?.tiles, 8).map((tile) => {
+function readTiles(value: unknown, max: number): ReportTile[] {
+  return list(value, max).map((tile) => {
     const { label, unit } = labelled(tile, 80);
     return { label, unit, better: readBetter(tile, label), value: number(tile?.value), prev: number(tile?.prev), avg: number(tile?.avg), series: readSeries(tile?.series) };
   });
+}
+
+function readFunnel(value: unknown) {
+  return list(value, 8).flatMap((step) => {
+    const figure = number(step?.value);
+    return figure === null ? [] : [{ ...labelled(step, 80), value: figure }];
+  });
+}
+
+function readBreakdowns(value: unknown, fallbackUnit: string): ReportBreakdown[] {
+  return list(value, 12).map((breakdown) => ({
+    title: text(breakdown?.title, 120),
+    rows: list(breakdown?.rows, 30).flatMap((row) => {
+      const figure = number(row?.value);
+      return figure === null ? [] : [{ label: text(row?.label, 80), value: figure }];
+    }),
+    // A breakdown is of the visitors unless it says otherwise.
+    unit: text(breakdown?.unit, 12).trim() || fallbackUnit,
+    note: text(breakdown?.note, 600),
+  }));
+}
+
+const readNotes = (value: unknown) => (Array.isArray(value) ? value : []).slice(0, 20).flatMap((note) => (typeof note === 'string' && note ? [note.slice(0, 1500)] : []));
+
+function readAttempt(raw: Raw): SmartCubeAttempt[] {
+  const time = text(raw?.time, 40);
+  const result = ATTEMPT_RESULTS.find((value) => value === raw?.result);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(time) || !result) return [];
+  const given = Array.isArray(raw?.steps) ? raw.steps : [];
+  return [{
+    time,
+    platform: raw?.platform === 'web' || raw?.platform === 'ios' ? raw.platform : '',
+    os: text(raw?.os, 40), browser: text(raw?.browser, 40),
+    brand: /^[a-z]{1,16}$/.test(text(raw?.brand, 16)) ? text(raw?.brand, 16) : '',
+    model: text(raw?.model, 40),
+    steps: CONNECT_STEPS.filter((step) => given.includes(step)),
+    result,
+    stage: /^[a-z0-9_]{1,32}$/.test(text(raw?.stage, 32)) ? text(raw?.stage, 32) : '',
+  }];
+}
+
+/** The smart cube section: null without one, so a day from before it is drawn as it was. */
+export function readSmartCube(value: unknown): SmartCubeReport | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Raw;
+  const funnel = readFunnel(raw?.funnel);
+  const attempts = list(raw?.attempts, ATTEMPTS_MAX).flatMap(readAttempt);
+  const total = number(raw?.attempts_total);
+  const section: SmartCubeReport = {
+    tiles: readTiles(raw?.tiles, 4),
+    funnel,
+    breakdowns: readBreakdowns(raw?.breakdowns, funnel[0]?.unit ?? ''),
+    attempts,
+    attemptsTotal: total !== null && total > attempts.length ? Math.round(total) : null,
+    notes: readNotes(raw?.notes),
+  };
+  return section.tiles.length + section.funnel.length + section.breakdowns.length + section.attempts.length > 0 ? section : null;
+}
+
+export function readReportContent(parsed: Raw): ReportContent {
+  const tiles = readTiles(parsed?.tiles, 8);
   let parent: { unit: string; better: Better } = { unit: '', better: 'up' };
   const metrics: ReportMetric[] = list(parsed?.metrics, 80).map((metric) => {
     const level = metric?.level === 1 ? 1 : 0;
@@ -188,24 +288,12 @@ export function readReportContent(parsed: Raw): ReportContent {
       value: number(metric?.value), prev: number(metric?.prev), avg: number(metric?.avg), series: readSeries(metric?.series),
     };
   });
-  const funnel = list(parsed?.funnel, 8).flatMap((step) => {
-    const value = number(step?.value);
-    return value === null ? [] : [{ ...labelled(step, 80), value }];
-  });
+  const funnel = readFunnel(parsed?.funnel);
   return {
     tiles,
     metrics,
     funnel,
-    breakdowns: list(parsed?.breakdowns, 12).map((breakdown) => ({
-      title: text(breakdown?.title, 120),
-      rows: list(breakdown?.rows, 30).flatMap((row) => {
-        const value = number(row?.value);
-        return value === null ? [] : [{ label: text(row?.label, 80), value }];
-      }),
-      // A breakdown is of the visitors unless it says otherwise.
-      unit: text(breakdown?.unit, 12).trim() || funnel[0]?.unit || '',
-      note: text(breakdown?.note, 600),
-    })),
+    breakdowns: readBreakdowns(parsed?.breakdowns, funnel[0]?.unit ?? ''),
     insights: list(parsed?.insights, 20).map((insight) => ({ title: text(insight?.title, 200), body: text(insight?.body, 1500) })),
     effects: list(parsed?.effects, 30).map((effect) => ({
       slug: typeof effect?.slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(effect.slug) ? effect.slug : '',
@@ -213,7 +301,8 @@ export function readReportContent(parsed: Raw): ReportContent {
       before: text(effect?.before, 600), after: text(effect?.after, 600),
       verdict: VERDICTS.find((value) => value === effect?.verdict) ?? 'measuring', comment: text(effect?.comment, 1500),
     })),
-    notes: (Array.isArray(parsed?.notes) ? parsed.notes : []).slice(0, 20).flatMap((note) => (typeof note === 'string' && note ? [note.slice(0, 1500)] : [])),
+    notes: readNotes(parsed?.notes),
+    smartCube: readSmartCube(parsed?.smart_cube),
   };
 }
 

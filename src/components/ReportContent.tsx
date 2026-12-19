@@ -6,8 +6,9 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { loadReleaseImage, type ReleaseDetail, type ReportDay } from '@/lib/reports/reports-client';
-import type { ReleaseContent, ReleaseEffect, ReleaseImage, ReportContent, ReportMetric, ReportProposal, Verdict } from '@/lib/reports/reports-client';
+import type { ReleaseContent, ReleaseEffect, ReleaseImage, ReportContent, ReportMetric, ReportProposal, ReportTile, Verdict } from '@/lib/reports/reports-client';
 import { AppModal } from './AppModal';
+import { SmartCubeSection } from './ReportSmartCube';
 import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendChart, useFigure, useShortDate } from './ReportCharts';
 import { CARD, ChevronIcon, Icon, LINK, Panel } from './ui';
 
@@ -42,7 +43,7 @@ export function VerdictLabel({ status }: { status: Verdict }) {
   );
 }
 
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+export const MUTED = 'text-zinc-500 dark:text-zinc-400';
 const BODY = 'text-pretty text-sm leading-relaxed text-zinc-700 dark:text-zinc-300';
 
 const INSIGHTS_ICON = <Icon><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z" /></Icon>;
@@ -56,12 +57,13 @@ const VERDICT_ICON = <Icon><path d="M20 6 9 17l-5-5" /></Icon>;
 const ABOUT_ICON = <Icon><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 12h7M9 16h7" /></Icon>;
 const LOG_ICON = <Icon><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></Icon>;
 
-function Tiles({ content }: { content: ReportContent }) {
+/** Figures as tiles: two a row on a phone, four on a wide screen (three when there are three). */
+export function Tiles({ tiles }: { tiles: ReportTile[] }) {
   const { t } = useT();
   const figure = useFigure();
   return (
-    <div data-ui="Reports.tiles" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-      {content.tiles.map((tile, i) => (
+    <div data-ui="Reports.tiles" className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+      {tiles.map((tile, i) => (
         <div key={i} data-ui="Reports.tile" className={`${CARD} flex min-w-0 flex-col px-3 pb-2.5 pt-3 sm:px-4`}>
           <p className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-300">{tile.label}</p>
           <p translate="no" className="mt-1 flex items-baseline gap-1 font-mono font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
@@ -317,7 +319,7 @@ function useNoteTitles(name: string, read: () => unknown) {
   useEffect(() => registerNoteContext(name, () => ref.current()), [name]);
 }
 
-/** A version 2 day: the tiles, insights, visitors, figures, releases, proposals and notes. */
+/** A version 2 day: the tiles, insights, visitors, the smart cube (when it has it), figures, releases, proposals and notes. */
 export function DayReport({ report, content }: { report: ReportDay; content: ReportContent }) {
   useNoteTitles('report', () => ({
     date: report.date,
@@ -326,9 +328,10 @@ export function DayReport({ report, content }: { report: ReportDay; content: Rep
   }));
   return (
     <>
-      {content.tiles.length > 0 && <Tiles content={content} />}
+      {content.tiles.length > 0 && <Tiles tiles={content.tiles} />}
       {content.insights.length > 0 && <Insights content={content} />}
       <Visitors content={content} />
+      {content.smartCube && <SmartCubeSection section={content.smartCube} />}
       {content.metrics.length > 0 && <Figures content={content} date={report.date} />}
       {content.effects.length > 0 && <Effects content={content} linked={report.linked} />}
       <Proposals proposals={report.proposals} />
