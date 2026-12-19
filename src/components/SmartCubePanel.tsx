@@ -224,7 +224,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
               <div className="flex gap-2">
                 <label className={`${INPUT} flex items-center font-mono focus-within:ring-2 focus-within:ring-emerald-500`}>
                   <input value={typed} onChange={(event) => { setTyped(event.target.value); setSubmitted(false); }} aria-labelledby={labelId}
-                    data-dialog-focus placeholder={tail ? 'AB12CD34' : 'AB:12:CD:34:EF:56'} spellCheck={false} autoCapitalize="characters"
+                    data-dialog-focus placeholder={tail ? 'AB:12:CD:34' : 'AB:12:CD:34:EF:56'} spellCheck={false} autoCapitalize="characters"
                     autoComplete="off" translate="no" className="w-0 min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-600" />
                   {tail && !whole && <span aria-hidden translate="no" className="text-zinc-500 dark:text-zinc-400">:{tail}</span>}
                 </label>
