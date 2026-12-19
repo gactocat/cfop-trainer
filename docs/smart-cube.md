@@ -140,7 +140,11 @@ Connecting in the browser goes in steps in the smart cube dialog
    flag first (the Bluetooth page shows a made-up address there), then the
    Bluetooth item in Control Center, Option-clicked, after Inspect on the Bluetooth page, then
    the iOS app. A site cannot open `chrome://` pages, so their addresses are
-   copied; Edge gets `edge://`.
+   copied; Edge gets `edge://`. Each step has a small drawing of the screen
+   (`components/MacGuideFigures.tsx`). On a Mac, Chrome's Address is the
+   first bytes of a SHA-256 of CoreBluetooth's peripheral UUID
+   (`bluetooth_low_energy_device_mac.mm`), never the MAC; Windows (WinRT),
+   Android and BlueZ (Linux, ChromeOS) show the real one.
 3. Check, once per device (`verified`): connected, the cube's name, model
    and battery, "Turn any face", the 3D cube as the cube is (held as set,
    as the cube monitor shows it; a loader until the cube reports its state,
