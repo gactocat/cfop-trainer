@@ -491,7 +491,7 @@ export const vi: TranslatedMessages = {
   "smartCube.pick.unknown": "Không rõ",
   "smartCube.pick.unknownDetail": "Hiện mọi cube ở gần",
   "smartCube.verify.connected": "Đã kết nối",
-  "smartCube.verify.prompt": "Hãy xoay một mặt bất kỳ",
+  "smartCube.verify.prompt": "Hãy thử xoay",
   "smartCube.verify.passed": "Các lượt xoay đã đến đúng",
   "smartCube.verify.start": "Bắt đầu",
   "smartCube.device": "Cube",

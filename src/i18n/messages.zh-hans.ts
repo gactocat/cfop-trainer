@@ -494,7 +494,7 @@ export const zhHans: TranslatedMessages = {
   "smartCube.pick.unknown": "不确定",
   "smartCube.pick.unknownDetail": "显示附近所有魔方",
   "smartCube.verify.connected": "已连接",
-  "smartCube.verify.prompt": "随便转动一个面",
+  "smartCube.verify.prompt": "转动一下试试",
   "smartCube.verify.passed": "转动已正确收到",
   "smartCube.verify.start": "开始",
   'smartCube.device': '魔方',

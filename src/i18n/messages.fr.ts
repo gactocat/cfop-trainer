@@ -490,7 +490,7 @@ export const fr: TranslatedMessages = {
   "smartCube.pick.unknown": "Je ne sais pas",
   "smartCube.pick.unknownDetail": "Afficher tous les cubes à proximité",
   "smartCube.verify.connected": "Connecté",
-  "smartCube.verify.prompt": "Tournez une face",
+  "smartCube.verify.prompt": "Essayez de le tourner",
   "smartCube.verify.passed": "Vos mouvements arrivent bien",
   "smartCube.verify.start": "Commencer",
   "smartCube.device": "Cube",
