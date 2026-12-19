@@ -44,27 +44,38 @@ const Ring = ({ x, y, w, h, r = 6 }: { x: number; y: number; w: number; h: numbe
   <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={r + 3} className={RING} strokeWidth={2} />
 );
 
-/** A browser window's top: its tab, its address bar with `url`. */
+/** Where a browser window's page starts, below its top. */
+const PAGE_Y = 46;
+
+/**
+ * A browser window's top: its tab, its address bar with `url`, with room
+ * under the bar so the bar and its ring are whole above the page.
+ */
 function BrowserTop({ url, ringBar = false }: { url: string; ringBar?: boolean }) {
   return (
     <>
-      <rect x={0} y={0} width={300} height={44} rx={8} className={FRAME} />
+      <path d={`M0 8a8 8 0 0 1 8-8h284a8 8 0 0 1 8 8v${PAGE_Y - 8}H0Z`} className={FRAME} />
       {[10, 20, 30].map((cx) => <circle key={cx} cx={cx} cy={10} r={3} className={BAR} />)}
       <rect x={44} y={3} width={90} height={14} rx={4} className={PAGE} />
-      <rect x={8} y={20} width={284} height={18} rx={9} className={PAGE} />
-      <text x={20} y={33} className={`${TEXT} font-mono`} fontSize={10}>{url.length > 42 ? `${url.slice(0, 40)}…` : url}</text>
-      {ringBar && <Ring x={8} y={20} w={284} h={18} r={9} />}
+      <rect x={12} y={21} width={276} height={18} rx={9} className={PAGE} />
+      <text x={24} y={34} className={`${TEXT} font-mono`} fontSize={10}>{url.length > 41 ? `${url.slice(0, 39)}…` : url}</text>
+      {ringBar && <Ring x={12} y={21} w={276} h={18} r={9} />}
     </>
   );
 }
 
+/** A browser window's page, from below its top to `bottom`. */
+const BrowserPage = ({ bottom }: { bottom: number }) => (
+  <rect x={0} y={PAGE_Y} width={300} height={bottom - PAGE_Y} className={PAGE} />
+);
+
 /** Paste the URL into the address bar. */
 export function AddressBarFigure({ url }: { url: string }) {
   return (
-    <Figure ui="address" width={300} height={70}>
+    <Figure ui="address" width={300} height={76}>
       <BrowserTop url={url} ringBar />
-      <rect x={0} y={38} width={300} height={32} className={PAGE} />
-      <rect x={16} y={50} width={120} height={6} rx={3} className={BAR} />
+      <BrowserPage bottom={76} />
+      <rect x={16} y={58} width={120} height={6} rx={3} className={BAR} />
     </Figure>
   );
 }
@@ -87,19 +98,19 @@ export function InternalsFigure({ url, mark, cube: shown }: { url: string; mark:
     </g>
   );
   return (
-    <Figure ui={`internals-${mark}`} width={300} height={150}>
+    <Figure ui={`internals-${mark}`} width={300} height={166}>
       <BrowserTop url={url} />
-      <rect x={0} y={38} width={300} height={112} className={PAGE} />
-      <rect x={12} y={50} width={66} height={18} rx={4} className={FRAME} />
-      <text x={45} y={63} textAnchor="middle" className={TEXT} fontSize={10}>Start scan</text>
-      {mark !== 'copy' && <Ring x={12} y={50} w={66} h={18} r={4} />}
-      <text x={16} y={88} className={MUTED} fontSize={9}>Name</text>
-      <text x={120} y={88} className={MUTED} fontSize={9}>Address</text>
-      {row(106, false)}
-      {row(126, true)}
-      {row(146, false)}
-      {mark === 'inspect' && <Ring x={236} y={116} w={46} h={14} r={4} />}
-      {mark === 'copy' && <Ring x={118} y={115} w={88} h={15} r={4} />}
+      <BrowserPage bottom={166} />
+      <rect x={12} y={58} width={66} height={18} rx={4} className={FRAME} />
+      <text x={45} y={71} textAnchor="middle" className={TEXT} fontSize={10}>Start scan</text>
+      {mark !== 'copy' && <Ring x={12} y={58} w={66} h={18} r={4} />}
+      <text x={16} y={96} className={MUTED} fontSize={9}>Name</text>
+      <text x={120} y={96} className={MUTED} fontSize={9}>Address</text>
+      {row(114, false)}
+      {row(134, true)}
+      {row(154, false)}
+      {mark === 'inspect' && <Ring x={236} y={124} w={46} h={14} r={4} />}
+      {mark === 'copy' && <Ring x={118} y={123} w={88} h={15} r={4} />}
     </Figure>
   );
 }
@@ -107,17 +118,17 @@ export function InternalsFigure({ url, mark, cube: shown }: { url: string; mark:
 /** The flags page: the highlighted flag, its menu set to Enabled. */
 export function FlagFigure({ url }: { url: string }) {
   return (
-    <Figure ui="flag" width={300} height={110}>
+    <Figure ui="flag" width={300} height={116}>
       <BrowserTop url={url} />
-      <rect x={0} y={38} width={300} height={72} className={PAGE} />
-      <rect x={10} y={48} width={280} height={52} rx={6} className="fill-amber-100 dark:fill-amber-950" />
-      <text x={20} y={66} className={TEXT} fontSize={10} fontWeight={600}>Experimental Web Platform features</text>
-      <rect x={20} y={76} width={140} height={5} rx={2.5} className={BAR} />
-      <rect x={20} y={86} width={100} height={5} rx={2.5} className={BAR} />
-      <rect x={200} y={74} width={80} height={18} rx={4} className={PAGE} />
-      <text x={210} y={87} className={TEXT} fontSize={10}>Enabled</text>
-      <path d="m266 81 4 4 4-4" className="fill-none stroke-zinc-500" strokeWidth={1.5} />
-      <Ring x={200} y={74} w={80} h={18} r={4} />
+      <BrowserPage bottom={116} />
+      <rect x={10} y={56} width={280} height={52} rx={6} className="fill-amber-100 dark:fill-amber-950" />
+      <text x={20} y={74} className={TEXT} fontSize={10} fontWeight={600}>Experimental Web Platform features</text>
+      <rect x={20} y={84} width={140} height={5} rx={2.5} className={BAR} />
+      <rect x={20} y={94} width={100} height={5} rx={2.5} className={BAR} />
+      <rect x={200} y={82} width={80} height={18} rx={4} className={PAGE} />
+      <text x={210} y={95} className={TEXT} fontSize={10}>Enabled</text>
+      <path d="m266 89 4 4 4-4" className="fill-none stroke-zinc-500" strokeWidth={1.5} />
+      <Ring x={200} y={82} w={80} h={18} r={4} />
     </Figure>
   );
 }
@@ -125,18 +136,18 @@ export function FlagFigure({ url }: { url: string }) {
 /** The flags page's foot after a change: the button that restarts the browser. */
 export function RelaunchFigure({ url }: { url: string }) {
   return (
-    <Figure ui="relaunch" width={300} height={100}>
+    <Figure ui="relaunch" width={300} height={108}>
       <BrowserTop url={url} />
-      <rect x={0} y={38} width={300} height={62} className={PAGE} />
-      <rect x={16} y={50} width={160} height={6} rx={3} className={BAR} />
-      <rect x={0} y={68} width={300} height={32} className={FRAME} />
-      <rect x={16} y={78} width={120} height={6} rx={3} className={BAR} />
-      <rect x={232} y={74} width={56} height={20} rx={5} className="fill-sky-600 dark:fill-sky-500" />
-      <g transform="translate(252 76)" className="fill-none stroke-white" strokeWidth={1.6} strokeLinecap="round">
+      <BrowserPage bottom={108} />
+      <rect x={16} y={58} width={160} height={6} rx={3} className={BAR} />
+      <rect x={0} y={76} width={300} height={32} className={FRAME} />
+      <rect x={16} y={86} width={120} height={6} rx={3} className={BAR} />
+      <rect x={232} y={82} width={56} height={20} rx={5} className="fill-sky-600 dark:fill-sky-500" />
+      <g transform="translate(252 84)" className="fill-none stroke-white" strokeWidth={1.6} strokeLinecap="round">
         <path d="M13 8a5 5 0 1 1-1.5-3.6" />
         <path d="M12 1.5V5H8.5" />
       </g>
-      <Ring x={232} y={74} w={56} h={20} r={5} />
+      <Ring x={232} y={82} w={56} h={20} r={5} />
     </Figure>
   );
 }
