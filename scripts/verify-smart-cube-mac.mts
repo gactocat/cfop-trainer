@@ -206,6 +206,62 @@ native(false);
 }
 
 {
+  // The Bluetooth page's Manufacturer Data pasted, in the shape a GAN i4 shows
+  // (a real one: 0x0001 0x000000f0b5d7f517c864636f6e00ffffffffffff), with
+  // this cube's MAC in it: the MAC read is the one connected, saved, and used
+  // again on the next connection, as a typed one is.
+  const { readMacEntry } = await import('@/lib/smart-cube/mac-entry');
+  const back = TEST_CUBE_MAC.split(':').reverse().join('').toLowerCase();
+  const pasted = `0x0001 0x000000${back}64636f6e00ffffffffffff`;
+  const entry = readMacEntry(pasted, NAME);
+  check('web pasted: reads the cube\'s MAC', entry.mac === TEST_CUBE_MAC && entry.tailMatches === true, JSON.stringify(entry));
+  const real = readMacEntry('0x0001 0x000000f0b5d7f517c864636f6e00ffffffffffff', 'GANi4_B5F0');
+  check('web pasted: a real i4\'s reads as its MAC', real.mac === 'C8:17:F5:D7:B5:F0' && real.tailMatches === true, JSON.stringify(real));
+  savedBefore({});
+  const cube = fakeWebCube(NAME);
+  chooserDevice = cube.device;
+  await store.connect();
+  check('web pasted: asks for the MAC', store.getSnapshot().status === 'needs-mac', show());
+  await store.connectChosen(entry.mac ?? '');
+  check('web pasted: connects with the MAC read', await ready() && store.getSnapshot().link?.mac === TEST_CUBE_MAC, show());
+  check('web pasted: ... and saves that MAC', await until(() => savedMac() === TEST_CUBE_MAC), String(savedMac()));
+  await disconnect(() => cube.connected);
+  const again = fakeWebCube(NAME);
+  chooserDevice = again.device;
+  const { seen, stop } = watchStatuses();
+  await store.connect();
+  check('web pasted: next time connects with the saved MAC', await ready() && !seen.has('needs-mac'), `${show()} ${[...seen].join()}`);
+  stop();
+  await disconnect(() => again.connected);
+}
+
+{
+  // A GATT connect that never settles (seen on macOS after the link that
+  // asked for the MAC closed): it is given up and tried once more, and two
+  // such end as a failure instead of connecting for ever.
+  const { gattTiming } = await import('@/lib/smart-cube/gan-web-bluetooth');
+  const before = gattTiming.connectMs;
+  gattTiming.connectMs = 200;
+  for (const [hangs, connects] of [[1, true], [3, false]] as const) {
+    savedBefore({});
+    const cube = fakeWebCube(NAME, { connectHangs: 0 });
+    chooserDevice = cube.device;
+    await store.connect();
+    const stuck = fakeWebCube(NAME, { connectHangs: hangs });
+    // The same cube, its next connects pending: swap the device's GATT for the hanging one.
+    Object.assign(cube.device, { gatt: (stuck.device as unknown as { gatt: unknown }).gatt });
+    await store.connectChosen(TYPED);
+    if (connects) {
+      check('web connect pending: given up, then connects on the retry', await until(() => store.getSnapshot().status === 'connected', 4000), show());
+      await disconnect(() => stuck.connected);
+    } else {
+      check('web connect pending twice: ends as a failure, not connecting', await until(() => store.getSnapshot().status === 'idle', 4000) && store.getSnapshot().problem === 'failed', show());
+    }
+  }
+  gattTiming.connectMs = before;
+}
+
+{
   // Typed in before choosing the cube.
   savedBefore({});
   const cube = fakeWebCube(NAME);

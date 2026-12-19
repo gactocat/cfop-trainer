@@ -26,6 +26,8 @@ export interface FakeWebCubeOptions {
   gen4LookupFailures?: number;
   /** The browser cannot list the services (getPrimaryServices fails), so each is asked for. */
   noServiceList?: boolean;
+  /** How many connects stay pending until disconnect() cancels them, as a GATT connect can on macOS. */
+  connectHangs?: number;
   /** The MAC the cube advertises, read by watchAdvertisements (Chrome with its flag); none: no watchAdvertisements. */
   advertisedMac?: string;
   /**
@@ -46,6 +48,8 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export function fakeWebCube(name = 'GAN12 ui fake', options: FakeWebCubeOptions = {}): FakeWebCube {
   let gen4LookupFailures = options.gen4LookupFailures ?? 0;
+  let connectHangs = options.connectHangs ?? 0;
+  let cancelPending: (() => void) | null = null;
   const log: string[] = [];
   const cube = new TestCube();
   let connected = false;
@@ -152,6 +156,12 @@ export function fakeWebCube(name = 'GAN12 ui fake', options: FakeWebCubeOptions 
     get connected() { return connected; },
     connect: async () => {
       log.push('connect');
+      if (connectHangs > 0) {
+        connectHangs--;
+        await new Promise<never>((_resolve, reject) => {
+          cancelPending = () => reject(new DOMException('Connection attempt was aborted.', 'AbortError'));
+        });
+      }
       await delay(10);
       if (fake.away) throw new DOMException('Bluetooth Device is no longer in range.', 'NetworkError');
       connected = true;
@@ -159,6 +169,8 @@ export function fakeWebCube(name = 'GAN12 ui fake', options: FakeWebCubeOptions 
     },
     disconnect: () => {
       log.push('disconnect');
+      cancelPending?.();
+      cancelPending = null;
       if (!connected) return;
       dropLink();
       device.dispatchEvent(new Event('gattserverdisconnected'));

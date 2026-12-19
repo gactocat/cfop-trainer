@@ -130,7 +130,11 @@ Connecting in the browser goes in steps in the smart cube dialog
    before (`leaveMacStep`: the brand, or the settings on a device that has
    connected a cube), where a brand opens the chooser again.
    A typed MAC's link that fails is tried once more after a second, as
-   Windows' first link after the chooser can fail. Under it, "Finding the
+   Windows' first link after the chooser can fail. A GATT connect that
+   does not settle in 12 seconds (`gattTiming` in `gan-web-bluetooth.ts`) is
+   cancelled and counts as a failure (stage `timeout`): on macOS one stayed
+   pending with no end after a pasted MAC (2026-12-19), the dialog
+   connecting with nothing said. Under it, "Finding the
    MAC address" is a folded band (`GuideBand`, as the drills' guides, its
    title alone, as "MAC" alone reads as the Mac) with a tab per way, the same
    on every system (`lib/smart-cube/mac-guide.ts`): the browser's Bluetooth

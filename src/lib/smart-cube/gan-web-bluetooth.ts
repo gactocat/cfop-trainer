@@ -221,6 +221,28 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * How long the link may take to come up. On macOS a GATT connect can stay
+ * pending with no end (seen on a GAN i4 right after the link that asked for
+ * its MAC was closed), which left the dialog connecting with nothing said;
+ * now it ends as a failure, which a typed MAC's attempt tries once more.
+ * A setting so the checks can shorten it.
+ */
+export const gattTiming = { connectMs: 12_000 };
+
+/** device.gatt.connect(), given up (and the pending connect cancelled) after gattTiming.connectMs. */
+async function connectGatt(gatt: BluetoothRemoteGATTServer): Promise<BluetoothRemoteGATTServer> {
+  try {
+    return await withTimeout(gatt.connect(), gattTiming.connectMs);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'timed out') {
+      gatt.disconnect();
+      throw new Error('GATT connect timed out');
+    }
+    throw error;
+  }
+}
+
 /** What the cube's Device Information service gives, each value or why it could not be read. Never throws. */
 export async function readDeviceInfo(server: BluetoothRemoteGATTServer): Promise<DeviceInfoReport> {
   let service: BluetoothRemoteGATTService;
@@ -259,7 +281,7 @@ export async function connectCube(
   let deviceInfo: DeviceInfoReport | null = null;
 
   await releasing.get(device);
-  const server = await device.gatt.connect();
+  const server = await connectGatt(device.gatt);
   let protocol: CubeProtocol | null = null;
   const characteristics = new Map<string, BluetoothRemoteGATTCharacteristic>();
   let driver;
