@@ -51,8 +51,8 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
       }}>
       {/* The tabs are ways to the same MAC, any one of them, not steps in turn. */}
       <div data-ui="SmartCubeMacGuide.ways" className="space-y-1.5">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.guide.pick')}</p>
-        <Segmented label={t('smartCube.mac.guide.pick')} value={way} onChange={choose}
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.guide.pick', { count: env.ways.length })}</p>
+        <Segmented label={t('smartCube.mac.guide.pick', { count: env.ways.length })} value={way} onChange={choose}
           options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
       </div>
       {(way === 'internals' || way === 'mac-menu') && (

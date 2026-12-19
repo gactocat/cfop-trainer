@@ -445,7 +445,7 @@ export const zhHans: TranslatedMessages = {
   'smartCube.forgotMacs': '已清除保存的 MAC 地址。',
   "smartCube.mac.guide": "如何找到 MAC 地址",
   "smartCube.mac.guide.auto": "自动读取",
-  "smartCube.mac.guide.pick": "任选一种方法",
+  "smartCube.mac.guide.pick": "有 {count} 种方法。",
   "smartCube.mac.guide.app": "iOS 应用",
   "smartCube.mac.auto.intro": "让 {browser} 读取魔方的 MAC 地址。只需在第一次设置。",
   "smartCube.mac.step.paste": "将下面的 URL 粘贴到地址栏并打开",

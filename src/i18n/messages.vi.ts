@@ -442,7 +442,7 @@ export const vi: TranslatedMessages = {
   "smartCube.forgotMacs": "Đã xóa các địa chỉ MAC đã lưu.",
   "smartCube.mac.guide": "Cách tìm địa chỉ MAC",
   "smartCube.mac.guide.auto": "Tự động đọc",
-  "smartCube.mac.guide.pick": "Chọn một trong các cách",
+  "smartCube.mac.guide.pick": "Có {count} cách.",
   "smartCube.mac.guide.app": "Ứng dụng iOS",
   "smartCube.mac.auto.intro": "Cho {browser} đọc địa chỉ MAC của cube. Chỉ cần thiết lập một lần.",
   "smartCube.mac.step.paste": "Dán URL bên dưới vào thanh địa chỉ và mở nó",

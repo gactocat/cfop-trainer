@@ -445,7 +445,7 @@ export const es: TranslatedMessages = {
   'smartCube.forgotMacs': 'Se borraron las direcciones MAC guardadas.',
   "smartCube.mac.guide": "Encontrar la dirección MAC",
   "smartCube.mac.guide.auto": "Lectura automática",
-  "smartCube.mac.guide.pick": "Cualquiera de estas formas",
+  "smartCube.mac.guide.pick": "Hay {count} formas.",
   "smartCube.mac.guide.app": "App de iOS",
   "smartCube.mac.auto.intro": "Permite que {browser} lea la dirección MAC del cubo. Solo hay que configurarlo la primera vez.",
   "smartCube.mac.step.paste": "Pega la URL de abajo en la barra de direcciones y ábrela",

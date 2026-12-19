@@ -441,7 +441,7 @@ export const fr: TranslatedMessages = {
   "smartCube.forgotMacs": "Les adresses MAC enregistrées ont été supprimées.",
   "smartCube.mac.guide": "Trouver l’adresse MAC",
   "smartCube.mac.guide.auto": "Lecture automatique",
-  "smartCube.mac.guide.pick": "L’une de ces méthodes, au choix",
+  "smartCube.mac.guide.pick": "Il y a {count} méthodes.",
   "smartCube.mac.guide.app": "App iOS",
   "smartCube.mac.auto.intro": "Laissez {browser} lire l’adresse MAC du cube. Il suffit de le configurer une fois.",
   "smartCube.mac.step.paste": "Collez l’URL ci-dessous dans la barre d’adresse et ouvrez-la",
