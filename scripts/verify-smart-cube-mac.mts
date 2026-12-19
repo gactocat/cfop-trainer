@@ -250,12 +250,23 @@ native(false);
     const stuck = fakeWebCube(NAME, { connectHangs: hangs });
     // The same cube, its next connects pending: swap the device's GATT for the hanging one.
     Object.assign(cube.device, { gatt: (stuck.device as unknown as { gatt: unknown }).gatt });
-    await store.connectChosen(TYPED);
+    // The dialog is on the MAC step all along: connecting, the retry, and back with the reason.
+    const onStep = new Set<string>();
+    const stopWatch = store.subscribe(() => onStep.add(`${store.getSnapshot().status}:${store.getSnapshot().macStep}`));
+    const going = store.connectChosen(TYPED);
+    await delay(50);
+    check(`web connect pending ${hangs}: on the MAC step while connecting`, store.getSnapshot().status === 'connecting' && store.getSnapshot().macStep, show());
+    await going;
+    stopWatch();
     if (connects) {
       check('web connect pending: given up, then connects on the retry', await until(() => store.getSnapshot().status === 'connected', 4000), show());
+      check('web connect pending: ... and leaves the MAC step once connected', !store.getSnapshot().macStep, show());
+      check('web connect pending: ... on the MAC step until then', [...onStep].filter((v) => !v.startsWith('connected')).every((v) => v.endsWith(':true')), [...onStep].join());
       await disconnect(() => stuck.connected);
     } else {
-      check('web connect pending twice: ends as a failure, not connecting', await until(() => store.getSnapshot().status === 'idle', 4000) && store.getSnapshot().problem === 'failed', show());
+      check('web connect pending twice: ends as a failure, back on the MAC step', await until(() => store.getSnapshot().status === 'needs-mac', 4000)
+        && store.getSnapshot().problem === 'failed' && store.getSnapshot().macStep, show());
+      check('web connect pending twice: ... never off the MAC step meanwhile', [...onStep].every((v) => v.endsWith(':true')), [...onStep].join());
     }
   }
   gattTiming.connectMs = before;

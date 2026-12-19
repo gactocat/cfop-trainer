@@ -83,6 +83,13 @@ export interface SmartCubeSnapshot {
    * show the link works (once per device, `verified` in the settings).
    */
   verify: boolean;
+  /**
+   * In the browser, the dialog is on its MAC step: the MAC is asked for, or
+   * a link made with the MAC from that step is coming up (or tried once
+   * more). It stays there until connected, and a failure comes back to it
+   * with its reason, so the steps never go back to choosing the cube.
+   */
+  macStep: boolean;
 }
 
 export interface SmartCubeTurn {
@@ -100,7 +107,7 @@ export interface SmartCubeTurn {
 const INITIAL: SmartCubeSnapshot = {
   status: 'idle', problem: null, deviceName: null, battery: null, batteryAt: null, model: null, firmware: null, hardware: null,
   link: null, deviceInfo: null, connectedAt: null, state: null, found: [],
-  calibration: 0, virtual: false, reconnecting: false, verify: false,
+  calibration: 0, virtual: false, reconnecting: false, verify: false, macStep: false,
 };
 /** No notification for this long means the link is gone (the cube streams gyro data about 10 times a second). */
 const SILENCE_MS = 3000;
@@ -195,7 +202,10 @@ if (typeof window !== 'undefined') {
 }
 
 function update(patch: Partial<SmartCubeSnapshot>) {
-  snapshot = { ...snapshot, ...patch };
+  const next = { ...snapshot, ...patch };
+  // On the MAC step while the MAC is asked for, and while a link from it comes up.
+  next.macStep = !isNativeApp() && (next.status === 'needs-mac' || (next.status === 'connecting' && snapshot.macStep));
+  snapshot = next;
   listeners.forEach((l) => l());
 }
 
@@ -604,7 +614,8 @@ async function connectWith(macs: readonly string[], guess?: (report: DeviceInfoR
       return;
     }
     reportFailure(STAGE_OF[problem] ?? 'failed', error);
-    update({ status: 'idle', problem });
+    // A link from the MAC step that failed goes back to that step, saying why.
+    update({ status: snapshot.macStep ? 'needs-mac' : 'idle', problem });
     return;
   }
   startHeartbeat();

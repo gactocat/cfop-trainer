@@ -321,7 +321,8 @@ export function SmartCubePanel() {
   const connected = cube.status === 'connected';
   const mac = macStepFor(cube.deviceName);
   if (steps && connected && cube.verify) return <VerifyStep cube={cube} mac={mac && !native} />;
-  if (steps && !native && cube.status === 'needs-mac') return <MacStep key={cube.deviceName ?? ''} cube={cube} />;
+  // Connecting with the MAC typed there stays on the MAC step, its field kept.
+  if (steps && !native && cube.macStep) return <MacStep key={cube.deviceName ?? ''} cube={cube} />;
   if (steps && !native && !connected && !cubeKnownHere()) return <CubeStep cube={cube} />;
   return <SettingsView />;
 }
