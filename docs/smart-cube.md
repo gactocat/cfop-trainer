@@ -138,7 +138,7 @@ Connecting in the browser goes in steps in the smart cube dialog
    (`chrome://bluetooth-internals/#devices`, Start scan, the row's Address;
    Android adds nRF Connect), then the flag, then the iOS app; on a Mac the
    flag first (the Bluetooth page shows a made-up address there), then the
-   Bluetooth menu with Option held after Inspect on the Bluetooth page, then
+   Bluetooth item in Control Center, Option-clicked, after Inspect on the Bluetooth page, then
    the iOS app. A site cannot open `chrome://` pages, so their addresses are
    copied; Edge gets `edge://`.
 3. Check, once per device (`verified`): connected, the cube's name, model

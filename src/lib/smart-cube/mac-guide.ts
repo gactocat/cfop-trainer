@@ -8,7 +8,7 @@ export type MacGuideOs = 'windows' | 'android' | 'mac' | 'chromeos' | 'linux' | 
 /**
  * A way to the MAC: `internals`, the browser's Bluetooth page lists it
  * (Windows, Android, ChromeOS, Linux; on a Mac it shows a made-up address);
- * `mac-menu`, on a Mac, the Bluetooth menu with Option held once the cube is
+ * `mac-menu`, on a Mac, Control Center's Bluetooth, Option-clicked, once the cube is
  * linked; `flag`, let the browser read it itself; `app`, copy it from the
  * iOS app.
  */
