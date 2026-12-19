@@ -257,18 +257,19 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
 /** A turn as notation (R, U'). */
 const notation = (turn: SmartCubeTurn) => `${turn.face}${turn.amount === 3 ? "'" : ''}`;
 const SHOWN_TURNS = 8;
+// The check holds the cube in its own frame, white on top and green in front,
+// whatever the practice holding: the turns listed are the cube's own, so the
+// faces they name are where the 3D cube turns.
+const VERIFY_FRAME = holdingFrame('white-green');
 
 // Step 3, once on a device: the cube is connected; a turn shows it comes through.
 function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
   const { t } = useT();
-  const { holding } = useSmartCubeSettings();
   const [turns, setTurns] = useState<string[]>([]);
-  // The cube as it is, held as set, each turn played as it comes (as the
-  // cube monitor and a scramble's screen show it). Until the cube has
-  // reported its state, the place stays with a loader, and the turns still
-  // show as notation.
-  const frame = holdingFrame(holding);
-  const guide = useMemo<CubeGuide | null>(() => (cube.state ? { state: cube.state, move: { frame, alg: '' } } : null), [cube.state, frame]);
+  // The cube as it is, white on top and green in front, each turn played as
+  // it comes. Until the cube has reported its state, the place stays with a
+  // loader, and the turns still show as notation.
+  const guide = useMemo<CubeGuide | null>(() => (cube.state ? { state: cube.state, move: { frame: VERIFY_FRAME, alg: '' } } : null), [cube.state]);
   useEffect(() => subscribeTurns((turn) => setTurns((before) => [...before, notation(turn)].slice(-SHOWN_TURNS))), []);
   const model = cube.model ? ` (${cube.model})` : '';
   return (
