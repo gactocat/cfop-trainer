@@ -460,7 +460,7 @@ export const zhHans: TranslatedMessages = {
   "smartCube.mac.read": "已读取 {mac}",
   "smartCube.mac.mismatch": "名称结尾是 {tail}，这里不一致",
   "smartCube.mac.invalid": "六组两位十六进制数，如 AB:12:CD:34:EF:56",
-  "smartCube.mac.guide.browser": "手动输入",
+  "smartCube.mac.guide.browser": "自己查找",
   "smartCube.mac.scan.start": "点击 Start Scan，转动魔方将其唤醒",
   "smartCube.mac.scan.copy": "复制名为 {name} 的那一行的 Manufacturer Data，原样粘贴到上方",
   "smartCube.mac.scan.nrf": "如果页面打不开，nRF Connect 等蓝牙应用也会在名称旁显示地址。",

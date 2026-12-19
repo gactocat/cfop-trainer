@@ -457,7 +457,7 @@ export const vi: TranslatedMessages = {
   "smartCube.mac.read": "Đã đọc {mac}",
   "smartCube.mac.mismatch": "Tên kết thúc bằng {tail}, địa chỉ này thì không",
   "smartCube.mac.invalid": "Sáu cặp số thập lục phân, như AB:12:CD:34:EF:56",
-  "smartCube.mac.guide.browser": "Tự nhập",
+  "smartCube.mac.guide.browser": "Tự tra cứu",
   "smartCube.mac.scan.start": "Nhấn Start Scan rồi xoay cube để đánh thức nó",
   "smartCube.mac.scan.copy": "Sao chép Manufacturer Data ở hàng có tên {name} và dán nguyên vào ô ở trên",
   "smartCube.mac.scan.nrf": "Nếu trang không mở được, ứng dụng Bluetooth như nRF Connect cũng hiện địa chỉ cạnh tên.",

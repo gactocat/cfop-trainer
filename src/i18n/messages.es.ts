@@ -460,7 +460,7 @@ export const es: TranslatedMessages = {
   "smartCube.mac.read": "Se leyó {mac}",
   "smartCube.mac.mismatch": "El nombre termina en {tail}; esta no",
   "smartCube.mac.invalid": "Seis pares hexadecimales, como AB:12:CD:34:EF:56",
-  "smartCube.mac.guide.browser": "Introducir a mano",
+  "smartCube.mac.guide.browser": "Buscar por tu cuenta",
   "smartCube.mac.scan.start": "Pulsa Start Scan y gira el cubo para despertarlo",
   "smartCube.mac.scan.copy": "Copia los Manufacturer Data de la fila llamada {name} y pégalos arriba tal cual",
   "smartCube.mac.scan.nrf": "Si la página no se abre, una app de Bluetooth como nRF Connect muestra la dirección junto al nombre.",
