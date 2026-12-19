@@ -450,7 +450,7 @@ export const vi: TranslatedMessages = {
   "smartCube.mac.step.restart": "Khởi động lại {browser} và kết nối lại",
   "smartCube.mac.app.text": "Kết nối cube trong ứng dụng CFOP Trainer trên iPhone hoặc iPad: hộp thoại smart cube của ứng dụng hiện địa chỉ MAC cùng nút sao chép. Hãy sao chép và dán vào đây.",
   "smartCube.steps.back": "Quay lại",
-  "smartCube.mac.once": "Chỉ cần một lần: địa chỉ MAC của cube",
+  "smartCube.mac.once": "Cube này chỉ cần thiết lập địa chỉ MAC một lần, ở lần đầu tiên.",
   "smartCube.mac.fromName": "{tail} lấy từ tên của cube",
   "smartCube.mac.example": "Ví dụ AB:12:CD:34:EF:56",
   "smartCube.mac.match": "Khớp với phần cuối tên cube",

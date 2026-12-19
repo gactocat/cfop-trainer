@@ -449,7 +449,7 @@ export const fr: TranslatedMessages = {
   "smartCube.mac.step.restart": "Redémarrez {browser} et reconnectez le cube",
   "smartCube.mac.app.text": "Connectez le cube dans l’app CFOP Trainer sur un iPhone ou un iPad : sa fenêtre du cube connecté affiche l’adresse MAC avec un bouton pour la copier. Copiez-la et collez-la ici.",
   "smartCube.steps.back": "Retour",
-  "smartCube.mac.once": "Une seule fois : l’adresse MAC du cube",
+  "smartCube.mac.once": "Ce cube demande de configurer son adresse MAC une seule fois, la première.",
   "smartCube.mac.fromName": "{tail} vient du nom du cube",
   "smartCube.mac.example": "Par exemple AB:12:CD:34:EF:56",
   "smartCube.mac.match": "Se termine comme le nom du cube",

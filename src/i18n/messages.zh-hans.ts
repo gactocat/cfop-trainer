@@ -453,7 +453,7 @@ export const zhHans: TranslatedMessages = {
   "smartCube.mac.step.restart": "重启 {browser} 后再次连接",
   "smartCube.mac.app.text": "在 iPhone 或 iPad 上用 CFOP Trainer 应用连接魔方，智能魔方窗口会显示 MAC 地址和复制按钮。复制后粘贴到这里。",
   "smartCube.steps.back": "返回",
-  "smartCube.mac.once": "仅首次需要：魔方的 MAC 地址",
+  "smartCube.mac.once": "此魔方只需在首次设置一次 MAC 地址。",
   "smartCube.mac.fromName": "{tail} 取自魔方名称",
   "smartCube.mac.example": "例如 AB:12:CD:34:EF:56",
   "smartCube.mac.match": "与魔方名称的结尾一致",
