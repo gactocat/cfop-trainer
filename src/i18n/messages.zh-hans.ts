@@ -464,7 +464,7 @@ export const zhHans: TranslatedMessages = {
   "smartCube.mac.scan.copy": "复制名为 {name} 的那一行的 Address，粘贴到上方",
   "smartCube.mac.scan.nrf": "如果页面打不开，nRF Connect 等蓝牙应用也会在名称旁显示地址。",
   "smartCube.mac.macos.inspect": "点击 Start scan，再点击名为 {name} 的那一行的 Inspect 连接魔方（在 macOS 上，此页面的 Address 不是真实地址）",
-  "smartCube.mac.macos.menu": "打开屏幕右上角的控制中心（两个开关的图标），按住键盘上的 Option (⌥) 键并点击“蓝牙”，地址显示在魔方名称下方",
+  "smartCube.mac.macos.menu": "打开屏幕右上角的控制中心，按住键盘上的 Option (⌥) 键并点击“蓝牙”，地址显示在魔方名称下方",
   "smartCube.steps.label": "连接步骤",
   "smartCube.steps.cube": "魔方",
   "smartCube.steps.mac": "MAC 地址",

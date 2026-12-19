@@ -164,17 +164,17 @@ const BluetoothGlyph = ({ x, y, className }: { x: number; y: number; className: 
 export function ControlCenterFigure({ cube }: { cube: FigureCube }) {
   return (
     <Figure ui="controlCenter" width={340} height={176} max="max-w-sm">
-      {/* The menu bar, Control Center's icon (two switches) ringed. */}
+      {/* The menu bar, Control Center's icon ringed: two small toggles, one
+          above the other, in a square about the size of the bar's other icons. */}
       <rect x={0} y={0} width={340} height={20} rx={6} className={FRAME} />
       {[150, 172, 194].map((x) => <rect key={x} x={x} y={7} width={10} height={6} rx={2} className={BAR} />)}
-      <g transform="translate(220 4)">
-        <rect x={0} y={0} width={22} height={12} rx={6} className={PAGE} />
-        <rect x={4} y={2.5} width={14} height={3} rx={1.5} className="fill-none stroke-zinc-600 dark:stroke-zinc-300" strokeWidth={1} />
-        <rect x={4} y={6.5} width={14} height={3} rx={1.5} className="fill-none stroke-zinc-600 dark:stroke-zinc-300" strokeWidth={1} />
-        <circle cx={7.5} cy={4} r={1.6} className="fill-zinc-600 dark:fill-zinc-300" />
-        <circle cx={14.5} cy={8} r={1.6} className="fill-zinc-600 dark:fill-zinc-300" />
+      <g transform="translate(226 5)">
+        <rect x={0} y={0.5} width={10} height={3.5} rx={1.75} className="fill-none stroke-zinc-600 dark:stroke-zinc-300" strokeWidth={1} />
+        <rect x={0} y={6} width={10} height={3.5} rx={1.75} className="fill-none stroke-zinc-600 dark:stroke-zinc-300" strokeWidth={1} />
+        <circle cx={1.75} cy={2.25} r={1.75} className="fill-zinc-600 dark:fill-zinc-300" />
+        <circle cx={8.25} cy={7.75} r={1.75} className="fill-zinc-600 dark:fill-zinc-300" />
       </g>
-      <Ring x={220} y={4} w={22} h={12} r={6} />
+      <Ring x={225} y={4.5} w={12} h={11} r={3} />
       <rect x={260} y={7} width={68} height={6} rx={3} className={BAR} />
 
       {/* Control Center: Wi-Fi, then Bluetooth, ringed, with ⌥ held. */}
