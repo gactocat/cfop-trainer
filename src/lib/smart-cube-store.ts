@@ -179,6 +179,8 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectTry = 0;
 // Analytics (lib/analytics.ts): a real cube's connection was reported, so its end is too.
 let announced = false;
+/** The connected cube as analytics names it (brand and model, never its name or MAC), once announced. */
+let announcedCube: { brand: SmartCubeBrand; model: string | null } | null = null;
 
 // For developer notes (diagnostics.ts): the latest gyro report and turns, kept
 // here only, never shown.
@@ -282,13 +284,95 @@ export function trackConnectStep(step: ConnectStep) {
   track('smart_cube_connect_step', step);
 }
 
+type CubeOutcome = 'smart_cube_connected' | 'smart_cube_connect_failed';
+/**
+ * A connection's outcome: the website's event as it is, or, in the iOS app,
+ * the few properties it sends from 1.1 on (native-error-tracking.ts), loaded
+ * only there.
+ */
+function trackOutcome<E extends CubeOutcome>(event: E, properties: AnalyticsEvents[E]) {
+  // Known at build time: the website's bundle has no chunk for the app's tracking.
+  if (process.env.NEXT_PUBLIC_NATIVE_APP !== '1' || !isNativeApp()) {
+    track(event, properties);
+    return;
+  }
+  const { brand } = properties;
+  const model = 'model' in properties ? properties.model : null;
+  const stage = 'stage' in properties ? properties.stage : null;
+  void import('@/lib/native-error-tracking')
+    .then((tracking) => tracking.trackNativeCubeEvent(event, { brand, model, ...(stage ? { stage } : {}) }))
+    .catch(() => {});
+}
+
+/**
+ * The real cube connected now, for the solve and practice events (so the
+ * smart cube figures can be split by brand); null without one or with the
+ * test cube. The model is null until it has been read.
+ */
+export function cubeForAnalytics(): { brand: SmartCubeBrand; model: string | null } | null {
+  if (snapshot.status !== 'connected' || snapshot.virtual || !snapshot.link) return null;
+  return announcedCube ?? { brand: snapshot.link.brand, model: null };
+}
+
+/** A solve or practice event's cube: brand and model when timed by a real cube, else null for both. */
+export function cubeKind(smartCube: boolean): { brand: SmartCubeBrand | null; model: string | null } {
+  const cube = smartCube ? cubeForAnalytics() : null;
+  return { brand: cube?.brand ?? null, model: cube?.model ?? null };
+}
+
 /** Where the smart cube dialog was opened from, for analytics. */
 export type SmartCubeDialogSource = Extract<ConnectStep, { step: 'dialog_opened' }>['source'];
+
+type Unavailable = Extract<ConnectStep, { step: 'bluetooth_unavailable' }>;
+/** Each kind of Bluetooth that cannot be used is reported once per page load. */
+const unavailableSent = new Set<string>();
+/** Each of Unavailable's kinds without its step. */
+type UnavailableKind = Unavailable extends infer U ? (U extends Unavailable ? Omit<U, 'step'> : never) : never;
+function reportUnavailable(step: UnavailableKind) {
+  const key = `${step.reason}:${step.detail}`;
+  if (unavailableSent.has(key)) return;
+  unavailableSent.add(key);
+  trackConnectStep({ step: 'bluetooth_unavailable', ...step } as Unavailable);
+}
+
+/** Whether the system's Bluetooth is on, as the browser says (null when it cannot say). */
+async function bluetoothAvailable(): Promise<boolean | null> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.bluetooth?.getAvailability) return null;
+    return await navigator.bluetooth.getAvailability();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why Bluetooth cannot be used here, for analytics: no Web Bluetooth in this
+ * browser (iPhone's Safari, Firefox...), or Bluetooth off. Checked as the
+ * dialog opens, without waiting on it.
+ */
+function checkBluetooth() {
+  if (isNativeApp()) return;
+  const unsupported = unsupportedReason();
+  if (unsupported) {
+    reportUnavailable({ reason: 'no_web_bluetooth', detail: unsupported });
+    return;
+  }
+  void bluetoothAvailable().then((available) => {
+    if (available === false) reportUnavailable({ reason: 'off', detail: 'availability' });
+  });
+}
+
+/** How long the browser's chooser was open, as a range (it never says whether it listed a cube). */
+function openFor(since: number): '<3s' | '3-10s' | '10-30s' | '30s+' {
+  const seconds = (performance.now() - since) / 1000;
+  return seconds < 3 ? '<3s' : seconds < 10 ? '3-10s' : seconds < 30 ? '10-30s' : '30s+';
+}
 
 /** Open the smart cube dialog (unless it is open already), noting where from. */
 export function openSmartCubeDialog(source: SmartCubeDialogSource) {
   if (getAppDialog() === 'smartCube') return;
   trackConnectStep({ step: 'dialog_opened', source });
+  checkBluetooth();
   openAppDialog('smartCube');
 }
 
@@ -301,7 +385,7 @@ function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily |
   failureReported = true;
   const message = error instanceof Error ? error.message : '';
   const timedOut = /time(d)? ?out/i.test(message);
-  track('smart_cube_connect_failed', {
+  trackOutcome('smart_cube_connect_failed', {
     brand: family?.brand ?? null,
     // The protocol is known once connected, or when the brand has only one.
     protocol: connection?.protocol ?? (family && family.protocols.length === 1 ? family.protocols[0].id : null),
@@ -309,6 +393,7 @@ function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily |
     attempt: attempts,
     via: attemptVia,
     flag: advertisementsFlag(),
+    platform: 'web',
   });
 }
 
@@ -340,12 +425,17 @@ function onEvent(event: CubeEvent) {
           update({ verify: true });
           trackConnectStep({ step: 'verify_shown' });
         }
-        track('smart_cube_connected', {
-          model: analyticsModel(connection.protocol, event.hardwareName ?? null, connection.deviceName),
+        const model = analyticsModel(connection.protocol, event.hardwareName ?? null, connection.deviceName);
+        announcedCube = { brand: connection.brand, model };
+        trackOutcome('smart_cube_connected', {
+          model,
           brand: connection.brand,
           protocol: connection.protocol,
           screen: window.location.pathname,
           flag: advertisementsFlag(),
+          attempt: attempts,
+          via: attemptVia,
+          platform: 'web',
         });
       }
       // A readable model name proves the MAC decrypts the data; remember it.
@@ -499,6 +589,7 @@ function endConnection(status: SmartCubeStatus, problem: SmartCubeProblem | null
   stopReconnect();
   // The test cube is not offered again as the cube to reconnect.
   if (snapshot.virtual) chosen = null;
+  announcedCube = null;
   if (announced) {
     announced = false;
     track('smart_cube_disconnected', { reason: problem === null ? 'user' : problem === 'lost' ? 'lost' : 'other' });
@@ -706,20 +797,32 @@ export async function connect(typedMac = '', brand: SmartCubeBrand | null = null
   update({ status: 'choosing', problem: null });
   let device: BluetoothDevice;
   trackConnectStep({ step: 'chooser_opened' });
+  const openedAt = performance.now();
   try {
     // First await in the handler, so the click still counts as the user's gesture.
     device = await requestCube(brand ? CUBE_FAMILIES.filter((f) => f.brand === brand).flatMap((f) => f.prefixes) : undefined);
   } catch (error) {
     // Closing the dialog without choosing ends up here too: not a failed
     // attempt, but noted as a step (the error's name only, such as
-    // NotFoundError when no adapter is there).
-    const name = error instanceof Error ? error.name : null;
-    const cancelled = error instanceof Error && /cancel/i.test(error.message);
-    trackConnectStep({ step: 'chooser_closed', result: cancelled ? 'cancelled' : 'error', error_name: cancelled ? null : name });
+    // NotFoundError when no adapter is there). The browser never says
+    // whether the chooser listed a cube: how long it was open, and whether
+    // Bluetooth was on, tell a quick close from a wait for a cube that never
+    // showed.
+    const open_for = openFor(openedAt);
     update({ status: 'idle' });
+    const name = error instanceof Error ? error.name : null;
+    const message = error instanceof Error ? error.message : '';
+    const cancelled = /cancel/i.test(message);
+    const bluetooth = await bluetoothAvailable();
+    trackConnectStep({ step: 'chooser_closed', result: cancelled ? 'cancelled' : 'error', error_name: cancelled ? null : name, open_for, bluetooth });
+    // Chrome says "globally disabled" when a policy or the browser's settings turn Web Bluetooth off.
+    if (/globally disabled/i.test(message)) reportUnavailable({ reason: 'denied', detail: 'policy' });
+    else if (name === 'SecurityError' || name === 'NotAllowedError') reportUnavailable({ reason: 'denied', detail: name });
+    else if (!cancelled && name === 'NotFoundError' && /adapter/i.test(message)) reportUnavailable({ reason: 'off', detail: 'no_adapter' });
+    else if (bluetooth === false) reportUnavailable({ reason: 'off', detail: 'availability' });
     return;
   }
-  trackConnectStep({ step: 'chooser_closed', result: 'picked', error_name: null });
+  trackConnectStep({ step: 'chooser_closed', result: 'picked', error_name: null, open_for: openFor(openedAt), bluetooth: true });
   const family = cubeFamily(device.name);
   newAttempt('chooser');
   chosen = {

@@ -1,8 +1,10 @@
 // The iOS app's errors, to PostHog's error tracking, from version 1.1 on
-// (1.0 declared no crash data to the App Store). Exceptions only: uncaught
-// errors and unhandled rejections (a React render error with no boundary
-// reaches the page as one), as the website sends them. Nothing else: no
-// page views, events, replay, heatmaps, autocapture, surveys or flags.
+// (1.0 declared no crash data to the App Store): uncaught errors and
+// unhandled rejections (a React render error with no boundary reaches the
+// page as one), as the website sends them. Besides them, only whether a smart
+// cube connected or failed to (brand, model, stage), to count smart cube use
+// in the app as on the website. Nothing else: no page views, other events,
+// replay, heatmaps, autocapture, surveys or flags.
 // Redacted as the website's (analytics.ts `scrub`: email addresses, IDs,
 // smart cube names and MACs), no account ID, no person profile, nothing
 // stored (cookieless, memory). Never from a developer (`audienceGate`).
@@ -16,6 +18,7 @@ import { audienceGate, scrub } from '@/lib/analytics';
 import { appInfo } from '@/lib/app-info';
 import { versionAtLeast } from '@/lib/app-version';
 import { NativeBridge, type NativeAppInfo } from '@/lib/native';
+import type { SmartCubeBrand } from '@/lib/smart-cube/cube-protocol';
 
 /** The first version whose App Privacy answers include crash data. */
 export const ERRORS_FROM_VERSION = '1.1';
@@ -25,6 +28,17 @@ const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
 const APP_URL_QUERY = /(capacitor:\/\/localhost[^\s?#"'()]*)[?#][^\s"'()]*/g;
 
 let started = false;
+let client: PostHog | null = null;
+
+/** The only events the app sends: its errors, and a smart cube's connection or failure. */
+export const NATIVE_EVENTS = ['$exception', 'smart_cube_connected', 'smart_cube_connect_failed'] as const;
+export type NativeCubeEvent = 'smart_cube_connected' | 'smart_cube_connect_failed';
+export interface NativeCubeProperties {
+  brand: SmartCubeBrand | null;
+  model: string | null;
+  /** On a failure: where the attempt stopped. */
+  stage?: string;
+}
 
 function bareAppUrls(value: unknown): unknown {
   if (typeof value === 'string') return value.replace(APP_URL_QUERY, '$1');
@@ -33,12 +47,17 @@ function bareAppUrls(value: unknown): unknown {
   return value;
 }
 
-/** An exception's properties as they may leave the device. */
+/** An event's properties as they may leave the device (URLs bare, no referrer, errors redacted). */
 export function exceptionProperties(properties: Properties): Properties {
   const out = bareAppUrls(properties) as Properties;
   for (const key of ['$referrer', '$referring_domain', '$initial_referrer', '$initial_referring_domain']) delete out[key];
   scrub(out);
   return out;
+}
+
+/** A smart cube's connection or failure, from 1.1 on (smart-cube-store.ts); nothing before then, in a debug build only logged. */
+export function trackNativeCubeEvent(event: NativeCubeEvent, properties: NativeCubeProperties) {
+  client?.capture(event, { ...properties, platform: 'ios' });
 }
 
 /** Starts sending the app's errors when its version allows (native-runtime.ts). */
@@ -55,6 +74,7 @@ export async function startErrorTracking() {
     return;
   }
   init(posthog, info);
+  client = posthog;
   if (info.debug && info.testError) throwTestErrors(info.testError);
 }
 
@@ -93,7 +113,7 @@ function init(posthog: PostHog, info: NativeAppInfo) {
     save_referrer: false,
     save_campaign_params: false,
     before_send: (event) => {
-      if (!event || event.event !== '$exception' || audienceGate() !== 'open') return null;
+      if (!event || !(NATIVE_EVENTS as readonly string[]).includes(event.event) || audienceGate() !== 'open') return null;
       event.properties = exceptionProperties(event.properties);
       if (info.debug) {
         // Never sent from a debug build: shown in the device's log instead.

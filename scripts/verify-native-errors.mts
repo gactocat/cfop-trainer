@@ -2,10 +2,11 @@
 // node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts
 //
 // The iOS app's error reports (lib/native-error-tracking.ts): sent from 1.1
-// on only, redacted as the website's, the app's own URLs without queries.
+// on only, redacted as the website's, the app's own URLs without queries;
+// besides them only a smart cube's connection or failure.
 import assert from 'node:assert/strict';
 import { versionAtLeast } from '@/lib/app-version';
-import { ERRORS_FROM_VERSION, exceptionProperties } from '@/lib/native-error-tracking';
+import { ERRORS_FROM_VERSION, NATIVE_EVENTS, exceptionProperties, trackNativeCubeEvent } from '@/lib/native-error-tracking';
 
 assert.equal(ERRORS_FROM_VERSION, '1.1');
 assert.ok(!versionAtLeast('1.0', ERRORS_FROM_VERSION), '1.0 sends nothing');
@@ -31,5 +32,14 @@ assert.equal(out.$app_version, '1.1');
 const exception = (out.$exception_list as { value: string; stacktrace: { frames: { filename: string }[] } }[])[0];
 assert.match(exception.value, /\[email\].*\[id\].*\[cube\].*\[mac\]/);
 assert.equal(exception.stacktrace.frames[0].filename, 'capacitor://localhost/_next/static/chunks/app.js', 'script files kept to map to source');
+
+// The only events the app sends.
+assert.deepEqual([...NATIVE_EVENTS], ['$exception', 'smart_cube_connected', 'smart_cube_connect_failed']);
+// A smart cube event keeps its brand, model and stage; its page URL loses the query.
+const cube = exceptionProperties({ brand: 'gan', model: 'GANi4', stage: 'not_found', platform: 'ios', $current_url: `capacitor://localhost/pll/random/?x=${id}` });
+assert.deepEqual([cube.brand, cube.model, cube.stage, cube.platform], ['gan', 'GANi4', 'not_found', 'ios']);
+assert.equal(cube.$current_url, 'capacitor://localhost/pll/random/');
+// Before tracking has started (below 1.1, or no key), a cube event goes nowhere and does not throw.
+trackNativeCubeEvent('smart_cube_connected', { brand: 'gan', model: 'GANi4' });
 
 console.log('verify-native-errors: ok');

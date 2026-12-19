@@ -9,10 +9,10 @@ The website has two analytics services, both without cookies:
   Session replay runs on a second PostHog instance
   (`src/lib/analytics-replay.ts`, see "Session replay").
 
-The iOS app has neither, except its errors from version 1.1 on (see "iOS
-app errors" below). The static export inlines `NEXT_PUBLIC_NATIVE_APP`, so
+The iOS app has neither, except its errors and whether a smart cube
+connected from version 1.1 on (see "iOS app errors" below). The static export inlines `NEXT_PUBLIC_NATIVE_APP`, so
 Vercel Web Analytics, the recorder and `analytics.ts`'s counting instance are
-not in it; `posthog-js` is, for the error reports only, loaded when the app's
+not in it; `posthog-js` is, for those reports only, loaded when the app's
 version is 1.1 or later. The App Store privacy answers for 1.0 stay as they
 are.
 
@@ -148,17 +148,17 @@ table in step with them.
 | `$autocapture` | A click or form submit | PostHog's own, masked |
 | `$$heatmap` | Clicks and mouse rests, every few seconds | PostHog's own: points per page (origin and path) |
 | `$exception` | An uncaught exception or unhandled rejection | PostHog's own, through `redact` |
-| `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's model: a GAN Gen4 cube's hardware name such as `GANi4`, for other cubes the model without any part of the MAC their names end with, such as `GAN12ui`, `WCU_MY32`, `QiYi AI Smart Cube`), `brand` (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), `protocol` (`gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube`; MoYu AI 2023 is `moyu` with `gen2`), `screen` (the path it was connected on), `flag` (the browser reads advertisements, Chrome's experimental flag, so a GAN cube's MAC; false in the iOS app). Events from before 2026-12-04 have no `brand` or `protocol` (all were GAN `gen4`), from before 2026-12-19 no `flag` |
-| `smart_cube_connect_failed` | An attempt to connect a cube fails, once per attempt (not the test cube; closing the browser's chooser is no attempt) | `brand` and `protocol` as above when known (null when no cube was picked, or the protocol was not yet found among a brand's several), `stage`: `mac_needed` (the MAC could not be read or worked out, so it is asked for; in the browser only after the Device Information guesses, none of which read, and never with what was read), `decrypt_failed` (the cube's data could not be read with the MAC, or a MoYu / QiYi cube answered none of the MACs tried), `unsupported` (a name the app does not know, or none of the brand's protocols on the cube), `timeout` (connected but never heard from, or the system timed out), `failed` (anything else, such as a GATT error). The code also names `not_found`, `bluetooth_off` and `bluetooth_denied`, which only the iOS app meets and so are never sent; `attempt` (this page load's attempt, from 1), `via` (`chooser`: started from the browser's chooser; `field`: a MAC typed on the MAC step; `reconnect`: Reconnect), `flag` as on `smart_cube_connected`. From before 2026-12-19 without `attempt`, `via` and `flag` |
-| `smart_cube_connect_step` | A step of connecting in the browser (not the iOS app), from 2026-12-19, so where people stop shows | `step`: `dialog_opened` (with `source`: `home`, the top page's row; `toolbar`, a solve's or practice's connect button; `monitor`, the cube monitor; `auto`, opened by itself as the MAC is needed), `model_picked` (with `brand`, or `unknown` for "not sure"; only on a device that has not connected a cube), `chooser_opened`, `chooser_closed` (with `result`: `picked`, `cancelled`, `error`, and `error_name`, the error's name only, such as `NotFoundError`), `mac_shown` (the MAC step), `mac_guide_opened` (with `way`: `internals`, `flag`, `app`, and `mac-menu` on 2026-12-19 only, macOS's Control Center, since dropped; again when the tab changes while open), `mac_submitted` (with `format`: `colons`, `dashes`, `plain`, `mixed`, `manufacturer_data` (the Bluetooth page's Manufacturer Data pasted, from 2026-12-19), `invalid`, and `tail_matches`, whether the MAC ends as the cube's name does, null when the name gives no digits; never the MAC), `verify_shown` (the check after a device's first connection), `verify_passed` (a turn came in on it) |
+| `smart_cube_connected` | A cube's model is first read after connecting (not the test cube) | `model` (the cube's model: a GAN Gen4 cube's hardware name such as `GANi4`, for other cubes the model without any part of the MAC their names end with, such as `GAN12ui`, `WCU_MY32`, `QiYi AI Smart Cube`), `brand` (`gan`, `moyu`, `qiyi`, `giiker`, `gocube`), `protocol` (`gen2`, `gen3`, `gen4`, `moyu32`, `qiyi`, `giiker`, `gocube`; MoYu AI 2023 is `moyu` with `gen2`), `screen` (the path it was connected on), `flag` (the browser reads advertisements, Chrome's experimental flag, so a GAN cube's MAC; false in the iOS app). `attempt` and `via` as on `smart_cube_connect_failed` (so an attempt's steps, failure or success are joined by `$session_id` and `attempt`), `platform` (`web`; the iOS app's are `ios`, see "iOS app errors"). Events from before 2026-12-04 have no `brand` or `protocol` (all were GAN `gen4`), from before 2026-12-19 no `flag`, from before 2026-12-20 no `attempt`, `via` or `platform` |
+| `smart_cube_connect_failed` | An attempt to connect a cube fails, once per attempt (not the test cube; closing the browser's chooser is no attempt) | `brand` and `protocol` as above when known (null when no cube was picked, or the protocol was not yet found among a brand's several), `stage`: `mac_needed` (the MAC could not be read or worked out, so it is asked for; in the browser only after the Device Information guesses, none of which read, and never with what was read), `decrypt_failed` (the cube's data could not be read with the MAC, or a MoYu / QiYi cube answered none of the MACs tried), `unsupported` (a name the app does not know, or none of the brand's protocols on the cube), `timeout` (connected but never heard from, or the system timed out), `failed` (anything else, such as a GATT error). The code also names `not_found`, `bluetooth_off` and `bluetooth_denied`, which only the iOS app meets and so are never sent; `attempt` (this page load's attempt, from 1), `via` (`chooser`: started from the browser's chooser; `field`: a MAC typed on the MAC step; `reconnect`: Reconnect), `flag` as on `smart_cube_connected`, `platform` (`web`). From before 2026-12-19 without `attempt`, `via` and `flag`, from before 2026-12-20 without `platform`. A Bluetooth that cannot be used (no Web Bluetooth, off, denied) is no attempt: it is `smart_cube_connect_step`'s `bluetooth_unavailable` |
+| `smart_cube_connect_step` | A step of connecting in the browser (not the iOS app), from 2026-12-19, so where people stop shows | `step`: `dialog_opened` (with `source`: `home`, the top page's row; `toolbar`, a solve's or practice's connect button; `monitor`, the cube monitor; `auto`, opened by itself as the MAC is needed), `model_picked` (with `brand`, or `unknown` for "not sure"; only on a device that has not connected a cube), `chooser_opened`, `chooser_closed` (with `result`: `picked`, `cancelled`, `error`, and `error_name`, the error's name only, such as `NotFoundError`; from 2026-12-20 also `open_for`, how long the chooser was open: `<3s`, `3-10s`, `10-30s`, `30s+`, and `bluetooth`, whether Bluetooth was on by `navigator.bluetooth.getAvailability()`, null when the browser cannot say. The browser never tells whether the chooser listed a cube: `cancelled` after `<3s` is mostly closed without looking, after `10-30s` or more mostly no cube showed, and with `bluetooth: false` the chooser could list nothing), `bluetooth_unavailable` (from 2026-12-20, once per page load for each kind: `reason` `no_web_bluetooth` as the dialog opens in a browser without Web Bluetooth, with `detail` `ios` (an iPhone or iPad), `safari`, `firefox`, `insecure` or `browser`; `off`, with `detail` `availability` (`getAvailability()` false as the dialog opens or the chooser closes) or `no_adapter` (the chooser's `NotFoundError` "Bluetooth adapter not available"); `denied`, with `detail` `SecurityError` or `NotAllowedError` (the chooser refused: the site's Bluetooth permission blocked, or not from a click) or `policy` (Web Bluetooth "globally disabled" by a policy or the browser's settings)), `mac_shown` (the MAC step), `mac_guide_opened` (with `way`: `internals`, `flag`, `app`, and `mac-menu` on 2026-12-19 only, macOS's Control Center, since dropped; again when the tab changes while open), `mac_submitted` (with `format`: `colons`, `dashes`, `plain`, `mixed`, `manufacturer_data` (the Bluetooth page's Manufacturer Data pasted, from 2026-12-19), `invalid`, and `tail_matches`, whether the MAC ends as the cube's name does, null when the name gives no digits; never the MAC), `verify_shown` (the check after a device's first connection), `verify_passed` (a turn came in on it) |
 | `smart_cube_disconnected` | A connected cube's connection ends | `reason`: `user` (disconnected by hand), `lost` (reconnecting gave up), `other` |
 | `smart_cube_reconnect` | A lost cube comes back, or reconnecting gives up | `success` |
 | `practice_started` | A practice's first attempt starts, and again when the way it runs changes | `practice` (`f2l`, `oll`, `pll`), `scope` (`random`, `case`), `setup` (with a setup), `smart_cube`, `auf` (`pre-applied`, `in-algorithm`, `random`), `auto_next` (seconds before the next case by itself, 1 to 3; null when off or without a smart cube) |
-| `practice_attempt` | Each solve recorded in a practice | `practice`, `scope`, `smart_cube`, `recognition` (recognition was timed) |
+| `practice_attempt` | Each solve recorded in a practice | `practice`, `scope`, `smart_cube`, `recognition` (recognition was timed), `brand` and `model` (the real smart cube connected while timed, as on `smart_cube_connected`; null for both when timed by hand or with the test cube, `model` also until the cube has said it; from 2026-12-20) |
 | `practice_session_viewed` | The practice's session page is opened | `practice`, `scope` |
 | `practice_attempt_viewed` | One attempt is opened from the practice's session page | `practice`, `scope` |
-| `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube` |
-| `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show) |
+| `solve_started` | A solve's timer starts | `mode` (`cfop`, `cross`, `f2l`, `ll`), `smart_cube`, `brand`, `model` (as on `practice_attempt`) |
+| `solve_completed` | A solve is recorded | `mode`, `smart_cube`, `penalty` (`none`, `plus2`, `dnf`), `stages` (it has stages to show), `brand`, `model` (as on `practice_attempt`) |
 | `practice_time_viewed` | One of a case's times is opened from its times | `practice`, `cube` (whether a smart cube's record of the attempt is shown) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
 | `stats_opened` | The Stats page (Full Solve's figures) is opened (`/stats`), from the top page's Solve panel or Full Solve's records | none |
@@ -175,6 +175,11 @@ table in step with them.
 | `account_deleted` | An account is deleted | none |
 | `language_changed` | The language is chosen in the settings | `language` |
 | `theme_changed` | The theme is chosen in the settings | `theme` (`system`, `light`, `dark`) |
+
+The smart cube KPI is the visitors who solved or practised with one: a
+`solve_completed` or `practice_attempt` with `smart_cube: true`, split by
+`brand` (and `model`). The daily report's smart cube section
+([reports](reports.md)) counts it with the connecting funnel above.
 
 Never send an email address, account ID, record ID, a typed name (a set's
 name), or a smart cube's name or MAC address. A new event or property also
@@ -238,7 +243,9 @@ it is: its App Privacy answers declare no crash data. The draft of the
 answers and policy text for 1.1 is in
 [docs/app-store/1.1-privacy.md](app-store/1.1-privacy.md).
 
-Sent: `$exception` only, the same errors as the website's: uncaught errors
+Sent: `$exception`, and from the smart cube's connection only
+`smart_cube_connected` and `smart_cube_connect_failed` (below). The errors
+are the same as the website's: uncaught errors
 and unhandled promise rejections (a React render error with no boundary
 reaches the page as an uncaught error), never the console. Each is redacted
 as the website's (`scrub` in `analytics.ts`: email addresses, IDs, smart
@@ -251,10 +258,22 @@ cube names and MACs, URLs without query or hash, the app's own
 - what posthog-js adds to every event (the library's version, screen size,
   language, time zone, the page's path)
 
-Not sent: page views, page leaves, the app's events (`track` stays off in the
-export), session replay, heatmaps, autocapture, dead clicks, web vitals,
+The two smart cube events (`trackNativeCubeEvent`, called by
+`smart-cube-store.ts` in the app in place of `track`) carry `brand`, `model`
+(on a connection: as on the website's, never the cube's name or MAC; null on
+a failure) and, on a failure, `stage` (`not_found`: a scan found no cube;
+`bluetooth_off`, `bluetooth_denied`, `mac_needed`, `decrypt_failed`,
+`unsupported`, `timeout`, `failed` as on the website), with `platform: "ios"`
+and what every event carries above. No `attempt`, `via`, `flag` or
+`screen`, and no step events. They go through the same `before_send` as the
+errors: never below 1.1, never from a developer, only logged in a debug
+build. Version 1.0 sends neither.
+
+Not sent: page views, page leaves, the app's other events (`track` stays off
+in the export), session replay, heatmaps, autocapture, dead clicks, web vitals,
 surveys, product tours, and no feature flags or remote scripts are loaded.
-`before_send` drops every event that is not `$exception`. No account ID, no
+`before_send` drops every event but `$exception`, `smart_cube_connected` and
+`smart_cube_connect_failed`. No account ID, no
 person profile (`person_profiles: 'never'`), and nothing stored on the
 device (`cookieless_mode: 'always'`, `persistence: 'memory'`).
 
@@ -279,6 +298,9 @@ xcrun simctl launch booted com.gactocat.cfoptrainer -CFOPVersion 1.1 \
   -CFOPTestError 'test a@b.co 123e4567-e89b-12d3-a456-426614174000 GAN12345 AB:CD:EF:12:34:56'
 xcrun simctl spawn booted log show --last 2m --style compact --predicate 'eventMessage CONTAINS "error-tracking"'
 ```
+
+The smart cube events log the same way (`error-tracking` lines) when a cube
+connects or fails to in a debug build launched with `-CFOPVersion 1.1`.
 
 Without `-CFOPVersion 1.1` (the project's version is 1.0) nothing is logged.
 

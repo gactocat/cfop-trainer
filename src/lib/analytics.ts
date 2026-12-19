@@ -4,7 +4,8 @@
 // else. None of it is sent from the iOS app, without a project key, from
 // any host but cfop.app (local, preview deployments) or from a developer
 // (dev_users, or developer mode on this device); the iOS app sends its
-// errors only, from 1.1 on (native-error-tracking.ts). Events carry no email
+// errors and a smart cube's connection or failure only, from 1.1 on
+// (native-error-tracking.ts). Events carry no email
 // address, account ID or smart cube identifier, and no one is identified:
 // PostHog counts visitors by a hash it makes on its servers. Each event
 // carries `visitor_type` (new or returning) and `days_since_first_visit` (a
@@ -26,13 +27,26 @@ import { SITE_URL } from '@/lib/site-metadata';
 import { firstVisit, type FirstVisit } from '@/lib/visitor-type';
 import type { Practice } from '@/types/practice';
 import type { SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
+import type { SmartCubeUnsupported } from '@/lib/smart-cube/support';
 
 type Scope = 'random' | 'case';
+/**
+ * The smart cube connected while timing, so its figures split by brand:
+ * null for both when timed by hand or with no real cube connected (the model
+ * also until the cube has said it).
+ */
+interface SmartCubeKind { brand: SmartCubeBrand | null; model: string | null }
 type From = 'result' | 'record';
 
 /** Every event the app sends, with its properties. See docs/analytics.md. */
 export interface AnalyticsEvents {
-  smart_cube_connected: { model: string | null; brand: SmartCubeBrand; protocol: SmartCubeProtocolId; screen: string; flag: boolean };
+  smart_cube_connected: {
+    model: string | null; brand: SmartCubeBrand; protocol: SmartCubeProtocolId; screen: string; flag: boolean;
+    /** This page load's attempt, from 1, and how it was started (as on a failure). */
+    attempt: number;
+    via: 'chooser' | 'field' | 'reconnect';
+    platform: 'web';
+  };
   smart_cube_connect_failed: {
     brand: SmartCubeBrand | null;
     protocol: SmartCubeProtocolId | null;
@@ -42,12 +56,22 @@ export interface AnalyticsEvents {
     via: 'chooser' | 'field' | 'reconnect';
     /** The browser reads advertisements (Chrome's experimental flag). */
     flag: boolean;
+    platform: 'web';
   };
   smart_cube_connect_step:
     | { step: 'dialog_opened'; source: 'home' | 'toolbar' | 'monitor' | 'auto' }
     | { step: 'model_picked'; brand: SmartCubeBrand | 'unknown' }
     | { step: 'chooser_opened' }
-    | { step: 'chooser_closed'; result: 'picked' | 'cancelled' | 'error'; error_name: string | null }
+    | {
+      step: 'chooser_closed'; result: 'picked' | 'cancelled' | 'error'; error_name: string | null;
+      /** How long the chooser was open: the browser never says whether it listed a cube. */
+      open_for: '<3s' | '3-10s' | '10-30s' | '30s+';
+      /** Bluetooth was on (navigator.bluetooth.getAvailability), null when the browser cannot say. */
+      bluetooth: boolean | null;
+    }
+    | { step: 'bluetooth_unavailable'; reason: 'no_web_bluetooth'; detail: SmartCubeUnsupported }
+    | { step: 'bluetooth_unavailable'; reason: 'off'; detail: 'availability' | 'no_adapter' }
+    | { step: 'bluetooth_unavailable'; reason: 'denied'; detail: 'SecurityError' | 'NotAllowedError' | 'policy' }
     | { step: 'mac_shown' }
     | { step: 'mac_guide_opened'; way: 'internals' | 'flag' | 'app' }
     | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'manufacturer_data' | 'invalid'; tail_matches: boolean | null }
@@ -56,10 +80,10 @@ export interface AnalyticsEvents {
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };
   smart_cube_reconnect: { success: boolean };
   practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart; auto_next: number | null };
-  practice_attempt: { practice: Practice; scope: Scope; smart_cube: boolean; recognition: boolean };
+  practice_attempt: { practice: Practice; scope: Scope; smart_cube: boolean; recognition: boolean } & SmartCubeKind;
   practice_session_viewed: { practice: Practice; scope: Scope };
-  solve_started: { mode: SolveMode; smart_cube: boolean };
-  solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean };
+  solve_started: { mode: SolveMode; smart_cube: boolean } & SmartCubeKind;
+  solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean } & SmartCubeKind;
   solve_record_viewed: { mode: SolveMode };
   stats_opened: Record<string, never>;
   share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }

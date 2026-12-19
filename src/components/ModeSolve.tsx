@@ -20,6 +20,7 @@ import { FACE_COLOUR } from '@/lib/smart-cube/holding';
 import { saveSolve } from '@/lib/solve-store';
 import { inspectionPenalty } from '@/lib/solve/inspection';
 import { track } from '@/lib/analytics';
+import { cubeKind } from '@/lib/smart-cube-store';
 import { modeHandSolve, modeRecordStages } from '@/lib/solve/mode-record';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_MODE_CROSS, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
@@ -154,6 +155,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     spend(solve.scramble);
     track('solve_completed', {
       mode, smart_cube: solve.timer === 'cube', penalty: solve.penalty ?? 'none', stages: (modeRecordStages(solve)?.length ?? 0) > 0,
+      ...cubeKind(solve.timer === 'cube'),
     });
     setLatest(solve);
     setTimer(null);
@@ -169,7 +171,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     if (!scramble) return;
     setInspecting(null);
     setTimer({ by, since: performance.now(), scramble, ...fromInspection(inspectionMs) });
-    track('solve_started', { mode, smart_cube: by === 'cube' });
+    track('solve_started', { mode, smart_cube: by === 'cube', ...cubeKind(by === 'cube') });
   };
   // Stopped on screen: a cube solve stopped this way is timed on screen too.
   const stopByHand = (penalty?: Penalty) => {

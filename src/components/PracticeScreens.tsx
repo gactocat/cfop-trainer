@@ -13,6 +13,7 @@ import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { track } from '@/lib/analytics';
+import { cubeKind } from '@/lib/smart-cube-store';
 import { aufStartOf } from '@/lib/auf-start';
 import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
@@ -304,7 +305,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   useEffect(() => {
     if (latestKey === null || latestKey === reportedKey.current) return;
     reportedKey.current = latestKey;
-    track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null });
+    track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null, ...cubeKind(withCube) });
   }, [latestKey, results, practice, scope, withCube]);
 
   // The timer screen has the page to itself but the header's back and
