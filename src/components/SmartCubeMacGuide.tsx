@@ -21,7 +21,7 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 
 // The web's ways to a GAN cube's MAC address, folded into one band under the
 // MAC step's field (GuideBand, as the drills' guides): the browser's
-// Bluetooth page (Windows, Android, ChromeOS, Linux), the Bluetooth menu on
+// Bluetooth page (Windows, Android, ChromeOS, Linux), Control Center on
 // a Mac, the browser's flag to read it by itself, or the iOS app. Its first
 // tab is the way that suits this system (mac-guide.ts). The browser's own
 // pages cannot be opened from a site, so their addresses are copied.
@@ -57,36 +57,38 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
         <Segmented label={t('smartCube.mac.guide.pick', { count: env.ways.length })} value={way} onChange={choose}
           options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
       </div>
-      {(way === 'internals' || way === 'mac-menu') && (
-        <ol data-ui={`SmartCubeMacGuide.${way}`} className="space-y-1.5">
+      {way === 'internals' && (
+        <ol data-ui="SmartCubeMacGuide.internals" className="space-y-1.5">
           <Step n={1}>
             <p>{t('smartCube.mac.step.paste')}</p>
             <CopyText text={internalsUrl(env.browser)} />
             <AddressBarFigure url={internalsUrl(env.browser)} />
           </Step>
-          {way === 'internals' ? (
-            <>
-              <Step n={2}>
-                <p>{t('smartCube.mac.scan.start')}</p>
-                <InternalsFigure url={internalsUrl(env.browser)} mark="scan" cube={drawn} />
-              </Step>
-              <Step n={3}>
-                <p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p>
-                <InternalsFigure url={internalsUrl(env.browser)} mark="copy" cube={drawn} />
-              </Step>
-            </>
-          ) : (
-            <>
-              <Step n={2}>
-                <p>{t('smartCube.mac.macos.inspect', { name: cubeName })}</p>
-                <InternalsFigure url={internalsUrl(env.browser)} mark="inspect" cube={drawn} />
-              </Step>
-              <Step n={3}>
-                <p>{t('smartCube.mac.macos.menu')}</p>
-                <ControlCenterFigure cube={drawn} />
-              </Step>
-            </>
-          )}
+          <Step n={2}>
+            <p>{t('smartCube.mac.scan.start')}</p>
+            <InternalsFigure url={internalsUrl(env.browser)} mark="scan" cube={drawn} />
+          </Step>
+          <Step n={3}>
+            <p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p>
+            <InternalsFigure url={internalsUrl(env.browser)} mark="copy" cube={drawn} />
+          </Step>
+        </ol>
+      )}
+      {/* On a Mac the browser's page shows a made-up address, but its Inspect
+          connects the cube, which Control Center's Bluetooth then lists with
+          its real address. */}
+      {way === 'mac-menu' && (
+        <ol data-ui="SmartCubeMacGuide.mac-menu" className="space-y-1.5">
+          <Step n={1}>
+            <p>{t('smartCube.mac.step.paste')}</p>
+            <CopyText text={internalsUrl(env.browser)} />
+            <p>{t('smartCube.mac.macos.inspect', { name: cubeName })}</p>
+            <InternalsFigure url={internalsUrl(env.browser)} mark="inspect" cube={drawn} />
+          </Step>
+          <Step n={2}>
+            <p>{t('smartCube.mac.macos.menu')}</p>
+            <ControlCenterFigure cube={drawn} />
+          </Step>
         </ol>
       )}
       {way === 'internals' && env.os === 'android' && (
