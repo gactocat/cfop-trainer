@@ -11,7 +11,7 @@ import { holdingFrame } from '@/lib/smart-cube/holding';
 import { nameMacSuffix } from '@/lib/smart-cube/device-info';
 import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
 import { cubeFamily } from '@/lib/smart-cube/protocols';
-import type { SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import type { BluetoothOs, SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import { isNativeApp } from '@/lib/native';
 import {
   connect,
@@ -19,11 +19,13 @@ import {
   connectChosen,
   connectFound,
   connectLast,
+  currentBluetoothOs,
   disconnect,
   finishVerify,
   hasChosenDevice,
   leaveMacStep,
   openBluetoothSettings,
+  retryBluetooth,
   startScan,
   stopScan,
   subscribeTurns,
@@ -81,6 +83,8 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   if (cube.status === 'connected' && cube.reconnecting) return 'smartCube.status.reconnecting';
   const unsupported = cube.status === 'connected' ? null : unsupportedReason();
   if (unsupported) return UNSUPPORTED[unsupported];
+  // The browser shows the steps to turn it on beside this (BluetoothOffGuide), not the iOS app's words.
+  if (cube.problem === 'bluetooth-off' && cube.status !== 'connected' && !isNativeApp()) return 'smartCube.problem.bluetoothOffWeb';
   if (cube.problem && cube.status !== 'connected') return PROBLEM[cube.problem];
   return STATUS[cube.status];
 }
@@ -148,12 +152,61 @@ function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   );
 }
 
+/** Where each system turns Bluetooth on, in its own menu names; one line for the rest. */
+const BLUETOOTH_STEPS: Record<BluetoothOs, MessageKey> = {
+  windows: 'smartCube.bluetoothOff.windows',
+  macos: 'smartCube.bluetoothOff.macos',
+  android: 'smartCube.bluetoothOff.android',
+  chromeos: 'smartCube.bluetoothOff.other',
+  linux: 'smartCube.bluetoothOff.other',
+  other: 'smartCube.bluetoothOff.other',
+};
+
+/** In the browser with Bluetooth off: where to turn it on for this system, and Try again. */
+function BluetoothOffGuide() {
+  const { t } = useT();
+  const [checking, setChecking] = useState(false);
+  const [stillOff, setStillOff] = useState(false);
+  const retry = async () => {
+    setChecking(true);
+    setStillOff(false);
+    try {
+      setStillOff(await retryBluetooth());
+    } finally {
+      setChecking(false);
+    }
+  };
+  return (
+    <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-xl bg-surface-inset px-4 py-4 text-center">
+      <p className="font-medium text-amber-800 dark:text-amber-200">{t('smartCube.problem.bluetoothOffWeb')}</p>
+      <p className="text-balance text-zinc-700 dark:text-zinc-200">{t(BLUETOOTH_STEPS[currentBluetoothOs()])}</p>
+      <div className="flex flex-col items-center gap-1">
+        <button type="button" data-ui="SmartCubePanel.bluetoothRetry" className={buttonClass('primary')} disabled={checking} onClick={() => void retry()}>
+          <BusyLabel busy={checking}>{t('smartCube.bluetoothOff.retry')}</BusyLabel>
+        </button>
+        <p aria-live="polite" className="flex h-4 items-center text-xs text-amber-800 dark:text-amber-200">
+          {stillOff && t('smartCube.bluetoothOff.stillOff')}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // Step 1 on a device that has not connected a cube: which brand, so the
 // browser's chooser lists only those cubes (or every cube, "not sure").
 function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
   const { t } = useT();
   const busy = cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
   const row = 'press-shrink flex min-h-12 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-surface px-4 py-2 text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
+  // With Bluetooth off the brands would lead nowhere: the steps to turn it on take their place.
+  if (cube.problem === 'bluetooth-off') {
+    return (
+      <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
+        <ConnectSteps at="cube" mac />
+        <BluetoothOffGuide />
+      </div>
+    );
+  }
   return (
     <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
       <ConnectSteps at="cube" mac />
@@ -371,6 +424,7 @@ function SettingsView() {
 
   return (
     <div data-ui="SmartCubePanel" className="space-y-3 text-sm">
+      {!native && !connected && cube.problem === 'bluetooth-off' && <BluetoothOffGuide />}
       {(!unsupported || testCube) ? (
         <SettingsGroup>
           <SettingRow

@@ -22,7 +22,7 @@ import { macCandidatesFromDeviceInfo, macsMatchingName, type DeviceInfoReport } 
 import { getDevModeSnapshot } from '@/lib/dev-mode/dev-mode-settings';
 import { analyticsModel, CUBE_FAMILIES, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
-import { smartCubeUnsupported, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import { bluetoothOs, smartCubeUnsupported, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import * as settings from '@/lib/smart-cube-settings-store';
 
 export type { FoundCube };
@@ -30,8 +30,10 @@ export type SmartCubeStatus = 'idle' | 'choosing' | 'scanning' | 'reading-mac' |
 /** Why the last attempt or connection ended, for the settings panel. */
 export type SmartCubeProblem =
   | 'unsupported' | 'invalid-mac' | 'wrong-mac' | 'lost' | 'failed'
+  // Also in the browser, where the dialog shows how to turn it on (bluetoothOff).
+  | 'bluetooth-off'
   // iOS app only.
-  | 'none-found' | 'bluetooth-off' | 'bluetooth-denied';
+  | 'none-found' | 'bluetooth-denied';
 
 /** The link in use, for developer mode's cube monitor (never sent anywhere: it has the MAC). */
 export interface SmartCubeLink {
@@ -357,9 +359,65 @@ function checkBluetooth() {
     reportUnavailable({ reason: 'no_web_bluetooth', detail: unsupported });
     return;
   }
+  offBrand = undefined;
   void bluetoothAvailable().then((available) => {
-    if (available === false) reportUnavailable({ reason: 'off', detail: 'availability' });
+    if (available === false) {
+      reportUnavailable({ reason: 'off', detail: 'availability' });
+      bluetoothOff('availability');
+    } else if (snapshot.problem === 'bluetooth-off' && snapshot.status === 'idle') {
+      // Turned on while the dialog was closed.
+      update({ problem: null });
+    }
   });
+}
+
+/** The system whose steps turn Bluetooth on, from the browser. */
+export function currentBluetoothOs(): BluetoothOs {
+  if (typeof navigator === 'undefined') return 'other';
+  const hints = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+  return bluetoothOs(navigator.userAgent, hints?.platform ?? '');
+}
+
+/**
+ * The brand picked before the chooser that found Bluetooth off (null for
+ * "not sure"; undefined when none was picked), so trying again goes on to
+ * the same chooser.
+ */
+let offBrand: SmartCubeBrand | null | undefined;
+/** The guide's showings already reported this page load, one per way it was found. */
+const guideSent = new Set<string>();
+
+/**
+ * In the browser, Bluetooth is off (or has no adapter): the dialog shows how
+ * to turn it on and Try again. Never in the iOS app, which says so itself.
+ */
+function bluetoothOff(found: 'availability' | 'no_adapter', brand?: SmartCubeBrand | null) {
+  if (isNativeApp() || connection || snapshot.status !== 'idle') return;
+  if (brand !== undefined) offBrand = brand;
+  update({ problem: 'bluetooth-off' });
+  if (guideSent.has(found)) return;
+  guideSent.add(found);
+  trackConnectStep({ step: 'bluetooth_guide_shown', os: currentBluetoothOs(), found });
+}
+
+/**
+ * Try again from the Bluetooth guide (from a click): check Bluetooth once
+ * more and, when it is on, go on to the browser's chooser (with the brand
+ * picked before), or back to picking the brand when none was picked yet.
+ * Returns whether Bluetooth is still off.
+ */
+export async function retryBluetooth(): Promise<boolean> {
+  if (isNativeApp()) return false;
+  // Asked before the chooser: the click's activation lasts a few seconds, which this check is well within.
+  const available = await bluetoothAvailable();
+  const stillOff = available === false;
+  trackConnectStep({ step: 'bluetooth_retry', os: currentBluetoothOs(), result: stillOff ? 'still_off' : 'on' });
+  if (stillOff) return true;
+  update({ problem: null });
+  const brand = offBrand;
+  offBrand = undefined;
+  if (brand !== undefined || settings.cubeKnownHere()) await connect('', brand ?? null);
+  return false;
 }
 
 /** How long the browser's chooser was open, as a range (it never says whether it listed a cube). */
@@ -818,8 +876,13 @@ export async function connect(typedMac = '', brand: SmartCubeBrand | null = null
     // Chrome says "globally disabled" when a policy or the browser's settings turn Web Bluetooth off.
     if (/globally disabled/i.test(message)) reportUnavailable({ reason: 'denied', detail: 'policy' });
     else if (name === 'SecurityError' || name === 'NotAllowedError') reportUnavailable({ reason: 'denied', detail: name });
-    else if (!cancelled && name === 'NotFoundError' && /adapter/i.test(message)) reportUnavailable({ reason: 'off', detail: 'no_adapter' });
-    else if (bluetooth === false) reportUnavailable({ reason: 'off', detail: 'availability' });
+    else if (!cancelled && name === 'NotFoundError' && /adapter/i.test(message)) {
+      reportUnavailable({ reason: 'off', detail: 'no_adapter' });
+      bluetoothOff('no_adapter', brand);
+    } else if (bluetooth === false) {
+      reportUnavailable({ reason: 'off', detail: 'availability' });
+      bluetoothOff('availability', brand);
+    }
     return;
   }
   trackConnectStep({ step: 'chooser_closed', result: 'picked', error_name: null, open_for: openFor(openedAt), bluetooth: true });

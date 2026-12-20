@@ -27,7 +27,7 @@ import { SITE_URL } from '@/lib/site-metadata';
 import { firstVisit, type FirstVisit } from '@/lib/visitor-type';
 import type { Practice } from '@/types/practice';
 import type { SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
-import type { SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import type { BluetoothOs, SmartCubeUnsupported } from '@/lib/smart-cube/support';
 
 type Scope = 'random' | 'case';
 /**
@@ -72,6 +72,10 @@ export interface AnalyticsEvents {
     | { step: 'bluetooth_unavailable'; reason: 'no_web_bluetooth'; detail: SmartCubeUnsupported }
     | { step: 'bluetooth_unavailable'; reason: 'off'; detail: 'availability' | 'no_adapter' }
     | { step: 'bluetooth_unavailable'; reason: 'denied'; detail: 'SecurityError' | 'NotAllowedError' | 'policy' }
+    /** The dialog's steps to turn Bluetooth on, once per page load for each way it was found off. */
+    | { step: 'bluetooth_guide_shown'; os: BluetoothOs; found: 'availability' | 'no_adapter' }
+    /** Try again under those steps: Bluetooth on (on to the chooser or the brands) or still off. */
+    | { step: 'bluetooth_retry'; os: BluetoothOs; result: 'on' | 'still_off' }
     | { step: 'mac_shown' }
     | { step: 'mac_guide_opened'; way: 'internals' | 'flag' | 'app' }
     | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'manufacturer_data' | 'invalid'; tail_matches: boolean | null }

@@ -21,7 +21,7 @@ import { ALL_HOLDINGS, CUBE_HOLDINGS, colourFrame, frameRotation, lastLayerFace,
 import { advanceGuide, applyPlan, guideView, isGuideComplete, planSetup, GUIDE_START, type GuideProgress, type SetupPlan } from '@/lib/smart-cube/setup-guide';
 import { completionStart, cubingTransformationData, guideHint, HINT_SHARE, moveTimeAt, nextGuideMove, smootherStep, turnBetween } from '@/lib/smart-cube/guide-cube';
 import { isPracticeGoal, manualStart, sessionMove, startSession, type TrainerSession } from '@/lib/smart-cube/trainer-session';
-import { smartCubeUnsupported } from '@/lib/smart-cube/support';
+import { bluetoothOs, smartCubeUnsupported } from '@/lib/smart-cube/support';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { TEST_CUBE_KEYS, TestCube, moveForKey, stepTurns, testCubeTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
@@ -754,6 +754,12 @@ eq(smartCubeUnsupported({ ...env, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac 
 eq(smartCubeUnsupported({ ...env, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.0; rv:140.0) Gecko/20100101 Firefox/140.0' }), 'firefox', 'Firefox');
 eq(smartCubeUnsupported({ ...env, hasBluetooth: true, secureContext: false, userAgent: CHROME }), 'insecure', 'http');
 eq(smartCubeUnsupported({ ...env, nativeApp: true, hasBluetooth: false, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' }), null, 'the iOS app connects through its plugin');
+eq(bluetoothOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0'), 'windows', 'Bluetooth guide: Edge on Windows');
+eq(bluetoothOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'), 'macos', 'Bluetooth guide: Chrome on a Mac');
+eq(bluetoothOs('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'), 'android', 'Bluetooth guide: Android, not Linux');
+eq(bluetoothOs('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'), 'chromeos', 'Bluetooth guide: ChromeOS');
+eq(bluetoothOs('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'), 'linux', 'Bluetooth guide: Linux');
+eq(bluetoothOs('Mozilla/5.0 (X11; Linux x86_64)', 'Android'), 'android', 'Bluetooth guide: client hints win over a desktop user agent');
 
 // --- Mark as solved: the reset sent to the cube, and which state reports count
 const reset = createCommandMessage({ type: 'REQUEST_RESET' });

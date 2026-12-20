@@ -24,3 +24,17 @@ export function smartCubeUnsupported(env: SupportEnvironment): SmartCubeUnsuppor
   if (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua)) return 'safari';
   return 'browser';
 }
+
+/** The system whose steps turn Bluetooth on, for the guide shown when it is off. */
+export type BluetoothOs = 'windows' | 'macos' | 'android' | 'chromeos' | 'linux' | 'other';
+
+/** The system from the user agent (and its client hints' platform, where the browser has them). */
+export function bluetoothOs(userAgent: string, platform = ''): BluetoothOs {
+  const both = `${platform} ${userAgent}`;
+  if (/Android/i.test(both)) return 'android';
+  if (/CrOS|Chrome OS/i.test(both)) return 'chromeos';
+  if (/Windows/i.test(both)) return 'windows';
+  if (/Macintosh|Mac OS X|macOS/i.test(both)) return 'macos';
+  if (/Linux/i.test(both)) return 'linux';
+  return 'other';
+}
