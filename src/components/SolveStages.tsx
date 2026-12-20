@@ -13,7 +13,7 @@ import { recogExec, type RecogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
-import { MISTAKE, Tokens } from './CubeSteps';
+import { WASTED, Tokens } from './CubeSteps';
 import { Chip, Icon, iconButtonClass, LinkChip, Loader, MarkChip, Panel, PlayIcon, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
@@ -245,13 +245,13 @@ function StageMoves({ notation, done, slips }: { notation: string; done: number 
 }
 
 /**
- * A stage with a slip (a face turned more than needed, its moves' Mistake
+ * A stage with a slip (a face turned more than needed, its moves' Wasted
  * tags), at the right end of its moves' line before the hint mark: a badge's
  * height and corners on a faint red, a turn coming back on itself.
  */
 export function SlipMark() {
   return (
-    <span data-ui="SolveStages.slip" role="img" aria-label={MISTAKE} title={MISTAKE}
+    <span data-ui="SolveStages.slip" role="img" aria-label={WASTED} title={WASTED}
       className="inline-flex h-[18px] shrink-0 items-center rounded px-1 bg-rose-600/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-400">
       <SlipIcon className="size-3" />
     </span>

@@ -21,7 +21,7 @@ import type { EvaluationPreview } from '@/lib/dev-mode/dev-mode-settings';
 // line sits under the time. The figures are not pressed: their tags say
 // what stood out.
 
-/** The app's green for a figure that did well, and orange (not red: red marks a Mistake) for one that did not. */
+/** The app's green for a figure that did well, and orange (not red: red marks Wasted moves) for one that did not. */
 export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
 export const BAD_TEXT = 'text-orange-600 dark:text-orange-400';
 
@@ -165,7 +165,7 @@ const TAG_FILL: Record<ValueTagKind, string> = {
   fast: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   slow: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
 };
-/** The words, English in every language (as Stuck and Mistake). */
+/** The words, English in every language (as Stuck and Wasted). */
 const TAG_WORD: Record<ValueTagKind, string> = { best: 'Best', fast: 'Fast', slow: 'Slow' };
 const TAG_UI: Record<ValueTagKind, string> = { best: 'BestTag', fast: 'FastTag', slow: 'SlowTag' };
 

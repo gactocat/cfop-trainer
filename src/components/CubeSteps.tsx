@@ -22,16 +22,16 @@ function ownKeys(element: Element | null): boolean {
 }
 
 /** A slip's tag, the same word in every language, as a measure's name is. */
-export const MISTAKE = 'Mistake';
+export const WASTED = 'Wasted';
 const SLIP = 'text-rose-600 dark:text-rose-400';
 
-/** Quarters turned more than needed, in red, with the Mistake tag after them. */
+/** Quarters turned more than needed, in red, with the Wasted tag after them. */
 function Slip({ quarters }: { quarters: readonly string[] }) {
   return (
     <span data-ui="Tokens.slip">
       <span className={SLIP}>{quarters.join(' ')}</span>
       {' '}
-      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-[10px] font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{MISTAKE}</span>
+      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-[10px] font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
     </span>
   );
 }
@@ -44,7 +44,7 @@ function Slip({ quarters }: { quarters: readonly string[] }) {
  * less for smaller text so it stays clear of a wrapped line under it.
  * With `slips` (a solve's stage, markSlips), a move turned more than it
  * needed shows its quarters as made in red ("U U U" for U'), and turns
- * that came to nothing ("U U'") show where they were, each tagged Mistake.
+ * that came to nothing ("U U'") show where they were, each tagged Wasted.
  */
 export function Tokens({ tokens, done, undo = '', offset = 'underline-offset-[6px]', slips }: {
   tokens: readonly string[];

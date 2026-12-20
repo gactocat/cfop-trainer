@@ -154,7 +154,7 @@ without an error).
   `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). An OLL or
   PLL made as one of the case's presets (any AUF, from any side) shows that
   algorithm in place of the fewest, and a face turned more than needed
-  (`U U'`, `U U U`; a cube's `U U` is `U2`) is red and tagged Mistake in its
+  (`U U'`, `U U U`; a cube's `U U` is `U2`) is red and tagged Wasted in its
   moves, with a red mark by the hint mark (`lib/solve/stage-algorithm.ts`,
   `markSlips` in `slice-moves.ts`). A solve's share image (a PNG of its result as a card, square, 3:2 without stages, in the app's theme, to
   the share sheet) is drawn by the server (`/api/share-image`,
