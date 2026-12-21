@@ -58,6 +58,8 @@ translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
 `verify-deploy-watch.mts` (after a deploy, a move is a full page load, but
 not while a smart cube is connected),
+`verify-card-images.mts` (robots.txt lets crawlers fetch the card images
+pages and shared links name; plain requests, no browser),
 and `verify-tap-after-back.mts --quick` (a press as a move starts ends it
 without an error).
 

@@ -872,7 +872,9 @@ the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
 English and the dark theme: the scramble across the top, the cube beside
 the time, its figures and the stages' times as a band (the four pairs as
 one F2L, the two layers as one LBL or M2L). The same data gives the same image, so it is cached for a year
-(`immutable`). Both are web only (`.web.tsx`, `.web.ts`); the app's links
+(`immutable`). `robots.txt` disallows `/api/` but allows `/api/solve-card`:
+X's crawler obeys it, and shows the card without its image otherwise
+(`scripts/verify-card-images.mts`, CI). Both are web only (`.web.tsx`, `.web.ts`); the app's links
 point at https://cfop.app.
 
 Under every result's cube (the result, a solve's page, a shared solve),
