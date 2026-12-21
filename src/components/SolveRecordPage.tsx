@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { useModeScrambleSpec } from '@/hooks/useScramble';
 import { usePastSolves } from '@/hooks/usePastSolves';
@@ -17,7 +18,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
-import { SampleMark } from './SampleMark';
+import { SampleSwitch } from './SampleSwitch';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
@@ -94,7 +95,7 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
         </div>
       )}
       lead={<RecordLead record={record} />}
-      nav={<SolveNeighbours mode={mode} id={record.id} />}
+      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} />}
     />
   );
 }
@@ -102,24 +103,37 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
 function RecordById({ mode }: { mode: SolveMode }) {
   const { t } = useT();
   const id = useSearchParams().get(RECORD_PARAM);
-  const { solves, status, sample } = usePastSolves(mode, id ?? undefined);
+  const { solves, status } = usePastSolves(mode, id ?? undefined);
+  const { active } = useDevMode();
+  const router = useRouter();
   const goUp = useGoUp(solveRecordsPath(mode));
-  // The solve being deleted stays on screen until the records are.
-  const [deleted, setDeleted] = useState<SolveRecord | null>(null);
-  const record = solves.find((s) => s.id === id) ?? (deleted?.id === id ? deleted : undefined);
+  // A solve being deleted, or a sample's as the sample is switched off,
+  // stays on screen as it was until the records are.
+  const [leaving, setLeaving] = useState<{ record: SolveRecord; solves: readonly SolveRecord[] } | null>(null);
+  const found = solves.find((s) => s.id === id);
+  const held = !found && leaving?.record.id === id ? leaving : null;
+  const record = found ?? held?.record;
   const shown = record?.id ?? null;
   useEffect(() => {
     if (shown) track('solve_record_viewed', { mode });
   }, [shown, mode]);
+  // A sample's solve is not among what is shown now (switched off here, in
+  // the console or before a step back to it): on to the records, in place of
+  // this page, so going back never ends on an empty one.
+  const sampled = active && mode === 'cfop' && id !== null && isSampleId(id);
+  const gone = sampled && !found && status !== 'loading';
+  useEffect(() => {
+    if (gone) router.replace(solveRecordsPath(mode));
+  }, [gone, mode, router]);
   if (record) {
     return (
       <>
-        {sample && <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleMark />} />}
-        <RecordView mode={mode} record={record} history={solves} onDelete={() => { setDeleted(record); goUp(); }} />
+        {sampled && <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleSwitch onChoose={() => setLeaving({ record, solves })} />} />}
+        <RecordView mode={mode} record={record} history={held?.solves ?? solves} onDelete={() => { setLeaving({ record, solves }); goUp(); }} />
       </>
     );
   }
-  if (status === 'loading') return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
+  if (status === 'loading' || gone) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;
 }
 

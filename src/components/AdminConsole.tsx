@@ -4,16 +4,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
+import { useSampleChoice } from '@/hooks/useSampleChoice';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import {
-  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, getSampleDataServerSnapshot, getSampleDataSnapshot, SAMPLE_DATA,
-  setEvalPreview, setSampleData, subscribeEvalPreview, subscribeSampleData, TIME_PERCENTS, type EvaluationPreview, type SampleData,
+  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, setEvalPreview, subscribeEvalPreview, TIME_PERCENTS,
+  type EvaluationPreview,
 } from '@/lib/dev-mode/dev-mode-settings';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { AppModal } from './AppModal';
+import { SampleIcon } from './SampleSwitch';
 import { BusyLabel, buttonClass, ChevronIcon, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // The admin console (/console), for the accounts the database lists as
@@ -241,25 +243,18 @@ function EvaluationPreviewRow() {
   );
 }
 
-const SAMPLE_LABEL: Record<SampleData, MessageKey> = {
-  none: 'sampleData.none',
-  'no-cube': 'sampleData.noCube',
-};
-// A stack of records.
-const SAMPLE_ICON = <Icon><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></Icon>;
-
 // Records of someone else's months of practice in place of the viewer's own
 // on Stats, Full Solve's records and their pages (usePastSolves), to see the
 // app as that person does; the real records stay as they are, back with None.
+// Those screens have the same choice beside their titles (SampleSwitch).
 function SampleDataRow() {
   const { t } = useT();
-  const sample = useSyncExternalStore(subscribeSampleData, getSampleDataSnapshot, getSampleDataServerSnapshot);
+  const { sample, setSample, options } = useSampleChoice();
   return (
-    <SettingRow icon={SAMPLE_ICON} label={t('sampleData.title')}>
+    <SettingRow icon={<SampleIcon />} label={t('sampleData.title')}>
       {/* At the right on a line of its own too, where a long label leaves no room beside it. */}
       <span data-ui="DevModeSettings.sampleData" className="ml-auto">
-        <Select label={t('sampleData.title')} value={sample} onChange={setSampleData} className="w-52"
-          options={SAMPLE_DATA.map((value) => ({ value, label: t(SAMPLE_LABEL[value]) }))} />
+        <Select label={t('sampleData.title')} value={sample} onChange={setSample} className="w-52" options={options} />
       </span>
     </SettingRow>
   );

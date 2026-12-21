@@ -20,7 +20,7 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { SolveRow } from './SolveRecords';
 import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
-import { SampleMark } from './SampleMark';
+import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
 import { CARD, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
@@ -306,7 +306,7 @@ export function StatsPage() {
   }
   return (
     <div data-ui="StatsPage" className="mx-auto w-full max-w-2xl lg:max-w-6xl">
-      <HeaderPageLink label="" icon={null} href="/" show={false} lead={<><InfoTip help="stats.screen" className="shrink-0" />{snapshot.sample && <SampleMark />}</>} />
+      <HeaderPageLink label="" icon={null} href="/" show={false} lead={<><InfoTip help="stats.screen" className="shrink-0" /><SampleSwitch /></>} />
       {body}
     </div>
   );

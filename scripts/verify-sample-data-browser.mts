@@ -11,9 +11,12 @@
 // after a reload too; star and Delete do nothing on it; nothing of it is
 // sent, or kept in localStorage or IndexedDB; a solve made meanwhile is saved
 // as a real one, on its own page with the real records; None brings the real
-// records back at once; developer mode off, another account and a guest see
+// records back at once; the switch beside those screens' titles changes them in
+// place, by mouse and keyboard, agrees with the console and lasts a reload; None on
+// a sample record's page leads to the records in its place; developer mode off, another account and a guest see
 // their own records and never load the sample's code; every language's words
-// fit at 320 px. `--shots` saves the screens at 390 and 1440 px.
+// fit at 320 px, the open list too. `--shots` saves the screens at 320, 390 and
+// 1440 px, with None, with the sample and with the list open.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -114,7 +117,20 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
 };
-const marks = (page: Page) => page.locator('[data-ui="SampleMark"]').count();
+/** The switch as it stands while a sample is shown: the mark. */
+const MARK = '[data-ui="SampleSwitch"]:not([data-sample="none"])';
+const OFF = '[data-ui="SampleSwitch"][data-sample="none"]';
+const LIST = '[data-ui="SampleSwitch.list"]';
+const marks = (page: Page) => page.locator(MARK).count();
+const openList = async (page: Page) => {
+  await page.locator('[data-ui="SampleSwitch"] button').click();
+  await page.waitForSelector(LIST);
+};
+const choose = async (page: Page, name: string) => {
+  await openList(page);
+  await page.locator(LIST).getByRole('radio', { name, exact: true }).click();
+  await page.waitForSelector(LIST, { state: 'detached' });
+};
 const recordUrl = (id: string) => `${BASE}/solve/cfop/records/detail?id=${id}`;
 /** Everything kept in localStorage and IndexedDB, as text. */
 const kept = (page: Page) => page.evaluate(async () => {
@@ -147,9 +163,12 @@ const counted = async (page: Page) => {
 };
 const realCfop = real.filter((s) => s.event === 'cfop').length;
 
+// The first three side by side, each a visit of its own.
+await Promise.all([
+
 // --- On and off, a record's page, a solve made meanwhile
 
-{
+async () => {
   const visit = await open({ chosen: false });
   const { page, writes } = visit;
   await page.goto(`${BASE}/stats`);
@@ -235,9 +254,10 @@ const realCfop = real.filter((s) => s.event === 'cfop').length;
   await page.waitForSelector('[data-ui="SolveRow"]');
   assert.equal(await marks(page), 0);
   assert.equal(await page.locator(`a[href*="${saved[0].id}"]`).count(), 1, 'the solve made meanwhile is listed');
-  // A sample's URL then finds nothing.
+  // A sample's URL then leads to the records.
   await page.goto(recordUrl(sample[0].id));
-  await page.waitForSelector('main p');
+  await page.waitForURL(/records\/?$/);
+  await page.waitForSelector('[data-ui="SolveRow"]');
   assert.equal(await page.locator('[data-ui="ResultTime"]').count(), 0);
   assert.equal(writes.filter((w) => w.path.endsWith('/delete_solves')).length, 0);
 
@@ -249,23 +269,144 @@ const realCfop = real.filter((s) => s.event === 'cfop').length;
   await other.goto(`${BASE}/console`);
   const there = other.locator('[data-ui="DevModeSettings.sampleData"] select');
   await there.selectOption('no-cube');
-  await page.waitForSelector('[data-ui="SampleMark"]');
+  await page.waitForSelector(MARK);
   await there.selectOption('none');
-  await page.waitForSelector('[data-ui="SampleMark"]', { state: 'detached' });
+  await page.waitForSelector(MARK, { state: 'detached' });
   assert.ok((await counted(page)).includes(realCfop + 1), 'the real records back at once');
   await visit.context.close();
-}
+},
+
+// --- The switch on the screens themselves
+
+async () => {
+  const visit = await open({ chosen: false });
+  const { page } = visit;
+  const loads: string[] = [];
+  page.on('request', (request) => { if (request.isNavigationRequest()) loads.push(request.url()); });
+  const rows = page.locator('a[href*="sample-"]');
+
+  // Stats: None, the sample, None, with no move and no load.
+  await page.goto(`${BASE}/stats`);
+  await page.waitForSelector(OFF);
+  assert.ok((await counted(page)).includes(realCfop));
+  await openList(page);
+  assert.deepEqual(await page.locator(LIST).getByRole('radio').allInnerTexts(), ['なし', 'スマートキューブなし']);
+  assert.ok(!visit.loaded(), 'its code is not loaded by opening the list');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(LIST, { state: 'detached' });
+  await choose(page, 'スマートキューブなし');
+  await page.waitForSelector(MARK);
+  await page.waitForFunction((n) => document.querySelector('[data-ui="StatsSummary"]')?.textContent?.includes(String(n)), sample.length);
+  await choose(page, 'なし');
+  await page.waitForSelector(OFF);
+  assert.ok((await counted(page)).includes(realCfop), 'the real solves back');
+  assert.equal(new URL(page.url()).pathname, '/stats');
+  assert.equal(loads.length, 1, 'changed in place');
+
+  // The list, by keyboard: Enter opens, the arrows move, Enter chooses, focus back on the button.
+  await page.goto(`${BASE}/solve/cfop/records`);
+  await page.waitForSelector('[data-ui="SolveRow"]');
+  assert.equal(await rows.count(), 0);
+  await page.locator('[data-ui="SampleSwitch"] button').focus();
+  const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(LIST);
+  assert.equal(await focused(), 'なし', 'focus on the chosen one');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(), 'スマートキューブなし');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(MARK);
+  await rows.first().waitFor();
+  assert.ok(await page.evaluate(() => !!document.activeElement?.closest('[data-ui="SampleSwitch"]')), 'focus back on the button');
+  assert.equal(await page.getByRole('button', { name: '見本のデータ, スマートキューブなし' }).count(), 1, 'its name says what is chosen');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector(LIST);
+  await page.keyboard.press('Tab');
+  await page.waitForSelector(LIST, { state: 'detached' });
+  assert.equal(await marks(page), 1, 'Tab leaves the choice');
+
+  // Kept over a reload; a press outside only closes the list.
+  await page.reload();
+  await page.waitForSelector(MARK);
+  await rows.first().waitFor();
+  await openList(page);
+  await rows.first().click();
+  await page.waitForSelector(LIST, { state: 'detached' });
+  assert.ok(/records\/?$/.test(page.url()), 'the press did only that');
+
+  // With the console, both ways.
+  await page.goto(`${BASE}/console`);
+  const select = page.locator('[data-ui="DevModeSettings.sampleData"] select');
+  await page.waitForFunction(() => document.querySelector<HTMLSelectElement>('[data-ui="DevModeSettings.sampleData"] select')?.value === 'no-cube');
+  await select.selectOption('none');
+  await page.goto(`${BASE}/stats`);
+  await page.waitForSelector(OFF);
+  await choose(page, 'スマートキューブなし');
+  await page.goto(`${BASE}/console`);
+  await page.waitForFunction(() => document.querySelector<HTMLSelectElement>('[data-ui="DevModeSettings.sampleData"] select')?.value === 'no-cube');
+
+  // A sample record's page, one reached by its neighbour: None leads to the
+  // real records in its place, and going back never ends on an empty page.
+  await page.goto(`${BASE}/stats`);
+  await page.waitForSelector('[data-ui="StatsPage.grid"]');
+  await page.goto(`${BASE}/solve/cfop/records`);
+  await rows.nth(2).click();
+  await page.waitForSelector('[data-ui="ResultTime"]');
+  const first = page.url();
+  await page.locator('[data-ui="RecordNeighbours"] a').first().click();
+  await page.waitForURL((url) => url.href !== first);
+  await page.waitForSelector('[data-ui="ResultTime"]');
+  assert.equal(await marks(page), 1);
+  const entries = await page.evaluate(() => history.length);
+  // Watched frame by frame: "not found" never shows.
+  await page.evaluate(() => {
+    const seen = window as unknown as { missing: number };
+    seen.missing = 0;
+    const look = () => {
+      if (/detail/.test(location.pathname) && !document.querySelector('[data-ui="ResultTime"]')) seen.missing += 1;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await choose(page, 'なし');
+  await page.waitForURL(/records\/?$/);
+  await page.waitForSelector('[data-ui="SolveRow"]');
+  assert.equal(await page.evaluate(() => (window as unknown as { missing: number }).missing), 0, 'the solve stays until the records show');
+  assert.equal(await rows.count(), 0, 'the real records');
+  assert.equal(await page.evaluate(() => history.length), entries, 'in place of the page');
+  for (let i = 0; i < 2; i++) {
+    await page.goBack();
+    await page.waitForURL(/records\/?$/);
+    await page.waitForSelector('[data-ui="SolveRow"]');
+    await page.waitForTimeout(400);
+    assert.equal(await rows.count(), 0, 'back shows real records');
+  }
+  await page.goBack();
+  await page.waitForURL(/stats/);
+  // A real solve's page has none.
+  await page.goto(recordUrl(fixtures.ids.stages));
+  await page.waitForSelector('[data-ui="SolveStages"]');
+  assert.equal(await page.locator('[data-ui="SampleSwitch"]').count(), 0);
+  // Nor have the other kinds of solve.
+  await page.goto(`${BASE}/solve/cross/records`);
+  await page.waitForSelector('[data-ui="SolveRow"]');
+  assert.equal(await page.locator('[data-ui="SampleSwitch"]').count(), 0);
+  await nothingKept(visit);
+  await visit.context.close();
+},
 
 // --- A developer with no solves of their own: the records open from Full Solve
 
-{
+async () => {
   const { context, page } = await open({ noSolves: true });
   await page.goto(`${BASE}/solve/cfop`);
   await page.locator('header a[href*="/solve/cfop/records"]').click();
   await page.waitForSelector('[data-ui="SolveRow"]');
   assert.equal(await marks(page), 1);
   await context.close();
-}
+},
+
+].map((part) => part()));
 
 // --- Left chosen, ignored: developer mode off, not a developer, a guest
 
@@ -278,7 +419,7 @@ await each([
     await page.goto(`${BASE}${path}`);
     await page.waitForSelector(guest ? path === '/stats' ? '[data-ui="StatsEmpty"]' : '[data-ui="SolveRecords"] p' : '[data-ui="SolveRow"]');
     await page.waitForTimeout(400);
-    assert.equal(await marks(page), 0, name);
+    assert.equal(await page.locator('[data-ui="SampleSwitch"]').count(), 0, name);
     assert.equal(await page.locator('a[href*="sample-"]').count(), 0, name);
   }
   await page.goto(recordUrl(sample[0].id));
@@ -297,13 +438,14 @@ await each(['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR'], async (locale
   const { context, page } = await open({ locale, width: 320 });
   for (const path of ['/console', '/stats', '/solve/cfop/records', `/solve/cfop/records/detail?id=${sample[0].id}`]) {
     await page.goto(`${BASE}${path}`);
-    await page.waitForSelector(path === '/console' ? '[data-ui="DevModeSettings.sampleData"]' : '[data-ui="SampleMark"]');
+    await page.waitForSelector(path === '/console' ? '[data-ui="DevModeSettings.sampleData"]' : MARK);
     await page.waitForTimeout(300);
     const problems = await page.evaluate(() => {
       const out: string[] = [];
       if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('the page scrolls sideways');
-      const mark = document.querySelector('[data-ui="SampleMark"]')?.getBoundingClientRect();
+      const mark = document.querySelector('[data-ui="SampleSwitch"]')?.getBoundingClientRect();
       for (const other of mark ? document.querySelectorAll('header a, header button, [data-ui="HeaderTitle"] > span') : []) {
+        if (other.closest('[data-ui="SampleSwitch"]')) continue;
         const o = other.getBoundingClientRect();
         if (o.width > 0 && Math.min(o.right, mark!.right) - Math.max(o.left, mark!.left) > 0.5) out.push(`the mark over ${other.getAttribute('aria-label') ?? other.textContent}`);
       }
@@ -320,28 +462,49 @@ await each(['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR'], async (locale
       return out;
     });
     assert.deepEqual(problems, [], `${locale} ${path}`);
+    if (path === '/console') continue;
+    // One line, None too, and the open list inside the window and over nothing of the pen.
+    const height = await page.locator('header').evaluate((e) => e.getBoundingClientRect().height);
+    assert.ok(height < 64, `${locale} ${path}: the header is one line (${height})`);
+    await openList(page);
+    const box = (await page.locator(LIST).boundingBox())!;
+    assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 844, `${locale} ${path}: the list is inside the window`);
+    assert.equal(await page.locator(`${LIST} button`).evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length), 0, `${locale}: its words fit`);
+    await page.keyboard.press('Escape');
   }
   await context.close();
 });
 
 if (SHOTS) {
-  const looks = [['ja-JP', 'light'], ['ja-JP', 'dark'], ['en-US', 'light'], ['fr-FR', 'dark']] as const;
-  await each(looks.flatMap(([locale, scheme]) => [390, 1440].map((width) => ({ locale, scheme, width }))), async ({ locale, scheme, width }) => {
-    const { context, page } = await open({ locale, scheme, width });
+  const looks = [
+    ['ja-JP', 'light', 320], ['ja-JP', 'light', 390], ['ja-JP', 'light', 1440], ['ja-JP', 'dark', 390], ['es-ES', 'light', 390], ['fr-FR', 'light', 320],
+  ] as const;
+  await each(looks, async ([locale, scheme, width]) => {
+    const { context, page } = await open({ locale, scheme, width, chosen: false });
     const tag = `${width}-${scheme}-${locale.slice(0, 2)}`;
-    await page.goto(`${BASE}/stats`);
-    await page.waitForSelector('[data-ui="StatsPage.grid"]');
-    await shot(page, `stats-${tag}`);
-    await page.goto(`${BASE}/solve/cfop/records`);
-    await page.waitForSelector('[data-ui="SolveRow"]');
-    await shot(page, `records-${tag}`, false);
+    for (const [name, path, ready] of [['stats', '/stats', '[data-ui="StatsPage.grid"]'], ['records', '/solve/cfop/records', '[data-ui="SolveRow"]']] as const) {
+      await page.goto(`${BASE}${path}`);
+      await page.waitForSelector(ready);
+      await page.waitForSelector(OFF);
+      await shot(page, `${name}-none-${tag}`, false);
+      await openList(page);
+      await shot(page, `${name}-none-open-${tag}`, false);
+      await page.locator(`${LIST} [role="radio"]`).nth(1).click();
+      await page.waitForSelector(MARK);
+      await page.waitForSelector(ready);
+      await shot(page, `${name}-sample-${tag}`, false);
+      await openList(page);
+      await shot(page, `${name}-sample-open-${tag}`, false);
+      await page.locator(`${LIST} [role="radio"]`).first().click();
+    }
+    await openList(page);
+    await page.locator(`${LIST} [role="radio"]`).nth(1).click();
     await page.goto(recordUrl(sample[3].id));
     await page.waitForSelector('[data-ui="ResultTime"]');
     await page.waitForTimeout(1500);
-    await shot(page, `record-${tag}`);
-    await page.goto(`${BASE}/console`);
-    await page.waitForSelector('[data-ui="DevModeSettings.sampleData"]');
-    await shot(page, `console-${tag}`);
+    await shot(page, `record-${tag}`, false);
+    await openList(page);
+    await shot(page, `record-open-${tag}`, false);
     await context.close();
   });
 }

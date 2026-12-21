@@ -20,7 +20,7 @@ import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
-import { SampleMark } from './SampleMark';
+import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
@@ -250,8 +250,7 @@ export function listedSolves(solves: readonly SolveRecord[], order: SolveRecords
  * else every solve), the one under it at the left and the one over it at
  * the right (with the newest first, older and newer), no wrapping round.
  */
-export function SolveNeighbours({ mode, id }: { mode: SolveMode; id: string }) {
-  const { solves } = usePastSolves(mode, id);
+export function SolveNeighbours({ mode, id, solves }: { mode: SolveMode; id: string; solves: readonly SolveRecord[] }) {
   const { order, favoritesOnly } = useSolveRecordsView();
   const { intl } = useT();
   const listed = useMemo(() => {
@@ -289,7 +288,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
       {/* Full Solve's stats, behind an icon at the right of the header, once there is a solve (the other kinds have none). */}
       <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)}
-        lead={snapshot.sample && <SampleMark />} />
+        lead={mode === 'cfop' && <SampleSwitch />} />
       {/* For screen readers: the header keeps the solve's title (CFOP). */}
       <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
       <Figures>

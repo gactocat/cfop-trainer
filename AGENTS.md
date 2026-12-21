@@ -230,7 +230,8 @@ without an error).
   `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). It can also
   show sample records in place of the real ones on Stats, Full Solve's records and
   their pages (`usePastSolves`, `lib/dev-mode/sample-data.ts`): read past solves for
-  looking at through it, and for solving through `useSolves`. The cube
+  looking at through it, and for solving through `useSolves`; the console and
+  those screens' titles (`SampleSwitch`) choose the sample. The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`. The console's Reports

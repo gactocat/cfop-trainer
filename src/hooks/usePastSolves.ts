@@ -33,7 +33,7 @@ export function useSampleData(): { set: SampleSet | null } | null {
  * the solve a page is about: a real solve's page keeps the real records.
  * For looking only; solving and its results use `useSolves`.
  */
-export function usePastSolves(event: SolveEvent, id?: string): SolvesSnapshot & { sample: boolean } {
+export function usePastSolves(event: SolveEvent, id?: string): SolvesSnapshot {
   const own = useSolves(event);
   const data = useSampleData();
   const sample = data !== null && event === 'cfop' && (id === undefined || isSampleId(id));
@@ -42,5 +42,5 @@ export function usePastSolves(event: SolveEvent, id?: string): SolvesSnapshot & 
     status: set ? 'ready' : 'loading', solves: [...set?.solves ?? []], where: 'device', unsaved: 0, failed: false, offer: 0, had: set ? true : null,
   }), [set]);
   const shown = useShownSolves(snapshot);
-  return useMemo(() => ({ ...(sample ? shown : own), sample }), [sample, shown, own]);
+  return sample ? shown : own;
 }

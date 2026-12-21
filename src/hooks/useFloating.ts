@@ -32,9 +32,11 @@ export function placeFloating(bubble: HTMLElement, anchor: HTMLElement, side: 'b
  * alone, not a dialog around it; focus goes back to `anchor`), scrolling or
  * resizing. A press outside for which `swallow` says so does only that: it
  * does not also press what is under it (a solve's screen would start its
- * inspection, a tap on the cube would play it).
+ * inspection, a tap on the cube would play it). With `scroll` false it stays
+ * open as something scrolls: its anchor is in the sticky header, and a page
+ * loading scrolls parts of itself.
  */
-export function useDismiss(open: boolean, parts: readonly RefObject<HTMLElement | null>[], anchor: RefObject<HTMLElement | null>, hide: () => void, swallow: (target: Element) => boolean) {
+export function useDismiss(open: boolean, parts: readonly RefObject<HTMLElement | null>[], anchor: RefObject<HTMLElement | null>, hide: () => void, swallow: (target: Element) => boolean, scroll = true) {
   // Read through a ref, so what it swallows follows how it is open (an (i) hovered, then pinned).
   const latest = useRef({ parts, swallow });
   useEffect(() => { latest.current = { parts, swallow }; });
@@ -61,7 +63,7 @@ export function useDismiss(open: boolean, parts: readonly RefObject<HTMLElement 
     };
     document.addEventListener('pointerdown', onPointer, true);
     document.addEventListener('keydown', onKey, true);
-    window.addEventListener('scroll', hide, true);
+    if (scroll) window.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
     return () => {
       document.removeEventListener('pointerdown', onPointer, true);
@@ -69,5 +71,5 @@ export function useDismiss(open: boolean, parts: readonly RefObject<HTMLElement 
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('resize', hide);
     };
-  }, [open, hide, anchor]);
+  }, [open, hide, anchor, scroll]);
 }

@@ -324,7 +324,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           label={t('solve.result.title')}
           cube={cubeView}
           lead={<RecordLead record={result} />}
-          nav={<SolveNeighbours mode={mode} id={result.id} />}
+          nav={<SolveNeighbours mode={mode} id={result.id} solves={solves.solves} />}
           // At the top right as on the solve's page: Share acts on the solve, not on the scramble or Next.
           corner={<ShareButton record={result} size="sm" from="result" pb={pb} />}
           history={solves.status === 'loading' ? undefined : solves.solves}

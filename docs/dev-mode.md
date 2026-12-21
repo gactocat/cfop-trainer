@@ -120,6 +120,13 @@ smart cube** (スマートキューブなし). The choice is kept on this device
 (`cfop:dev-sample-data:v1`, never the account) and ignored with developer
 mode off or for an account that is not a developer's.
 
+The same choice is on the screens that show it, beside the page's title
+(`SampleSwitch`, developer mode only): an outlined icon while the real
+records are shown, filled and named **Sample** (見本) while a sample is, so it
+is the mark too. A press opens the choices, and the screen changes in place.
+The console and the screens read one setting (`useSampleChoice`), so they
+always agree. Not on a real solve's page, which has no sample.
+
 **No smart cube** is someone who has practised for about seven months timing
 by hand: some 670 Full Solves from around 45 s down to around 22 s, on uneven
 days with two breaks, a few +2 and DNF, no turns, and algorithm practice by
@@ -130,14 +137,16 @@ session always yesterday's. The scrambles are the app's own, made once by
 `scripts/sample-scrambles.mts`.
 
 - It is shown on `/stats`, Full Solve's records and a sample record's page
-  (`usePastSolves`), each with a small **Sample** (見本) mark by the page's
-  title (`SampleMark`). Every other screen, other kinds of solve and a real
+  (`usePastSolves`). Every other screen, other kinds of solve and a real
   solve's page keep the real records; solving, its results and their
   evaluation too, so a solve made meanwhile is saved as usual and is in the
   list once the sample is off.
 - The real records are never touched: the sample is made in memory and never
   saved or sent. A sample record's star and Delete are off, and
   `saveSolve` / `deleteSolve` turn away its id (`sample-…`).
+- A sample record's page has no real one to change to: once the sample is off
+  (from the page, the console or a step back to it), it is replaced by the
+  records, so going back never ends on an empty page.
 - Its code and scrambles are loaded only once a sample is chosen
   (`lib/dev-mode/sample-data.ts`).
 - Until the database has said whether the account is a developer's, those
@@ -145,8 +154,9 @@ session always yesterday's. The scrambles are the app's own, made once by
   records flashes.
 
 Another sample is a value in `SAMPLE_DATA` (`dev-mode-settings.ts`), its
-maker in `sample-data.ts`, and its label in the console (`sampleData.*`,
-translated in every language).
+maker in `sample-data.ts`, and its label in `useSampleChoice.ts`
+(`sampleData.*`, translated in every language); the console and the screens
+list it by themselves.
 
 Checked by `scripts/verify-sample-data.mts` (the records, in CI) and
 `scripts/verify-sample-data-browser.mts` (the screens, with a stand-in
