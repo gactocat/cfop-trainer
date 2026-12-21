@@ -8,7 +8,8 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import {
-  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, setEvalPreview, subscribeEvalPreview, TIME_PERCENTS, type EvaluationPreview,
+  EVALUATION_PREVIEWS, getEvalPreviewServerSnapshot, getEvalPreviewSnapshot, getSampleDataServerSnapshot, getSampleDataSnapshot, SAMPLE_DATA,
+  setEvalPreview, setSampleData, subscribeEvalPreview, subscribeSampleData, TIME_PERCENTS, type EvaluationPreview, type SampleData,
 } from '@/lib/dev-mode/dev-mode-settings';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
@@ -209,6 +210,7 @@ function DevModeSettings() {
         </SettingRow>
       )}
       {enabled && <EvaluationPreviewRow />}
+      {enabled && <SampleDataRow />}
       {enabled && <ResetEverything />}
     </SettingsGroup>
   );
@@ -234,6 +236,30 @@ function EvaluationPreviewRow() {
       <span data-ui="DevModeSettings.evalPreview">
         <Select label={t('devMode.evalPreview')} value={preview} onChange={setEvalPreview} className="w-36"
           options={EVALUATION_PREVIEWS.map((value) => ({ value, label: t(PREVIEW_LABEL[value]) }))} />
+      </span>
+    </SettingRow>
+  );
+}
+
+const SAMPLE_LABEL: Record<SampleData, MessageKey> = {
+  none: 'sampleData.none',
+  'no-cube': 'sampleData.noCube',
+};
+// A stack of records.
+const SAMPLE_ICON = <Icon><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></Icon>;
+
+// Records of someone else's months of practice in place of the viewer's own
+// on Stats, Full Solve's records and their pages (usePastSolves), to see the
+// app as that person does; the real records stay as they are, back with None.
+function SampleDataRow() {
+  const { t } = useT();
+  const sample = useSyncExternalStore(subscribeSampleData, getSampleDataSnapshot, getSampleDataServerSnapshot);
+  return (
+    <SettingRow icon={SAMPLE_ICON} label={t('sampleData.title')}>
+      {/* At the right on a line of its own too, where a long label leaves no room beside it. */}
+      <span data-ui="DevModeSettings.sampleData" className="ml-auto">
+        <Select label={t('sampleData.title')} value={sample} onChange={setSampleData} className="w-52"
+          options={SAMPLE_DATA.map((value) => ({ value, label: t(SAMPLE_LABEL[value]) }))} />
       </span>
     </SettingRow>
   );

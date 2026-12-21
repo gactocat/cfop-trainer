@@ -19,7 +19,7 @@ export function useSolves(event: SolveEvent) {
 }
 
 /** A snapshot with its solves as shown: the same snapshot while no solve changes. */
-function useShownSolves<S extends { solves: readonly SolveRecord[] }>(snapshot: S): S {
+export function useShownSolves<S extends { solves: readonly SolveRecord[] }>(snapshot: S): S {
   const scales = useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
   return useMemo(() => {
     void scales;

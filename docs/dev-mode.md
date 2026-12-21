@@ -111,6 +111,47 @@ measured (`withPenalty`, `withFavorite`). The scales are 1 on the
 server and until `DevMode` sets them after hydration; `useT` follows them,
 so screens render again when they change.
 
+## Sample data
+
+To see the app as another kind of user does, developer mode can show made-up
+records in place of the real ones: the admin console's **Sample data**
+(見本のデータ) row, there while developer mode is on, with **None** and **No
+smart cube** (スマートキューブなし). The choice is kept on this device only
+(`cfop:dev-sample-data:v1`, never the account) and ignored with developer
+mode off or for an account that is not a developer's.
+
+**No smart cube** is someone who has practised for about seven months timing
+by hand: some 670 Full Solves from around 45 s down to around 22 s, on uneven
+days with two breaks, a few +2 and DNF, no turns, and algorithm practice by
+day for the Activity panel (`lib/dev-mode/samples/no-cube.ts`). Every load
+gives the same solves with the same ids (a fixed seed), so a sample record's
+URL survives a reload; the dates are counted back from today, the last
+session always yesterday's. The scrambles are the app's own, made once by
+`scripts/sample-scrambles.mts`.
+
+- It is shown on `/stats`, Full Solve's records and a sample record's page
+  (`usePastSolves`), each with a small **Sample** (見本) mark by the page's
+  title (`SampleMark`). Every other screen, other kinds of solve and a real
+  solve's page keep the real records; solving, its results and their
+  evaluation too, so a solve made meanwhile is saved as usual and is in the
+  list once the sample is off.
+- The real records are never touched: the sample is made in memory and never
+  saved or sent. A sample record's star and Delete are off, and
+  `saveSolve` / `deleteSolve` turn away its id (`sample-…`).
+- Its code and scrambles are loaded only once a sample is chosen
+  (`lib/dev-mode/sample-data.ts`).
+- Until the database has said whether the account is a developer's, those
+  screens show their loader while a sample is chosen, so neither set of
+  records flashes.
+
+Another sample is a value in `SAMPLE_DATA` (`dev-mode-settings.ts`), its
+maker in `sample-data.ts`, and its label in the console (`sampleData.*`,
+translated in every language).
+
+Checked by `scripts/verify-sample-data.mts` (the records, in CI) and
+`scripts/verify-sample-data-browser.mts` (the screens, with a stand-in
+Supabase).
+
 ## Reset everything
 
 `lib/dev-mode/reset-everything.ts`, after a confirmation dialog, then the top

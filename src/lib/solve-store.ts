@@ -6,6 +6,7 @@
 // way, by a second library over the same database and table, their own kinds
 // (pll-practice, ...) beside the solves'.
 
+import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
 import {
   createSolveLibrary,
@@ -297,9 +298,13 @@ export const subscribePracticeSolves = (listener: () => void) => practiceLibrary
 export const savePracticeSolve = (record: PracticeSolveRecord) => practiceLibrary.save(record);
 export const deletePracticeSolve = (event: PracticeEvent, id: string) => practiceLibrary.remove(event, id);
 
-/** Keep a solve, or keep a change to one (a penalty). It shows at once. */
-export const saveSolve = (record: SolveRecord) => library.save(record);
-export const deleteSolve = (event: SolveEvent, id: string) => library.remove(event, id);
+/**
+ * Keep a solve, or keep a change to one (a penalty). It shows at once. One
+ * of developer mode's sample solves is turned away (its star and Delete are
+ * off on its page besides).
+ */
+export const saveSolve = (record: SolveRecord): Promise<void> => (isSampleId(record.id) ? Promise.resolve() : library.save(record));
+export const deleteSolve = (event: SolveEvent, id: string): Promise<void> => (isSampleId(id) ? Promise.resolve() : library.remove(event, id));
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
 export const retrySolveSync = (event: SolveEvent) => library.retry(event);

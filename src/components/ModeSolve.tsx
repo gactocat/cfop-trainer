@@ -6,6 +6,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
+import { useSampleData } from '@/hooks/usePastSolves';
 import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
 import { useCubeLinkUp, useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
@@ -112,6 +113,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const cross = DEFAULT_MODE_CROSS;
   const { scramble, failed, given, next, spend, reuse } = useScramble(useModeScrambleSpec(mode));
   const solves = useSolves(mode);
+  // Developer mode's sample fills Full Solve's records, so they open without a solve of the viewer's own.
+  const sampled = useSampleData() !== null && mode === 'cfop';
   // The inspection before a solve without the cube (performance.now() it began).
   const [inspecting, setInspecting] = useState<number | null>(null);
   // The attempt being timed, by the on-screen timer or by the cube.
@@ -302,7 +305,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
 
   const status = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
 
-  const records = !hidden && <SolveRecordsButton mode={mode} show={hasSolves(solves)} />;
+  const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || hasSolves(solves)} />;
   const strip = useSideStrip();
 
   if (on === 'result' && result) {

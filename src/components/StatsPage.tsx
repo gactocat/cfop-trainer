@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { usePastSolves, useSampleData } from '@/hooks/usePastSolves';
 import { useSolves } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
@@ -19,6 +20,7 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { InfoTip } from './InfoTip';
 import { SolveRow } from './SolveRecords';
 import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
+import { SampleMark } from './SampleMark';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
 import { CARD, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
@@ -142,10 +144,18 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   );
 }
 
+const NO_TIMES: readonly string[] = [];
+
 function Activity() {
   const { t, tn } = useT();
-  const solveTimes = useAllSolveTimes();
-  const practiceTimes = usePracticeTimes();
+  const ownSolveTimes = useAllSolveTimes();
+  const ownPracticeTimes = usePracticeTimes();
+  // Developer mode's sample, in place of both (usePastSolves).
+  const sample = useSampleData();
+  const set = sample?.set;
+  const sampleTimes = useMemo(() => set?.solves.map((s) => s.recordedAt) ?? null, [set]);
+  const solveTimes = sample ? sampleTimes : ownSolveTimes;
+  const practiceTimes = sample ? set?.practiceTimes ?? NO_TIMES : ownPracticeTimes;
   const [today] = useState(() => new Date());
   const days = useMemo(() => (solveTimes ? activityByDay(solveTimes, practiceTimes) : null), [solveTimes, practiceTimes]);
   const streak = useMemo(() => days && streaks(new Set(days.keys()), today), [days, today]);
@@ -269,7 +279,7 @@ function Empty() {
 // is read in a worker (stats-client.ts); the page waits for the figures,
 // and its parts for the cases and the fewest moves.
 export function StatsPage() {
-  const snapshot = useSolves('cfop');
+  const snapshot = usePastSolves('cfop');
   const records = snapshot.solves;
   const version = useSyncExternalStore(subscribeFacts, getFactsVersion, getFactsServerVersion);
   // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
@@ -296,7 +306,7 @@ export function StatsPage() {
   }
   return (
     <div data-ui="StatsPage" className="mx-auto w-full max-w-2xl lg:max-w-6xl">
-      <HeaderPageLink label="" icon={null} href="/" show={false} lead={<InfoTip help="stats.screen" className="shrink-0" />} />
+      <HeaderPageLink label="" icon={null} href="/" show={false} lead={<><InfoTip help="stats.screen" className="shrink-0" />{snapshot.sample && <SampleMark />}</>} />
       {body}
     </div>
   );

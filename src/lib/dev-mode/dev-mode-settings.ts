@@ -151,3 +151,59 @@ export function setEvalPreview(preview: EvaluationPreview) {
   try { window.localStorage.setItem(DEV_EVAL_PREVIEW_KEY, JSON.stringify(preview)); } catch { /* kept for this page */ }
   previewListeners.forEach((listener) => listener());
 }
+
+// The sample data (sample-data.ts): records shown in place of the real ones
+// on the Full Solve screens that read past solves, to see the app as another
+// kind of user does. Kept on this device only; it matters only while
+// developer mode is on. The real records are never touched.
+export const DEV_SAMPLE_DATA_KEY = 'cfop:dev-sample-data:v1';
+
+/** None, or someone who has practised for months without a smart cube. */
+export type SampleData = 'none' | 'no-cube';
+export const SAMPLE_DATA: readonly SampleData[] = ['none', 'no-cube'];
+
+/** Every sample solve's id starts so; a real one's is a UUID. */
+export const SAMPLE_ID_PREFIX = 'sample-';
+/** Whether a solve is a sample's: it is never saved, changed or deleted. */
+export const isSampleId = (id: string) => id.startsWith(SAMPLE_ID_PREFIX);
+
+let cachedSample: SampleData | null = null;
+const sampleListeners = new Set<() => void>();
+
+function readSample(): SampleData {
+  try {
+    const raw = window.localStorage.getItem(DEV_SAMPLE_DATA_KEY);
+    const value: unknown = raw === null ? null : JSON.parse(raw);
+    return SAMPLE_DATA.includes(value as SampleData) ? value as SampleData : 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+export function getSampleDataSnapshot(): SampleData {
+  if (typeof window === 'undefined') return 'none';
+  cachedSample ??= readSample();
+  return cachedSample;
+}
+export const getSampleDataServerSnapshot = (): SampleData => 'none';
+
+function onSampleStorage(event: StorageEvent) {
+  if (event.key !== null && event.key !== DEV_SAMPLE_DATA_KEY) return;
+  cachedSample = null;
+  sampleListeners.forEach((listener) => listener());
+}
+
+export function subscribeSampleData(listener: () => void) {
+  if (sampleListeners.size === 0 && typeof window !== 'undefined') window.addEventListener('storage', onSampleStorage);
+  sampleListeners.add(listener);
+  return () => {
+    sampleListeners.delete(listener);
+    if (sampleListeners.size === 0 && typeof window !== 'undefined') window.removeEventListener('storage', onSampleStorage);
+  };
+}
+
+export function setSampleData(sample: SampleData) {
+  cachedSample = sample;
+  try { window.localStorage.setItem(DEV_SAMPLE_DATA_KEY, JSON.stringify(sample)); } catch { /* kept for this page */ }
+  sampleListeners.forEach((listener) => listener());
+}

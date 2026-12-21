@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
-import { useSolves } from '@/hooks/useSolves';
+import { usePastSolves } from '@/hooks/usePastSolves';
 import { useT } from '@/hooks/useT';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
@@ -20,6 +20,7 @@ import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
+import { SampleMark } from './SampleMark';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
@@ -250,7 +251,7 @@ export function listedSolves(solves: readonly SolveRecord[], order: SolveRecords
  * the right (with the newest first, older and newer), no wrapping round.
  */
 export function SolveNeighbours({ mode, id }: { mode: SolveMode; id: string }) {
-  const { solves } = useSolves(mode);
+  const { solves } = usePastSolves(mode, id);
   const { order, favoritesOnly } = useSolveRecordsView();
   const { intl } = useT();
   const listed = useMemo(() => {
@@ -276,7 +277,7 @@ export function SolveNeighbours({ mode, id }: { mode: SolveMode; id: string }) {
 // its own page (SolveRecordPage).
 export function SolveRecords({ mode, className = '' }: { mode: SolveMode; className?: string }) {
   const event = SOLVE_MODE[mode].event;
-  const snapshot = useSolves(mode);
+  const snapshot = usePastSolves(mode);
   const { t } = useT();
   const { solves, status } = snapshot;
   const stats = useMemo(() => solveStats(solves.map(countedMs)), [solves]);
@@ -287,7 +288,8 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   return (
     <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
       {/* Full Solve's stats, behind an icon at the right of the header, once there is a solve (the other kinds have none). */}
-      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)} />
+      <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)}
+        lead={snapshot.sample && <SampleMark />} />
       {/* For screen readers: the header keeps the solve's title (CFOP). */}
       <h2 id="solve-records" className="sr-only">{t('solve.records.title')}</h2>
       <Figures>

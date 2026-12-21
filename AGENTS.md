@@ -225,7 +225,10 @@ without an error).
   every time scaled for screenshots, Recog and Exec apart (`lib/shown-time.ts`;
   a solve's record through `useSolves` / `shownSolve`, saved as
   `measuredRecord`, linked and posted as shown by `solve/shown-link.ts`): write a time or TPS through the formatters or
-  `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). The cube
+  `formatTps`, never a bare `.toFixed` (`scripts/verify-shown-time.mts`). It can also
+  show sample records in place of the real ones on Stats, Full Solve's records and
+  their pages (`usePastSolves`, `lib/dev-mode/sample-data.ts`): read past solves for
+  looking at through it, and for solving through `useSolves`. The cube
   monitor (`/cube-monitor`, `components/CubeMonitor.tsx`,
   `lib/dev-mode/cube-monitor.ts`) shows the connected smart cube's details,
   turns and packets, in memory only. See `docs/dev-mode.md`. The console's Reports

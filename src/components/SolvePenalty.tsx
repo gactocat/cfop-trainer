@@ -1,6 +1,7 @@
 'use client';
 
 import { useT } from '@/hooks/useT';
+import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { saveSolve } from '@/lib/solve-store';
 import { withFavorite, withPenalty, type Penalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { buttonClass, iconButtonClass, StarIcon } from './ui';
@@ -18,6 +19,7 @@ export function PenaltyButtons({ record }: { record: SolveRecord }) {
     return (
       <button
         type="button"
+        disabled={isSampleId(record.id)}
         aria-pressed={on}
         aria-label={aria}
         title={aria}
@@ -40,7 +42,8 @@ export function PenaltyButtons({ record }: { record: SolveRecord }) {
  * The star before when a solve was recorded (its result and its page): a
  * tap makes it a favourite, filled in the algorithms' star colour, and
  * another takes it off, saved without a word as a penalty is. It is drawn
- * with the record, so it never shows a state it does not have.
+ * with the record, so it never shows a state it does not have. Off on one
+ * of developer mode's sample solves, as is a penalty.
  */
 export function FavoriteButton({ record }: { record: SolveRecord }) {
   const { t } = useT();
@@ -50,6 +53,7 @@ export function FavoriteButton({ record }: { record: SolveRecord }) {
     <button
       data-ui="FavoriteButton"
       type="button"
+      disabled={isSampleId(record.id)}
       aria-pressed={on}
       aria-label={label}
       title={label}

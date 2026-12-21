@@ -5,16 +5,19 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useModeScrambleSpec } from '@/hooks/useScramble';
-import { useSolves } from '@/hooks/useSolves';
+import { usePastSolves } from '@/hooks/usePastSolves';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
+import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
+import { HeaderPageLink } from './HeaderPageLink';
+import { SampleMark } from './SampleMark';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
@@ -44,14 +47,15 @@ export function TryAgain({ mode, record, from = 'record' }: { mode: SolveMode; r
  * Delete, a bin beside Share at the top right (the app's other deletes are
  * the same quiet icon), asked again in a dialog so a stray press
  * deletes nothing. Deleted, the solve goes from the device or the account
- * (solve-store.ts) and the page goes back to the records.
+ * (solve-store.ts) and the page goes back to the records. Off on one of
+ * developer mode's sample solves.
  */
 function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
   const { t } = useT();
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button data-ui="SolveRecordPage.delete" type="button" onClick={() => setAsking(true)}
+      <button data-ui="SolveRecordPage.delete" type="button" disabled={isSampleId(record.id)} onClick={() => setAsking(true)}
         aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass('ghost', false, 'sm')}>
         <DeleteIcon />
       </button>
@@ -98,7 +102,7 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
 function RecordById({ mode }: { mode: SolveMode }) {
   const { t } = useT();
   const id = useSearchParams().get(RECORD_PARAM);
-  const { solves, status } = useSolves(mode);
+  const { solves, status, sample } = usePastSolves(mode, id ?? undefined);
   const goUp = useGoUp(solveRecordsPath(mode));
   // The solve being deleted stays on screen until the records are.
   const [deleted, setDeleted] = useState<SolveRecord | null>(null);
@@ -108,7 +112,12 @@ function RecordById({ mode }: { mode: SolveMode }) {
     if (shown) track('solve_record_viewed', { mode });
   }, [shown, mode]);
   if (record) {
-    return <RecordView mode={mode} record={record} history={solves} onDelete={() => { setDeleted(record); goUp(); }} />;
+    return (
+      <>
+        {sample && <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleMark />} />}
+        <RecordView mode={mode} record={record} history={solves} onDelete={() => { setDeleted(record); goUp(); }} />
+      </>
+    );
   }
   if (status === 'loading') return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;
