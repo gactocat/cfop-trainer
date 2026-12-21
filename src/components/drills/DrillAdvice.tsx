@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { F2L_DEFINITIONS } from '@/data/f2l-definitions';
 import { useT } from '@/hooks/useT';

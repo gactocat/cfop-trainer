@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';

@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/hooks/useAppNavigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';

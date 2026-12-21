@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { useRouter } from '@/hooks/useAppNavigation';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSampleChoice } from '@/hooks/useSampleChoice';

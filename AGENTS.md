@@ -60,13 +60,16 @@ translation swaps the text for `<font>`, as Chrome's does),
 not while a smart cube is connected),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
-and `verify-tap-after-back.mts --quick` (a press as a move starts ends it
-without an error).
+`verify-tap-after-back.mts --quick` (a press as a move starts ends it
+without an error), and `verify-ja-pages.mts` (the pages under /ja: Japanese
+in their HTML, hreflang and the sitemap, and the URL following the language
+shown).
 
 ## Layout
 
 - `src/app/` — routes. `/` (home), `/pll`, `/pll/[id]`, `/f2l`, `/f2l/[id]`,
-  `/oll`, `/oll/[id]`, random practice at `/pll/random` (and OLL, F2L), an
+  `/oll`, `/oll/[id]`, the public pages' Japanese copies under `/ja`
+  (`src/app/ja/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
   (`/pll/random/session`), a case's times (`/pll/[id]/times`) and one of them
@@ -355,7 +358,10 @@ without an error).
   text left in English). The first visit takes the browser's language when
   the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
   kept in step with `lib/display-init-script.ts`); the settings' Language
-  changes it. The names of measured values and headings (Time, Moves, TPS,
+  changes it. The public pages are also prerendered in Japanese under `/ja`,
+  and the URL follows the language shown (`docs/i18n.md`): import `Link` from
+  `@/components/LocaleLink` and `usePathname` / `useRouter` from
+  `@/hooks/useAppNavigation`, never from `next/link` / `next/navigation`. The names of measured values and headings (Time, Moves, TPS,
   Recog, Exec, Stages, Scramble...) stay English in every language, no
   language calls the cube by a trademark (Rubik's or its local name), and an
   algorithm is what the language's cubers call it (Vietnamese: công thức).

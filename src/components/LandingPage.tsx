@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { DRILL_STAGES, HOME_GROUPS, type HomeEntry, type HomeEntryArt, type HomeGroup } from '@/data/home-entries';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useT } from '@/hooks/useT';

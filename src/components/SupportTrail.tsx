@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { useEffect } from 'react';
 import { notePage, startSupportTrail } from '@/lib/inquiry/support-trail';
 

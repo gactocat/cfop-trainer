@@ -75,15 +75,17 @@ try {
         const page = await context.newPage();
         for (const list of LISTS) {
           const label = `/${list} ${width}px ${colorScheme} ${locale}`;
-          await page.goto(`${BASE}/${list}`, { waitUntil: 'networkidle' });
+          // A Japanese browser reads the copies under /ja (lib/locale-path.ts).
+          const ja = locale === 'ja-JP' ? '/ja' : '';
+          await page.goto(`${BASE}${ja}/${list}`, { waitUntil: 'networkidle' });
           await checkHeader(page, list, width, `${label} (opened directly)`);
           await checkSelecting(page, `${label} (opened directly)`);
 
-          await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+          await page.goto(`${BASE}${ja || '/'}`, { waitUntil: 'networkidle' });
           // Marked so a full page load (the top page not yet hydrated) fails the check instead of hiding it.
           await page.evaluate(() => { (window as unknown as { __clientMove: boolean }).__clientMove = true; });
-          await page.locator(`a[href="/${list}"]`).first().click();
-          await page.waitForURL(`${BASE}/${list}`);
+          await page.locator(`a[href="${ja}/${list}"]`).first().click();
+          await page.waitForURL(`${BASE}${ja}/${list}`);
           const clientMove = await page.evaluate(() => (window as unknown as { __clientMove?: boolean }).__clientMove === true);
           assert.ok(clientMove, `${label}: the top page's link loaded the page again instead of moving in the app`);
           await checkHeader(page, list, width, `${label} (from the top page)`);

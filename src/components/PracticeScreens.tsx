@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';

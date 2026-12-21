@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useLocale } from '@/hooks/useLocale';

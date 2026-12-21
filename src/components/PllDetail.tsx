@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useMemo } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';

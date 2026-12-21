@@ -61,4 +61,5 @@ jobs:
           node scripts/verify-sw-rsc.mts http://localhost:3000
           node scripts/verify-deploy-watch.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
+          node --import ./scripts/register-src-alias.mjs scripts/verify-ja-pages.mts http://localhost:3000
       - run: npm run build:ios:web

@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { Suspense, type ReactNode } from 'react';
 import { ALGORITHM_PARAM, practicePageOf } from '@/lib/practice-pages';
 import { solvePageOf } from '@/lib/solve/solve-pages';

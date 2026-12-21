@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useEffect, useMemo } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { useT } from '@/hooks/useT';

@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { useSearchParams } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { Suspense, useEffect, useSyncExternalStore } from 'react';
 import { usePracticeHolding } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';

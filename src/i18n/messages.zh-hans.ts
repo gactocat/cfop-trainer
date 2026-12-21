@@ -363,6 +363,7 @@ export const zhHans: TranslatedMessages = {
   'settings.title': '设置',
   'settings.closeAria': '关闭设置',
   'settings.language.title': '语言',
+  'settings.language.viewIn': '用简体中文查看',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': '预先转好',
   "settings.aufDisplay.onCubeTitle": "显示已转好 AUF 的情况",

@@ -357,6 +357,7 @@ export const vi: TranslatedMessages = {
   "settings.title": "Cài đặt",
   "settings.closeAria": "Đóng cài đặt",
   "settings.language.title": "Ngôn ngữ",
+  "settings.language.viewIn": "Xem bằng tiếng Việt",
   "settings.aufDisplay.title": "AUF",
   "settings.aufDisplay.onCube": "Xoay sẵn",
   "settings.aufDisplay.onCubeTitle": "Hiện trường hợp với AUF đã xoay sẵn",

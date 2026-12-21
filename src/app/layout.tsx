@@ -4,6 +4,7 @@ import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
 import { TestCubePanel } from '@/components/TestCubePanel';
 import { HtmlLang } from '@/components/HtmlLang';
+import { LocaleUrl } from '@/components/LocaleUrl';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { DeployWatch } from '@/components/DeployWatch';
 import { SupportTrail } from '@/components/SupportTrail';
@@ -88,6 +89,7 @@ export default function RootLayout({
         <SupportTrail />
         <WebAnalytics />
         <HtmlLang />
+        <LocaleUrl />
         <ColorTheme />
         <PressFeedback />
         <NativeShell />

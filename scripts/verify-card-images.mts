@@ -4,8 +4,10 @@
 // Every public page and shared link names a card image (og:image and
 // twitter:image, with its size and alt text), the app's or the solve's, that
 // robots.txt lets a crawler fetch: X obeys it, and shows a card without its
-// picture when the image is disallowed. The rest of /api/ stays disallowed. Plain requests, no browser.
+// picture when the image is disallowed. The pages themselves, the Japanese
+// ones under /ja too, are open. The rest of /api/ stays disallowed. Plain requests, no browser.
 import assert from 'node:assert/strict';
+import { localePath } from '@/lib/locale-path';
 import { encodePracticeLink } from '@/lib/practice-link';
 import { indexedPaths } from '@/lib/site-pages';
 import { modeHandSolve } from '@/lib/solve/mode-record';
@@ -42,8 +44,8 @@ const attempt = encodePracticeLink({ practice: 'pll', caseId: 'Ua', solution: "R
 assert.ok(solve && attempt, 'the sample links were not made');
 const shared = [solve, attempt].map((data) => `${SOLVE_LINK_PATH}?${SOLVE_LINK_PARAM}=${data}`);
 
-// Beside the pages in the sitemap, one that is not listed and one of someone's own data.
-const pages = [...indexedPaths(), '/contact', '/stats'];
+// The pages in the sitemap, in English and under /ja, one that is not listed and one of someone's own data.
+const pages = [...indexedPaths(), ...indexedPaths().map((path) => localePath(path, 'ja')), '/contact', '/stats'];
 const images = new Map<string, string>();
 const problems: string[] = [];
 for (const path of [...pages, ...shared]) {
@@ -76,6 +78,8 @@ for (const image of images.keys()) {
   await response.arrayBuffer();
 }
 
+const closed = pages.filter((path) => { const { longest, first } = allowed(path); return !longest || !first; });
+assert.deepEqual(closed, [], 'pages robots.txt disallows');
 const blocked = [...images].filter(([image]) => { const { longest, first } = allowed(image); return !longest || !first; });
 assert.deepEqual(blocked.map(([image, where]) => `${where}: ${image}`), [], 'card images robots.txt disallows');
 for (const path of ['/api/share-image', '/api/inquiry', '/api/build']) {

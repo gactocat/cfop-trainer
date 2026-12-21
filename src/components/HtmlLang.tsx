@@ -9,9 +9,10 @@ import { LOCALE_PENDING_ATTRIBUTE, writeDisplayHint } from '@/lib/display-hint';
 // Keeps <html lang> on the chosen language. The head script set it (and hid
 // the prerendered English when another language was chosen) before the first
 // paint; once the client has rendered in that language, the page is shown and
-// the language is recorded for the next load's first paint.
+// the language is recorded for the next load's first paint, but for a page
+// read in Japanese only as it is under /ja: the next English page is not.
 export function HtmlLang(): null {
-  const { locale } = useLocale();
+  const { locale, byPage } = useLocale();
   const mounted = useMounted();
   const { mode } = usePersistence();
   const loaded = mode === 'guest' || mode === 'account';
@@ -20,7 +21,7 @@ export function HtmlLang(): null {
     const html = document.documentElement;
     html.lang = locale;
     html.removeAttribute(LOCALE_PENDING_ATTRIBUTE);
-    if (loaded) writeDisplayHint({ locale });
-  }, [mounted, locale, loaded]);
+    if (loaded && !byPage) writeDisplayHint({ locale });
+  }, [mounted, locale, loaded, byPage]);
   return null;
 }

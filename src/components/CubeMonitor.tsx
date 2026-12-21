@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/hooks/useAppNavigation';
 import { memo, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useSmartCube, useSmartCubeSettings } from '@/hooks/useSmartCube';

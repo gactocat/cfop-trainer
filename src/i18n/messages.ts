@@ -560,6 +560,8 @@ const en = {
   'settings.title': 'Settings',
   'settings.closeAria': 'Close settings',
   'settings.language.title': 'Language',
+  // The line on a page under /ja for a browser in another language (LocaleOffer), in that language.
+  'settings.language.viewIn': 'View in English',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': 'Pre-applied',
   "settings.aufDisplay.onCubeTitle": "Show the case with the AUF already applied",
@@ -1795,6 +1797,7 @@ const ja: Messages = {
   'settings.title': '設定',
   'settings.closeAria': '設定を閉じる',
   'settings.language.title': '言語',
+  'settings.language.viewIn': '日本語で見る',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': '事前に反映',
   "settings.aufDisplay.onCubeTitle": "AUF を事前にケースに反映して表示する",

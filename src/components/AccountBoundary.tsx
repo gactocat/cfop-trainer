@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import { startAccountSession } from '@/lib/account-session';
 import { reloadAccount } from '@/lib/persistence';
 import { openAccountDialog } from '@/lib/app-dialog';
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { buttonClass, LoaderArea } from './ui';
 import { PREVIEW_ATTRIBUTE, PREVIEW_LOADER_ATTRIBUTE } from '@/lib/display-hint';
 

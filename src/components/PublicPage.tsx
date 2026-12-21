@@ -1,7 +1,7 @@
 'use client';
 
 import { useT } from '@/hooks/useT';
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 import { WithSupportEmail } from './SupportEmail';

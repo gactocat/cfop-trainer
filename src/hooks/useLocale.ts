@@ -1,15 +1,36 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/messages';
-import { getServerSnapshot, getSnapshot, setLocale, subscribe } from '@/lib/locale-store';
+import { appPath, hasLocalePages, pathLocale } from '@/lib/locale-path';
+import {
+  getChosenSnapshot, getPageLocaleSnapshot, getServerChosenSnapshot, getServerPageLocaleSnapshot,
+  getServerSnapshot, getSnapshot, setLocale as chooseLocale, subscribe,
+} from '@/lib/locale-store';
 
 export interface UseLocaleResult {
   locale: Locale;
+  /** Shown in the page's language (under /ja), nothing being chosen, though the browser's differs. */
+  byPage: boolean;
   setLocale: (locale: Locale) => void;
 }
 
+/**
+ * The language the app is shown in: the one chosen in the settings; else a
+ * page under /ja is Japanese (on the server too, so its HTML is), and a page
+ * with no copy there follows the last public page shown in this tab; else
+ * the browser's language, as before /ja existed (locale-store.ts).
+ * Choosing the language shown leaves nothing chosen.
+ */
 export function useLocale(): UseLocaleResult {
-  const locale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  return { locale, setLocale };
+  const pathname = usePathname();
+  const chosen = useSyncExternalStore(subscribe, getChosenSnapshot, getServerChosenSnapshot);
+  const fallback = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const remembered = useSyncExternalStore(subscribe, getPageLocaleSnapshot, getServerPageLocaleSnapshot);
+  const fromUrl = pathLocale(pathname);
+  const fromPage = fromUrl ?? (pathname && !hasLocalePages(appPath(pathname)) ? remembered : null);
+  const locale = chosen ?? fromPage ?? fallback;
+  const setLocale = useCallback((next: Locale) => { if (next !== locale) chooseLocale(next); }, [locale]);
+  return { locale, byPage: chosen === null && fromPage !== null && fromPage !== fallback, setLocale };
 }

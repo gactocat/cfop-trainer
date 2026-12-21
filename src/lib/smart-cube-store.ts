@@ -7,6 +7,7 @@
 // has no such dialog: it scans with the Bluetooth plugin, lists the cubes found
 // and connects the one picked, or the cube it connected last time.
 
+import { appPath } from '@/lib/locale-path';
 import { track, type AnalyticsEvents } from '@/lib/analytics';
 import { getAppDialog, openAppDialog } from '@/lib/app-dialog';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
@@ -489,7 +490,8 @@ function onEvent(event: CubeEvent) {
           model,
           brand: connection.brand,
           protocol: connection.protocol,
-          screen: window.location.pathname,
+          // The page's English path (/ja/solve/cfop is /solve/cfop), as before pages under /ja.
+          screen: appPath(window.location.pathname),
           flag: advertisementsFlag(),
           attempt: attempts,
           via: attemptVia,

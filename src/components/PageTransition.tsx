@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { Suspense, useEffect, useLayoutEffect, useSyncExternalStore, ViewTransition, type ReactNode } from 'react';
 import { animatePage, MORPH_ATTR, motionAllowed, pageDrawn, settle, startPageMotion, takeMove, timeMorph, type TransitionParts } from '@/lib/page-motion';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';

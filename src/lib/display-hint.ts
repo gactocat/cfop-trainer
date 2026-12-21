@@ -25,6 +25,14 @@ export const LOCALE_PENDING_ATTRIBUTE = 'data-locale-pending';
  * on <html> (data of this device's own: display-init-script.ts) the preview
  * is hidden and the Loader shown; see globals.css.
  */
+/**
+ * Set on <html> while a page under /ja keeps its line for a browser in another
+ * language (LocaleOffer), from the first paint (display-init-script.ts); its
+ * close, kept on the device only.
+ */
+export const LOCALE_OFFER_ATTRIBUTE = 'data-locale-offer';
+export const LOCALE_OFFER_CLOSED_KEY = 'cfop:locale-offer-closed:v1';
+
 export const PREVIEW_ATTRIBUTE = 'data-preview';
 export const PREVIEW_LOADER_ATTRIBUTE = 'data-preview-loader';
 export const OWN_DATA_ATTRIBUTE = 'data-own-data';

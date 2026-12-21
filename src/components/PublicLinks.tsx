@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { useT } from '@/hooks/useT';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
 

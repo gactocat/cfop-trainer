@@ -64,7 +64,10 @@ export default function nextConfig(phase: string): NextConfig {
             { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
             { key: 'Access-Control-Allow-Origin', value: '*' },
           ],
-        }];
+        },
+        // The Japanese copies of the public pages (lib/locale-path.ts), whose
+        // HTML keeps the root layout's lang="en" (app/ja/layout.web.tsx).
+        ...['/ja', '/ja/:path*'].map((source) => ({ source, headers: [{ key: 'Content-Language', value: 'ja' }] }))];
       },
       // A solve's stages had pages of their own, under the result and under
       // the solve's page in the records; the solve's page now takes the cube

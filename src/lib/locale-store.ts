@@ -1,6 +1,7 @@
 import { canWriteData, getPersistenceSnapshot, readStoredValue, subscribeData, writeStoredValue } from '@/lib/persistence';
 import { readDisplayHint } from '@/lib/display-hint';
 import { LOCALES, type Locale } from '@/i18n/messages';
+import type { PathLocale } from '@/lib/locale-path';
 
 // UI language. Defaults to the browser language on first visit (one the app
 // has, else English) and is then persisted.
@@ -8,6 +9,12 @@ const STORAGE_KEY = 'pll-app:locale:v1';
 const DEFAULT_LOCALE: Locale = 'en';
 
 let cached: Locale | null = null;
+// The language chosen in the settings, null when none is (undefined: not read yet).
+let chosen: Locale | null | undefined;
+// The language of the last page in this tab that comes in more than one
+// (a public page: /pll or /ja/pll), null for English; a page with no copy
+// under /ja reads in it when nothing is chosen. In memory only.
+let pageLocale: PathLocale | null = null;
 const listeners = new Set<() => void>();
 
 function isLocale(value: unknown): value is Locale {
@@ -60,6 +67,16 @@ function readFromStorage(): Locale {
   }
 }
 
+function readChosen(): Locale | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = readStoredValue(STORAGE_KEY);
+    return isLocale(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 function writeToStorage(locale: Locale): void {
   if (typeof window === 'undefined') return;
   writeStoredValue(STORAGE_KEY, locale);
@@ -71,12 +88,33 @@ export function getSnapshot(): Locale {
   return cached;
 }
 
-// The server always renders English; the client switches right after
-// hydration (see useMounted for why the two must differ this way). For
-// another language, the head script keeps that English hidden until then
-// (display-init-script.ts).
+// The server renders English (Japanese under /ja, useLocale); the client
+// switches right after hydration (see useMounted for why the two must differ
+// this way). For another language, the head script keeps the prerendered
+// text hidden until then (display-init-script.ts).
 export function getServerSnapshot(): Locale {
   return DEFAULT_LOCALE;
+}
+
+/** The language chosen in the settings, or null: the URL's or the browser's is shown then. */
+export function getChosenSnapshot(): Locale | null {
+  if (typeof window === 'undefined') return null;
+  if (chosen === undefined) chosen = readChosen();
+  return chosen;
+}
+
+export function getServerChosenSnapshot(): Locale | null {
+  return null;
+}
+
+export const getPageLocaleSnapshot = (): PathLocale | null => pageLocale;
+export const getServerPageLocaleSnapshot = (): PathLocale | null => null;
+
+/** Notes the language of a public page just shown (LocaleUrl). */
+export function notePageLocale(locale: PathLocale | null): void {
+  if (locale === pageLocale) return;
+  pageLocale = locale;
+  listeners.forEach((l) => l());
 }
 
 export function subscribe(listener: () => void): () => void {
@@ -86,14 +124,17 @@ export function subscribe(listener: () => void): () => void {
   };
 }
 
+/** Chooses the language in the settings (useLocale leaves out the one shown). */
 export function setLocale(locale: Locale): void {
-  if (!canWriteData() || locale === getSnapshot()) return;
+  if (!canWriteData() || locale === getChosenSnapshot()) return;
   writeToStorage(locale);
   cached = locale;
+  chosen = locale;
   listeners.forEach((l) => l());
 }
 
 subscribeData(() => {
   cached = null;
+  chosen = undefined;
   listeners.forEach((listener) => listener());
 });

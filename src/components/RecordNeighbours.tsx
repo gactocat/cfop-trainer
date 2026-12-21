@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useT } from '@/hooks/useT';
 
 /** A record beside the one shown: where it opens, its time with its unit ("12.345s") and when it was recorded. */

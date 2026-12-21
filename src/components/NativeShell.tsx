@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { LAST_SCREEN_KEY, restorablePath } from '@/lib/last-screen';

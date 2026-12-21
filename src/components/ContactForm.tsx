@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useColorTheme } from '@/hooks/useColorTheme';
 import { useMounted } from '@/hooks/useMounted';

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import type { ReactNode } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { getOLLDefinition } from '@/data/oll-definitions';

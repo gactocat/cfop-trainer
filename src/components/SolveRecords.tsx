@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
 import { usePastSolves } from '@/hooks/usePastSolves';

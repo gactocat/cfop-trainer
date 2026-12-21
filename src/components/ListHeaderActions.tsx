@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { createPortal } from 'react-dom';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { useT } from '@/hooks/useT';

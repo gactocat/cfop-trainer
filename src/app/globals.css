@@ -323,6 +323,15 @@ html[data-locale-pending] body > * {
   visibility: hidden;
 }
 
+/* A page under /ja: the line for a browser in another language
+   (LocaleOffer), its place kept from the first paint by the head script. */
+.locale-offer {
+  display: none;
+}
+html[data-locale-offer] .locale-offer {
+  display: flex;
+}
+
 /* A case's page drawn before the session is known (AccountBoundary): on a
    device with data of its own (display-init-script.ts) it is not shown, the
    Loader is, as on every page that waits; elsewhere the Loader is not. */

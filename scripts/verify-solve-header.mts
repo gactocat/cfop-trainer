@@ -21,8 +21,11 @@ import { webkit, type BrowserContext, type Page } from 'playwright';
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const MODES = ['cfop', 'cross', 'f2l', 'll'] as const;
 const VIEWPORT = { width: 466, height: 678 };
+// The browser reads Japanese, so the solves and their records are their
+// copies under /ja (lib/locale-path.ts).
+const JA = '/ja';
 
-const icon = (page: Page, mode: string) => page.locator(`#header-actions a[href="/solve/${mode}/records"]`);
+const icon = (page: Page, mode: string) => page.locator(`#header-actions a[href="${JA}/solve/${mode}/records"]`);
 const kept = (page: Page) => page.locator('#header-actions span[aria-hidden].invisible');
 
 async function expectIcon(page: Page, mode: string, where: string) {
@@ -70,7 +73,7 @@ try {
     const page = await context.newPage();
     const label = `/solve/${mode}`;
 
-    await page.goto(`${BASE}/solve/${mode}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}${JA}/solve/${mode}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1000);
     assert.equal(await icon(page, mode).count(), 0, `${label}: no solves, yet an icon`);
     assert.equal(await kept(page).count(), 0, `${label}: no solves, yet a place kept for the icon`);
@@ -78,7 +81,7 @@ try {
 
     await timeSolve(page, mode);
     await expectIcon(page, mode, `${label} after a solve`);
-    await page.goto(`${BASE}/solve/${mode}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}${JA}/solve/${mode}`, { waitUntil: 'networkidle' });
     await expectIcon(page, mode, `${label} (opened directly)`);
     checked += 2;
 
@@ -86,12 +89,12 @@ try {
     await page.evaluate(() => { (window as unknown as { __clientMove: boolean }).__clientMove = true; });
     for (const round of [1, 2]) {
       await page.locator('[data-ui="HeaderTitle"] a').click();
-      await page.waitForURL(`${BASE}/`);
+      await page.waitForURL(`${BASE}${JA}`);
       // The top page's own link: stepping back, the URL changes a frame before
       // the page does (its view transition, page-motion.ts), so the solve's
       // header (its records icon) may still be there.
-      await page.locator(`main a[href^="/solve/${mode}"]`).first().click();
-      await page.waitForURL(new RegExp(`/solve/${mode}/?$`));
+      await page.locator(`main a[href^="${JA}/solve/${mode}"]`).first().click();
+      await page.waitForURL(new RegExp(`${JA}/solve/${mode}/?$`));
       assert.ok(await page.evaluate(() => (window as unknown as { __clientMove?: boolean }).__clientMove === true),
         `${label}: the top page's link loaded the page again instead of moving in the app`);
       await expectIcon(page, mode, `${label} (from the top page, ${round})`);
@@ -99,14 +102,14 @@ try {
     }
 
     const hanging = await brokenPage(context, 'hang');
-    await hanging.goto(`${BASE}/solve/${mode}`, { waitUntil: 'domcontentloaded' });
+    await hanging.goto(`${BASE}${JA}/solve/${mode}`, { waitUntil: 'domcontentloaded' });
     await expectIcon(hanging, mode, `${label} while the solves load`);
     await hanging.waitForTimeout(6000);
     await expectIcon(hanging, mode, `${label} when the read gave up`);
     checked += 2;
 
     const failing = await brokenPage(context, 'fail');
-    await failing.goto(`${BASE}/solve/${mode}`, { waitUntil: 'networkidle' });
+    await failing.goto(`${BASE}${JA}/solve/${mode}`, { waitUntil: 'networkidle' });
     await expectIcon(failing, mode, `${label} when the read failed`);
     checked++;
     await context.close();

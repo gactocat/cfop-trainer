@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useMemo } from 'react';
 import { useCaseAttempts, type CaseAttempt } from '@/hooks/useCaseAttempts';
 import { useAufDisplay } from '@/hooks/usePracticeSettings';

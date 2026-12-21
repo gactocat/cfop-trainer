@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
+import { jaCaseSummary } from '@/i18n/ja-pages';
 import type { CaseAlgorithm, PresetAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
 import { forgetCubeRecords } from '@/lib/forget-cube-records';
@@ -74,7 +75,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   onRemoveTime: (id: string, timeId: string) => void;
   onUpdate: (id: string, patch: { algorithm: string; auf: R['auf'] }) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   // The case's times are known once the saved data is read (the iOS app's, or an account's, comes a moment later).
   const { mode } = usePersistence();
   const stored = ready && mode !== 'boot' && mode !== 'loading';
@@ -114,6 +115,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={saved} onRemove={onRemoveTime} />;
 
   const timerLabel = t('detail.timer');
+  const summary = locale === 'ja' ? jaCaseSummary(practice, caseId) : null;
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={stored ? records.some((r) => r.times.length > 0) : null}
@@ -181,6 +183,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
               disabled: !target,
               toggle: () => { if (stepping) playback.toggle(); else if (target && !playing) open(target.id, 'play'); },
             }} />
+          {/* The case in one sentence, in Japanese only for now (its page under /ja, i18n/ja-pages.ts), as the cube's caption. */}
+          {summary && <p data-ui="CaseDetail.summary" className="max-w-md px-1 text-center text-pretty text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400">{summary}</p>}
         </div>
       </Panel>
 

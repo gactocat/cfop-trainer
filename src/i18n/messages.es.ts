@@ -363,6 +363,7 @@ export const es: TranslatedMessages = {
   'settings.title': 'Ajustes',
   'settings.closeAria': 'Cerrar ajustes',
   'settings.language.title': 'Idioma',
+  'settings.language.viewIn': 'Ver en español',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': 'Ya aplicado',
   "settings.aufDisplay.onCubeTitle": "Mostrar el caso con el AUF ya aplicado",

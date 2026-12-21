@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Link from '@/components/LocaleLink';
+import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from '@/hooks/useAppNavigation';
 import { Suspense, useCallback, useEffect, type MouseEvent, type ReactNode } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';

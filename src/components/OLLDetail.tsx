@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/LocaleLink';
 import { useMemo } from 'react';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
