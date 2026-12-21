@@ -9,7 +9,7 @@ import { MESSAGES } from '@/i18n/messages';
 import { uniquePresets, type PresetAlgorithm } from '@/lib/algorithm-presets';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
-import { OPEN_GRAPH, SITE_NAME } from '@/lib/site-metadata';
+import { OPEN_GRAPH, OPEN_GRAPH_IMAGE, SITE_NAME, TWITTER_IMAGE } from '@/lib/site-metadata';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import type { F2LId } from '@/types/f2l';
 import type { OLLId } from '@/types/oll';
@@ -19,7 +19,8 @@ import type { Practice } from '@/types/practice';
 // Each page's title, description and canonical URL, for search engines and
 // shared links. In English: the URL is the same in every language. A page
 // with only someone's own data on it is `index: false`. The share image
-// stays the app's (app/opengraph-image.png, app/twitter-image.png).
+// stays the app's (app/opengraph-image.png, app/twitter-image.png), named
+// here as a page's own openGraph and twitter drop the layout's.
 
 export function pageMetadata({ title, description, path, index = true }: {
   title: string;
@@ -33,8 +34,8 @@ export function pageMetadata({ title, description, path, index = true }: {
     description,
     alternates: { canonical: path },
     ...(index ? {} : { robots: { index: false, follow: true } }),
-    openGraph: { ...OPEN_GRAPH, title, description, url: path },
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: { ...OPEN_GRAPH, title, description, url: path, images: [OPEN_GRAPH_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description, images: [TWITTER_IMAGE] },
   };
 }
 

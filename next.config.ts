@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
@@ -23,6 +25,14 @@ function buildId(phase: string): string {
   return process.env.APP_BUILD_ID;
 }
 
+// The app's card images' content, for their URLs' query (lib/site-metadata.ts):
+// a changed image gets a new URL, as Next.js gives the ones it links itself.
+function cardImageVersion(): string {
+  const hash = createHash('sha256');
+  for (const name of ['opengraph-image.png', 'twitter-image.png']) hash.update(readFileSync(`${import.meta.dirname}/src/app/${name}`));
+  return hash.digest('hex').slice(0, 12);
+}
+
 export default function nextConfig(phase: string): NextConfig {
   const nativeApp = process.env.CAPACITOR_BUILD === '1';
   return {
@@ -37,7 +47,7 @@ export default function nextConfig(phase: string): NextConfig {
       ...(nativeApp ? [] : ['web.ts', 'web.tsx']),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase) },
+    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion() },
     ...(nativeApp ? {
       output: 'export',
       trailingSlash: true,

@@ -1,11 +1,10 @@
 // Run with Node 24, against a running app (npm run build && npm start):
 // node --import ./scripts/register-src-alias.mjs scripts/verify-card-images.mts [base URL, default http://localhost:3000]
 //
-// The card images the public pages and shared links name (og:image and
-// twitter:image; the top page and shared links must) are ones robots.txt
-// lets a crawler fetch: X obeys it, and shows
-// a card without its picture when the image is disallowed. The rest of /api/
-// stays disallowed. Plain requests, no browser.
+// Every public page and shared link names a card image (og:image and
+// twitter:image, with its size and alt text), the app's or the solve's, that
+// robots.txt lets a crawler fetch: X obeys it, and shows a card without its
+// picture when the image is disallowed. The rest of /api/ stays disallowed. Plain requests, no browser.
 import assert from 'node:assert/strict';
 import { encodePracticeLink } from '@/lib/practice-link';
 import { indexedPaths } from '@/lib/site-pages';
@@ -43,19 +42,38 @@ const attempt = encodePracticeLink({ practice: 'pll', caseId: 'Ua', solution: "R
 assert.ok(solve && attempt, 'the sample links were not made');
 const shared = [solve, attempt].map((data) => `${SOLVE_LINK_PATH}?${SOLVE_LINK_PARAM}=${data}`);
 
+// Beside the pages in the sitemap, one that is not listed and one of someone's own data.
+const pages = [...indexedPaths(), '/contact', '/stats'];
 const images = new Map<string, string>();
-for (const path of [...indexedPaths(), ...shared]) {
+const problems: string[] = [];
+for (const path of [...pages, ...shared]) {
   const html = await text(path);
-  for (const name of ['og:image', 'twitter:image']) {
-    const found = [...html.matchAll(/<meta\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => tag.includes(`="${name}"`))
-      .map((tag) => /\bcontent="([^"]*)"/.exec(tag)?.[1].replaceAll('&amp;', '&') ?? '');
-    if (path === '/' || shared.includes(path)) assert.ok(found.length > 0, `${path} has no ${name}`);
-    for (const url of found) {
-      const { pathname, search } = new URL(url);
-      if (shared.includes(path)) assert.equal(pathname, '/api/solve-card', `${path}: ${name} is not the solve's card`);
-      images.set(pathname + search, `${path} ${name}`);
-    }
+  const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(([tag]) => ({
+    name: /\b(?:property|name)="([^"]*)"/.exec(tag)?.[1],
+    content: /\bcontent="([^"]*)"/.exec(tag)?.[1].replaceAll('&amp;', '&') ?? '',
+  }));
+  const valuesOf = (name: string) => metas.filter((meta) => meta.name === name).map(({ content }) => content);
+  for (const [name, file] of [['og:image', '/opengraph-image.png'], ['twitter:image', '/twitter-image.png']]) {
+    const urls = valuesOf(name);
+    if (urls.length !== 1) { problems.push(`${path}: ${urls.length} ${name}`); continue; }
+    const { pathname, search } = new URL(urls[0]);
+    const expected = shared.includes(path) ? '/api/solve-card' : file;
+    if (pathname !== expected) problems.push(`${path}: ${name} is ${pathname}, not ${expected}`);
+    const size = [...valuesOf(`${name}:width`), ...valuesOf(`${name}:height`)].join('x');
+    if (size !== '1200x630') problems.push(`${path}: ${name} is sized "${size}"`);
+    if (!valuesOf(`${name}:alt`)[0]) problems.push(`${path}: ${name} has no alt text`);
+    images.set(pathname + search, `${path} ${name}`);
   }
+}
+assert.deepEqual(problems.slice(0, 10), [], `${problems.length} problems with the pages' card images`);
+
+// The app's own images are served (a shared link's is drawn on request, and left out here).
+for (const image of images.keys()) {
+  if (image.startsWith('/api/')) continue;
+  const response = await fetch(`${BASE}${image}`);
+  assert.equal(response.status, 200, `${image} answered ${response.status}`);
+  assert.equal(response.headers.get('content-type'), 'image/png', `${image} is not a PNG`);
+  await response.arrayBuffer();
 }
 
 const blocked = [...images].filter(([image]) => { const { longest, first } = allowed(image); return !longest || !first; });
@@ -63,4 +81,4 @@ assert.deepEqual(blocked.map(([image, where]) => `${where}: ${image}`), [], 'car
 for (const path of ['/api/share-image', '/api/inquiry', '/api/build']) {
   assert.deepEqual(allowed(path), { longest: false, first: false }, `robots.txt lets crawlers fetch ${path}`);
 }
-console.log(`ok: ${images.size} card images named by ${indexedPaths().length + shared.length} pages, all open to crawlers`);
+console.log(`ok: ${images.size} card images named by ${pages.length + shared.length} pages, all open to crawlers`);
