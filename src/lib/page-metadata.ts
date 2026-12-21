@@ -94,7 +94,7 @@ const LIST_PAGE: Record<Practice, { title: string; description: string }> = {
   },
   oll: {
     title: 'OLL Trainer & Algorithms',
-    description: 'All 57 OLL algorithms, each case on a 3D cube. Practice random OLL cases to train recognition, time them with a timer or a smart cube, and star the algorithm you use.',
+    description: 'Practice OLL recognition and algorithms: random cases from all 57, timed with a timer or a smart cube, each shown on a 3D cube. Free in your browser.',
   },
   f2l: {
     title: 'F2L Trainer & Algorithms',
