@@ -559,7 +559,7 @@ export const vi: TranslatedMessages = {
   "trainer.setup.title": "Tùy chọn luyện tập",
   "trainer.noScramble.reset": "Thử lại",
   "landing.group.algorithms": "Công thức",
-  "landing.group.solve": "Giải",
+  "landing.group.timer": "Bấm giờ",
   "landing.group.settings": "Cài đặt",
   "solve.scramble": "Xáo trộn",
   "solve.scramble.making": "Đang tạo chuỗi xáo trộn…",

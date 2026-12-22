@@ -559,7 +559,7 @@ export const fr: TranslatedMessages = {
   "trainer.setup.title": "Options d’entraînement",
   "trainer.noScramble.reset": "Réessayer",
   "landing.group.algorithms": "Algorithmes",
-  "landing.group.solve": "Résolution",
+  "landing.group.timer": "Chronomètre",
   "landing.group.settings": "Réglages",
   "solve.scramble": "Mélange",
   "solve.scramble.making": "Création d’un mélange…",

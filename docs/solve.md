@@ -10,8 +10,8 @@ up with the centres for the cross, the first two layers for F2L, the last
 layer for LL. One page, `src/app/solve/[mode]/page.tsx`, serves every kind
 (prerendered for each, the iOS export included); its header title is the
 kind's label (Full Solve, Cross Solve, F2L Solve, LL Solve; English in every
-language). The top page's tiles write its first word large over a small
-"Solve".
+language). The top page's tiles, in its Timer panel (the header translated
+in every language), write its first word large over a small "Solve".
 
 ## CFOP
 
@@ -617,7 +617,7 @@ right after it.
 
 `/stats` (`StatsPage`) shows Full Solve's figures; the other kinds have
 none (a query naming one, such as an old `?mode=cross`, is ignored). It
-opens from an icon at the right of the top page's Solve panel, or of Full
+opens from an icon at the right of the top page's Timer panel, or of Full
 Solve's records header (`from=records` in the query so the header's back
 leads there). Panels, one
 column on a phone and two from `lg` (Summary and Records, Activity across,

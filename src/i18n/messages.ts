@@ -817,7 +817,7 @@ const en = {
   // The top page's section names stay in English in every language, as the
   // stages' names (F2L, OLL, PLL) do.
   "landing.group.algorithms": "Algorithms",
-  "landing.group.solve": "Solve",
+  "landing.group.timer": "Timer",
   "landing.group.settings": "Settings",
   'solve.scramble': 'Scramble',
   'solve.scramble.making': 'Making a scramble…',
@@ -2059,7 +2059,7 @@ const ja: Messages = {
   'trainer.setup.title': '練習の設定',
   'trainer.noScramble.reset': 'やり直し',
   "landing.group.algorithms": "アルゴリズム",
-  "landing.group.solve": "ソルブ",
+  "landing.group.timer": "タイマー",
   "landing.group.settings": "設定",
   'solve.scramble': 'スクランブル',
   'solve.scramble.making': 'スクランブルを作成中…',

@@ -67,7 +67,7 @@ export const HOME_GROUPS: readonly HomeGroup[] = [
       { id: 'pll', href: '/pll', name: 'PLL', sub: cases(PLL_IDS), art: 'pll' },
     ],
   },
-  { id: 'solve', title: 'landing.group.solve', entries: SOLVE_MODE_ENTRIES },
+  { id: 'solve', title: 'landing.group.timer', entries: SOLVE_MODE_ENTRIES },
   // Drills that repeat one skill (docs/drills.md): developer mode only for
   // now. The group shows the advice from the user's records first, then a
   // row for each stage (`stage`), so more drills keep it in order.

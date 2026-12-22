@@ -561,7 +561,7 @@ export const es: TranslatedMessages = {
   'trainer.setup.title': 'Opciones de práctica',
   'trainer.noScramble.reset': 'Reintentar',
   "landing.group.algorithms": "Algoritmos",
-  "landing.group.solve": "Resolución",
+  "landing.group.timer": "Cronómetro",
   "landing.group.settings": "Ajustes",
   'solve.scramble': 'Mezcla',
   'solve.scramble.making': 'Generando una mezcla…',

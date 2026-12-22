@@ -561,7 +561,7 @@ export const zhHans: TranslatedMessages = {
   'trainer.setup.title': '练习设置',
   'trainer.noScramble.reset': '重来',
   "landing.group.algorithms": "公式",
-  "landing.group.solve": "还原",
+  "landing.group.timer": "计时器",
   "landing.group.settings": "设置",
   'solve.scramble': '打乱',
   'solve.scramble.making': '正在生成打乱…',
