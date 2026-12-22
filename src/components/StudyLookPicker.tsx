@@ -16,7 +16,7 @@ import { watchFrameReading } from '@/lib/cube-frame-meter';
 import { STUDY_LOOK_IDS, type StudyLookId } from '@/lib/cube-look-study';
 import { selectionHaptic } from '@/lib/haptics';
 
-const NAMES: Record<StudyLookId, string> = { today: '今', a: 'a', b: 'b', c: 'c', d: 'd' };
+const NAMES: Record<StudyLookId, string> = { today: '今', a: 'a', b: 'b', c: 'c', d: 'd', e: 'e', f: 'f' };
 
 const noCubes = () => 0;
 const todayLook = (): StudyLookId => 'today';
@@ -49,7 +49,7 @@ export function StudyLookPicker() {
               selectionHaptic();
               setCubeLook(id);
             }}
-            className={`press-none h-6 rounded text-[12px] leading-none font-medium ${id === look
+            className={`press-none h-[22px] rounded text-[12px] leading-none font-medium ${id === look
               ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-600 dark:text-zinc-50'
               : ''}`}>
             {NAMES[id]}

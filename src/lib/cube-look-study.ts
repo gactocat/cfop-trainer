@@ -13,7 +13,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- three.js objects reached through cubing.js, untyped here */
 type Obj = any;
 
-export type StudyLookId = 'today' | 'a' | 'b' | 'c' | 'd';
+export type StudyLookId = 'today' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
 
 export interface StudyShade {
   /** Light that reaches every face, and the key light's share. */
@@ -50,6 +50,12 @@ export interface StudyLook {
   body: { dark: StudyShade; light: StudyShade } | null;
   /** Geometry detail: 'lite' (default) has fewer rings on the sticker's dome and edge and a coarser body grid. */
   detail?: 'full' | 'lite';
+  /**
+   * The pieces' mesh: 'grid' (default) a grid packed toward the edges, which
+   * draws a small radius as a wider chamfer; 'crisp' flat faces and the
+   * rounded edge alone in a few steps, so the radius is the radius.
+   */
+  pieceMesh?: 'grid' | 'crisp';
   /** The body's colour where it differs from A2's. */
   bodyColour?: { dark: string; light: string };
 }
@@ -84,9 +90,23 @@ export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
     sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
     bodyColour: { dark: '#202024', light: '#27272a' },
   },
+  // e. c's light, gloss and reflection on a flatter cube (the owner, after c):
+  // flat sticker tops with a thin rounded rim that catches the light as a
+  // layer turns, pieces as rounded as A2's but with crisp flat faces.
+  e: {
+    id: 'e', label: 'e. Flat, thin rim', stickerHeight: 0.018, stickerBevel: 0.03, stickerDome: 0, stickerSize: 0.98, pieceRadius: 0.06, pieceMesh: 'crisp',
+    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
+  },
+  // f. e a touch rounder: a wider rim and pieces a little more rounded, still flat.
+  f: {
+    id: 'f', label: 'f. Flat, wider rim', stickerHeight: 0.028, stickerBevel: 0.055, stickerDome: 0, stickerSize: 0.96, pieceRadius: 0.08, pieceMesh: 'crisp',
+    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
+  },
 };
 
-export const STUDY_LOOK_IDS = ['today', 'a', 'b', 'c', 'd'] as const satisfies readonly StudyLookId[];
+export const STUDY_LOOK_IDS = ['today', 'a', 'b', 'c', 'd', 'e', 'f'] as const satisfies readonly StudyLookId[];
 const LOOK_KEY = 'cfop-study:look';
 const isLookId = (id: string | null): id is StudyLookId => !!id && id in STUDY_LOOKS;
 
@@ -285,6 +305,27 @@ export function stickerMesh(r: number, height: number, bevel: number, dome = 0, 
 
 /** A unit box with its edges and corners rounded by r, positions and normals as triangles. */
 export function boxMesh(r: number, n = 8): { positions: number[]; normals: number[] } {
+  // Grid lines packed toward the edges, where the rounding is.
+  const coords = Array.from({ length: n + 1 }, (_, i) => {
+    const x = -1 + (2 * i) / n;
+    return 0.5 * Math.sign(x) * Math.pow(Math.abs(x), 0.6);
+  });
+  return boxFrom(r, coords);
+}
+
+/**
+ * A unit box with flat faces and its edges and corners rounded by r: one
+ * cell for a face's flat part, `steps` cells across each side's rounded
+ * band, at even angles (each side of an edge turns 45 degrees).
+ */
+export function crispBoxMesh(r: number, steps = 2): { positions: number[]; normals: number[] } {
+  const inner = 0.5 - r;
+  const band = Array.from({ length: steps + 1 }, (_, j) => inner + r * Math.tan((Math.PI / 4) * (j / steps)));
+  return boxFrom(r, [...band.map((x) => -x).reverse(), ...band]);
+}
+
+/** A box's faces as a grid on `coords` (each axis, -0.5 to 0.5), each point pulled onto the box rounded by r. */
+function boxFrom(r: number, coords: number[]): { positions: number[]; normals: number[] } {
   const h = 0.5;
   const inner = h - r;
   const place = (p: number[]) => {
@@ -300,13 +341,9 @@ export function boxMesh(r: number, n = 8): { positions: number[]; normals: numbe
   ];
   const positions: number[] = [];
   const normals: number[] = [];
-  // Grid lines packed toward the edges, where the rounding is.
-  const s = (i: number) => {
-    const x = -1 + (2 * i) / n;
-    return h * Math.sign(x) * Math.pow(Math.abs(x), 0.6);
-  };
+  const n = coords.length - 1;
   for (const [normal, u, v] of faces) {
-    const at = (i: number, j: number) => place([0, 1, 2].map((k) => normal[k] * h + u[k] * s(i) + v[k] * s(j)));
+    const at = (i: number, j: number) => place([0, 1, 2].map((k) => normal[k] * h + u[k] * coords[i] + v[k] * coords[j]));
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       for (const q of [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)]) {
         positions.push(...q.p);

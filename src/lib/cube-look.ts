@@ -16,7 +16,7 @@
 // each player asked to draw again where it is (no jump to its start).
 
 import { watchDarkTheme } from './theme-scheme';
-import { boxMesh, saveStudyLook, shadeMaterial, stickerMesh, studyLook, type StudyLookId } from './cube-look-study';
+import { boxMesh, crispBoxMesh, saveStudyLook, shadeMaterial, stickerMesh, studyLook, type StudyLookId } from './cube-look-study';
 import { noteCubeFrame } from './cube-frame-meter';
 
 // Study only: the look is chosen on the page (StudyLookPicker) and changes
@@ -110,7 +110,8 @@ function todaySticker(r: number) {
 /** A unit box with its edges and corners rounded by r: each face a grid, each point pulled onto the rounded box. */
 function roundedBox(r: number): Obj {
   if (LOOK.id !== 'today') {
-    const { pieceRadius, detail } = LOOK;
+    const { pieceRadius, detail, pieceMesh } = LOOK;
+    if (pieceMesh === 'crisp') return geometryFrom(`study-crisp-box:${pieceRadius}`, () => crispBoxMesh(pieceRadius));
     return geometryFrom(`study-box:${pieceRadius}:${detail}`, () => boxMesh(pieceRadius, detail === 'full' ? 8 : 6));
   }
   return geometryFrom(`box:${r}`, () => todayBox(r));

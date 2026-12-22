@@ -11,7 +11,6 @@ const themes = (process.argv[5] ?? 'light,dark').split(',');
 const screens = (process.argv[6] ?? 'case,scramble,result').split(',');
 mkdirSync(dir, { recursive: true });
 const link = readFileSync('/tmp/cfop-cube-texture/solve-link.txt', 'utf8').trim();
-const LOOKS = ['today', 'a', 'b', 'c', 'd'];
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let failures = 0;
 
@@ -79,16 +78,20 @@ for (const theme of themes) for (const width of widths) {
     if (before.hits.length) failures++;
     // Each look in turn, by the picker's own buttons.
     const hashes = [];
-    for (const look of LOOKS) {
-      await page.locator(`[data-ui="StudyLookPicker"] button[title="${look === 'today' ? 'Today (A2)' : `Look ${look}`}"]`).click();
+    const buttons = page.locator('[data-ui="StudyLookPicker"] [role=radio]');
+    const titles = await buttons.evaluateAll((all) => all.map((b) => b.title));
+    for (const title of titles) {
+      await page.locator(`[data-ui="StudyLookPicker"] button[title="${title}"]`).click();
       await page.waitForTimeout(500);
       hashes.push(await cubeHash(page));
+      const look = title === 'Today (A2)' ? 'today' : title.replace('Look ', '');
       if (mobile && (screen === 'case' || screen === 'result')) await page.screenshot({ path: `${dir}/picker-${tag}-${look}.png` });
     }
     const stored = await page.evaluate(() => localStorage.getItem('cfop-study:look'));
+    const last = titles.at(-1).replace('Look ', '');
     const distinct = new Set(hashes).size;
-    console.log(tag, 'looks', hashes.join(' '), distinct === 5 ? 'all different' : `ONLY ${distinct} DIFFERENT`, 'stored', stored);
-    if (distinct !== 5 || stored !== 'd') failures++;
+    console.log(tag, 'looks', hashes.join(' '), distinct === titles.length ? `all ${distinct} different` : `ONLY ${distinct} OF ${titles.length} DIFFERENT`, 'stored', stored);
+    if (distinct !== titles.length || stored !== last) failures++;
     // Back to today for the next screen, which must come up in it.
     await page.locator('[data-ui="StudyLookPicker"] button[title="Today (A2)"]').click();
     await page.waitForTimeout(300);
