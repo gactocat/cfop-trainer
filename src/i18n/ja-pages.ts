@@ -12,44 +12,38 @@ import type { Practice } from '@/types/practice';
 // The Japanese pages under /ja (app/ja/, lib/locale-path.ts): their titles
 // and descriptions for search results, and a case's few words of its own on
 // its page, Japanese only (the case pages are otherwise mostly notation, the
-// same in every language). Titles read "X | CFOP Trainer", as the English;
-// "ルービックキューブ" is allowed in these titles and descriptions only (the
+// same in every language). The algorithm and timer pages' titles follow the
+// English pattern (lib/page-metadata.ts); the others read "X | CFOP Trainer";
+// "ルービックキューブ" is allowed in titles and descriptions only (the
 // UI never names the cube), and "手順" once in a list's description.
 
 const ja = MESSAGES.ja;
 
 export const JA_HOME_DESCRIPTION = 'ルービックキューブの CFOP メソッドを無料で練習できます。F2L、OLL、PLL のすべてのアルゴリズム、ランダムなケースの練習、Cross、F2L、OLL、PLL に分けて計れるスピードキューブのタイマー。';
 
-export const JA_LIST_PAGE: Record<Practice, { title: string; description: string }> = {
+export const JA_LIST_PAGE: Record<Practice, { description: string }> = {
   pll: {
-    title: 'PLL アルゴリズム',
     description: 'PLL の 21 ケースすべてのアルゴリズム (手順) を 3D のキューブで確かめられます。ランダムな PLL で認識を練習し、タイマーやスマートキューブで計って、使うアルゴリズムに星を付けられます。',
   },
   oll: {
-    title: 'OLL アルゴリズム',
     description: 'OLL の 57 ケースのアルゴリズム (手順) と認識を練習できます。ランダムなケースをタイマーやスマートキューブで計り、各ケースを 3D のキューブで確かめられます。ブラウザで無料で使えます。',
   },
   f2l: {
-    title: 'F2L アルゴリズム',
     description: 'F2L の 41 ケースすべてのアルゴリズム (手順) を 3D のキューブで確かめられます。ランダムな F2L で認識を練習し、タイマーやスマートキューブで計って、使うアルゴリズムに星を付けられます。',
   },
 };
 
-export const JA_SOLVE_PAGE: Record<SolveMode, { title: string; description: string }> = {
+export const JA_SOLVE_PAGE: Record<SolveMode, { description: string }> = {
   cfop: {
-    title: 'ルービックキューブ タイマー',
     description: 'CFOP のフルソルブを計る、無料のスピードキューブのタイマー。ランダムステートのスクランブル、インスペクション、ao5、ao12。スマートキューブを接続すると、ソルブを Cross、F2L の各ペア、OLL、PLL に分けて計ります。',
   },
   cross: {
-    title: ja['solve.heading.cross'],
     description: 'ランダムステートのスクランブルから CFOP の Cross をタイマーで練習し、スクランブルごとの最短の Cross を確かめられます。',
   },
   f2l: {
-    title: ja['solve.heading.f2l'],
     description: 'Cross ができた状態から F2L を練習できます。ランダムなスクランブルとタイマーで計り、スマートキューブを接続すると、ペアごとの時間を最短の手数と並べて見られます。',
   },
   ll: {
-    title: ja['solve.heading.ll'],
     description: 'ランダムなスクランブルから、OLL、PLL、最後の AUF までの最終層を、タイマーやスマートキューブで練習できます。',
   },
 };
