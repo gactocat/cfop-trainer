@@ -16,9 +16,12 @@
 // each player asked to draw again where it is (no jump to its start).
 
 import { watchDarkTheme } from './theme-scheme';
-import { boxMesh, shadeMaterial, stickerMesh, studyLook } from './cube-look-study';
+import { boxMesh, saveStudyLook, shadeMaterial, stickerMesh, studyLook, type StudyLookId } from './cube-look-study';
+import { noteCubeFrame } from './cube-frame-meter';
 
-const LOOK = studyLook();
+// Study only: the look is chosen on the page (StudyLookPicker) and changes
+// every cube in place.
+let LOOK = studyLook();
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -60,9 +63,11 @@ const isHex = (color: Obj, hex: number) => color.equals(color.clone().setHex(hex
 let classes: { geometry: Obj; attribute: Obj } | null = null;
 const geometryCache = new Map<string, Obj>();
 
-function geometryFrom(key: string, positions: number[], normals?: number[]): Obj {
+/** The geometry kept for `key`, built (`build`) the first time it is asked for. */
+function geometryFrom(key: string, build: () => { positions: number[]; normals?: number[] }): Obj {
   let geometry = geometryCache.get(key);
   if (!geometry && classes) {
+    const { positions, normals } = build();
     geometry = new classes.geometry();
     geometry.setAttribute('position', new classes.attribute(new Float32Array(positions), 3));
     if (normals) geometry.setAttribute('normal', new classes.attribute(new Float32Array(normals), 3));
@@ -73,15 +78,19 @@ function geometryFrom(key: string, positions: number[], normals?: number[]): Obj
 
 /** A unit square sticker with corners of radius r, as a fan of triangles (counter-clockwise, as cubing.js's). */
 function flatSticker(r: number): Obj {
-  const { positions, normals } = stickerMesh(r, 0, 0);
-  return geometryFrom(`study-flat:${r}`, positions, normals);
+  return geometryFrom(`study-flat:${r}`, () => stickerMesh(r, 0, 0));
 }
 
 function roundedSticker(r: number): Obj {
   if (LOOK.id !== 'today') {
-    const { positions, normals } = stickerMesh(r, LOOK.stickerHeight, LOOK.stickerBevel, LOOK.stickerDome, LOOK.stickerSize, LOOK.detail !== 'full');
-    return geometryFrom(`study-sticker:${r}`, positions, normals);
+    const { stickerHeight, stickerBevel, stickerDome, stickerSize, detail } = LOOK;
+    return geometryFrom(`study-sticker:${r}:${stickerHeight}:${stickerBevel}:${stickerDome}:${stickerSize}:${detail}`,
+      () => stickerMesh(r, stickerHeight, stickerBevel, stickerDome, stickerSize, detail !== 'full'));
   }
+  return geometryFrom(`sticker:${r}`, () => todaySticker(r));
+}
+
+function todaySticker(r: number) {
   const h = 0.5;
   const ring: [number, number][] = [];
   for (const [cx, cy, from] of [[h - r, h - r, 0], [r - h, h - r, 90], [r - h, r - h, 180], [h - r, r - h, 270]]) {
@@ -95,15 +104,19 @@ function roundedSticker(r: number): Obj {
     const [bx, by] = ring[(i + 1) % ring.length];
     positions.push(0, 0, 0, ax, ay, 0, bx, by, 0);
   });
-  return geometryFrom(`sticker:${r}`, positions);
+  return { positions };
 }
 
 /** A unit box with its edges and corners rounded by r: each face a grid, each point pulled onto the rounded box. */
 function roundedBox(r: number): Obj {
   if (LOOK.id !== 'today') {
-    const { positions, normals } = boxMesh(LOOK.pieceRadius, LOOK.detail === 'full' ? 8 : 6);
-    return geometryFrom(`study-box:${LOOK.pieceRadius}`, positions, normals);
+    const { pieceRadius, detail } = LOOK;
+    return geometryFrom(`study-box:${pieceRadius}:${detail}`, () => boxMesh(pieceRadius, detail === 'full' ? 8 : 6));
   }
+  return geometryFrom(`box:${r}`, () => todayBox(r));
+}
+
+function todayBox(r: number) {
   const h = 0.5;
   const n = 8;
   const inner = h - r;
@@ -126,32 +139,54 @@ function roundedBox(r: number): Obj {
       positions.push(...at(i, j), ...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j), ...at(i + 1, j + 1), ...at(i, j + 1));
     }
   }
-  return geometryFrom(`box:${r}`, positions);
+  return { positions };
+}
+
+type Shape = 'box' | 'sticker' | 'hint';
+const shapes = new WeakMap<Obj, Shape>();
+
+/** A shaped mesh's geometry in the current look. */
+function geometryOf(shape: Shape): Obj {
+  if (shape === 'box') return roundedBox(PIECE_RADIUS);
+  // A floating hint (BackSide) stays a flat sticker: a raised one would be seen from beneath.
+  return shape === 'hint' ? flatSticker(STICKER_RADIUS) : roundedSticker(STICKER_RADIUS);
 }
 
 /**
- * Rounds the meshes not rounded yet and sorts the materials not seen yet;
- * true when a material to paint was new.
+ * Rounds the meshes not rounded yet and sorts the materials not seen yet:
+ * `found` when a material to paint was new, `pieces` when there were meshes
+ * of a cube at all.
  */
-function restyle(root: Obj): boolean {
+function restyle(root: Obj): { found: boolean; pieces: boolean } {
   let found = false;
+  let pieces = false;
+  // three.js's classes, from a sticker's geometry, before a body is rounded.
+  if (!classes) {
+    root.traverse((node: Obj) => {
+      if (!classes && node.geometry?.type === 'BufferGeometry' && node.geometry.getAttribute('position')) {
+        classes = { geometry: node.geometry.constructor, attribute: node.geometry.getAttribute('position').constructor };
+      }
+    });
+  }
   root.traverse((node: Obj) => {
     const { geometry, material } = node;
     if (!geometry || !material || Array.isArray(material) || !material.color) return;
     if (!shaped.has(node)) {
-      if (geometry.type === 'BufferGeometry' && !classes) {
-        classes = { geometry: geometry.constructor, attribute: geometry.getAttribute('position').constructor };
-      }
+      let shape: Shape | null = null;
       if (geometry.type === 'BoxGeometry') {
-        node.geometry = roundedBox(PIECE_RADIUS) ?? geometry;
+        shape = 'box';
         if (!bodies.has(material)) found = true;
         bodies.add(material);
       } else if (geometry.getAttribute('position')?.count === 6) {
-        // A floating hint (BackSide) stays a flat sticker: a raised one would be seen from beneath.
-        node.geometry = (material.side === 1 ? flatSticker(STICKER_RADIUS) : roundedSticker(STICKER_RADIUS)) ?? geometry;
+        shape = material.side === 1 ? 'hint' : 'sticker';
       }
-      if (node.geometry !== geometry) shaped.add(node);
+      if (shape) node.geometry = geometryOf(shape) ?? geometry;
+      if (shape && node.geometry !== geometry) {
+        shaped.add(node);
+        shapes.set(node, shape);
+      }
     }
+    if (shaped.has(node)) pieces = true;
     if (shaped.has(node) && material.side !== 1 && !bodies.has(material) && !stickerMaterials.has(material)) {
       stickerMaterials.add(material);
       found = true;
@@ -163,7 +198,7 @@ function restyle(root: Obj): boolean {
       found = true;
     }
   });
-  return found;
+  return { found, pieces };
 }
 
 /** The shared materials in the theme's colours. */
@@ -182,29 +217,99 @@ async function redraw(player: Player) {
   for (const vantage of await player.experimentalCurrentVantages()) vantage.scheduleRender();
 }
 
+function watchTheme() {
+  unwatchTheme ??= watchDarkTheme((isDark) => {
+    dark = isDark;
+    paint();
+    for (const each of players) void redraw(each);
+  });
+}
+
+// Each cube's scene is styled as three.js starts to draw it, before any of
+// its shaders is compiled: cubing.js may draw a new cube before
+// experimentalCurrentThreeJSPuzzleObject resolves, and the session's first
+// cube then compiled cubing.js's own shaders and then the shaded ones. Once
+// its cube is styled, a scene's draw only counts the frame (the look
+// picker's readout). Reached by wrapping the vantage's render (cubing.js
+// binds it as each vantage is made, so before any is), which waits for
+// the scene it renders anyway.
+const styledScenes = new WeakSet<Obj>();
+
+function beforeSceneRender(_renderer: Obj, scene: Obj) {
+  noteCubeFrame();
+  if (styledScenes.has(scene)) return;
+  watchTheme();
+  const { found, pieces } = restyle(scene);
+  if (found) paint();
+  if (pieces) styledScenes.add(scene);
+}
+
+/** Hooks every vantage made from now on (cube-colors.ts calls it as cubing/twisty loads). */
+export function hookCubeScenes() {
+  const proto: Obj = customElements.get('twisty-3d-vantage')?.prototype;
+  if (!proto || typeof proto.render !== 'function' || proto.studyHooked) return;
+  const render = proto.render;
+  const hooked = new WeakSet<Obj>();
+  proto.studyHooked = true;
+  proto.render = async function (this: Obj, ...args: unknown[]) {
+    if (!hooked.has(this)) {
+      hooked.add(this);
+      const scene = await this.scene?.scene?.();
+      if (scene) scene.onBeforeRender = beforeSceneRender;
+    }
+    return render.apply(this, args);
+  };
+}
+
+const roots = new Map<Player, Obj>();
+const cubeListeners = new Set<() => void>();
+const tellCubes = () => { for (const listener of cubeListeners) listener(); };
+
+/** How many 3D cubes are on the page, and the look they are in (the look picker's). */
+export const getCubeCount = () => roots.size;
+export const getCubeLook = (): StudyLookId => LOOK.id;
+export function subscribeCubes(listener: () => void) {
+  cubeListeners.add(listener);
+  return () => { cubeListeners.delete(listener); };
+}
+
+/** Sets every cube on the page, and the ones to come, in another look. */
+export function setCubeLook(id: StudyLookId) {
+  saveStudyLook(id);
+  LOOK = studyLook();
+  for (const root of roots.values()) {
+    root.traverse((node: Obj) => {
+      const shape = shapes.get(node);
+      if (shape) node.geometry = geometryOf(shape) ?? node.geometry;
+    });
+  }
+  paint();
+  for (const player of players) void redraw(player);
+  tellCubes();
+}
+
 /**
  * Draws `player`'s cube in the look, and keeps it so: a mesh or material
  * that appears later (a stickering's ignored grey) is restyled before the
  * frame it is drawn in.
  */
 export async function styleCube(player: Player): Promise<void> {
-  unwatchTheme ??= watchDarkTheme((isDark) => {
-    dark = isDark;
-    paint();
-    for (const each of players) void redraw(each);
-  });
+  watchTheme();
   players.add(player);
   let root: Obj = null;
   root = await player.experimentalCurrentThreeJSPuzzleObject(() => {
-    if (root && restyle(root)) paint();
+    if (root && restyle(root).found) paint();
   });
   if (!players.has(player)) return;
   restyle(root);
   paint();
   void redraw(player);
+  roots.set(player, root);
+  tellCubes();
 }
 
 /** Forgets a player taken off the page. */
 export function forgetCube(player: Player) {
   players.delete(player);
+  if (roots.delete(player)) tellCubes();
 }

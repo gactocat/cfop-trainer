@@ -1,5 +1,6 @@
 // Study only (branch study/cube-texture): more realistic looks for the 3D
-// cube, chosen with localStorage `cfop-study:look` (today, a, b, c, ...).
+// cube, chosen with localStorage `cfop-study:look` (today, a, b, c, ...), set
+// by the look picker (StudyLookPicker) or `?look=c` in a page's URL.
 //
 // Every sample keeps cubing.js's own unlit MeshBasicMaterials and adds a few
 // lines to their shaders (onBeforeCompile): a view-space key and fill light,
@@ -53,7 +54,6 @@ export interface StudyLook {
   bodyColour?: { dark: string; light: string };
 }
 
-const NONE: StudyShade = { ambient: 1, diffuse: 0, fill: 0, spec: 0, shine: 1, sheen: 0, sheenShine: 8, edge: 0, env: 0, fresnel: 0 };
 const both = (shade: StudyShade) => ({ dark: shade, light: shade });
 
 export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
@@ -86,12 +86,29 @@ export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
   },
 };
 
-export function studyLook(): StudyLook {
-  let id: string | null = null;
+export const STUDY_LOOK_IDS = ['today', 'a', 'b', 'c', 'd'] as const satisfies readonly StudyLookId[];
+const LOOK_KEY = 'cfop-study:look';
+const isLookId = (id: string | null): id is StudyLookId => !!id && id in STUDY_LOOKS;
+
+/** Keeps the chosen look for the next pages and loads. */
+export function saveStudyLook(id: StudyLookId) {
   try {
-    id = typeof localStorage === 'undefined' ? null : localStorage.getItem('cfop-study:look');
+    localStorage.setItem(LOOK_KEY, id);
   } catch { /* no storage */ }
-  const look = STUDY_LOOKS[(id ?? 'today') as StudyLookId] ?? STUDY_LOOKS.today;
+}
+
+// `?look=c` in the URL a page is loaded from chooses the look, and keeps it.
+if (typeof location !== 'undefined') {
+  const asked = new URLSearchParams(location.search).get('look');
+  if (isLookId(asked)) saveStudyLook(asked);
+}
+
+export function studyLook(): StudyLook {
+  let stored: string | null = null;
+  try {
+    stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(LOOK_KEY);
+  } catch { /* no storage */ }
+  const look = STUDY_LOOKS[isLookId(stored) ? stored : 'today'];
   // Tuning without a build: `cfop-study:override` merges into the look.
   try {
     const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem('cfop-study:override');
@@ -146,14 +163,23 @@ vec3 studyShade(vec3 base) {
 }
 `;
 
-const patched = new WeakMap<Obj, string>();
-
 /**
- * Shades a material with `shade` (null: leaves it unlit). The uniforms are
- * the material's own, so a theme change only sets their values.
+ * Shades a material with `shade` (null: cubing.js's own unlit shader). The
+ * uniforms are the material's own, so a theme change or another shaded look
+ * only sets their values; going to or from unlit builds its program afresh
+ * (dispose: three.js otherwise reuses the program with the uniforms it had).
  */
 export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: StudyShade | null) {
-  const s = shade ?? NONE;
+  if (!shade) {
+    if (!material.userData.studyUniforms) return;
+    delete material.userData.studyUniforms;
+    delete material.onBeforeCompile;
+    delete material.customProgramCacheKey;
+    material.dispose();
+    material.needsUpdate = true;
+    return;
+  }
+  const s = shade;
   const key = `study-${kind}`;
   const values: Record<string, unknown> = {
     studyKey: { value: KEY }, studyFill: { value: FILL },
@@ -166,9 +192,7 @@ export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: St
     for (const [name, value] of Object.entries(values)) uniforms[name].value = (value as { value: unknown }).value;
     return;
   }
-  if (!shade) return;
   material.userData.studyUniforms = values;
-  patched.set(material, key);
   material.onBeforeCompile = (shader: Obj) => {
     Object.assign(shader.uniforms, material.userData.studyUniforms);
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace(
@@ -181,6 +205,7 @@ export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: St
     );
   };
   material.customProgramCacheKey = () => key;
+  material.dispose();
   material.needsUpdate = true;
 }
 

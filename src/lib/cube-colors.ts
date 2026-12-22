@@ -8,7 +8,7 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { FACELET_SCALE, forgetCube, styleCube } from '@/lib/cube-look';
+import { FACELET_SCALE, forgetCube, hookCubeScenes, styleCube } from '@/lib/cube-look';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
@@ -55,6 +55,7 @@ export function loadRecolouredTwisty(): Promise<Twisty> {
       };
       cube3x3x3.svg = recolour(cube3x3x3.svg);
       if (cube3x3x3.llSVG) cube3x3x3.llSVG = recolour(cube3x3x3.llSVG);
+      hookCubeScenes();
       return twisty;
     },
   );

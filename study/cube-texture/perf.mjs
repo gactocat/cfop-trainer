@@ -106,7 +106,7 @@ async function run(look) {
 }
 
 const looks = lookList.split(',');
-const file = `/tmp/cfop-cube-texture/perf/${config}${sync ? '-sync' : ''}.jsonl`;
+const file = `${process.env.PERF_OUT ?? '/tmp/cfop-cube-texture/perf'}/${config}${sync ? '-sync' : ''}.jsonl`;
 for (let i = 0; i < Number(runsArg); i++) for (const look of looks) { // interleaved, so drift hits every look alike
   try {
     const r = { config, sync, run: i, ...(await run(look)) };
