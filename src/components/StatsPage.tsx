@@ -123,7 +123,7 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
       <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-center gap-5 py-1">
         {best.time && (
           <div data-ui="StatsSummary.best" className={`${CARD} px-3 pb-3 pt-2.5`}>
-            <h3 lang="en" className={`mb-2 text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
+            <h3 className={`mb-2 text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
             <div data-ui="StatsSummary.bestTime" className="flex flex-col items-center">
               <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('stats.bestTime')}</span>
               <span className="pt-2">
@@ -227,8 +227,9 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
   const measured = useMemo(() => windowed(progressOf(solves, metric, period), period, today), [solves, metric, period, today]);
   // Drawn as shown, so its ticks are round in the times shown.
   const points = measured.map((p) => ({ ...p, mean: shownMetric(metric, p.mean), best: shownMetric(metric, p.best) }));
+  // The title on one line: a title of two words (Tiến bộ) is not broken for the switch beside it, which wraps instead.
   return (
-    <Section area="lg:[grid-area:progress]" title={t('stats.progress')} info="stats.progress" icon={PROGRESS_ICON}
+    <Section area="lg:[grid-area:progress]" title={<span className="whitespace-nowrap">{t('stats.progress')}</span>} info="stats.progress" icon={PROGRESS_ICON}
       action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
       <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} className="mb-3" />
       {points.length > 0 ? (
@@ -249,7 +250,7 @@ function Top({ solves }: { solves: readonly Solve[] }) {
   const metric = metrics.some((m) => m.value === chosen) ? chosen : 'time';
   const top = useMemo(() => topSolves(solves, metric), [solves, metric]);
   return (
-    <Section area="lg:[grid-area:top]" title={t('stats.top')} icon={TOP_ICON}
+    <Section area="lg:[grid-area:top]" title={<span className="whitespace-nowrap">{t('stats.top')}</span>} icon={TOP_ICON}
       action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
       <ol data-ui="StatsTop" className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {top.map((s) => <SolveRow key={s.record.id} record={s.record} href={solveRecordPath('cfop', s.record.id)} />)}

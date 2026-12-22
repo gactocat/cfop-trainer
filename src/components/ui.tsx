@@ -579,8 +579,8 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
  * A group of a page in a light panel that shows where it begins and ends,
  * its icon and name at the top: the top page's sections (the algorithms,
  * the solves, the settings) and a solve's stages. What is inside keeps its
- * own cards or rows. The names are English in every language (as the
- * stages' are), so the heading says so for screen readers. `action` sits at
+ * own cards or rows. The names are translated, as every header is (the
+ * rule at the top of messages.ts). `action` sits at
  * the right of the name (a case's 2D / 3D, Add); `aside`, something quiet
  * there that keeps the head's height.
  */
@@ -601,7 +601,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} lang="en" className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
+    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
       <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}

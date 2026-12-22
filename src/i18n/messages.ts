@@ -6,18 +6,32 @@
 // period: first what the thing is, then what happens when you use it. Use
 // the same vocabulary everywhere: case, algorithm (アルゴリズム), starred algorithm
 // (スター付きアルゴリズム), setup (セットアップ手順), time (タイム), Random (the
-// selected cases at random, from a list's header: Random in both languages,
-// apart from a case's own practice, 練習), start / stop (スタート / ストップ).
-// Japanese uses です/ます. The names of measured values (Time, Moves, TPS,
-// Inspection, Recog, Case, Best, the stages, a stage's Skip...) are
-// English in both, as cubers read them; the sentences around them are
-// translated.
-
+// selected cases at random, from a list's header: ランダム, apart from a
+// case's own practice, 練習), start / stop (スタート / ストップ), stages (段階).
+// Japanese uses です/ます.
+//
+// Which words are translated is one rule for every language, with no
+// exception for one language:
+// - Translated: sentences and setting text, section and panel headers (the
+//   top page's groups, a case page's, Scramble, Stages, the Stats panels...,
+//   also on the share image), buttons (Random, Try again...) and screen
+//   titles (PLL Random, Stats...).
+// - English in every language: the names of measured values and the column
+//   heads of measurement tables (Time, Moves, Inspection, Recog, Exec, TPS,
+//   Best, Mean, Single, Total, Count, Solves, Recog %...), units in figures
+//   (moves · TPS, 4m 11s), result tags and marks (Best, Fast, Slow, Wasted,
+//   Stuck, Skip), the solve kinds (Full Solve, Cross Solve..., and the top
+//   page's lowercase captions), stage and method names, notation and case
+//   names (Cross, F2L1, OLL, PLL, LBL, M2L, AUF, ao5, PB, T Perm).
+// A string is one or the other as a whole: a measured name is not half
+// translated (Mean Time, not 平均 Time), a button is not half English.
+// Where a translated header, button or title does not fit, shorten the
+// translation in that language; do not fall back to English.
 //
 // Spanish, Simplified Chinese, Vietnamese and French (messages.es.ts,
-// messages.zh-hans.ts, messages.vi.ts, messages.fr.ts) keep the same words in
-// English as Japanese does. They leave out developer-mode text, which only
-// the developers see: it is shown in English.
+// messages.zh-hans.ts, messages.vi.ts, messages.fr.ts) follow the same rule.
+// They leave out developer-mode text, which only the developers see: it is
+// shown in English.
 
 import { es } from './messages.es';
 import { fr } from './messages.fr';
@@ -1383,7 +1397,7 @@ const ja: Messages = {
   "privacy.data.vercelPolicy": "Vercel のプライバシーポリシー",
   "privacy.analytics.posthogPolicy": "PostHog のプライバシーポリシー",
   "privacy.analytics.title": "Web サイトの利用状況の計測 (外部送信)",
-  "privacy.analytics.body": "Web サイトの利用状況を把握して改善するために、Web サイト (iOS アプリは除く) から次の 2 つの計測サービスに情報を送ります。どちらも Cookie を使いません。端末に保存するのは、初めて訪れた日の日付 1 つだけです。これは新しく来た人か 2 回目以降の人か、いつ戻ってきたかを数えるためだけに使い、PostHog には「新規」か「2 回目以降」かの区別と、初めて訪れてから何日たったかのおおよその幅 (「4〜7 日」など) だけを送ります。日付も、利用者を見分ける情報も送りません。ブラウザーのデータを消すと、この日付も消えます。\nVercel Web Analytics (送信先：Vercel Inc.) には、ページの表示を、日時・ページのパス・参照元・国や都市などのおおよその地域・ブラウザー・OS・端末の種類とともに送ります。\nPostHog (送信先：PostHog Inc.) には、ページを開いたことと離れたこと、ページ上のタップやクリックとその位置、ページをどこまでスクロールしたか (入力した文字や画面の文字は含みません)、アプリの中での操作 (練習やソルブの開始と完了とその設定 (スマートキューブの有無とキューブの機種など)、スマートキューブの接続 (各段階、選んだメーカー、ブラウザーの実験的な Bluetooth の機能が有効か、入力した MAC アドレスの書き方と末尾がキューブの名前と合うか。アドレスそのものは含みません)、ケース・練習のセッション・ソルブの記録・Stats の表示、ソルブのステージの最短手順の表示 (自分の手数との差)、ソルブや練習の 1 回分の共有 (画像とリンク)・共有されたリンクを開いたこと (リンクに入った中身は含みません)、アルゴリズムの★の付け替え、ケースのセットの保存、アカウントの登録・ログイン・削除、言語やテーマの変更) を、日時・ページのパス・参照元・ブラウザー・OS・端末の種類・画面の大きさ・言語・タイムゾーンとともに送ります。通信の際には IP アドレスも PostHog に届きますが、PostHog はこれらの記録から IP アドレスを取り除き、訪問者の数はサーバー側で作る匿名の値で数えます。\nまた、使われ方を把握するために、Web サイトを操作しているときの画面の録画 (セッションリプレイ) を PostHog に送ります。入力した文字は伏せ字にし、メールアドレスとスマートキューブの名前や MAC アドレスは隠します。3D キューブと、ソルブや練習の計測中の画面は録画しません。ブラウザーのコンソールや通信の記録も送りません。録画は端末に保存せずメモリーの中だけで続けるため、ページを読み直すか閉じると終わります。上の記録とは結び付けません。\nWeb サイトでエラーが起きたときは、エラーの内容とアプリのコードの中の場所を PostHog に送ります。メールアドレス・ID・スマートキューブの識別子は取り除きます。\nどちらにも、メールアドレス・アカウント ID・スマートキューブの識別子 (名前や MAC アドレス) は送りません。アルゴリズムやタイムは、録画の画面に映るもののほかは送りません。利用者を特定することもしません。",
+  "privacy.analytics.body": "Web サイトの利用状況を把握して改善するために、Web サイト (iOS アプリは除く) から次の 2 つの計測サービスに情報を送ります。どちらも Cookie を使いません。端末に保存するのは、初めて訪れた日の日付 1 つだけです。これは新しく来た人か 2 回目以降の人か、いつ戻ってきたかを数えるためだけに使い、PostHog には「新規」か「2 回目以降」かの区別と、初めて訪れてから何日たったかのおおよその幅 (「4〜7 日」など) だけを送ります。日付も、利用者を見分ける情報も送りません。ブラウザーのデータを消すと、この日付も消えます。\nVercel Web Analytics (送信先：Vercel Inc.) には、ページの表示を、日時・ページのパス・参照元・国や都市などのおおよその地域・ブラウザー・OS・端末の種類とともに送ります。\nPostHog (送信先：PostHog Inc.) には、ページを開いたことと離れたこと、ページ上のタップやクリックとその位置、ページをどこまでスクロールしたか (入力した文字や画面の文字は含みません)、アプリの中での操作 (練習やソルブの開始と完了とその設定 (スマートキューブの有無とキューブの機種など)、スマートキューブの接続 (各段階、選んだメーカー、ブラウザーの実験的な Bluetooth の機能が有効か、入力した MAC アドレスの書き方と末尾がキューブの名前と合うか。アドレスそのものは含みません)、ケース・練習のセッション・ソルブの記録・統計の表示、ソルブのステージの最短手順の表示 (自分の手数との差)、ソルブや練習の 1 回分の共有 (画像とリンク)・共有されたリンクを開いたこと (リンクに入った中身は含みません)、アルゴリズムの★の付け替え、ケースのセットの保存、アカウントの登録・ログイン・削除、言語やテーマの変更) を、日時・ページのパス・参照元・ブラウザー・OS・端末の種類・画面の大きさ・言語・タイムゾーンとともに送ります。通信の際には IP アドレスも PostHog に届きますが、PostHog はこれらの記録から IP アドレスを取り除き、訪問者の数はサーバー側で作る匿名の値で数えます。\nまた、使われ方を把握するために、Web サイトを操作しているときの画面の録画 (セッションリプレイ) を PostHog に送ります。入力した文字は伏せ字にし、メールアドレスとスマートキューブの名前や MAC アドレスは隠します。3D キューブと、ソルブや練習の計測中の画面は録画しません。ブラウザーのコンソールや通信の記録も送りません。録画は端末に保存せずメモリーの中だけで続けるため、ページを読み直すか閉じると終わります。上の記録とは結び付けません。\nWeb サイトでエラーが起きたときは、エラーの内容とアプリのコードの中の場所を PostHog に送ります。メールアドレス・ID・スマートキューブの識別子は取り除きます。\nどちらにも、メールアドレス・アカウント ID・スマートキューブの識別子 (名前や MAC アドレス) は送りません。アルゴリズムやタイムは、録画の画面に映るもののほかは送りません。利用者を特定することもしません。",
   "privacy.purpose.title": "利用目的",
   "privacy.purpose.body": "練習機能の提供、本人認証、アカウントの同期、登録確認・パスワード再設定メールの送信、お問い合わせ対応、安全性の維持、Web サイトの利用状況の把握に利用します。アクセス解析は、「Web サイトの利用状況の計測 (外部送信)」のとおり Web サイトで Vercel Web Analytics と PostHog により行い、iOS アプリでは行いません。広告は組み込んでおらず、他のアプリやサイトをまたぐ追跡は行いません。個人情報を販売しません。",
   "privacy.providers.title": "利用するサービス",
@@ -1539,7 +1553,7 @@ const ja: Messages = {
   'common.settings': '設定',
   'common.moreInfo': '説明を表示',
   'common.practice': '練習',
-  'common.randomPractice': 'Random',
+  'common.randomPractice': 'ランダム',
   'nav.backTo': '{page} に戻る',
   'update.required.title': 'アップデートが必要です',
   'update.required.body': 'このバージョンの CFOP Trainer は使えなくなりました。App Store で最新のバージョンにアップデートしてください。この端末に保存したデータはそのまま残ります。',
@@ -1725,20 +1739,20 @@ const ja: Messages = {
 
   'pll.grid.title': 'PLL トレーナー',
   "pll.grid.noneSelected": "ケースが選ばれていません。「選択」から表示する PLL を選んでください。",
-  'pll.grid.includeInRandom': '{name} を Random に含める',
+  'pll.grid.includeInRandom': '{name} をランダムに含める',
   'pll.category.epll': 'エッジのみの入れ替え',
   'pll.category.cpll': 'コーナーのみの入れ替え',
   'pll.category.ec-pll': 'エッジとコーナーの入れ替え',
   'f2l.grid.title': 'F2L トレーナー',
   "f2l.grid.noneSelected": "ケースが選ばれていません。「選択」から表示する F2L ケースを選んでください。",
-  'f2l.grid.includeInRandom': 'F2L {number} を Random に含める',
+  'f2l.grid.includeInRandom': 'F2L {number} をランダムに含める',
   'f2l.category.easy': '基本 / フリーペア',
   'f2l.category.disconnected': '離れたペア',
   'f2l.category.connected': 'つながったペア',
   'f2l.category.corner-in-slot': 'コーナーがスロット内',
   'f2l.category.edge-in-slot': 'エッジがスロット内',
   'f2l.category.pieces-in-slot': '両方がスロット内',
-  'grid.selectedForRandom': 'Random の対象 {count}/{total}',
+  'grid.selectedForRandom': 'ランダムの対象 {count}/{total}',
   "grid.shown": "{count}/{total}",
   'selection.savedSets': '保存したセット',
   'selection.savedSetsAria': '保存したケースのセット',
@@ -1760,10 +1774,10 @@ const ja: Messages = {
   'pll.detail.backToAll': '← PLL 一覧に戻る',
   'f2l.detail.notFound': 'F2L ケースが見つかりません: {id}',
   'f2l.detail.backToAll': '← F2L 一覧に戻る',
-  'detail.algorithms': 'Algorithms',
+  'detail.algorithms': 'アルゴリズム',
   'detail.add': '追加',
-  'detail.case': 'Case',
-  'detail.timer': 'Timer',
+  'detail.case': 'ケース',
+  'detail.timer': 'タイマー',
   'detail.solves': 'Solves',
   'detail.times': 'タイム',
   'detail.noTimes': 'タイムはまだ記録されていません。',
@@ -1786,8 +1800,8 @@ const ja: Messages = {
 
   'times.deleteEntry': 'この記録を削除',
 
-  'trainer.pllTitle': 'PLL Random',
-  'trainer.f2lTitle': 'F2L Random',
+  'trainer.pllTitle': 'PLL ランダム',
+  'trainer.f2lTitle': 'F2L ランダム',
   'trainer.tapToStopAria': 'タップしてタイマーを停止',
   'trainer.noneSelected': 'ケースが選ばれていません',
   'trainer.pll.tickOne': '一覧で PLL を 1 つ以上選ぶと開始できます',
@@ -1842,11 +1856,11 @@ const ja: Messages = {
   'oll.grid.title': 'OLL トレーナー',
   'algForm.placeholderOll': "例: R U R' U R U2 R'",
   "oll.grid.noneSelected": "ケースが選ばれていません。「選択」から表示する OLL を選んでください。",
-  'oll.grid.includeInRandom': '{name} を Random に含める',
+  'oll.grid.includeInRandom': '{name} をランダムに含める',
   'oll.detail.notFound': 'OLL が見つかりません: {id}',
   'oll.detail.backToAll': '← OLL 一覧に戻る',
   'algRow.starredOnlyOneOll': 'スター付き (OLL ごとに 1 つ)',
-  'trainer.ollTitle': 'OLL Random',
+  'trainer.ollTitle': 'OLL ランダム',
   'trainer.oll.tickOne': '一覧で OLL を 1 つ以上選ぶと開始できます',
   'trainer.oll.noStar': 'この OLL にはスター付きのアルゴリズムがありません',
   'view.oll3d': 'キューブの 3D 再生',
@@ -2008,10 +2022,10 @@ const ja: Messages = {
   'trainer.noScramble.best': 'ベスト',
   'trainer.noScramble.empty': '解いたケースがここに並びます',
   'trainer.hold.aria': '長押しして離すとタイマーを開始',
-  'trainer.session.meanRecognition': '平均 Recog',
-  'trainer.session.meanTime': '平均 Time',
-  'trainer.session.meanMoves': '平均 Moves',
-  'trainer.session.meanTps': '平均 TPS',
+  'trainer.session.meanRecognition': 'Mean Recog',
+  'trainer.session.meanTime': 'Mean Time',
+  'trainer.session.meanMoves': 'Mean Moves',
+  'trainer.session.meanTps': 'Mean TPS',
   'trainer.session.moves': 'Moves',
   'trainer.session.best': 'Best {value}',
   'practice.round.label': '選択中のケースを 1 回ずつ',
@@ -2026,15 +2040,15 @@ const ja: Messages = {
   'practice.screen.result': '結果',
   'trainer.setup.title': '練習の設定',
   'trainer.noScramble.reset': 'やり直し',
-  "landing.group.algorithms": "Algorithms",
-  "landing.group.solve": "Solve",
-  "landing.group.settings": "Settings",
+  "landing.group.algorithms": "アルゴリズム",
+  "landing.group.solve": "ソルブ",
+  "landing.group.settings": "設定",
   'solve.scramble': 'スクランブル',
   'solve.scramble.making': 'スクランブルを作成中…',
   'solve.scramble.failed': 'スクランブルを作れませんでした。ページを読み込み直してください。',
   'solve.scramble.new': '別のスクランブル',
-  'solve.scramble.section': 'Scramble',
-  'practice.setup.section': 'Setup',
+  'solve.scramble.section': 'スクランブル',
+  'practice.setup.section': 'セットアップ',
   'solve.cube.syncing': 'キューブの状態を読み込み中…',
   "solve.cube.routeFailed": "キューブの状態を読み取れません。キューブをそろえるか、接続し直してください。",
   "solve.cube.routing": "キューブの今の状態から手順を計算しています…",
@@ -2053,7 +2067,7 @@ const ja: Messages = {
   'solve.detail.missing': 'この記録は見つかりません。',
   'solve.detail.deleteTitle': 'このソルブを削除しますか？',
   'solve.detail.deleteBody': '記録と平均から外れます。元に戻せません。',
-  'solve.tryAgain': 'Try again',
+  'solve.tryAgain': 'もう一度',
   'solve.share': '共有',
   'solve.share.offline': 'オフラインのため画像を作れません',
   'solve.share.failed': '画像を作れませんでした',
@@ -2081,7 +2095,7 @@ const ja: Messages = {
   'solve.records.empty': 'まだ記録がありません。',
   'solve.records.more': 'さらに {count} 件を表示',
   'solve.stage.title': 'Stage',
-  'solve.stage.section': 'Stages',
+  'solve.stage.section': '段階',
   'solve.stage.cross': 'Cross',
   'solve.stage.f2l': 'F2L',
   'solve.stage.f2l1': 'F2L1',
@@ -2099,7 +2113,7 @@ const ja: Messages = {
   'solve.stage.next': '次の手',
   'solve.stage.play': 'このステージを再生',
   'solve.stage.stop': '停止',
-  'solve.optimalCross.section': 'Optimal Cross',
+  'solve.optimalCross.section': '最短の Cross',
   'solve.optimalCross.play': 'この手順を再生',
   'solve.stageOptimal.open': '最短手順',
   'solve.stageOptimal.list': '手順',
@@ -2117,7 +2131,7 @@ const ja: Messages = {
   'solve.steps.prevStage': '前のステージへ',
   'solve.steps.nextStage': '次のステージへ',
   'solve.steps.speed': '再生速度',
-  'practice.result.algorithm': 'Algorithm',
+  'practice.result.algorithm': 'アルゴリズム',
   'solve.steps.play': '再生',
   'solve.steps.pause': '一時停止',
   'solve.stage.recognition': 'Recog',
@@ -2175,9 +2189,9 @@ const ja: Messages = {
   'solve.heading.ll': 'LL の練習タイマー',
   'landing.intro': 'CFOP は、Cross、F2L、OLL、PLL の 4 段階でキューブをそろえるスピードキューブの解法です。\nこのアプリではアルゴリズムを記憶・練習し、ソルブの時間を計測できます。さらにスマートキューブを使えば、練習やソルブの計測を自動化し、詳しく分析できます。',
   // The (i) texts, listed in i18n/help.ts.
-  "help.list.pll": "PLL の 21 ケースと、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **Random** で出すケースを選びます。",
-  "help.list.oll": "OLL の 57 ケースと、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **Random** で出すケースを選びます。",
-  "help.list.f2l": "F2L の 41 ケース (前右スロット) と、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **Random** で出すケースを選びます。",
+  "help.list.pll": "PLL の 21 ケースと、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **ランダム** で出すケースを選びます。",
+  "help.list.oll": "OLL の 57 ケースと、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **ランダム** で出すケースを選びます。",
+  "help.list.f2l": "F2L の 41 ケース (前右スロット) と、ケースごとに登録したアルゴリズムの一覧です。\n- カードを開くと、アルゴリズムを登録し、使うアルゴリズムにスターを付けて練習できます。\n- カードには、スター付きアルゴリズムの Best と ao5 を表示します。\n- **選択** で、ここに出すケースと **ランダム** で出すケースを選びます。",
   "help.list.aufDisplay": "この一覧で、AUF (アルゴリズムの前に U 面を合わせる回転) をどう表示するかの設定です。\n- **事前に反映**: AUF を回したケースを表示し、アルゴリズムは AUF を除いて表示します。\n- **アルゴリズム内**: ケースを回さずに表示し、AUF をアルゴリズムの先頭に付けます。\n一覧ごとに選べます。その一覧のカード、ケースのページ、練習に使います。",
   "help.list.f2lSlot": "この一覧のカードとケースのページで、右手前にどのペアを描くかの設定です。スロットの 2 色を、スロットに向かって左、右の順に示します。キューブの向きがこれに合わせて変わり、底面の色はそのままです。\n練習もこの色のスロットでケースを出します。スロットをキューブのどこに置くかは練習の設定で選びます。",
   "help.list.cubeTop": "この一覧のカード、ケースのページ、練習で、キューブの上面に来る色です。既定は黄色です。\n練習の設定の上面と同じ設定で、前面の色も練習の設定に合わせます。つないだスマートキューブの回転も、この色を上にして読みます。",
@@ -2203,24 +2217,24 @@ const ja: Messages = {
   "help.solve.screen.ll": "F2L がそろった状態から、LL (OLL、PLL、最後の AUF) を、タイマーかスマートキューブで練習します。\n- スマートキューブなし: スクランブルを回し、スクランブルかキューブ (または Space キー) を押し続けて離すとスタート、画面のどこかを押すとストップします。インスペクションありでは、先にスクランブルかキューブを 1 回押して始めます。\n- スマートキューブあり: スクランブルを 1 手ずつ案内し、キューブの回転でスタートとストップをします。",
   "help.solve.reroute": "今のキューブの状態から、スクランブルの状態にする手順です。スクランブルの代わりにこれを回します。\nもとのスクランブルは `{scramble}` です。",
   "help.solve.optimalCross": "このスクランブルから Cross を作る最短の手順です。6 色それぞれに 1 つずつ、自分の色を一番上に、ほかは短い順に、行の頭に色を付けて出します (R2 も 1 手と数えます)。\n- 上のキューブの持ち方で書き、その Cross が下にないときは下にする持ち替え (`x2`、`z` など) を頭に付けています。持ち替えは手数に数えません。\n- 同じ色で同じ手数のものが複数あるときは、`B` や持ち替えの少ない回しやすいものを出しています。\n- 再生ボタンで、スクランブルした状態からキューブで再生します。",
-  "help.solve.stageOptimal": "このステージを、始まったときのキューブから最短で終える手順です。短い順に並べています (R2 も 1 手と数え、M などのスライスは使いません)。\n- Cross: 6 色それぞれに 1 つずつ、行の頭に色を付けて出します。自分の色を一番上に、ほかは短い順です。F2L: Cross と入っているペアを崩さずに、このペアをスロットに入れます。OLL、PLL: 探索ではなく、そのケースのプリセットのアルゴリズムに必要な AUF を付けたうちの短い 3 つです (ここではスライスも 1 手と数えます)。\n- 自分の手順と同じく、上のキューブの持ち方で書きます。頭に持ち替え (`x2`、`z` など) が付くのは Cross だけで、薄く出し、手数に数えません。同じ手数なら、`R` と `U` が中心のもの、次に持ち替えや `D`、`B` の少ないものを先にしています。\n- 右の数は自分の手数との差です。行を選ぶと、そのクロスを下にしてキューブに置き、1 手ずつ進められます。\n- OLL、PLL がケースのプリセットのアルゴリズムのどれかどおり (AUF の有無、どの面から回したかは問いません) なら、チェックを付け、最短の手順の代わりにそのアルゴリズムを出します。\n- 手に要るより多く回した面 (`U U'`、`U U U`。スマートキューブが `U2` を `U U` と送るのは無駄な手に数えません) は赤くして Wasted と付け、Stages の行の電球の隣にも赤い印を出します。",
+  "help.solve.stageOptimal": "このステージを、始まったときのキューブから最短で終える手順です。短い順に並べています (R2 も 1 手と数え、M などのスライスは使いません)。\n- Cross: 6 色それぞれに 1 つずつ、行の頭に色を付けて出します。自分の色を一番上に、ほかは短い順です。F2L: Cross と入っているペアを崩さずに、このペアをスロットに入れます。OLL、PLL: 探索ではなく、そのケースのプリセットのアルゴリズムに必要な AUF を付けたうちの短い 3 つです (ここではスライスも 1 手と数えます)。\n- 自分の手順と同じく、上のキューブの持ち方で書きます。頭に持ち替え (`x2`、`z` など) が付くのは Cross だけで、薄く出し、手数に数えません。同じ手数なら、`R` と `U` が中心のもの、次に持ち替えや `D`、`B` の少ないものを先にしています。\n- 右の数は自分の手数との差です。行を選ぶと、そのクロスを下にしてキューブに置き、1 手ずつ進められます。\n- OLL、PLL がケースのプリセットのアルゴリズムのどれかどおり (AUF の有無、どの面から回したかは問いません) なら、チェックを付け、最短の手順の代わりにそのアルゴリズムを出します。\n- 手に要るより多く回した面 (`U U'`、`U U U`。スマートキューブが `U2` を `U U` と送るのは無駄な手に数えません) は赤くして Wasted と付け、段階の行の電球の隣にも赤い印を出します。",
   "help.solve.settings.scramble": "スクランブルを回すときの持ち方 (上面と前面の色) です。\n白が上・緑が前は WCA のスクランブルと同じ向きです。十字の色は解いた手から判定し、手順は十字が下に来るように持ち替えた向きで書きます (白上から白十字なら `x2`)。",
   "help.solve.settings.inspection": "ソルブの前にキューブを観察する時間です。WCA と同じ 15 秒か、45 秒から選べます。\n- 時間を超えて始めると **+2**、さらに 2 秒を超えると **DNF** になります。終わりの 7 秒前と 3 秒前に知らせます (15 秒なら 8 秒と 12 秒)。\n- スマートキューブなしでは、スクランブルかキューブを押すと始まり、押し続けて離すとソルブが始まります。\n- スマートキューブでは、スクランブルが終わると始まり、最初の回転で終わります。",
   "help.smartCube.dialog": "スマートキューブを接続します。Chrome と Edge (デスクトップと Android) か、iOS アプリで使えます。\n練習とソルブで使い、最初の回転でスタート、解けるとストップします。セットアップなしでは仮想キューブに出したケースを手元の回転で動かし、セットアップありではセットアップ手順を 1 手ずつ案内します。\n**確認済み**：GAN i4、QiYi AI Smart Cube、Rubik's\u00a0Connected\n**対応 (未確認)**：\n- GAN Gen4：GAN12 ui Maglev、GAN14 ui FreePlay、GAN16\n- GAN Gen2・Gen3：GAN356 i3、i Carry、i Carry 2、GAN12 ui FreePlay、GAN Mini ui FreePlay、Monster Go 3Ai\n- MoYu：WeiLong V10 AI、MoYu AI 2023\n- QiYi XMD Tornado V4 AI\n- Giiker、Xiaomi Mi Smart Cube\n- GoCube、GoCube Edge",
   "help.smartCube.state": "アプリがキューブから読み取った状態です。\n画面と手元のキューブが合わなくなったら、手元のキューブをそろえてから **そろった状態にする** を押してください。キューブとアプリの両方が、そろった状態として覚え直します。",
   "help.smartCube.mac": "GAN、MoYu、QiYi のキューブがデータの暗号化に使う MAC アドレスです。ほかのキューブには要りません。\nMoYu と QiYi は名前から割り出し、GAN はフラグを有効にした Chrome が自動で読みます。それ以外は、下の帯にある調べ方 (ブラウザーの Bluetooth の画面、フラグ、iOS アプリ) のどれかを使ってください。キューブの名前の末尾は MAC アドレスの末尾なので、入れてあります。\n接続できた MAC アドレスはこの端末に保存するので、入力は 1 回で済みます。",
   "help.smartCube.macNative": "GAN、MoYu、QiYi のキューブがデータの暗号化に使う MAC アドレスです。ほかのキューブには要りません。\nアプリはキューブを探すときに自動で読み取り、つないでいる間はここに出します。Web (Chrome など) でこのキューブをつなぐときに、コピーして使います。\n読み取れなかったときは、ここに入力してください。接続できた MAC アドレスはこの端末に保存します。",
-  "help.smartCube.records": "練習 (ケースごとの練習と Random) でスマートキューブが計ったソルブの手を、この端末に残したものです。\n最大 {max} 件で、超えると古いものから消します。各ケースのページに出し、アカウントには同期しません。",
+  "help.smartCube.records": "練習 (ケースごとの練習とランダム) でスマートキューブが計ったソルブの手を、この端末に残したものです。\n最大 {max} 件で、超えると古いものから消します。各ケースのページに出し、アカウントには同期しません。",
   "help.dev.timeScale": "スクリーンショット用に、タイムを認識 (**Recog**) と実行 (**Exec**) に分けて、それぞれの % で表示します。結果、記録、平均、Stats、段階、計測中の時計、再生、共有画像、共有リンク、X への投稿が対象です。\n- **段階**: Recog と Exec をそれぞれの % で変え、Time はその和にします。ソルブのタイムは段階の合計です。Recog の割合、TPS、平均は表示する時間で計算し直します。\n- **練習**: Recog は Recog の %、タイム (最初の手から最後の手まで) とタイムラインは Exec の % です。\n- **Recog と Exec に分けられないタイム** (手で計ったソルブ、Recog を計っていない練習) は **Exec** の % で変えます。\n- **共有リンクと X への投稿**も、共有画像と同じく表示する時間で作ります。リンクを開いたページは、見る人の設定によらず、リンクの時間をそのまま出します。\n- **記録は変えません**。測ったタイムのままです。Inspection と日時も変えません。\n- 開発者モードがオンのときだけ効き、オフにすると 100 % で表示します。この端末だけに保存します。",
   "help.dev.reset": "アプリが保存しているものをすべて消し、初めて来た人と同じ状態にします。元に戻せません。\n- **この端末**: 設定 (テーマ、言語、持ち方、練習とソルブの設定、AUF の表示)、アルゴリズムと ★、練習とソルブの記録、スマートキューブのソルブと覚えているキューブ、開発者モード、ログイン、オフライン用のキャッシュ。\n- **ログイン中**: 先にアカウントのソルブの記録、設定、アルゴリズムと ★、練習の記録を消し、サインアウトします。アカウント自体は残ります。",
   "help.dev.testCube": "本物がなくてもスマートキューブの画面を試せる、ソフトウェアのスマートキューブです。\n接続すると、ボタン、キーボード、手順の入力で回せるパネルが出ます。",
   "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **First two layers**: **F2L** は上のとおりです。**LBL** は 1 段目のコーナー 4 つ、次に 2 段目のエッジ 4 つ、**M2L** はエッジが先でコーナーが後です。LBL と M2L は 1 つずつ、十字とそろったピースを崩さない最短の手順で入れ、無駄な手は混ぜません。\n- **OLL、PLL**: スター付きのアルゴリズム (なければアプリのアルゴリズム) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
-  "stats.activity": "Activity",
-  "stats.summary": "Summary",
-  "stats.records": "Records",
-  "stats.progress": "Progress",
-  "stats.top": "Top 5",
-  "stats.personalBest": "Personal Best",
+  "stats.activity": "練習量",
+  "stats.summary": "概要",
+  "stats.records": "記録",
+  "stats.progress": "推移",
+  "stats.top": "ベスト 5",
+  "stats.personalBest": "自己ベスト",
   "stats.bestTime": "Best Time",
   "stats.bestMoves": "Best Moves",
   "stats.bestTps": "Best TPS",
@@ -2242,7 +2256,7 @@ const ja: Messages = {
   "stats.hoursMinutes": "{h}h {m}m",
   "stats.minutesSeconds": "{m}m {s}s",
   "stats.seconds": "{s}s",
-  "stats.title": "Stats",
+  "stats.title": "統計",
   "stats.empty": "Full Solve の記録はまだありません。",
   "stats.metric": "値",
   "stats.period": "期間",

@@ -10,7 +10,7 @@ export const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.
 /**
  * A page's few words on what it is for (the top page's and the lists'), in
  * a panel of its own at the page's end, named after what the page is about
- * (CFOP, PLL, ...; panel titles stay English), so the page says so in its
+ * (CFOP, PLL, ...: notation, English in every language), so the page says so in its
  * HTML (for search engines too) in the same look as the rest of the page.
  * It steps aside while timing, as the footer does. A line break in the text
  * starts a new paragraph, a short step below.

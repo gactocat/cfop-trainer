@@ -361,8 +361,12 @@ shown).
   changes it. The public pages are also prerendered in Japanese under `/ja`,
   and the URL follows the language shown (`docs/i18n.md`): import `Link` from
   `@/components/LocaleLink` and `usePathname` / `useRouter` from
-  `@/hooks/useAppNavigation`, never from `next/link` / `next/navigation`. The names of measured values and headings (Time, Moves, TPS,
-  Recog, Exec, Stages, Scramble...) stay English in every language, no
+  `@/hooks/useAppNavigation`, never from `next/link` / `next/navigation`. Headers, buttons and screen
+  titles are translated; the names of measured values and table columns
+  (Time, Moves, TPS, Recog, Exec, Best...), units in figures, result tags,
+  the solve kinds (Full Solve...), stage names and notation stay English in
+  every language, with no exception for one language (the rule is at the
+  top of `messages.ts`; shorten a translation that does not fit), no
   language calls the cube by a trademark (Rubik's or its local name), and an
   algorithm is what the language's cubers call it (Vietnamese: công thức).
   French puts a no-break space before : ; ? ! and inside « ». Never put
