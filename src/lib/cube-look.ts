@@ -16,6 +16,9 @@
 // each player asked to draw again where it is (no jump to its start).
 
 import { watchDarkTheme } from './theme-scheme';
+import { boxMesh, shadeMaterial, stickerMesh, studyLook } from './cube-look-study';
+
+const LOOK = studyLook();
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -44,6 +47,7 @@ interface Player extends HTMLElement {
 const players = new Set<Player>();
 const bodies = new Set<Obj>();
 const ignoreds = new Set<Obj>();
+const stickerMaterials = new Set<Obj>();
 // Meshes given their rounded geometry, and materials sorted already (most
 // are a sticker's colour, left as they are).
 const shaped = new WeakSet<Obj>();
@@ -56,18 +60,28 @@ const isHex = (color: Obj, hex: number) => color.equals(color.clone().setHex(hex
 let classes: { geometry: Obj; attribute: Obj } | null = null;
 const geometryCache = new Map<string, Obj>();
 
-function geometryFrom(key: string, positions: number[]): Obj {
+function geometryFrom(key: string, positions: number[], normals?: number[]): Obj {
   let geometry = geometryCache.get(key);
   if (!geometry && classes) {
     geometry = new classes.geometry();
     geometry.setAttribute('position', new classes.attribute(new Float32Array(positions), 3));
+    if (normals) geometry.setAttribute('normal', new classes.attribute(new Float32Array(normals), 3));
     geometryCache.set(key, geometry);
   }
   return geometry;
 }
 
 /** A unit square sticker with corners of radius r, as a fan of triangles (counter-clockwise, as cubing.js's). */
+function flatSticker(r: number): Obj {
+  const { positions, normals } = stickerMesh(r, 0, 0);
+  return geometryFrom(`study-flat:${r}`, positions, normals);
+}
+
 function roundedSticker(r: number): Obj {
+  if (LOOK.id !== 'today') {
+    const { positions, normals } = stickerMesh(r, LOOK.stickerHeight, LOOK.stickerBevel, LOOK.stickerDome, LOOK.stickerSize);
+    return geometryFrom(`study-sticker:${r}`, positions, normals);
+  }
   const h = 0.5;
   const ring: [number, number][] = [];
   for (const [cx, cy, from] of [[h - r, h - r, 0], [r - h, h - r, 90], [r - h, r - h, 180], [h - r, r - h, 270]]) {
@@ -86,6 +100,10 @@ function roundedSticker(r: number): Obj {
 
 /** A unit box with its edges and corners rounded by r: each face a grid, each point pulled onto the rounded box. */
 function roundedBox(r: number): Obj {
+  if (LOOK.id !== 'today') {
+    const { positions, normals } = boxMesh(LOOK.pieceRadius);
+    return geometryFrom(`study-box:${LOOK.pieceRadius}`, positions, normals);
+  }
   const h = 0.5;
   const n = 8;
   const inner = h - r;
@@ -129,9 +147,14 @@ function restyle(root: Obj): boolean {
         if (!bodies.has(material)) found = true;
         bodies.add(material);
       } else if (geometry.getAttribute('position')?.count === 6) {
-        node.geometry = roundedSticker(STICKER_RADIUS) ?? geometry;
+        // A floating hint (BackSide) stays a flat sticker: a raised one would be seen from beneath.
+        node.geometry = (material.side === 1 ? flatSticker(STICKER_RADIUS) : roundedSticker(STICKER_RADIUS)) ?? geometry;
       }
       if (node.geometry !== geometry) shaped.add(node);
+    }
+    if (shaped.has(node) && material.side !== 1 && !bodies.has(material) && !stickerMaterials.has(material)) {
+      stickerMaterials.add(material);
+      found = true;
     }
     if (bodies.has(material) || checked.has(material) || isHex(material.color, IGNORED_HINT_HEX)) return;
     checked.add(material);
@@ -147,10 +170,12 @@ function restyle(root: Obj): boolean {
 function paint() {
   const theme = dark ? 'dark' : 'light';
   for (const material of bodies) {
-    material.color.set(BODY[theme]).convertLinearToSRGB();
+    material.color.set((LOOK.bodyColour ?? BODY)[theme]).convertLinearToSRGB();
     material.opacity = 1;
   }
   for (const material of ignoreds) material.color.set(IGNORED[theme]).convertLinearToSRGB();
+  for (const material of bodies) shadeMaterial(material, 'body', LOOK.body?.[theme] ?? null);
+  for (const material of stickerMaterials) shadeMaterial(material, 'sticker', LOOK.sticker?.[theme] ?? null);
 }
 
 async function redraw(player: Player) {

@@ -1,0 +1,283 @@
+// Study only (branch study/cube-texture): more realistic looks for the 3D
+// cube, chosen with localStorage `cfop-study:look` (today, a, b, c, ...).
+//
+// Every sample keeps cubing.js's own unlit MeshBasicMaterials and adds a few
+// lines to their shaders (onBeforeCompile): a view-space key and fill light,
+// a soft specular highlight and, for the strongest look, an analytic studio
+// reflection. No three.js light, texture or environment map is added, so the
+// scene, the draw calls and the on-demand rendering stay as they are; only
+// the geometry (normals, raised stickers, a rounder body) and a few ALU ops
+// per pixel change.
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- three.js objects reached through cubing.js, untyped here */
+type Obj = any;
+
+export type StudyLookId = 'today' | 'a' | 'b' | 'c' | 'd';
+
+export interface StudyShade {
+  /** Light that reaches every face, and the key light's share. */
+  ambient: number;
+  diffuse: number;
+  /** The fill light from the lower right (lifts the darkest face a little). */
+  fill: number;
+  /** Specular strength and sharpness (Blinn-Phong exponent). */
+  spec: number;
+  shine: number;
+  /** A broad second lobe for a soft sheen, as on satin plastic. */
+  sheen: number;
+  sheenShine: number;
+  /** Darkening at grazing angles (a sticker's sides, the body's far edges), 0 to 1. */
+  edge: number;
+  /** Studio reflection (a soft box above and a floor below) and its Fresnel rise. */
+  env: number;
+  fresnel: number;
+}
+
+export interface StudyLook {
+  id: StudyLookId;
+  label: string;
+  /** Sticker relief: its height and the width of its rounded edge, as shares of a piece (0 = flat). */
+  stickerHeight: number;
+  stickerBevel: number;
+  /** How far the sticker's top tilts toward its edges (a soft dome), as a normal's lean; and the sticker's size in its place. */
+  stickerDome: number;
+  stickerSize: number;
+  /** A piece's edge radius (today 0.06). */
+  pieceRadius: number;
+  /** Shading for stickers and the body, per theme where it differs; null leaves a material unlit. */
+  sticker: { dark: StudyShade; light: StudyShade } | null;
+  body: { dark: StudyShade; light: StudyShade } | null;
+  /** The body's colour where it differs from A2's. */
+  bodyColour?: { dark: string; light: string };
+}
+
+const NONE: StudyShade = { ambient: 1, diffuse: 0, fill: 0, spec: 0, shine: 1, sheen: 0, sheenShine: 8, edge: 0, env: 0, fresnel: 0 };
+const both = (shade: StudyShade) => ({ dark: shade, light: shade });
+
+export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
+  today: { id: 'today', label: 'Today (A2)', stickerHeight: 0, stickerBevel: 0, stickerDome: 0, stickerSize: 1, pieceRadius: 0.06, sticker: null, body: null },
+  // a. Soft light only: each face a step darker away from the key light,
+  // the rounded body catching it on its edges. The geometry is today's.
+  a: {
+    id: 'a', label: 'a. Soft light', stickerHeight: 0, stickerBevel: 0, stickerDome: 0, stickerSize: 1, pieceRadius: 0.06,
+    sticker: both({ ambient: 0.78, diffuse: 0.26, fill: 0, spec: 0.06, shine: 12, sheen: 0, sheenShine: 8, edge: 0, env: 0, fresnel: 0 }),
+    body: both({ ambient: 0.7, diffuse: 0.36, fill: 0, spec: 0.06, shine: 14, sheen: 0, sheenShine: 8, edge: 0, env: 0, fresnel: 0 }),
+  },
+  // b. Raised, rounded, glossy stickers with a soft dome, as in the owner's reference.
+  b: {
+    id: 'b', label: 'b. Raised glossy stickers', stickerHeight: 0.03, stickerBevel: 0.06, stickerDome: 0.2, stickerSize: 0.97, pieceRadius: 0.07,
+    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.5, shine: 60, sheen: 0.1, sheenShine: 20, edge: 0.35, env: 0, fresnel: 0 }),
+    body: both({ ambient: 0.66, diffuse: 0.42, fill: 0, spec: 0.16, shine: 24, sheen: 0, sheenShine: 8, edge: 0, env: 0, fresnel: 0 }),
+  },
+  // c. Bevelled pieces showing a little more body, domed stickers, and a studio reflection on both.
+  c: {
+    id: 'c', label: 'c. Bevelled, studio reflection', stickerHeight: 0.032, stickerBevel: 0.065, stickerDome: 0.3, stickerSize: 0.93, pieceRadius: 0.1,
+    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
+  },
+  // d. c with the reference's near-black body in both themes (A2's body colours set aside).
+  d: {
+    id: 'd', label: 'd. c with a dark body', stickerHeight: 0.032, stickerBevel: 0.065, stickerDome: 0.3, stickerSize: 0.93, pieceRadius: 0.1,
+    body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
+    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    bodyColour: { dark: '#202024', light: '#27272a' },
+  },
+};
+
+export function studyLook(): StudyLook {
+  let id: string | null = null;
+  try {
+    id = typeof localStorage === 'undefined' ? null : localStorage.getItem('cfop-study:look');
+  } catch { /* no storage */ }
+  const look = STUDY_LOOKS[(id ?? 'today') as StudyLookId] ?? STUDY_LOOKS.today;
+  // Tuning without a build: `cfop-study:override` merges into the look.
+  try {
+    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem('cfop-study:override');
+    if (raw) return merge(look, JSON.parse(raw)) as StudyLook;
+  } catch { /* bad JSON */ }
+  return look;
+}
+
+function merge(base: unknown, over: unknown): unknown {
+  if (!over || typeof over !== 'object' || Array.isArray(over) || !base || typeof base !== 'object') return over ?? base;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over)) out[k] = merge(out[k], v);
+  return out;
+}
+
+// View space: x right, y up, z toward the viewer. The key light from the
+// upper left and in front, so U is the brightest face, F next, R darkest.
+const KEY = normalize([-0.3, 0.55, 0.78]);
+const FILL = normalize([0.7, -0.25, 0.65]);
+
+function normalize(v: number[]) {
+  const l = Math.hypot(...v);
+  return v.map((x) => x / l);
+}
+
+const VERTEX_HEAD = 'varying vec3 vStudyNormal;\nvarying vec3 vStudyView;\n';
+const FRAGMENT_HEAD = `varying vec3 vStudyNormal;
+varying vec3 vStudyView;
+uniform vec3 studyKey;
+uniform vec3 studyFill;
+uniform float studyAmbient, studyDiffuse, studyFillAmount, studySpec, studyShine, studySheen, studySheenShine, studyEdge, studyEnv, studyFresnel;
+vec3 studyShade(vec3 base) {
+  vec3 n = normalize(vStudyNormal);
+  vec3 v = normalize(vStudyView);
+  if (!gl_FrontFacing) n = -n;
+  // Wrapped (half-Lambert) key light: soft steps between faces, nothing black.
+  float key = 0.5 + 0.5 * dot(n, studyKey);
+  float fill = max(dot(n, studyFill), 0.0);
+  vec3 colour = base * (studyAmbient + studyDiffuse * key + studyFillAmount * fill);
+  vec3 h = normalize(studyKey + v);
+  float nh = max(dot(n, h), 0.0);
+  float spec = studySpec * pow(nh, studyShine) + studySheen * pow(nh, studySheenShine);
+  float nv = clamp(dot(n, v), 0.0, 1.0);
+  colour *= mix(1.0 - studyEdge, 1.0, smoothstep(0.0, 0.45, nv));
+  float fres = studyFresnel * pow(1.0 - nv, 4.0);
+  vec3 r = reflect(-v, n);
+  // A soft box above (bright, slightly cool), a dim floor below.
+  float box = smoothstep(0.15, 0.75, r.y) * (0.75 + 0.25 * smoothstep(-0.6, 0.4, -r.x));
+  float floorGlow = 0.08 * smoothstep(0.0, -0.8, r.y);
+  float env = studyEnv * (box + floorGlow) * (0.15 + fres);
+  return colour + vec3(spec) + vec3(0.97, 0.98, 1.0) * env;
+}
+`;
+
+const patched = new WeakMap<Obj, string>();
+
+/**
+ * Shades a material with `shade` (null: leaves it unlit). The uniforms are
+ * the material's own, so a theme change only sets their values.
+ */
+export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: StudyShade | null) {
+  const s = shade ?? NONE;
+  const key = `study-${kind}`;
+  const values: Record<string, unknown> = {
+    studyKey: { value: KEY }, studyFill: { value: FILL },
+    studyAmbient: { value: s.ambient }, studyDiffuse: { value: s.diffuse }, studyFillAmount: { value: s.fill },
+    studySpec: { value: s.spec }, studyShine: { value: s.shine }, studySheen: { value: s.sheen }, studySheenShine: { value: s.sheenShine }, studyEdge: { value: s.edge },
+    studyEnv: { value: s.env }, studyFresnel: { value: s.fresnel },
+  };
+  const uniforms: Obj = material.userData.studyUniforms;
+  if (uniforms) {
+    for (const [name, value] of Object.entries(values)) uniforms[name].value = (value as { value: unknown }).value;
+    return;
+  }
+  if (!shade) return;
+  material.userData.studyUniforms = values;
+  patched.set(material, key);
+  material.onBeforeCompile = (shader: Obj) => {
+    Object.assign(shader.uniforms, material.userData.studyUniforms);
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\n\tvStudyNormal = normalize(normalMatrix * normal);\n\tvStudyView = -mvPosition.xyz;',
+    );
+    shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'outgoingLight = studyShade(outgoingLight);\n\t#include <opaque_fragment>',
+    );
+  };
+  material.customProgramCacheKey = () => key;
+  material.needsUpdate = true;
+}
+
+/**
+ * A unit sticker: a rounded square of corner radius r at z = 0 when flat, or
+ * raised by `height` with its edge rounded over `bevel` (an elliptic quarter
+ * round from the body up to a flat top), positions and normals as triangles.
+ */
+export function stickerMesh(r: number, height: number, bevel: number, dome = 0, size = 1): { positions: number[]; normals: number[] } {
+  const h = 0.5;
+  // The outline's corner directions, counter-clockwise.
+  const outline: { c: [number, number]; d: [number, number] }[] = [];
+  for (const [cx, cy, from] of [[h - r, h - r, 0], [r - h, h - r, 90], [r - h, r - h, 180], [h - r, r - h, 270]]) {
+    for (let i = 0; i <= 6; i++) {
+      const t = ((from + 15 * i) * Math.PI) / 180;
+      outline.push({ c: [cx, cy], d: [Math.cos(t), Math.sin(t)] });
+    }
+  }
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const ringAt = (inset: number, z: number) => outline.map(({ c, d }) => [c[0] + d[0] * (r - inset), c[1] + d[1] * (r - inset), z]);
+  const top = ringAt(height > 0 ? bevel : 0, height);
+  // The top as rings from the centre, each a scaled copy of its outline, the
+  // normals leaning out by dome·f² (f the ring's share of the way out).
+  const shares = dome > 0 ? [0, 0.35, 0.6, 0.8, 0.92, 1] : [0, 1];
+  const topRing = (f: number) => ({
+    points: top.map(([x, y]) => [x * f, y * f, height]),
+    ns: outline.map(({ d }) => normalize([d[0] * dome * f * f, d[1] * dome * f * f, 1])),
+  });
+  for (let k = 0; k + 1 < shares.length; k++) {
+    const lo = topRing(shares[k]);
+    const hi = topRing(shares[k + 1]);
+    for (let i = 0; i < outline.length; i++) {
+      const j = (i + 1) % outline.length;
+      if (k === 0) {
+        positions.push(0, 0, height, ...hi.points[i], ...hi.points[j]);
+        normals.push(0, 0, 1, ...hi.ns[i], ...hi.ns[j]);
+        continue;
+      }
+      positions.push(...lo.points[i], ...hi.points[i], ...hi.points[j], ...lo.points[i], ...hi.points[j], ...lo.points[j]);
+      normals.push(...lo.ns[i], ...hi.ns[i], ...hi.ns[j], ...lo.ns[i], ...hi.ns[j], ...lo.ns[j]);
+    }
+  }
+  if (height > 0) {
+    const steps = 5;
+    const ring = (k: number) => {
+      const t = ((k / steps) * Math.PI) / 2;
+      const inset = bevel * (1 - Math.cos(t));
+      const z = height * Math.sin(t);
+      const points = ringAt(inset, z);
+      // The ellipse's normal: outward by height·cos t, up by bevel·sin t.
+      const lean = dome * Math.sin(t);
+      const ns = outline.map(({ d }) => normalize([d[0] * (height * Math.cos(t) + lean * bevel * Math.sin(t)), d[1] * (height * Math.cos(t) + lean * bevel * Math.sin(t)), bevel * Math.sin(t)]));
+      return { points, ns };
+    };
+    for (let k = 0; k < steps; k++) {
+      const lo = ring(k);
+      const hi = ring(k + 1);
+      for (let i = 0; i < outline.length; i++) {
+        const j = (i + 1) % outline.length;
+        positions.push(...lo.points[i], ...lo.points[j], ...hi.points[j], ...lo.points[i], ...hi.points[j], ...hi.points[i]);
+        normals.push(...lo.ns[i], ...lo.ns[j], ...hi.ns[j], ...lo.ns[i], ...hi.ns[j], ...hi.ns[i]);
+      }
+    }
+  }
+  if (size !== 1) for (let i = 0; i < positions.length; i += 3) { positions[i] *= size; positions[i + 1] *= size; }
+  return { positions, normals };
+}
+
+/** A unit box with its edges and corners rounded by r, positions and normals as triangles. */
+export function boxMesh(r: number, n = 8): { positions: number[]; normals: number[] } {
+  const h = 0.5;
+  const inner = h - r;
+  const place = (p: number[]) => {
+    const c = p.map((v) => Math.max(-inner, Math.min(inner, v)));
+    const d = p.map((v, i) => v - c[i]);
+    const len = Math.hypot(...d) || 1;
+    return { p: c.map((v, i) => v + (d[i] * r) / len), n: d.map((v) => v / len) };
+  };
+  const faces: [number[], number[], number[]][] = [
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
+    [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+  ];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  // Grid lines packed toward the edges, where the rounding is.
+  const s = (i: number) => {
+    const x = -1 + (2 * i) / n;
+    return h * Math.sign(x) * Math.pow(Math.abs(x), 0.6);
+  };
+  for (const [normal, u, v] of faces) {
+    const at = (i: number, j: number) => place([0, 1, 2].map((k) => normal[k] * h + u[k] * s(i) + v[k] * s(j)));
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      for (const q of [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)]) {
+        positions.push(...q.p);
+        normals.push(...q.n);
+      }
+    }
+  }
+  return { positions, normals };
+}
