@@ -1,10 +1,12 @@
-// Side-by-side sheets: for each screen x theme x width, today | a | b | c | d (| cubeguide), labelled.
+// Side-by-side sheets: for each screen x theme x width, the looks (today | a | b | c | d by default) (| cubeguide), labelled.
 import { chromium } from 'playwright';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
-const S = '/tmp/cfop-cube-texture/shots', OUT = '/tmp/cfop-cube-texture/compare';
+// node montage.mjs [looks] [outdir]
+const S = '/tmp/cfop-cube-texture/shots', OUT = process.argv[3] ?? '/tmp/cfop-cube-texture/compare';
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
-const looks = [['today', 'Today (A2)'], ['a', 'a. Soft light'], ['b', 'b. Raised glossy'], ['c', 'c. Bevelled + studio'], ['d', 'd. c + dark body']];
+const LABELS = { today: 'Today (A2)', a: 'a. Soft light', b: 'b. Raised glossy', c: 'c. Bevelled + studio', d: 'd. c + dark body', e: 'e. Flat, thin rim', f: 'f. Flat, wider rim' };
+const looks = (process.argv[2] ?? 'today,a,b,c,d').split(',').map((id) => [id, LABELS[id]]);
 for (const screen of ['case', 'scramble', 'result']) for (const theme of ['light', 'dark']) for (const width of [375, 1440]) {
   const cols = looks.map(([id, label]) => [label, `${S}/${id}-${screen}-${theme}-${width}.png`]);
   const cg = `/tmp/cfop-cube-texture/cubeguide/cubeguide-${theme}-${width}.png`;

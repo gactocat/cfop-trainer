@@ -10,8 +10,8 @@ const extra = process.argv[5] ? JSON.parse(readFileSync(process.argv[5], 'utf8')
 mkdirSync(`${dir}/crops`, { recursive: true });
 const columns = [...looks.map((look) => ({ name: look, look })), ...Object.entries(extra).map(([name, v]) => ({ name, ...v }))];
 const LABEL = { today: 'Today (A2)', c: 'c. Bevelled, studio', e: 'e. Flat, thin rim', f: 'f. Flat, wider rim', a: 'a. Soft light', b: 'b. Raised glossy', d: 'd. c, dark body' };
-// Moments: at rest (the case, before the algorithm), and mid-turn in its 1st (R) and 2nd (U) moves.
-const STATES = [['rest', 0, 0], ['turn-R', 0, 0.45], ['turn-U', 1, 0.5]];
+// Moments: at rest (the case, before the algorithm), and mid-turn in its 1st (R) and 2nd (U) moves (STATES env: [[name, move, share]]).
+const STATES = (process.env.STATES ? JSON.parse(process.env.STATES) : [['rest', 0, 0], ['turn-R', 0, 0.45], ['turn-U', 1, 0.5]]);
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const mobile = width < 600;
 for (const theme of ['light', 'dark']) for (const col of columns) {

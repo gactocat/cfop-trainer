@@ -62,6 +62,11 @@ export interface StudyLook {
 
 const both = (shade: StudyShade) => ({ dark: shade, light: shade });
 
+// c's sticker shading with a lower, broader highlight: a flat top meets the
+// key light's mirror angle all at once, and c's 0.55 then washed a sticker
+// out (red to pink) for a moment as its layer turned; the rim still glints.
+const FLAT_STICKER = both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.3, shine: 64, sheen: 0.07, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 });
+
 export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
   today: { id: 'today', label: 'Today (A2)', stickerHeight: 0, stickerBevel: 0, stickerDome: 0, stickerSize: 1, pieceRadius: 0.06, sticker: null, body: null },
   // a. Soft light only: each face a step darker away from the key light,
@@ -95,13 +100,13 @@ export const STUDY_LOOKS: Record<StudyLookId, StudyLook> = {
   // layer turns, pieces as rounded as A2's but with crisp flat faces.
   e: {
     id: 'e', label: 'e. Flat, thin rim', stickerHeight: 0.018, stickerBevel: 0.03, stickerDome: 0, stickerSize: 0.98, pieceRadius: 0.06, pieceMesh: 'crisp',
-    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    sticker: FLAT_STICKER,
     body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
   },
   // f. e a touch rounder: a wider rim and pieces a little more rounded, still flat.
   f: {
     id: 'f', label: 'f. Flat, wider rim', stickerHeight: 0.028, stickerBevel: 0.055, stickerDome: 0, stickerSize: 0.96, pieceRadius: 0.08, pieceMesh: 'crisp',
-    sticker: both({ ambient: 0.76, diffuse: 0.3, fill: 0, spec: 0.55, shine: 80, sheen: 0.12, sheenShine: 16, edge: 0.4, env: 0.18, fresnel: 0.5 }),
+    sticker: FLAT_STICKER,
     body: both({ ambient: 0.62, diffuse: 0.46, fill: 0, spec: 0.3, shine: 30, sheen: 0, sheenShine: 8, edge: 0.3, env: 0.2, fresnel: 0.6 }),
   },
 };
