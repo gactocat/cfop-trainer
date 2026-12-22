@@ -79,7 +79,7 @@ function flatSticker(r: number): Obj {
 
 function roundedSticker(r: number): Obj {
   if (LOOK.id !== 'today') {
-    const { positions, normals } = stickerMesh(r, LOOK.stickerHeight, LOOK.stickerBevel, LOOK.stickerDome, LOOK.stickerSize);
+    const { positions, normals } = stickerMesh(r, LOOK.stickerHeight, LOOK.stickerBevel, LOOK.stickerDome, LOOK.stickerSize, LOOK.detail !== 'full');
     return geometryFrom(`study-sticker:${r}`, positions, normals);
   }
   const h = 0.5;
@@ -101,7 +101,7 @@ function roundedSticker(r: number): Obj {
 /** A unit box with its edges and corners rounded by r: each face a grid, each point pulled onto the rounded box. */
 function roundedBox(r: number): Obj {
   if (LOOK.id !== 'today') {
-    const { positions, normals } = boxMesh(LOOK.pieceRadius);
+    const { positions, normals } = boxMesh(LOOK.pieceRadius, LOOK.detail === 'full' ? 8 : 6);
     return geometryFrom(`study-box:${LOOK.pieceRadius}`, positions, normals);
   }
   const h = 0.5;

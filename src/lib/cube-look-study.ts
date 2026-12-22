@@ -47,6 +47,8 @@ export interface StudyLook {
   /** Shading for stickers and the body, per theme where it differs; null leaves a material unlit. */
   sticker: { dark: StudyShade; light: StudyShade } | null;
   body: { dark: StudyShade; light: StudyShade } | null;
+  /** Geometry detail: 'lite' (default) has fewer rings on the sticker's dome and edge and a coarser body grid. */
+  detail?: 'full' | 'lite';
   /** The body's colour where it differs from A2's. */
   bodyColour?: { dark: string; light: string };
 }
@@ -187,7 +189,7 @@ export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: St
  * raised by `height` with its edge rounded over `bevel` (an elliptic quarter
  * round from the body up to a flat top), positions and normals as triangles.
  */
-export function stickerMesh(r: number, height: number, bevel: number, dome = 0, size = 1): { positions: number[]; normals: number[] } {
+export function stickerMesh(r: number, height: number, bevel: number, dome = 0, size = 1, lite = true): { positions: number[]; normals: number[] } {
   const h = 0.5;
   // The outline's corner directions, counter-clockwise.
   const outline: { c: [number, number]; d: [number, number] }[] = [];
@@ -202,11 +204,15 @@ export function stickerMesh(r: number, height: number, bevel: number, dome = 0, 
   const ringAt = (inset: number, z: number) => outline.map(({ c, d }) => [c[0] + d[0] * (r - inset), c[1] + d[1] * (r - inset), z]);
   const top = ringAt(height > 0 ? bevel : 0, height);
   // The top as rings from the centre, each a scaled copy of its outline, the
-  // normals leaning out by dome·f² (f the ring's share of the way out).
-  const shares = dome > 0 ? [0, 0.35, 0.6, 0.8, 0.92, 1] : [0, 1];
+  // normals leaning out by a separable dome, dome·(x/w)³ and dome·(y/w)³ (w the
+  // top's half width): flat in the middle, rounding toward the edges, with no
+  // crease along the diagonals.
+  const shares = dome <= 0 ? [0, 1] : lite ? [0, 0.55, 0.85, 1] : [0, 0.35, 0.6, 0.8, 0.92, 1];
+  const w = h - (height > 0 ? bevel : 0);
+  const leanAt = (x: number, y: number) => [dome * Math.sign(x) * Math.abs(x / w) ** 3, dome * Math.sign(y) * Math.abs(y / w) ** 3];
   const topRing = (f: number) => ({
     points: top.map(([x, y]) => [x * f, y * f, height]),
-    ns: outline.map(({ d }) => normalize([d[0] * dome * f * f, d[1] * dome * f * f, 1])),
+    ns: top.map(([x, y]) => normalize([...leanAt(x * f, y * f), 1])),
   });
   for (let k = 0; k + 1 < shares.length; k++) {
     const lo = topRing(shares[k]);
@@ -223,15 +229,19 @@ export function stickerMesh(r: number, height: number, bevel: number, dome = 0, 
     }
   }
   if (height > 0) {
-    const steps = 5;
+    const steps = lite ? 3 : 5;
     const ring = (k: number) => {
       const t = ((k / steps) * Math.PI) / 2;
       const inset = bevel * (1 - Math.cos(t));
       const z = height * Math.sin(t);
       const points = ringAt(inset, z);
-      // The ellipse's normal: outward by height·cos t, up by bevel·sin t.
-      const lean = dome * Math.sin(t);
-      const ns = outline.map(({ d }) => normalize([d[0] * (height * Math.cos(t) + lean * bevel * Math.sin(t)), d[1] * (height * Math.cos(t) + lean * bevel * Math.sin(t)), bevel * Math.sin(t)]));
+      // The ellipse's normal, outward by height·cos t and up by bevel·sin t,
+      // leaning at the top as the dome's edge does, so the two meet smoothly.
+      const ns = outline.map(({ d }, i) => {
+        const [lx, ly] = leanAt(top[i][0], top[i][1]);
+        const up = bevel * Math.sin(t);
+        return normalize([d[0] * height * Math.cos(t) + lx * up, d[1] * height * Math.cos(t) + ly * up, up]);
+      });
       return { points, ns };
     };
     for (let k = 0; k < steps; k++) {
