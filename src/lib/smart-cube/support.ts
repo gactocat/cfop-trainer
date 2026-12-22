@@ -38,3 +38,15 @@ export function bluetoothOs(userAgent: string, platform = ''): BluetoothOs {
   if (/Linux/i.test(both)) return 'linux';
   return 'other';
 }
+
+/**
+ * Whether Chrome's "Bluetooth off" means no adapter on this system. Chrome
+ * reports off (getAvailability() false, or "Bluetooth adapter not
+ * available") only when it finds no adapter (`IsPresent()`); an adapter that
+ * is merely switched off is present, and Chrome's chooser asks to turn it on
+ * itself. On Windows, Linux and ChromeOS that is a computer without
+ * Bluetooth (or with it disabled in the system). A Mac's adapter is absent
+ * while switched off, and every Mac and Android phone has one, so there it
+ * means off.
+ */
+export const offMeansNoAdapter = (os: BluetoothOs): boolean => os !== 'macos' && os !== 'android';

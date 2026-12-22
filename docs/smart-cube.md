@@ -10,6 +10,16 @@ the dialog shows where to turn it on for the system (Windows, macOS,
 Android; one line for the rest, `bluetoothOs` in `support.ts`) and Try
 again, which checks once more and goes on to the chooser
 (`retryBluetooth`). The iOS app keeps its own message.
+Chrome says so only when it finds no adapter (`IsPresent()` in
+Chromium's `GetAvailability` and `requestDevice`); an adapter that is
+merely switched off is present, and Chrome's own chooser asks to turn it
+on. So on Windows, Linux and ChromeOS the dialog says Bluetooth was not
+found, how to tell there is none (Windows: a drawing of Settings →
+Bluetooth & devices, whose Bluetooth switch is missing on a PC without
+it, `BluetoothFigures.tsx`) and the other ways: a USB Bluetooth adapter,
+or Chrome on an Android phone (`offMeansNoAdapter`). A Mac's adapter is
+absent while switched off, so a Mac keeps the steps to turn it on, and
+gets the other ways after Try again finds it still off twice in a row.
 
 ## Supported cubes
 

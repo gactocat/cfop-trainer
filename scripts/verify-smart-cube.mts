@@ -21,7 +21,7 @@ import { ALL_HOLDINGS, CUBE_HOLDINGS, colourFrame, frameRotation, lastLayerFace,
 import { advanceGuide, applyPlan, guideView, isGuideComplete, planSetup, GUIDE_START, type GuideProgress, type SetupPlan } from '@/lib/smart-cube/setup-guide';
 import { completionStart, cubingTransformationData, guideHint, HINT_SHARE, moveTimeAt, nextGuideMove, smootherStep, turnBetween } from '@/lib/smart-cube/guide-cube';
 import { isPracticeGoal, manualStart, sessionMove, startSession, type TrainerSession } from '@/lib/smart-cube/trainer-session';
-import { bluetoothOs, smartCubeUnsupported } from '@/lib/smart-cube/support';
+import { bluetoothOs, offMeansNoAdapter, smartCubeUnsupported } from '@/lib/smart-cube/support';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { TEST_CUBE_KEYS, TestCube, moveForKey, stepTurns, testCubeTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
 import { guideTurns, remainingGuide } from '@/lib/test-cube-hints';
@@ -760,6 +760,10 @@ eq(bluetoothOs('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, li
 eq(bluetoothOs('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'), 'chromeos', 'Bluetooth guide: ChromeOS');
 eq(bluetoothOs('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'), 'linux', 'Bluetooth guide: Linux');
 eq(bluetoothOs('Mozilla/5.0 (X11; Linux x86_64)', 'Android'), 'android', 'Bluetooth guide: client hints win over a desktop user agent');
+// Chrome's "off" is no adapter (IsPresent) but on a Mac, whose adapter is absent while off, and Android phones, which all have one.
+eq(offMeansNoAdapter('windows'), true, 'Bluetooth guide: off on Windows means no adapter');
+eq(offMeansNoAdapter('linux') && offMeansNoAdapter('chromeos') && offMeansNoAdapter('other'), true, 'Bluetooth guide: and on Linux, ChromeOS and the rest');
+eq(offMeansNoAdapter('macos') || offMeansNoAdapter('android'), false, 'Bluetooth guide: off on a Mac or Android phone means off');
 
 // --- Mark as solved: the reset sent to the cube, and which state reports count
 const reset = createCommandMessage({ type: 'REQUEST_RESET' });

@@ -23,7 +23,7 @@ import { macCandidatesFromDeviceInfo, macsMatchingName, type DeviceInfoReport } 
 import { getDevModeSnapshot } from '@/lib/dev-mode/dev-mode-settings';
 import { analyticsModel, CUBE_FAMILIES, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
-import { bluetoothOs, smartCubeUnsupported, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import { bluetoothOs, offMeansNoAdapter, smartCubeUnsupported, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import * as settings from '@/lib/smart-cube-settings-store';
 
 export type { FoundCube };
@@ -387,18 +387,43 @@ export function currentBluetoothOs(): BluetoothOs {
 let offBrand: SmartCubeBrand | null | undefined;
 /** The guide's showings already reported this page load, one per way it was found. */
 const guideSent = new Set<string>();
+/** Try again pressed and Bluetooth still off, in a row (this page load). */
+let offStreak = 0;
+/** Still off this many times in a row: the guide adds how to tell there is no Bluetooth, and other ways. */
+const STREAK_FOR_CHECK = 2;
+/** The check's showing reported this page load. */
+let checkSent = false;
+
+/**
+ * Whether the Bluetooth guide shows how to tell this device has no Bluetooth
+ * and the other ways to connect: where Chrome's "off" means no adapter
+ * (Windows, Linux, ChromeOS), or after Try again found it still off twice in
+ * a row.
+ */
+export function bluetoothCheckShown(): boolean {
+  return offMeansNoAdapter(currentBluetoothOs()) || offStreak >= STREAK_FOR_CHECK;
+}
+
+function reportCheck(why: 'no_adapter' | 'still_off') {
+  if (checkSent) return;
+  checkSent = true;
+  trackConnectStep({ step: 'bluetooth_check_shown', os: currentBluetoothOs(), why });
+}
 
 /**
  * In the browser, Bluetooth is off (or has no adapter): the dialog shows how
- * to turn it on and Try again. Never in the iOS app, which says so itself.
+ * to turn it on (on Windows, Linux and ChromeOS, how to tell there is none,
+ * and other ways) and Try again. Never in the iOS app, which says so itself.
  */
 function bluetoothOff(found: 'availability' | 'no_adapter', brand?: SmartCubeBrand | null) {
   if (isNativeApp() || connection || snapshot.status !== 'idle') return;
   if (brand !== undefined) offBrand = brand;
   update({ problem: 'bluetooth-off' });
-  if (guideSent.has(found)) return;
-  guideSent.add(found);
-  trackConnectStep({ step: 'bluetooth_guide_shown', os: currentBluetoothOs(), found });
+  if (!guideSent.has(found)) {
+    guideSent.add(found);
+    trackConnectStep({ step: 'bluetooth_guide_shown', os: currentBluetoothOs(), found });
+  }
+  if (offMeansNoAdapter(currentBluetoothOs())) reportCheck('no_adapter');
 }
 
 /**
@@ -412,8 +437,15 @@ export async function retryBluetooth(): Promise<boolean> {
   // Asked before the chooser: the click's activation lasts a few seconds, which this check is well within.
   const available = await bluetoothAvailable();
   const stillOff = available === false;
-  trackConnectStep({ step: 'bluetooth_retry', os: currentBluetoothOs(), result: stillOff ? 'still_off' : 'on' });
-  if (stillOff) return true;
+  trackConnectStep({
+    step: 'bluetooth_retry', os: currentBluetoothOs(), result: stillOff ? 'still_off' : 'on', check_shown: bluetoothCheckShown(),
+  });
+  if (stillOff) {
+    offStreak += 1;
+    if (offStreak >= STREAK_FOR_CHECK) reportCheck('still_off');
+    return true;
+  }
+  offStreak = 0;
   update({ problem: null });
   const brand = offBrand;
   offBrand = undefined;

@@ -74,8 +74,14 @@ export interface AnalyticsEvents {
     | { step: 'bluetooth_unavailable'; reason: 'denied'; detail: 'SecurityError' | 'NotAllowedError' | 'policy' }
     /** The dialog's steps to turn Bluetooth on, once per page load for each way it was found off. */
     | { step: 'bluetooth_guide_shown'; os: BluetoothOs; found: 'availability' | 'no_adapter' }
-    /** Try again under those steps: Bluetooth on (on to the chooser or the brands) or still off. */
-    | { step: 'bluetooth_retry'; os: BluetoothOs; result: 'on' | 'still_off' }
+    /** Try again under those steps: Bluetooth on (on to the chooser or the brands) or still off; whether the check below was shown. */
+    | { step: 'bluetooth_retry'; os: BluetoothOs; result: 'on' | 'still_off'; check_shown: boolean }
+    /**
+     * The guide shows how to tell the device has no Bluetooth and the other ways (a USB adapter, an
+     * Android phone), once per page load: Chrome found no adapter where that is what off means, or
+     * Try again found it still off twice in a row.
+     */
+    | { step: 'bluetooth_check_shown'; os: BluetoothOs; why: 'no_adapter' | 'still_off' }
     | { step: 'mac_shown' }
     | { step: 'mac_guide_opened'; way: 'internals' | 'flag' | 'app' }
     | { step: 'mac_submitted'; format: 'colons' | 'dashes' | 'plain' | 'mixed' | 'manufacturer_data' | 'invalid'; tail_matches: boolean | null }

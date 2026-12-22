@@ -11,7 +11,7 @@ import { holdingFrame } from '@/lib/smart-cube/holding';
 import { nameMacSuffix } from '@/lib/smart-cube/device-info';
 import { macTailFromName, readMacEntry } from '@/lib/smart-cube/mac-entry';
 import { cubeFamily } from '@/lib/smart-cube/protocols';
-import type { BluetoothOs, SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import { offMeansNoAdapter, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
 import { isNativeApp } from '@/lib/native';
 import {
   connect,
@@ -19,6 +19,7 @@ import {
   connectChosen,
   connectFound,
   connectLast,
+  bluetoothCheckShown,
   currentBluetoothOs,
   disconnect,
   finishVerify,
@@ -41,6 +42,7 @@ import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import { clearSmartSolves, MAX_SMART_SOLVES } from '@/lib/smart-solve-store';
 import { useSmartSolveCount } from '@/hooks/useSmartSolves';
 import { BatteryLevel } from './BatteryLevel';
+import { WindowsBluetoothFigure } from './BluetoothFigures';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
@@ -83,8 +85,11 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   if (cube.status === 'connected' && cube.reconnecting) return 'smartCube.status.reconnecting';
   const unsupported = cube.status === 'connected' ? null : unsupportedReason();
   if (unsupported) return UNSUPPORTED[unsupported];
-  // The browser shows the steps to turn it on beside this (BluetoothOffGuide), not the iOS app's words.
-  if (cube.problem === 'bluetooth-off' && cube.status !== 'connected' && !isNativeApp()) return 'smartCube.problem.bluetoothOffWeb';
+  // The browser shows the steps to turn it on beside this (BluetoothOffGuide), not the iOS app's words;
+  // where Chrome's off means no adapter, that Bluetooth was not found.
+  if (cube.problem === 'bluetooth-off' && cube.status !== 'connected' && !isNativeApp()) {
+    return offMeansNoAdapter(currentBluetoothOs()) ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb';
+  }
   if (cube.problem && cube.status !== 'connected') return PROBLEM[cube.problem];
   return STATUS[cube.status];
 }
@@ -152,40 +157,70 @@ function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   );
 }
 
-/** Where each system turns Bluetooth on, in its own menu names; one line for the rest. */
-const BLUETOOTH_STEPS: Record<BluetoothOs, MessageKey> = {
-  windows: 'smartCube.bluetoothOff.windows',
+/** Where a Mac and an Android phone turn Bluetooth on, in their own menu names. */
+const BLUETOOTH_STEPS: Partial<Record<BluetoothOs, MessageKey>> = {
   macos: 'smartCube.bluetoothOff.macos',
   android: 'smartCube.bluetoothOff.android',
-  chromeos: 'smartCube.bluetoothOff.other',
-  linux: 'smartCube.bluetoothOff.other',
-  other: 'smartCube.bluetoothOff.other',
 };
 
-/** In the browser with Bluetooth off: where to turn it on for this system, and Try again. */
+/**
+ * In the browser with Bluetooth off: where to turn it on for this system, and
+ * Try again. Where Chrome's off means no adapter (Windows, Linux, ChromeOS),
+ * or after Try again found it still off twice, also how to tell there is no
+ * Bluetooth (on Windows, a drawing of where its switch would be) and the
+ * other ways: a USB adapter, or Chrome on an Android phone.
+ */
 function BluetoothOffGuide() {
   const { t } = useT();
   const [checking, setChecking] = useState(false);
   const [stillOff, setStillOff] = useState(false);
+  const [check, setCheck] = useState(bluetoothCheckShown);
+  const os = currentBluetoothOs();
+  const noAdapter = offMeansNoAdapter(os);
   const retry = async () => {
     setChecking(true);
     setStillOff(false);
     try {
       setStillOff(await retryBluetooth());
+      setCheck(bluetoothCheckShown());
     } finally {
       setChecking(false);
     }
   };
   return (
     <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-xl bg-surface-inset px-4 py-4 text-center">
-      <p className="font-medium text-amber-800 dark:text-amber-200">{t('smartCube.problem.bluetoothOffWeb')}</p>
-      <p className="text-balance text-zinc-700 dark:text-zinc-200">{t(BLUETOOTH_STEPS[currentBluetoothOs()])}</p>
+      <p className="font-medium text-amber-800 dark:text-amber-200">
+        {t(noAdapter ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb')}
+      </p>
+      {os === 'windows' ? (
+        <div data-ui="SmartCubePanel.bluetoothCheck" className="space-y-2">
+          <p className="text-balance text-zinc-700 dark:text-zinc-200">{t('smartCube.bluetoothOff.checkWindows')}</p>
+          <WindowsBluetoothFigure words={{
+            settings: t('smartCube.bluetoothOff.figure.settings'),
+            page: t('smartCube.bluetoothOff.figure.page'),
+            bluetooth: t('smartCube.bluetoothOff.figure.bluetooth'),
+            on: t('smartCube.bluetoothOff.figure.on'),
+          }} />
+        </div>
+      ) : (
+        <p className="text-balance text-zinc-700 dark:text-zinc-200">
+          {t(BLUETOOTH_STEPS[os] ?? 'smartCube.bluetoothOff.checkOther')}
+        </p>
+      )}
+      {check && (
+        <div data-ui="SmartCubePanel.bluetoothElsewhere" className="space-y-1">
+          {noAdapter && <p className="text-balance font-medium text-zinc-700 dark:text-zinc-200">{t('smartCube.bluetoothOff.noSwitch')}</p>}
+          <p className="text-pretty text-zinc-600 dark:text-zinc-300">
+            {t(noAdapter ? 'smartCube.bluetoothOff.elsewhere' : 'smartCube.bluetoothOff.elsewhereStillOff')}
+          </p>
+        </div>
+      )}
       <div className="flex flex-col items-center gap-1">
         <button type="button" data-ui="SmartCubePanel.bluetoothRetry" className={buttonClass('primary')} disabled={checking} onClick={() => void retry()}>
           <BusyLabel busy={checking}>{t('smartCube.bluetoothOff.retry')}</BusyLabel>
         </button>
         <p aria-live="polite" className="flex h-4 items-center text-xs text-amber-800 dark:text-amber-200">
-          {stillOff && t('smartCube.bluetoothOff.stillOff')}
+          {stillOff && t(noAdapter ? 'smartCube.bluetoothOff.stillNotFound' : 'smartCube.bluetoothOff.stillOff')}
         </p>
       </div>
     </div>

@@ -17,27 +17,29 @@ export function figureCube(name: string | null): FigureCube {
 }
 
 // Theme colours as SVG classes.
-const PAGE = 'fill-surface';
-const FRAME = 'fill-zinc-100 dark:fill-zinc-800';
-const LINE = 'stroke-zinc-300 dark:stroke-zinc-700';
-const TEXT = 'fill-zinc-700 dark:fill-zinc-200';
-const MUTED = 'fill-zinc-400 dark:fill-zinc-500';
-const BAR = 'fill-zinc-200 dark:fill-zinc-700';
-const RING = 'fill-none stroke-emerald-500 dark:stroke-emerald-400';
-const STRONG = 'fill-emerald-700 dark:fill-emerald-300';
+export const PAGE = 'fill-surface';
+export const FRAME = 'fill-zinc-100 dark:fill-zinc-800';
+export const LINE = 'stroke-zinc-300 dark:stroke-zinc-700';
+export const TEXT = 'fill-zinc-700 dark:fill-zinc-200';
+export const MUTED = 'fill-zinc-400 dark:fill-zinc-500';
+export const BAR = 'fill-zinc-200 dark:fill-zinc-700';
+export const RING = 'fill-none stroke-emerald-500 dark:stroke-emerald-400';
+export const STRONG = 'fill-emerald-700 dark:fill-emerald-300';
 
-/** A figure's frame: small, set into the band, the same in both themes. */
-function Figure({ ui, width, height, max = 'max-w-xs', children }: { ui: string; width: number; height: number; max?: string; children: ReactNode }) {
+/** A figure's frame: small, set into the band, the same in both themes. `ui` names it under `owner`'s data-ui. */
+export function Figure({ ui, owner = 'SmartCubeMacGuide', width, height, max = 'max-w-xs', className = '', children }: {
+  ui: string; owner?: string; width: number; height: number; max?: string; className?: string; children: ReactNode;
+}) {
   return (
-    <div data-ui={`SmartCubeMacGuide.figure.${ui}`} aria-hidden translate="no"
-      className={`${max} overflow-hidden rounded-lg border border-zinc-200 bg-surface-inset p-1.5 dark:border-zinc-800`}>
+    <div data-ui={`${owner}.figure.${ui}`} aria-hidden translate="no"
+      className={`${max} ${className} overflow-hidden rounded-lg border border-zinc-200 bg-surface-inset p-1.5 dark:border-zinc-800`}>
       <svg viewBox={`-4 -4 ${width + 8} ${height + 8}`} className="block h-auto w-full select-none" fontSize={11}>{children}</svg>
     </div>
   );
 }
 
 /** A ring round the part to press. */
-const Ring = ({ x, y, w, h, r = 6 }: { x: number; y: number; w: number; h: number; r?: number }) => (
+export const Ring = ({ x, y, w, h, r = 6 }: { x: number; y: number; w: number; h: number; r?: number }) => (
   <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={r + 3} className={RING} strokeWidth={2} />
 );
 
