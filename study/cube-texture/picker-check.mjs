@@ -1,6 +1,6 @@
 // The look picker on the screens the owner judges: what it covers, that each look
 // switches every cube in place, and the frame readout after an animation.
-// node picker-check.mjs [base] [outdir] [widths] [themes] [screens]
+// node picker-check.mjs [base] [outdir] [widths] [themes] [screens]   (SHARE_URL=<a preview's share link> for a protected preview)
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -51,6 +51,8 @@ for (const theme of themes) for (const width of widths) {
   }, [theme]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { failures++; console.log('pageerror', e.message); });
+  // A protected preview: its share link (never kept in the repo) sets the cookie that lets the context in.
+  if (process.env.SHARE_URL) await page.goto(process.env.SHARE_URL, { waitUntil: 'networkidle' });
   for (const screen of screens) {
     const tag = `${screen}-${theme}-${width}`;
     if (screen === 'case') {
