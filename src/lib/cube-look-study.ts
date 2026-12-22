@@ -220,9 +220,14 @@ export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: St
   material.userData.studyUniforms = values;
   material.onBeforeCompile = (shader: Obj) => {
     Object.assign(shader.uniforms, material.userData.studyUniforms);
+    // Normals turn by the model-view matrix itself, not three.js's normalMatrix:
+    // a shader that reads normalMatrix has it uploaded for every mesh on every
+    // frame (79 more WebGL calls a frame, about 10 % more CPU per render). A
+    // body is scaled evenly, and a sticker's normals are made for its uneven
+    // scale (forStickerScale in cube-look.ts), so the direction is the same.
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace(
       '#include <project_vertex>',
-      '#include <project_vertex>\n\tvStudyNormal = normalize(normalMatrix * normal);\n\tvStudyView = -mvPosition.xyz;',
+      '#include <project_vertex>\n\tvStudyNormal = normalize(mat3(modelViewMatrix) * normal);\n\tvStudyView = -mvPosition.xyz;',
     );
     shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace(
       '#include <opaque_fragment>',

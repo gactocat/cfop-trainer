@@ -85,9 +85,20 @@ function roundedSticker(r: number): Obj {
   if (LOOK.id !== 'today') {
     const { stickerHeight, stickerBevel, stickerDome, stickerSize, detail } = LOOK;
     return geometryFrom(`study-sticker:${r}:${stickerHeight}:${stickerBevel}:${stickerDome}:${stickerSize}:${detail}`,
-      () => stickerMesh(r, stickerHeight, stickerBevel, stickerDome, stickerSize, detail !== 'full'));
+      () => forStickerScale(stickerMesh(r, stickerHeight, stickerBevel, stickerDome, stickerSize, detail !== 'full')));
   }
   return geometryFrom(`sticker:${r}`, () => todaySticker(r));
+}
+
+/**
+ * cubing.js scales a sticker's mesh by FACELET_SCALE across it but not
+ * through it, and the shading turns normals by the model-view matrix (not the
+ * normal matrix, see shadeMaterial). A normal's x and y divided by the scale
+ * squared come out of that turn pointing as the normal matrix would turn them.
+ */
+function forStickerScale(mesh: { positions: number[]; normals: number[] }) {
+  const k = 1 / (FACELET_SCALE * FACELET_SCALE);
+  return { positions: mesh.positions, normals: mesh.normals.map((v, i) => (i % 3 === 2 ? v : v * k)) };
 }
 
 function todaySticker(r: number) {
