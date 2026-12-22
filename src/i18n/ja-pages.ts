@@ -22,15 +22,15 @@ export const JA_HOME_DESCRIPTION = 'ルービックキューブの CFOP メソ�
 
 export const JA_LIST_PAGE: Record<Practice, { title: string; description: string }> = {
   pll: {
-    title: 'PLL 練習とアルゴリズム一覧',
+    title: 'PLL アルゴリズム',
     description: 'PLL の 21 ケースすべてのアルゴリズム (手順) を 3D のキューブで確かめられます。ランダムな PLL で認識を練習し、タイマーやスマートキューブで計って、使うアルゴリズムに星を付けられます。',
   },
   oll: {
-    title: 'OLL 練習とアルゴリズム一覧',
+    title: 'OLL アルゴリズム',
     description: 'OLL の 57 ケースのアルゴリズム (手順) と認識を練習できます。ランダムなケースをタイマーやスマートキューブで計り、各ケースを 3D のキューブで確かめられます。ブラウザで無料で使えます。',
   },
   f2l: {
-    title: 'F2L 練習とアルゴリズム一覧',
+    title: 'F2L アルゴリズム',
     description: 'F2L の 41 ケースすべてのアルゴリズム (手順) を 3D のキューブで確かめられます。ランダムな F2L で認識を練習し、タイマーやスマートキューブで計って、使うアルゴリズムに星を付けられます。',
   },
 };
