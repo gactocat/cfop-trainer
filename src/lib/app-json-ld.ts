@@ -21,3 +21,19 @@ export function appJsonLd(description: string, path = '/', inLanguage?: string):
   };
   return JSON.stringify(application).replace(/</g, '\\u003c');
 }
+
+/**
+ * The site itself (schema.org WebSite), on the top page and /ja: the name
+ * Google shows for the site in its results in place of the domain
+ * (https://developers.google.com/search/docs/appearance/site-names).
+ * The url is the domain's home on both pages.
+ */
+export function siteJsonLd(): string {
+  const site = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+  };
+  return JSON.stringify(site).replace(/</g, '\\u003c');
+}
