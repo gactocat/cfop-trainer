@@ -1,7 +1,7 @@
 # Medians and worst cases per config and look from perf/*.jsonl.
 import json, glob, statistics as st, sys, os
 rows = {}
-for f in sorted(glob.glob('/tmp/cfop-cube-texture/perf/*.jsonl')):
+for f in sorted(glob.glob(sys.argv[1] if len(sys.argv) > 1 else '/tmp/cfop-cube-texture/perf/*.jsonl')):
     name = os.path.basename(f)[:-6]
     if name.startswith('cubeguide'): continue
     for line in open(f):
