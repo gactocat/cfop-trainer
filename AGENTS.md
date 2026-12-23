@@ -61,7 +61,9 @@ not while a smart cube is connected),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-tap-after-back.mts --quick` (a press as a move starts ends it
-without an error), and `verify-ja-pages.mts` (the pages under /ja: Japanese
+without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
+lit on a GPU, flat and unlit on a software renderer, each shader compiled
+once, in Chromium and WebKit), and `verify-ja-pages.mts` (the pages under /ja: Japanese
 in their HTML, hreflang and the sitemap, and the URL following the language
 shown).
 
@@ -112,9 +114,12 @@ shown).
   look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
   WebGL; an F2L case in the 3D player's view, `playerProjector`; `scripts/verify-flat-cube.mts` checks it reads algorithms as
   cubing.js does), and every 3D cube is set in the same look by `drawOnPage`
-  (`lib/cube-colors.ts`, `lib/cube-look.ts`: rounded stickers and pieces, a
-  zinc body for the theme, twice the pixels on a 1x screen); a share image's
-  cube follows it (`lib/share-image/card.tsx`).
+  (`lib/cube-colors.ts`, `lib/cube-look.ts`: stickers raised on a thin rim,
+  pieces with flat faces and rounded edges, a zinc body for the theme, a soft
+  light added to cubing.js's own shaders, twice the pixels on a 1x screen;
+  flat and unlit on a software renderer; cubing is pinned to the version it
+  was written against, `scripts/verify-cube-look.mts`); a share image's
+  cube follows the flat look (`lib/share-image/card.tsx`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.

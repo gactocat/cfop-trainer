@@ -28,7 +28,7 @@
     "@capacitor/share": "^8.0.3",
     "@supabase/supabase-js": "^2.116.0",
     "@vercel/analytics": "^2.0.1",
-    "cubing": "^0.63.3",
+    "cubing": "0.63.3",
     "modern-screenshot": "^4.7.0",
     "next": "16.2.4",
     "posthog-js": "^1.456.7",
