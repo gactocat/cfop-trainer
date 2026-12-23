@@ -8,7 +8,7 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { FACELET_SCALE, forgetCube, styleCube } from '@/lib/cube-look';
+import { FACELET_SCALE, forgetCube, hookCubeScenes, styleCube } from '@/lib/cube-look';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
@@ -55,6 +55,7 @@ export function loadRecolouredTwisty(): Promise<Twisty> {
       };
       cube3x3x3.svg = recolour(cube3x3x3.svg);
       if (cube3x3x3.llSVG) cube3x3x3.llSVG = recolour(cube3x3x3.llSVG);
+      hookCubeScenes();
       return twisty;
     },
   );
@@ -139,7 +140,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * Sets a player to the look every cube has: drawn straight on the page, with
  * nothing behind it and only the faces in view (no floating stickers for the
  * hidden ones), in the app's theme, and a 3D one in the app's look
- * (cube-look.ts: rounded stickers and pieces, a zinc body) at as many pixels
+ * (cube-look.ts: raised stickers and rounded pieces, a zinc body, a soft light) at as many pixels
  * as its edges need (supersample). Returns the way to stop following the
  * theme. A 3D one tells `onDrawn` once it has been drawn in the look.
  *

@@ -1,8 +1,9 @@
 'use client';
 
-// The lists' cases drawn as flat SVG in the app's look (as the 3D cubes are
-// drawn, cube-look.ts): the cube's outline rounded, rounded stickers with
-// thin gaps, a zinc body. No WebGL, so a list draws every case at once. The
+// The lists' cases drawn as flat SVG in the app's colours and shapes (the 3D
+// cubes' look, cube-look.ts, without its light and raised stickers, read at
+// a glance at a small size): the cube's outline rounded, rounded stickers
+// with thin gaps, a zinc body. No WebGL, so a list draws every case at once. The
 // body and the ignored stickers take the theme's colours from classes, so a
 // theme change needs no drawing again; in the light theme the body is zinc-500
 // and the ignored stickers lighter than it, so a white sticker reads as a
