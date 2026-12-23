@@ -133,7 +133,8 @@ export function studyLook(): StudyLook {
   try {
     stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(LOOK_KEY);
   } catch { /* no storage */ }
-  const look = STUDY_LOOKS[isLookId(stored) ? stored : 'today'];
+  // e, the owner's choice, until another is picked (the picker keeps the choice).
+  const look = STUDY_LOOKS[isLookId(stored) ? stored : 'e'];
   // Tuning without a build: `cfop-study:override` merges into the look.
   try {
     const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem('cfop-study:override');
@@ -239,6 +240,20 @@ export function shadeMaterial(material: Obj, kind: 'sticker' | 'body', shade: St
   material.needsUpdate = true;
 }
 
+type Ring = { points: number[][]; ns: number[][] };
+
+/** Copies points (ring, index pairs) and their normals onto the mesh's arrays. */
+function put(positions: number[], normals: number[], ...at: (Ring | number)[]) {
+  for (let a = 0; a < at.length; a += 2) {
+    const ring = at[a] as Ring;
+    const i = at[a + 1] as number;
+    const p = ring.points[i];
+    const n = ring.ns[i];
+    positions.push(p[0], p[1], p[2]);
+    normals.push(n[0], n[1], n[2]);
+  }
+}
+
 /**
  * A unit sticker: a rounded square of corner radius r at z = 0 when flat, or
  * raised by `height` with its edge rounded over `bevel` (an elliptic quarter
@@ -269,18 +284,21 @@ export function stickerMesh(r: number, height: number, bevel: number, dome = 0, 
     points: top.map(([x, y]) => [x * f, y * f, height]),
     ns: top.map(([x, y]) => normalize([...leanAt(x * f, y * f), 1])),
   });
+  // Each ring is built once and its points copied in, not spread: the mesh is
+  // built on a page's first cube frame, so its cost is that frame's.
+  const topRings = shares.map(topRing);
   for (let k = 0; k + 1 < shares.length; k++) {
-    const lo = topRing(shares[k]);
-    const hi = topRing(shares[k + 1]);
+    const lo = topRings[k];
+    const hi = topRings[k + 1];
     for (let i = 0; i < outline.length; i++) {
       const j = (i + 1) % outline.length;
       if (k === 0) {
-        positions.push(0, 0, height, ...hi.points[i], ...hi.points[j]);
-        normals.push(0, 0, 1, ...hi.ns[i], ...hi.ns[j]);
+        positions.push(0, 0, height);
+        normals.push(0, 0, 1);
+        put(positions, normals, hi, i, hi, j);
         continue;
       }
-      positions.push(...lo.points[i], ...hi.points[i], ...hi.points[j], ...lo.points[i], ...hi.points[j], ...lo.points[j]);
-      normals.push(...lo.ns[i], ...hi.ns[i], ...hi.ns[j], ...lo.ns[i], ...hi.ns[j], ...lo.ns[j]);
+      put(positions, normals, lo, i, hi, i, hi, j, lo, i, hi, j, lo, j);
     }
   }
   if (height > 0) {
@@ -299,13 +317,13 @@ export function stickerMesh(r: number, height: number, bevel: number, dome = 0, 
       });
       return { points, ns };
     };
+    const rings = Array.from({ length: steps + 1 }, (_, k) => ring(k));
     for (let k = 0; k < steps; k++) {
-      const lo = ring(k);
-      const hi = ring(k + 1);
+      const lo = rings[k];
+      const hi = rings[k + 1];
       for (let i = 0; i < outline.length; i++) {
         const j = (i + 1) % outline.length;
-        positions.push(...lo.points[i], ...lo.points[j], ...hi.points[j], ...lo.points[i], ...hi.points[j], ...hi.points[i]);
-        normals.push(...lo.ns[i], ...lo.ns[j], ...hi.ns[j], ...lo.ns[i], ...hi.ns[j], ...hi.ns[i]);
+        put(positions, normals, lo, i, lo, j, hi, j, lo, i, hi, j, hi, i);
       }
     }
   }
@@ -353,12 +371,16 @@ function boxFrom(r: number, coords: number[]): { positions: number[]; normals: n
   const normals: number[] = [];
   const n = coords.length - 1;
   for (const [normal, u, v] of faces) {
-    const at = (i: number, j: number) => place([0, 1, 2].map((k) => normal[k] * h + u[k] * coords[i] + v[k] * coords[j]));
+    // Each grid point placed once (a cell's six corners share four), copied in, not spread.
+    const grid = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) =>
+      place([0, 1, 2].map((k) => normal[k] * h + u[k] * coords[i] + v[k] * coords[j]))));
+    const add = (q: { p: number[]; n: number[] }) => {
+      positions.push(q.p[0], q.p[1], q.p[2]);
+      normals.push(q.n[0], q.n[1], q.n[2]);
+    };
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      for (const q of [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)]) {
-        positions.push(...q.p);
-        normals.push(...q.n);
-      }
+      const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
+      add(a); add(b); add(c); add(a); add(c); add(d);
     }
   }
   return { positions, normals };

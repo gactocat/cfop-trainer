@@ -5,6 +5,7 @@
 // a PLL case page's first 3D cube after Play and T Perm playing, the Full Solve scramble screen's first
 // draw, its live cube fed moves at 12 and 20 TPS, a solve's replay at 1x and 5x, work while idle, and
 // 20 quick page changes between F2L case pages with what is left held after them.
+// ONLY=first: the first-cube scenarios alone (F2L load, morph, PLL case, scramble screen).
 import { chromium, webkit } from 'playwright';
 import { readFileSync, appendFileSync } from 'node:fs';
 const [config = 'gpu', lookList = 'today,e', runsArg = '10'] = process.argv.slice(2);
@@ -169,10 +170,12 @@ async function run(look) {
   // Renders after the first, when they came (ms after it): the page settling.
   out.f2lSettle = await page.evaluate(() => window.__renders.slice(1).map((r) => Math.round(r[0] - window.__firstDraw)));
   // Work while idle on it: draws, animation frames asked for, and the main thread's work (Chromium).
+  if (process.env.ONLY === 'first') await page.waitForTimeout(0); else {
   const m0 = await metrics();
   const idle = await page.evaluate(async () => { const d = window.__draws; const f = window.__rafCalls; await new Promise((ok) => setTimeout(ok, 5000)); return { draws: window.__draws - d, rafCalls: window.__rafCalls - f }; });
   const m1 = await metrics();
   out.idle5s = { ...idle, ...(m0 && { taskMs: +((m1.TaskDuration - m0.TaskDuration) * 1000).toFixed(1), scriptMs: +((m1.ScriptDuration - m0.ScriptDuration) * 1000).toFixed(1), layoutMs: +(((m1.LayoutDuration - m0.LayoutDuration) + (m1.RecalcStyleDuration - m0.RecalcStyleDuration)) * 1000).toFixed(1) }) };
+  }
 
   // The F2L list: a card grows into its page, the 3D cube drawn after the move.
   await page.goto(`${BASE}/f2l`, { waitUntil: 'networkidle' });
@@ -209,6 +212,7 @@ async function run(look) {
   await throttle();
   await page.waitForFunction(() => window.__firstDraw, null, { timeout: 60000 });
   out.scrambleFirstDraw = Math.round(await page.evaluate(() => window.__firstDraw));
+  if (process.env.ONLY === 'first') { await ctx.close(); return out; } // the first cubes only
   await page.waitForTimeout(2500);
   out.scrambleIdleDraws3s = await idleDraws(3000);
   out.livePlayers = await page.evaluate(() => document.querySelectorAll('twisty-player').length);

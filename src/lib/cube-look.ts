@@ -16,12 +16,14 @@
 // each player asked to draw again where it is (no jump to its start).
 
 import { watchDarkTheme } from './theme-scheme';
-import { boxMesh, crispBoxMesh, saveStudyLook, shadeMaterial, stickerMesh, studyLook, type StudyLookId } from './cube-look-study';
+import { boxMesh, crispBoxMesh, saveStudyLook, shadeMaterial, STUDY_LOOKS, stickerMesh, studyLook, type StudyLookId } from './cube-look-study';
 import { noteCubeFrame } from './cube-frame-meter';
 
 // Study only: the look is chosen on the page (StudyLookPicker) and changes
 // every cube in place.
 let LOOK = studyLook();
+/** The look cubes are drawn in: the one chosen, or today's on a software renderer (noteRenderer). */
+const drawnLook = () => (softwareGL ? STUDY_LOOKS.today : LOOK);
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -82,8 +84,9 @@ function flatSticker(r: number): Obj {
 }
 
 function roundedSticker(r: number): Obj {
-  if (LOOK.id !== 'today') {
-    const { stickerHeight, stickerBevel, stickerDome, stickerSize, detail } = LOOK;
+  const look = drawnLook();
+  if (look.id !== 'today') {
+    const { stickerHeight, stickerBevel, stickerDome, stickerSize, detail } = look;
     return geometryFrom(`study-sticker:${r}:${stickerHeight}:${stickerBevel}:${stickerDome}:${stickerSize}:${detail}`,
       () => forStickerScale(stickerMesh(r, stickerHeight, stickerBevel, stickerDome, stickerSize, detail !== 'full')));
   }
@@ -120,8 +123,9 @@ function todaySticker(r: number) {
 
 /** A unit box with its edges and corners rounded by r: each face a grid, each point pulled onto the rounded box. */
 function roundedBox(r: number): Obj {
-  if (LOOK.id !== 'today') {
-    const { pieceRadius, detail, pieceMesh } = LOOK;
+  const look = drawnLook();
+  if (look.id !== 'today') {
+    const { pieceRadius, detail, pieceMesh } = look;
     if (pieceMesh === 'crisp') return geometryFrom(`study-crisp-box:${pieceRadius}`, () => crispBoxMesh(pieceRadius));
     return geometryFrom(`study-box:${pieceRadius}:${detail}`, () => boxMesh(pieceRadius, detail === 'full' ? 8 : 6));
   }
@@ -216,13 +220,40 @@ function restyle(root: Obj): { found: boolean; pieces: boolean } {
 /** The shared materials in the theme's colours. */
 function paint() {
   const theme = dark ? 'dark' : 'light';
+  const look = drawnLook();
   for (const material of bodies) {
-    material.color.set((LOOK.bodyColour ?? BODY)[theme]).convertLinearToSRGB();
+    material.color.set((look.bodyColour ?? BODY)[theme]).convertLinearToSRGB();
     material.opacity = 1;
   }
   for (const material of ignoreds) material.color.set(IGNORED[theme]).convertLinearToSRGB();
-  for (const material of bodies) shadeMaterial(material, 'body', LOOK.body?.[theme] ?? null);
-  for (const material of stickerMaterials) shadeMaterial(material, 'sticker', LOOK.sticker?.[theme] ?? null);
+  for (const material of bodies) shadeMaterial(material, 'body', look.body?.[theme] ?? null);
+  for (const material of stickerMaterials) shadeMaterial(material, 'sticker', look.sticker?.[theme] ?? null);
+}
+
+// A renderer that draws on the CPU (SwiftShader or llvmpipe: Chrome without
+// GPU acceleration, some VMs and remote desktops) pays for the lighting on
+// every pixel and for every small triangle of a raised sticker's rim: a live
+// cube drew about 30 % fewer frames in e than in today's look, and still
+// dropped a quarter more frames with e's shape drawn unlit. There cubes are
+// drawn in today's look, so they cost what they do today. Every iPhone and
+// iPad draws on its GPU.
+let softwareGL: boolean | null = null;
+function noteRenderer(renderer: Obj) {
+  if (softwareGL !== null) return;
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    softwareGL = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    softwareGL = false;
+  }
+  // A cube styled as it was made, before its first render, is in the chosen
+  // look: put it in today's now, still before that render compiles anything.
+  if (softwareGL) {
+    reshape();
+    paint();
+  }
 }
 
 async function redraw(player: Player) {
@@ -247,8 +278,9 @@ function watchTheme() {
 // the scene it renders anyway.
 const styledScenes = new WeakSet<Obj>();
 
-function beforeSceneRender(_renderer: Obj, scene: Obj) {
+function beforeSceneRender(renderer: Obj, scene: Obj) {
   noteCubeFrame();
+  noteRenderer(renderer);
   if (styledScenes.has(scene)) return;
   watchTheme();
   const { found, pieces } = restyle(scene);
@@ -285,16 +317,21 @@ export function subscribeCubes(listener: () => void) {
   return () => { cubeListeners.delete(listener); };
 }
 
-/** Sets every cube on the page, and the ones to come, in another look. */
-export function setCubeLook(id: StudyLookId) {
-  saveStudyLook(id);
-  LOOK = studyLook();
+/** Gives every shaped mesh on the page its geometry in the look drawn. */
+function reshape() {
   for (const root of roots.values()) {
     root.traverse((node: Obj) => {
       const shape = shapes.get(node);
       if (shape) node.geometry = geometryOf(shape) ?? node.geometry;
     });
   }
+}
+
+/** Sets every cube on the page, and the ones to come, in another look. */
+export function setCubeLook(id: StudyLookId) {
+  saveStudyLook(id);
+  LOOK = studyLook();
+  reshape();
   paint();
   for (const player of players) void redraw(player);
   tellCubes();
