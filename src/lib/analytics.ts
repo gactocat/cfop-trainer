@@ -111,23 +111,34 @@ export interface AnalyticsEvents {
   account_deleted: Record<string, never>;
   language_changed: { language: Locale };
   theme_changed: { theme: 'system' | 'light' | 'dark' };
-  /** One 3D cube's field measurement, sent once it is gone or the page is hidden (cube-perf.ts). */
+  /**
+   * One 3D cube's field measurement, sent once it is gone or the page is
+   * hidden (cube-perf.ts). A cube gone before its first draw has no look or
+   * frame fields, only how long it was on the page.
+   */
   cube_perf: {
     screen: 'case' | 'solve' | 'practice' | 'replay' | 'drill' | 'live' | 'other';
-    renderer: 'gpu' | 'software';
-    /** The GPU's maker only, never the renderer's name. */
+    /** `unknown` when no cube had drawn on this page yet (a cube gone before its first draw). */
+    renderer: 'gpu' | 'software' | 'unknown';
+    /** The GPU's maker only, never the renderer's name; `unknown` when the browser hides it. */
     gpu_class: 'apple' | 'adreno' | 'mali' | 'powervr' | 'intel' | 'nvidia' | 'amd' | 'other' | 'unknown';
-    look_ok: boolean;
     context_lost: boolean;
-    /** Null when the cube was gone before its first draw. */
-    first_cube_ms: number | null;
-    first_frame_ms: number | null;
+    dpr: '1' | '1.5' | '2' | '3';
+  } & ({
+    drawn: true;
+    /** The lit shader is in use and compiled; null on a software renderer (the flat look by design). */
+    look_ok: boolean | null;
+    first_cube_ms: number;
+    first_frame_ms: number;
     frames: number;
     frames_over_25ms: number;
     longest_frame_ms: number;
     p95_frame_ms: number | null;
-    dpr: '1' | '1.5' | '2' | '3';
-  };
+  } | {
+    drawn: false;
+    /** From the player's creation to its leaving the page (or the page being hidden). */
+    mounted_ms: number;
+  });
 }
 export type AnalyticsEvent = keyof AnalyticsEvents;
 

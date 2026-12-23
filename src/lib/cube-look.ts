@@ -464,7 +464,7 @@ function perfFor(vantage: Element): CubePerf | null {
   return null;
 }
 
-setRendererReader(() => ({ software: !!softwareGL, gpuClass }));
+setRendererReader(() => ({ software: softwareGL, gpuClass }));
 
 const noop = () => {};
 

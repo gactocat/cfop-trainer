@@ -46,6 +46,8 @@ export interface CubePerf {
   renderer: object | null;
   lookOk: boolean;
   lookChecks: number;
+  /** performance.now() when it left the page (0: still there). */
+  ended: number;
   sent: boolean;
 }
 
@@ -72,7 +74,10 @@ export function screenOf(path: string): CubeScreen {
 /** A GPU's maker from the renderer's name, never the name itself (a fingerprinting signal). */
 export function gpuClassOf(name: string): GpuClass {
   const n = name.toLowerCase();
-  if (!n) return 'unknown';
+  // A name a browser puts in place of the GPU's (Brave, Firefox resisting
+  // fingerprinting, no WEBGL_debug_renderer_info: "WebKit WebGL",
+  // "Mozilla", a random word) names no graphics API or chip: unknown, not other.
+  if (!n || !/angle|gpu|graphics|opengl|direct3d|d3d1|vulkan|metal|mesa|adreno|qualcomm|mali|powervr|imagination|nvidia|geforce|quadro|tegra|amd|radeon|\bati\b|intel|apple|xclipse|vivante|videocore/.test(n)) return 'unknown';
   if (/adreno|qualcomm/.test(n)) return 'adreno';
   if (/mali/.test(n)) return 'mali';
   if (/powervr|imagination/.test(n)) return 'powervr';
@@ -108,6 +113,7 @@ export function startCubePerf(kind: CubeKind): CubePerf | null {
     renderer: null,
     lookOk: false,
     lookChecks: 0,
+    ended: 0,
     sent: false,
   };
   alive.add(perf);
@@ -179,15 +185,16 @@ function watchLoss(renderer: { domElement?: HTMLCanvasElement }) {
 /** The cube is gone (drawOnPage's cleanup): its event goes out when the page is idle. */
 export function endCubePerf(perf: CubePerf | null) {
   if (!perf || perf.sent) return;
+  perf.ended = performance.now();
   alive.delete(perf);
   waiting.push(perf);
   scheduleFlush();
 }
 
-let rendererOf: () => { software: boolean; gpuClass: GpuClass } = () => ({ software: false, gpuClass: 'unknown' });
+let rendererOf: () => { software: boolean | null; gpuClass: GpuClass } = () => ({ software: null, gpuClass: 'unknown' });
 
 /** cube-look.ts tells how to read the renderer's kind (known from the first cube's first render). */
-export function setRendererReader(reader: () => { software: boolean; gpuClass: GpuClass }) {
+export function setRendererReader(reader: () => { software: boolean | null; gpuClass: GpuClass }) {
   rendererOf = reader;
 }
 
@@ -242,19 +249,26 @@ function send(perf: CubePerf, now: boolean) {
   perf.sent = true;
   alive.delete(perf);
   const { software, gpuClass } = rendererOf();
-  const drawn = perf.firstDraw !== 0;
-  track('cube_perf', {
+  const common = {
     screen: perf.screen === 'replay' ? 'replay' : perf.live ? 'live' : perf.screen,
-    renderer: software ? 'software' : 'gpu',
+    renderer: software === null ? 'unknown' : software ? 'software' : 'gpu',
     gpu_class: gpuClass,
-    look_ok: perf.lookOk,
     context_lost: perf.renderer !== null && lostRenderers.has(perf.renderer),
-    first_cube_ms: drawn ? round(perf.firstDraw - perf.made) : null,
-    first_frame_ms: drawn ? Math.round(perf.firstFrameMs * 10) / 10 : null,
+    dpr: dprBucket(),
+  } as const;
+  // A cube gone before its first draw (a quick page change, the timer's cube
+  // swapped) has no look to judge and no frames: told apart by drawn, with how
+  // long it was there, so a device that fails to draw at all still shows.
+  track('cube_perf', perf.firstDraw === 0 ? { ...common, drawn: false, mounted_ms: round((perf.ended || performance.now()) - perf.made) } : {
+    ...common,
+    drawn: true,
+    // Null on a software renderer, which draws the flat look by design.
+    look_ok: software ? null : perf.lookOk,
+    first_cube_ms: round(perf.firstDraw - perf.made),
+    first_frame_ms: Math.round(perf.firstFrameMs * 10) / 10,
     frames: perf.frames,
     frames_over_25ms: perf.over,
     longest_frame_ms: round(perf.longest),
     p95_frame_ms: p95(perf.histogram, perf.frames),
-    dpr: dprBucket(),
   }, now ? { now: true } : undefined);
 }
