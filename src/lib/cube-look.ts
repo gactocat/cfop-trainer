@@ -25,6 +25,7 @@
 // Materials are shared by every player, so a theme change repaints them all,
 // each player asked to draw again where it is (no jump to its start).
 
+import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReader, type CubePerf, type GpuClass } from './cube-perf';
 import { watchDarkTheme } from './theme-scheme';
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
@@ -104,6 +105,7 @@ const isHex = (color: Obj, hex: number) => color.equals(color.clone().setHex(hex
 // draws on its GPU. Read as the first cube starts to draw, before any cube
 // is shaped or lit (beforeSceneRender).
 let softwareGL: boolean | null = null;
+let gpuClass: GpuClass = 'unknown';
 const lit = () => !softwareGL;
 
 let classes: { geometry: Obj; attribute: Obj } | null = null;
@@ -406,6 +408,8 @@ function noteRenderer(renderer: Obj) {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
     softwareGL = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    // Only the maker is kept (cube-perf.ts), never the name.
+    gpuClass = softwareGL ? 'other' : gpuClassOf(name);
   } catch {
     softwareGL = false;
   }
@@ -439,18 +443,64 @@ function beforeSceneRender(renderer: Obj, scene: Obj) {
   if (restyle(scene).found) paint();
 }
 
+// The field measurement's record for each player on the page (cube-perf.ts),
+// found by a vantage on its first render through its shadow roots' hosts.
+const perfs = new WeakMap<Element, CubePerf>();
+
+/** Counts `player`'s renders as `perf` (drawOnPage, before the player is on the page). */
+export function measureCube(player: Element, perf: CubePerf | null) {
+  if (perf) perfs.set(player, perf);
+}
+
+function perfFor(vantage: Element): CubePerf | null {
+  let node: Node = vantage;
+  for (let i = 0; i < 6; i++) {
+    const root = node.getRootNode();
+    if (!(root instanceof ShadowRoot)) return null;
+    const perf = perfs.get(root.host);
+    if (perf) return perf;
+    node = root.host;
+  }
+  return null;
+}
+
+setRendererReader(() => ({ software: !!softwareGL, gpuClass }));
+
+const noop = () => {};
+
 /** Hooks every vantage made from now on (cube-colors.ts calls it as cubing/twisty loads). */
 export function hookCubeScenes() {
   const proto: Obj = customElements.get('twisty-3d-vantage')?.prototype;
   if (!proto || typeof proto.render !== 'function' || proto.cubeLookHooked) return;
   const render = proto.render;
+  const scheduleRender = proto.scheduleRender;
   const hooked = new WeakSet<Obj>();
   proto.cubeLookHooked = true;
+  // A frame's time for cube-perf.ts: from the frame it asks in to the frame it is drawn in.
+  if (typeof scheduleRender === 'function') {
+    proto.scheduleRender = function (this: Obj) {
+      const perf: CubePerf | undefined = this.cubePerf;
+      if (perf) cubeAsked(perf);
+      return scheduleRender.call(this);
+    };
+  }
   proto.render = async function (this: Obj, ...args: unknown[]) {
     if (!hooked.has(this)) {
       hooked.add(this);
       const scene = await this.scene?.scene?.();
-      if (scene) scene.onBeforeRender = beforeSceneRender;
+      const perf = perfFor(this);
+      if (scene && perf) {
+        this.cubePerf = perf;
+        scene.onBeforeRender = (renderer: Obj, drawn: Obj) => {
+          cubeRenderStart(perf, performance.now());
+          beforeSceneRender(renderer, drawn);
+        };
+        scene.onAfterRender = (renderer: Obj) => {
+          if (!cubeRenderEnd(perf, renderer, !!softwareGL)) scene.onAfterRender = noop;
+        };
+      } else if (scene) {
+        scene.onBeforeRender = beforeSceneRender;
+      }
     }
     return render.apply(this, args);
   };

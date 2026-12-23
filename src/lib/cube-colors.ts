@@ -8,7 +8,8 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { FACELET_SCALE, forgetCube, hookCubeScenes, styleCube } from '@/lib/cube-look';
+import { FACELET_SCALE, forgetCube, hookCubeScenes, measureCube, styleCube } from '@/lib/cube-look';
+import { endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
 const YELLOW = '#f5d83b';
@@ -142,7 +143,8 @@ let playerSheet: CSSStyleSheet | null = null;
  * hidden ones), in the app's theme, and a 3D one in the app's look
  * (cube-look.ts: raised stickers and rounded pieces, a zinc body, a soft light) at as many pixels
  * as its edges need (supersample). Returns the way to stop following the
- * theme. A 3D one tells `onDrawn` once it has been drawn in the look.
+ * theme. A 3D one tells `onDrawn` once it has been drawn in the look, and
+ * is measured for the field (cube-perf.ts; `kind`: VirtualCube's or a case's).
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
@@ -151,7 +153,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * `contentWrapper`, the player's public wrapper, as cubing.js adds its own;
  * it is added first, hence `!important` over the panel.
  */
-export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn }: { view?: '2d' | '3d'; onDrawn?: () => void } = {}): () => void {
+export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = 'case' }: { view?: '2d' | '3d'; onDrawn?: () => void; kind?: CubeKind } = {}): () => void {
   player.setAttribute('background', 'none');
   player.setAttribute('hint-facelets', 'none');
   const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
@@ -166,6 +168,8 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn }: { view
   if (view === '2d') return unwatch;
   type Styled = Parameters<typeof styleCube>[0];
   player.setAttribute('experimental-facelet-scale', String(FACELET_SCALE));
+  const perf = startCubePerf(kind);
+  measureCube(player, perf);
   // After the caller has put the player on the page (cubing.js builds a
   // player's cube once it is there).
   queueMicrotask(() => {
@@ -184,6 +188,7 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn }: { view
   return () => {
     unwatch();
     forgetCube(player as Styled);
+    endCubePerf(perf);
   };
 }
 

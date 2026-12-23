@@ -1,0 +1,260 @@
+// Field measurement of the 3D cubes (cube_perf in docs/analytics.md): how
+// long each cube took to appear, whether its look compiled, and how smoothly
+// it moved, counted on the visitor's device and sent once per cube, after
+// the fact, through analytics.ts (website only, never from a developer).
+//
+// Light by rule: nothing runs but what cube-look.ts's hooks already run. A
+// render and a cube asking to be drawn (cubing.js's scheduleRender, when
+// nothing was pending) each read the animation frame's time and bump fixed
+// counters. A frame's time is from the frame the cube asked in to the frame
+// it was drawn in: while a cube moves, each frame asks for the next, so it
+// is the frame interval (16.7 ms at 60 Hz, 33.3 when one is dropped), and a
+// pause between moves (when nothing asks) is never taken for a long frame.
+// Nothing is allocated per frame (a fixed histogram per cube gives the
+// p95), no animation frame is added, and the event is built in an idle
+// callback once the cube is gone, or at once when the page is hidden.
+// Nothing is sent while timing.
+
+import { track, type AnalyticsEvents } from '@/lib/analytics';
+import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
+
+export type CubeScreen = AnalyticsEvents['cube_perf']['screen'];
+export type GpuClass = AnalyticsEvents['cube_perf']['gpu_class'];
+/** Which component made the cube: a live / guided cube (VirtualCube) or a case player. */
+export type CubeKind = 'virtual' | 'case';
+
+/** A frame longer than this is a dropped one at 60 Hz (as the lab's scripts count). */
+const LONG_MS = 25;
+/** Histogram buckets of 1 ms; the last takes everything longer. */
+const BUCKETS = 128;
+
+export interface CubePerf {
+  kind: CubeKind;
+  screen: CubeScreen;
+  live: boolean;
+  /** performance.now() when the cube was made, its first render's start, the first draw's end. */
+  made: number;
+  renderStart: number;
+  firstDraw: number;
+  firstFrameMs: number;
+  /** The animation frame's time when the cube asked to be drawn with nothing pending (-1: nothing pending). */
+  asked: number;
+  frames: number;
+  over: number;
+  longest: number;
+  histogram: Uint16Array;
+  renderer: object | null;
+  lookOk: boolean;
+  lookChecks: number;
+  sent: boolean;
+}
+
+const BUILT = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
+const alive = new Set<CubePerf>();
+const waiting: CubePerf[] = [];
+const lostRenderers = new WeakSet<object>();
+let smartCubeConnected = false;
+let listening = false;
+let flushScheduled = false;
+let unsubscribeTimer: (() => void) | null = null;
+
+/** The screen a cube is on, from the path it was made on (without /ja). */
+export function screenOf(path: string): CubeScreen {
+  const p = path.replace(/^\/ja(?=\/|$)/, '') || '/';
+  if (p.startsWith('/drills/')) return 'drill';
+  if (p === '/s' || /\/(records|times)\/detail\/?$/.test(p)) return 'replay';
+  if (p.startsWith('/solve/')) return 'solve';
+  if (/^\/(pll|oll|f2l)\/(random|[^/]+\/practice)(\/|$)/.test(p)) return 'practice';
+  if (/^\/(pll|oll|f2l)\/[^/]+\/?$/.test(p)) return 'case';
+  return 'other';
+}
+
+/** A GPU's maker from the renderer's name, never the name itself (a fingerprinting signal). */
+export function gpuClassOf(name: string): GpuClass {
+  const n = name.toLowerCase();
+  if (!n) return 'unknown';
+  if (/adreno|qualcomm/.test(n)) return 'adreno';
+  if (/mali/.test(n)) return 'mali';
+  if (/powervr|imagination/.test(n)) return 'powervr';
+  if (/nvidia|geforce|quadro|tegra/.test(n)) return 'nvidia';
+  if (/\bamd\b|radeon|\bati\b/.test(n)) return 'amd';
+  if (/intel/.test(n)) return 'intel';
+  if (/apple/.test(n)) return 'apple';
+  return 'other';
+}
+
+/** A smart cube connected or gone (smart-cube-store.ts): cubes on screen while one is connected are its live cube. */
+export function noteSmartCube(connected: boolean) {
+  smartCubeConnected = connected;
+  if (connected) for (const perf of alive) if (perf.kind === 'virtual') perf.live = true;
+}
+
+/** Starts counting a cube just made (drawOnPage). */
+export function startCubePerf(kind: CubeKind): CubePerf | null {
+  if (!BUILT || typeof window === 'undefined') return null;
+  const perf: CubePerf = {
+    kind,
+    screen: screenOf(window.location.pathname),
+    live: kind === 'virtual' && smartCubeConnected,
+    made: performance.now(),
+    renderStart: 0,
+    firstDraw: 0,
+    firstFrameMs: 0,
+    asked: -1,
+    frames: 0,
+    over: 0,
+    longest: 0,
+    histogram: new Uint16Array(BUCKETS),
+    renderer: null,
+    lookOk: false,
+    lookChecks: 0,
+    sent: false,
+  };
+  alive.add(perf);
+  if (!listening) {
+    listening = true;
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendAllNow(); });
+    window.addEventListener('pagehide', sendAllNow);
+  }
+  return perf;
+}
+
+/**
+ * The time of the animation frame now running, or of the last one between
+ * frames (the document timeline's, the time requestAnimationFrame gets):
+ * the same for everything drawn in a frame, wherever in it.
+ */
+function frameTime(): number {
+  const time = document.timeline?.currentTime;
+  return typeof time === 'number' ? time : performance.now();
+}
+
+/** The cube asked to be drawn (cubing.js's scheduleRender). */
+export function cubeAsked(perf: CubePerf) {
+  if (perf.asked < 0) perf.asked = frameTime();
+}
+
+/** A render of the cube starts (its scene's onBeforeRender), at `now` (performance.now()). */
+export function cubeRenderStart(perf: CubePerf, now: number) {
+  if (perf.firstDraw === 0) {
+    perf.renderStart = now;
+  } else if (perf.asked >= 0) {
+    const ms = frameTime() - perf.asked;
+    perf.frames++;
+    if (ms > LONG_MS) perf.over++;
+    if (ms > perf.longest) perf.longest = ms;
+    perf.histogram[ms < BUCKETS - 1 ? ms | 0 : BUCKETS - 1]++;
+  }
+  perf.asked = -1;
+}
+
+/**
+ * A render ended (its scene's onAfterRender): the first that drew anything
+ * is the cube's first frame, and whether the look's program is in use and
+ * compiled is read until it is (on a GPU). Returns whether it still needs
+ * to be told (false: the hook may be taken off).
+ */
+export function cubeRenderEnd(perf: CubePerf, renderer: { info: { render: { calls: number }; programs?: { cacheKey: string; diagnostics?: { runnable: boolean } }[] | null }; domElement?: HTMLCanvasElement }, software: boolean): boolean {
+  if (perf.firstDraw === 0) {
+    if (renderer.info.render.calls === 0) return true;
+    perf.firstDraw = performance.now();
+    perf.firstFrameMs = perf.firstDraw - perf.renderStart;
+    perf.renderer = renderer;
+    watchLoss(renderer);
+  }
+  if (software) return false;
+  perf.lookOk = !!renderer.info.programs?.some((program) => program.cacheKey.includes('cube-look') && program.diagnostics?.runnable !== false);
+  // The look may come a render or two after the first draw (a material found later); not for ever.
+  return !perf.lookOk && ++perf.lookChecks < 30;
+}
+
+const watched = new WeakSet<object>();
+function watchLoss(renderer: { domElement?: HTMLCanvasElement }) {
+  const canvas = renderer.domElement;
+  if (!canvas || watched.has(renderer)) return;
+  watched.add(renderer);
+  canvas.addEventListener('webglcontextlost', () => { lostRenderers.add(renderer); });
+}
+
+/** The cube is gone (drawOnPage's cleanup): its event goes out when the page is idle. */
+export function endCubePerf(perf: CubePerf | null) {
+  if (!perf || perf.sent) return;
+  alive.delete(perf);
+  waiting.push(perf);
+  scheduleFlush();
+}
+
+let rendererOf: () => { software: boolean; gpuClass: GpuClass } = () => ({ software: false, gpuClass: 'unknown' });
+
+/** cube-look.ts tells how to read the renderer's kind (known from the first cube's first render). */
+export function setRendererReader(reader: () => { software: boolean; gpuClass: GpuClass }) {
+  rendererOf = reader;
+}
+
+function scheduleFlush() {
+  if (flushScheduled) return;
+  if (getTimerFocus()) {
+    unsubscribeTimer ??= subscribeTimerFocus(() => {
+      if (getTimerFocus()) return;
+      unsubscribeTimer?.();
+      unsubscribeTimer = null;
+      scheduleFlush();
+    });
+    return;
+  }
+  flushScheduled = true;
+  const run = () => {
+    flushScheduled = false;
+    if (getTimerFocus()) { scheduleFlush(); return; }
+    for (const perf of waiting.splice(0)) send(perf, false);
+  };
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 10_000 });
+  else window.setTimeout(run, 2000);
+}
+
+/** The page is hidden or leaving: everything counted goes out now (idle callbacks may never come). */
+function sendAllNow() {
+  if (getTimerFocus()) return;
+  for (const perf of waiting.splice(0)) send(perf, true);
+  for (const perf of alive) send(perf, true);
+}
+
+function p95(histogram: Uint16Array, frames: number): number | null {
+  if (frames === 0) return null;
+  const rank = Math.ceil(frames * 0.95);
+  let seen = 0;
+  for (let ms = 0; ms < histogram.length; ms++) {
+    seen += histogram[ms];
+    if (seen >= rank) return ms + 1;
+  }
+  return histogram.length;
+}
+
+function dprBucket(): '1' | '1.5' | '2' | '3' {
+  const dpr = window.devicePixelRatio || 1;
+  return dpr < 1.25 ? '1' : dpr < 1.75 ? '1.5' : dpr < 2.5 ? '2' : '3';
+}
+
+const round = (ms: number) => Math.round(Math.min(ms, 600_000));
+
+function send(perf: CubePerf, now: boolean) {
+  if (perf.sent) return;
+  perf.sent = true;
+  alive.delete(perf);
+  const { software, gpuClass } = rendererOf();
+  const drawn = perf.firstDraw !== 0;
+  track('cube_perf', {
+    screen: perf.screen === 'replay' ? 'replay' : perf.live ? 'live' : perf.screen,
+    renderer: software ? 'software' : 'gpu',
+    gpu_class: gpuClass,
+    look_ok: perf.lookOk,
+    context_lost: perf.renderer !== null && lostRenderers.has(perf.renderer),
+    first_cube_ms: drawn ? round(perf.firstDraw - perf.made) : null,
+    first_frame_ms: drawn ? Math.round(perf.firstFrameMs * 10) / 10 : null,
+    frames: perf.frames,
+    frames_over_25ms: perf.over,
+    longest_frame_ms: round(perf.longest),
+    p95_frame_ms: p95(perf.histogram, perf.frames),
+    dpr: dprBucket(),
+  }, now ? { now: true } : undefined);
+}

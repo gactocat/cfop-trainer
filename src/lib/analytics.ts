@@ -111,6 +111,23 @@ export interface AnalyticsEvents {
   account_deleted: Record<string, never>;
   language_changed: { language: Locale };
   theme_changed: { theme: 'system' | 'light' | 'dark' };
+  /** One 3D cube's field measurement, sent once it is gone or the page is hidden (cube-perf.ts). */
+  cube_perf: {
+    screen: 'case' | 'solve' | 'practice' | 'replay' | 'drill' | 'live' | 'other';
+    renderer: 'gpu' | 'software';
+    /** The GPU's maker only, never the renderer's name. */
+    gpu_class: 'apple' | 'adreno' | 'mali' | 'powervr' | 'intel' | 'nvidia' | 'amd' | 'other' | 'unknown';
+    look_ok: boolean;
+    context_lost: boolean;
+    /** Null when the cube was gone before its first draw. */
+    first_cube_ms: number | null;
+    first_frame_ms: number | null;
+    frames: number;
+    frames_over_25ms: number;
+    longest_frame_ms: number;
+    p95_frame_ms: number | null;
+    dpr: '1' | '1.5' | '2' | '3';
+  };
 }
 export type AnalyticsEvent = keyof AnalyticsEvents;
 
@@ -370,13 +387,16 @@ export function startAnalytics() {
   flush();
 }
 
-/** Send one of the app's events (nothing when analytics is off here). */
-export function track<E extends AnalyticsEvent>(event: E, properties: AnalyticsEvents[E]) {
+/**
+ * Send one of the app's events (nothing when analytics is off here).
+ * `now`: the page is being hidden or left, so it goes by beacon at once.
+ */
+export function track<E extends AnalyticsEvent>(event: E, properties: AnalyticsEvents[E], options?: { now?: boolean }) {
   if (!BUILT_IN || typeof window === 'undefined') return;
   const now = gate();
   if (now === 'closed') return;
   if (now === 'open' && client) {
-    client.capture(event, properties);
+    client.capture(event, properties, options?.now ? { send_instantly: true, transport: 'sendBeacon' } : undefined);
     return;
   }
   if (queue.length < QUEUE_MAX) queue.push({ event, properties, at: new Date() });

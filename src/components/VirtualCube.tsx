@@ -200,7 +200,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
       element.style.left = 'calc(50% - var(--cube-zoom, 1) * 50% + var(--cube-zoom, 1) * var(--cube-dx, 0) * 100%)';
       element.style.top = 'calc(50% - var(--cube-zoom, 1) * 50% + var(--cube-zoom, 1) * var(--cube-dy, 0) * 100%)';
       const made = element;
-      unwatch = drawOnPage(made);
+      unwatch = drawOnPage(made, { kind: 'virtual' });
       host.appendChild(element);
       void recolour3DPlayer(element as unknown as import('cubing/twisty').TwistyPlayer);
       applied.current = null;

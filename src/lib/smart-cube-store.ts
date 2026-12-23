@@ -11,6 +11,7 @@ import { appPath } from '@/lib/locale-path';
 import { track, type AnalyticsEvents } from '@/lib/analytics';
 import { getAppDialog, openAppDialog } from '@/lib/app-dialog';
 import { noteDiagnostic, registerNoteContext } from '@/lib/dev-mode/diagnostics';
+import { noteSmartCube } from '@/lib/cube-perf';
 import { addLinkGuard } from '@/lib/leave-guard';
 import { isNativeApp } from '@/lib/native';
 import { SOLVED, applyTurn, stateEquals, stateFromArrays, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
@@ -210,6 +211,7 @@ function update(patch: Partial<SmartCubeSnapshot>) {
   const next = { ...snapshot, ...patch };
   // On the MAC step while the MAC is asked for, and while a link from it comes up.
   next.macStep = !isNativeApp() && (next.status === 'needs-mac' || (next.status === 'connecting' && snapshot.macStep));
+  if ((next.status === 'connected') !== (snapshot.status === 'connected')) noteSmartCube(next.status === 'connected');
   snapshot = next;
   listeners.forEach((l) => l());
 }
