@@ -246,16 +246,16 @@ export interface StageSummary {
   /** Solves that reached it (a skip included). */
   count: number;
   /**
-   * Its mean time (a skip counting as it took: 0, or a PLL skip's AUF), so
-   * the stages add up to the mean solve; recognition and execution, moves
-   * and TPS of the stages that were no skip (StageFacts.skip).
+   * Means of the stages that were no skip (StageFacts.skip): time (so it is
+   * recognition plus execution), recognition and execution, moves and TPS;
+   * null when every one was a skip.
    */
-  ms: number;
-  recognitionMs: number;
-  executionMs: number;
-  moves: number;
+  ms: number | null;
+  recognitionMs: number | null;
+  executionMs: number | null;
+  moves: number | null;
   tps: number | null;
-  /** Its time per solve of all those counted, so the stages add up to the mean solve. */
+  /** Its time per solve of all those counted, a skip as it took (0, or a PLL skip's AUF), so the stages add up to the mean solve. */
   share: number;
   /** Its fastest time of those that were no skip. */
   bestMs: number | null;
@@ -364,10 +364,10 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     return {
       stage,
       count: all.length,
-      ms: total / all.length,
-      recognitionMs: mean(made.map((s) => s.recognitionMs)) ?? 0,
-      executionMs: mean(made.map((s) => s.executionMs)) ?? 0,
-      moves: mean(made.map((s) => s.moves)) ?? 0,
+      ms: mean(made.map((s) => s.ms)),
+      recognitionMs: mean(made.map((s) => s.recognitionMs)),
+      executionMs: mean(made.map((s) => s.executionMs)),
+      moves: mean(made.map((s) => s.moves)),
       tps: mean(tps),
       share: total / timed.length,
       bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,

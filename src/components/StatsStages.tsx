@@ -73,7 +73,16 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
 const caseTime = (ms: number) => `${formatSolveTime(ms, { average: true })}s`;
 const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-zinc-800 dark:text-zinc-100';
 
-/** The stages' means as the stages table lays them out: time, moves, TPS, recognition, execution; the share beside the name, the best and skips under. */
+/** A mean with no stage to take it of (every one a skip), as the solve's table shows a TPS without one. */
+const NONE = '-';
+const stageTime = (ms: number | null) => (ms === null ? NONE : formatStageTime(ms));
+
+/**
+ * The stages' means as the stages table lays them out: time, moves, TPS,
+ * recognition, execution, of the stages that were no skip; the share
+ * beside the name (skips in, so the shares make the whole), the best and
+ * skips under.
+ */
 function MeansTable({ stats }: { stats: StageStats }) {
   const { t } = useT();
   const fit = useStagesFit(stats);
@@ -102,11 +111,11 @@ function MeansTable({ stats }: { stats: StageStats }) {
                   {/* Its share of the mean solve. */}
                   <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / stats.totalMs) : ''}</span>
                 </span>
-                <span role="cell" className={TIME}>{formatStageTime(s.ms)}</span>
-                <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves.toFixed(1)}</span>
-                <span role="cell" className={NUM}>{formatTps(s.tps, '')}</span>
-                <span role="cell" className={NUM}>{formatStageTime(s.recognitionMs)}</span>
-                <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(s.executionMs)}</span>
+                <span role="cell" className={TIME}>{stageTime(s.ms)}</span>
+                <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves === null ? NONE : s.moves.toFixed(1)}</span>
+                <span role="cell" className={NUM}>{formatTps(s.tps, NONE)}</span>
+                <span role="cell" className={NUM}>{stageTime(s.recognitionMs)}</span>
+                <span role="cell" className={`${NUM} ${LAST}`}>{stageTime(s.executionMs)}</span>
                 {notes && <span role="cell" aria-colspan={6} className={NOTATION}>{notes}</span>}
               </div>
             );

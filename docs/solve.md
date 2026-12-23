@@ -651,10 +651,10 @@ Progress and Top 5, Stages across):
 - **Top 5**: the five best by Time, Moves or TPS as records rows.
 - **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12):
   the mean solve as a stage bar and the stages table's columns as means
-  (a skip counts as it took in the time, 0 or a PLL skip's AUF, so the
-  stages add up to the mean solve, but not in moves, TPS, Recog, Exec or
-  the best; `stage-skips.ts`), each
-  stage's share beside its name and its best and skip share under; Recog's
+  of the stages that were no skip (`stage-skips.ts`), Time so Recog plus
+  Exec, a row of skips alone `-`; each stage's share beside its name and
+  the bar count a skip as it took (0, or a PLL skip's AUF) so they add up
+  to the mean solve; its best and skip share under; Recog's
   share and its trend; the inspection; the cross's colours, its moves over
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
   moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest

@@ -9,8 +9,9 @@
 // ordinary PLL is compared with the ordinary ones only, its placing out of
 // them; a stage with fewer than 20 ordinary ones to compare with is not
 // judged while the others are; every PLL a skip gives no NaN; the solve's
-// time, its PB, ao5 and moves still count the skip; the Stats page's means,
-// best and skip share, and the drills' PLL recognition.
+// time, its PB, ao5 and moves still count the skip; the Stats page's means
+// (Time as Recog plus Exec, none when every one is a skip), best, share and
+// skip share, and the drills' PLL recognition.
 import assert from 'node:assert/strict';
 import { copySolve, evaluationFixtures, pllSkipSolve } from './evaluation-solves.mjs';
 import { solvePersonalBest } from '@/lib/personal-best';
@@ -110,7 +111,7 @@ assert.equal(modeMoveCount(skip), modeRecordStages(skip)!.reduce((n, s) => n + s
 const split = recogExec(modeRecordStages(skip)!)!;
 assert.equal(split.recognitionMs + split.executionMs, skip.ms, 'its recognition and execution add up to its time, the skip\'s look in');
 
-// --- The Stats page: the skip out of the means and the best, in the time and the skip share.
+// --- The Stats page: the skip out of the means (Time too) and the best, in the share and the skip share.
 
 const factsOf = (record: SolveRecord): Solve => ({ record, facts: { ...recordFacts(record, 'figures'), ...recordFacts(record, 'cases') } });
 const solves = [...skips.toReversed(), ...cfop].map(factsOf);
@@ -120,8 +121,16 @@ const ordinary = cfop.map(pllOf);
 assert.equal(pll.bestMs, Math.min(...ordinary.map((s) => s.ms)), 'PLL\'s best is an ordinary one\'s');
 assert.equal(pll.skips, skips.length, 'the skips counted');
 assert.equal(stats.pll!.skips, skips.length, 'the PLL card\'s skips');
-assert.ok(Math.abs(pll.moves - ordinary.reduce((s, x) => s + x.moves, 0) / ordinary.length) < 1e-9, 'moves: the ordinary PLLs\'');
-assert.ok(Math.abs(pll.recognitionMs - ordinary.reduce((s, x) => s + x.recognitionMs, 0) / ordinary.length) < 1e-9, 'Recog: the ordinary PLLs\'');
+const ordinaryMean = (of: (s: (typeof ordinary)[number]) => number) => ordinary.reduce((n, x) => n + of(x), 0) / ordinary.length;
+const close = (a: number | null, b: number, what: string) => assert.ok(a !== null && Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
+close(pll.ms, ordinaryMean((x) => x.ms), 'Time: the ordinary PLLs\'');
+close(pll.moves, ordinaryMean((x) => x.moves), 'moves: the ordinary PLLs\'');
+close(pll.recognitionMs, ordinaryMean((x) => x.recognitionMs), 'Recog: the ordinary PLLs\'');
+close(pll.executionMs, ordinaryMean((x) => x.executionMs), 'Exec: the ordinary PLLs\'');
+close(pll.ms, pll.recognitionMs! + pll.executionMs!, 'Time is Recog plus Exec');
+// The share still counts the skips as they took: the stages add up to the mean solve.
+const allPlls = solves.map((x) => x.facts!.stages!.find((st) => st.stage === 'pll')!.ms);
+close(pll.share, allPlls.reduce((n, v) => n + v, 0) / solves.length, 'the share, skips in');
 const meanSolve = solves.reduce((s, x) => s + x.record.ms, 0) / solves.length;
 assert.ok(Math.abs(stats.totalMs - meanSolve) < 1e-6, `the stages add up to the mean solve, skips in (${stats.totalMs} vs ${meanSolve})`);
 assert.ok(stats.pll!.cases.every((c) => c.id !== 'skip'), 'no skip among the slowest cases');
@@ -130,8 +139,8 @@ const onlySkips = stageStatsOf(allSkips.map(factsOf))!;
 const allSkipPll = onlySkips.stages.find((s) => s.stage === 'pll')!;
 assert.equal(allSkipPll.skips, allSkips.length);
 assert.equal(allSkipPll.bestMs, null, 'no best');
-assert.equal(allSkipPll.tps, null, 'no TPS');
-for (const value of [allSkipPll.ms, allSkipPll.recognitionMs, allSkipPll.executionMs, allSkipPll.moves, allSkipPll.share, onlySkips.totalMs]) {
+assert.deepEqual([allSkipPll.ms, allSkipPll.recognitionMs, allSkipPll.executionMs, allSkipPll.moves, allSkipPll.tps], [null, null, null, null, null], 'no means, shown as -');
+for (const value of [allSkipPll.share, onlySkips.totalMs, ...onlySkips.stages.filter((s) => s.stage !== 'pll').flatMap((s) => [s.ms!, s.moves!])]) {
   assert.ok(Number.isFinite(value), 'nothing NaN');
 }
 
