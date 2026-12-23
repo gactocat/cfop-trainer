@@ -123,6 +123,8 @@ export interface AnalyticsEvents {
     /** The GPU's maker only, never the renderer's name; `unknown` when the browser hides it. */
     gpu_class: 'apple' | 'adreno' | 'mali' | 'powervr' | 'intel' | 'nvidia' | 'amd' | 'other' | 'unknown';
     context_lost: boolean;
+    /** The page was hidden, frozen or left while the cube was on it (a frame across that is not counted). */
+    page_hidden: boolean;
     dpr: '1' | '1.5' | '2' | '3';
   } & ({
     drawn: true;

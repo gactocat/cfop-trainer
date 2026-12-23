@@ -63,6 +63,8 @@ export interface CubePerf {
   renderer: object | null;
   lookOk: boolean;
   lookChecks: number;
+  /** The page was hidden, frozen or left while the cube was on it. */
+  away: boolean;
   /** performance.now() when it left the page (0: still there). */
   ended: number;
   sent: boolean;
@@ -74,6 +76,8 @@ const waiting: CubePerf[] = [];
 const lostRenderers = new WeakSet<object>();
 let smartCubeConnected = false;
 let listening = false;
+/** The page is hidden or frozen: no frames come, so a frame asked for now or before would count the time away. */
+let pageAway = false;
 let flushScheduled = false;
 let unsubscribeTimer: (() => void) | null = null;
 
@@ -135,14 +139,22 @@ export function startCubePerf(kind: CubeKind): CubePerf | null {
     renderer: null,
     lookOk: false,
     lookChecks: 0,
+    away: pageAway,
     ended: 0,
     sent: false,
   };
   alive.add(perf);
   if (!listening) {
     listening = true;
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendAllNow(); });
-    window.addEventListener('pagehide', sendAllNow);
+    document.addEventListener('visibilitychange', () => {
+      const hidden = document.visibilityState === 'hidden';
+      away(hidden);
+      if (hidden) sendAllNow();
+    });
+    window.addEventListener('pagehide', () => { away(true); sendAllNow(); });
+    window.addEventListener('pageshow', () => away(false));
+    document.addEventListener('freeze', () => away(true));
+    document.addEventListener('resume', () => away(false));
   }
   return perf;
 }
@@ -159,7 +171,20 @@ function frameTime(): number {
 
 /** The cube asked to be drawn (cubing.js's scheduleRender). */
 export function cubeAsked(perf: CubePerf) {
-  if (perf.asked < 0) perf.asked = frameTime();
+  if (perf.asked < 0 && !pageAway) perf.asked = frameTime();
+}
+
+/**
+ * The page goes away (hidden, frozen, left) or comes back: a frame asked for
+ * before is not counted, as animation frames stop while it is away (a cube
+ * that asked just before the app was switched would report seconds).
+ */
+function away(on: boolean) {
+  pageAway = on;
+  for (const perf of alive) {
+    perf.asked = -1;
+    if (on) perf.away = true;
+  }
 }
 
 /** A render of the cube starts (its scene's onBeforeRender), at `now` (performance.now()). */
@@ -284,6 +309,7 @@ function send(perf: CubePerf, now: boolean) {
     renderer: software === null ? 'unknown' : software ? 'software' : 'gpu',
     gpu_class: gpuClass,
     context_lost: perf.renderer !== null && lostRenderers.has(perf.renderer),
+    page_hidden: perf.away,
     dpr: dprBucket(),
   } as const;
   // A cube gone before its first draw (a quick page change, the timer's cube
