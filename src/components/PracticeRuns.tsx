@@ -186,7 +186,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
   const seek = (event: MouseEvent<HTMLDivElement>) =>
     player.go(stepAt(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth, scale));
   return (
-    <div data-ui="PracticeResult.timeline" className="w-full max-w-md select-none">
+    <div data-ui="PracticeResult.timeline" className="w-full wide:max-w-md select-none">
       {/* Too long for the line however written: the runs as a paragraph over it, a wider gap between two. */}
       {fit && !fit.placed && (
         <p className="mb-1 font-mono leading-5 text-zinc-500 dark:text-zinc-400" style={words}>

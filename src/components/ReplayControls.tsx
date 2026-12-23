@@ -93,11 +93,11 @@ function placeNames(names: readonly Name[], grouped: readonly Name[], track: num
 
 /**
  * A solve's replay controls under its cube, in two rows so the line has the
- * column's width on a phone too. First the solve's time as a line in its
- * stages' colours, lit up to where it has played, the stages' names over
- * it (placeNames; the one the cube is in stronger); pressed, it takes the
- * cube to the move made then (at its very end, to the end). Under it, in
- * the middle, a round green play button (pause while it plays, play
+ * column's whole width in one column (28rem at most beside the stages).
+ * First the solve's time as a line in its stages' colours, lit up to where
+ * it has played, the stages' names over it (placeNames; the one the cube is
+ * in stronger); pressed, it takes the cube to the move made then (at its
+ * very end, to the end). Under it, in the middle, a round green play button (pause while it plays, play
  * again at the end) between quiet buttons a move back and on, and outside those, a stage back and on (as a
  * video's chapters); the pace it plays at on the left, where the steps
  * stand on the right, the two as wide so the play stays in the middle.
@@ -168,7 +168,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     </button>
   );
   return (
-    <div data-ui="ReplayControls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 wide:@max-[46.125rem]/result:gap-x-2">
+    <div data-ui="ReplayControls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 wide:@max-[46.125rem]/result:gap-x-2">
       {/* The names on a row of their own over the line, its room kept from the first paint; all of it presses. */}
       <div data-ui="ReplayControls.timeline" ref={track} className="relative col-span-full h-11 min-w-0 cursor-pointer"
         onClick={(event) => seek(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth)}>

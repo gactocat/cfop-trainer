@@ -217,7 +217,7 @@ function Controls({ player }: { player: Player }) {
     <button type="button" onClick={() => player.go(to)} disabled={disabled} aria-label={name} title={name} className={iconButtonClass('ghost')}>{icon}</button>
   );
   return (
-    <div data-ui="PracticeResult.controls" className="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
+    <div data-ui="PracticeResult.controls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
       <ReplaySpeedControl speed={player.speed} setSpeed={player.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={player.go} quiet gap={REPLAY_STEP_GAP}
         before={end(0, step === 0, t('solve.steps.first'), <SkipIcon className="size-4 rotate-180" />)}
@@ -349,7 +349,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
       style={{ backgroundColor: colour, ...(lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0 round 9999px)`, transition: `clip-path ${ms}ms ${ease}` } : {}) }} />
   );
   return (
-    <div data-ui="PracticeResult.timeline" className="relative h-6 w-full max-w-md cursor-pointer touch-none select-none"
+    <div data-ui="PracticeResult.timeline" className="relative h-6 w-full wide:max-w-md cursor-pointer touch-none select-none"
       onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); seek(event); }}
       onPointerMove={(event) => { if (dragging.current) seek(event); }}
       onPointerUp={() => { dragging.current = false; }}
@@ -376,7 +376,7 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
   const player = usePlayer(replay);
   const h = result.cube?.holding ?? holding;
   return (
-    <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-12">
+    <div data-ui="PracticeResult" className="mx-auto flex w-full flex-col items-center gap-5 self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-12">
       <ResultHead lead={lead} corner={corner} nav={nav} className="wide:col-span-2" />
       <div className="flex w-full flex-col items-center gap-5">
         <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
