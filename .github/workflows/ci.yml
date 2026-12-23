@@ -40,6 +40,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-visitor-type.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-personal-best.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve-evaluation.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-stage-skips.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-app-update.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-review-prompt.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts

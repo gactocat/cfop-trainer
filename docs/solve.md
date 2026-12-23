@@ -528,7 +528,12 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   orange and tagged Slow. A green figure that beats every earlier cube
   solve with stages of that stage (Time faster, TPS higher, strictly, DNFs
   left out) is the stage's best so far and tagged Best instead, first
-  among the green. At most two of each, the most extreme first. The tags
+  among the green. At most two of each, the most extreme first. A skip
+  (`lib/solve/stage-skips.ts`: a stage ended on the turn the one before
+  did, or an F2L4, OLL or PLL begun done, a PLL skip's AUF too) is never
+  marked and never compared with: a stage's 20 are of the last 50 cube
+  solves with stages that had it as no skip, and its best is the fastest
+  of those. The tags
   (English in every language) sit on the figure's upper right within its
   row, a size smaller under 360 px, and pop in one after another, top to
   bottom, after the time's moment (`STAGE_TAG_LOOK`), still on a record
@@ -646,7 +651,9 @@ Progress and Top 5, Stages across):
 - **Top 5**: the five best by Time, Moves or TPS as records rows.
 - **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12):
   the mean solve as a stage bar and the stages table's columns as means
-  (a skip counts 0 in the time, not in moves, TPS, Recog or Exec), each
+  (a skip counts as it took in the time, 0 or a PLL skip's AUF, so the
+  stages add up to the mean solve, but not in moves, TPS, Recog, Exec or
+  the best; `stage-skips.ts`), each
   stage's share beside its name and its best and skip share under; Recog's
   share and its trend; the inspection; the cross's colours, its moves over
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's

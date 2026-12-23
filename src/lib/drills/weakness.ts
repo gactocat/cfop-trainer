@@ -16,6 +16,7 @@ import { isSolvedUpToLastLayerTurn, stateEquals, SOLVED, type Face } from '@/lib
 import { OPPOSITE, slotsInPlace } from '@/lib/solve/cfop-split';
 import { modeRecordStages, readModeRecord, recordStageSpans } from '@/lib/solve/mode-record';
 import { replayRecord, type SolveRecord } from '@/lib/solve/solve-record';
+import { recordSkips } from '@/lib/solve/stage-skips';
 
 /** The drills a weakness can lead to; one is offered only when its page exists. */
 export type AdviceDrill = 'cross-plan' | 'f2l-lookahead' | 'f2l-slots' | 'pll-2side' | 'auf' | 'alg-repeat';
@@ -42,7 +43,7 @@ export interface SolveWeakFacts {
   /** Gaps of a stop's length between turns from the cross done to F2L done: how many, and their time. */
   f2lStops: number;
   f2lStopMs: number;
-  /** The PLL's recognition (ms); absent when it was skipped. */
+  /** The PLL's recognition (ms); absent for a PLL skip (an AUF alone too). */
   pllRecogMs?: number;
   /** Each pair's time (ms) and whether its slot was at the back as the cube was held to solve. */
   pairs: { back: boolean; ms: number }[];
@@ -110,7 +111,7 @@ export function solveWeakFacts(record: SolveRecord): SolveWeakFacts | null {
     ? finalAufGap(turns, replay.states, OPPOSITE[reading.split.cross], reading.split.ends[5] + 1) : undefined;
   return {
     id: record.id, f2lStops, f2lStopMs,
-    ...(pll && !pll.skipped ? { pllRecogMs: pll.recognitionMs } : {}),
+    ...(pll && !recordSkips(record).has('pll') ? { pllRecogMs: pll.recognitionMs } : {}),
     pairs,
     crossMoves: cross?.moves ?? 0, crossMs: cross?.ms ?? 0,
     ...(aufGapMs !== undefined ? { aufGapMs } : {}),

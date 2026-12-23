@@ -11,6 +11,7 @@ import { FACE_COLOUR, type CubeColour } from '@/lib/smart-cube/holding';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay } from '@/lib/solve/mode-record';
 import { recordStageCases, type CaseStage } from '@/lib/solve/stage-case';
+import { recordSkips } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, type F2LStage } from '@/lib/solve/stage-colours';
 import { stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -25,7 +26,10 @@ export interface StageFacts {
   executionMs: number;
   moves: number;
   tps: number | null;
+  /** Ended on the turn the stage before did: no time of its own. */
   skipped: boolean;
+  /** A skip as the stages table marks it (recordSkips): skipped, or begun done (a PLL's AUF alone too). */
+  skip: boolean;
 }
 
 export interface RecordFacts {
@@ -58,7 +62,8 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
   if (!reading || !stages) return facts;
   if (level === 'figures') {
     facts.moves = modeMoveCount(record);
-    facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => ({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }));
+    const skips = recordSkips(record);
+    facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => ({ stage, ms, recognitionMs, executionMs, moves, tps, skipped, skip: skips.has(stage) }));
     facts.cross = FACE_COLOUR[reading.split.cross];
     if (reading.layers) facts.layers = reading.layers.method;
     return facts;

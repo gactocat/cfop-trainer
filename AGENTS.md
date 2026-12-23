@@ -180,7 +180,7 @@ shown).
   against the solver's recent solves (`lib/solve/solve-evaluation.ts`,
   `SolveEvaluation.tsx`: the time's glow as it first shows, a personal
   best's confetti and Best tag, Best on ao5 / ao12 / Moves / TPS, the stages' Best / Fast /
-  Slow, the ao5 / ao12 line under the time); a practice attempt that beats
+  Slow, a skip never marked nor counted in a stage's figures (`stage-skips.ts`), the ao5 / ao12 line under the time); a practice attempt that beats
   its algorithm's best time gets the same glow, Best tag and confetti. A result
   that beats its kind's best single, ao5 or ao12 taps iOS's success haptic
   once (`lib/personal-best.ts`, `usePersonalBest`); its share image and post

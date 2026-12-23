@@ -13,9 +13,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { applyTurn, SOLVED } from '@/lib/smart-cube/cube-state';
+import { colourFrame } from '@/lib/smart-cube/holding';
+import { CORNER_FACES, EDGE_FACES, OPPOSITE } from '@/lib/solve/cfop-split';
 import { recognitionTurns } from '@/lib/solve/shown-solve';
-import { modeHandSolve } from '@/lib/solve/mode-record';
-import { generateScramble } from '@/lib/solve/scramble';
+import { modeHandSolve, readModeRecord } from '@/lib/solve/mode-record';
+import { generateScramble, movesInHolding } from '@/lib/solve/scramble';
+import { replayRecord } from '@/lib/solve/solve-record';
+import { invertMoves, solveTwoPhase } from '@/lib/solver/two-phase';
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -57,6 +62,41 @@ export function copySolve(base, id, at, targetMs, stretch = {}) {
     return { ...turn, t: Math.round(t) };
   });
   return { ...base, id, recordedAt: at.toISOString(), turns: copied, ms: copied[copied.length - 1].t, favorite: undefined };
+}
+
+/**
+ * `base` (a CFOP cube solve) as a PLL skip, `id`: the same turns to the end
+ * of OLL, then one turn of the top `gapMs` later (the AUF, the whole PLL),
+ * from a scramble whose last layer pieces are swapped so that OLL leaves the
+ * cube solved but for that turn. The cross, the pairs and OLL end where they
+ * did, on the same turns.
+ * @param {import('@/lib/solve/solve-record').SolveRecord} base
+ * @param {string} id
+ * @param {number} [gapMs]
+ * @returns {import('@/lib/solve/solve-record').SolveRecord}
+ */
+export function pllSkipSolve(base, id, gapMs = 900) {
+  const reading = readModeRecord(base);
+  const replay = replayRecord(base);
+  const ollEnd = reading.split.ends[5];
+  const top = OPPOSITE[reading.split.cross];
+  const atPll = replay.states[ollEnd];
+  const target = applyTurn(SOLVED, top, 3);
+  // Each last layer piece renamed for the one the solved cube (but for the AUF) has where it stands after OLL.
+  const corners = new Map();
+  const edges = new Map();
+  CORNER_FACES.forEach((faces, at) => { if (faces.includes(top)) corners.set(atPll.cp[at], target.cp[at]); });
+  EDGE_FACES.forEach((faces, at) => { if (faces.includes(top)) edges.set(atPll.ep[at], target.ep[at]); });
+  const start = {
+    cp: replay.start.cp.map((p) => corners.get(p) ?? p), co: replay.start.co,
+    ep: replay.start.ep.map((p) => edges.get(p) ?? p), eo: replay.start.eo,
+  };
+  const solution = solveTwoPhase(start, { targetLength: 21, timeLimitMs: 5000 });
+  const scramble = movesInHolding(invertMoves(solution), colourFrame(base.scrambleHolding));
+  const kept = base.turns.slice(0, ollEnd + 1);
+  const turns = [...kept, { face: top, amount: 1, t: kept[kept.length - 1].t + gapMs }];
+  const split = { ...base.split, cross: reading.split.cross, ends: [...reading.split.ends.slice(0, 6), ollEnd + 1] };
+  return { ...base, id, scramble, turns, split, ms: turns[turns.length - 1].t, moveCount: undefined, favorite: undefined };
 }
 
 /**

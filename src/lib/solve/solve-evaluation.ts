@@ -13,6 +13,7 @@ import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { modeMoveCount, modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { recordSkips } from '@/lib/solve/stage-skips';
 import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
 import { solvePersonalBest } from '@/lib/personal-best';
 import type { EvaluationPreview } from '@/lib/dev-mode/dev-mode-settings';
@@ -157,15 +158,17 @@ interface SolveFigures {
 
 const figuresOf = new WeakMap<SolveRecord, SolveFigures | null>();
 
-/** A cube solve's stage figures and recognition's share (null for one timed by hand or without stages), read once. */
+/** A cube solve's stage figures, skips left out, and recognition's share (null for one timed by hand or without stages), read once. */
 function solveFigures(record: SolveRecord): SolveFigures | null {
   if (figuresOf.has(record)) return figuresOf.get(record)!;
   const stages = record.timer === 'cube' && record.penalty !== 'dnf' ? modeRecordStages(record) : null;
   let figures: SolveFigures | null = null;
   if (stages && stages.length > 0) {
     const split = recogExec(stages);
+    // A skip (a PLL's AUF alone too) is no figure of its stage's: never marked, never compared with.
+    const skips = recordSkips(record);
     figures = {
-      stages: Object.fromEntries(stages.filter((s) => !s.skipped && JUDGED_STAGES.includes(s.stage))
+      stages: Object.fromEntries(stages.filter((s) => !skips.has(s.stage) && JUDGED_STAGES.includes(s.stage))
         .map((s) => [s.stage, { ms: s.ms, tps: s.tps, recognitionMs: s.recognitionMs }])),
       recogShare: split ? split.recognitionMs / (split.recognitionMs + split.executionMs) : null,
     };

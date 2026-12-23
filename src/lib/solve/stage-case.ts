@@ -1,8 +1,9 @@
 // Which case a recorded cube solve met at its F2L pairs, OLL and PLL, read
 // from the cube as each stage began, so a case is named as the app's lists
-// name it (F2L 37, OLL 27, H Perm). A stage begun already done is a skip:
-// the four pairs in for F2L4, the last layer oriented for OLL, the cube
-// solved but for an AUF for PLL. Pure, see scripts/verify-cfop-solver.mts.
+// name it (F2L 37, OLL 27, H Perm). A stage begun already done is a skip
+// (stage-skips.ts): the four pairs in for F2L4, the last layer oriented for
+// OLL, the cube solved but for an AUF for PLL. Pure, see
+// scripts/verify-cfop-solver.mts.
 //
 // OLL and PLL are matched against the app's algorithms for every case (each
 // after an AUF, as the developer cube's solver picks them). A pair is
@@ -24,6 +25,7 @@ import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
 import { recordStageStarts } from '@/lib/solve/mode-record';
+import { begunDone } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { caseByAlgorithm, solvedButFor } from '@/lib/solver/cfop-solver';
@@ -101,8 +103,8 @@ function spotsFor(frame: Frame, corner: number, edge: number): Map<string, F2LId
  * when the pair stands as no case does.
  */
 export function lastSlotCaseOf(state: CubeState, cross: Face): StageCase | null {
+  if (begunDone('f2l4', state, cross)) return { stage: 'f2l4', skip: true };
   const level = cfopLevel(state, cross);
-  if (level >= 5) return { stage: 'f2l4', skip: true };
   if (level !== 4) return null;
   const open = slotPieces(cross).slots.find(({ corner, edge }) =>
     state.cp[corner] !== corner || state.co[corner] !== 0 || state.ep[edge] !== edge || state.eo[edge] !== 0);
@@ -159,7 +161,7 @@ const cornerIn = (corner: number, faces: readonly Face[]) => faces.every((f) => 
 /** The OLL case of a cube whose first two layers are done around `cross`; null when none fits. */
 export function ollCaseOf(state: CubeState, cross: Face): StageCase | null {
   const oriented = (s: CubeState) => cfopLevel(s, cross) >= 6;
-  if (oriented(state)) return { stage: 'oll', skip: true };
+  if (begunDone('oll', state, cross)) return { stage: 'oll', skip: true };
   // Which stickers of the last layer show its colour decide the case.
   if (cfopLevel(state, cross) < 5) return null;
   const top = OPPOSITE[cross];
@@ -196,7 +198,7 @@ function lastLayerKey(state: CubeState, cross: Face, sticker: (face: Face) => st
 export function pllCaseOf(state: CubeState, cross: Face): StageCase | null {
   const top = OPPOSITE[cross];
   const solved = (s: CubeState) => solvedButFor(s, top);
-  if (solved(state)) return { stage: 'pll', skip: true };
+  if (begunDone('pll', state, cross)) return { stage: 'pll', skip: true };
   if (cfopLevel(state, cross) < 5) return null;
   return remembered(`p${cross}${lastLayerKey(state, cross, (f) => f)}`, () => {
     const i = caseByAlgorithm(state, PLL_CASES, crossDownFrame(cross), solved);

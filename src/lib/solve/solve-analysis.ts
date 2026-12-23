@@ -245,7 +245,11 @@ export interface StageSummary {
   stage: SolveStage;
   /** Solves that reached it (a skip included). */
   count: number;
-  /** Its mean time (a skip counting 0), recognition and execution, moves and TPS (skips left out of those three). */
+  /**
+   * Its mean time (a skip counting as it took: 0, or a PLL skip's AUF), so
+   * the stages add up to the mean solve; recognition and execution, moves
+   * and TPS of the stages that were no skip (StageFacts.skip).
+   */
   ms: number;
   recognitionMs: number;
   executionMs: number;
@@ -253,7 +257,7 @@ export interface StageSummary {
   tps: number | null;
   /** Its time per solve of all those counted, so the stages add up to the mean solve. */
   share: number;
-  /** Its fastest time not skipped. */
+  /** Its fastest time of those that were no skip. */
   bestMs: number | null;
   skips: number;
 }
@@ -290,7 +294,7 @@ export interface StageStats {
     withinEight: number;
   } | null;
   f2l: {
-    /** Mean moves of a pair (a skipped one left out). */
+    /** Mean moves of a pair (a skip left out). */
     pairMoves: number;
     overFewest: number | null;
     /** Solves made a layer at a time. */
@@ -329,9 +333,9 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
     const figures = facts?.stages?.find((s) => s.stage === stage);
     if (!figures) continue;
     met++;
-    if (figures.skipped) skips++;
+    if (figures.skip) skips++;
     const id = facts?.cases?.[stage];
-    if (id && id !== 'skip' && !figures.skipped) entries.push({ id, stage: figures });
+    if (id && id !== 'skip' && !figures.skip) entries.push({ id, stage: figures });
   }
   return met ? { met, skips, cases: byCase(entries) } : null;
 }
@@ -354,7 +358,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   }
   const stages = ORDER.filter((stage) => byStage.has(stage)).map((stage): StageSummary => {
     const all = byStage.get(stage)!;
-    const made = all.filter((s) => !s.skipped);
+    const made = all.filter((s) => !s.skip);
     const tps = made.flatMap((s) => (s.tps === null ? [] : [s.tps]));
     const total = all.reduce((sum, s) => sum + s.ms, 0);
     return {
@@ -370,6 +374,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       skips: all.length - made.length,
     };
   });
+  // Recognition's share of the whole time, as each solve's (recog-exec.ts): a PLL skip's look counts.
   let recognition = 0;
   let execution = 0;
   for (const { facts } of timed) {
@@ -389,7 +394,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   for (const { solve } of crosses) if (solve.facts!.cross) colourCounts.set(solve.facts!.cross, (colourCounts.get(solve.facts!.cross) ?? 0) + 1);
   const crossOver = crosses.flatMap(({ solve, cross }) => (solve.facts!.crossFewest === undefined ? [] : [cross.moves - solve.facts!.crossFewest]));
 
-  const pairs = timed.flatMap((s) => s.facts!.stages!.filter((st) => (PAIRS as readonly string[]).includes(st.stage) && !st.skipped).map((stage) => ({ solve: s, stage })));
+  const pairs = timed.flatMap((s) => s.facts!.stages!.filter((st) => (PAIRS as readonly string[]).includes(st.stage) && !st.skip).map((stage) => ({ solve: s, stage })));
   const pairOver = pairs.flatMap(({ solve, stage }) => {
     const fewest = solve.facts!.pairFewest?.[stage.stage as (typeof PAIRS)[number]];
     return fewest === undefined ? [] : [stage.moves - fewest];
