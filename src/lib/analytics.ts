@@ -133,6 +133,10 @@ export interface AnalyticsEvents {
     frames: number;
     frames_over_25ms: number;
     longest_frame_ms: number;
+    /** What the longest frame was (cube-perf.ts FramePhase) and when it ended, ms after the cube was made; null with no frames. */
+    longest_frame_phase: 'first_draw' | 'turn' | 'turn_start' | null;
+    longest_frame_at_ms: number | null;
+    frames_over_100ms: number;
     p95_frame_ms: number | null;
   } | {
     drawn: false;

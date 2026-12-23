@@ -23,8 +23,17 @@ export type GpuClass = AnalyticsEvents['cube_perf']['gpu_class'];
 /** Which component made the cube: a live / guided cube (VirtualCube) or a case player. */
 export type CubeKind = 'virtual' | 'case';
 
+/**
+ * What a frame was: `first_draw`, the frame the cube was first drawn in (asked
+ * for the next one in it); `turn`, asked for in the frame of the last draw (a
+ * turn or animation going on); `turn_start`, asked for after a pause (a turn
+ * starting, or one redraw).
+ */
+export type FramePhase = 'first_draw' | 'turn' | 'turn_start';
+
 /** A frame longer than this is a dropped one at 60 Hz (as the lab's scripts count). */
 const LONG_MS = 25;
+const STALL_MS = 100;
 /** Histogram buckets of 1 ms; the last takes everything longer. */
 const BUCKETS = 128;
 
@@ -41,7 +50,15 @@ export interface CubePerf {
   asked: number;
   frames: number;
   over: number;
+  /** Frames over 100 ms: a stall anyone feels. */
+  stalls: number;
   longest: number;
+  /** The longest frame's end, ms after the cube was made, and what it was (see FramePhase). */
+  longestAt: number;
+  longestPhase: FramePhase;
+  /** The animation frame's time of the last render, and of the first draw (-1: none yet). */
+  lastFrame: number;
+  firstDrawFrame: number;
   histogram: Uint16Array;
   renderer: object | null;
   lookOk: boolean;
@@ -108,7 +125,12 @@ export function startCubePerf(kind: CubeKind): CubePerf | null {
     asked: -1,
     frames: 0,
     over: 0,
+    stalls: 0,
     longest: 0,
+    longestAt: 0,
+    longestPhase: 'turn',
+    lastFrame: -1,
+    firstDrawFrame: -1,
     histogram: new Uint16Array(BUCKETS),
     renderer: null,
     lookOk: false,
@@ -142,15 +164,22 @@ export function cubeAsked(perf: CubePerf) {
 
 /** A render of the cube starts (its scene's onBeforeRender), at `now` (performance.now()). */
 export function cubeRenderStart(perf: CubePerf, now: number) {
+  const frame = frameTime();
   if (perf.firstDraw === 0) {
     perf.renderStart = now;
   } else if (perf.asked >= 0) {
-    const ms = frameTime() - perf.asked;
+    const ms = frame - perf.asked;
     perf.frames++;
     if (ms > LONG_MS) perf.over++;
-    if (ms > perf.longest) perf.longest = ms;
+    if (ms > STALL_MS) perf.stalls++;
+    if (ms > perf.longest) {
+      perf.longest = ms;
+      perf.longestAt = now - perf.made;
+      perf.longestPhase = perf.asked === perf.firstDrawFrame ? 'first_draw' : perf.asked === perf.lastFrame ? 'turn' : 'turn_start';
+    }
     perf.histogram[ms < BUCKETS - 1 ? ms | 0 : BUCKETS - 1]++;
   }
+  perf.lastFrame = frame;
   perf.asked = -1;
 }
 
@@ -164,6 +193,7 @@ export function cubeRenderEnd(perf: CubePerf, renderer: { info: { render: { call
   if (perf.firstDraw === 0) {
     if (renderer.info.render.calls === 0) return true;
     perf.firstDraw = performance.now();
+    perf.firstDrawFrame = perf.lastFrame;
     perf.firstFrameMs = perf.firstDraw - perf.renderStart;
     perf.renderer = renderer;
     watchLoss(renderer);
@@ -269,6 +299,9 @@ function send(perf: CubePerf, now: boolean) {
     frames: perf.frames,
     frames_over_25ms: perf.over,
     longest_frame_ms: round(perf.longest),
+    longest_frame_phase: perf.frames > 0 ? perf.longestPhase : null,
+    longest_frame_at_ms: perf.frames > 0 ? round(perf.longestAt) : null,
+    frames_over_100ms: perf.stalls,
     p95_frame_ms: p95(perf.histogram, perf.frames),
   }, now ? { now: true } : undefined);
 }
