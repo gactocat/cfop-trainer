@@ -350,8 +350,13 @@ export async function styleCube(player: Player): Promise<void> {
     if (root && restyle(root).found) paint();
   });
   if (!players.has(player)) return;
-  restyle(root);
-  paint();
+  // Before any cube is drawn, the renderer (noteRenderer) and so the look to
+  // draw are not known: the first render styles the cube, before it compiles
+  // anything, and nothing is built twice.
+  if (softwareGL !== null) {
+    restyle(root);
+    paint();
+  }
   void redraw(player);
   roots.set(player, root);
   tellCubes();
