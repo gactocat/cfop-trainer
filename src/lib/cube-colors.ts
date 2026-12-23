@@ -63,6 +63,24 @@ export function loadRecolouredTwisty(): Promise<Twisty> {
   return loading;
 }
 
+let warming: Promise<unknown> | null = null;
+
+/**
+ * Starts loading cubing.js's 3D code (three.js, its largest chunk) now,
+ * where a 3D cube will be shown anyway: a screen that always has one, a
+ * press on what opens one. Left to itself, cubing.js asks for it only as a
+ * player's first frame is rendered, after the player is on the page. It asks
+ * through its scene wrapper (twisty-3d-scene-wrapper), which keeps the load,
+ * so it happens once. Never where no 3D cube is shown: it is about 130 KB.
+ */
+export function warmCube3D(): void {
+  if (typeof window === 'undefined') return;
+  warming ??= loadRecolouredTwisty().then(() => {
+    const wrapper = document.createElement('twisty-3d-scene-wrapper') as HTMLElement & { scene?: () => Promise<unknown> };
+    return wrapper.scene?.();
+  }).catch(() => { warming = null; });
+}
+
 interface ColorLike {
   clone(): ColorLike;
   setHex(hex: number): ColorLike;

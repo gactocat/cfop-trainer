@@ -6,6 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
+import { useWarmCube } from '@/hooks/useWarmCube';
 import type { NoScrambleView } from '@/hooks/useNoScrambleTrainer';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useCubeLinkUp, useSmartCube } from '@/hooks/useSmartCube';
@@ -269,6 +270,8 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // In the iOS app, a PB may ask for an App Store review (lib/review-store.ts).
   useReviewRequest(screen === 'result' && results[0] ? `practice:${results[0].at}:${results[0].key}` : null, latestPb !== null, false);
   const hidden = useScreenHidden();
+  // The case's 3D cube: its code loads as the screen comes (none with no case to practise).
+  useWarmCube(!hidden && !empty);
 
   // A developer note written on this screen says what it was showing.
   const noteContext = useRef<() => unknown>(() => null);

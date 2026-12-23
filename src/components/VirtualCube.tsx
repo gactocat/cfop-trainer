@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HIDDEN_SIDE_ROWS, showHiddenTopRows } from '@/lib/hidden-top-rows';
 import { usePlayerWatch } from '@/hooks/usePlayerWatch';
-import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer, warmCube3D } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { ollStickeringMask } from '@/lib/oll-stickering-mask';
 import { stageStickeringMask, type StageFocus } from '@/lib/stage-stickering-mask';
@@ -185,6 +185,7 @@ export function VirtualCube({ practice, holding, setupAlg = '', moves = [], rese
     let element: PlayerElement | null = null;
     let unwatch = () => {};
     let unguard = () => {};
+    warmCube3D();
     loadRecolouredTwisty().then(() => {
       const host = hostRef.current;
       if (cancelled || !host) return;

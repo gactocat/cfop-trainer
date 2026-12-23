@@ -5,6 +5,7 @@ import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
+import { useWarmCube } from '@/hooks/useWarmCube';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
 import { useSampleData } from '@/hooks/usePastSolves';
 import { useModeScrambleSpec, useScramble } from '@/hooks/useScramble';
@@ -103,6 +104,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   const mounted = useMounted();
   // Behind its records or one solve of them (see KeptScreen).
   const hidden = useScreenHidden();
+  // The scramble and timer screens' 3D cube: its code loads while the scramble is made.
+  useWarmCube(!hidden);
   const settings = useSolveSettings(mode);
   const inspectionOn = mounted && settings.inspection;
   const inspectionSeconds = settings.inspectionSeconds;

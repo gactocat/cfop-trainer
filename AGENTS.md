@@ -382,7 +382,9 @@ shown).
   server renders English; the client switches after hydration via the locale
   store, so text must not be assumed stable across the first render.
 - 3D players (`F2L3DPlayer`, `Pll3DPlayer`) each hold a WebGL context. Mount
-  them lazily / on demand in lists to avoid exhausting contexts.
+  them lazily / on demand in lists to avoid exhausting contexts. A screen that always shows
+  one, or a press that opens one, starts loading cubing.js's 3D code early
+  (`warmCube3D`, `useWarmCube`); never where no 3D cube is shown.
 - Commits: Conventional Commits with a scope (`feat(f2l): ...`,
   `fix(pll): ...`, `chore: ...`). Explain the why in the body.
 

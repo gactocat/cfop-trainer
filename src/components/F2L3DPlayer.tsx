@@ -6,7 +6,7 @@ import { usePlayerWatch } from '@/hooks/usePlayerWatch';
 import { useAufDisplay, useCaseHolding } from '@/hooks/usePracticeSettings';
 import { useT } from '@/hooks/useT';
 import { aufToMove, combineAuf, invertAuf, prefixAuf } from '@/lib/f2l-auf';
-import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer } from '@/lib/cube-colors';
+import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer, warmCube3D } from '@/lib/cube-colors';
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { displayRotation, lastLayerFace } from '@/lib/smart-cube/holding';
 import { afterTransition } from '@/lib/page-motion';
@@ -95,6 +95,7 @@ export function F2L3DPlayer({
   useEffect(() => {
     if (flat || !inView || !moved || ready) return;
     let cancelled = false;
+    warmCube3D();
     loadRecolouredTwisty().then(() => {
       if (!cancelled) setReady(true);
     });

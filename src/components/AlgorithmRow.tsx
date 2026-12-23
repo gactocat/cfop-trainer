@@ -11,6 +11,7 @@ import type { Practice } from '@/types/practice';
 import { Tokens } from './CubeSteps';
 import { DeleteIcon, EditIcon, iconButtonClass, MarkChip, PlayIcon, StarIcon, StopIcon, StopwatchIcon } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
+import { warmCube3D } from '@/lib/cube-colors';
 
 const STARRED: Record<Practice, MessageKey> = {
   pll: 'algRow.starredOnlyOnePll',
@@ -103,6 +104,8 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
         {!editing && (
           <div className="flex shrink-0 items-center">
             <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
+              // Play shows the 3D cube: its code starts loading as the press begins.
+              onPointerDown={playing ? undefined : warmCube3D}
               aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
               className={iconButtonClass('ghostAccent', playing, 'sm')}>
               {playing ? <StopIcon /> : <PlayIcon />}
