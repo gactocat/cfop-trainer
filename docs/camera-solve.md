@@ -108,8 +108,7 @@ before the letting go, to the solved cube at the press.
 Looked for with the start open, a search explains a poor look at the cube
 before the first turn, a hand over it for a few frames, with another start and
 some turns away from it, one a frame: a turn costs less than a few stickers
-that do not fit. That is how six turns nobody made stood in the first 0.3 s of
-a real solve. With the start known they lead nowhere, and are gone. Making turns
+that do not fit. That is how a solve can begin with turns nobody made. With the start known they lead nowhere, and are gone. Making turns
 close together cost more was tried and is not done: the right turns of a fast
 algorithm are as close, and were lost first.
 
