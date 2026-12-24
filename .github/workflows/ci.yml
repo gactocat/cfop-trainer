@@ -47,6 +47,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-inquiry.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the card images, the list pages', solve pages' headers, the header logo, a translated page, the service worker, a press as a move starts and the cubes' look against the built app

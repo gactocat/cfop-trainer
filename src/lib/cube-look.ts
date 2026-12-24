@@ -26,7 +26,9 @@
 // each player asked to draw again where it is (no jump to its start).
 
 import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReader, type CubePerf, type GpuClass } from './cube-perf';
+import { patchShader, SHADER_MARKER } from './cube-shader-patch';
 import { watchDarkTheme } from './theme-scheme';
+import { getTimerFocus } from './timer-focus';
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -274,33 +276,6 @@ function boxFrom(r: number, coords: number[], withNormals: boolean): { positions
 // upper left and in front, so U is the brightest face, F next, R darkest.
 const KEY = normalize([-0.3, 0.55, 0.78]);
 
-const VERTEX_HEAD = 'varying vec3 vCubeNormal;\nvarying vec3 vCubeView;\n';
-const FRAGMENT_HEAD = `varying vec3 vCubeNormal;
-varying vec3 vCubeView;
-uniform vec3 cubeKey;
-uniform float cubeAmbient, cubeDiffuse, cubeSpec, cubeShine, cubeSheen, cubeSheenShine, cubeEdge, cubeEnv, cubeFresnel;
-vec3 cubeShade(vec3 base) {
-  vec3 n = normalize(vCubeNormal);
-  vec3 v = normalize(vCubeView);
-  if (!gl_FrontFacing) n = -n;
-  // Wrapped (half-Lambert) key light: soft steps between faces, nothing black.
-  float key = 0.5 + 0.5 * dot(n, cubeKey);
-  vec3 colour = base * (cubeAmbient + cubeDiffuse * key);
-  vec3 h = normalize(cubeKey + v);
-  float nh = max(dot(n, h), 0.0);
-  float spec = cubeSpec * pow(nh, cubeShine) + cubeSheen * pow(nh, cubeSheenShine);
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  colour *= mix(1.0 - cubeEdge, 1.0, smoothstep(0.0, 0.45, nv));
-  float fres = cubeFresnel * pow(1.0 - nv, 4.0);
-  vec3 r = reflect(-v, n);
-  // A soft box above (bright, slightly cool), a dim floor below.
-  float box = smoothstep(0.15, 0.75, r.y) * (0.75 + 0.25 * smoothstep(-0.6, 0.4, -r.x));
-  float floorGlow = 0.08 * smoothstep(0.0, -0.8, r.y);
-  float env = cubeEnv * (box + floorGlow) * (0.15 + fres);
-  return colour + vec3(spec) + vec3(0.97, 0.98, 1.0) * env;
-}
-`;
-
 /**
  * Lights a material with `values`. The uniforms are the material's own, so
  * setting them again only changes their values.
@@ -319,19 +294,7 @@ function shade(material: Obj, values: Shade) {
   material.userData.cubeUniforms = Object.fromEntries(Object.entries(next).map(([name, value]) => [name, { value }]));
   material.onBeforeCompile = (shader: Obj) => {
     Object.assign(shader.uniforms, material.userData.cubeUniforms);
-    // Normals turn by the model-view matrix itself, not three.js's normalMatrix:
-    // a shader that reads normalMatrix has it uploaded for every mesh on every
-    // frame (79 more WebGL calls a frame, about 10% more CPU per render). A
-    // body is scaled evenly, and a sticker's normals are made for its uneven
-    // scale (forStickerScale), so the direction is the same.
-    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace(
-      '#include <project_vertex>',
-      '#include <project_vertex>\n\tvCubeNormal = normalize(mat3(modelViewMatrix) * normal);\n\tvCubeView = -mvPosition.xyz;',
-    );
-    shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      'outgoingLight = cubeShade(outgoingLight);\n\t#include <opaque_fragment>',
-    );
+    patchShader(shader);
   };
   material.customProgramCacheKey = () => 'cube-look';
   // Lit before it is first drawn (beforeSceneRender), so there is no program
@@ -452,21 +415,214 @@ export function measureCube(player: Element, perf: CubePerf | null) {
   if (perf) perfs.set(player, perf);
 }
 
-function perfFor(vantage: Element): CubePerf | null {
+/** The host up `vantage`'s shadow roots that `match` takes, if any. */
+function hostOf<T>(vantage: Element, match: (host: Element) => T | null | undefined): T | null {
   let node: Node = vantage;
   for (let i = 0; i < 6; i++) {
     const root = node.getRootNode();
     if (!(root instanceof ShadowRoot)) return null;
-    const perf = perfs.get(root.host);
-    if (perf) return perf;
+    const found = match(root.host);
+    if (found) return found;
     node = root.host;
   }
   return null;
 }
 
+const perfFor = (vantage: Element) => hostOf(vantage, (host) => perfs.get(host));
+const playerFor = (vantage: Element) => hostOf(vantage, (host) => (players.has(host as Player) ? (host as Player) : null));
+
 setRendererReader(() => ({ software: softwareGL, gpuClass }));
 
 const noop = () => {};
+
+// A cube's first render compiles its programs, and three.js waits on this
+// thread for the link. With the shader cache cold (a first visit, a new
+// browser) that wait was most of the first frame: 100 to 650 ms in WebKit
+// on a Mac, longer on a phone. Where the browser links in the background
+// (KHR_parallel_shader_compile), a cube with its own renderer is styled and
+// its programs are compiled as soon as it asks to be drawn, and its first
+// render is held until they are linked (holdFirst): the page goes on
+// meanwhile, and the cube shows when the wait would have let it. Never
+// held: a cube made to play (a case's Play) or playing, a smart cube's live
+// cube, any cube while a solve or practice is timed (each drawn at once, as
+// before), or a cube on the renderer later cubes share (its programs are
+// made by then). Held only on a device that has not yet drawn a cube with
+// these shaders (SHADER_KEY): once one has, the browser's shader cache has
+// them, and a held render would only land after the page's other work.
+// Held at most HOLD_LIMIT_MS, and never while the page is hidden or the
+// context lost: then it is drawn the usual way.
+type FirstCompile = { renderer: Obj; materials: Set<Obj> };
+
+/**
+ * Device-only (never sent, synced or exported, and not earlier use in
+ * visitor-type.ts): the shaders this device has drawn a cube with, as
+ * cube-shader-patch.ts's SHADER_MARKER.
+ */
+export const SHADER_KEY = 'cfop:cube-shaders:v1';
+export const HOLD_LIMIT_MS = 2000;
+let shadersKnown: boolean | null = null;
+
+function shadersCompiledBefore(): boolean {
+  if (shadersKnown === null) {
+    try {
+      shadersKnown = window.localStorage.getItem(SHADER_KEY) === SHADER_MARKER;
+    } catch {
+      shadersKnown = false;
+    }
+  }
+  return shadersKnown;
+}
+
+/** After a cube's first frame drawn lit on a GPU with its programs linked. */
+function rememberShaders(renderer: Obj) {
+  if (shadersCompiledBefore() || softwareGL !== false) return;
+  try {
+    if (renderer.getContext().isContextLost()) return;
+    const programs: Obj[] = renderer.info.programs ?? [];
+    if (!programs.some((program) => program.cacheKey.includes('cube-look') && program.diagnostics?.runnable !== false)) return;
+    if (programs.some((program) => program.diagnostics?.runnable === false)) return;
+  } catch {
+    return;
+  }
+  shadersKnown = true;
+  setTimeout(() => {
+    try {
+      window.localStorage.setItem(SHADER_KEY, SHADER_MARKER);
+    } catch {
+      // Storage blocked or full: held again on the next visit, nothing else.
+    }
+  }, 0);
+}
+const firstCompiles = new WeakMap<Obj, FirstCompile | Promise<FirstCompile | null> | null>();
+// False once a renderer is found without background links (SwiftShader):
+// nothing is compiled ahead or held on this page from then on.
+let parallelLinks: boolean | null = null;
+const playing = new WeakSet<Player>();
+
+async function compileFirst(vantage: Obj): Promise<FirstCompile | null> {
+  try {
+    if (vantage.rendererIsShared) return null;
+    const [scene, renderer, camera] = await Promise.all([vantage.scene?.scene?.(), vantage.renderer(), vantage.camera()]);
+    if (!scene || typeof renderer?.compile !== 'function') return null;
+    parallelLinks = !!renderer.extensions?.has?.('KHR_parallel_shader_compile');
+    if (!parallelLinks) return null;
+    beforeSceneRender(renderer, scene);
+    // The floating hints (BackSide) are left out: a first render draws none
+    // of them on most cubes, and compile takes every mesh, seen or not.
+    const hints: [Obj, Obj][] = [];
+    let meshes = 0;
+    scene.traverse((node: Obj) => {
+      if (!node.isMesh) return;
+      meshes++;
+      if (node.material?.side === BACK_SIDE) hints.push([node, node.material]);
+    });
+    if (!meshes) return null;
+    for (const [node] of hints) node.material = null;
+    try {
+      return { renderer, materials: renderer.compile(scene, camera) };
+    } finally {
+      for (const [node, material] of hints) node.material = material;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Starts compiling `vantage`'s programs, once its cube is there to compile. */
+function startFirstCompile(vantage: Obj) {
+  if (parallelLinks === false || firstCompiles.has(vantage)) return;
+  const started = compileFirst(vantage);
+  firstCompiles.set(vantage, started);
+  void started.then((done) => {
+    // No cube yet: tried again on its next ask or render.
+    if (firstCompiles.get(vantage) === started) {
+      if (done) firstCompiles.set(vantage, done);
+      else firstCompiles.delete(vantage);
+    }
+  });
+}
+
+function linked({ renderer, materials }: FirstCompile): boolean {
+  for (const material of materials) {
+    const program = renderer.properties?.get(material)?.currentProgram;
+    if (program && program.isReady?.() === false) return false;
+  }
+  return true;
+}
+
+function mayHold(vantage: Obj, compile: FirstCompile): boolean {
+  if (getTimerFocus() || perfFor(vantage)?.live || document.visibilityState === 'hidden') return false;
+  try {
+    if (compile.renderer.getContext().isContextLost()) return false;
+  } catch {
+    return false;
+  }
+  const player = playerFor(vantage);
+  return !player || (!playing.has(player) && !drawnAtOnce.has(player));
+}
+
+// A link from a warm cache takes a few to 20 ms: checked in each task for
+// 40 ms, the cube is drawn as soon as a blocking first render would have
+// drawn it; after that, once a frame (or 50 ms) up to HOLD_LIMIT_MS.
+const FINE_CHECKS_MS = 40;
+let yieldChannel: MessageChannel | null = null;
+const yielded: (() => void)[] = [];
+
+/** Resolves in a task of its own, at once (no timer's minimum delay). */
+function nextTask(): Promise<void> {
+  if (!yieldChannel) {
+    yieldChannel = new MessageChannel();
+    yieldChannel.port1.onmessage = () => yielded.shift()?.();
+  }
+  return new Promise((resolve) => {
+    yielded.push(resolve);
+    yieldChannel!.port2.postMessage(null);
+  });
+}
+
+/** Holds `vantage`'s first render until its programs are linked (see above). */
+async function holdFirst(vantage: Obj): Promise<void> {
+  startFirstCompile(vantage);
+  let compile = firstCompiles.get(vantage);
+  if (compile instanceof Promise) compile = await compile;
+  if (!compile || linked(compile) || !mayHold(vantage, compile)) return;
+  const start = performance.now();
+  for (;;) {
+    const waited = performance.now() - start;
+    if (waited >= HOLD_LIMIT_MS) return;
+    if (waited < FINE_CHECKS_MS) await nextTask();
+    // A frame, or at most 50 ms (a hidden page has no frames).
+    else await new Promise((resolve) => { requestAnimationFrame(resolve); setTimeout(resolve, 50); });
+    if (linked(compile) || !mayHold(vantage, compile)) return;
+  }
+}
+
+// Players drawn at once whatever their cache (a case's Play: drawOnPage's `atOnce`).
+const drawnAtOnce = new WeakSet<Player>();
+
+/** Never holds `player`'s first frame for its shaders (a cube made to play at once). */
+export function drawAtOnce(player: HTMLElement) {
+  drawnAtOnce.add(player as Player);
+}
+
+// Each player's first drawn frame (drawOnPage's onDrawn waits for it).
+const drawnPlayers = new WeakMap<Player, { promise: Promise<void>; resolve: () => void }>();
+
+function drawnEntry(player: Player) {
+  let entry = drawnPlayers.get(player);
+  if (!entry) {
+    let resolve = noop;
+    const promise = new Promise<void>((done) => { resolve = done; });
+    entry = { promise, resolve };
+    drawnPlayers.set(player, entry);
+  }
+  return entry;
+}
+
+/** Resolves once `player`'s cube has drawn a frame. */
+export function whenDrawn(player: HTMLElement): Promise<void> {
+  return drawnEntry(player as Player).promise;
+}
 
 /** Hooks every vantage made from now on (cube-colors.ts calls it as cubing/twisty loads). */
 export function hookCubeScenes() {
@@ -475,12 +631,15 @@ export function hookCubeScenes() {
   const render = proto.render;
   const scheduleRender = proto.scheduleRender;
   const hooked = new WeakSet<Obj>();
+  const drawn = new WeakSet<Obj>();
   proto.cubeLookHooked = true;
-  // A frame's time for cube-perf.ts: from the frame it asks in to the frame it is drawn in.
   if (typeof scheduleRender === 'function') {
     proto.scheduleRender = function (this: Obj) {
+      // A frame's time for cube-perf.ts: from the frame it asks in to the frame it is drawn in.
       const perf: CubePerf | undefined = this.cubePerf;
       if (perf) cubeAsked(perf);
+      // Its first frame's programs start compiling before that frame.
+      if (!shadersCompiledBefore() && !drawn.has(this)) startFirstCompile(this);
       return scheduleRender.call(this);
     };
   }
@@ -489,19 +648,29 @@ export function hookCubeScenes() {
       hooked.add(this);
       const scene = await this.scene?.scene?.();
       const perf = perfFor(this);
-      if (scene && perf) {
-        this.cubePerf = perf;
-        scene.onBeforeRender = (renderer: Obj, drawn: Obj) => {
-          cubeRenderStart(perf, performance.now());
-          beforeSceneRender(renderer, drawn);
-        };
+      const player = playerFor(this);
+      if (scene) {
+        if (perf) this.cubePerf = perf;
+        scene.onBeforeRender = perf
+          ? (renderer: Obj, shown: Obj) => {
+            cubeRenderStart(perf, performance.now());
+            beforeSceneRender(renderer, shown);
+          }
+          : beforeSceneRender;
+        let measuring = !!perf;
         scene.onAfterRender = (renderer: Obj) => {
-          if (!cubeRenderEnd(perf, renderer, !!softwareGL)) scene.onAfterRender = noop;
+          if (measuring && perf) measuring = cubeRenderEnd(perf, renderer, !!softwareGL);
+          if (!drawn.has(this) && renderer.info.render.calls > 0) {
+            drawn.add(this);
+            firstCompiles.delete(this);
+            rememberShaders(renderer);
+            if (player) drawnEntry(player).resolve();
+          }
+          if (!measuring && drawn.has(this)) scene.onAfterRender = noop;
         };
-      } else if (scene) {
-        scene.onBeforeRender = beforeSceneRender;
       }
     }
+    if (!drawn.has(this) && !shadersCompiledBefore()) await holdFirst(this);
     return render.apply(this, args);
   };
 }
@@ -513,12 +682,22 @@ export function hookCubeScenes() {
 export async function styleCube(player: Player): Promise<void> {
   watchTheme();
   players.add(player);
+  // Whether it is playing: a playing cube's first render is never held.
+  const model = (player as Player & { experimentalModel?: { playingInfo?: Obj } }).experimentalModel;
+  const onPlaying = ({ playing: on }: { playing: boolean }) => { if (on) playing.add(player); else playing.delete(player); };
+  model?.playingInfo?.addFreshListener?.(onPlaying);
+  unlisten.set(player, () => model?.playingInfo?.removeFreshListener?.(onPlaying));
   await player.experimentalCurrentThreeJSPuzzleObject();
   if (!players.has(player)) return;
   void redraw(player);
 }
 
+const unlisten = new WeakMap<Player, () => void>();
+
 /** Forgets a player taken off the page. */
 export function forgetCube(player: Player) {
   players.delete(player);
+  playing.delete(player);
+  unlisten.get(player)?.();
+  unlisten.delete(player);
 }

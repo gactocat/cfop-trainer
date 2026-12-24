@@ -156,7 +156,8 @@ export function F2L3DPlayer({
     player.setAttribute('back-view', 'none');
     player.style.width = '100%';
     player.style.height = '100%';
-    const unwatch = drawOnPage(player, flatUntilDrawn ? { onDrawn: () => setDrawn3D(true) } : {});
+    // A player told to its caller is played at once (CasePlayback): its first frame is never held.
+    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...(flatUntilDrawn && { onDrawn: () => setDrawn3D(true) }) });
     (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = f2lStickeringMask(lastLayerFace(holding));
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);

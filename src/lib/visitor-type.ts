@@ -33,6 +33,7 @@ const IGNORED = new Set([
   'cfop:display:v1', // the theme and language last shown
   'cfop:last-screen:v1', // the page last open
   'cfop:diagnostics:v1',
+  'cfop:cube-shaders:v1', // a cube drawn once, so its shaders are in the browser's cache (cube-look.ts)
 ]);
 /** Algorithm lists, written with the preset algorithms when a list is first shown. */
 const ALGORITHM_KEYS = new Set(['pll-app:algorithms:v1', 'pll-app:f2l-algorithms:v1', 'pll-app:oll-algorithms:v1']);

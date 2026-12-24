@@ -73,7 +73,8 @@ export function LastLayerPlayer({
       player.style.width = '100%';
       player.style.height = '100%';
       const shown = player;
-      unwatch = drawOnPage(shown, { view });
+      // A player told to its caller is played at once (CasePlayback): its first frame is never held.
+      unwatch = drawOnPage(shown, { view, atOnce: !!tell.current });
       // The 3D case shows the hidden top rows (back and left) beside it.
       if (view === '3d') unfollow = showHiddenTopRows(shown, mask ?? null);
       host.appendChild(player);

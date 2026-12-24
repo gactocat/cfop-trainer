@@ -384,7 +384,13 @@ shown).
 - 3D players (`F2L3DPlayer`, `Pll3DPlayer`) each hold a WebGL context. Mount
   them lazily / on demand in lists to avoid exhausting contexts. A screen that always shows
   one, or a press that opens one, starts loading cubing.js's 3D code early
-  (`warmCube3D`, `useWarmCube`); never where no 3D cube is shown.
+  (`warmCube3D`, `useWarmCube`); never where no 3D cube is shown. A cube's first frame
+  waits for its shaders to link without blocking the page (`holdFirst` in
+  `lib/cube-look.ts`, at most 2 s), but not a cube that is playing, live or
+  timed, and only until the device has drawn one with these shaders: a
+  device-only key (`cfop:cube-shaders:v1`, never sent, synced or exported)
+  holds cubing's version and a hash of the shader patch
+  (`lib/cube-shader-patch.ts`, `scripts/verify-shader-marker.mts`).
 - Commits: Conventional Commits with a scope (`feat(f2l): ...`,
   `fix(pll): ...`, `chore: ...`). Explain the why in the body.
 

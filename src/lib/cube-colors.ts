@@ -8,7 +8,7 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { FACELET_SCALE, forgetCube, hookCubeScenes, measureCube, styleCube } from '@/lib/cube-look';
+import { drawAtOnce, FACELET_SCALE, forgetCube, HOLD_LIMIT_MS, hookCubeScenes, measureCube, styleCube, whenDrawn } from '@/lib/cube-look';
 import { endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
 import { watchDarkTheme } from '@/lib/theme-scheme';
 
@@ -163,6 +163,8 @@ let playerSheet: CSSStyleSheet | null = null;
  * as its edges need (supersample). Returns the way to stop following the
  * theme. A 3D one tells `onDrawn` once it has been drawn in the look, and
  * is measured for the field (cube-perf.ts; `kind`: VirtualCube's or a case's).
+ * `atOnce` marks a cube made to play, whose first frame never waits for its
+ * shaders to link (cube-look.ts's holdFirst).
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
@@ -171,7 +173,7 @@ let playerSheet: CSSStyleSheet | null = null;
  * `contentWrapper`, the player's public wrapper, as cubing.js adds its own;
  * it is added first, hence `!important` over the panel.
  */
-export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = 'case' }: { view?: '2d' | '3d'; onDrawn?: () => void; kind?: CubeKind } = {}): () => void {
+export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = 'case', atOnce = false }: { view?: '2d' | '3d'; onDrawn?: () => void; kind?: CubeKind; atOnce?: boolean } = {}): () => void {
   player.setAttribute('background', 'none');
   player.setAttribute('hint-facelets', 'none');
   const root = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
@@ -188,22 +190,33 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = '
   player.setAttribute('experimental-facelet-scale', String(FACELET_SCALE));
   const perf = startCubePerf(kind);
   measureCube(player, perf);
+  // A cube made to play draws its first frame at once, its shaders or not (cube-look.ts).
+  if (atOnce) drawAtOnce(player);
   // After the caller has put the player on the page (cubing.js builds a
   // player's cube once it is there).
+  let fallback: ReturnType<typeof setTimeout> | undefined;
   queueMicrotask(() => {
     if (!player.isConnected) return;
     const styled = Promise.all([styleCube(player as Styled), supersample(player)]);
     // Told once a frame in the look has been drawn (the render it asks for,
     // then one more frame), with cubing.js's own fade-ins at their end: the
-    // cube is shown whole at once, in place of what stood for it.
+    // cube is shown whole at once, in place of what stood for it. Never
+    // before its first frame, which waits for its shaders on a first visit.
     if (onDrawn) {
-      void styled.then(() => endFadeIns(player)).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      // At most HOLD_LIMIT_MS and a second later (a cube that never draws);
+      // the timer is cleared once drawn or gone, so it never keeps the player.
+      const drawn = Promise.race([
+        whenDrawn(player).then(() => clearTimeout(fallback)),
+        new Promise((resolve) => { fallback = setTimeout(resolve, HOLD_LIMIT_MS + 1000); }),
+      ]);
+      void Promise.all([styled, drawn]).then(() => endFadeIns(player)).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!player.isConnected) return;
         void endFadeIns(player).then(() => { if (player.isConnected) onDrawn(); });
       })), () => {});
     }
   });
   return () => {
+    clearTimeout(fallback);
     unwatch();
     forgetCube(player as Styled);
     endCubePerf(perf);
