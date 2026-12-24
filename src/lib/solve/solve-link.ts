@@ -6,10 +6,16 @@
 // every length, range and the turns against the stages they claim, so a
 // broken or forged link is refused rather than drawn. Pure, shared by the
 // app and the server (the link's card); see scripts/verify-solve-link.mts.
+//
+// A solve with holds (holds.ts) is written as version 2 (its first 8 bits
+// 4, as 2 and 3 are a practice attempt's): version 1's fields, its times to
+// the millisecond (a change of holding joins a turn by a few of them), then
+// the holds. Every other solve is written as version 1, as before.
 
 import { FACES } from '@/lib/smart-cube/cube-state';
 import { colourFrame, CUBE_COLOURS, CUBE_HOLDINGS, fitsTop, holdingColours, holdingFrame, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
+import { MAX_HOLDS, parseHolds, planHolds, type Hold } from '@/lib/smart-cube/holds';
 import { cfopMoveCount, type CfopSplit, type TimedTurn } from '@/lib/solve/cfop-split';
 import { splitMode } from '@/lib/solve/mode-record';
 import { replayRecord, sameEnds, SOLVE_EVENTS, type SolveRecord } from '@/lib/solve/solve-record';
@@ -19,6 +25,10 @@ export const SOLVE_LINK_PATH = '/s';
 export const SOLVE_LINK_PARAM = 'd';
 /** The format written now; reading knows every version up to it. */
 export const SOLVE_LINK_VERSION = 1;
+/** The first 8 bits of version 2, a solve with holds. */
+export const SOLVE_LINK_HOLDS_VERSION = 4;
+/** Version 2's times are kept to this. */
+const HOLDS_TICK_MS = 1;
 /** The longest data read, in characters (about 1,500 turns). */
 export const SOLVE_LINK_MAX = 4096;
 export const MAX_TURNS = 2000;
@@ -32,7 +42,7 @@ export const SHARED_ID = 'shared';
 const SHARED_AT = new Date(0).toISOString();
 
 /** What a link keeps of a record. */
-type Shared = Pick<SolveRecord, 'event' | 'timer' | 'ms' | 'penalty' | 'inspectionMs' | 'scramble' | 'holding' | 'scrambleHolding' | 'crossColour' | 'turns' | 'split'>;
+type Shared = Pick<SolveRecord, 'event' | 'timer' | 'ms' | 'penalty' | 'inspectionMs' | 'scramble' | 'holding' | 'scrambleHolding' | 'crossColour' | 'turns' | 'split' | 'holds'>;
 
 // --- Bits
 
@@ -183,11 +193,11 @@ export function readScramble(r: Reader): string {
   return text;
 }
 
-/** The time steps between turns, from the first (at 0): rounded to TICK_MS, never back. */
-export function turnTicks(turns: readonly TimedTurn[]): number[] {
+/** The time steps between turns, from the first (at 0): rounded to `tick` (TICK_MS), never back. */
+export function turnTicks(turns: readonly TimedTurn[], tick = TICK_MS): number[] {
   let before = 0;
   return turns.map((turn) => {
-    const at = Math.max(before, Math.round(turn.t / TICK_MS));
+    const at = Math.max(before, Math.round(turn.t / tick));
     const step = at - before;
     before = at;
     return step;
@@ -204,7 +214,9 @@ export function bestK(values: readonly number[]): number {
 
 function writeShared(s: Shared): Uint8Array | null {
   const w = new Writer();
-  w.put(SOLVE_LINK_VERSION, 8);
+  const holds = s.holds && s.turns ? parseHolds(s.holds) : null;
+  const tick = holds ? HOLDS_TICK_MS : TICK_MS;
+  w.put(holds ? SOLVE_LINK_HOLDS_VERSION : SOLVE_LINK_VERSION, 8);
   w.put(SOLVE_EVENTS.indexOf(s.event), 2);
   w.put(s.timer === 'cube' ? 1 : 0, 1);
   w.put(PENALTIES.indexOf(s.penalty), 2);
@@ -236,7 +248,7 @@ function writeShared(s: Shared): Uint8Array | null {
 
   w.put(s.turns ? 1 : 0, 1);
   if (s.turns) {
-    const ticks = turnTicks(s.turns);
+    const ticks = turnTicks(s.turns, tick);
     const k = bestK(ticks);
     w.eg(s.turns.length, 6);
     w.put(k, 3);
@@ -258,12 +270,53 @@ function writeShared(s: Shared): Uint8Array | null {
       before = end;
     }
   }
+  if (holds) writeHolds(w, holds);
   return w.bytes();
+}
+
+/**
+ * Version 2's holds: how many, then each holding (5 bits) and its time to
+ * the millisecond: the first's from the first turn (a sign, then how far),
+ * each other's after the one before.
+ */
+function writeHolds(w: Writer, holds: readonly Hold[]) {
+  const at = holds.map((h) => Math.round(h.t / HOLDS_TICK_MS));
+  const steps = at.slice(1).map((t, i) => Math.max(0, t - at[i]));
+  const k = bestK(steps);
+  w.eg(holds.length - 1, 2);
+  w.put(k, 3);
+  holds.forEach((hold, i) => {
+    w.put(holdingIndex(hold.holding), 5);
+    if (i === 0) {
+      w.put(at[0] < 0 ? 1 : 0, 1);
+      w.eg(Math.min(DAY_MS, Math.abs(at[0])), 6);
+    } else w.eg(steps[i - 1], k);
+  });
+}
+
+function readHolds(r: Reader): Hold[] {
+  const count = r.eg(2, MAX_HOLDS - 1) + 1;
+  const k = r.get(3);
+  const holds: Hold[] = [];
+  let at = 0;
+  for (let i = 0; i < count; i++) {
+    const h = r.get(5);
+    if (h >= HOLDINGS.length) throw new Error('holding');
+    if (i === 0) {
+      const negative = r.get(1);
+      at = r.eg(6, DAY_MS / HOLDS_TICK_MS) * (negative ? -1 : 1);
+    } else at += r.eg(k, DAY_MS / HOLDS_TICK_MS);
+    if (Math.abs(at * HOLDS_TICK_MS) > DAY_MS) throw new Error('range');
+    holds.push({ t: at * HOLDS_TICK_MS, holding: HOLDINGS[h] });
+  }
+  return holds;
 }
 
 function readShared(bytes: Uint8Array): Shared {
   const r = new Reader(bytes);
-  if (r.get(8) !== 1) throw new Error('version');
+  const version = r.get(8);
+  if (version !== SOLVE_LINK_VERSION && version !== SOLVE_LINK_HOLDS_VERSION) throw new Error('version');
+  const tick = version === SOLVE_LINK_HOLDS_VERSION ? HOLDS_TICK_MS : TICK_MS;
   const event = SOLVE_EVENTS[r.get(2)];
   const timer = r.get(1) ? 'cube' : 'hand';
   const p = r.get(2);
@@ -303,9 +356,9 @@ function readShared(bytes: Uint8Array): Shared {
     for (let i = 0; i < count; i++) {
       const code = r.get(4);
       if (code >= 12) throw new Error('turn');
-      at += r.eg(k, DAY_MS / TICK_MS);
-      if (at * TICK_MS > DAY_MS) throw new Error('range');
-      turns.push({ face: FACES[code >> 1], amount: code & 1 ? 3 : 1, t: at * TICK_MS });
+      at += r.eg(k, DAY_MS / tick);
+      if (at * tick > DAY_MS) throw new Error('range');
+      turns.push({ face: FACES[code >> 1], amount: code & 1 ? 3 : 1, t: at * tick });
     }
   }
   let split: CfopSplit | undefined;
@@ -321,6 +374,9 @@ function readShared(bytes: Uint8Array): Shared {
     }
     split = { cross: FACES[c], ends };
   }
+  // Version 2 has holds, and so turns.
+  const holds = version === SOLVE_LINK_HOLDS_VERSION ? readHolds(r) : undefined;
+  if (holds && !turns) throw new Error('holds');
   if (!r.done()) throw new Error('trailing');
   return {
     event, timer, ms, scramble,
@@ -331,6 +387,7 @@ function readShared(bytes: Uint8Array): Shared {
     ...(crossColour ? { crossColour } : {}),
     ...(turns ? { turns } : {}),
     ...(split ? { split } : {}),
+    ...(holds ? { holds } : {}),
   };
 }
 
@@ -339,6 +396,7 @@ function holdsTogether(s: Shared): boolean {
   const frame = (s.scrambleHolding && colourFrame(s.scrambleHolding)) ?? holdingFrame('white-green');
   if (!planSetup(s.scramble, frame)) return false;
   if (!s.turns !== !s.split) return false;
+  if (s.holds && !parseHolds(s.holds)) return false;
   if (!s.turns || !s.split) return true;
   if (s.split.ends.some((end) => end >= s.turns!.length)) return false;
   const replay = replayRecord(s);
@@ -349,14 +407,14 @@ function holdsTogether(s: Shared): boolean {
 function asRecord(s: Shared): SolveRecord {
   return {
     id: SHARED_ID, version: 1, recordedAt: SHARED_AT, ...s,
-    ...(s.turns && s.split ? { moveCount: cfopMoveCount(s.turns, s.split) } : {}),
+    ...(s.turns && s.split ? { moveCount: cfopMoveCount(s.turns, s.split, null, s.holds ? planHolds(s.turns, s.holds) : null) } : {}),
   };
 }
 
 /** The solve's data for its link; null when it cannot be read back (turns that do not replay to its stages). */
 export function encodeSolveLink(record: SolveRecord): string | null {
-  const { event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split } = record;
-  const bytes = writeShared({ event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split });
+  const { event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split, holds } = record;
+  const bytes = writeShared({ event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split, holds });
   const data = bytes && toBase64Url(bytes);
   return data && data.length <= SOLVE_LINK_MAX && decodeSolveLink(data) ? data : null;
 }

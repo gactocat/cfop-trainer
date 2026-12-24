@@ -812,7 +812,24 @@ time itself is kept to the millisecond. The move count is not kept: it is
 counted again from the turns and stages, as the screens count it.
 
 A newer version keeps the first 8 bits as its number, so a link from it is
-refused here rather than misread; this version reads version 1 only.
+refused here rather than misread; this version reads versions 1 and 2.
+
+Version 2 is a solve with holds (see A solve from a video), and only such
+a solve is written as version 2: every other record gives version 1, byte
+for byte as before. Its first 8 bits are `4` (2 and 3 are a practice
+attempt's), then version 1's fields with turn times in 1 ms (a change of
+holding joins a turn by a few milliseconds), then:
+
+| Field | Bits |
+| --- | --- |
+| holds | Exp-Golomb k=2 count less one, 3 bits k, then for each a holding (5 bits, as above) and its time: the first's a sign bit and Exp-Golomb k=6 of ms from the first turn, each other's Exp-Golomb with that k of ms after the one before |
+
+Reading refuses version 2 data as version 1's, and also holds without
+turns, more than 500, a holding past the 24, times past a day either way,
+and holds that go back in time. Reading the holds against the turns is
+bounded (a move is at most 8 quarter turns, a change is tried against at
+most 16 turns), so any data of the longest length reads in a few ms, in
+the page and in the server code that draws the link's card.
 Reading refuses data longer than 4,096 characters, a value out of its range
 (times up to a day, 2,000 turns, 64 packed moves, 200 characters of text),
 bits left over past the last byte's zeros, a scramble that cannot be
@@ -1098,7 +1115,97 @@ to time with a smart cube's times, each move's `at` in the payload; even
 stretches without). Its link is
 under Share link above.
 
+## A solve from a video
+
+A solve read from a video (by a developer's tool now, later perhaps by the
+iOS app) knows more than a smart cube reports: how the cube was held in the
+hands. A record may carry it as `holds`: `{ t, holding: { top, front } }`,
+on the turns' clock, the first how it was held from the start and each
+after it a change (`lib/smart-cube/holds.ts`). Nothing in the app makes
+such a record yet; one opens from a version 2 share link. `turns` keep
+their meaning (outer turns seen from the centres), and a record without
+`holds` reads exactly as before.
+
+With holds, the turns are read by them instead of the 60 ms window
+(`readTurns`' `held`, `planHolds`). A wide turn or slice turns the centres
+too, so it arrives as an outer turn (or two opposite ones) with a change
+of holding about the same axis: f is B with z, r is L with x, M is R and
+L' with x'. A change joins the turns near it as one move only when it is
+exactly the rotation they explain (same axis, way and amount) and it is
+at most 40 ms from the nearest of them (every turn of the move within
+120 ms, for a half turn's two quarters or an M2's two pairs): a video's
+frames are 33 ms apart at 30 fps, so a change read from one lands within a
+frame or so of the turn that made it, while a rotation made after a turn
+is a motion of its own. Any other change is a rotation (x, y,
+z, about one axis each), placed before the first turn after it.
+Rotations in a row on one axis merge as turns of one face do (y y' is
+none, y y is y2). Rotations count no move; a wide turn and a slice count
+one. A stage's recognition still runs to its first turn, rotations
+included. A stage that ends between a slice's two turns reads its parts
+as outer turns and the rotation after them, as the window does.
+
+The replay turns the cube in the hands as the holds say: a wide turn or
+slice is one motion, a rotation a step of its own (played at the pace of a
+turn, not counted in the move count by the buttons), and every step,
+stage and point on the timeline lands on its holding. Developer mode's
+time scale moves the holds with the turns, a change near a turn keeping
+its distance from it, so a solve reads the same scaled, in its link too.
+
+The holds travel with the record wherever it goes: the device keeps the
+record whole, the account's `solves` row keeps it as `jsonb` (64 KB at
+most), and parsing keeps fields it does not know. An older version (a
+stale tab, the iOS 1.0 build) reads such a record as one without holds
+and keeps `holds` when it saves a change (a penalty, a star), but a link
+it makes is version 1, without them. A record whose `holds` cannot be read
+is kept without them.
+
+Before visitors can make version 2 links, the privacy policy's sentence on
+share links (`privacy.data.body`: "the link itself contains that solve…")
+has to say that the link also holds how the cube was held.
+
+### Making a link
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/holds-link.mts solve.json [--origin https://cfop.app]
+```
+
+prints the link on stdout and each stage's moves as read on stderr. Its
+input, a JSON object:
+
+- `scramble`: face moves, white top and green front unless
+  `scrambleHolding` (`{ top, front }`) says otherwise.
+- `turns`: `{ face, amount, t }`, outer turns in the centres' frame (white
+  U, green F): `face` one of U R F D L B, `amount` 1 clockwise, 3 or -1
+  counter-clockwise, 2 two quarters at once; `t` in ms.
+- `holds`: `{ t, holding: { top, front } }` in time order, colours white,
+  yellow, green, blue, red, orange; the first is how it was held before.
+
+Times may start anywhere, on one clock for turns and holds. The solve
+starts at its first turn (0 on its clock, as the cube's timer does) and
+ends at the turn that solves the cube from the scramble; later turns are
+left out. It is held from the start as the holds say 120 ms before the
+first turn (a change that close may be part of the first move); changes
+before that are left out, later ones kept with their times from the first
+turn. Other fields (a `notation`, a `note`) are ignored.
+
 ## Checks
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
+```
+
+Solves with holds, made up and turned by a stand-in solver: a rotation in a
+pause, wide turns of every face either way with the change before and
+after the turn, M, M2, M' and E, S, a rotation right after an unrelated
+turn and after a turn on its axis the other way, a change just outside
+the window, rotations merging in a pause, and a wide first move. Each reads
+as made, every move is held as the holds say, every replay step plays in
+cubing.js from the cube before to the cube after (and as setup-guide.ts
+reads it), the stages, moves and replay agree, a solve scaled in developer
+mode and its link read the same, version 2 round trips to the millisecond
+and a record without holds writes version 1; storage keeps holds and drops
+broken ones; cut, flipped and hostile version 2 data is refused or read in
+time.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts

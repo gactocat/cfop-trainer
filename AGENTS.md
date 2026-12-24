@@ -171,6 +171,11 @@ shown).
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into
   the URL (no database; format in `docs/solve.md`).
+  A record may also carry `holds`, how the cube was held in the hands (read
+  from a video; none the app makes yet, `lib/smart-cube/holds.ts`): its
+  turns are then read by them as wide turns, slices and rotations, the
+  replay turns the cube as held, and its link is version 2 (`docs/solve.md`,
+  A solve from a video; `scripts/holds-link.mts` makes one from JSON).
   A practice attempt's result (`components/PracticeResult.tsx`) is laid out
   as a solve's and shares the same way: its image and its link (`/s`, its
   first byte 2, `lib/practice-link.ts`); see `docs/solve.md`. A smart

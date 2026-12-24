@@ -3,12 +3,14 @@
 // Recog's percent over Exec's, so the formatters' Exec scale gives each part
 // its own percent. Everything read from the record follows: the stages'
 // times (recognition plus execution), the solve's time (their sum), the
-// recognition's share, TPS, averages and the replay's pace. A solve timed by
-// hand, or with the two percents equal, is shown as it is.
+// recognition's share, TPS, averages and the replay's pace, and the holds'
+// times (holds.ts' retimeHolds). A solve timed by hand, or with the two
+// percents equal, is shown as it is.
 //
 // The shown record is for the screen only: measuredRecord gives back the one
 // to save; a link or a post is written by shown-link.ts.
 
+import { retimeHolds } from '@/lib/smart-cube/holds';
 import { stageEnds } from '@/lib/solve/cfop-split';
 import { markShown, measuredRecord } from '@/lib/solve/measured-record';
 import { readModeRecord } from '@/lib/solve/mode-record';
@@ -43,6 +45,7 @@ export function stretchedSolve(record: SolveRecord, stretch: number): SolveRecor
   });
   const last = turns.length - 1;
   const shown: SolveRecord = { ...base, turns: shownTurns, ms: base.ms + shownTurns[last].t - turns[last].t };
+  if (base.holds) shown.holds = retimeHolds(base.holds, turns.map((turn) => turn.t), shownTurns.map((turn) => turn.t));
   markShown(shown, base);
   shownOf.set(base, { stretch, shown });
   return shown;

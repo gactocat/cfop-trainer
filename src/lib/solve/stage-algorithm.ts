@@ -130,11 +130,12 @@ export function recordLastLayer(record: SolveRecord): Partial<Record<LastLayerSt
     ends.forEach(({ stage, end }, i) => {
       const from = i === 0 ? -1 : ends[i - 1].end;
       const own = turns.slice(from + 1, end + 1);
-      const begun = frame;
-      frame = readTurns(own, frame).frame;
+      const held = reading.held ? { plan: reading.held, offset: from + 1 } : null;
+      const begun = held ? held.plan.frames[held.offset] : frame;
+      frame = readTurns(own, frame, { held }).frame;
       if (stage !== 'oll' && stage !== 'pll' || own.length === 0) return;
       const met = cases[stage];
-      const marks = markSlips(own, begun);
+      const marks = markSlips(own, begun, undefined, held);
       const slipped = marks.slips.some(Boolean) || marks.dropped.some((d) => d.length > 0);
       const algorithm = met && !('skip' in met) ? matchedAlgorithm(own, begun, reading.split.cross, stage, met.id) : null;
       out[stage] = { algorithm, marks, slipped };

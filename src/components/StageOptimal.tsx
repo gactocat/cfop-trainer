@@ -83,7 +83,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
   const down = request.stage === 'cross' ? request.colour : FACE_COLOUR[request.cross];
   const solutions = optimal.solutions;
   const own = useMemo(() => replay.moves.slice(span.from, span.to).map((m) => m.move), [replay, span]);
-  const count = own.length;
+  // Whole-cube rotations (a solve with holds) are steps but no moves.
+  const count = useMemo(() => replay.moves.slice(span.from, span.to).filter((m) => !m.rotation).length, [replay, span]);
   // Each from its start held with its cross at the bottom, the moves after that.
   const steps = useMemo<PlaySteps[]>(() => [
     heldDown(start, down, start.frame, replay.points.slice(span.from + 1, span.to + 1), own),

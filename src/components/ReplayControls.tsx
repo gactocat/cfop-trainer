@@ -40,6 +40,9 @@ export interface ReplayState {
   pace: number;
 }
 
+/** The moves made by a step: whole-cube rotations (a solve with holds) are steps but no moves. */
+const counted = (replay: SolveReplay, step: number) => (replay.moves.some((m) => m.rotation) ? replay.moves.slice(0, step).filter((m) => !m.rotation).length : step);
+
 /** The solve's clock at a step: 0 before the first move, then when each move was made. */
 const clockAt = (replay: SolveReplay, step: number) => step === 0 ? 0 : replay.moves[step - 1].t;
 
@@ -196,7 +199,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
       </StepButtons>
       {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
       <p data-ui="ReplayControls.position" aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-        <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
+        <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{state.timed ? counted(replay, step) : step}</span>/<span className="text-[10px]">{state.timed ? counted(replay, last) : last}</span>
         {state.stage && <span className="sr-only"> {t(STAGE_LABEL[state.stage])}</span>}
       </p>
     </div>

@@ -8,14 +8,17 @@
 //
 // A turn's time also decides whether it reads with another as a slice
 // (slice-moves.ts), so where scaling would change that the turns keep their
-// measured gaps (scaledTimes): the moves read as measured.
+// measured gaps (scaledTimes): the moves read as measured. So do the turns
+// of a wide turn or slice read with holds, and a change of holding near a
+// turn keeps its distance from it (holds.ts' retimeHolds).
 
+import { retimeHolds } from '@/lib/smart-cube/holds';
 import { SLICE_WINDOW_MS } from '@/lib/smart-cube/slice-moves';
 import type { Face } from '@/lib/smart-cube/cube-state';
 import type { SharedAttempt } from '@/lib/practice-link';
 import { measuredRecord } from '@/lib/solve/measured-record';
 import { recognitionTurns, stretchedSolve } from '@/lib/solve/shown-solve';
-import type { SolveRecord } from '@/lib/solve/solve-record';
+import { recordHoldPlan, type SolveRecord } from '@/lib/solve/solve-record';
 import type { ShownScales } from '@/lib/shown-time';
 
 const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
@@ -30,13 +33,15 @@ const sameAxis = (a: Face, b: Face) => a === b || OPPOSITE[a] === b;
  * stage runs from one `fixed` gap, its recognition, to the next), so each
  * stage and the last turn come where the times shown put them.
  */
-function scaledTimes(turns: readonly { face: Face }[], at: readonly number[], first: number, scaledGap: (k: number) => number, fixed: (k: number) => boolean = () => false): number[] {
+function scaledTimes(turns: readonly { face: Face }[], at: readonly number[], first: number, scaledGap: (k: number) => number, fixed: (k: number) => boolean = () => false, joined: (k: number) => boolean = () => false): number[] {
   const gaps = at.map((_, k) => (k === 0 ? 0 : scaledGap(k)));
   const kept = at.map(() => false);
   for (let a = 0; a < at.length;) {
     let b = a;
     while (b + 1 < at.length && sameAxis(turns[b].face, turns[b + 1].face)) b++;
+    // A run with a move read with holds keeps its gaps, as one that would carry a slice across the window.
     let crosses = false;
+    for (let k = a; k <= b && !crosses; k++) crosses = joined(k);
     for (let i = a; i < b && !crosses; i++) {
       let scaled = 0;
       for (let j = i + 1; j <= b; j++) {
@@ -87,8 +92,13 @@ export function linkedSolve(record: SolveRecord, scales: ShownScales): SolveReco
   if (base.turns && shown.turns) {
     const from = shown.turns;
     const firsts = recognitionTurns(base);
-    const times = scaledTimes(base.turns, base.turns.map((turn) => turn.t), from[0].t * exec, (k) => (from[k].t - from[k - 1].t) * exec, (k) => firsts.has(k));
+    const plan = recordHoldPlan(base);
+    const joined = (k: number) => !!plan && (plan.joinOf[k] !== k || !!plan.joins[k]);
+    const times = scaledTimes(base.turns, base.turns.map((turn) => turn.t), from[0].t * exec, (k) => (from[k].t - from[k - 1].t) * exec, (k) => firsts.has(k), joined);
     out.turns = base.turns.map((turn, k) => ({ ...turn, t: Math.round(times[k]) }));
+    if (base.holds) {
+      out.holds = retimeHolds(base.holds, base.turns.map((turn) => turn.t), out.turns.map((turn) => turn.t)).map((h) => ({ ...h, t: Math.round(h.t) }));
+    }
   }
   return out;
 }

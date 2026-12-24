@@ -14,6 +14,7 @@ import {
   type CubeHolding,
   type Frame,
 } from '@/lib/smart-cube/holding';
+import { parseHolds, planHolds, type Hold, type HoldPlan } from '@/lib/smart-cube/holds';
 import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type TimedTurn, type TwoLayers } from '@/lib/solve/cfop-split';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { measuredRecord } from '@/lib/solve/measured-record';
@@ -61,6 +62,13 @@ export interface SolveRecord {
   crossColour?: CubeColour;
   /** Every turn from the first to the one that solved the cube. */
   turns?: TimedTurn[];
+  /**
+   * How the cube was held in the hands over the solve, on the turns' clock:
+   * the first from the start, then each change (holds.ts). Only solves read
+   * from a video have it, none the app makes; with it, the turns are read
+   * as wide turns, slices and rotations by it, not by `holding`.
+   */
+  holds?: Hold[];
   moveCount?: number;
   split?: CfopSplit;
 }
@@ -142,13 +150,41 @@ export function cubeSolve(input: {
 /** A cube solve as the screens read it: where its stages ended and how the cube was held to solve. */
 export interface RecordReading {
   split: CfopSplit;
-  /** The frame its turns are read in. */
+  /** The frame its turns are read in (with holds, how it was held at the first turn). */
   frame: Frame;
   /** The first two layers made a layer at a time (LBL, M2L), read by mode-record.ts; absent for pairs. */
   layers?: TwoLayers;
+  /** Its holds read against its turns, for slice-moves.ts' readTurns; absent without holds. */
+  held?: HoldPlan;
 }
 
-type ReadableRecord = Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns' | 'split'>;
+type ReadableRecord = Pick<SolveRecord, 'scramble' | 'holding' | 'scrambleHolding' | 'turns' | 'split' | 'holds'>;
+
+const plans = new WeakMap<object, HoldPlan | null>();
+
+/**
+ * A cube solve's holds read against its turns (holds.ts' planHolds); null
+ * without holds, or with holds that are not valid. Read from the record
+ * measured, with the times the record is shown at, so a solve shown scaled
+ * reads its moves as measured.
+ */
+export function recordHoldPlan(shown: Pick<SolveRecord, 'turns' | 'holds'>): HoldPlan | null {
+  if (!shown.holds || !shown.turns) return null;
+  const known = plans.get(shown);
+  if (known !== undefined) return known;
+  const record = measuredRecord(shown);
+  const holds = parseHolds(record.holds);
+  const times = record === shown ? holds : parseHolds(shown.holds);
+  const plan = holds && times && record.turns && times.length === holds.length ? planHolds(record.turns, holds, times) : null;
+  plans.set(shown, plan);
+  return plan;
+}
+
+/** `reading` with the record's holds, when it has them: read from how it was held at its first turn. */
+export function withHolds(reading: RecordReading, record: Pick<SolveRecord, 'turns' | 'holds'>): RecordReading {
+  const held = recordHoldPlan(record);
+  return held ? { ...reading, frame: held.frames[0], held } : reading;
+}
 
 /**
  * A cube solve's turns replayed from its scrambled state: the state before
@@ -210,7 +246,7 @@ export function readRecord(shown: ReadableRecord): RecordReading | null {
     reading = readAgain({ ...record, turns, split });
     readings.set(record, reading);
   }
-  return reading;
+  return shown.holds ? withHolds(reading, shown) : reading;
 }
 
 /**
@@ -220,7 +256,7 @@ export function readRecord(shown: ReadableRecord): RecordReading | null {
  */
 export function recordMoveCount(record: ReadableRecord & Pick<SolveRecord, 'moveCount'>): number | undefined {
   const reading = readRecord(record);
-  return reading && record.turns ? cfopMoveCount(record.turns, reading.split) : record.moveCount;
+  return reading && record.turns ? cfopMoveCount(record.turns, reading.split, null, reading.held) : record.moveCount;
 }
 
 /** A record with a penalty set or taken off (the record measured, for one shown scaled). */
@@ -253,5 +289,7 @@ export function parseSolveRecord(raw: unknown): SolveRecord | null {
   if (r.penalty !== undefined && r.penalty !== 'plus2' && r.penalty !== 'dnf') delete record.penalty;
   if (r.favorite !== undefined && r.favorite !== true) delete record.favorite;
   if (r.inspectionMs !== undefined && (typeof r.inspectionMs !== 'number' || !Number.isFinite(r.inspectionMs))) delete record.inspectionMs;
+  // Holds that cannot be read are dropped, so the turns read as without them.
+  if (r.holds !== undefined && !parseHolds(r.holds)) delete record.holds;
   return record;
 }

@@ -13,9 +13,14 @@
 // Both faces really turned at once (R L' made together) looks the same and
 // is read as a slice too. A wide turn reports only its opposite face (r as
 // L), so it cannot be seen and leaves the frame as it was, as do rotations.
+//
+// A solve whose holding over time is known (holds.ts, read from a video) is
+// read with it instead of the window: its changes of holding make wide
+// turns, slices and rotations (`held`).
 
 import type { Amount, Face } from '@/lib/smart-cube/cube-state';
 import { rotateFrame, userFace, userNotation, type Frame } from '@/lib/smart-cube/holding';
+import type { HoldPlan } from '@/lib/smart-cube/holds';
 
 /**
  * Two quarter turns of opposite faces at most this far apart (cube clock, ms)
@@ -34,13 +39,26 @@ export interface ReportedTurn {
 }
 
 export interface ReadMove {
-  /** As the user made it, in the frame the cube was held in: "R", "U2", "M'". */
+  /** As the user made it, in the frame the cube was held in: "R", "U2", "M'", with `held` also "r", "y'". */
   move: string;
-  /** Index of the last reported turn it is made of. */
+  /** Index of the last reported turn it is made of; for a rotation, of the last turn before it (-1 for none). */
   end: number;
-  /** How the cube is held after it: turned by a slice, else as before. */
+  /** How the cube is held after it: turned by a slice (a wide turn, a rotation), else as before. */
   frame: Frame;
+  /** When it was made: its last turn's time, or a rotation's own. */
+  t: number;
+  /** A whole-cube rotation (only with `held`): no move in the counts. */
+  rotation?: true;
 }
+
+/** A solve's holds read against all its turns (holds.ts' planHolds), and where the turns read start among them. */
+export interface HeldReading {
+  plan: HoldPlan;
+  offset: number;
+}
+
+/** Moves as counted: a rotation is none. */
+export const countMoves = (moves: readonly ReadMove[]): number => moves.reduce((n, m) => n + (m.rotation ? 0 : 1), 0);
 
 export interface TurnReading {
   moves: ReadMove[];
@@ -63,14 +81,19 @@ const SLICE_OF: Record<Face, { slice: 'M' | 'E' | 'S'; sign: 1 | -1 }> = {
 };
 const SLICE_ROTATION = { M: ['x', -1], E: ['y', -1], S: ['z', 1] } as const;
 
-/** One move in the cube's frame: an outer face turn, or a slice that turns `face` by `amount` and its opposite back. */
+/**
+ * One move in the cube's frame: an outer face turn, a slice that turns
+ * `face` by `amount` and its opposite back, a wide turn (`face` the outer
+ * face reported, its opposite the wide one) or a rotation (`step`).
+ */
 interface Unit {
-  slice: boolean;
+  kind: 'face' | 'slice' | 'wide' | 'rotation';
   face: Face;
   amount: number;
   end: number;
   /** The units it was merged from, one a quarter (a slice's two turns one), turns that cancelled within it included. */
   parts: Unit[];
+  step?: { move: string; frame: Frame; t: number };
 }
 
 /** For each turn, the index of the turn it makes a slice with, or -1. */
@@ -94,25 +117,99 @@ function pairSlices(turns: readonly ReportedTurn[], windowMs: number): number[] 
   return partner;
 }
 
+const unitOf = (kind: Unit['kind'], face: Face, amount: number, end: number, step?: Unit['step']): Unit => {
+  const unit: Unit = { kind, face, amount: mod4(amount), end, parts: [], ...(step ? { step } : {}) };
+  // A copy, as `unit` itself changes when turns merge into it.
+  unit.parts.push({ ...unit, parts: [] });
+  return unit;
+};
+
+/** Each quarter (a slice's two turns one) as a unit, in order, slices paired by the window. */
+function windowUnits(turns: readonly ReportedTurn[], windowMs: number): Unit[] {
+  const partner = pairSlices(turns, windowMs);
+  const out: Unit[] = [];
+  turns.forEach((turn, i) => {
+    if (partner[i] >= 0 && partner[i] < i) return;
+    out.push(unitOf(partner[i] > i ? 'slice' : 'face', turn.face, turn.amount, Math.max(i, partner[i])));
+  });
+  return out;
+}
+
+/**
+ * Each move as a unit, in order, read with the solve's holds: the
+ * rotations made before each turn, then the turn, or the wide turn or slice
+ * it begins. A join that the turns read do not hold whole (a stage that
+ * ended inside it) reads as its outer turns, its rotation after its last.
+ */
+function heldUnits(turns: readonly ReportedTurn[], { plan, offset }: HeldReading): Unit[] {
+  const out: Unit[] = [];
+  // A rotation as a unit on its axis' positive face, so those on one axis merge as turns of one face do.
+  const rotations = (steps: readonly { move: string; frame: Frame; t: number }[], end: number) => {
+    for (const step of steps) out.push(unitOf('rotation', ROTATION_FACE[step.move[0] as 'x' | 'y' | 'z'], ROTATION_TIMES[step.move.slice(1)], end, step));
+  };
+  for (let i = 0; i < turns.length; i++) {
+    const k = offset + i;
+    rotations(plan.before[k] ?? [], i - 1);
+    const join = plan.joins[k];
+    if (join && join.to - offset < turns.length) {
+      out.push(unitOf(join.kind, join.face, join.amount, join.to - offset));
+      i = join.to - offset;
+      continue;
+    }
+    out.push(unitOf('face', turns[i].face, turns[i].amount, i));
+    const first = plan.joinOf[k];
+    const split = plan.joins[first];
+    if (first !== k || split) {
+      // Part of a join read in part: its rotation after its last turn.
+      if (split && split.to === k) rotations(stepsBetween(plan.frames[first], split.frame, turns[i].t), i);
+    }
+  }
+  return out;
+}
+
+const ROTATION_FACE = { x: 'R', y: 'U', z: 'F' } as const;
+const ROTATION_TIMES: Record<string, number> = { '': 1, '2': 2, "'": 3 };
+const AXIS_OF: Record<Face, 'x' | 'y' | 'z'> = { R: 'x', L: 'x', U: 'y', D: 'y', F: 'z', B: 'z' };
+const POSITIVE: Record<Face, boolean> = { R: true, U: true, F: true, L: false, D: false, B: false };
+const ROTATION_SUFFIX = ['', '', '2', "'"];
+/** The rotation about one axis between two frames, as one step (a join's change is about one axis). */
+function stepsBetween(from: Frame, to: Frame, t: number) {
+  for (const axis of ['x', 'y', 'z'] as const) {
+    for (let n = 1; n < 4; n++) {
+      const frame = rotateFrame(from, axis, n);
+      if (frame.U === to.U && frame.F === to.F) return [{ move: `${axis}${ROTATION_SUFFIX[n]}`, frame, t }];
+    }
+  }
+  return [];
+}
+
 /**
  * The moves turns are read as, each with the quarters it was merged from;
  * `dropped`, per move (and one more for after the last), the turns that
  * added up to nothing just before it ("U U'").
  */
-function readUnits(turns: readonly ReportedTurn[], merge: boolean, windowMs: number): { out: Unit[]; dropped: Unit[][] } {
-  const partner = pairSlices(turns, windowMs);
+function readUnits(turns: readonly ReportedTurn[], merge: boolean, windowMs: number, held?: HeldReading | null): { out: Unit[]; dropped: Unit[][] } {
   const out: Unit[] = [];
   const dropped: Unit[][] = [];
   let lost: Unit[] = [];
-  turns.forEach((turn, i) => {
-    if (partner[i] >= 0 && partner[i] < i) return;
-    const unit: Unit = { slice: partner[i] > i, face: turn.face, amount: mod4(turn.amount), end: Math.max(i, partner[i]), parts: [] };
-    // A copy, as `unit` itself changes when turns merge into it.
-    unit.parts.push({ ...unit, parts: [] });
+  for (const unit of held ? heldUnits(turns, held) : windowUnits(turns, windowMs)) {
     const last = out[out.length - 1];
-    const joins = (a: Unit | undefined) => !!a && a.slice === unit.slice && (unit.slice ? sameAxis(a.face, unit.face) : a.face === unit.face);
+    const joins = (a: Unit | undefined) => !!a && a.kind === unit.kind
+      && (unit.kind === 'slice' ? sameAxis(a.face, unit.face) : a.face === unit.face);
+    // Rotations about one axis in a row merge (y y' as nothing, y y as y2), as
+    // the cube ends up held; they take no turns that came to nothing with them,
+    // and none is a slip. Turns never merge across one.
+    if (merge && unit.kind === 'rotation' && joins(last)) {
+      last.amount = mod4(last.amount + unit.amount);
+      last.step = { ...unit.step!, move: `${unit.step!.move[0]}${ROTATION_SUFFIX[last.amount]}` };
+      if (last.amount === 0) {
+        out.pop();
+        lost = [...dropped.pop()!, ...lost];
+      }
+      continue;
+    }
     // Consecutive turns of one face merge, as do slices on one axis; those that add up to nothing drop out.
-    if (merge && joins(last)) {
+    if (merge && unit.kind !== 'rotation' && joins(last)) {
       last.amount = mod4(last.amount + (last.face === unit.face ? unit.amount : -unit.amount));
       last.end = Math.max(last.end, unit.end);
       last.parts.push(...lost, ...unit.parts);
@@ -121,39 +218,50 @@ function readUnits(turns: readonly ReportedTurn[], merge: boolean, windowMs: num
         out.pop();
         lost = [...dropped.pop()!, ...last.parts];
       }
-      return;
+      continue;
     }
     // Turns of its own face that came to nothing just before (R' R R) are part of it.
-    if (joins(lost[lost.length - 1])) unit.parts.unshift(...lost.splice(0));
+    if (unit.kind !== 'rotation' && joins(lost[lost.length - 1])) unit.parts.unshift(...lost.splice(0));
     out.push(unit);
     dropped.push(lost);
     lost = [];
-  });
+  }
   dropped.push(lost);
   return { out, dropped };
 }
-
-const units = (turns: readonly ReportedTurn[], merge: boolean, windowMs: number): Unit[] => readUnits(turns, merge, windowMs).out;
 
 /**
  * Read reported turns as moves in the user's notation, starting from `frame`.
  * With `merge` (the default) consecutive turns of one face and slices on one
  * axis are joined (R R as R2, R R' as nothing); without it each quarter
- * stays a move of its own, as a live view animates them.
+ * stays a move of its own, as a live view animates them. With `held` (the
+ * turns are `plan`'s from `offset` on) the holds decide the slices, wide
+ * turns and rotations, and the frame read from is theirs, not `frame`.
  */
 export function readTurns(
   turns: readonly ReportedTurn[],
   frame: Frame,
-  { merge = true, windowMs = SLICE_WINDOW_MS }: { merge?: boolean; windowMs?: number } = {},
+  { merge = true, windowMs = SLICE_WINDOW_MS, held = null }: { merge?: boolean; windowMs?: number; held?: HeldReading | null } = {},
 ): TurnReading {
-  let current = frame;
-  const moves = units(turns, merge, windowMs).map((unit): ReadMove => {
-    if (!unit.slice) return { move: userNotation(current, unit.face, unit.amount as Amount), end: unit.end, frame: current };
+  let current = held ? held.plan.frames[held.offset] : frame;
+  const timeOf = (end: number) => turns[end].t;
+  const moves = readUnits(turns, merge, windowMs, held).out.map((unit): ReadMove => {
+    if (unit.kind === 'face') return { move: userNotation(current, unit.face, unit.amount as Amount), end: unit.end, frame: current, t: timeOf(unit.end) };
+    if (unit.kind === 'rotation') {
+      current = unit.step!.frame;
+      return { move: unit.step!.move, end: unit.end, frame: current, t: unit.step!.t, rotation: true };
+    }
+    if (unit.kind === 'wide') {
+      // The face opposite the one reported, both inner layers with it: r is L with x.
+      const wide = OPPOSITE[userFace(current, unit.face)];
+      current = rotateFrame(current, AXIS_OF[wide], (POSITIVE[wide] ? 1 : -1) * unit.amount);
+      return { move: `${wide.toLowerCase()}${SUFFIX[unit.amount]}`, end: unit.end, frame: current, t: timeOf(unit.end) };
+    }
     const { slice, sign } = SLICE_OF[userFace(current, unit.face)];
     const n = mod4(sign * unit.amount);
     const [axis, dir] = SLICE_ROTATION[slice];
     current = rotateFrame(current, axis, dir * n);
-    return { move: `${slice}${SUFFIX[n]}`, end: unit.end, frame: current };
+    return { move: `${slice}${SUFFIX[n]}`, end: unit.end, frame: current, t: timeOf(unit.end) };
   });
   return { moves, frame: current };
 }
@@ -207,13 +315,13 @@ export interface MarkedMoves {
  * U U, so two quarters one way are one move (U2) and no slip. Read with
  * readTurns' merging, so each mark sits on the move it reads.
  */
-export function markSlips(turns: readonly ReportedTurn[], frame: Frame, windowMs = SLICE_WINDOW_MS): MarkedMoves {
-  const { out, dropped } = readUnits(turns, true, windowMs);
+export function markSlips(turns: readonly ReportedTurn[], frame: Frame, windowMs = SLICE_WINDOW_MS, held: HeldReading | null = null): MarkedMoves {
+  const { out, dropped } = readUnits(turns, true, windowMs, held);
   // Each quarter as made, by the last turn it is made of.
-  const quarters = new Map(readTurns(turns, frame, { merge: false, windowMs }).moves.map((m) => [m.end, m.move]));
+  const quarters = new Map(readTurns(turns, frame, { merge: false, windowMs, held }).moves.filter((m) => !m.rotation).map((m) => [m.end, m.move]));
   const written = (parts: Unit[]) => parts.map((part) => quarters.get(part.end) ?? '');
   return {
-    slips: out.map((unit) => (unit.parts.length > fewestQuarters(unit.amount) ? written(unit.parts) : null)),
+    slips: out.map((unit) => (unit.kind !== 'rotation' && unit.parts.length > fewestQuarters(unit.amount) ? written(unit.parts) : null)),
     dropped: dropped.map(written),
   };
 }

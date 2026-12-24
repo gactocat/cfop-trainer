@@ -728,6 +728,13 @@ function bringIntoView(element: HTMLElement) {
 /** A stage played on the cube: a pause on where it began, then a move each this long (a turn takes 240 ms, then rests). The whole solve played at its own pace pauses as long first. */
 const PLAY_LEAD_MS = 500;
 const PLAY_MOVE_MS = 400;
+/**
+ * A whole-cube rotation played at the solve's pace (a solve with holds)
+ * takes as long as a turn would (VirtualCube's 240 ms, a half one half as
+ * long again, never under 50 ms), cut to the time before the next move,
+ * rather than all of that time.
+ */
+const rotationMs = (move: string, gap: number) => Math.min(/2'?$/.test(move) ? 360 : 240, Math.max(50, gap));
 
 /**
  * A cube solve from its scramble to its end, a move at a time, under the
@@ -899,8 +906,9 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       if (step >= last) return setLive(null);
       // Each turn as long as it has before the next, as the solve was made (at its pace).
       const next = replay.moves[step + 1];
+      const gap = next ? (next.t - replay.moves[step].t) / pace : undefined;
       setPicked(null);
-      go(step + 1, next ? (next.t - replay.moves[step].t) / pace : undefined);
+      go(step + 1, replay.moves[step].rotation ? rotationMs(replay.moves[step].move, gap ?? Infinity) : gap);
       if (step + 1 >= last) setLive(null);
     }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / pace - performance.now()));
     return () => window.clearTimeout(timer);

@@ -14,11 +14,14 @@
 // States are in the cube's own frame (white U, green F). Rotations of the
 // whole cube are not turns, so they never count. Each stage's turns are read
 // as moves (slice-moves.ts): a slice is one move, and the stages after it are
-// read in the frame it left.
+// read in the frame it left. A solve with holds (holds.ts) is read with them
+// (`held`): its rotations are written among a stage's moves but count none,
+// and a stage's recognition still runs to its first turn.
 
 import { FACES, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { holdingFrame, type Frame } from '@/lib/smart-cube/holding';
-import { readTurns } from '@/lib/smart-cube/slice-moves';
+import type { HoldPlan } from '@/lib/smart-cube/holds';
+import { countMoves, readTurns } from '@/lib/smart-cube/slice-moves';
 
 export const CFOP_STAGES = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'] as const;
 export type CfopStage = (typeof CFOP_STAGES)[number];
@@ -241,7 +244,7 @@ export interface StageResult {
   recognitionMs: number;
   /** From this stage's first turn to its last. */
   executionMs: number;
-  /** Moves as read (consecutive turns of one face merged, a slice one move). */
+  /** Moves as read (consecutive turns of one face merged, a slice or a wide turn one move, a rotation none). */
   moves: number;
   /** Moves per second of execution, as practice counts it; null without execution time. */
   tps: number | null;
@@ -256,22 +259,23 @@ const tpsOf = (moves: number, ms: number) => (ms > 0 ? Math.round((moves / (ms /
 /**
  * Time (recognition and execution apart), moves and TPS of each stage
  * reached (with `layers`, the two layers in place of the pairs), with its
- * moves read from `frame` (how the cube was held at the first turn), and
- * the frame after them. Turns after the last stage reached are left out.
+ * moves read from `frame` (how the cube was held at the first turn; with
+ * `held`, the holds'), and the frame after them. Turns after the last stage
+ * reached are left out.
  */
-function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null): { stages: StageResult[]; frame: Frame } {
+function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null, held?: HoldPlan | null): { stages: StageResult[]; frame: Frame } {
   const timeAt = (index: number) => (index < 0 ? 0 : turns[index].t);
   let current = frame;
   const ends = stageEnds(split, layers);
   const stages = ends.map(({ stage, end }, i): StageResult => {
     const from = i === 0 ? -1 : ends[i - 1].end;
-    const reading = readTurns(turns.slice(from + 1, end + 1), current);
+    const reading = readTurns(turns.slice(from + 1, end + 1), current, { held: held && { plan: held, offset: from + 1 } });
     current = reading.frame;
     const ms = timeAt(end) - timeAt(from);
     const skipped = end === from;
     const recognitionMs = skipped ? 0 : turns[from + 1].t - timeAt(from);
     const executionMs = ms - recognitionMs;
-    const moves = reading.moves.length;
+    const moves = countMoves(reading.moves);
     return {
       stage, ms, recognitionMs, executionMs, moves, tps: tpsOf(moves, executionMs), skipped,
       notation: reading.moves.map((m) => m.move).join(' '),
@@ -280,9 +284,9 @@ function readStages(turns: readonly TimedTurn[], split: CfopSplit, frame: Frame,
   return { stages, frame: current };
 }
 
-/** Time, moves and TPS of each stage reached, its moves read from `frame`. Turns after the last stage reached are left out. */
-export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null): StageResult[] =>
-  readStages(turns, split, frame, layers).stages;
+/** Time, moves and TPS of each stage reached, its moves read from `frame` (or with `held`). Turns after the last stage reached are left out. */
+export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame: Frame, layers?: TwoLayers | null, held?: HoldPlan | null): StageResult[] =>
+  readStages(turns, split, frame, layers, held).stages;
 
 /**
  * Moves of a whole solve: the stages' moves added up, so the total matches
@@ -290,10 +294,10 @@ export const cfopStages = (turns: readonly TimedTurn[], split: CfopSplit, frame:
  * turns after the last stage reached. The count does not depend on how the
  * cube was held.
  */
-export function cfopMoveCount(turns: readonly TimedTurn[], split: CfopSplit, layers?: TwoLayers | null): number {
+export function cfopMoveCount(turns: readonly TimedTurn[], split: CfopSplit, layers?: TwoLayers | null, held?: HoldPlan | null): number {
   const last = split.ends.length > 0 ? split.ends[split.ends.length - 1] : -1;
-  const { stages, frame } = readStages(turns, split, holdingFrame('white-green'), layers);
-  return stages.reduce((sum, stage) => sum + stage.moves, 0) + readTurns(turns.slice(last + 1), frame).moves.length;
+  const { stages, frame } = readStages(turns, split, holdingFrame('white-green'), layers, held);
+  return stages.reduce((sum, stage) => sum + stage.moves, 0) + countMoves(readTurns(turns.slice(last + 1), frame, { held: held && { plan: held, offset: last + 1 } }).moves);
 }
 
 export const solveTps = tpsOf;
