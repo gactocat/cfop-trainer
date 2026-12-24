@@ -13,9 +13,19 @@
 // is for a build from before there were any (main's): no sign of it, with
 // developer mode on too, and the reset deletes it. The solves are made up
 // (scripts/evaluation-solves.mjs); nothing reaches a real Supabase.
+//
+// `--app <folder>` checks the other half, a solve being kept, on the app's
+// own web files, made with the reader and the same two variables:
+//   CFOP_VIDEO_MODELS=<folder> NEXT_PUBLIC_SUPABASE_URL=... npm run build:ios:web
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-video-records.mts --app out
+// Each case opens the app afresh and goes straight to the video's screen, so
+// no list of solves was read before one is kept: it reaches the account at
+// once, or when back online, or the next time the app is opened. The native
+// side and the reader's worker are stood in for; no video is read.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, normalize } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { copySolve, evaluationFixtures } from './evaluation-solves.mjs';
 
@@ -23,11 +33,29 @@ const args = process.argv.slice(2);
 const before = args.includes('--before');
 const shotsAt = args.indexOf('--shots');
 const SHOTS = shotsAt >= 0 ? args[shotsAt + 1] : undefined;
-const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots') ?? 'http://localhost:3100').replace(/\/$/, '');
+const appAt = args.indexOf('--app');
+const APP = appAt >= 0 ? args[appAt + 1] : undefined;
+const BASE = APP ? await serve(APP) : (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--shots') ?? 'http://localhost:3100').replace(/\/$/, '');
 const SUPABASE = 'http://127.0.0.1:54321';
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 const VIDEO_ID = '00000000-0000-4000-8000-00000000f11d';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+/** The app's web files as the app gets them: a folder's index.html, else a 404. */
+async function serve(folder: string): Promise<string> {
+  const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+  const server = createServer((request, response) => {
+    const path = join(folder, normalize(decodeURIComponent(new URL(request.url!, 'http://app').pathname)));
+    try {
+      const file = statSync(path).isDirectory() ? join(path, 'index.html') : path;
+      const body = readFileSync(file);
+      response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(body);
+    } catch { response.writeHead(404).end(); }
+  });
+  server.unref();
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  return `http://localhost:${(server.address() as { port: number }).port}`;
+}
 
 type Row = { id: string; event: string; recordedAt: string };
 const real = evaluationFixtures().cfop.slice(0, 12) as Row[];
@@ -46,7 +74,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 const browser = await chromium.launch();
 
-async function open({ developer = true, devMode = true, withVideo = true, scheme = 'light' as 'light' | 'dark', width = 390 } = {}) {
+async function open({ developer = true, devMode = true, withVideo = true, scheme = 'light' as 'light' | 'dark', width = 390, signedIn = true } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, locale: 'ja-JP', serviceWorkers: 'block',
   });
@@ -88,10 +116,10 @@ async function open({ developer = true, devMode = true, withVideo = true, scheme
   await context.addInitScript(({ session, devMode }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
+    if (session) localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
     localStorage.setItem('cfop:dev-mode:v1', JSON.stringify({ enabled: devMode }));
-  }, { session, devMode });
-  return { page: await context.newPage(), writes, solves, close: () => context.close() };
+  }, { session: signedIn ? session : null, devMode });
+  return { page: await context.newPage(), context, writes, solves, close: () => context.close() };
 }
 
 const ROW = '[data-ui="SolveRow"]';
@@ -181,6 +209,222 @@ async function shown() {
   assert.equal(solves.length, real.length, 'deleted, only it is gone');
   await Promise.all([visit.close(), without.close()]);
   console.log('ok: developer mode: listed by its date with its mark, counted nowhere, starred and deleted as its own kind');
+}
+
+// --- Keeping one, in the app (--app)
+
+/**
+ * The app's native side, in the page: its plugins answer with nothing but
+ * what the video's screen needs, the session's storage is localStorage, and
+ * the reader's worker answers with a solve of three turns.
+ */
+function standIn({ simulator }: { simulator: boolean }) {
+  const w = window as unknown as Record<string, unknown>;
+  const replies: Record<string, (options: { key: string; value: string }) => unknown> = {
+    'VideoFrames.test': () => ({ simulator, file: null }),
+    'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
+    'VideoFrames.open': () => ({ duration: 10, expected: 1, width: 2, height: 2, filmed: null }),
+    'VideoFrames.peakMemory': () => ({ appBytes: 0, deviceDropBytes: 0 }),
+    'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }),
+    'NativeBridge.set': ({ key, value }) => localStorage.setItem(key, value),
+    'NativeBridge.remove': ({ key }) => localStorage.removeItem(key),
+    'NativeBridge.sideStrip': () => ({ strip: null }),
+    'Preferences.get': () => ({ value: null }),
+    'Preferences.keys': () => ({ keys: [] }),
+    'Network.getStatus': () => ({ connected: navigator.onLine, connectionType: 'wifi' }),
+  };
+  const plugin = (name: string, methods: string[]) => ({ name, methods: [...methods.map((method) => ({ name: method, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'callback' }] });
+  w.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+  w.Capacitor = {
+    PluginHeaders: [
+      plugin('VideoFrames', ['test', 'pick', 'open', 'close', 'discard', 'startMemory', 'peakMemory']),
+      plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']),
+      plugin('Preferences', ['get', 'set', 'remove', 'keys']),
+      plugin('Network', ['getStatus']),
+    ],
+    nativePromise: async (name: string, method: string, options: { key: string; value: string }) => replies[`${name}.${method}`]?.(options) ?? {},
+    nativeCallback: () => '0',
+  };
+  const fetched = window.fetch.bind(window);
+  window.fetch = (input, init) => (String(input) === 'cfop-frames://next' ? Promise.resolve(new Response(null, { status: 204 })) : fetched(input, init));
+  const RealWorker = window.Worker;
+  w.Worker = class extends EventTarget {
+    real: Worker | null = null;
+    url: URL;
+    options?: WorkerOptions;
+    constructor(url: URL, options?: WorkerOptions) { super(); this.url = url; this.options = options; }
+    postMessage(message: { type?: string; files?: unknown }, transfer: Transferable[] = []) {
+      const answer = (data: unknown) => queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
+      if (!this.real && message.type === 'open' && message.files) return answer({ type: 'open', ms: 1 });
+      if (!this.real && message.type === 'finish') {
+        const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: 1000 + i * 400 }));
+        const ms = { faces: 1, poses: 1, colours: 1, search: 1, moves: 1, scramble: 1 };
+        return answer({ type: 'solve', solve: { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, ms } });
+      }
+      if (!this.real) {
+        this.real = new RealWorker(this.url, this.options);
+        for (const type of ['message', 'error']) this.real.addEventListener(type, (event) => this.dispatchEvent(type === 'message' ? new MessageEvent('message', { data: (event as MessageEvent).data }) : new Event('error')));
+      }
+      this.real.postMessage(message, transfer);
+    }
+    terminate() { this.real?.terminate(); }
+  };
+}
+
+const KEPT = '記録に追加しました';
+const NOT_KEPT = '記録に追加できませんでした';
+async function openApp({ signedIn = true, simulator = false } = {}) {
+  const app = await open({ withVideo: false, signedIn });
+  app.context.setDefaultTimeout(8000);
+  await app.context.addInitScript(standIn, { simulator });
+  const videos = () => app.solves.filter((s) => s.event === 'cfop-video');
+  /** Closed and opened again: another page of the same device. */
+  const reopen = async (path = '/') => {
+    await app.page.close();
+    app.page = await app.context.newPage();
+    await app.page.goto(`${BASE}${path}`);
+  };
+  /** Straight to the video's screen, a solve read, and the answer that it was read right. */
+  const keep = async (before = async () => {}) => {
+    await app.page.goto(`${BASE}/video-solve/`);
+    await app.page.getByRole('button', { name: '動画を選ぶ' }).click();
+    const right = app.page.getByRole('button', { name: '合っている' });
+    await right.waitFor();
+    await before();
+    await right.click();
+  };
+  const says = (words: string, timeout = 2000) => app.page.getByText(words, { exact: true }).waitFor({ timeout });
+  return { ...app, get page() { return app.page; }, videos, reopen, keep, says };
+}
+type App = Awaited<ReturnType<typeof openApp>>;
+
+/** The solves on the device, or one put there. */
+const onDevice = (page: Page, record?: object) => page.evaluate((record) => new Promise<{ id: string; event: string }[]>((resolve, reject) => {
+  const request = indexedDB.open('cfop-solves', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const tx = request.result.transaction('solves', record ? 'readwrite' : 'readonly');
+    if (record) tx.objectStore('solves').put(record);
+    const all = tx.objectStore('solves').getAll();
+    tx.oncomplete = () => { request.result.close(); resolve(all.result); };
+  };
+}), record);
+
+async function until(name: string, test: () => boolean | Promise<boolean>, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 50))) if (await test()) return;
+  assert.fail(name);
+}
+const listed = async (name: string, app: App, count: number) => {
+  await app.reopen('/solve/cfop/records/');
+  await app.page.waitForSelector(ROW);
+  await app.page.waitForTimeout(1200);
+  assert.equal(await app.page.locator(ROW).getByText(MARK, { exact: true }).count(), count, `${name}: in the records`);
+};
+
+const keeping: Record<string, () => Promise<void>> = {
+  async 'signed in'() {
+    const app = await openApp();
+    await app.keep();
+    await app.says(KEPT);
+    await until('it reaches the account at once', () => app.videos().length === 1);
+    assert.deepEqual((await onDevice(app.page)).map((s) => s.event), [], 'the account has it, the device need not');
+    await listed('opened again', app, 1);
+    assert.equal(app.videos().length, 1, 'once');
+    await app.close();
+  },
+  async 'offline, then back online'() {
+    const app = await openApp();
+    await app.keep(() => app.context.setOffline(true));
+    await app.says(KEPT);
+    await app.page.waitForTimeout(500);
+    assert.equal(app.videos().length, 0, 'offline, nothing is sent');
+    await app.context.setOffline(false);
+    await until('back online, it reaches the account', () => app.videos().length === 1);
+    await app.close();
+  },
+  async 'offline, then closed'() {
+    const app = await openApp();
+    await app.keep(() => app.context.setOffline(true));
+    await app.says(KEPT);
+    await app.page.close();
+    await app.context.setOffline(false);
+    await app.reopen();
+    await until('opened again, it reaches the account from the top page', () => app.videos().length === 1);
+    await listed('opened again', app, 1);
+    await app.close();
+  },
+  async 'on the device from before'() {
+    const app = await openApp();
+    await app.page.goto(`${BASE}/icon.svg`);
+    await app.page.evaluate((id) => {
+      for (const kind of ['solve', 'practice-solve', 'video-solve']) localStorage.setItem(`cfop:${kind}-import:v1`, JSON.stringify({ [id]: 'imported' }));
+    }, USER_ID);
+    const other = { ...real[0], id: '00000000-0000-4000-8000-00000000c0de' };
+    await onDevice(app.page, video);
+    await onDevice(app.page, other);
+    await app.reopen();
+    await until('it reaches the account from the top page', () => app.videos().length === 1);
+    assert.deepEqual(app.videos()[0], JSON.parse(JSON.stringify(video)), 'as it was');
+    await until('the device lets go of it, and keeps the other kinds', async () => (await onDevice(app.page)).map((s) => s.id).join() === other.id);
+    assert.ok(!app.solves.some((s) => s.id === other.id), 'another kind is not brought in');
+    await app.reopen(`/solve/cfop/records/detail/?id=${VIDEO_ID}`);
+    await app.page.locator('[data-ui="SolveRecordPage.delete"]').click();
+    await app.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await until('deleted', () => app.videos().length === 0);
+    await listed('deleted, it does not come back', app, 0);
+    assert.equal(app.videos().length, 0, 'deleted, it does not come back');
+    await app.close();
+  },
+  async 'signed out, then in'() {
+    const app = await openApp({ signedIn: false, simulator: true });
+    await app.keep();
+    await app.says(KEPT);
+    assert.deepEqual((await onDevice(app.page)).map((s) => s.event), ['cfop-video'], 'the device has it');
+    assert.deepEqual(app.writes, [], 'nothing is sent');
+    await app.page.evaluate((session) => localStorage.setItem('sb-127-auth-token', JSON.stringify(session)), session);
+    await app.reopen();
+    await until('signed in, it reaches the account', () => app.videos().length === 1);
+    await app.close();
+  },
+  async 'no room'() {
+    // Neither the outbox nor the database can be written: signed out it is kept nowhere, and it says so.
+    const app = await openApp({ signedIn: false, simulator: true });
+    await app.keep(() => app.page.evaluate(() => { indexedDB.open = () => new EventTarget() as IDBOpenDBRequest; }));
+    await app.page.waitForTimeout(1000);
+    assert.equal(await app.page.getByText(KEPT, { exact: true }).count(), 0, 'not said before it is kept');
+    await app.says(NOT_KEPT, 12_000);
+    await app.close();
+    // Signed in, with no room for the outbox: the database keeps it until the account has it.
+    const full = await openApp();
+    await full.keep(async () => {
+      await full.context.setOffline(true);
+      await full.page.evaluate(() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key.includes('outbox')) throw new DOMException('full', 'QuotaExceededError');
+          set.call(this, key, value);
+        };
+      });
+    });
+    await full.says(KEPT);
+    assert.deepEqual((await onDevice(full.page)).map((s) => s.event), ['cfop-video'], 'the device has it');
+    await full.page.close();
+    await full.context.setOffline(false);
+    await full.reopen();
+    await until('opened again, it reaches the account', () => full.videos().length === 1);
+    await full.close();
+  },
+};
+
+if (APP) {
+  // Every case is run, so a failure says which of them fail.
+  const results = await Promise.allSettled(Object.values(keeping).map((run) => run()));
+  results.forEach((result, i) => console.log(result.status === 'fulfilled' ? `ok: kept ${Object.keys(keeping)[i]}` : `FAILED: ${Object.keys(keeping)[i]}: ${(result.reason as Error).message.split('\n')[0]}`));
+  await browser.close();
+  assert.ok(results.every((result) => result.status === 'fulfilled'), 'keeping a solve');
+  console.log('video records, kept in the app: ok');
+  process.exit(0);
 }
 
 await Promise.all([

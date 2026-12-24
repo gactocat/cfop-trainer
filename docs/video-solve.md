@@ -96,8 +96,17 @@ when the video was filmed, as the file says, else when it was read. The
 server takes any kind and any date, so it reaches the account's other
 devices like any solve.
 
+Kept signed in, it goes to the account's outbox before its list has been
+read (`keep()` in `solve-library.ts`), offline too, and is sent at once or
+when back online. Kept signed out, or before the account has loaded, it is
+on the device, and goes to the account without asking when the app next
+runs signed in with developer mode on (`DevMode.tsx`). The device lets go of its
+copy once the account has it, so a deleted one does not come back. The
+screen says it is kept only when one of the two has it.
+
 `scripts/verify-video-records.mts` checks this in the browser against a
-stand-in Supabase, and with `--before` a build from before (main's).
+stand-in Supabase: how it is listed on the website's build, `--before` on a
+build from before (main's), and `--app out` how it is kept, on the app's.
 
 ## The networks are never public
 

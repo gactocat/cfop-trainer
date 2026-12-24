@@ -433,6 +433,21 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       set(record.event, { solves: [record, ...current.filter((s) => s.id !== record.id)].sort(newestFirst) });
       await device?.put(record);
     },
+    /**
+     * Keep a solve of a kind whose list may not have been read yet: save()
+     * goes by the list, and without one would leave a signed-in user's solve
+     * on the device. The list is read after, so that it has the solve.
+     */
+    async keep(record: R): Promise<void> {
+      if (snapshots.has(record.event)) return this.save(record);
+      const userId = user();
+      if (userId) {
+        knownTo(userId).add(record.id);
+        memory.writeOutbox(userId, put(memory.readOutbox(userId), record));
+      } else await device?.put(record);
+      if (!snapshots.has(record.event)) void load(record.event);
+      void flush();
+    },
     async remove(event: R['event'], id: string): Promise<void> {
       const userId = user();
       if (userId && (inAccount(event) || snapshots.get(event)?.status === 'error')) {

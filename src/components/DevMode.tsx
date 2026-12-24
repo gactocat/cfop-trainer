@@ -48,6 +48,11 @@ export function DevMode() {
     });
     return () => { stopped = true; stop(); };
   }, [active]);
+  // Solves read from a video that are only on this device go to the account
+  // by themselves, whichever screen is opened (solve-store.ts).
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && active) void import('@/lib/solve-store').then((store) => store.getVideoSolvesSnapshot());
+  }, [active]);
   if (!mounted || !active) return null;
   return <Suspense fallback={null}><DevNoteLayer /></Suspense>;
 }

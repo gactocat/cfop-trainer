@@ -37,7 +37,6 @@ export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
 const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
 const VIDEO_OUTBOX_KEY = 'cfop:video-solve-outbox:v1';
-const VIDEO_IMPORT_KEY = 'cfop:video-solve-import:v1';
 /** Whether each kind had solves when last loaded here, per owner (a user's id, or `device`). */
 const SEEN_KEY = 'cfop:solves-seen:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
@@ -198,28 +197,31 @@ const memory: SyncMemory = {
   },
 };
 
-// Practice attempts and solves from a video follow the solves' choice:
-// brought into the account once when the solves are (or were), never when
-// they were declined, and waiting while it is not made (they have no offer
-// of their own).
-function followingMemory<R>(outboxKey: string, importKey: string, parse: (raw: unknown) => R | null): SyncMemory<R> {
-  return {
-    ...outboxMemory(outboxKey, parse),
-    importDecision(userId) {
-      const own = readJSON<Record<string, ImportDecision>>(importKey, {})[userId];
-      if (own) return own;
-      const solves = solveDecision(userId);
-      return solves === 'imported' ? 'wanted' : solves;
-    },
-    setImportDecision(userId, decision) {
-      const all = readJSON<Record<string, ImportDecision>>(importKey, {});
-      all[userId] = decision;
-      writeJSON(importKey, all);
-    },
-  };
-}
-const practiceMemory = followingMemory(PRACTICE_OUTBOX_KEY, PRACTICE_IMPORT_KEY, parsePracticeSolve);
-const videoMemory = followingMemory(VIDEO_OUTBOX_KEY, VIDEO_IMPORT_KEY, parseVideoSolve);
+// Practice attempts follow the solves' choice: brought into the account once
+// when the solves are (or were), never when they were declined, and waiting
+// while it is not made (they have no offer of their own).
+const practiceMemory: SyncMemory<PracticeSolveRecord> = {
+  ...outboxMemory(PRACTICE_OUTBOX_KEY, parsePracticeSolve),
+  importDecision(userId) {
+    const own = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {})[userId];
+    if (own) return own;
+    const solves = solveDecision(userId);
+    return solves === 'imported' ? 'wanted' : solves;
+  },
+  setImportDecision(userId, decision) {
+    const all = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {});
+    all[userId] = decision;
+    writeJSON(PRACTICE_IMPORT_KEY, all);
+  },
+};
+
+// Solves from a video on the device are always brought in, without asking:
+// only a developer makes them, on their own device.
+const videoMemory: SyncMemory<VideoSolveRecord> = {
+  ...outboxMemory(VIDEO_OUTBOX_KEY, parseVideoSolve),
+  importDecision: () => 'wanted',
+  setImportDecision() {},
+};
 
 // So the records icon shows at once, and stays when a load fails (hasSolves).
 const hint: SolvesHint = {
@@ -256,9 +258,19 @@ const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   events: PRACTICE_EVENTS,
 });
 
+// Once the account has a solve from a video the device lets go of its copy:
+// as they are always brought in, one deleted later would come back.
+const videoDevice = deviceSolves(parseVideoSolve);
+const videoAccount = accountSolves<VideoSolveRecord>(parseVideoSolve);
 const videoLibrary = createSolveLibrary<VideoSolveRecord>({
-  device: deviceSolves(parseVideoSolve),
-  account: accountSolves<VideoSolveRecord>(parseVideoSolve),
+  device: videoDevice,
+  account: videoAccount && {
+    ...videoAccount,
+    async save(userId, records) {
+      await videoAccount.save(userId, records);
+      for (const { id } of records) void videoDevice?.remove(id).catch(() => {});
+    },
+  },
   memory: videoMemory,
   online,
   events: [VIDEO_EVENT],
@@ -325,16 +337,29 @@ export function getVideoSolvesSnapshot(): readonly SolveRecord[] {
 let shownVideos: { of: readonly VideoSolveRecord[]; shown: readonly SolveRecord[] } = { of: [], shown: [] };
 export const subscribeVideoSolves = (listener: () => void) => videoLibrary.subscribe(listener);
 
+/** Resolves once this device has it: in the account's outbox, or in the database when signed out or the outbox has no room. */
+async function saveVideoSolve(record: VideoSolveRecord): Promise<void> {
+  start();
+  await within(videoLibrary.keep(record));
+  if (getPersistenceSnapshot().mode !== 'account') return;
+  const waiting = Object.values(readJSON<Record<string, Outbox<unknown>>>(VIDEO_OUTBOX_KEY, {}));
+  if (!waiting.some(({ upserts }) => record.id in upserts)) await within(videoDevice!.put(record));
+}
+async function deleteVideoSolve(id: string): Promise<void> {
+  await videoLibrary.remove(VIDEO_EVENT, id);
+  await videoDevice?.remove(id);
+}
+
 /**
  * Keep a solve, or keep a change to one (a penalty); one read from a video
  * goes to its own kind. It shows at once. One of developer mode's sample
  * solves is turned away (its star and Delete are off on its page besides).
  */
 export const saveSolve = (record: SolveRecord): Promise<void> => (
-  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? videoLibrary.save(keptVideoSolve(record)) : library.save(record)
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? saveVideoSolve(keptVideoSolve(record)) : library.save(record)
 );
 export const deleteSolve = (event: SolveEvent, record: Pick<SolveRecord, 'id' | 'videoFit'>): Promise<void> => (
-  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? videoLibrary.remove(VIDEO_EVENT, record.id) : library.remove(event, record.id)
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? deleteVideoSolve(record.id) : library.remove(event, record.id)
 );
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
