@@ -24,6 +24,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "device", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "kept", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "test", returnType: CAPPluginReturnPromise),
     ]
@@ -256,10 +257,16 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("camera-solves", isDirectory: true)
 
-    @objc func keep(_ call: CAPPluginCall) {
+    /// A solve's folder and a file in it, by names that can lead nowhere else.
+    private static func names(_ call: CAPPluginCall) -> (solve: String, name: String)? {
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.")
         let isName = { (name: String) in !name.isEmpty && !name.hasPrefix(".") && name.unicodeScalars.allSatisfy(allowed.contains) }
-        guard let solve = call.getString("solve"), let name = call.getString("name"), isName(solve), isName(name),
+        guard let solve = call.getString("solve"), let name = call.getString("name"), isName(solve), isName(name) else { return nil }
+        return (solve, name)
+    }
+
+    @objc func keep(_ call: CAPPluginCall) {
+        guard let (solve, name) = Self.names(call),
               let data = call.getString("data").flatMap({ Data(base64Encoded: $0) }) else {
             call.reject("Nothing to keep")
             return
@@ -286,7 +293,23 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
             var bytes = 0
             let all = FileManager.default.enumerator(at: Self.folder, includingPropertiesForKeys: [.fileSizeKey])
             while let file = all?.nextObject() as? URL { bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
-            call.resolve(["solves": solves.count, "bytes": bytes])
+            // Only those kept whole: solve.json is written last.
+            let whole = solves.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("solve.json").path) }
+            call.resolve(["solves": solves.count, "bytes": bytes, "names": whole.map(\.lastPathComponent).sorted(by: >)])
+        }
+    }
+
+    /// One file of a solve kept, for the page to read it again.
+    @objc func read(_ call: CAPPluginCall) {
+        guard let (solve, name) = Self.names(call) else {
+            call.reject("Nothing to read")
+            return
+        }
+        files.async {
+            do {
+                let data = try Data(contentsOf: Self.folder.appendingPathComponent(solve, isDirectory: true).appendingPathComponent(name))
+                call.resolve(["data": data.base64EncodedString()])
+            } catch { call.reject("Could not read the frames", "failed", error) }
         }
     }
 

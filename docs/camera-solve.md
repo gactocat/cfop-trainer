@@ -280,10 +280,40 @@ xcrun devicectl device copy from --device <device> --domain-type appDataContaine
   --source "Library/Application Support/camera-solves" --destination <a folder outside the repository>
 ```
 
+### Read again
+
+残した映像 lists the solves kept whole, each with 読み直す
+(`components/KeptSolves.tsx`, `readKept`). Every frame is read, none left out for
+the clock, and turns are looked for between two known ends: the scramble shown
+(`solve.json` has it, how the cube was held for it and when it was solved) and
+the solved cube.
+
+`search-between.ts` searches on from the one and back from the other, each
+keeping its likeliest states, and joins them where one state kept by both
+explains all the frames best. A stretch covered or misread makes one of them
+lose the way, seldom both. Then:
+
+- **A turn made and undone** is kept only where the frames show it clearly
+  (`onlySeen`): a cube tilted in a pause can look like one.
+- **The lead** (次の候補との差) is how far behind the best reading with other
+  turns is, over the whole solve and over each 10 s of it. A turn costs 4.5.
+- With no way between the two ends it is read as if the scramble were not
+  known, and there is no lead.
+
+Its time is from the last frame at rest to the first with the cube solved, and
+the stages add up to it.
+
+The result is saved only by a press. With both ends joined and a lead of 15 or
+more (`CLEAR_LEAD`), 記録に追加する makes it a Full Solve that counts; 数えずに残す, and
+the only choice otherwise, a solve from the camera. The record's id comes from
+the folder's name, so read or pressed twice it is there once, and it is one
+kind or the other, never both. The frames stay until they are deleted.
+
 ## Its record
 
-A `cfop-video` solve, counted nowhere, with `readFrom: 'camera'`. The records
-mark it カメラ instead of 動画. A value of `readFrom` that a version does not
+A `cfop-video` solve, counted nowhere, with `readFrom: 'camera'`; one read
+again and added to the records is a `cfop` one like any other, with
+`readFrom` and no `videoFit`. The records mark both カメラ, a video's 動画. A value of `readFrom` that a version does not
 know stays as it is and is marked 動画.
 
 ## Only in builds with the networks
@@ -316,7 +346,7 @@ picture covered and a plan a turn off, and no state may be told that the cube
 was not in; `--guide-live` does so with the networks. The third
 chooses the view of made-up phones and needs nothing private. The video is private, as the hand-over folder is.
 `scripts/verify-video-records.mts` keeps a camera solve in the app and looks
-at it in the records.
+at it in the records, and reads a kept one again (the reader stood in for).
 
 The simulator has no camera of its own; a video stands in for it:
 

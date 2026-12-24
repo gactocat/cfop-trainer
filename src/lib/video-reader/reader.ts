@@ -9,7 +9,7 @@ import { cubieFromFacelets } from '@/lib/smart-cube/facelets';
 import { invertMoves, movesToString, solveTwoPhase } from '@/lib/solver/two-phase';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { colourFit, DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
-import { CELLS, COLOURS, FACELET_FACES, ROTATION } from '@/lib/video-reader/cube-tables';
+import { CELLS, COLOURS, FACELET_FACES, ROTATION, SOLVED_FACELETS } from '@/lib/video-reader/cube-tables';
 import { dropUnseenTurns, statesOf, turnsOf, type Evidence, type FrameTurn } from '@/lib/video-reader/drop-turns';
 import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-pose';
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
@@ -19,8 +19,9 @@ import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
+import { leadOf, onlySeen, searchBetween } from '@/lib/video-reader/search-between';
 import { searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
-import { MORE_STATES } from '@/lib/video-reader/state-beam';
+import { KEPT_STATES, MORE_STATES } from '@/lib/video-reader/state-beam';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
 /** The cube must be seen for a second in all, and within the first 20. */
@@ -39,6 +40,8 @@ export interface ReadSolve extends VideoSolve {
   frames: number;
   /** Frames with a face seen. */
   seen: number;
+  /** Read from a known scramble on: from the last frame before its first turn to the first with the cube solved (ms), and how far behind any other reading is (search-between.ts). */
+  joined?: { from: number; to: number; lead: number };
   /** ms spent in each step. */
   ms: Record<ReadStep, number>;
 }
@@ -137,10 +140,20 @@ export interface SolveOptions {
    * badly: seen small, the right one can be dropped on the way.
    */
   searchAgain?: boolean;
+  /** The facelets of the scramble it was solved from: turns are looked for that join it to the solved cube, and only without any is it read as if it were not known. */
+  from?: Uint8Array;
 }
 
+/**
+ * A turn is found between two frames, and takes about two: the frame before
+ * the first of them is the last at rest for certain, and the one after the
+ * second the first with it made for certain.
+ */
+const RESTS = -1;
+const MADE = 2;
+
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, endFrames = FRAMES_PER_SECOND, leadFrames = Infinity, searchAgain = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
+export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, endFrames = FRAMES_PER_SECOND, leadFrames = Infinity, searchAgain = false, from: scrambled }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -160,13 +173,18 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
       facing: facing.subarray(from * MOST_SEEN), logs: logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
     };
     const { turns, path } = movesAndHolds(made, evidence, poses.slice(from));
-    return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)! };
+    const at = ({ frame }: FrameTurn, off: number) => times[Math.max(0, Math.min(times.length - 1, from + frame + off))] * 1000;
+    return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)!, from: at(turns[0], RESTS), to: at(turns[turns.length - 1], MADE) };
   };
-  const first = search();
+  // Told apart from the other readings too, which takes three times as long as finding it.
+  const between = scrambled && (searchBetween(facing, likelihoods, scrambled, SOLVED_FACELETS, KEPT_STATES, onProgress && ((part) => onProgress(part / 4)))
+    ?? searchBetween(facing, likelihoods, scrambled, SOLVED_FACELETS, MORE_STATES));
+  const first = between ? onlySeen(facing, likelihoods, between) : search();
+  const lead = between && leadOf(facing, likelihoods, first, SOLVED_FACELETS, KEPT_STATES, onProgress && ((part) => onProgress((1 + 3 * part) / 4)));
   step('search');
   let settled = settle(first);
   let searches = 1;
-  if (searchAgain && settled.fit < DOUBTFUL_FIT) {
+  if (!between && searchAgain && settled.fit < DOUBTFUL_FIT) {
     const again = search(MORE_STATES);
     if (again.score > first.score) settled = settle(again);
     searches = 2;
@@ -177,7 +195,7 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
   const { start } = settled.found;
   const scramble = scrambleTo(start);
   step('scramble');
-  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, searches, ms };
+  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, ...(lead != null && { joined: { from: settled.from, to: settled.to, lead } }), searches, ms };
 }
 
 /** Reads one video. `width` and `height` are its frames'. */

@@ -15,7 +15,7 @@ import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
-import { isVideoSolve, videoSolveMark } from '@/lib/solve/video-solve';
+import { isFilmed, videoSolveMark } from '@/lib/solve/video-solve';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
@@ -41,7 +41,7 @@ const PAGE = 50;
  */
 export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit' | 'readFrom'> }) {
   const { t } = useT();
-  if (isVideoSolve(record)) return <MarkChip>{videoSolveMark(record)}</MarkChip>;
+  if (isFilmed(record)) return <MarkChip>{videoSolveMark(record)}</MarkChip>;
   const cube = record.timer === 'cube';
   const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
   return (

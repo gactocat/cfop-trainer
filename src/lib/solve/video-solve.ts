@@ -19,20 +19,27 @@ export interface FilmedSolve {
   turns: readonly { face: Face; amount: 1 | 3; t: number }[];
   /** The first is how it was held before. */
   holds: readonly Hold[];
+  /**
+   * When it started and ended, seen apart from its turns' own times: they
+   * are moved so that the last one ends then, and the first takes its time
+   * from the start.
+   */
+  span?: { from: number; to: number };
 }
 
 /**
  * The record of a filmed solve. It starts at its first turn (0 on its
- * clock) and ends at the turn that solves the cube; later turns are left
+ * clock), or where its span says, and ends at the turn that solves the cube; later turns are left
  * out (`leftOut`). Null when the scramble cannot be read or nothing was
  * turned.
  */
-export function filmedRecord({ scramble, scrambleHolding, turns, holds }: FilmedSolve, now?: Date): { record: SolveRecord; leftOut: number; solved: boolean } | null {
+export function filmedRecord({ scramble, scrambleHolding, turns, holds, span }: FilmedSolve, now?: Date): { record: SolveRecord; leftOut: number; solved: boolean } | null {
   const plan = planSetup(scramble, colourFrame(scrambleHolding)!);
   const ordered = [...turns].sort((a, b) => a.t - b.t);
   if (!plan || !ordered.length || !holds.length) return null;
   const start = applyPlan(SOLVED, plan);
-  const t0 = ordered[0].t;
+  // On the turns' clock, moved so that the last one is made as the solve ends.
+  const t0 = span ? span.from - span.to + ordered[ordered.length - 1].t : ordered[0].t;
   let state = start;
   const made: Parameters<typeof cubeSolve>[0]['turns'][number][] = [];
   for (const { face, amount, t } of ordered) {
@@ -46,11 +53,11 @@ export function filmedRecord({ scramble, scrambleHolding, turns, holds }: Filmed
   let first = holds[0];
   const changes: Hold[] = [];
   for (const hold of holds.slice(1)) {
-    if (hold.t <= t0 - HOLD_MOVE_MS) first = hold;
+    if (hold.t <= ordered[0].t - HOLD_MOVE_MS) first = hold;
     else changes.push({ t: Math.round(hold.t - t0), holding: hold.holding });
   }
   const record: SolveRecord = {
-    ...cubeSolve({ scramble, scrambleHolding, start, turns: made, now }),
+    ...cubeSolve({ scramble, scrambleHolding, start, turns: made, ...(span && { startedAt: 0 }), now }),
     holds: [{ t: Math.min(0, changes[0]?.t ?? 0), holding: first.holding }, ...changes],
   };
   const held = recordHoldPlan(record);
@@ -63,6 +70,19 @@ export const VIDEO_EVENT = 'cfop-video';
 export type VideoSolveRecord = Omit<SolveRecord, 'event'> & { event: typeof VIDEO_EVENT };
 
 export const isVideoSolve = (record: Pick<SolveRecord, 'videoFit'>) => record.videoFit !== undefined;
+/**
+ * A solve read in front of the camera as a Full Solve like any other: in the
+ * records, the averages and Best. It keeps what it was read from, and its
+ * mark. A version from before this shows it as a smart cube's.
+ */
+export function countedSolve(record: SolveRecord): SolveRecord {
+  const counted = { ...record };
+  delete counted.videoFit;
+  return counted;
+}
+
+/** Whether a solve is marked as read from a video or the camera, counted or not. */
+export const isFilmed = (record: Pick<SolveRecord, 'videoFit' | 'readFrom'>) => isVideoSolve(record) || record.readFrom === 'camera';
 /** Its mark in the records, in Japanese only as all of it is. */
 export const videoSolveMark = (record: Pick<SolveRecord, 'readFrom'>) => (record.readFrom === 'camera' ? 'カメラ' : '動画');
 

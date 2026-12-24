@@ -61,6 +61,8 @@ export interface KeptStates {
   score: Float32Array;
   /** How the tracked frame stands in the cube's own (white U, green F). */
   standing: Uint8Array;
+  /** Two halves of a key of the facelets alone, the same in every beam. */
+  keys: [Uint32Array, Uint32Array];
   count: number;
 }
 
@@ -72,15 +74,17 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
   const perState = 1 + TURNS + STANDINGS - 1;
   const hash = hashes();
   // The states kept, and the next frame's being gathered.
-  let now: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), count: STANDINGS };
-  let next: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), count: 0 };
+  let now: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), keys: [new Uint32Array(room), new Uint32Array(room)], count: STANDINGS };
+  let next: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), keys: [new Uint32Array(room), new Uint32Array(room)], count: 0 };
+  const put = (i: number, facelets: Uint8Array, standing: number, score: number) => {
+    now.states.set(facelets, i * FACELETS);
+    now.score[i] = score;
+    now.standing[i] = standing;
+    for (const half of [0, 1]) now.keys[half][i] = facelets.reduce((key, colour, k) => key ^ hash.facelets[half][k * COLOURS + colour], 0);
+  };
   const restart = () => {
     now.count = STANDINGS;
-    for (let i = 0; i < STANDINGS; i++) {
-      now.states.set(start, i * FACELETS);
-      now.score[i] = 0;
-      now.standing[i] = i;
-    }
+    for (let i = 0; i < STANDINGS; i++) put(i, start, i, 0);
   };
   restart();
   // The changes tried on one frame.
@@ -104,18 +108,15 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
     /** From several states at once, the likeliest first: what the kept ones become. */
     seed(states: readonly { facelets: Uint8Array; standing: number; score: number }[]): void {
       now.count = Math.min(states.length, room);
-      for (let i = 0; i < now.count; i++) {
-        now.states.set(states[i].facelets, i * FACELETS);
-        now.score[i] = states[i].score;
-        now.standing[i] = states[i].standing;
-      }
+      for (let i = 0; i < now.count; i++) put(i, states[i].facelets, states[i].standing, states[i].score);
     },
     /**
      * The next frame, `frame` counting in `facing` and `likelihoods`. With
      * `relative`, scores are kept as how far below the best, so that they
-     * never lose precision however long it goes on.
+     * never lose precision however long it goes on. With `still`, no turn is
+     * made on the way to it.
      */
-    step(facing: Int8Array, likelihoods: Float32Array, frame: number, relative = false): BeamStep {
+    step(facing: Int8Array, likelihoods: Float32Array, frame: number, { relative = false, still = false } = {}): BeamStep {
       let seen = 0;
       for (let place = 0; place < MOST_SEEN; place++) {
         const face = facing[frame * MOST_SEEN + place];
@@ -161,7 +162,7 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
       for (let i = 0; i < now.count; i++) {
         if (score[i] - COST.quarterTurn < floor) continue;
         const standing = standingOfState[i], state = i * FACELETS, seenAt = standing * MOST_SEEN * CELLS;
-        for (let turn = 0; turn < TURNS; turn++) {
+        for (let turn = 0; turn < TURNS && !still; turn++) {
           let sum = score[i] - (turn % 3 === 1 ? COST.halfTurn : COST.quarterTurn);
           const from = turn * FACELETS;
           for (let k = 0; k < seen && sum >= floor; k++) sum += likelihoods[cells[k] + states[state + TURN_FROM[from + facelet[seenAt + k]]]];
@@ -198,15 +199,17 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
       for (let j = 0; j < left && found < kept; j++) {
         const i = order[j] % NUMBER;
         const state = tried.from[i] * FACELETS, turn = tried.turn[i], standing = tried.standing[i], to = found * FACELETS;
-        let a = hash.standings[0][standing], b = hash.standings[1][standing];
+        let a = 0, b = 0;
         for (let k = 0; k < FACELETS; k++) {
           const colour = states[state + (turn < 0 ? k : TURN_FROM[turn * FACELETS + k])];
           next.states[to + k] = colour;
           a ^= hash.facelets[0][k * COLOURS + colour];
           b ^= hash.facelets[1][k * COLOURS + colour];
         }
-        a >>>= 0;
-        b >>>= 0;
+        next.keys[0][found] = a;
+        next.keys[1][found] = b;
+        a = (a ^ hash.standings[0][standing]) >>> 0;
+        b = (b ^ hash.standings[1][standing]) >>> 0;
         let slot = a & (slots - 1), known = false;
         for (; taken[slot] >= 0; slot = (slot + 1) & (slots - 1)) {
           if (hashA[taken[slot]] === a && hashB[taken[slot]] === b) { known = true; break; }

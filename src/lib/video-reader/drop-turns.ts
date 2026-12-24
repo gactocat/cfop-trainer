@@ -93,6 +93,9 @@ function evidenceFor(face: number, quarters: number, from: number, to: number, {
   return { gain, cells };
 }
 
+/** The stretches of turns that come to nothing: a turn made and undone, with no other in between but the opposite face's. */
+export const undoneTurns = (turns: readonly FrameTurn[]): FrameTurn[][] => runsOf(turns).flatMap(undone);
+
 /** The turns without those that were undone and hardly seen. */
 export function dropUnseenTurns(turns: readonly FrameTurn[], evidence: Evidence): FrameTurn[] {
   const dropped = new Set<FrameTurn>();

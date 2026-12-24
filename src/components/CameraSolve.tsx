@@ -19,7 +19,7 @@ import { isNativeApp, NativeBridge } from '@/lib/native';
 import { SITE } from '@/lib/share-image/payload';
 import { useT } from '@/hooks/useT';
 import type { NextMove } from '@/lib/smart-cube/guide-cube';
-import type { Frame } from '@/lib/smart-cube/holding';
+import type { ColourHolding, Frame } from '@/lib/smart-cube/holding';
 import { scrambleState } from '@/lib/solve/scramble';
 import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -29,6 +29,7 @@ import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type Liv
 import type { LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
 import { CameraMeasures, degreesText, noteRun, type CameraRunRow } from './CameraMeasures';
+import { KeptSolveRead, KeptSolveRows } from './KeptSolves';
 import { ReadVerdict } from './ReadVerdict';
 import { RecordLead } from './SolveRecords';
 import { SolveScale } from './SolveScale';
@@ -92,6 +93,9 @@ interface Over {
   record: SolveRecord | null;
   link: string | null;
   row: CameraRunRow;
+  /** When it was solved, and how the cube was held for its scramble. */
+  solvedAt: string;
+  scrambleHolding: ColourHolding;
 }
 
 export function CameraSolve() {
@@ -131,12 +135,29 @@ const subscribeUpright = (listener: () => void) => {
   return () => window.removeEventListener('resize', listener);
 };
 
+/**
+ * The kept solve being read again. Outside the component, as an account that
+ * finishes loading makes the whole page anew (AccountBoundary), and a press
+ * just before that must not be lost.
+ */
+let readingAgain: string | null = null;
+
 function Solves({ given }: { given: string | null }) {
   const settings = useSyncExternalStore(subscribeCameraSettings, getCameraSettings, getServerCameraSettings);
   const { top, front, frame } = useSolveSettings('cfop');
   const feed = useScramble();
   const scramble = given ?? feed.scramble;
   const [over, setOver] = useState<Over | null>(null);
+  /** A solve kept on the phone, being read again; the camera is off meanwhile. */
+  const [again, setAgain] = useState(() => readingAgain);
+  const readAgain = useCallback((name: string | null) => {
+    readingAgain = name;
+    setAgain(name);
+  }, []);
+  useEffect(() => () => {
+    // Left for another page, it is not begun again on the way back. The address changes a little after the page does.
+    setTimeout(() => { if (!window.location.pathname.includes('/camera-solve')) readingAgain = null; }, 500);
+  }, []);
 
   // One thread for all the solves, so the networks are loaded once.
   const [thread, setThread] = useState<LiveThread | null>(null);
@@ -163,24 +184,25 @@ function Solves({ given }: { given: string | null }) {
       battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures: result.measures,
     });
     void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem: result.problem, notation: read?.notation })}` }).catch(() => {});
-    setOver({ result, record, link: record && solveLink(record, SITE), row });
+    setOver({ result, record, link: record && solveLink(record, SITE), row, solvedAt: now.toISOString(), scrambleHolding: { top, front } });
   }, [top, front]);
 
   const next = () => {
     setOver(null);
     if (!given) feed.next();
   };
+  if (again) return <KeptSolveRead key={again} name={again} thread={thread} onBack={() => readAgain(null)} />;
   if (over) return <Result key={over.row.number} over={over} scramble={scramble} onNext={next} onAgain={() => setOver(null)} />;
   return (
     <Solve scramble={scramble} failed={feed.failed} frame={frame} thread={thread} settings={settings}
-      onNewScramble={given ? undefined : feed.next} onOver={finish} />
+      onNewScramble={given ? undefined : feed.next} onOver={finish} onReadAgain={readAgain} />
   );
 }
 
 const WAITING: LiveView = { phase: 'waiting', seen: false, mirrored: null, since: null, ms: null, trouble: null, still: false };
 
 /** From the scramble to the settled solve; the frame and the picture stay as they are throughout. */
-function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOver }: {
+function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOver, onReadAgain }: {
   scramble: string | null;
   failed: boolean;
   frame: Frame;
@@ -188,6 +210,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   settings: ReturnType<typeof getCameraSettings>;
   onNewScramble?: () => void;
   onOver: (result: LiveResult, scramble: string) => Promise<void>;
+  onReadAgain: (name: string) => void;
 }) {
   const visible = useSyncExternalStore(subscribeInFront, inFront, () => true);
   const [loaded, setLoaded] = useState(false);
@@ -361,7 +384,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
         )}
       />
       <div data-timer-hide="" className="mx-auto mt-4 w-full max-w-3xl space-y-4">
-        <Settings settings={settings} native={native} news={news} upright={upright} />
+        <Settings settings={settings} native={native} news={news} upright={upright} onReadAgain={onReadAgain} />
         <CameraMeasures />
       </div>
     </>
@@ -452,7 +475,7 @@ function viewOptions(cameras: readonly PhoneCamera[], facing: CameraFacing, upri
   return [...(views.length ? views : [{ value: 'wide' as const, label: '広い' }]), { value: 'standard', label: `標準${standard ? ` ${degreesText(standard.seen)}` : ''}` }];
 }
 
-function Settings({ settings, native, news, upright }: { settings: ReturnType<typeof getCameraSettings>; native: boolean; news: CameraNews; upright: boolean }) {
+function Settings({ settings, native, news, upright, onReadAgain }: { settings: ReturnType<typeof getCameraSettings>; native: boolean; news: CameraNews; upright: boolean; onReadAgain: (name: string) => void }) {
   const views = useMemo(() => viewOptions(news.cameras ?? [], settings.facing, upright), [news.cameras, settings.facing, upright]);
   const { opened } = news;
   const best: CameraWidth = news.cameras?.length ? widestView(news.cameras, settings.facing, upright)?.ratio ?? 'standard' : 'wide';
@@ -509,6 +532,7 @@ function Settings({ settings, native, news, upright }: { settings: ReturnType<ty
           <button type="button" onClick={() => void forget()} disabled={!kept.solves} className={`${buttonClass('secondary', 'sm')} min-w-36`}>{asking ? 'もう一度押すと消えます' : 'すべて消す'}</button>
         </SettingRow>
       )}
+      {native && kept && <KeptSolveRows names={kept.names} onRead={onReadAgain} />}
     </SettingsGroup>
   );
 }
@@ -516,12 +540,12 @@ function Settings({ settings, native, news, upright }: { settings: ReturnType<ty
 const sizeText = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
 
 function Result({ over, scramble, onNext, onAgain }: { over: Over; scramble: string | null; onNext: () => void; onAgain: () => void }) {
-  const { result, record, link, row } = over;
+  const { result, record, link, row, solvedAt, scrambleHolding } = over;
   const { frames } = result;
   const [keeping, setKeeping] = useState<'keeping' | 'kept' | 'failed' | null>(null);
   const about = useMemo(() => ({
-    scramble, problem: result.problem, clockMs: result.ms, byCube: result.byCube, mirrored: result.mirrored, measures: row.measures, read: result.read && { ...result.read, start: [...result.read.start] },
-  }), [scramble, result, row]);
+    scramble: scramble ?? '', scrambleHolding, solvedAt, problem: result.problem, clockMs: result.ms, byCube: result.byCube, mirrored: result.mirrored, measures: row.measures, read: result.read && { ...result.read, start: [...result.read.start] },
+  }), [scramble, scrambleHolding, solvedAt, result, row]);
   const settle = useCallback((right: boolean) => {
     if (!frames) return;
     if (right) {

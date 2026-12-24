@@ -14,7 +14,7 @@ interface SentFrame { index: number; time: number; width: number; height: number
 /** Each but the first is for one solve, told apart by its number. */
 export type LiveRequest =
   | { type: 'open'; files: ReaderFiles }
-  | { type: 'solve'; solve: number; scrambled: CubeState; mirrors: boolean }
+  | { type: 'solve'; solve: number; scrambled: CubeState; mirrors: boolean; kept?: { flipped: boolean } }
   /** Before the solve: another scramble, and the states to be made on the way to it. */
   | { type: 'aim'; solve: number; scrambled: CubeState }
   | { type: 'expect'; solve: number; states: readonly CubeState[] }
@@ -41,7 +41,7 @@ const reply = (response: LiveResponse) => postMessage(response);
 let networks: Networks;
 /** Where the cube was last, and in how large a picture: the next solve begins to look there. */
 let lastSeen: { box: Box; width: number; height: number } | null = null;
-let current: { solve: number; scrambled: Uint8Array; mirrors: boolean; expected: readonly Uint8Array[]; width: number; height: number; running: boolean; reader: ReturnType<typeof createLiveReader> | null } | null = null;
+let current: { solve: number; scrambled: Uint8Array; mirrors: boolean; kept?: { flipped: boolean }; expected: readonly Uint8Array[]; width: number; height: number; running: boolean; reader: ReturnType<typeof createLiveReader> | null } | null = null;
 
 async function answer(request: LiveRequest): Promise<void> {
   if (request.type === 'open') {
@@ -51,7 +51,7 @@ async function answer(request: LiveRequest): Promise<void> {
   }
   const { solve } = request;
   if (request.type === 'solve') {
-    current = { solve, scrambled: faceletsOf(request.scrambled), mirrors: request.mirrors, expected: [], width: 0, height: 0, running: false, reader: null };
+    current = { solve, scrambled: faceletsOf(request.scrambled), mirrors: request.mirrors, kept: request.kept, expected: [], width: 0, height: 0, running: false, reader: null };
     return;
   }
   if (current?.solve !== solve) return;
@@ -60,7 +60,7 @@ async function answer(request: LiveRequest): Promise<void> {
     // The phone turned round before the start: read afresh.
     if (!current.reader || (request.type === 'look' && !current.running && (width !== current.width || height !== current.height))) {
       const near = lastSeen?.width === width && lastSeen.height === height ? lastSeen.box : null;
-      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled, { mirrors: current.mirrors, near }) });
+      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled, { mirrors: current.mirrors, near, ...(current.kept && { ...current.kept, kept: true }) }) });
       current.reader!.expect(current.expected);
     }
     const picture = { width, height, data: new Uint8Array(request.data) };

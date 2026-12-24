@@ -228,7 +228,7 @@ function createPaths() {
       paths = likeliest.map(({ path }) => path);
     },
     step(facing: Int8Array, likelihoods: Float32Array) {
-      const { from, turn } = beam.step(facing, likelihoods, 0, true);
+      const { from, turn } = beam.step(facing, likelihoods, 0, { relative: true });
       paths = Array.from(from, (i, k) => (turn[k] < 0 ? paths[i] : after(paths[i], turn[k])));
     },
   };

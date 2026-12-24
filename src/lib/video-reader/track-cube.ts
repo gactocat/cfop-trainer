@@ -178,8 +178,8 @@ export function createCubeTracker(start: Uint8Array) {
      * may have been turned on each of them too.
      */
     next(facing: Int8Array, likelihoods: Float32Array, missed = 0): TrackedCube {
-      for (let i = Math.min(missed, MOST_MISSED); i > 0; i--) beam.step(UNSEEN, likelihoods, 0, true);
-      beam.step(facing, likelihoods, 0, true);
+      for (let i = Math.min(missed, MOST_MISSED); i > 0; i--) beam.step(UNSEEN, likelihoods, 0, { relative: true });
+      beam.step(facing, likelihoods, 0, { relative: true });
       const kept = beam.kept(), best = kept.states.slice(0, FACELETS);
       return { best, margin: against(SOLVED_FACELETS), moved: -against(start), standing: kept.standing[0], ahead: against(best) };
     },

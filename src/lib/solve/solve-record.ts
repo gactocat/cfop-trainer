@@ -76,8 +76,9 @@ export interface SolveRecord {
    */
   videoFit?: number;
   /**
-   * What it was read from: `camera`, live in front of the phone's
-   * (docs/camera-solve.md); absent, a video's file. Only with `videoFit`. A
+   * What it was read from: `camera`, in front of the phone's
+   * (docs/camera-solve.md); absent with `videoFit`, a video's file. Without
+   * `videoFit` it is a Full Solve like any other, counted with the rest. A
    * value not known here is kept as it is and taken for a file's.
    */
   readFrom?: 'camera';
@@ -133,11 +134,13 @@ export function cubeSolve(input: {
   start: CubeState;
   /** Turns with absolute cube times, and the state after each. */
   turns: readonly { face: Face; amount: 1 | 3; cubeTime: number; state: CubeState }[];
+  /** When it started, where that is known apart from the first turn. */
+  startedAt?: number;
   penalty?: Penalty;
   inspectionMs?: number;
   now?: Date;
 }): SolveRecord {
-  const first = input.turns[0]?.cubeTime ?? 0;
+  const first = input.startedAt ?? input.turns[0]?.cubeTime ?? 0;
   const turns: TimedTurn[] = input.turns.map((t) => ({ face: t.face, amount: t.amount, t: t.cubeTime - first }));
   const scrambleHolding = { top: input.scrambleHolding.top, front: input.scrambleHolding.front };
   const { split, solving } = readSolve(input.start, input.turns.map((t) => t.state), colourFrame(scrambleHolding) ?? holdingFrame('white-green'));

@@ -6,6 +6,8 @@ import type { FramePart, HeldFrame, HeldPicture, KeeperRequest, KeeperResponse }
 export interface FrameKeeper {
   /** Takes the frame's data with it; holds only the part asked for. */
   keep(index: number, frame: VideoFrameData, part?: FramePart | null): void;
+  /** Holds a frame that is a JPEG already. */
+  hold(index: number, time: number, jpeg: ArrayBuffer): void;
   forget(before: number): void;
   frame(index: number): Promise<VideoFrameData & Pick<HeldPicture, 'corner'> | null>;
   /** The JPEG it is held as. */
@@ -40,6 +42,7 @@ export function createFrameKeeper(): FrameKeeper {
       const buffer = data.buffer as ArrayBuffer;
       send({ type: 'keep', index, time, width, height, data: buffer, part }, [buffer]);
     },
+    hold: (index, time, jpeg) => send({ type: 'hold', index, time, jpeg }, [jpeg]),
     forget: (before) => send({ type: 'forget', before }),
     async frame(index) {
       const frame = await ask<HeldPicture | null>((id) => ({ type: 'frame', id, index }));

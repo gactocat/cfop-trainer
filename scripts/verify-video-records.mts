@@ -22,7 +22,9 @@
 // no list of solves was read before one is kept: it reaches the account at
 // once, or when back online, or the next time the app is opened. The native
 // side and the reader's worker are stood in for; no video is read. One solve
-// is kept from the camera's screen (docs/camera-solve.md) the same way.
+// is kept from the camera's screen (docs/camera-solve.md) the same way, and a
+// solve kept on the phone is read again there and added as a Full Solve that
+// counts: once, in its place by date, with the averages worked out again.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -247,14 +249,19 @@ async function shown() {
  */
 function standIn({ simulator }: { simulator: boolean }) {
   const w = window as unknown as Record<string, unknown>;
-  const replies: Record<string, (options: { key: string; value: string }) => unknown> = {
+  const replies: Record<string, (options: { key: string; value: string; name: string }) => unknown> = {
     'VideoFrames.test': () => ({ simulator, file: null }),
     'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
     'VideoFrames.open': () => ({ duration: 10, expected: 1, width: 2, height: 2, filmed: null }),
     'VideoFrames.peakMemory': () => ({ appBytes: 0, deviceDropBytes: 0 }),
     'CameraFrames.test': () => ({ simulator, scramble: 'R U F', file: null }),
     'CameraFrames.device': () => ({ battery: 0.5, thermal: 'nominal' }),
-    'CameraFrames.kept': () => ({ solves: 0, bytes: 0 }),
+    'CameraFrames.kept': () => ({ solves: 1, bytes: 1, names: [w.keptName ?? '2026-01-02T03-04-05-678Z'] }),
+    'CameraFrames.read': ({ name }) => ({
+      data: name === 'solve.json' ? btoa(JSON.stringify({ scramble: 'R U F' }))
+        : name === 'times.json' ? btoa(JSON.stringify([0, 1, 2].map((i) => ({ file: `${i}.jpg`, time: i / 15 }))))
+          : document.createElement('canvas').toDataURL('image/jpeg').split(',')[1],
+    }),
     'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }),
     'NativeBridge.set': ({ key, value }) => localStorage.setItem(key, value),
     'NativeBridge.remove': ({ key }) => localStorage.removeItem(key),
@@ -268,12 +275,12 @@ function standIn({ simulator }: { simulator: boolean }) {
   w.Capacitor = {
     PluginHeaders: [
       plugin('VideoFrames', ['test', 'pick', 'open', 'close', 'discard', 'startMemory', 'peakMemory']),
-      plugin('CameraFrames', ['test', 'open', 'close', 'note', 'device', 'keep', 'kept', 'forget']),
+      plugin('CameraFrames', ['test', 'open', 'close', 'note', 'device', 'keep', 'kept', 'read', 'forget']),
       plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']),
       plugin('Preferences', ['get', 'set', 'remove', 'keys']),
       plugin('Network', ['getStatus']),
     ],
-    nativePromise: async (name: string, method: string, options: { key: string; value: string }) => replies[`${name}.${method}`]?.(options) ?? {},
+    nativePromise: async (name: string, method: string, options: { key: string; value: string; name: string }) => replies[`${name}.${method}`]?.(options) ?? {},
     nativeCallback: () => '0',
   };
   const fetched = window.fetch.bind(window);
@@ -287,25 +294,29 @@ function standIn({ simulator }: { simulator: boolean }) {
   const RealWorker = window.Worker;
   w.Worker = class extends EventTarget {
     real: Worker | null = null;
+    kept = false;
     url: URL;
     options?: WorkerOptions;
     constructor(url: URL, options?: WorkerOptions) { super(); this.url = url; this.options = options; }
     postMessage(message: { type?: string; files?: unknown }, transfer: Transferable[] = []) {
       const answer = (data: unknown) => queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
       if (!this.real && message.type === 'open' && message.files) return answer({ type: 'open', ms: 1 });
-      // The camera's reader: ready at the 5th frame, off at the 10th, solved at the 30th.
+      // The camera's reader: ready at the 5th frame, off at the 10th, solved at the 30th; never where a kept solve is read.
+      if (!this.real && message.type === 'solve') this.kept = 'kept' in message;
       if (!this.real && ['solve', 'aim', 'expect'].includes(message.type ?? '')) return;
       if (!this.real && message.type === 'look') {
         const { solve, index } = message as unknown as { solve: number; index: number };
-        const phase = index < 5 ? 'waiting' : index < 10 ? 'ready' : index < 30 ? 'running' : 'stopped';
+        const phase = index < 5 || w.keptName ? 'waiting' : index < 10 ? 'ready' : index < 30 ? 'running' : 'stopped';
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
-        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: index < 10 ? null : 10 / 15, stoppedAt: index < 30 ? null : 2, stop: null, refused: [], margin: null, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: phase === 'waiting' || index < 10 ? null : 10 / 15, stoppedAt: phase === 'waiting' || index < 30 ? null : 2, stop: null, refused: [], margin: null, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
       }
       if (!this.real && message.type === 'finish') {
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: 1000 + i * 400 }));
         const ms = { faces: 1, poses: 1, colours: 1, search: 1, moves: 1, scramble: 1 };
         const { solve } = message as unknown as { solve?: number };
-        const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, start: [], ms };
+        // Read again, it joins the scramble to the solved cube: 1.5 s, well ahead of any other reading unless the check says else.
+        const joined = this.kept && { joined: { from: 800, to: 2300, lead: w.keptLead ?? 30 } };
+        const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, start: [], ms, ...joined };
         return answer(solve === undefined ? { type: 'solve', solve: read } : { type: 'solved', solve, read });
       }
       if (!this.real) {
@@ -320,9 +331,10 @@ function standIn({ simulator }: { simulator: boolean }) {
 
 const KEPT = '記録に追加しました';
 const NOT_KEPT = '記録に追加できませんでした';
-async function openApp({ signedIn = true, simulator = false } = {}) {
-  const app = await open({ withVideo: false, signedIn });
+async function openApp({ signedIn = true, simulator = false, kept = {} as { name?: string; lead?: number }, ...look }: { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; scheme?: 'light' | 'dark'; width?: number } = {}) {
+  const app = await open({ ...look, withVideo: false, signedIn });
   app.context.setDefaultTimeout(8000);
+  await app.context.addInitScript((kept) => Object.assign(window, { keptName: kept.name, keptLead: kept.lead }), kept);
   await app.context.addInitScript(standIn, { simulator });
   const videos = () => app.solves.filter((s) => s.event === 'cfop-video');
   /** Closed and opened again: another page of the same device. */
@@ -348,8 +360,17 @@ async function openApp({ signedIn = true, simulator = false } = {}) {
     await before();
     await right.click();
   };
+  /** A solve kept on the phone read again, and the button pressed. */
+  const readKept = async (button: string, before = async () => {}, press: { clickCount?: number } = {}) => {
+    await app.page.goto(`${BASE}/camera-solve/`);
+    await app.page.locator('[data-ui="KeptSolves.read"]').click();
+    const right = app.page.getByRole('button', { name: button });
+    await right.waitFor();
+    await before();
+    await right.click(press);
+  };
   const says = (words: string, timeout = 2000) => app.page.getByText(words, { exact: true }).waitFor({ timeout });
-  return { ...app, get page() { return app.page; }, videos, reopen, keep, keepLive, says };
+  return { ...app, get page() { return app.page; }, videos, reopen, keep, keepLive, readKept, says };
 }
 type App = Awaited<ReturnType<typeof openApp>>;
 
@@ -377,7 +398,129 @@ const listed = async (name: string, app: App, count: number, mark = MARK) => {
   assert.equal(await app.page.locator(ROW).getByText(mark, { exact: true }).count(), count, `${name}: in the records`);
 };
 
+const ADDED = '記録に追加しました', ADD = '記録に追加する', UNCOUNTED = '数えずに残す', KEPT_UNCOUNTED = 'カメラのソルブとして残しました';
+/** Kept a moment after the third newest solve was made: its folder's name, and the time that says. */
+const KEPT_AT = new Date(Date.parse(real[2].recordedAt) + 1000).toISOString();
+const KEPT_NAME = KEPT_AT.replace(/[:.]/g, '-');
+const counted = (app: App) => app.solves.filter((s) => s.event === 'cfop' && (s as Row & { readFrom?: string }).readFrom === 'camera') as (Row & { ms: number; videoFit?: number; turns: { t: number }[] })[];
+/** The averages shown over the records: of the last 5 and 12. */
+const averages = async (page: Page) => (await page.locator('[data-ui="SolveRecords"]').textContent())!;
+
 const keeping: Record<string, () => Promise<void>> = {
+  async 'read again and counted'() {
+    const app = await openApp({ kept: { name: KEPT_NAME } });
+    await app.reopen('/solve/cfop/records/');
+    await app.page.waitForSelector(ROW);
+    await app.page.waitForTimeout(800);
+    const before = await averages(app.page);
+    await app.readKept(ADD, async () => {
+      await app.page.getByText('追加すると、Full Solve の記録と平均に数えます。').waitFor();
+      if (SHOTS) await app.page.screenshot({ path: join(SHOTS, 'kept-found.png'), fullPage: true });
+    }, { clickCount: 2 });
+    await app.says(ADDED);
+    await until('it reaches the account at once', () => counted(app).length === 1);
+    await app.page.waitForTimeout(500);
+    const [solve] = counted(app);
+    assert.equal(app.solves.length, real.length + 1, 'pressed twice, it is there once');
+    assert.deepEqual([solve.event, solve.recordedAt, solve.ms, solve.turns.at(-1)!.t, solve.videoFit], ['cfop', KEPT_AT, 1500, 1500, undefined], 'a Full Solve, when it was solved, from at rest to solved');
+    // Again, from the start: the same record, and it says so.
+    await app.page.goto(`${BASE}/camera-solve/`);
+    await app.page.locator('[data-ui="KeptSolves.read"]').click();
+    await app.says('このソルブは記録に追加してあります。', 8000);
+    assert.ok(await app.page.getByRole('button', { name: ADD }).isDisabled(), 'nothing left to add');
+    await app.reopen('/solve/cfop/records/');
+    await app.page.waitForSelector(ROW);
+    await app.page.waitForTimeout(1200);
+    const rows = await app.page.locator(ROW).allTextContents();
+    assert.deepEqual(rows.flatMap((row, i) => (row.includes(CAMERA_MARK) ? [i] : [])), [2], 'marked, in its place by date');
+    if (SHOTS) await app.page.screenshot({ path: join(SHOTS, 'kept-records.png'), fullPage: true });
+    // The averages by hand: the middle three of five, the middle ten of twelve.
+    const times = [...real, solve].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)).map((s) => { const { ms, penalty } = s as unknown as { ms: number; penalty?: string }; return penalty === 'dnf' ? Infinity : ms + (penalty === 'plus2' ? 2000 : 0); });
+    const after = await averages(app.page);
+    assert.notEqual(after, before, 'the averages are worked out again');
+    for (const n of [5, 12]) {
+      const middle = times.slice(0, n).sort((a, b) => a - b).slice(1, -1), mean = middle.reduce((sum, ms) => sum + ms, 0) / middle.length;
+      const words = Number.isFinite(mean) ? [Math.floor(mean / 10), Math.round(mean / 10)].map((c) => (c >= 6000 ? `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, '0')}` : (c / 100).toFixed(2))) : ['DNF'];
+      assert.ok(words.some((word) => after.includes(word)), `ao${n} ${words.join(' or ')} with it`);
+    }
+    assert.ok(after.includes('1.50'), 'and it is Best');
+    await app.close();
+  },
+  ...(SHOTS && {
+    async 'read again, as it looks'() {
+      await Promise.all(([['dark', 390], ['light', 1024]] as const).map(async ([scheme, width]) => {
+        const app = await openApp({ kept: { name: KEPT_NAME }, scheme, width });
+        await app.readKept(ADD, async () => { await app.page.screenshot({ path: join(SHOTS!, `kept-found-${scheme}-${width}.png`), fullPage: true }); });
+        await app.says(ADDED);
+        await app.page.screenshot({ path: join(SHOTS!, `kept-added-${scheme}-${width}.png`) });
+        await app.close();
+      }));
+    },
+  }),
+  async 'read again, the account coming in meanwhile'() {
+    // The session known only after the press: the whole page is made anew, and the reading goes on all the same.
+    const app = await openApp({ signedIn: false, simulator: true, kept: { name: KEPT_NAME } });
+    await app.page.goto(`${BASE}/camera-solve/`);
+    await app.page.locator('[data-ui="KeptSolves.read"]').click();
+    await app.page.locator('[data-ui="KeptSolves.reading"], [data-ui="KeptSolves.found"]').first().waitFor();
+    const mark = () => app.page.evaluate(() => { document.querySelector('[data-ui^="KeptSolves."]')!.setAttribute('data-before', ''); });
+    await mark();
+    await app.page.evaluate((session) => {
+      localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
+      new BroadcastChannel('sb-127-auth-token').postMessage({ event: 'SIGNED_IN', session });
+    }, session);
+    await app.page.locator('[data-before]').waitFor({ state: 'detached' });
+    await app.page.getByRole('button', { name: ADD }).click();
+    await app.says(ADDED);
+    await until('it reaches the account', () => counted(app).length === 1);
+    // Left for another page, it is not begun again on the way back.
+    await app.page.locator('header a[href="/"]').first().click();
+    await app.page.waitForURL((url) => url.pathname === '/');
+    await app.page.waitForTimeout(1000);
+    await app.page.goBack();
+    await app.page.locator('[data-ui="KeptSolves.read"]').waitFor();
+    await app.close();
+  },
+  async 'read again and counted, closed right after the press'() {
+    const app = await openApp({ kept: { name: KEPT_NAME } });
+    // Nothing gets out before the page is gone.
+    await app.readKept(ADD, () => app.context.setOffline(true));
+    await app.page.close();
+    assert.equal(counted(app).length, 0, 'not there yet');
+    await app.context.setOffline(false);
+    await app.reopen();
+    await until('opened again, it reaches the account from the top page', () => counted(app).length === 1);
+    await app.close();
+  },
+  async 'read again and counted, offline, then back online'() {
+    const app = await openApp({ kept: { name: KEPT_NAME } });
+    await app.readKept(ADD, () => app.context.setOffline(true));
+    await app.says(ADDED);
+    await app.page.waitForTimeout(500);
+    assert.equal(counted(app).length, 0, 'offline, nothing is sent');
+    await app.context.setOffline(false);
+    await until('back online, it reaches the account', () => counted(app).length === 1);
+    assert.equal(app.solves.length, real.length + 1, 'once');
+    await app.close();
+  },
+  async 'read again, first not counted, then counted'() {
+    const app = await openApp({ kept: { name: KEPT_NAME } });
+    await app.readKept(UNCOUNTED);
+    await app.says(KEPT_UNCOUNTED);
+    await until('it reaches the account as the camera\'s', () => app.videos().length === 1);
+    assert.equal((app.videos()[0] as Row & { readFrom?: string }).readFrom, 'camera');
+    await app.readKept(ADD);
+    await app.says(ADDED);
+    await until('then it is a Full Solve, and no longer the other', () => counted(app).length === 1 && app.videos().length === 0);
+    await app.close();
+  },
+  async 'read again, not clear'() {
+    const app = await openApp({ kept: { name: KEPT_NAME, lead: 14 } });
+    await app.readKept(UNCOUNTED, async () => assert.equal(await app.page.getByRole('button', { name: ADD }).count(), 0, 'it may not be counted'));
+    await until('kept as the camera\'s', () => app.videos().length === 1);
+    assert.equal(counted(app).length, 0);
+    await app.close();
+  },
   async 'signed in'() {
     const app = await openApp();
     await app.keep();
@@ -487,7 +630,7 @@ const keeping: Record<string, () => Promise<void>> = {
 if (APP) {
   // Every case is run, so a failure says which of them fail.
   const results = await Promise.allSettled(Object.values(keeping).map((run) => run()));
-  results.forEach((result, i) => console.log(result.status === 'fulfilled' ? `ok: kept ${Object.keys(keeping)[i]}` : `FAILED: ${Object.keys(keeping)[i]}: ${(result.reason as Error).message.split('\n')[0]}`));
+  results.forEach((result, i) => console.log(result.status === 'fulfilled' ? `ok: kept ${Object.keys(keeping)[i]}` : `FAILED: ${Object.keys(keeping)[i]}: ${(result.reason as Error).message.split('\n').slice(0, 14).join(' | ')}`));
   await browser.close();
   assert.ok(results.every((result) => result.status === 'fulfilled'), 'keeping a solve');
   console.log('video records, kept in the app: ok');

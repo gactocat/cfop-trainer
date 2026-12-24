@@ -5,6 +5,7 @@
 
 export type KeeperRequest =
   | { type: 'keep'; index: number; time: number; width: number; height: number; data: ArrayBuffer; part: FramePart | null }
+  | { type: 'hold'; index: number; time: number; jpeg: ArrayBuffer }
   /** Those before `index` are not needed. */
   | { type: 'forget'; before: number }
   /** A frame as it was, for the reader. */
@@ -49,6 +50,9 @@ async function answer(request: KeeperRequest): Promise<void> {
     held.set(index, { time, jpeg, corner: { x: part.x, y: part.y } });
     bytes += jpeg.byteLength;
     reply({ type: 'size', frames: held.size, bytes });
+  } else if (request.type === 'hold') {
+    held.set(request.index, { time: request.time, jpeg: request.jpeg, corner: { x: 0, y: 0 } });
+    bytes += request.jpeg.byteLength;
   } else if (request.type === 'forget') {
     for (const [index, { jpeg }] of held) {
       if (index >= request.before) continue;

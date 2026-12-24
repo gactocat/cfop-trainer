@@ -16,7 +16,7 @@ import type { LiveCube, LiveLook, LivePhase, LiveSolve, LiveTrouble } from '@/li
 import type { LiveRequest, LiveResponse } from '@/lib/video-reader/live-worker';
 import type { Box } from '@/lib/video-reader/picture';
 import { createSolveLog, type StoppedBy } from '@/lib/video-reader/solve-log';
-import type { ReadProblem } from '@/lib/video-reader/read-error';
+import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { readerFiles } from '@/lib/video-reader/reader-files';
 
 /** Frames with the reader at once: one being read, one to go on with. */
@@ -121,10 +121,21 @@ export interface LiveOptions {
   onSettling(stage: LiveStage, part: number): void;
 }
 
+export interface AgainOptions {
+  scrambled: CubeState;
+  flipped: boolean;
+  frames: number;
+  /** One of them, asked for in order. */
+  frame(index: number): Promise<VideoFrameData>;
+  onProgress(stage: LiveStage, part: number): void;
+}
+
 export interface LiveThread {
   /** The networks are loaded; rejects when they cannot be. */
   ready: Promise<void>;
   run(options: LiveOptions): LiveRun;
+  /** Reads a solve's kept frames again, every one of them, from its scramble on. Null when it was left; rejects as a ReadError or a fault. */
+  again(options: AgainOptions): { done: Promise<LiveSolve | null>; leave(): void };
   close(): void;
 }
 
@@ -150,7 +161,51 @@ export function openLiveThread(): LiveThread {
       const solve = ++solves;
       return runSolve(options, solve, send, (next) => { listener = next; });
     },
+    again(options) {
+      const solve = ++solves;
+      return readAgain(options, solve, send, (next) => { listener = next; });
+    },
     close: () => worker.terminate(),
+  };
+}
+
+function readAgain(
+  { scrambled, flipped, frames, frame, onProgress }: AgainOptions, solve: number,
+  send: (request: LiveRequest, transfer?: Transferable[]) => void,
+  listen: (listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null) => void,
+) {
+  let left = false, looked: (() => void) | null = null;
+  let resolve!: (read: LiveSolve | null) => void, reject!: (error: unknown) => void;
+  const done = new Promise<LiveSolve | null>((...both) => { [resolve, reject] = both; });
+  listen((response) => {
+    if (response.type === 'look') looked?.();
+    else if (response.type === 'search') onProgress('search', response.part);
+    else if (response.type === 'solved') resolve(response.read);
+    else if (response.type === 'failed') reject(response.problem ? new ReadError(response.problem) : new Error(response.message));
+  });
+  const read = async () => {
+    send({ type: 'solve', solve, scrambled, mirrors: false, kept: { flipped } });
+    // The next one is fetched and unpacked while one is read.
+    let coming = frame(0);
+    for (let index = 0; index < frames; index++) {
+      const { time, width, height, focal, data } = await coming;
+      if (left) return;
+      if (index + 1 < frames) coming = frame(index + 1);
+      const answered = new Promise<void>((resolve) => { looked = resolve; });
+      const buffer = data.buffer as ArrayBuffer;
+      send({ type: 'look', solve, index, time, width, height, focal, data: buffer }, [buffer]);
+      await answered;
+      onProgress('frames', (index + 1) / frames);
+    }
+    send({ type: 'finish', solve });
+  };
+  read().catch(reject);
+  return {
+    done,
+    leave() {
+      left = true;
+      resolve(null);
+    },
   };
 }
 

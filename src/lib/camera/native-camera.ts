@@ -11,7 +11,8 @@ import { acrossTheWidth, focalOf, seenAlong, WIDE_SHORT_SIDE, shapeOfFrame, view
 /** iOS's own words for how hot the device is. */
 export type ThermalState = 'nominal' | 'fair' | 'serious' | 'critical';
 
-export interface KeptSolves { solves: number; bytes: number }
+/** `names`: those that can be read again, the newest first. */
+export interface KeptSolves { solves: number; bytes: number; names: string[] }
 
 /** The camera as it was set; empty where a video stands in for it. `fov` is across the sensor's own width, `turned` when the upright picture's side is that. */
 interface SetCamera {
@@ -43,6 +44,8 @@ interface CameraFramesPlugin {
   /** One file of a solve that could not be read, in the app's own storage, never in a backup. */
   keep(options: { solve: string; name: string; data: string }): Promise<void>;
   kept(): Promise<KeptSolves>;
+  /** A file kept, as base64. */
+  read(options: { solve: string; name: string }): Promise<{ data: string }>;
   forget(): Promise<void>;
   /** The simulator's launch arguments: a scramble, and whether a video stands in for the camera. */
   test(): Promise<{ simulator: boolean; scramble?: string | null; file?: boolean }>;
