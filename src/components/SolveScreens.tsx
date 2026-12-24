@@ -179,6 +179,21 @@ const FILLED = {
   over: 'relative z-[1]',
 };
 
+/**
+ * A foot taller than a line (SolveFrame's `deepFoot`), by the frame's own
+ * --foot-more: the cube gives it up, less what room the window has to spare,
+ * so the room at the top stays as it is. Beside the cube (`side`) the foot
+ * keeps its line's height and what is in it reaches up into its column; in a
+ * large window's one column it takes the gap over it too (1rem), which the
+ * room round the cube as drawn makes up for.
+ */
+const DEEP = {
+  cube: 'size-[min(var(--solve-cube-phone),max(9rem,var(--solve-cube-room)-var(--foot-more)))]',
+  stacked: 'stack:size-[calc(var(--solve-cube-in)-max(0px,var(--foot-more)-1rem-var(--solve-top-in)))]',
+  tail: 'h-[calc(3rem+var(--foot-more))] items-start side:h-12 side:items-end',
+  stackedTail: 'stack:-mt-4 stack:h-[calc(var(--solve-tail)+var(--foot-more))]',
+};
+
 /** Buttons and links keep their own presses; the rest of the screen is what is pressed. */
 const ownPress = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('button, a, input, select, textarea, label, [data-own-press]');
 
@@ -237,7 +252,7 @@ export function useNow(on: boolean): number {
  * window, a screen around the cube (`fit` "set", any with a cube in its
  * frame) takes its own zoom, and a result the result's (globals.css).
  */
-export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, pressNear = false, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
+export function SolveFrame({ label, guide, head, cube, cubeSize, tail, deepFoot = false, onPress, pressNear = false, fit = cubeSize === 'hidden' ? 'result' : 'set', className = '' }: {
   label: string;
   className?: string;
   /**
@@ -250,6 +265,8 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
   cube: ReactNode;
   cubeSize: keyof typeof CUBE_SIZE;
   tail?: ReactNode;
+  /** With a large cube, `tail` is taller than its line by --foot-more, set in `className` (DEEP). */
+  deepFoot?: boolean;
   onPress?: (event: ReactPointerEvent) => void;
   /** `onPress` starts the timer (or the inspection): only a press near the scramble and the cube counts. */
   pressNear?: boolean;
@@ -273,9 +290,9 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
         {head}
       </div>
       <div className={`${CUBE_PLACE[cubeSize]} ${aroundCube ? `${scaled ? STACKED.place : ''} ${BESIDE.place}` : ''}`}>
-        <div data-press-near className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
+        <div data-press-near className={`shrink-0 ${deepFoot ? DEEP.cube : CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? deepFoot ? DEEP.stacked : STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
       </div>
-      {aroundCube ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${FILLED.over} ${scaled ? STACKED.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
+      {aroundCube ? <div className={`flex w-full shrink-0 justify-center ${deepFoot ? DEEP.tail : 'h-12 items-center'} ${FILLED.over} ${scaled ? deepFoot ? DEEP.stackedTail : STACKED.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
     </section>
   );
 }

@@ -11,7 +11,8 @@ reader's networks. Nothing from the camera leaves the phone.
 `components/CameraSolve.tsx`, in the frame of any solve (`SolveFrame`):
 
 1. The scramble, guided turn by turn once a solved cube was seen, the cube as
-   read in 3D, and the camera's picture in its corner.
+   read in 3D, and under it the camera's picture beside the button, where it
+   covers nothing of the cube (`SolveFrame`'s `deepFoot`).
 2. The cube seen is scrambled as told: it says it is ready, with a green ring
    round the picture. For a cube that cannot be matched, 待たずに始める starts the
    clock by hand.

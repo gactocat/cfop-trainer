@@ -47,6 +47,14 @@ import { buttonClass, CARD, Loader, Segmented, Select, SettingRow, SettingsGroup
 
 /** On a large window, the room at the top and at the foot, as a solve's (ModeSolve). */
 const ROOM = 'large:[--solve-room:11.25rem] large:[--solve-tail:2.25rem]';
+/**
+ * How tall the camera's picture is, at the foot beside the button: as much
+ * as a window can spare next to its cube. With the cube beside the rest
+ * (`side`), what the scramble leaves of its column. The foot is a line's
+ * height (3rem, 2.25rem on a large window) and the rest of the picture's,
+ * with a little under it where there is no card round it (`stack`).
+ */
+const PICTURE = '[--picture:clamp(4.5rem,22dvh-4.75rem,7rem)] side:[--picture:clamp(3rem,40dvh-6.75rem,7rem)] [--foot-more:calc(var(--picture)-3rem)] stack:[--foot-more:calc(var(--picture)-1.5rem)]';
 
 const NO_CAMERA: Record<CameraProblem, string> = {
   denied: 'カメラを使えません。設定アプリで許可してください。',
@@ -324,28 +332,32 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     <>
       <SolveFrame
         label={timing ? 'タイマー' : 'スクランブル'}
-        className={ROOM}
+        className={`${ROOM} ${PICTURE}`}
         cubeSize="large"
+        deepFoot
         onPress={running ? stop : undefined}
-        cube={(
-          <div className="relative h-full w-full">
-            <SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} />
-            <CameraPicture source={source} ready={ready} busy={!problem && (!source || view.phase === 'stopped')} />
-          </div>
-        )}
+        cube={<SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} />}
         head={timing ? <LiveClock view={view} settling={settling} /> : (
           <ScrambleHead scramble={scramble} failed={failed} tokens={tokens} done={done} undo={shown?.undo ?? ''} rerouted={rerouted} lines={3} title="スクランブル" status={status}
             action={onNewScramble && (
               <button type="button" onClick={onNewScramble} disabled={!scramble} className={buttonClass('secondary', 'sm')}>別のスクランブル</button>
             )} />
         )}
-        tail={timing ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{running && 'そろうと止まります。タップでも止まります。'}</p>
-        ) : problem ? (
-          <button type="button" onClick={() => setStart((n) => n + 1)} className={buttonClass('secondary', 'sm')}>もう一度試す</button>
-        ) : (
-          // For a cube that cannot be matched in this light: the solve is settled without the scramble.
-          <button type="button" onClick={() => run.current?.begin()} disabled={!source || !loaded} className={buttonClass('secondary', 'sm')}>待たずに始める</button>
+        tail={(
+          <div data-ui="CameraSolve.foot" className="flex h-[var(--picture)] items-center gap-3">
+            <CameraPicture source={source} ready={ready} busy={!source || view.phase === 'stopped'} hidden={!!problem} />
+            {/* As wide whatever it says, so the picture stays where it is. */}
+            <div className={view.phase === 'stopped' ? 'hidden' : 'w-40'}>
+              {timing ? (
+                <p className="whitespace-pre-line text-center text-sm leading-6 text-zinc-500 dark:text-zinc-400">{'そろうと止まります。\nタップでも止まります。'}</p>
+              ) : problem ? (
+                <button type="button" onClick={() => setStart((n) => n + 1)} className={`${buttonClass('secondary', 'sm')} w-full`}>もう一度試す</button>
+              ) : (
+                // For a cube that cannot be matched in this light: the solve is settled without the scramble.
+                <button type="button" onClick={() => run.current?.begin()} disabled={!source || !loaded} className={`${buttonClass('secondary', 'sm')} w-full`}>待たずに始める</button>
+              )}
+            </div>
+          </div>
         )}
       />
       <div data-timer-hide="" className="mx-auto mt-4 w-full max-w-3xl space-y-4">
@@ -411,7 +423,7 @@ function LiveClock({ view, settling }: { view: LiveView; settling: { stage: Live
 }
 
 /** What the camera sees, as in a mirror when it faces the solver: for the eye only, the frames read are not turned. */
-function CameraPicture({ source, ready, busy }: { source: CameraSource | null; ready: boolean; busy: boolean }) {
+function CameraPicture({ source, ready, busy, hidden }: { source: CameraSource | null; ready: boolean; busy: boolean; hidden: boolean }) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const at = place.current;
@@ -422,8 +434,8 @@ function CameraPicture({ source, ready, busy }: { source: CameraSource | null; r
     return () => preview.remove();
   }, [source]);
   return (
-    <div data-ui="CameraSolve.picture" className="absolute -bottom-3 left-0 flex size-28 items-end justify-start">
-      <div ref={place} aria-hidden="true" className={`flex h-full max-w-full items-end justify-start transition-opacity *:max-h-full *:max-w-full *:rounded-xl *:object-contain *:ring-3 ${busy ? 'opacity-0' : ''} ${source?.facing === 'front' ? '*:-scale-x-100' : ''} ${ready ? '*:ring-emerald-500' : '*:ring-transparent'}`} />
+    <div data-ui="CameraSolve.picture" className={`relative size-[var(--picture)] shrink-0 ${hidden ? 'hidden' : ''}`}>
+      <div ref={place} aria-hidden="true" className={`flex h-full items-center justify-center transition-opacity *:max-h-full *:max-w-full *:rounded-xl *:object-contain *:ring-3 ${busy ? 'opacity-0' : ''} ${source?.facing === 'front' ? '*:-scale-x-100' : ''} ${ready ? '*:ring-emerald-500' : '*:ring-transparent'}`} />
       {busy && <span className="absolute inset-0 flex items-center justify-center"><Loader className="size-6 text-[#43bd89]" /></span>}
     </div>
   );

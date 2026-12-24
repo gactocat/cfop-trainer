@@ -251,18 +251,20 @@
  * tall as what that room leaves it, the frame's border and padding (2rem,
  * 3rem from sm), the room at the top (12rem), the line at the foot (3rem)
  * and the gaps (2rem, less the 1rem the cube's place reaches into them)
- * taken from it; no wider than the frame (the page's width less its
- * margins, 48rem at most, less the border) over the room the player takes
- * round the cube (VirtualCube's FILL, 1.16), so what it draws stays in the
- * frame; 9rem at least.
+ * taken from it (--solve-cube-room); no wider than the frame (the page's
+ * width less its margins, 48rem at most, less the border) over the room
+ * the player takes round the cube (VirtualCube's FILL, 1.16), so what it
+ * draws stays in the frame; 9rem at least.
  */
 :root {
   --solve-page-room: calc(100dvh - var(--app-header) - 1.5rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
-  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 18rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+  --solve-cube-room: calc(var(--solve-page-room) - 18rem - 2px);
+  --solve-cube-phone: max(9rem, min(var(--solve-cube-room), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 @media (min-width: 40rem) {
   :root {
-    --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 19rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+    --solve-cube-room: calc(var(--solve-page-room) - 19rem - 2px);
+    --solve-cube-phone: max(9rem, min(var(--solve-cube-room), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
   }
 }
 /*
