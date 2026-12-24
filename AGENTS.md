@@ -278,6 +278,14 @@ shown).
   frame or anything read from one (`scripts/video-models.mjs` checks). A
   solve kept from it is its own kind, `cfop-video` (`lib/solve/video-solve.ts`,
   `useVideoSolves`), listed in developer mode and counted nowhere.
+- `src/lib/camera/`, `components/CameraSolve.tsx`,
+  `ios/App/App/CameraFramesPlugin.swift` — a solve in front of the phone's
+  camera, read live by the same reader (`/camera-solve`,
+  `docs/camera-solve.md`): only in the same builds, the camera's native code
+  and usage text included (`ios/video-reader.xcconfig`, written by
+  `scripts/build-ios-web.mjs`, never in git). Its record says
+  `readFrom: 'camera'`. Nothing from the camera is written unless its owner
+  turns that on, and nothing is ever sent.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

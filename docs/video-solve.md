@@ -5,6 +5,9 @@ on the phone into a solve with its turns, its scramble and how the cube was
 held (`holds`, [solve.md](solve.md), "A solve from a video"). No video, frame
 or result leaves the phone.
 
+The same reader works live, in front of the camera:
+[camera-solve.md](camera-solve.md).
+
 ## The reader
 
 `src/lib/video-reader/`: one module per step, pure functions over typed
@@ -45,9 +48,10 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <
 
 compares every step with the reference it was ported from, each on the
 reference's own input, then runs the whole chain on the video's frames and
-compares the solve. The folder (networks, frames, the reference's arrays) is
-private and stays out of the repository, so CI does not run this. The two
-halves can run at the same time, `--steps` in one and `--chain` in the other.
+compares the solve. `--live`, `--live-behind` and `--live-mirrored` read the
+same frames live ([camera-solve.md](camera-solve.md)). The folder (networks, frames, the reference's arrays) is
+private and stays out of the repository, so CI does not run this. The
+parts can run at the same time, one named in each run.
 
 Every step gives the reference's output. The whole chain gives the same
 turns and holds in the same order, but not every time to the frame: the

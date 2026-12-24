@@ -1,0 +1,145 @@
+# A solve in front of the camera
+
+Developer mode, the iOS app only, in Japanese only (`/camera-solve`,
+カメラで解く in the admin console). A solve is read live from the phone's
+camera, without a smart cube, by the reader of
+[video-solve.md](video-solve.md). It exists only in a build made with the
+reader's networks. Nothing from the camera leaves the phone.
+
+## The screen
+
+`components/CameraSolve.tsx`, in the frame of any solve (`SolveFrame`):
+
+1. The scramble, the camera's picture and what is seen of the cube.
+2. The cube seen is scrambled as told: it says it is ready, with a green ring
+   round the picture. For a cube that cannot be matched, 待たずに始める starts the
+   clock by hand.
+3. The clock starts at the first turn seen. It is provisional and says so, and
+   no stage has a time yet.
+4. It stops when the cube is seen solved. A tap anywhere, or Space, always
+   stops it.
+5. The frames left are read, the search settles the turns, and the solve is
+   shown with its time put right. 合っている keeps it (`ReadVerdict.tsx`, shared
+   with the video's screen).
+
+A cube one visible turn off the scramble is never called ready. When the
+difference is hidden from the camera it can be, and the clock may start
+early; the search does not know the scramble shown, so the solve is still the
+one made. A solve whose turns do not solve the scramble shown is kept on the
+scramble read, and the measurements say 画面と違う.
+
+The screen stays on while the camera is. Behind another app the camera is let
+go of, and a running solve is dropped.
+
+## Taking frames and reading them
+
+| Module | What it does |
+| --- | --- |
+| `lib/camera/camera-source.ts` | one interface for a camera: 15 frames a second, upright, 540 px on the short side, not mirrored, each with its own time |
+| `lib/camera/page-camera.ts` | by `getUserMedia` (ウェブ) |
+| `lib/camera/native-camera.ts`, `CameraFramesPlugin.swift` | by AVFoundation (アプリ, the default), fetched from `cfop-camera://next` |
+| `lib/video-reader/live-client.ts` | the page's side: hands frames to the reader, holds the others |
+| `lib/video-reader/live-worker.ts`, `live-reader.ts` | the reader's side: what it sees now, then the solve |
+| `lib/video-reader/track-cube.ts`, `state-beam.ts` | follows the cube forwards: ready, first turn, solved |
+| `lib/camera/frame-keeper.ts` | frames held as JPEGs, made in a worker |
+
+The two are kept apart. The reader gets the newest frames; one it has no time
+for is held as a JPEG and read after the stop, so a slow phone answers later,
+not differently. What tells the clock (`track-cube.ts`) sees fewer frames
+then; what settles the solve sees them all.
+
+The app's camera takes 30 frames a second on a queue of its own and hands on
+every other one, up to 30 waiting (2 MB each) while the page is busy. Center
+Stage is off and the frame rate is fixed, also in a dim room. The picture's
+way up is taken once, when the camera opens.
+
+A mirrored picture is told by the cube's own colours: the scramble is looked
+for both as it is and turned left for right, and the frames are turned back
+when the second fits. Set for the first frames, never changed in a solve.
+
+### Memory for a two-minute solve
+
+1,800 frames. What is read of them is about 1 KB each, 2 MB. Frames held as
+JPEGs are 135 to 200 KB each, by the picture:
+
+| | Held |
+| --- | --- |
+| the phone keeps up | nothing |
+| a third of the frames left for later | 80 to 120 MB |
+| every frame (none read in time, or keeping unread solves is on) | 245 to 360 MB |
+
+As pixels they would be 3.7 GB.
+
+## The measurements
+
+The table at the bottom (`CameraMeasures.tsx`, `live-measures.ts`) is made to
+be sent as one screenshot. It is about the last solve, with a line for each
+solve since the screen was opened (1 コマ, the battery, the heat: does the
+phone keep it up).
+
+- 1 秒のコマ: 15 are needed. 抜けたコマ counts those missing from 15 a second over
+  the solve; a frame that was only late shows in 最も空いた間.
+- コマの時刻: 撮影 when a frame says when it was taken, else when the page got it.
+- 1 コマの読み取り: the median and what 95 % stay below, for each step. 合計 over
+  67 ms and the phone does not keep up: 後で読んだコマ then grows, and 残りのコマ, the
+  time they take after the stop. 届いてから includes the wait.
+- 色の当てはまり: `videoFit`. The nearer 0 the better; under -0.62 is doubtful.
+
+## Frames of a solve that could not be read
+
+読めなかったソルブの映像を端末に残す is off by default, and nothing from the camera
+is then written anywhere. On, a solve that could not be read, or was answered
+違う, stays in the app's storage (`lib/camera/kept-solves.ts`), out of backups:
+its frames (`00000.jpg` on), their times (`times.json`) and what was read
+(`solve.json`). The screen shows the space they take and deletes them all.
+From a development build:
+
+```sh
+xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
+  --domain-identifier com.gactocat.cfoptrainer \
+  --source "Library/Application Support/camera-solves" --destination <a folder outside the repository>
+```
+
+## Its record
+
+A `cfop-video` solve, counted nowhere, with `readFrom: 'camera'`. The records
+mark it カメラ instead of 動画. A value of `readFrom` that a version does not
+know stays as it is and is marked 動画.
+
+## Only in builds with the networks
+
+`scripts/build-ios-web.mjs` writes `ios/video-reader.xcconfig` (not in git)
+when `CFOP_VIDEO_MODELS` is set, and removes it otherwise. `ios/debug.xcconfig`
+includes it when it is there: it compiles `CameraFramesPlugin.swift` in
+(`CFOP_CAMERA`) and adds `NSCameraUsageDescription`. A normal build has no
+camera code, no usage text and no page.
+
+`scripts/video-models.mjs` checks both ways at the end of `ios:sync`, and a
+built app with `--with <App.app>`. An archive fails when either the networks
+or that file is there.
+
+## Checking it
+
+```sh
+CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
+node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored]
+```
+
+The first plays a video to Chrome's camera and uses the whole screen: the
+solve kept must be the reference's, also mirrored, and with the reader too
+slow for the frames; cut in the middle, a tap must stop it. The second does
+the same without a browser. The video is private, as the hand-over folder is.
+`scripts/verify-video-records.mts` keeps a camera solve in the app and looks
+at it in the records.
+
+The simulator has no camera of its own; a video stands in for it:
+
+```sh
+xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
+  -CapacitorStorage.cfop:last-screen:v1 /camera-solve \
+  -CFOPCameraFile <path in the app's container> -CFOPCameraScramble "<scramble>"
+```
+
+None of it shows how the phone's camera sees the cube (light, colour, blur)
+or how fast the phone reads.
