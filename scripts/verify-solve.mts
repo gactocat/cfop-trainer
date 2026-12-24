@@ -767,6 +767,46 @@ function feed(session: CubeSolveSession, alg: string) {
     ok(w.deviceRows.size === 1 && w.deviceRows.get(solve(2).id)!.penalty === 'dnf', 'a guest\'s changes stay on the device');
     ok(w.serverRows.size === 0, 'and never reach a server');
   }
+  // keep(): a solve of a kind whose list nothing has read (a solve from a video).
+  {
+    const w = world({ server: [solve(1)] });
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    const kept = w.library.keep(solve(2));
+    ok(solve(2).id in w.outboxes.get('u1')!.upserts, 'kept with no list read: in the outbox at once');
+    await kept;
+    await settle(); await settle();
+    ok(w.serverRows.has(solve(2).id) && w.deviceRows.size === 0, 'and it reaches the account');
+    ok(eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']), 'and is in the list, read after');
+    await w.library.keep(withPenalty(solve(2), 'dnf'));
+    await settle();
+    eq(w.serverRows.get(solve(2).id)!.penalty, 'dnf', 'a change once the list is read goes as save() does');
+  }
+  {
+    const w = world({ server: [solve(1)] });
+    w.setOnline(false);
+    w.failures.load = 1;
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    await w.library.keep(solve(2));
+    await settle(); await settle();
+    ok(eqIds(w.library.getSnapshot('cfop').solves, ['02']) && w.library.getSnapshot('cfop').unsaved === 1, 'kept offline: shown, waiting in the outbox');
+    w.setOnline(true);
+    w.library.resume();
+    await settle(); await settle();
+    ok(w.serverRows.has(solve(2).id) && eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']), 'back online it reaches the account');
+  }
+  {
+    const w = world({ onDevice: [solve(1)], decision: 'wanted' });
+    await w.library.keep(solve(2));
+    ok(w.deviceRows.has(solve(2).id), 'kept while the account is not known: on the device');
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(w.serverRows.has(solve(2).id) && w.serverRows.has(solve(1).id), 'and brought in with the device\'s solves');
+    const guest = world({ onDevice: [solve(1)] });
+    guest.library.setSource({ kind: 'device' });
+    await guest.library.keep(solve(2));
+    await settle();
+    ok(guest.deviceRows.has(solve(2).id) && eqIds(guest.library.getSnapshot('cfop').solves, ['02', '01']), 'a guest\'s is on the device, and in the list');
+  }
   // Signed in: the account, through the outbox.
   {
     const w = world({ server: [solve(1)], onDevice: [solve(1), solve(2), solve(3)] });

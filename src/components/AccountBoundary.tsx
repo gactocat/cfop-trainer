@@ -77,12 +77,14 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // The first session keeps the same tree (no remount, so nothing is drawn
   // again); the iOS app waits as before.
   const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
+  // A video is read, and its solve kept, offline too (VideoSolve).
+  const offlineToo = process.env.NEXT_PUBLIC_VIDEO_READER === '1' && pathname.startsWith('/video-solve');
   if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
   return <>
     <StorageStatus floating />
     <Fragment key={Math.max(state.generation, 1)}>
       {preview && <div {...{ [PREVIEW_LOADER_ATTRIBUTE]: '' }}><LoaderArea page loader="size-6 text-[#43bd89]" delayed /></div>}
-      {ready || preview ? <WritableArea preview={preview}>{children}</WritableArea> : pending ? (
+      {ready && offlineToo ? children : ready || preview ? <WritableArea preview={preview}>{children}</WritableArea> : pending ? (
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : (
         <button className={buttonClass('secondary')} onClick={openAccountDialog}>{t('account.open')}</button>

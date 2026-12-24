@@ -207,9 +207,12 @@ function Verdict({ record, link, onAgain }: { record: SolveRecord; link: string 
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
+  // Said to be kept only once it is; that takes a moment, so nothing shows meanwhile.
+  const saving = useRef(false);
   const right = () => {
-    setVerdict('right');
-    saveSolve(record).catch((error) => { console.warn('The solve could not be kept', error); setVerdict('failed'); });
+    if (saving.current) return;
+    saving.current = true;
+    saveSolve(record).then(() => setVerdict('right'), (error) => { console.warn('The solve could not be kept', error); setVerdict('failed'); });
   };
   const words = { right: '記録に追加しました', wrong: '記録には追加していません', failed: '記録に追加できませんでした' };
   const fit = record.videoFit!;
@@ -220,7 +223,7 @@ function Verdict({ record, link, onAgain }: { record: SolveRecord; link: string 
         {verdict === null ? (
           <>
             <button type="button" onClick={right} className={`${buttonClass('primary', 'lg')} min-w-32`}>合っている</button>
-            <button type="button" onClick={() => setVerdict('wrong')} className={`${buttonClass('secondary', 'lg')} min-w-32`}>違う</button>
+            <button type="button" onClick={() => { if (!saving.current) setVerdict('wrong'); }} className={`${buttonClass('secondary', 'lg')} min-w-32`}>違う</button>
           </>
         ) : (
           <>
