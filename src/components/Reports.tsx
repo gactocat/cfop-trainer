@@ -13,7 +13,7 @@ import {
   type ReleaseDetail, type ReleaseSummary, type ReportDay, type ReportSummary,
 } from '@/lib/reports/reports-client';
 import { DayReport, ReleaseReport, releaseHref, Proposals, VerdictLabel } from './ReportContent';
-import { buttonClass, CARD, ChevronIcon, LoaderArea, Segmented, SettingsGroup } from './ui';
+import { buttonClass, CARD, ChevronIcon, LoaderArea, NeighbourIcon, Segmented, SettingsGroup } from './ui';
 
 // The daily analytics reports and the release pages (/reports, a tab each;
 // one day at /reports/day?date=YYYY-MM-DD, one release at
@@ -239,15 +239,15 @@ function DayNav({ report }: { report: ReportDay }) {
   const link = (date: string | null, label: string, side: 'previous' | 'next') => (date ? (
     <Link href={reportDayHref(date)} replace data-ui={`Reports.${side}`} aria-label={`${label}: ${formatDate(date)}`}
       className={`${buttonClass('secondary', 'sm')} gap-1`}>
-      {side === 'previous' && <ChevronIcon className="size-4 rotate-180" />}
+      {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
-      {side === 'next' && <ChevronIcon className="size-4" />}
+      {side === 'next' && <NeighbourIcon side={side} className="size-4" />}
     </Link>
   ) : (
     <span aria-disabled className={`${buttonClass('secondary', 'sm')} pointer-events-none gap-1 opacity-40`}>
-      {side === 'previous' && <ChevronIcon className="size-4 rotate-180" />}
+      {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
-      {side === 'next' && <ChevronIcon className="size-4" />}
+      {side === 'next' && <NeighbourIcon side={side} className="size-4" />}
     </span>
   ));
   return (
