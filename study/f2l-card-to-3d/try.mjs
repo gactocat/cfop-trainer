@@ -1,0 +1,10 @@
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { launch, open, record } from './common.mjs';
+const out = process.argv[2]; const size = process.argv[3] ?? 'phone'; const plan = process.argv[4] ?? 'now';
+mkdirSync(out, { recursive: true });
+const browser = await launch();
+const { page, cdp, errors } = await open(browser, { size, plan });
+const r = await record(page, cdp, () => page.click('a[href="/f2l/F2L-1"]'));
+r.frames.forEach((f, i) => writeFileSync(`${out}/${String(i).padStart(3, '0')}_${Math.round(f.at)}.jpg`, Buffer.from(f.data, 'base64')));
+console.log(r.log.map(([n, t]) => `${t} ${n}`).join('\n'), '\n', r.frames.length, r.frames.map((f) => Math.round(f.at)).join(' '), errors);
+await browser.close();
