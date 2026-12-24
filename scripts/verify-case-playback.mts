@@ -4,7 +4,8 @@
 // A case's page (CaseDetail, CasePlayback): opened, it shows its figure; an
 // algorithm played turns it into a 3D cube that stays, drawing nothing more,
 // where it ends or is stopped, however long. Played again from its row it
-// starts from the first move; the first step shows the case as it was; made
+// starts from the first move; the first step shows the case as it was, also
+// asked for as a play is about to begin; made
 // again (scrolled away and back) it comes back at rest, not playing; and
 // leaving the page takes it away. With WebGL, refused it, and with Reduce Motion.
 import assert from 'node:assert/strict';
@@ -129,6 +130,40 @@ async function checkPages() {
     await row(page, 1).click();
     await until(`${where}: another algorithm`, async () => await moving(page, 1) && await page.locator(PLAYED).count() > 0 && (await stands(page)).at > 0);
     assert.equal(await moving(page, 0), false, `${where}: only that one`);
+
+    // Back to the start as its play is about to begin (Home, at any moment of it): it does not play on.
+    for (const after of [0, 30, 120, 300]) {
+      await row(page, 1).click(); // Stops it.
+      await until(`${where}: stops before Home`, async () => !await moving(page, 1));
+      await row(page, 1).evaluate(async (play, ms) => {
+        (play as HTMLElement).click();
+        await new Promise((ok) => setTimeout(ok, ms));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      }, after);
+      await page.waitForTimeout(900);
+      assert.deepEqual([(await stands(page)).at, await moving(page, 1)], [0, false], `${where}: Home ${after} ms after play`);
+      await row(page, 1).click();
+      await until(`${where}: plays after Home`, async () => await moving(page, 1) && (await stands(page)).at > 0);
+    }
+
+    // And before the cube has read its algorithm, on a slow device: another one, read late.
+    await page.evaluate(() => {
+      const append = Element.prototype.appendChild;
+      Element.prototype.appendChild = function <T extends Node>(this: Element, node: T): T {
+        if ((node as unknown as Element).localName === 'twisty-player') {
+          const { indexer } = (node as unknown as { experimentalModel: { indexer: { addFreshListener(listener: unknown): void } } }).experimentalModel;
+          const listen = indexer.addFreshListener.bind(indexer);
+          indexer.addFreshListener = (listener) => { setTimeout(() => listen(listener), 900); };
+        }
+        return append.call(this, node) as T;
+      };
+    });
+    await row(page, 0).click();
+    await page.locator(PLAYED).waitFor();
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(2000);
+    assert.deepEqual([(await stands(page)).at, await moving(page)], [0, false], `${where}: Home before the cube is ready`);
 
     // The next case: its figure. The cube is gone.
     await page.locator('[data-ui="CaseNeighbours"] a').last().click();

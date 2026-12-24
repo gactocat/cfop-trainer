@@ -110,7 +110,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   }, []);
   const playback = useCasePlayback(playing && played, active?.begin ?? 'play', onStand, useCallback(() => setActive(null), []));
   const open = (id: string, begin: PlaybackStart) => { setActive({ id, begin }); setLastId(id); };
-  // With no cube played the moves are not counted yet: the next step, the last or play opens the target's.
+  // With no cube played the moves are not counted yet: the next step, the last or play opens the target's
+  // (one on its way, its algorithm not read yet, then begins so).
   const stepping = playing !== null && playback.ready;
   const moving = stepping ? playback.playing : active?.begin === 'play';
   // A row's play, or its stop while it plays: stopped where it stands (not drawn yet, the figure is still there).
@@ -190,11 +191,11 @@ export function CaseDetail<R extends CaseAlgorithm>({
             )}
           </div>
           <StepButtons step={stepping ? playback.step : 0} last={stepCount} ends
-            go={(to) => { if (stepping) playback.go(to); else if (target && !playing) open(target.id, to); }}
+            go={(to) => { if (stepping) playback.go(to); else if (target) open(target.id, to); }}
             play={{
               playing: stepping && playback.playing,
               disabled: !target,
-              toggle: () => { if (stepping) playback.toggle(); else if (target && !playing) open(target.id, 'play'); },
+              toggle: () => { if (stepping) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
           {/* The case in one sentence, in Japanese only for now (its page under /ja, i18n/ja-pages.ts), as the cube's caption. */}
           {summary && <p data-ui="CaseDetail.summary" className="max-w-md px-1 text-center text-pretty text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400">{summary}</p>}

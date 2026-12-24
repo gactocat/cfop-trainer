@@ -51,6 +51,8 @@ interface Live {
   whole: boolean;
   /** Asked to play through, until it does: what is told meanwhile is from before it. */
   starting: boolean;
+  /** A step asked for while `starting` (a pause then is the step it stands on): taken once it plays. */
+  asked: number | null;
 }
 
 interface Shown { player: PlayedPlayer | null; step: number; last: number; playing: boolean }
@@ -73,6 +75,8 @@ function madeAt(indexer: Indexer, timestamp: number): number {
 function stepTo(player: PlayedPlayer, live: Live, wanted: number, show: (patch: Partial<Shown>) => void) {
   const indexer = live.indexer;
   if (!indexer) return;
+  // cubing.js begins a play a moment after it is asked to, whatever was paused meanwhile.
+  if (live.starting) { live.asked = wanted; return; }
   const count = indexer.numAnimatedLeaves();
   const to = Math.max(0, Math.min(count, wanted));
   const from = live.step;
@@ -101,7 +105,9 @@ function stepTo(player: PlayedPlayer, live: Live, wanted: number, show: (patch: 
 /** Pauses a play through, or plays on from where the cube stands (from the start again at the end). */
 function playOrPause(player: PlayedPlayer, live: Live) {
   if (!live.indexer) return;
-  if (live.whole) {
+  if (live.starting) {
+    live.asked = live.step;
+  } else if (live.whole) {
     player.pause();
   } else {
     live.manual = false;
@@ -115,6 +121,9 @@ function playFromStart(player: PlayedPlayer, live: Live) {
   if (!live.indexer) return;
   player.pause();
   live.manual = false;
+  live.starting = true;
+  live.asked = null;
+  live.step = 0;
   player.tempoScale = 1;
   player.experimentalModel.timestampRequest.set('start');
   player.controller.animationController.play({ direction: 1, autoSkipToOtherEndIfStartingAtBoundary: false });
@@ -146,7 +155,7 @@ export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStar
   useEffect(() => {
     if (!player) return;
     const model = player.experimentalModel;
-    const state: Live = { indexer: null, timestamp: 0, step: 0, manual: false, whole: false, starting: false };
+    const state: Live = { indexer: null, timestamp: 0, step: 0, manual: false, whole: false, starting: false, asked: null };
     live.current = state;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onIndexer = (indexer: Indexer) => {
@@ -175,6 +184,13 @@ export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStar
       state.starting = false;
       state.whole = whole;
       show({ playing: whole });
+      if (whole && state.asked !== null) {
+        const to = state.asked;
+        state.asked = null;
+        stepTo(player, state, to, show);
+        onStand(state.step);
+        return;
+      }
       if (state.indexer) onStand(whole ? 'play' : state.step);
     };
     model.indexer.addFreshListener(onIndexer);
