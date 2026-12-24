@@ -12,6 +12,8 @@ export interface VideoFrameData {
   height: number;
   /** RGBA, no padding. */
   data: Uint8ClampedArray;
+  /** The camera's focal length in these pixels, where it is known. */
+  focal?: number;
 }
 
 export interface VideoFrameInfo {

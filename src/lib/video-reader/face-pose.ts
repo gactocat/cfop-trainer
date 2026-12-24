@@ -36,7 +36,8 @@ export interface SeenCube {
   pose: Mat3 | null;
 }
 
-export const cameraOf = (width: number, height: number): Camera => ({ focal: Math.max(width, height) * FOCAL, x: width / 2, y: height / 2 });
+/** `focal` in the picture's pixels, where the camera says it. */
+export const cameraOf = (width: number, height: number, focal = Math.max(width, height) * FOCAL): Camera => ({ focal, x: width / 2, y: height / 2 });
 
 // A face's edges in its own frame, from corner i to the next: the way each
 // runs, and the way out of the face across it.

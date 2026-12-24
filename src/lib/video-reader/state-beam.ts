@@ -14,6 +14,8 @@ import { FRAME_COLOURS } from '@/lib/video-reader/read-colours';
 
 /** The states kept on each frame. */
 export const KEPT_STATES = 1500;
+/** Where that few lost the right ones: as many as the reference keeps, nearly three times as slow. */
+export const MORE_STATES = 4000;
 
 /** What a change between two frames costs, in the unit of the softened likelihoods. */
 export const COST = {

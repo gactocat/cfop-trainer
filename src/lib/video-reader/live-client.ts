@@ -5,13 +5,15 @@
 // (camera/frame-keeper.ts) and read after the stop, so a slow phone gives its
 // answer later and not wrong.
 
-import type { CameraClock, CameraFacing, CameraSource, CameraWay } from '@/lib/camera/camera-source';
+import type { CameraClock, CameraFacing, CameraSource, CameraWay, OpenedCamera } from '@/lib/camera/camera-source';
 import { createFrameKeeper, type FrameKeeper } from '@/lib/camera/frame-keeper';
+import type { FramePart } from '@/lib/camera/frame-keeper-worker';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { VideoFrameData } from '@/lib/video-frames/frame-source';
 import { cameraMeasures, readingMeasures, spreadOf, type CameraMeasures, type ReadingMeasures, type Spread } from '@/lib/video-reader/live-measures';
 import type { LiveLook, LivePhase, LiveSolve } from '@/lib/video-reader/live-reader';
 import type { LiveRequest, LiveResponse } from '@/lib/video-reader/live-worker';
+import type { Box } from '@/lib/video-reader/picture';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
 import { readerFiles } from '@/lib/video-reader/reader-files';
 
@@ -21,6 +23,13 @@ const WITH_READER = 2;
 const MOST_WAITING = 3;
 /** Frames without a face before the screen says that the cube is not seen: half a second. */
 const UNSEEN = 8;
+/**
+ * Of a frame left for later, the part held: this many times the square the
+ * cube was last looked for in, which is enough for where it may be a fifth
+ * of a second later. In steps, so that the parts are mostly of one size.
+ */
+const PART_HELD = 2.2;
+const PART_STEP = 64;
 /** Frames held before the scramble is read, for one to be kept: 10 s. */
 const HELD_BEFORE = 150;
 
@@ -43,6 +52,9 @@ export interface LiveMeasures {
   clock: CameraClock;
   width: number;
   height: number;
+  /** What the app's own camera says of itself, and the cube's size in its picture (px). */
+  opened: OpenedCamera | null;
+  size: { median: number; least: number } | null;
   camera: CameraMeasures;
   reading: ReadingMeasures;
   /** From the page having a frame to its being read. */
@@ -121,7 +133,16 @@ export function openLiveThread(): LiveThread {
   };
 }
 
-interface Taken { index: number; frame: VideoFrameData }
+interface Taken { index: number; frame: VideoFrameData; corner?: { x: number; y: number } }
+
+/** The part of a frame round the cube that is worth holding; null for all of it. */
+export function partHeld(box: Box | null, { width, height }: { width: number; height: number }): FramePart | null {
+  if (!box) return null;
+  const side = Math.ceil((box.side * PART_HELD) / PART_STEP) * PART_STEP;
+  const along = (middle: number, length: number) => ({ from: Math.round(Math.max(0, Math.min(length - side, middle - side / 2))), long: Math.min(side, length) });
+  const across = along(box.x, width), down = along(box.y, height);
+  return across.long === width && down.long === height ? null : { x: across.from, y: down.from, width: across.long, height: down.long };
+}
 
 function runSolve(
   { source, scrambled, holdAll, onView, onSettling }: LiveOptions, solve: number,
@@ -130,11 +151,12 @@ function runSolve(
 ): LiveRun {
   const keeper = createFrameKeeper();
   /** By a frame's index: its own time (s), when the page had it, how late it was read and what that took. */
-  const times: number[] = [], got: number[] = [], late: number[] = [], looks: LiveLook['ms'][] = [];
+  const times: number[] = [], got: number[] = [], late: number[] = [], looks: LiveLook['ms'][] = [], sizes: number[] = [];
   const waiting: Taken[] = [];
   const left = new Set<number>();
   let size = { width: 0, height: 0 };
   let withReader = 0;
+  let box: Box | null = null;
   /** The page's clock less the frames': by the frame that came quickest. */
   let offset = Infinity;
   let phase: LivePhase = 'waiting';
@@ -163,9 +185,9 @@ function runSolve(
     since: startedAt === null ? null : (startedAt + offset) * 1000,
     ms: end && startedAt !== null ? Math.max(0, (end.time - startedAt) * 1000) : null,
   });
-  const sendFrame = (type: 'look' | 'fill', { index, frame: { time, width, height, data } }: Taken) => {
+  const sendFrame = (type: 'look' | 'fill', { index, frame: { time, width, height, focal, data }, corner = { x: 0, y: 0 } }: Taken) => {
     const buffer = data.buffer as ArrayBuffer;
-    send({ type, solve, index, time, width, height, data: buffer }, [buffer]);
+    send({ type, solve, index, time, width, height, focal, corner, data: buffer }, [buffer]);
   };
 
   const pump = () => {
@@ -175,7 +197,7 @@ function runSolve(
       const taken = waiting.shift()!;
       if (phase === 'waiting') continue;
       left.add(taken.index);
-      if (!holdAll) keeper.keep(taken.index, taken.frame);
+      if (!holdAll) keeper.keep(taken.index, taken.frame, partHeld(box, taken.frame));
     }
     while (withReader < WITH_READER && waiting.length) {
       withReader++;
@@ -207,6 +229,8 @@ function runSolve(
     if (end) return;
     late[look.index] = performance.now() / 1000 - got[look.index];
     looks[look.index] = look.ms;
+    if (look.size !== null) sizes[look.index] = look.size;
+    ({ box } = look);
     const was = `${phase} ${unseen < UNSEEN} ${mirrored}`;
     unseen = look.faces ? 0 : unseen + 1;
     // Started by hand, frames already with the reader still say `waiting`.
@@ -232,11 +256,11 @@ function runSolve(
       waiting.length = 0;
       onSettling('frames', missing.length ? 0 : 1);
       for (const [i, { index, frame }] of missing.entries()) {
-        const found = frame ?? await keeper.frame(index);
+        const found: (VideoFrameData & Pick<Taken, 'corner'>) | null = frame ?? await keeper.frame(index);
         if (over) return;
         if (found) {
           const answered = new Promise<void>((resolve) => { filled = resolve; });
-          sendFrame('fill', { index, frame: found });
+          sendFrame('fill', { index, frame: found, corner: found.corner });
           await answered;
         }
         onSettling('frames', (i + 1) / missing.length);
@@ -258,7 +282,7 @@ function runSolve(
       read, problem, byCube, mirrored,
       ms: Math.max(0, (time - (startedAt ?? time)) * 1000),
       measures: {
-        way: source.way, facing: source.facing, clock: source.clock(), ...size,
+        way: source.way, facing: source.facing, clock: source.clock(), ...size, opened: source.opened?.() ?? null, size: sizesOf(range(sizes)),
         camera: cameraMeasures(range(times)),
         reading: readingMeasures(range(looks)),
         late: spreadOf(range(late).map((s) => s * 1000)),
@@ -310,3 +334,8 @@ function runSolve(
 }
 
 const FORGET_EVERY = 15;
+
+function sizesOf(sizes: number[]) {
+  sizes.sort((a, b) => a - b);
+  return sizes.length ? { median: sizes[sizes.length >> 1], least: sizes[0] } : null;
+}

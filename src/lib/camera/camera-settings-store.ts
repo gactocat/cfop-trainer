@@ -2,24 +2,27 @@
 // localStorage directly, never the account (as replay-speed-store.ts).
 
 import type { CameraFacing, CameraWay } from './camera-source';
+import type { CameraWidth } from './camera-view';
 
 const STORAGE_KEY = 'cfop:camera-solve:v1';
 
 export interface CameraSettings {
   facing: CameraFacing;
   way: CameraWay;
+  /** How much the app's own camera sees. */
+  view: CameraWidth;
   /** Keep the frames of a solve that could not be read on the device. Off until its owner turns it on. */
   keepFrames: boolean;
 }
 
-const DEFAULT: CameraSettings = { facing: 'front', way: 'native', keepFrames: false };
+const DEFAULT: CameraSettings = { facing: 'front', way: 'native', view: 'wide', keepFrames: false };
 
 let cached: CameraSettings | null = null;
 const listeners = new Set<() => void>();
 
 function decode(raw: string | null): CameraSettings {
   const saved = raw === null ? null : JSON.parse(raw) as Partial<CameraSettings> | null;
-  return { facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', keepFrames: saved?.keepFrames === true };
+  return { facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', view: saved?.view === 'standard' ? 'standard' : 'wide', keepFrames: saved?.keepFrames === true };
 }
 
 export function getCameraSettings(): CameraSettings {

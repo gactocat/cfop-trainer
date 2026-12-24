@@ -1,13 +1,13 @@
 // The page's side of the frame keeper (frame-keeper-worker.ts).
 
 import type { VideoFrameData } from '@/lib/video-frames/frame-source';
-import type { HeldFrame, KeeperRequest, KeeperResponse } from './frame-keeper-worker';
+import type { FramePart, HeldFrame, HeldPicture, KeeperRequest, KeeperResponse } from './frame-keeper-worker';
 
 export interface FrameKeeper {
-  /** Takes the frame's data with it. */
-  keep(index: number, frame: VideoFrameData): void;
+  /** Takes the frame's data with it; holds only the part asked for. */
+  keep(index: number, frame: VideoFrameData, part?: FramePart | null): void;
   forget(before: number): void;
-  frame(index: number): Promise<VideoFrameData | null>;
+  frame(index: number): Promise<VideoFrameData & Pick<HeldPicture, 'corner'> | null>;
   /** The JPEG it is held as. */
   file(index: number): Promise<ArrayBuffer | null>;
   list(): Promise<HeldFrame[]>;
@@ -36,13 +36,13 @@ export function createFrameKeeper(): FrameKeeper {
     send(request(id));
   });
   return {
-    keep(index, { time, width, height, data }) {
+    keep(index, { time, width, height, data }, part = null) {
       const buffer = data.buffer as ArrayBuffer;
-      send({ type: 'keep', index, time, width, height, data: buffer }, [buffer]);
+      send({ type: 'keep', index, time, width, height, data: buffer, part }, [buffer]);
     },
     forget: (before) => send({ type: 'forget', before }),
     async frame(index) {
-      const frame = await ask<{ time: number; width: number; height: number; data: ArrayBuffer } | null>((id) => ({ type: 'frame', id, index }));
+      const frame = await ask<HeldPicture | null>((id) => ({ type: 'frame', id, index }));
       return frame && { ...frame, data: new Uint8ClampedArray(frame.data) };
     },
     file: (index) => ask((id) => ({ type: 'file', id, index })),

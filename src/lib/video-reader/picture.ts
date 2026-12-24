@@ -9,7 +9,33 @@ export interface Picture {
   height: number;
   /** RGBA. */
   data: Uint8ClampedArray | Uint8Array;
+  /** The same picture at half its size, for a part that has more pixels than are wanted of it. */
+  half?: Picture;
 }
+
+/** The short side of a picture from which it is given its half too: the networks learned from pictures of 540. */
+const LARGE = 810;
+
+/** A large picture with its half, made when it is first asked for; any other as it is. */
+export function withHalf({ width, height, data }: Picture): Picture {
+  if (Math.min(width, height) < LARGE) return { width, height, data };
+  let half: Picture | undefined;
+  return { width, height, data, get half() { return half ??= halved({ width, height, data }); } };
+}
+
+function halved({ width, height, data }: Picture): Picture {
+  const w = width >> 1, h = height >> 1, out = new Uint8Array(w * h * 4);
+  for (let y = 0, o = 0; y < h; y++) {
+    for (let x = 0, i = y * 2 * width * 4, j = i + width * 4; x < w; x++, i += 8, j += 8, o += 4) {
+      out[o] = (data[i] + data[i + 4] + data[j] + data[j + 4] + 2) >> 2;
+      out[o + 1] = (data[i + 1] + data[i + 5] + data[j + 1] + data[j + 5] + 2) >> 2;
+      out[o + 2] = (data[i + 2] + data[i + 6] + data[j + 2] + data[j + 6] + 2) >> 2;
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+/** A place in a picture, in its half: pixel centres are whole numbers in both. */
+const inHalf = (v: number) => (v - 0.5) / 2;
 
 /** A square of a frame: its centre and side, in the frame's pixels. */
 export interface Box {
@@ -50,6 +76,10 @@ function sample({ width, height, data }: Picture, x: number, y: number, planes: 
 
 /** A box of the frame as `side` x `side` pixels, into `out` from `offset`. */
 export function cutBox(picture: Picture, box: Box, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+  if (picture.half && box.side >= side * 2) {
+    cutBox(picture.half, { x: inHalf(box.x), y: inHalf(box.y), side: box.side / 2 }, side, order, out, offset);
+    return;
+  }
   const step = box.side / side, left = box.x - box.side / 2, top = box.y - box.side / 2;
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) sample(picture, left + x * step, top + y * step, PLANES[order], OUTSIDE[order], out, offset + y * side + x, side * side);
@@ -70,10 +100,26 @@ export function fourPointMap(from: ArrayLike<number>, to: ArrayLike<number>): Ma
 
 /** The part of the frame `map` leads to from a `side` x `side` square, as that square. */
 export function cutMapped(picture: Picture, map: Mat3, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+  if (picture.half && mappedSide(map, side) >= side * 2) {
+    const [a, b, c, d, e, f, g, h, i] = map;
+    cutMapped(picture.half, [(a - g / 2) / 2, (b - h / 2) / 2, (c - i / 2) / 2, (d - g / 2) / 2, (e - h / 2) / 2, (f - i / 2) / 2, g, h, i], side, order, out, offset);
+    return;
+  }
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {
       const w = map[6] * x + map[7] * y + map[8];
       sample(picture, (map[0] * x + map[1] * y + map[2]) / w, (map[3] * x + map[4] * y + map[5]) / w, PLANES[order], OUTSIDE[order], out, offset + y * side + x, side * side);
     }
   }
+}
+
+/** How large the square is in the frame: the side of a square of the same area. */
+function mappedSide(map: Mat3, side: number): number {
+  let twice = 0;
+  const at = [[0, 0], [side, 0], [side, side], [0, side]].map(([x, y]) => {
+    const w = map[6] * x + map[7] * y + map[8];
+    return [(map[0] * x + map[1] * y + map[2]) / w, (map[3] * x + map[4] * y + map[5]) / w];
+  });
+  at.forEach(([x, y], i) => { const [u, v] = at[(i + 1) % 4]; twice += x * v - u * y; });
+  return Math.sqrt(Math.abs(twice) / 2);
 }

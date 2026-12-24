@@ -27,6 +27,8 @@ const ROOM = 1.4;
 const KEEP_SIDE = 0.7;
 /** The squares searched, as parts of the frame's height, a third of a side apart. */
 const SEARCH_SIDES = [0.3, 0.45, 0.7];
+/** Those of a large picture, in its pixels: a cube small in a wide view must fill its square as well. */
+const LARGE_SIDES = [280, 560, 1000];
 /** Faces that fill less than this of the square count less in a search. */
 const SEARCH_FILL = 0.35;
 
@@ -99,11 +101,10 @@ export function searchScore(faces: readonly FoundFace[]): number {
 }
 
 /** The squares a search looks at. */
-export function searchBoxes(width: number, height: number): Box[] {
+export function searchBoxes(width: number, height: number, sides: readonly number[] = SEARCH_SIDES.map((part) => part * height)): Box[] {
   const boxes: Box[] = [];
   const places = (length: number, side: number) => Array.from({ length: Math.max(0, Math.ceil((length - side + 1) / (side / 3))) }, (_, i) => side / 2 + (i * side) / 3);
-  for (const part of SEARCH_SIDES) {
-    const side = part * height;
+  for (const side of sides) {
     for (const y of places(height, side)) for (const x of places(width, side)) boxes.push({ x, y, side });
   }
   return boxes;
@@ -134,7 +135,13 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
   const searchOn = async (picture: Picture): Promise<{ faces: FoundFace[]; now: boolean } | null> => {
     search ??= { at: 0, frame: 0, best: { score: 0, faces: [], frame: 0 } };
     const { best } = search;
-    const boxes = searchBoxes(picture.width, picture.height);
+    const boxes = searchBoxes(picture.width, picture.height, picture.half && LARGE_SIDES);
+    // A large picture has more squares than a camera's frames wait for: from where the cube was last seen outwards.
+    if (picture.half && atOnce < boxes.length) {
+      const { x, y } = box ?? { x: picture.width / 2, y: picture.height / 2 };
+      const away = (at: Box) => Math.hypot(at.x - x, at.y - y);
+      boxes.sort((a, b) => away(a) - away(b));
+    }
     const until = Math.min(boxes.length, search.at + atOnce);
     while (search.at < until) {
       const at = boxes[search.at++];

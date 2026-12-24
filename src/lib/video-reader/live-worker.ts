@@ -8,7 +8,7 @@ import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { faceletsOf } from '@/lib/video-reader/reader';
 import { loadReaderFiles, type ReaderFiles } from '@/lib/video-reader/reader-files';
 
-interface SentFrame { index: number; time: number; width: number; height: number; data: ArrayBuffer }
+interface SentFrame { index: number; time: number; width: number; height: number; focal?: number; data: ArrayBuffer }
 
 /** Each but the first is for one solve, told apart by its number. */
 export type LiveRequest =
@@ -18,8 +18,8 @@ export type LiveRequest =
   | ({ type: 'look'; solve: number } & SentFrame)
   | { type: 'begin'; solve: number; time: number }
   | { type: 'stop'; solve: number; time: number }
-  /** After the stop: a frame left out. */
-  | ({ type: 'fill'; solve: number } & SentFrame)
+  /** After the stop: a frame left out, or the part of it from `corner` on. */
+  | ({ type: 'fill'; solve: number; corner: { x: number; y: number } } & SentFrame)
   | { type: 'finish'; solve: number };
 
 export type LiveResponse =
@@ -50,14 +50,14 @@ async function answer(request: LiveRequest): Promise<void> {
   }
   if (current?.solve !== solve) return;
   if (request.type === 'look' || request.type === 'fill') {
-    const { index, time, width, height } = request;
+    const { index, time, width, height, focal } = request;
     // The phone turned round before the start: read afresh.
-    if (!current.reader || (!current.running && (width !== current.width || height !== current.height))) {
-      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height }, current.scrambled) });
+    if (!current.reader || (request.type === 'look' && !current.running && (width !== current.width || height !== current.height))) {
+      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled) });
     }
     const picture = { width, height, data: new Uint8Array(request.data) };
     if (request.type === 'fill') {
-      await current.reader!.fill(picture, index, time);
+      await current.reader!.fill(picture, index, time, request.corner);
       reply({ type: 'filled', solve });
     } else {
       const look = await current.reader!.look(picture, index, time);

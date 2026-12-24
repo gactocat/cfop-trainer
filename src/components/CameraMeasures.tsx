@@ -1,6 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { OpenedCamera } from '@/lib/camera/camera-source';
+import { focalOf, seenAlong, widestOf, type CameraLens, type PhoneCamera } from '@/lib/camera/camera-view';
 import type { ThermalState } from '@/lib/camera/native-camera';
 import type { LiveMeasures } from '@/lib/video-reader/live-client';
 import type { Spread } from '@/lib/video-reader/live-measures';
@@ -24,6 +26,8 @@ export interface CameraRun {
   thermal: ThermalState | null;
   /** ms of the search alone. */
   search: number | null;
+  /** How often it was done. */
+  searches: number;
   measures: LiveMeasures;
 }
 export interface CameraRunRow extends CameraRun { number: number }
@@ -40,6 +44,9 @@ export function noteRun(run: CameraRun): CameraRunRow {
 
 const THERMAL: Record<ThermalState, string> = { nominal: '平常', fair: 'やや熱い', serious: '熱い', critical: '限界' };
 const CLOCK = { taken: '撮影', stream: '再生', arrival: '受け取り' } as const;
+const LENS: Record<CameraLens, string> = { wide: '広角', 'ultra-wide': '超広角', telephoto: '望遠', outer: '外側の超広角', inner: '内側の超広角', other: 'そのほか' };
+const STRAIGHT: Record<OpenedCamera['straightened'], string> = { yes: 'あり', no: 'なし', none: '対応なし' };
+const degreesText = ({ across, down }: { across: number; down: number }) => `${across.toFixed(0)}° x ${down.toFixed(0)}°`;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} 秒`;
 const spread = ({ median, most }: Spread) => `${median.toFixed(1)} / ${most.toFixed(1)}`;
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
@@ -52,15 +59,23 @@ export function CameraMeasures() {
   return (
     <section data-ui="CameraMeasures" aria-label="測定" className={`${CARD} w-full p-4`}>
       <h2 className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">測定 ・ {last.number} 本目</h2>
-      <div className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-3">
+      <div className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
         <Rows title="カメラ" rows={[
           ['取り込み', `${m.way === 'native' ? 'アプリ' : 'ウェブ'} ・ ${m.facing === 'front' ? '前面' : '背面'}`],
-          ['大きさ', `${m.width} x ${m.height}`],
+          ['コマの大きさ', `${m.width} x ${m.height}`],
           ['1 秒のコマ', `${m.camera.perSecond.toFixed(1)} / 15`],
           ['最も空いた間', `${m.camera.longestGap.toFixed(0)} ms`],
           ['抜けたコマ', `${m.camera.missed} / ${m.camera.frames + m.camera.missed}`],
           ['コマの時刻', CLOCK[m.clock]],
           ['左右反転', last.mirrored === null ? '確かめられず' : last.mirrored ? 'あり (直した)' : 'なし'],
+        ]} />
+        <Rows title="画角 (横 x 縦)" rows={[
+          ['名前', <span key="name" className="font-sans">{m.opened?.name ?? '-'}</span>],
+          ['レンズ', m.opened ? LENS[m.opened.lens] : '-'],
+          ['形式', m.opened ? `${m.opened.format.width} x ${m.opened.format.height}${m.opened.shape ? ` ・ ${m.opened.shape}` : ''}` : '-'],
+          ['画角', m.opened?.seen ? degreesText(m.opened.seen) : '-'],
+          ['ゆがみ補正', m.opened ? STRAIGHT[m.opened.straightened] : '-'],
+          ['キューブ (中央値 / 最小)', m.size ? `${m.size.median.toFixed(0)} / ${m.size.least.toFixed(0)} px` : '-'],
         ]} />
         <Rows title="1 コマの読み取り (ms、中央値 / 95%)" rows={[
           ['面を探す', spread(m.reading.faces)],
@@ -74,13 +89,14 @@ export function CameraMeasures() {
         <Rows title="止めたあと" rows={[
           ['止めたのは', last.byCube ? '自動' : 'タップ'],
           ['残りのコマ', seconds(m.after.frames)],
-          ['手順の探索', last.search === null ? '-' : seconds(last.search)],
+          ['手順の探索', last.search === null ? '-' : `${seconds(last.search)}${last.searches > 1 ? ` (${last.searches} 回)` : ''}`],
           ['ほか', last.search === null ? '-' : seconds(rest)],
           ['結果まで', seconds(m.after.all)],
           ['色の当てはまり', last.fit === null ? '-' : last.fit.toFixed(3)],
           ['スクランブル', last.asShown === null ? '-' : last.asShown ? '画面と同じ' : '画面と違う'],
         ]} />
       </div>
+      {m.opened && m.opened.cameras.length > 0 && <Cameras opened={m.opened} upright={m.width < m.height} />}
       <table translate="no" className="mt-4 w-full border-t border-zinc-200 text-right text-[11px] tabular-nums dark:border-zinc-800">
         <thead className="text-zinc-500 dark:text-zinc-400">
           <tr className="*:pt-3 *:font-normal"><th scope="col" className="text-left">本</th><th scope="col">時間</th><th scope="col">仮</th><th scope="col">1 コマ</th><th scope="col">コマ/秒</th><th scope="col">結果まで</th><th scope="col">電池</th><th scope="col">熱</th></tr>
@@ -104,6 +120,24 @@ export function CameraMeasures() {
   );
 }
 
+/** Every camera of the phone with the widest it could give, held as the solve was. */
+function Cameras({ opened, upright }: { opened: OpenedCamera; upright: boolean }) {
+  const seen = (camera: PhoneCamera) => {
+    const widest = widestOf([camera]);
+    if (!widest) return '-';
+    const focal = focalOf(widest.width, widest.fov);
+    const [long, short] = [widest.width, widest.height].sort((a, b) => b - a).map((side) => seenAlong(side, focal));
+    return `${degreesText(upright ? { across: short, down: long } : { across: long, down: short })} (${widest.width} x ${widest.height})`;
+  };
+  return (
+    <div className="mt-4">
+      <Rows title="この iPhone のカメラと最も広い画角 (横 x 縦)" rows={opened.cameras.map((camera) => [
+        `${camera.facing === 'front' ? '前面' : '背面'} ・ ${LENS[camera.lens]}${camera.joined ? ' (自動切り替え)' : ''}${camera.id === opened.id ? ' ・ 使用中' : ''}`, seen(camera),
+      ] as const)} />
+    </div>
+  );
+}
+
 function Rows({ title, rows }: { title: string; rows: readonly (readonly [string, ReactNode])[] }) {
   return (
     <div>
@@ -112,7 +146,7 @@ function Rows({ title, rows }: { title: string; rows: readonly (readonly [string
         {rows.map(([name, value]) => (
           <div key={name} className="flex justify-between gap-2">
             <dt className="text-zinc-500 dark:text-zinc-400">{name}</dt>
-            <dd className="font-mono text-zinc-700 dark:text-zinc-200">{value}</dd>
+            <dd className="text-right font-mono text-zinc-700 dark:text-zinc-200">{value}</dd>
           </div>
         ))}
       </dl>

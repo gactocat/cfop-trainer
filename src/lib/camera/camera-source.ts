@@ -1,10 +1,12 @@
 // Frames from a camera for the reader (docs/camera-solve.md): 15 a second,
-// upright, the short side 540 px, never mirrored, each with its own time.
+// upright, the short side 540 px (1080 with the widest view), never mirrored,
+// each with its own time.
 // Two ways give the same thing, so that one build can compare them: the web
 // view's own camera (page-camera.ts, which a website could use too) and
 // AVFoundation (native-camera.ts).
 
 import { FRAMES_PER_SECOND, type VideoFrameData } from '@/lib/video-frames/frame-source';
+import type { CameraLens, PhoneCamera, SensorShape } from './camera-view';
 
 export type CameraWay = 'page' | 'native';
 export type CameraFacing = 'front' | 'back';
@@ -12,12 +14,30 @@ export type CameraFacing = 'front' | 'back';
 /** Where a frame's time comes from: when it was taken, the stream's own clock, or (the others missing) when the page got it. */
 export type CameraClock = 'taken' | 'stream' | 'arrival';
 
+/** The camera as it was opened, and the phone's others. */
+export interface OpenedCamera {
+  name: string;
+  lens: CameraLens;
+  /** The sensor's picture before it is made upright and smaller. */
+  format: { width: number; height: number };
+  shape: SensorShape | null;
+  /** Degrees seen across and down the upright picture; null when not told. */
+  seen: { across: number; down: number } | null;
+  /** Straight lines are kept straight: `none` for a camera that cannot. */
+  straightened: 'yes' | 'no' | 'none';
+  cameras: PhoneCamera[];
+  /** Its id, among them. */
+  id: string | null;
+}
+
 export interface CameraSource {
   way: CameraWay;
   facing: CameraFacing;
   /** What the picture is shown in; stays in the page while the camera is on. */
   preview: HTMLVideoElement | HTMLCanvasElement;
   clock: () => CameraClock;
+  /** Only the app's own camera says. */
+  opened?: () => OpenedCamera | null;
   /** The next frame, waiting for it; null once closed. */
   next(): Promise<VideoFrameData | null>;
   close(): void;

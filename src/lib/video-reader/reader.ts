@@ -8,7 +8,7 @@ import { toKociembaFacelets } from '@/lib/smart-cube/gan-gen4';
 import { cubieFromFacelets } from '@/lib/smart-cube/facelets';
 import { invertMoves, movesToString, solveTwoPhase } from '@/lib/solver/two-phase';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
-import { colourFit } from '@/lib/video-reader/colour-fit';
+import { colourFit, DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import { CELLS, COLOURS, FACELET_FACES, ROTATION } from '@/lib/video-reader/cube-tables';
 import { dropUnseenTurns, statesOf, turnsOf, type Evidence, type FrameTurn } from '@/lib/video-reader/drop-turns';
 import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-pose';
@@ -19,7 +19,8 @@ import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
-import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
+import { searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
+import { MORE_STATES } from '@/lib/video-reader/state-beam';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
 /** The cube must be seen for a second in all, and within the first 20. */
@@ -112,10 +113,15 @@ export interface SolveOptions {
    * before the start would pull at.
    */
   leadFrames?: number;
+  /**
+   * Look once more among more states when the solve found fits the colours
+   * badly: seen small, the right one can be dropped on the way.
+   */
+  searchAgain?: boolean;
 }
 
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, endFrames = FRAMES_PER_SECOND, leadFrames = Infinity }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'> } {
+export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, endFrames = FRAMES_PER_SECOND, leadFrames = Infinity, searchAgain = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -127,20 +133,32 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
   colours.forEach((frame, i) => logs.set(frame, i * FRAME_COLOURS));
   if (endFrames && !endsSolved(facing, logs, endFrames)) throw new ReadError('not-solved');
   const likelihoods = soften(logs);
-  const found = timeTurns(facing, likelihoods, searchTurns(facing, likelihoods, undefined, onProgress));
-  step('search');
-  const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadFrames);
-  const made = found.turns.subarray(from);
-  const evidence: Evidence = {
-    facing: facing.subarray(from * MOST_SEEN), logs: logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
+  const search = (kept?: number) => timeTurns(facing, likelihoods, searchTurns(facing, likelihoods, kept, onProgress));
+  const settle = (found: FoundTurns) => {
+    const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadFrames);
+    const made = found.turns.subarray(from);
+    const evidence: Evidence = {
+      facing: facing.subarray(from * MOST_SEEN), logs: logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
+    };
+    const { turns, path } = movesAndHolds(made, evidence, poses.slice(from));
+    return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)! };
   };
-  const { turns, path } = movesAndHolds(made, evidence, poses.slice(from));
-  const solve = writeSolve(turns, path, times.slice(from));
-  const fit = colourFit(evidence)!;
+  const first = search();
+  step('search');
+  let settled = settle(first);
+  let searches = 1;
+  if (searchAgain && settled.fit < DOUBTFUL_FIT) {
+    const again = search(MORE_STATES);
+    if (again.score > first.score) settled = settle(again);
+    searches = 2;
+    ms.search += performance.now() - since;
+    since = performance.now();
+  }
   step('moves');
-  const scramble = scrambleTo(found.start);
+  const { start } = settled.found;
+  const scramble = scrambleTo(start);
   step('scramble');
-  return { ...solve, scramble, start: found.start, fit, frames: times.length, seen, ms };
+  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, searches, ms };
 }
 
 /** Reads one video. `width` and `height` are its frames'. */

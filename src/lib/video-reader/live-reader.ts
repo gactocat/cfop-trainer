@@ -13,7 +13,7 @@ import { cameraOf, createPoseTracker, MOST_SEEN, type SeenFace } from '@/lib/vid
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import type { Mat3 } from '@/lib/video-reader/linear';
 import type { Networks } from '@/lib/video-reader/networks';
-import type { Box, Picture } from '@/lib/video-reader/picture';
+import { withHalf, type Box, type Picture } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveOf, type ReadSolve } from '@/lib/video-reader/reader';
@@ -63,12 +63,18 @@ export interface LiveLook {
   startedAt: number | null;
   stoppedAt: number | null;
   mirrored: boolean | null;
+  /** The longer side of what is seen of the cube (px); null when it is not. */
+  size: number | null;
+  /** Where it is looked for next. */
+  box: Box | null;
   /** ms spent on it in each step. */
   ms: Record<LiveStep, number>;
 }
 
 export interface LiveSolve extends Omit<ReadSolve, 'ms'> {
   ms: ReturnType<typeof solveOf>['ms'];
+  /** 2 when the first search fitted badly. */
+  searches: number;
 }
 
 /** A picture turned left for right, in place. */
@@ -77,9 +83,18 @@ export function flipPicture({ width, height, data }: Picture): void {
   for (let y = 0; y < height; y++) pixels.subarray(y * width, (y + 1) * width).reverse();
 }
 
-/** One solve. `scrambled` is the scramble's facelets; `networks` are shared from solve to solve. */
-export function createLiveReader(networks: Networks, { width, height }: { width: number; height: number }, scrambled: Uint8Array) {
-  const camera = cameraOf(width, height);
+const shifted = (corners: Float64Array, x: number, y: number) => corners.map((v, i) => v + (i % 2 ? y : x));
+function sizeOf(faces: readonly SeenFace[]): number {
+  const side = (from: number) => {
+    const all = faces.flatMap(({ corners }) => [0, 2, 4, 6].map((i) => corners[from + i]));
+    return Math.max(...all) - Math.min(...all);
+  };
+  return Math.max(side(0), side(1));
+}
+
+/** One solve. `focal` is the camera's, in the picture's pixels, where it is known. `scrambled` is the scramble's facelets; `networks` are shared from solve to solve. */
+export function createLiveReader(networks: Networks, { width, height, focal }: { width: number; height: number; focal?: number }, scrambled: Uint8Array) {
+  const camera = cameraOf(width, height, focal);
   let finder = createFaceFinder(networks, SEARCHED_AT_ONCE);
   let poseTracker = createPoseTracker(camera);
   let readings: Reading[] = [];
@@ -159,7 +174,7 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
 
   return {
     /** The newest frame. Frames may be left out (read later, `fill`), never out of order. */
-    async look(picture: Picture, index: number, time: number): Promise<LiveLook> {
+    async look(given: Picture, index: number, time: number): Promise<LiveLook> {
       const ms: Record<LiveStep, number> = { faces: 0, poses: 0, colours: 0, track: 0 };
       let since = performance.now();
       const step = (name: LiveStep) => {
@@ -167,13 +182,15 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
         ms[name] = now - since;
         since = now;
       };
-      let faces = 0;
+      let faces = 0, size: number | null = null;
       if (phase !== 'stopped') {
-        if (flipped) flipPicture(picture);
+        if (flipped) flipPicture(given);
+        const picture = withHalf(given);
         const { faces: found } = await finder.next(picture);
         step('faces');
         const cube = poseTracker.next(found);
         faces = cube.faces.length;
+        if (faces) size = sizeOf(cube.faces);
         step('poses');
         const one = await readOne(picture, cube.faces);
         step('colours');
@@ -185,7 +202,7 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
           first = index + 1;
         }
       }
-      return { index, phase, faces, first, startedAt, stoppedAt, mirrored, ms };
+      return { index, phase, faces, first, startedAt, stoppedAt, mirrored, size, box: finder.following(), ms };
     },
 
     /** Started by hand, the scramble not read: from the next frame on. */
@@ -204,17 +221,23 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
       stoppedAt = time;
     },
 
-    /** After the stop, a frame that was left out, looked at where the cube was just before it. In order. */
-    async fill(picture: Picture, index: number, time: number): Promise<void> {
+    /**
+     * After the stop, a frame that was left out, looked at where the cube was
+     * just before it. In order. `given` may be a part of the frame, whose
+     * corner is `corner` in it.
+     */
+    async fill(given: Picture, index: number, time: number, corner = { x: 0, y: 0 }): Promise<void> {
       if (index < first) return;
-      if (flipped) flipPicture(picture);
+      if (flipped) flipPicture(given);
+      const picture = withHalf(given);
       let at = readings.findIndex((reading) => reading.index > index);
       if (at < 0) at = readings.length;
       const box = readings[at - 1]?.box ?? readings[at]?.box ?? null;
-      const found = box ? await finder.lookIn(picture, box) : [];
+      const found = box ? (await finder.lookIn(picture, { ...box, x: box.x - corner.x, y: box.y - corner.y })).map(({ score, corners }) => ({ score, corners: shifted(corners, corner.x, corner.y) })) : [];
       // Which of the faces make a cube does not depend on the frame before.
       const cube = createPoseTracker(camera).next(found);
-      readings.splice(at, 0, { index, time, found, ...await readOne(picture, cube.faces), box });
+      const { colours } = await readOne(picture, cube.faces.map(({ facing, corners }) => ({ facing, corners: shifted(corners, -corner.x, -corner.y) })));
+      readings.splice(at, 0, { index, time, found, read: cube.faces.map(({ corners }) => corners), colours, box });
     },
 
     /** The solve, from every frame: how the cube stands is followed through them again, now that none is missing. */
@@ -239,7 +262,7 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
         if (cube.faces.length) seen++;
       });
       const from = readings[0].time;
-      return solveOf({ times: readings.map(({ time }) => time - from), facing, poses, colours, seen }, { onProgress, endFrames: solved ? 0 : END_FRAMES, leadFrames: LEAD_FRAMES });
+      return solveOf({ times: readings.map(({ time }) => time - from), facing, poses, colours, seen }, { onProgress, endFrames: solved ? 0 : END_FRAMES, leadFrames: LEAD_FRAMES, searchAgain: true });
     },
   };
 }

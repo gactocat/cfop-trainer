@@ -8,6 +8,7 @@ import { useScramble } from '@/hooks/useScramble';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { CameraError, type CameraFacing, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
+import type { CameraWidth } from '@/lib/camera/camera-view';
 import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscribeCameraSettings } from '@/lib/camera/camera-settings-store';
 import { keepSolve } from '@/lib/camera/kept-solves';
 import { CameraFrames, openNativeCamera, type KeptSolves } from '@/lib/camera/native-camera';
@@ -124,7 +125,7 @@ function Solves({ given }: { given: string | null }) {
     const device = isNativeApp() ? await CameraFrames.device().catch(() => null) : null;
     const row = noteRun({
       ms: record?.ms ?? null, clockMs: result.ms, byCube: result.byCube, asShown: read ? !!shown?.solved : null, fit: read?.fit ?? null, mirrored: result.mirrored,
-      battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, measures: result.measures,
+      battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures: result.measures,
     });
     void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem: result.problem, notation: read?.notation })}` }).catch(() => {});
     setOver({ result, record, link: record && solveLink(record, SITE), row });
@@ -162,7 +163,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   /** Counts the starts, so a solve left can begin again. */
   const [start, setStart] = useState(0);
   const run = useRef<LiveRun | null>(null);
-  const { facing, way, keepFrames } = settings;
+  const { facing, way, view: width, keepFrames } = settings;
   const native = isNativeApp();
 
   useEffect(() => {
@@ -171,7 +172,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     let camera: CameraSource | null = null;
     const begin = async () => {
       try {
-        const opened = await (native && way === 'native' ? openNativeCamera : openPageCamera)(facing);
+        const opened = await (native && way === 'native' ? openNativeCamera(facing, width) : openPageCamera(facing));
         if (!here) {
           opened.close();
           return;
@@ -206,7 +207,14 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
       setView(WAITING);
       setSettling(null);
     };
-  }, [thread, scramble, visible, frame, facing, way, keepFrames, native, start, onOver]);
+  }, [thread, scramble, visible, frame, facing, way, width, keepFrames, native, start, onOver]);
+
+  // A foldable opened or closed looks at its user with another camera: from the start, with that one.
+  useEffect(() => {
+    if (!native || way !== 'native') return;
+    const listening = CameraFrames.addListener('moved', () => setStart((n) => n + 1));
+    return () => { void listening.then((handle) => handle.remove()).catch(() => {}); };
+  }, [native, way]);
 
   const running = view.phase === 'running';
   const timing = running || view.phase === 'stopped';
@@ -298,6 +306,7 @@ function CameraPicture({ source, ready, busy }: { source: CameraSource | null; r
 
 const FACINGS: readonly { value: CameraFacing; label: string }[] = [{ value: 'front', label: '前面' }, { value: 'back', label: '背面' }];
 const WAYS: readonly { value: CameraWay; label: string }[] = [{ value: 'native', label: 'アプリ' }, { value: 'page', label: 'ウェブ' }];
+const VIEWS: readonly { value: CameraWidth; label: string }[] = [{ value: 'wide', label: '広い' }, { value: 'standard', label: '標準' }];
 
 function Settings({ settings, native }: { settings: ReturnType<typeof getCameraSettings>; native: boolean }) {
   const [kept, setKept] = useState<KeptSolves | null>(null);
@@ -327,6 +336,11 @@ function Settings({ settings, native }: { settings: ReturnType<typeof getCameraS
       <SettingRow label="カメラ">
         <Segmented label="カメラ" value={settings.facing} options={FACINGS} onChange={(facing) => setCameraSettings({ facing })} />
       </SettingRow>
+      {native && settings.way === 'native' && (
+        <SettingRow label="画角">
+          <Segmented label="画角" value={settings.view} options={VIEWS} onChange={(view) => setCameraSettings({ view })} />
+        </SettingRow>
+      )}
       {native && (
         <SettingRow label="取り込み方" detail="コマの抜け方を比べるための切り替えです。" wrapDetail>
           <Segmented label="取り込み方" value={settings.way} options={WAYS} onChange={(way) => setCameraSettings({ way })} />

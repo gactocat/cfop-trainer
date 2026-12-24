@@ -4,7 +4,7 @@
 // 15 of a frame's own size.
 
 export type KeeperRequest =
-  | { type: 'keep'; index: number; time: number; width: number; height: number; data: ArrayBuffer }
+  | { type: 'keep'; index: number; time: number; width: number; height: number; data: ArrayBuffer; part: FramePart | null }
   /** Those before `index` are not needed. */
   | { type: 'forget'; before: number }
   /** A frame as it was, for the reader. */
@@ -13,14 +13,21 @@ export type KeeperRequest =
   | { type: 'file'; id: number; index: number }
   | { type: 'list'; id: number };
 
+/** A part of a frame, in its pixels. */
+export interface FramePart { x: number; y: number; width: number; height: number }
 export interface HeldFrame { index: number; time: number }
+/** `corner` is where the picture's own is in the frame it was cut from. */
+export type HeldPicture = { time: number; width: number; height: number; corner: { x: number; y: number }; data: ArrayBuffer };
 export type KeeperResponse =
   | { type: 'size'; frames: number; bytes: number }
-  | { type: 'answer'; id: number; value: { time: number; width: number; height: number; data: ArrayBuffer } | ArrayBuffer | HeldFrame[] | null };
+  | { type: 'answer'; id: number; value: HeldPicture | ArrayBuffer | HeldFrame[] | null };
 
+/** A whole frame of a wide view is held smaller, 3 times the pixels as it is. */
 const QUALITY = 0.92;
+const LARGE_QUALITY = 0.8;
+const LARGE = 1_000_000;
 
-const held = new Map<number, { time: number; jpeg: ArrayBuffer }>();
+const held = new Map<number, { time: number; jpeg: ArrayBuffer; corner: { x: number; y: number } }>();
 let bytes = 0;
 let canvas: OffscreenCanvas | null = null;
 let context: OffscreenCanvasRenderingContext2D;
@@ -35,10 +42,11 @@ const reply = (response: KeeperResponse, transfer: Transferable[] = []) => (post
 async function answer(request: KeeperRequest): Promise<void> {
   if (request.type === 'keep') {
     const { index, time, width, height, data } = request;
-    const on = canvasOf(width, height);
-    context.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
-    const jpeg = await (await on.convertToBlob({ type: 'image/jpeg', quality: QUALITY })).arrayBuffer();
-    held.set(index, { time, jpeg });
+    const part = request.part ?? { x: 0, y: 0, width, height };
+    const on = canvasOf(part.width, part.height);
+    context.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), -part.x, -part.y);
+    const jpeg = await (await on.convertToBlob({ type: 'image/jpeg', quality: part.width * part.height > LARGE ? LARGE_QUALITY : QUALITY })).arrayBuffer();
+    held.set(index, { time, jpeg, corner: { x: part.x, y: part.y } });
     bytes += jpeg.byteLength;
     reply({ type: 'size', frames: held.size, bytes });
   } else if (request.type === 'forget') {
@@ -62,7 +70,7 @@ async function answer(request: KeeperRequest): Promise<void> {
       context.drawImage(image, 0, 0);
       image.close();
       const data = context.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
-      reply({ type: 'answer', id: request.id, value: { time: frame.time, width, height, data } }, [data]);
+      reply({ type: 'answer', id: request.id, value: { time: frame.time, width, height, corner: frame.corner, data } }, [data]);
     }
   }
 }
