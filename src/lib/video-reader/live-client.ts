@@ -151,7 +151,11 @@ export function openLiveThread(): LiveThread {
       else if (data.solve === null) reject(new Error(data.type === 'failed' ? data.message : ''));
       else if (data.solve === solves) listener?.(data);
     });
-    worker.addEventListener('error', (event) => reject(new Error(event.message || 'The reader could not start')));
+    worker.addEventListener('error', (event) => {
+      reject(new Error(event.message || 'The reader could not start'));
+      // A fault of its own, not of a frame: what waits for it is told.
+      listener?.({ type: 'failed', solve: solves, problem: null, message: event.message });
+    });
   });
   // Said by whoever waits for it.
   ready.catch(() => {});

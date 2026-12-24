@@ -20,21 +20,38 @@ reader's networks. Nothing from the camera leaves the phone.
    or the cube, or Space, and a press anywhere to stop; Escape drops it. What
    the camera sees starts and stops nothing, and a scramble that was not read
    can be started all the same.
-3. The frames left are read and the search settles the turns. The solve is shown
-   as any result, with +2 and DNF. 合っている keeps it (`ReadVerdict.tsx`, shared
-   with the video's screen).
+3. The result, at once, as Full Solve's (`SolveResult`: Best, ao5 / ao12, +2,
+   DNF, Share, Delete). Under its figures, how far the reading is, then whether
+   the turns are right.
 
 **The time is the hand's**, from the letting go to the press, never changed by
 what is read. The turns' times are on that clock; the last turn lasts until the
 press, so the stages add up to the time.
 
-What the result says when it is not sure, in place of turns made up:
+## Never lost
 
-- The cube was not solved at the press, or the turns cannot be told: why, and
-  時間だけ残す keeps the time with no turns.
-- It does not come from the scramble shown: that it was read from the state
-  seen instead. It is kept on the scramble read, and the measurements say
-  画面と違う.
+`lib/camera/stopped-solve.ts`. A solve that was started and stopped is a Full
+Solve in the records from the press on, saved before anything else is done:
+`cfop`, `timer: 'hand'`, `readFrom: 'camera'`, with its scramble, inspection and
+the inspection's penalty, as `ModeSolve` saves one. It counts everywhere a solve
+timed by hand does.
+
+- **Read**, its turns, stages and holds go on the same record, found again in
+  the records, so a +2, DNF or star set meanwhile stays, and one deleted
+  meanwhile stays deleted. Read from a state other than the scramble shown, the
+  record takes that scramble, and the result says so.
+- **Not read**, or not solved at the press: the result says why. The time stays
+  and counts. The reader never makes a DNF.
+- **違う** takes the turns off again (and puts back the scramble shown). No
+  answer keeps them.
+- **The app closed, or 次へ**, before the reading is over: the time alone. **Another
+  page of the app**: the reading goes on, and the turns come all the same.
+- **The camera or the reader fails** while the clock runs: a press still stops it.
+  A foldable opened or closed opens the camera again only after the solve, and
+  neither the account loading (`AccountBoundary`) nor developer mode's own check
+  takes the screen away.
+- The device cannot keep it (storage full): the result says so, with a button to
+  try again.
 
 The screen stays on while the camera is. Behind another app the camera is let
 go of, and a running solve is dropped.
@@ -224,7 +241,7 @@ xcrun devicectl device copy from --device <device> --domain-type appDataContaine
 A foldable has two front cameras, and one that joins them and changes with the
 fold. The joined one is taken unless the one that looks at the user sees more;
 which one does is asked of `AVCaptureDeviceDirectionCoordinator` (iOS 27.1).
-When that changes, the solve begins again with the other camera.
+When that changes, the camera is opened again, but not while the clock runs.
 
 The focal length goes to the reader with each frame. 標準 and a video keep the
 usual one it takes otherwise.
@@ -308,18 +325,26 @@ lose the way, seldom both. Then:
 Its time is the hand's. For a solve kept before there was one, it is from the
 last frame at rest to the first with the cube solved. The stages add up to it.
 
-The result is saved only by a press. With both ends joined and a lead of 15 or
-more (`CLEAR_LEAD`), 記録に追加する makes it a Full Solve that counts; 数えずに残す, and
-the only choice otherwise, a solve from the camera. The record's id comes from
+The result is saved only by a press. A solve stopped since they are kept at once
+has its record's id in `solve.json`: 記録に追加する then adds the turns to that
+record, its time as it is. For an older one, with both ends joined and a lead of
+15 or more (`CLEAR_LEAD`), it makes a Full Solve that counts; 数えずに残す, and
+the only choice otherwise, a solve that does not. Its id then comes from
 the folder's name, so read or pressed twice it is there once, and it is one
 kind or the other, never both. The frames stay until they are deleted.
 
 ## Its record
 
-A `cfop-video` solve, counted nowhere, with `readFrom: 'camera'`; one read
-again and added to the records is a `cfop` one like any other, with
-`readFrom` and no `videoFit`. The records mark both カメラ, a video's 動画. A value of `readFrom` that a version does not
-know stays as it is and is marked 動画.
+A `cfop` solve like any other, with `readFrom: 'camera'` and `timer: 'hand'`: no
+smart cube timed it, so no count, link or drill advice takes it for one
+(`bySmartCube`). The records mark it カメラ. Its stages are judged with the
+others'.
+
+Those kept before 2026-12-25 are `cfop-video`, counted nowhere, a video's as
+well (marked 動画). One the hand had timed (kept since the first build that did,
+`canBeCounted`) has 記録に数える on its page, which puts a `cfop` one in its place
+(`CountCameraSolve.tsx`); in earlier ones the camera decided the time. A value of
+`readFrom` that a version does not know stays as it is and is marked 動画.
 
 ## Only in builds with the networks
 

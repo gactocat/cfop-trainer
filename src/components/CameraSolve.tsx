@@ -7,37 +7,39 @@ import { useDevMode } from '@/hooks/useDevMode';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
+import { usePbHaptic, useSolvePersonalBest } from '@/hooks/usePersonalBest';
 import { useScramble } from '@/hooks/useScramble';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
+import { useSolves } from '@/hooks/useSolves';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useWarmCube } from '@/hooks/useWarmCube';
 import { CameraError, type CameraFacing, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
 import { lies, standardView, viewsOf, widestView, type CameraChoice, type CameraWidth, type PhoneCamera } from '@/lib/camera/camera-view';
 import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscribeCameraSettings } from '@/lib/camera/camera-settings-store';
-import { keepSolve } from '@/lib/camera/kept-solves';
 import { CameraFrames, openNativeCamera, type CameraNews, type KeptSolves } from '@/lib/camera/native-camera';
 import { openPageCamera } from '@/lib/camera/page-camera';
+import {
+  enterCamera, getServerStoppedSolve, getStoppedSolve, judgeTurns, keepAgain, leaveCamera, leaveSolve, readingSolve, stopSolve, subscribeStoppedSolve, type StoppedSolve,
+} from '@/lib/camera/stopped-solve';
 import { isNativeApp, NativeBridge } from '@/lib/native';
-import { SITE } from '@/lib/share-image/payload';
 import { useT } from '@/hooks/useT';
 import type { NextMove } from '@/lib/smart-cube/guide-cube';
-import type { ColourHolding, Frame } from '@/lib/smart-cube/holding';
+import type { Frame } from '@/lib/smart-cube/holding';
 import { scrambleState } from '@/lib/solve/scramble';
 import { DEFAULT_INSPECTION_SECONDS, inspectionPenalty, type InspectionSeconds } from '@/lib/solve/inspection';
-import { saveSolve } from '@/lib/solve-store';
-import { solveLink } from '@/lib/solve/solve-link';
 import { handSolve, type SolveRecord } from '@/lib/solve/solve-record';
 import { solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
-import { filmedRecord } from '@/lib/solve/video-solve';
 import { setTimerFocus } from '@/lib/timer-focus';
-import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread, type LiveView } from '@/lib/video-reader/live-client';
+import type { LiveRun, LiveStage, LiveThread, LiveView } from '@/lib/video-reader/live-client';
+import { DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import type { LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
-import { CameraMeasures, degreesText, noteRun, type CameraRunRow } from './CameraMeasures';
+import { CameraMeasures, degreesText } from './CameraMeasures';
 import { KeptSolveRead, KeptSolveRows } from './KeptSolves';
-import { ReadVerdict } from './ReadVerdict';
+import { DeleteSolve } from './SolveRecordPage';
 import { RecordLead } from './SolveRecords';
 import { PenaltyButtons } from './SolvePenalty';
+import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { cubeSolveStatus, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { VirtualCube } from './VirtualCube';
@@ -47,8 +49,9 @@ import { buttonClass, Loader, Segmented, Select, SettingRow, SettingsGroup, Swit
 // (docs/camera-solve.md): the scramble, guided by a small picture; started and
 // stopped by hand as Full Solve is without a smart cube (ModeSolve): a press
 // held and let go, after the inspection when that is on, and a press to stop.
-// Then the turns are read from every frame, and shown as any solve's result
-// with the hand's time. In developer mode only, in the iOS app only and in
+// It is a Full Solve like that one, kept at the stop and counted, and its
+// result is shown at once; the turns are read from every frame meanwhile and
+// added to it (lib/camera/stopped-solve.ts). In developer mode only, in the iOS app only and in
 // Japanese only. Nothing from the camera is sent anywhere, nor kept unless
 // its owner asks for it.
 
@@ -94,25 +97,16 @@ const troubleText = (trouble: LiveTrouble) => (typeof trouble === 'string' ? TRO
 /** What the simulator's launch arguments, or on a computer the address, ask of the screen. */
 interface Test { simulator: boolean; scramble: string | null }
 
-interface Over {
-  result: LiveResult;
-  /** With its turns, or when they could not be read, with the time alone. */
-  record: SolveRecord;
-  /** Read, but not from the scramble shown. */
-  otherScramble: boolean;
-  row: CameraRunRow;
-  /** When it was solved, and how the cube was held for its scramble. */
-  solvedAt: string;
-  scrambleHolding: ColourHolding;
-}
-
 export function CameraSolve() {
   const router = useRouter();
   const { known, active } = useDevMode();
   const [test, setTest] = useState<Test | null>(null);
   // The page is only in a build made with the networks, which is never put
   // online: on a computer it is open, for the checks (scripts/verify-camera-solve.mts).
-  const allowed = isNativeApp() ? active || !!test?.simulator : test !== null;
+  const may = isNativeApp() ? active || !!test?.simulator : test !== null;
+  // Once open it stays, whatever the account does meanwhile: a solve may be going on.
+  const [allowed, setAllowed] = useState(may);
+  if (may && !allowed) setAllowed(true);
 
   useEffect(() => {
     let here = true;
@@ -143,69 +137,46 @@ const subscribeUpright = (listener: () => void) => {
   return () => window.removeEventListener('resize', listener);
 };
 
-/**
- * The kept solve being read again. Outside the component, as an account that
- * finishes loading makes the whole page anew (AccountBoundary), and a press
- * just before that must not be lost.
- */
-let readingAgain: string | null = null;
-
 function Solves({ given }: { given: string | null }) {
   const settings = useSyncExternalStore(subscribeCameraSettings, getCameraSettings, getServerCameraSettings);
   const { top, front, frame, inspection, inspectionSeconds } = useSolveSettings('cfop');
   const feed = useScramble();
   const scramble = given ?? feed.scramble;
-  const [over, setOver] = useState<Over | null>(null);
+  const over = useSyncExternalStore(subscribeStoppedSolve, getStoppedSolve, getServerStoppedSolve);
+  // Read from the start, so a solve is among them the moment it is kept.
+  const solves = useSolves('cfop');
   /** A solve kept on the phone, being read again; the camera is off meanwhile. */
-  const [again, setAgain] = useState(() => readingAgain);
-  const readAgain = useCallback((name: string | null) => {
-    readingAgain = name;
-    setAgain(name);
-  }, []);
-  useEffect(() => () => {
-    // Left for another page, it is not begun again on the way back. The address changes a little after the page does.
-    setTimeout(() => { if (!window.location.pathname.includes('/camera-solve')) readingAgain = null; }, 500);
-  }, []);
-
-  // One thread for all the solves, so the networks are loaded once.
+  const [again, readAgain] = useState<string | null>(null);
   const [thread, setThread] = useState<LiveThread | null>(null);
   useEffect(() => {
-    const opened = openLiveThread();
+    const opened = enterCamera();
     let here = true;
     queueMicrotask(() => { if (here) setThread(opened); });
     return () => {
       here = false;
-      opened.close();
+      leaveCamera();
     };
   }, []);
 
-  const finish = useCallback(async (result: LiveResult, solved: string, attempt: Attempt) => {
-    const now = new Date();
-    const { read } = result;
-    // On the scramble shown when its turns solve that, else on the one read.
-    const shown = read && filmedRecord({ ...read, scramble: solved, scrambleHolding: { top, front } }, now);
-    const made = read && (shown?.solved ? shown : filmedRecord({ ...read, scrambleHolding: { top: 'white', front: 'green' } }, now));
-    const timed = handSolve(solved, result.ms, attempt, now);
-    // Counted nowhere, read or not (`videoFit`).
-    const record: SolveRecord = { ...timed, ...(made && { ...made.record, ms: timed.ms }), videoFit: made ? read.fit : 0, readFrom: 'camera' };
-    const device = isNativeApp() ? await CameraFrames.device().catch(() => null) : null;
-    const row = noteRun({
-      ms: result.ms, read: !!made, asShown: read ? !!shown?.solved : null, fit: read?.fit ?? null, mirrored: result.mirrored,
-      battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures: result.measures,
-    });
-    void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem: result.problem, notation: read?.notation })}` }).catch(() => {});
-    setOver({ result, record, otherScramble: !!made && !shown?.solved, row, solvedAt: now.toISOString(), scrambleHolding: { top, front } });
-  }, [top, front]);
-
+  const { spend } = feed;
+  const stop = useCallback((record: SolveRecord, run: LiveRun | null, at: number, note: () => void) => {
+    stopSolve(record, { top, front }, run, at, note);
+    // Solved: the screen opened again later shows a new scramble.
+    spend(record.scramble);
+  }, [top, front, spend]);
   const next = () => {
-    setOver(null);
+    leaveSolve();
     if (!given) feed.next();
   };
+  const retry = () => {
+    leaveSolve();
+    feed.reuse();
+  };
   if (again) return <KeptSolveRead key={again} name={again} thread={thread} onBack={() => readAgain(null)} />;
-  if (over) return <Result key={over.row.number} over={over} scramble={scramble} onNext={next} onAgain={() => setOver(null)} />;
+  if (over) return <Result key={over.record.id} over={over} solves={solves} onNext={next} onAgain={retry} />;
   return (
     <Solve scramble={scramble} failed={feed.failed} frame={frame} thread={thread} settings={settings} inspectionSeconds={inspection ? inspectionSeconds : null}
-      onNewScramble={given ? undefined : feed.next} onOver={finish} onReadAgain={readAgain} />
+      onNewScramble={given ? undefined : feed.next} onStop={stop} onReadAgain={readAgain} />
   );
 }
 
@@ -214,8 +185,8 @@ const WAITING: LiveView = { phase: 'waiting', seen: false, mirrored: null, troub
 /** What came of the inspection before a start, as on a solve's record. */
 type Attempt = Pick<SolveRecord, 'penalty' | 'inspectionMs'>;
 
-/** From the scramble to the solve read; the frame and the picture stay as they are throughout. */
-function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, onNewScramble, onOver, onReadAgain }: {
+/** From the scramble to the stop; the frame and the picture stay as they are throughout. */
+function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, onNewScramble, onStop, onReadAgain }: {
   scramble: string | null;
   failed: boolean;
   frame: Frame;
@@ -224,7 +195,8 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   /** Null with the inspection off. */
   inspectionSeconds: InspectionSeconds | null;
   onNewScramble?: () => void;
-  onOver: (result: LiveResult, scramble: string, attempt: Attempt) => Promise<void>;
+  /** With the reader that has the solve from its start, when there is one, and what to write for the phone's report once it is read. */
+  onStop: (record: SolveRecord, run: LiveRun | null, at: number, note: () => void) => void;
   onReadAgain: (name: string) => void;
 }) {
   const visible = useSyncExternalStore(subscribeInFront, inFront, () => true);
@@ -232,14 +204,15 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   const [source, setSource] = useState<CameraSource | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [view, setView] = useState<LiveView>(WAITING);
-  const [settling, setSettling] = useState<{ stage: LiveStage; part: number } | null>(null);
   /** When the inspection began, and the solve being timed: as ModeSolve's, by the hand. */
   const [inspecting, setInspecting] = useState<number | null>(null);
-  const [timer, setTimer] = useState<{ since: number; ms: number | null } & Attempt | null>(null);
-  const attempt = useRef<Attempt>({});
+  const [timer, setTimer] = useState<{ since: number; scramble: string } & Attempt | null>(null);
   /** Counts the starts, so a solve left can begin again. */
   const [start, setStart] = useState(0);
   const run = useRef<LiveRun | null>(null);
+  /** The one that was told of the start, and what to write once it is read. */
+  const begun = useRef<{ run: LiveRun; note: () => void } | null>(null);
+  const opening = useRef<(() => void) | null>(null);
   useWarmCube();
   const { screen, cube, see, forget } = useCameraGuide(scramble, frame, useCallback((states) => run.current?.expect(states), []));
   /** The scramble to be read now: another one does not open the camera again. */
@@ -269,6 +242,11 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
     if (!thread || !scrambled || !visible) return;
     let here = true;
     let camera: CameraSource | null = null;
+    const failed = (error: unknown) => {
+      console.warn('The camera solve could not go on', error);
+      if (native) void NativeBridge.debugLog({ message: `camera-solve could not go on: ${error instanceof Error ? `${error.name} ${error.message}` : String(error)}` }).catch(() => {});
+      if (here) setProblem(error instanceof CameraError ? NO_CAMERA[error.problem] : '読み取りを続けられませんでした。');
+    };
     const begin = async () => {
       try {
         const opened = await (native && way === 'native' ? openNativeCamera(facing, width, isUpright(), (more) => { if (here) setNews((was) => ({ ...was, ...more })); }) : openPageCamera(facing));
@@ -285,22 +263,22 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
           source: opened, scrambled: scrambleState(asked.current!, frame), holdAll: native && keepFrames,
           onView: (now) => { if (here) setView(now); },
           onCube: (now, phase) => { if (here) latest.current.see(now, phase); },
-          onSettling: (stage, part) => { if (here) setSettling({ stage, part }); },
+          onSettling: readingSolve,
         });
         run.current = live;
-        latest.current.forget();
-        const result = await live.done;
-        if (result) {
+        opening.current = () => {
           opened.note?.('guide', live.scrambling());
           void noteSolve(opened, live.solving());
+        };
+        latest.current.forget();
+        // Once stopped, what becomes of it is no longer this screen's (stopSolve).
+        live.done.catch((error) => {
+          if (run.current !== live) return;
           run.current = null;
-        }
-        if (result && here) await onOver(result, asked.current!, attempt.current);
-        else result?.frames?.keeper.close();
+          failed(error);
+        });
       } catch (error) {
-        console.warn('The camera solve could not go on', error);
-        if (native) void NativeBridge.debugLog({ message: `camera-solve could not go on: ${error instanceof Error ? `${error.name} ${error.message}` : String(error)}` }).catch(() => {});
-        if (here) setProblem(error instanceof CameraError ? NO_CAMERA[error.problem] : '読み取りを続けられませんでした。');
+        failed(error);
       }
     };
     void begin();
@@ -313,19 +291,17 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
       run.current?.leave();
       run.current = null;
       camera?.close();
+      // The clock goes on: only a hand stops it, or drops it (`again`).
       setSource(null);
       setProblem(null);
       setView(WAITING);
-      setInspecting(null);
-      setTimer(null);
-      setSettling(null);
     };
-  }, [thread, scrambled, visible, frame, facing, way, width, keepFrames, native, start, onOver]);
+  }, [thread, scrambled, visible, frame, facing, way, width, keepFrames, native, start]);
 
-  // A foldable opened or closed looks at its user with another camera: from the start, with that one.
+  // A foldable opened or closed looks at its user with another camera: from the start, with that one, but not in the middle of a solve.
   useEffect(() => {
     if (!native || way !== 'native') return;
-    const listening = CameraFrames.addListener('moved', () => setStart((n) => n + 1));
+    const listening = CameraFrames.addListener('moved', () => { if (!going.current) setStart((n) => n + 1); });
     return () => { void listening.then((handle) => handle.remove()).catch(() => {}); };
   }, [native, way]);
   // Turned on its side, the screen wants another view, but not in the middle of a solve.
@@ -337,11 +313,11 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   }, [native, way, upright]);
 
   useEffect(() => {
-    if (!source || view.phase === 'stopped') return;
+    if (!source) return;
     note();
     const timer = setInterval(note, NOTE_EVERY);
     return () => clearInterval(timer);
-  }, [source, view.phase, note]);
+  }, [source, note]);
   // The screen stays on while the camera is.
   useKeepAwake(!!source);
 
@@ -349,27 +325,33 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   // inspection when it is on; then a press held, let go, and one to stop. What
   // the camera sees starts and stops nothing, and need not be the scramble.
   const readable = !!source && loaded && scramble !== null && !problem;
-  const stopped = timer !== null && timer.ms !== null;
   const tapToInspect = readable && inspectionSeconds !== null && inspecting === null && timer === null;
   const startInspection = useCallback(() => setInspecting(performance.now()), []);
   const begin = () => {
     const since = performance.now(), inspectionMs = inspecting === null || inspectionSeconds === null ? null : since - inspecting;
     const penalty = inspectionMs === null ? null : inspectionPenalty(inspectionMs, inspectionSeconds!);
-    attempt.current = { ...(inspectionMs !== null && { inspectionMs }), ...(penalty && { penalty }) };
     run.current?.begin(since);
+    begun.current = run.current && { run: run.current, note: opening.current! };
     setInspecting(null);
-    setTimer({ since, ms: null });
+    setTimer({ since, scramble: scramble!, ...(inspectionMs !== null && { inspectionMs }), ...(penalty && { penalty }) });
   };
   const stop = () => {
     if (!timer) return;
-    const now = performance.now();
-    run.current?.stop(now);
-    setTimer({ ...timer, ms: now - timer.since });
+    const now = performance.now(), { since, scramble, penalty, inspectionMs } = timer;
+    // A reader opened again since the start did not see it all.
+    const read = begun.current?.run === run.current ? begun.current : null;
+    if (read) run.current = null;
+    onStop({ ...handSolve(scramble, now - since, { penalty, inspectionMs }), readFrom: 'camera' }, read && read.run, now, read ? read.note : () => {});
   };
-  const again = useCallback(() => setStart((n) => n + 1), []);
+  const again = useCallback(() => {
+    setTimer(null);
+    setInspecting(null);
+    setStart((n) => n + 1);
+  }, []);
   const cancelInspection = useCallback(() => setInspecting(null), []);
   const hold = useHoldTimer({
-    active: readable && !tapToInspect && !stopped,
+    // Once started, it can be stopped whatever becomes of the camera.
+    active: timer !== null || (readable && !tapToInspect),
     state: timer ? 'running' : 'idle',
     pressOnNext: false,
     onStart: begin,
@@ -379,7 +361,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   });
   useSpacebar(startInspection, tapToInspect);
   useEscapeKey(cancelInspection, inspecting !== null && hold.phase === 'idle' && timer === null);
-  useNativeTimer((timer !== null && !stopped) || inspecting !== null, useCallback(() => (going.current ? again() : cancelInspection()), [again, cancelInspection]));
+  useNativeTimer(timer !== null || inspecting !== null, useCallback(() => (going.current ? again() : cancelInspection()), [again, cancelInspection]));
   const timing = solveScreenOf({ result: false, timing: timer !== null, inspectionSince: inspecting, hold: hold.phase, cubeReady: false }) === 'timer';
   // After the hold timer's own effect, so this one has the last word.
   useEffect(() => { setTimerFocus(timing); }, [timing, hold.phase]);
@@ -413,7 +395,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         cube={<SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} />}
         head={timing ? (
           <TimerHead face={timerFaceOf({ inspectionSince: inspecting, hold: hold.phase, timingSince: timer?.since ?? null })} inspectionSince={inspecting} inspectionSeconds={inspectionSeconds ?? DEFAULT_INSPECTION_SECONDS}
-            shown={stopped ? () => timer.ms! : undefined} note={stopped ? <Settling at={settling} /> : view.still && STANDS} />
+            note={problem ?? (view.still && STANDS)} />
         ) : (
           <ScrambleHead scramble={scramble} failed={failed} tokens={tokens} done={done} undo={shown?.undo ?? ''} rerouted={rerouted} lines={3} title="スクランブル" status={status}
             action={onNewScramble && (
@@ -422,8 +404,8 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         )}
         tail={(
           <div data-ui="CameraSolve.foot" className="flex h-[var(--picture)] items-center gap-3">
-            <CameraPicture source={source} ready={ready} busy={!source || stopped} hidden={!!problem} />
-            {problem && <button type="button" onClick={again} className={`${buttonClass('secondary', 'sm')} w-40`}>もう一度試す</button>}
+            <CameraPicture source={source} ready={ready} busy={!source} hidden={!!problem} />
+            {problem && !timer && <button type="button" onClick={again} className={`${buttonClass('secondary', 'sm')} w-40`}>もう一度試す</button>}
           </div>
         )}
       />
@@ -471,15 +453,6 @@ function SeenCubeView({ cube: { state }, sure, move }: { cube: SeenCube; sure: b
 
 /** The phone's own report of how the scramble was followed is written this often (ms). */
 const NOTE_EVERY = 5000;
-
-/** What is still to be done after the stop. */
-function Settling({ at }: { at: { stage: LiveStage; part: number } | null }) {
-  return (
-    <span className="text-zinc-500 dark:text-zinc-400">
-      {at?.stage === 'search' ? '手順を探しています' : '残りのコマを読んでいます'} <span className="inline-block w-10 text-right font-mono tabular-nums">{Math.round((at?.part ?? 0) * 100)}%</span>
-    </span>
-  );
-}
 
 /** What the camera sees, as in a mirror when it faces the solver: for the eye only, the frames read are not turned. */
 function CameraPicture({ source, ready, busy, hidden }: { source: CameraSource | null; ready: boolean; busy: boolean; hidden: boolean }) {
@@ -575,63 +548,92 @@ function Settings({ settings, native, news, upright, onReadAgain }: { settings: 
 
 const sizeText = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
 
-function Result({ over, scramble, onNext, onAgain }: { over: Over; scramble: string | null; onNext: () => void; onAgain: () => void }) {
-  const { result, otherScramble, row, solvedAt, scrambleHolding } = over;
-  const { frames, read } = result;
-  // +2 and DNF are set here until it is kept, then on what is kept.
-  const [record, setRecord] = useState(over.record);
-  const link = useMemo(() => (read ? solveLink(record, SITE) : null), [read, record]);
-  const kept = useRef(false);
-  const penalize = (changed: SolveRecord) => {
-    setRecord(changed);
-    if (kept.current) saveSolve(changed).catch((error) => console.warn('The penalty could not be kept', error));
-  };
-  const [keeping, setKeeping] = useState<'keeping' | 'kept' | 'failed' | null>(null);
-  const about = useMemo(() => ({
-    scramble: scramble ?? '', scrambleHolding, solvedAt, hand: result.hand, problem: result.problem, clockMs: result.ms, mirrored: result.mirrored, measures: row.measures, read: read && { ...read, start: [...read.start] },
-  }), [scramble, scrambleHolding, solvedAt, result, read, row]);
-  const settle = useCallback((right: boolean) => {
-    if (!frames) return;
-    if (right) {
-      frames.keeper.close();
-      return;
-    }
-    setKeeping('keeping');
-    keepSolve(frames, about).then(() => setKeeping('kept'), (error) => {
-      console.warn('The frames could not be kept', error);
-      setKeeping('failed');
-    }).finally(() => frames.keeper.close());
-  }, [frames, about]);
-  // Unread, its frames are kept at once; left without a word, they are let go of.
-  const settled = useRef(false);
-  const answer = useCallback((right: boolean) => {
-    if (settled.current) return;
-    settled.current = true;
-    settle(right);
-  }, [settle]);
-  useEffect(() => {
-    if (read) return;
-    const timer = setTimeout(() => answer(false), 0);
-    return () => clearTimeout(timer);
-  }, [read, answer]);
-  useEffect(() => () => { if (!settled.current) frames?.keeper.close(); }, [frames]);
+const READING: Record<LiveStage, string> = { frames: '残りのコマを読んでいます', search: '手順を探しています' };
+const FRAMES = { keeping: '映像を端末に残しています', kept: '映像を端末に残しました', failed: '映像を残せませんでした' };
 
-  const words = { keeping: '映像を端末に残しています', kept: '映像を端末に残しました', failed: '映像を残せませんでした' };
-  const said = !read ? UNREAD[result.problem ?? 'fault'] : otherScramble ? OTHER_SCRAMBLE : null;
-  const note = frames && <p role="status" className="h-5 text-center text-xs leading-5 text-zinc-500 dark:text-zinc-400">{keeping && words[keeping]}</p>;
+/** The result as Full Solve's (ModeSolve), from the records, where it is already; under its figures, what is read and whether that is right. */
+function Result({ over, solves, onNext, onAgain }: { over: StoppedSolve; solves: ReturnType<typeof useSolves>; onNext: () => void; onAgain: () => void }) {
+  const { t } = useT();
+  const stored = solves.solves.find(({ id }) => id === over.record.id);
+  const [seen, setSeen] = useState(false);
+  if (stored && !seen) setSeen(true);
+  // Deleted, here or on its page: on to the next.
+  const gone = seen && !stored;
+  const latest = useRef(onNext);
+  useEffect(() => { latest.current = onNext; });
+  useEffect(() => { if (gone) latest.current(); }, [gone]);
+  const record = stored ?? over.record;
+  const pb = useSolvePersonalBest('cfop', over.record);
+  usePbHaptic(record.id, pb !== null);
+  // Not the Space that stopped it, nor while the turns are read, which that would leave.
+  const [shownAt] = useState(() => performance.now());
+  useSpacebar(useCallback(() => { if (performance.now() - shownAt > 300) latest.current(); }, [shownAt]), !over.reading);
+  if (gone) return null;
   return (
     <div data-ui="CameraSolve.result" className="space-y-3">
-      <SolveResult record={record} label={read ? 'カメラで読んだソルブ' : '手順を読めなかったソルブ'} lead={<RecordLead record={record} star={false} />} arrive
-        penalty={<PenaltyButtons record={record} onChange={penalize} />}
-        scrambleAction={<button type="button" onClick={onAgain} className={buttonClass('secondary', 'sm')}>{'もう一度'}</button>}
+      <SolveResult record={record} label={t('solve.result.title')} arrive
+        history={solves.status === 'loading' ? undefined : solves.solves}
+        lead={<RecordLead record={record} />}
+        corner={(
+          <div className="flex items-center gap-1">
+            <ShareButton record={record} size="sm" from="result" pb={pb} />
+            <DeleteSolve mode="cfop" record={record} onDelete={onNext} />
+          </div>
+        )}
+        penalty={<PenaltyButtons record={record} />}
+        scrambleAction={<button type="button" onClick={onAgain} className={buttonClass('secondary', 'sm')}>{t('solve.tryAgain')}</button>}
         actions={(
-          <div className="space-y-3">
-            {said && <p data-ui="CameraSolve.said" role="status" className="whitespace-pre-line text-center text-sm font-medium leading-6 text-amber-800 dark:text-amber-200">{said}</p>}
-            <ReadVerdict record={record} link={link} read={!!read} again="次のソルブ" onAgain={onNext} onKept={() => { kept.current = true; }} onVerdict={read ? answer : undefined} />
-            {note}
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Turns over={over} />
+            <button type="button" onClick={onNext} className={buttonClass('primary')}>
+              {t('trainer.noScramble.next')}
+              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+            </button>
           </div>
         )} />
       <div className="mx-auto w-full max-w-3xl wide:max-w-6xl"><CameraMeasures /></div>
+    </div>
+  );
+}
+
+/**
+ * What is read of the solve, in a place of one height. The time is in the
+ * records before any of this, and every answer says that it stays there.
+ */
+function Turns({ over: { reading, turns, otherScramble, fit, unsaved, frames } }: { over: StoppedSolve }) {
+  const quiet = 'text-xs leading-5 text-zinc-500 dark:text-zinc-400', amber = 'text-sm font-medium leading-6 text-amber-800 dark:text-amber-200', plain = 'text-sm font-medium leading-6 text-zinc-800 dark:text-zinc-100';
+  const say = (words: ReactNode, look: string, more: ReactNode = null) => (
+    <>
+      <p role="status" className={`whitespace-pre-line ${look}`}>{words}</p>
+      {more && <p className={`whitespace-pre-line ${quiet}`}>{more}</p>}
+    </>
+  );
+  const doubtful = fit !== null && fit < DOUBTFUL_FIT && <span className="font-medium text-amber-700 dark:text-amber-300"> 読めていないかもしれません</span>;
+  return (
+    <div data-ui="CameraSolve.turns" className="flex min-h-48 flex-col items-center justify-center gap-2">
+      {unsaved ? (
+        <>
+          {say('このソルブをまだ記録に残せていません。', amber)}
+          <button type="button" onClick={keepAgain} className={buttonClass('secondary')}>もう一度残す</button>
+        </>
+      ) : reading ? say(
+        <>{READING[reading.stage]} <span className="inline-block w-10 text-right font-mono tabular-nums">{Math.round(reading.part * 100)}%</span></>,
+        plain, 'タイムは記録しました。\n読み終わる前に次へ進むと、手順は付きません。',
+      ) : turns === 'read' ? (
+        <>
+          {otherScramble && say(OTHER_SCRAMBLE, amber)}
+          {say('読み取った手順は合っていますか', plain)}
+          <div className="flex justify-center gap-2">
+            <button type="button" onClick={() => judgeTurns(true)} className={`${buttonClass('secondary', 'lg')} min-w-32`}>合っている</button>
+            <button type="button" onClick={() => judgeTurns(false)} className={`${buttonClass('secondary', 'lg')} min-w-32`}>違う</button>
+          </div>
+          <p className={`whitespace-pre-line ${quiet}`}>{'「違う」で外すのは手順だけです。\nタイムは記録に残ります。'}</p>
+          <p className={quiet}>色の当てはまり <span translate="no" className="font-mono tabular-nums">{fit!.toFixed(2)}</span>{doubtful}</p>
+        </>
+      ) : turns === 'right' ? say('手順も記録に残しました。', plain)
+        : turns === 'wrong' ? say('手順だけを外しました。', plain, 'タイムは記録に残っています。')
+          : turns && say(UNREAD[turns], amber, 'タイムは記録しました。')}
+      {frames && <p className={quiet}>{FRAMES[frames]}</p>}
     </div>
   );
 }

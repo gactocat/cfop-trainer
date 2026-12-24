@@ -77,9 +77,9 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // The first session keeps the same tree (no remount, so nothing is drawn
   // again); the iOS app waits as before.
   const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
-  // A solve is read from a video or the camera, and kept, offline too (VideoSolve, CameraSolve).
-  const offlineToo = process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ['/video-solve', '/camera-solve'].some((path) => pathname.startsWith(path));
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
+  // A solve is read from a video, and kept, offline too (VideoSolve); one in front of the camera is as those from a scramble.
+  const reader = process.env.NEXT_PUBLIC_VIDEO_READER === '1', offlineToo = reader && pathname.startsWith('/video-solve');
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || (reader && pathname.startsWith('/camera-solve'))) return children;
   return <>
     <StorageStatus floating />
     <Fragment key={Math.max(state.generation, 1)}>

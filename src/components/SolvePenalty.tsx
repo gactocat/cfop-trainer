@@ -9,16 +9,10 @@ import { selectionHaptic } from '@/lib/haptics';
 
 // +2 and DNF, each set or taken off with a tap (one at a time). Cube data
 // stays as it is either way.
-export function PenaltyButtons({ record, onChange }: {
-  record: SolveRecord;
-  /** For a record that is not kept yet (in front of the camera): takes the changed one, which is otherwise saved. */
-  onChange?: (record: SolveRecord) => void;
-}) {
+export function PenaltyButtons({ record }: { record: SolveRecord }) {
   const { t } = useT();
   const toggle = (penalty: Penalty) => {
-    const changed = withPenalty(record, record.penalty === penalty ? null : penalty);
-    if (onChange) onChange(changed);
-    else void saveSolve(changed).catch(() => {});
+    void saveSolve(withPenalty(record, record.penalty === penalty ? null : penalty)).catch(() => {});
   };
   const button = (penalty: Penalty, label: string, aria: string) => {
     const on = record.penalty === penalty;

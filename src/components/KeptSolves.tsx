@@ -5,6 +5,8 @@ import { useSolves } from '@/hooks/useSolves';
 import { useVideoSolves } from '@/hooks/useVideoSolves';
 import { keptAt, readKept, type ReadAgain } from '@/lib/camera/kept-solves';
 import { deleteSolve, saveSolve } from '@/lib/solve-store';
+import { measuredRecord } from '@/lib/solve/measured-record';
+import { withReadTurns } from '@/lib/solve/video-solve';
 import type { LiveStage, LiveThread } from '@/lib/video-reader/live-client';
 import { RecordLead } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
@@ -70,20 +72,22 @@ export function KeptSolveRead({ name, thread, onBack }: { name: string; thread: 
 type Kept = 'counted' | 'camera';
 const SAVED: Record<Kept, string> = { counted: '記録に追加しました', camera: 'カメラのソルブとして残しました' };
 
-function Found({ found: { read, camera, counted }, onBack }: { found: ReadAgain; onBack: () => void }) {
+function Found({ found: { read, camera, counted, recordIds }, onBack }: { found: ReadAgain; onBack: () => void }) {
   const { solves } = useSolves('cfop');
   const filmed = useVideoSolves('cfop');
   const [saved, setSaved] = useState<Kept | 'failed' | null>(null);
   const done = saved && saved !== 'failed' ? saved : null;
-  const inRecords = solves.some(({ id }) => id === counted?.id), asCamera = filmed.some(({ id }) => id === camera.id);
+  // Kept at its stop, it is in the records already: the turns are added to that one.
+  const there = solves.find(({ id }) => recordIds.includes(id)), asCamera = filmed.some(({ id }) => id === camera.id);
+  const inRecords = !!there?.turns;
   const saving = useRef(false);
   const keep = async (kind: Kept) => {
     if (saving.current) return;
     saving.current = true;
     try {
-      await saveSolve(kind === 'counted' ? counted! : camera);
+      await saveSolve(kind === 'camera' ? camera : there ? withReadTurns(measuredRecord(there), counted!) : counted!);
       // Kept one way or the other, never both.
-      if (kind === 'counted' ? asCamera : inRecords) await deleteSolve('cfop', kind === 'counted' ? camera : counted!);
+      if (kind === 'counted' && asCamera) await deleteSolve('cfop', camera);
       setSaved(kind);
     } catch (error) {
       console.warn('The solve could not be kept', error);
@@ -93,8 +97,9 @@ function Found({ found: { read, camera, counted }, onBack }: { found: ReadAgain;
   };
   const said = done ? SAVED[done] : saved === 'failed' ? '記録に追加できませんでした。もう一度押してください。'
     : inRecords ? 'このソルブは記録に追加してあります。'
-      : counted ? '追加すると、Full Solve の記録と平均に数えます。'
-        : 'スクランブルからそろうまで、はっきりとは読めませんでした。\n数えないソルブとしてだけ残せます。';
+      : there ? (counted ? 'タイムは記録にあります。追加すると、手順も加わります。' : 'スクランブルからそろうまで、はっきりとは読めませんでした。\nタイムは記録にあります。')
+        : counted ? '追加すると、Full Solve の記録と平均に数えます。'
+          : 'スクランブルからそろうまで、はっきりとは読めませんでした。\n数えないソルブとしてだけ残せます。';
   return (
     <div data-ui="KeptSolves.found">
       <SolveResult record={counted ?? camera} label="読み直したソルブ" lead={<RecordLead record={counted ?? camera} star={false} />} actions={(
@@ -103,7 +108,7 @@ function Found({ found: { read, camera, counted }, onBack }: { found: ReadAgain;
           {/* Pressed, they stay where they are: a second press must find nothing else there. */}
           {counted && <button type="button" disabled={!!done || inRecords} onClick={() => void keep('counted')} className={`${buttonClass('primary', 'lg')} w-full max-w-72`}>記録に追加する</button>}
           <div className="flex w-full max-w-72 flex-wrap justify-center gap-2">
-            <button type="button" disabled={!!done || inRecords || asCamera} onClick={() => void keep('camera')} className={`${buttonClass('secondary', 'lg')} grow`}>数えずに残す</button>
+            <button type="button" disabled={!!done || !!there || asCamera} onClick={() => void keep('camera')} className={`${buttonClass('secondary', 'lg')} grow`}>数えずに残す</button>
             <button type="button" onClick={onBack} className={`${buttonClass('secondary', 'lg')} grow`}>戻る</button>
           </div>
           <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">

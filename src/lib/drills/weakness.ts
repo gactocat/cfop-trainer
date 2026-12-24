@@ -15,7 +15,7 @@
 import { isSolvedUpToLastLayerTurn, stateEquals, SOLVED, type Face } from '@/lib/smart-cube/cube-state';
 import { OPPOSITE, slotsInPlace } from '@/lib/solve/cfop-split';
 import { modeRecordStages, readModeRecord, recordStageSpans } from '@/lib/solve/mode-record';
-import { replayRecord, type SolveRecord } from '@/lib/solve/solve-record';
+import { bySmartCube, replayRecord, type SolveRecord } from '@/lib/solve/solve-record';
 import { recordSkips } from '@/lib/solve/stage-skips';
 
 /** The drills a weakness can lead to; one is offered only when its page exists. */
@@ -73,7 +73,7 @@ type CubeSolveState = Parameters<typeof isSolvedUpToLastLayerTurn>[0];
 
 /** A cube-timed Full Solve that finished, read for the advice; null for one that cannot be read. */
 export function solveWeakFacts(record: SolveRecord): SolveWeakFacts | null {
-  if (record.event !== 'cfop' || record.timer !== 'cube' || record.penalty === 'dnf' || !record.turns) return null;
+  if (record.event !== 'cfop' || !bySmartCube(record) || record.penalty === 'dnf' || !record.turns) return null;
   const reading = readModeRecord(record);
   const stages = modeRecordStages(record);
   // Pair by pair only (LBL and M2L have no pairs to read), the whole solve read.
@@ -166,7 +166,7 @@ export type AdviceResult =
 export function recentCubeSolves(solves: readonly SolveRecord[], now: Date): SolveRecord[] {
   const since = now.getTime() - ADVICE_DAYS * 86_400_000;
   return solves
-    .filter((s) => s.event === 'cfop' && s.timer === 'cube' && s.turns && s.penalty !== 'dnf' && Date.parse(s.recordedAt) >= since)
+    .filter((s) => s.event === 'cfop' && bySmartCube(s) && s.turns && s.penalty !== 'dnf' && Date.parse(s.recordedAt) >= since)
     .sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt))
     .slice(0, ADVICE_MAX_SOLVES);
 }

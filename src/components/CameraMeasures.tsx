@@ -1,10 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import type { OpenedCamera } from '@/lib/camera/camera-source';
 import { focalOf, seenAlong, widestOf, type CameraLens, type PhoneCamera } from '@/lib/camera/camera-view';
+import { getCameraRuns, getServerCameraRuns, subscribeCameraRuns } from '@/lib/camera/camera-runs';
 import type { ThermalState } from '@/lib/camera/native-camera';
-import type { LiveMeasures } from '@/lib/video-reader/live-client';
 import type { Spread } from '@/lib/video-reader/live-measures';
 import { CARD } from './ui';
 
@@ -13,33 +13,8 @@ import { CARD } from './ui';
 // numbers, then a line for each solve since the app was opened, to see
 // whether the phone tires.
 
-export interface CameraRun {
-  /** The hand's time, and whether the turns were read. */
-  ms: number;
-  read: boolean;
-  /** The solve began from the scramble shown. */
-  asShown: boolean | null;
-  fit: number | null;
-  mirrored: boolean | null;
-  battery: number | null;
-  thermal: ThermalState | null;
-  /** ms of the search alone. */
-  search: number | null;
-  /** How often it was done. */
-  searches: number;
-  measures: LiveMeasures;
-}
-export interface CameraRunRow extends CameraRun { number: number }
-
-const runs: CameraRunRow[] = [];
 /** The lines shown: the last ones. */
 const LINES = 8;
-
-export function noteRun(run: CameraRun): CameraRunRow {
-  const row = { ...run, number: (runs[runs.length - 1]?.number ?? 0) + 1 };
-  runs.push(row);
-  return row;
-}
 
 const THERMAL: Record<ThermalState, string> = { nominal: '平常', fair: 'やや熱い', serious: '熱い', critical: '限界' };
 const CLOCK = { taken: '撮影', stream: '再生', arrival: '受け取り' } as const;
@@ -51,6 +26,7 @@ const spread = ({ median, most }: Spread) => `${median.toFixed(1)} / ${most.toFi
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
 
 export function CameraMeasures() {
+  const runs = useSyncExternalStore(subscribeCameraRuns, getCameraRuns, getServerCameraRuns);
   const last = runs[runs.length - 1];
   if (!last) return null;
   const { measures: m } = last;

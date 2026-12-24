@@ -1092,6 +1092,10 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
   // With no stages (a solve timed by hand), the cube and the time side by side on a tall wide window (WIDE).
   // A cross solve has its shortest crosses where the stages go, so it is never flat.
   const flat = useMemo(() => record.event !== 'cross' && (modeRecordStages(record) ?? []).length === 0, [record]);
+  // With its turns added while it shows (from the camera), the time's moment has been.
+  const [began] = useState(flat);
+  const [changed, setChanged] = useState(false);
+  if (flat !== began && !changed) setChanged(true);
   // How wide the time is at 1em, so it can be fitted to its column (WIDE.digitsSize).
   const digitsEm = record.penalty === 'dnf' ? timerDigitsEm({ text: 'DNF' })
     : timerDigitsEm({ ms: record.penalty === 'plus2' ? record.ms + 2000 : record.ms, suffix: record.penalty === 'plus2' ? '+' : undefined });
@@ -1141,7 +1145,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
               )}>
                 <div ref={time} className={`flex w-full justify-center ${WIDE.digits}`}>
                   <div style={{ '--digits-em': digitsEm } as CSSProperties} className={WIDE.digitsSize}>
-                    <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh}>
+                    <JudgedTime judgement={evaluation?.time ?? null} fresh={fresh && !changed}>
                       {record.penalty === 'dnf' ? <TimerDigits text="DNF" size="inherit" />
                         : record.penalty === 'plus2' ? <TimerDigits ms={record.ms + 2000} suffix="+" size="inherit" />
                         : <ReplayClock ms={record.ms} size="inherit" />}

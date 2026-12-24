@@ -3,6 +3,7 @@
 import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/hooks/useAppNavigation';
+import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
@@ -17,7 +18,7 @@ import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { isVideoSolve } from '@/lib/solve/video-solve';
+import { canBeCounted, countedId, isVideoSolve } from '@/lib/solve/video-solve';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -54,7 +55,7 @@ export function TryAgain({ mode, record, from = 'record' }: { mode: SolveMode; r
  * (solve-store.ts) and the page goes back to the records. Off on one of
  * developer mode's sample solves.
  */
-function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
+export function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: SolveRecord; onDelete: () => void }) {
   const { t } = useT();
   const [asking, setAsking] = useState(false);
   return (
@@ -83,6 +84,8 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   );
 }
 
+const CountCameraSolve = dynamic(() => import('./CountCameraSolve').then((module) => module.CountCameraSolve), { ssr: false });
+
 function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; onDelete: () => void }) {
   const { t } = useT();
   const videos = useVideoSolves(mode);
@@ -100,6 +103,7 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
           <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
         </div>
       )}
+      actions={canBeCounted(record) && <CountCameraSolve record={record} />}
       lead={<RecordLead record={record} />}
       nav={<SolveNeighbours mode={mode} id={record.id} solves={listed} />}
     />
@@ -117,7 +121,8 @@ function RecordById({ mode }: { mode: SolveMode }) {
   // A solve being deleted, or a sample's as the sample is switched off,
   // stays on screen as it was until the records are.
   const [leaving, setLeaving] = useState<{ record: SolveRecord; solves: readonly SolveRecord[] } | null>(null);
-  const found = solves.find((s) => s.id === id) ?? videos.find((s) => s.id === id);
+  // One counted after all (CountCameraSolve) has another id: this page goes on with it.
+  const found = solves.find((s) => s.id === id) ?? videos.find((s) => s.id === id) ?? (id ? solves.find((s) => s.id === countedId(id)) : undefined);
   const held = !found && leaving?.record.id === id ? leaving : null;
   const record = found ?? held?.record;
   const shown = record?.id ?? null;

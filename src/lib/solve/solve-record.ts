@@ -78,13 +78,17 @@ export interface SolveRecord {
   /**
    * What it was read from: `camera`, in front of the phone's
    * (docs/camera-solve.md); absent with `videoFit`, a video's file. Without
-   * `videoFit` it is a Full Solve like any other, counted with the rest. A
+   * `videoFit` it is a Full Solve like any other, counted with the rest, and
+   * timed by hand whether its turns were read or not. A
    * value not known here is kept as it is and taken for a file's.
    */
   readFrom?: 'camera';
   moveCount?: number;
   split?: CfopSplit;
 }
+
+/** Whether a smart cube timed it: not one read by the camera, some of which say `cube`. */
+export const bySmartCube = (record: Pick<SolveRecord, 'timer' | 'readFrom'>) => record.timer === 'cube' && !record.readFrom;
 
 /** A random (v4) UUID: the account keeps solves by it. */
 function newId(): string {

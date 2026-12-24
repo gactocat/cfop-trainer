@@ -6,7 +6,7 @@
 import { scrambleState } from '@/lib/solve/scramble';
 import { colourFrame, type ColourHolding } from '@/lib/smart-cube/holding';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { countedSolve, filmedRecord } from '@/lib/solve/video-solve';
+import { countedId, countedSolve, filmedRecord } from '@/lib/solve/video-solve';
 import type { LiveMeasures, LiveStage, LiveThread } from '@/lib/video-reader/live-client';
 import type { LiveSolve } from '@/lib/video-reader/live-reader';
 import { focalOf } from './camera-view';
@@ -25,11 +25,11 @@ function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. `hand`: the start and the stop, on the clock of times.json. */
-interface About { scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; hand?: { from: number; to: number }; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
+/** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. `id`: its record's, kept at the stop. `hand`: the start and the stop, on the clock of times.json. */
+interface About { id?: string; scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; hand?: { from: number; to: number }; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
 
 /** @param about what goes in solve.json beside the frames (`About`, and what was read). */
-export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, { hand, ...about }: About & object): Promise<void> {
+export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, { hand, ...about }: About & Record<string, unknown>): Promise<void> {
   const solve = new Date().toISOString().replace(/[:.]/g, '-');
   const keep = (name: string, bytes: Uint8Array) => CameraFrames.keep({ solve, name, data: base64(bytes) });
   const text = (value: object) => new TextEncoder().encode(JSON.stringify(value));
@@ -74,6 +74,8 @@ export interface ReadAgain {
   camera: SolveRecord;
   /** As a Full Solve like any other: only where its turns join the scramble shown to the solved cube, and clearly. */
   counted: SolveRecord | null;
+  /** The Full Solve it may be in the records already, with its turns or without. */
+  recordIds: readonly string[];
 }
 
 /** Reads a solve kept on the phone again, from the scramble it was shown to the solved cube. Null once it is left. */
@@ -86,7 +88,7 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     await thread.ready;
     const about = await json<About>('solve.json'), times = await json<{ file: string; time: number }[]>('times.json');
     if (left) return null;
-    const { scramble, scrambleHolding = { top: 'white', front: 'green' }, mirrored = false, hand } = about;
+    const { id = idOf(name, 'counted'), scramble, scrambleHolding = { top: 'white', front: 'green' }, mirrored = false, hand } = about;
     const seen = about.measures?.opened?.seen;
     reading = thread.again({
       scrambled: scrambleState(scramble, colourFrame(scrambleHolding)!), flipped: !!mirrored, hand, frames: times.length, onProgress,
@@ -106,7 +108,7 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     if (!made) throw new Error('No record can be made of it');
     const camera: SolveRecord = { ...made.record, id: idOf(name, 'camera'), videoFit: solve.fit, readFrom: 'camera' };
     const sure = lead !== undefined && made.solved && !made.leftOut && lead >= CLEAR_LEAD;
-    return { read: solve, camera, counted: sure ? { ...countedSolve(camera), id: idOf(name, 'counted') } : null };
+    return { read: solve, camera, counted: sure ? { ...countedSolve(camera), id } : null, recordIds: [id, countedId(camera.id)] };
   };
   return {
     done: read().catch((error) => { if (left) return null; throw error; }).finally(() => keeper.close()),

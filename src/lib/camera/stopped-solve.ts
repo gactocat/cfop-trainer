@@ -1,0 +1,189 @@
+// A solve in front of the camera once its clock was stopped. It is a Full
+// Solve timed by hand, and kept as one at once, before anything is read. Then
+// its turns are read and added to the same record, which never changes its
+// time; read or not, right or wrong, the solve stays and counts
+// (docs/camera-solve.md). All of this is outside the screen, so a screen left
+// in the meantime loses nothing.
+
+import { isNativeApp, NativeBridge } from '@/lib/native';
+import { getSolvesSnapshot, saveSolve } from '@/lib/solve-store';
+import type { ColourHolding } from '@/lib/smart-cube/holding';
+import type { SolveRecord } from '@/lib/solve/solve-record';
+import { filmedRecord, withoutReadTurns, withReadTurns } from '@/lib/solve/video-solve';
+import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread } from '@/lib/video-reader/live-client';
+import type { ReadProblem } from '@/lib/video-reader/read-error';
+import { noteRun } from './camera-runs';
+import { keepSolve } from './kept-solves';
+import { CameraFrames } from './native-camera';
+
+export interface StoppedSolve {
+  /** As it was kept at the stop. What it is now, its turns and penalty with it, the records say (useSolves). */
+  record: SolveRecord;
+  /** How far the reading is; null once it is over. */
+  reading: { stage: LiveStage; part: number } | null;
+  /** What came of it: turns on the record (and what was said of them), or why there are none. */
+  turns: 'read' | 'right' | 'wrong' | ReadProblem | 'fault' | null;
+  /** Read, but not from the scramble shown. */
+  otherScramble: boolean;
+  fit: number | null;
+  /** The device could not keep it. */
+  unsaved: boolean;
+  /** Its frames, where they are wanted. */
+  frames: 'keeping' | 'kept' | 'failed' | null;
+}
+
+let solve: StoppedSolve | null = null;
+/** What belongs to it and is not shown. */
+let own: { run: LiveRun | null; result: LiveResult | null; scrambleHolding: ColourHolding } | null = null;
+const listeners = new Set<() => void>();
+const set = (next: StoppedSolve | null) => {
+  solve = next;
+  listeners.forEach((listener) => listener());
+};
+const patch = (id: string, change: Partial<StoppedSolve>) => { if (solve?.record.id === id) set({ ...solve, ...change }); };
+
+export const getStoppedSolve = () => solve;
+export const getServerStoppedSolve = () => null;
+export function subscribeStoppedSolve(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+async function keep(record: SolveRecord): Promise<void> {
+  try {
+    await saveSolve(record);
+    patch(record.id, { unsaved: false });
+  } catch (error) {
+    console.warn('The solve could not be kept', error);
+    patch(record.id, { unsaved: true });
+  }
+}
+
+/** Changes a solve as it is in the records now, so a penalty or a star set meanwhile stays; one deleted meanwhile stays deleted. */
+function change(id: string, edit: (record: SolveRecord) => SolveRecord): void {
+  const now = getSolvesSnapshot('cfop').solves.find((record) => record.id === id);
+  if (now) void keep(edit(now));
+}
+
+/** Keeps the solve just stopped, and has its turns read by `run`, stopped `at` the same moment (performance.now()); without one, the time is all there is. */
+export function stopSolve(record: SolveRecord, scrambleHolding: ColourHolding, run: LiveRun | null, at: number, note: () => void): void {
+  void keep(record);
+  leaveSolve();
+  own = { run, result: null, scrambleHolding };
+  run?.done.then((result) => { if (result) settled(record, result, scrambleHolding, note); }, (error) => {
+    console.warn('The solve could not be read', error);
+    over(record.id, { turns: 'fault' });
+  });
+  try {
+    run?.stop(at);
+  } catch (error) {
+    console.warn('The solve could not be read', error);
+    run = null;
+  }
+  set({ record, reading: run && { stage: 'frames', part: 0 }, turns: run ? null : 'fault', otherScramble: false, fit: null, unsaved: false, frames: null });
+}
+
+export function readingSolve(stage: LiveStage, part: number): void {
+  if (solve?.reading) set({ ...solve, reading: { stage, part } });
+}
+
+function over(id: string, outcome: Partial<StoppedSolve>) {
+  patch(id, { ...outcome, reading: null });
+  if (!screens) tidy();
+}
+
+function settled(record: SolveRecord, result: LiveResult, scrambleHolding: ColourHolding, note: () => void) {
+  const { read, problem } = result, { id, scramble } = record, at = new Date(record.recordedAt);
+  // On the scramble shown when its turns solve that, else on the one read.
+  type Filmed = ReturnType<typeof filmedRecord>;
+  let shown: Filmed = null, made: Filmed = null;
+  try {
+    shown = read && filmedRecord({ ...read, scramble, scrambleHolding }, at);
+    made = read && (shown?.solved ? shown : filmedRecord({ ...read, scrambleHolding: { top: 'white', front: 'green' } }, at));
+    const turns = made?.record;
+    if (turns) change(id, (now) => withReadTurns(now, turns));
+  } catch (error) {
+    console.warn('The turns could not be added', error);
+    made = null;
+  }
+  if (own && solve?.record.id === id) own.result = result;
+  // Unread, its frames are kept at once.
+  if (!made) keepFrames(record, result, scrambleHolding);
+  over(id, { turns: made ? 'read' : problem ?? 'fault', otherScramble: !!made && !shown?.solved, fit: made ? read!.fit : null });
+  note();
+  void measured(result, made && !!shown?.solved);
+}
+
+/** For the table of measurements and the log. */
+async function measured({ ms, read, problem, mirrored, measures }: LiveResult, asShown: boolean | null) {
+  const device = isNativeApp() ? await CameraFrames.device().catch(() => null) : null;
+  const row = noteRun({
+    ms, read: asShown !== null, asShown, fit: read?.fit ?? null, mirrored,
+    battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures,
+  });
+  void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem, notation: read?.notation })}` }).catch(() => {});
+}
+
+function keepFrames(record: SolveRecord, result: LiveResult, scrambleHolding: ColourHolding) {
+  const { frames, read, hand, problem, mirrored, measures } = result, { id, scramble, recordedAt } = record;
+  if (own?.result === result) own.result = null;
+  if (!frames) return;
+  patch(id, { frames: 'keeping' });
+  keepSolve(frames, {
+    id, scramble, scrambleHolding, solvedAt: recordedAt, hand, problem, clockMs: result.ms, mirrored, measures, read: read && { ...read, start: [...read.start] },
+  }).then(() => patch(id, { frames: 'kept' }), (error) => {
+    console.warn('The frames could not be kept', error);
+    patch(id, { frames: 'failed' });
+  }).finally(() => frames.keeper.close());
+}
+
+/** What its solver says of the turns. Wrong, they come off the record again and the frames are kept, where asked for; the time stays either way. */
+export function judgeTurns(right: boolean): void {
+  if (solve?.turns !== 'read' || !own) return;
+  const { record } = solve, { result, scrambleHolding } = own;
+  set({ ...solve, turns: right ? 'right' : 'wrong' });
+  if (!right) change(record.id, (now) => withoutReadTurns(now, record.scramble));
+  if (result && !right) keepFrames(record, result, scrambleHolding);
+  else letGo();
+}
+
+/** Tries again to keep one that the device could not keep. */
+export function keepAgain(): void {
+  if (solve) void keep(getSolvesSnapshot('cfop').solves.find(({ id }) => id === solve!.record.id) ?? solve.record);
+}
+
+function letGo() {
+  own?.result?.frames?.keeper.close();
+  if (own) own.result = null;
+}
+
+/** On to the next: what is still being read is left, and the record stays as it is. */
+export function leaveSolve(): void {
+  own?.run?.leave();
+  letGo();
+  own = null;
+  if (solve) set(null);
+}
+
+// --- The reader's thread, for all the solves of the screen, so the networks
+// are loaded once; a solve still being read when the screen is left has it until then.
+
+let thread: LiveThread | null = null;
+let screens = 0;
+
+export function enterCamera(): LiveThread {
+  screens++;
+  return thread ??= openLiveThread();
+}
+
+export function leaveCamera(): void {
+  screens--;
+  setTimeout(() => { if (!screens) tidy(); }, 0);
+}
+
+function tidy() {
+  if (solve?.reading) return;
+  leaveSolve();
+  thread?.close();
+  thread = null;
+}

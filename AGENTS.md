@@ -289,8 +289,11 @@ shown).
   then started and stopped by hand as a solve without a smart cube:
   only in the same builds, the camera's native code
   and usage text included (`ios/video-reader.xcconfig`, written by
-  `scripts/build-ios-web.mjs`, never in git). Its record says
-  `readFrom: 'camera'`. Nothing from the camera is written unless its owner
+  `scripts/build-ios-web.mjs`, never in git). It is a Full Solve timed by
+  hand (`readFrom: 'camera'`), in the records and counted from the stop on;
+  its turns are added to the same record once they are read, and its time
+  never changes (`lib/camera/stopped-solve.ts`): a solve that was stopped is
+  never lost. Nothing from the camera is written unless its owner
   turns that on, and nothing is ever sent; a solve whose frames were kept can
   be read again from its scramble to the solved cube and added as a Full Solve
   that counts (`KeptSolves.tsx`, `lib/video-reader/search-between.ts`). It takes the widest view the

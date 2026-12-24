@@ -413,7 +413,8 @@ function asRecord(s: Shared): SolveRecord {
 
 /** The solve's data for its link; null when it cannot be read back (turns that do not replay to its stages). */
 export function encodeSolveLink(record: SolveRecord): string | null {
-  const { event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split, holds } = record;
+  const { event, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split, holds } = record;
+  const timer = record.readFrom ? 'hand' : record.timer;
   const bytes = writeShared({ event, timer, ms, penalty, inspectionMs, scramble, holding, scrambleHolding, crossColour, turns, split, holds });
   const data = bytes && toBase64Url(bytes);
   return data && data.length <= SOLVE_LINK_MAX && decodeSolveLink(data) ? data : null;

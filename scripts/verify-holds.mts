@@ -30,8 +30,9 @@ import type { TimedTurn } from '@/lib/solve/cfop-split';
 import { modeMoveCount, modeRecordStages, recordReplay } from '@/lib/solve/mode-record';
 import { stretchedSolve } from '@/lib/solve/shown-solve';
 import { linkedSolve } from '@/lib/solve/shown-link';
-import { cubeSolve, parseSolveRecord, recordHoldPlan, type SolveRecord } from '@/lib/solve/solve-record';
+import { bySmartCube, cubeSolve, handSolve, parseSolveRecord, recordHoldPlan, type SolveRecord } from '@/lib/solve/solve-record';
 import { decodeSolveLink, encodeSolveLink, fromBase64Url, SOLVE_LINK_MAX, toBase64Url, Writer } from '@/lib/solve/solve-link';
+import { canBeCounted, countedId, countedSolve, filmedRecord, withoutReadTurns, withReadTurns } from '@/lib/solve/video-solve';
 
 const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
 const AXIS: Record<string, 'x' | 'y' | 'z'> = { R: 'x', L: 'x', M: 'x', U: 'y', D: 'y', E: 'y', F: 'z', B: 'z', S: 'z' };
@@ -268,6 +269,30 @@ check('first wide', YG, [['r', 0, -20], ['U', 300], ["r'", 600, 15]], "r U r'", 
   const took = performance.now() - started;
   assert.ok(took < 1500, `hostile data read in ${Math.round(took)} ms`);
   for (const text of ['BA', 'BAAA', `B${'_'.repeat(400)}`]) assert.equal(decodeSolveLink(text), null);
+}
+
+// A solve in front of the camera (docs/camera-solve.md): turns read onto the one its hand timed, and off again.
+{
+  const scramble = "R U F", holding = { top: 'white', front: 'green' } as const;
+  const read = filmedRecord({
+    scramble, scrambleHolding: holding, holds: [{ t: 0, holding }], clock: { from: 0, to: 1234.4, byHand: true },
+    turns: (['F', 'U', 'R'] as const).map((face, i) => ({ face, amount: 3 as const, t: 300 + i * 300 })),
+  })!;
+  assert.ok(read.solved);
+  // The hand's time a thousandth off the frames' clock, a star and +2 set while it was read.
+  const timed: SolveRecord = { ...handSolve("U R' F2", 1235, { inspectionMs: 9000 }), readFrom: 'camera', penalty: 'plus2', favorite: true };
+  const full = withReadTurns(timed, read.record);
+  assert.deepEqual([full.id, full.ms, full.recordedAt, full.timer, full.penalty, full.favorite, full.inspectionMs, full.event], [timed.id, 1235, timed.recordedAt, 'hand', 'plus2', true, 9000, 'cfop']);
+  assert.deepEqual([full.scramble, full.turns!.length, full.turns!.at(-1)!.t], [scramble, 3, 1235], 'on the scramble its turns start from, the last until the press');
+  assert.equal(modeRecordStages(full)!.reduce((sum, stage) => sum + stage.ms, 0), 1235, 'its stages add up to the time');
+  assert.ok(!bySmartCube(full) && !bySmartCube({ ...full, timer: 'cube' }) && bySmartCube({ timer: 'cube' }));
+  assert.equal(decodeSolveLink(encodeSolveLink({ ...full, timer: 'cube' }))!.timer, 'hand', 'nor does its link say so');
+  assert.deepEqual(withoutReadTurns(full, timed.scramble), timed, 'off again, it is as it was');
+  // One kept before they counted.
+  const kept: SolveRecord = { ...full, videoFit: -0.4, timer: 'cube', recordedAt: '2026-12-25T00:00:00.000Z' };
+  assert.deepEqual([kept, { ...kept, readFrom: undefined }, { ...kept, recordedAt: '2026-12-24T12:00:00.000Z' }, full].map(canBeCounted), [true, false, false, false]);
+  assert.ok(countedId(kept.id) !== kept.id && countedId(countedId(kept.id)) === kept.id && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(countedId(kept.id)));
+  assert.deepEqual([countedSolve(kept).timer, 'videoFit' in countedSolve(kept)], ['hand', false]);
 }
 
 console.log(`ok: ${checked} solves with holds read, replayed, scaled and linked; storage, version 1 and hostile links checked`);

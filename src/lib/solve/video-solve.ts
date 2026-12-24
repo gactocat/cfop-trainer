@@ -76,12 +76,41 @@ export const isVideoSolve = (record: Pick<SolveRecord, 'videoFit'>) => record.vi
 /**
  * A solve read in front of the camera as a Full Solve like any other: in the
  * records, the averages and Best. It keeps what it was read from, and its
- * mark. A version from before this shows it as a smart cube's.
+ * mark. No smart cube timed it, turns or not.
  */
 export function countedSolve(record: SolveRecord): SolveRecord {
-  const counted = { ...record };
+  const counted: SolveRecord = { ...record, timer: 'hand' };
   delete counted.videoFit;
   return counted;
+}
+
+/**
+ * The first build whose camera solves are timed by hand came to the phone
+ * then; in those kept before it the camera decided the time.
+ */
+const HAND_TIMED_FROM = Date.parse('2026-12-25T06:43:00+09:00');
+/** Whether a solve kept uncounted from the camera may be counted after all (CountCameraSolve.tsx). */
+export const canBeCounted = (record: SolveRecord) => isVideoSolve(record) && record.readFrom === 'camera' && Date.parse(record.recordedAt) >= HAND_TIMED_FROM;
+/** The id of an uncounted solve once it counts: always the same, so it is never there twice, and another, so the one deleted is not the one added. */
+export const countedId = (id: string) => (parseInt(id[0], 16) ^ 8).toString(16) + id.slice(1);
+
+/** What reading adds to a solve timed by hand. */
+const READ = ['holding', 'scrambleHolding', 'crossColour', 'turns', 'holds', 'moveCount', 'split'] as const;
+
+/** A record timed by hand with the turns read, on the scramble they start from. Its time stays, and the last turn lasts until it. */
+export function withReadTurns(record: SolveRecord, read: SolveRecord): SolveRecord {
+  const last = read.turns!.length - 1;
+  return {
+    ...record, scramble: read.scramble, ...Object.fromEntries(READ.filter((key) => read[key] !== undefined).map((key) => [key, read[key]])),
+    turns: read.turns!.map((turn, i) => ({ ...turn, t: i === last ? record.ms : Math.min(turn.t, record.ms) })),
+  };
+}
+
+/** The same without them again, on the scramble shown. */
+export function withoutReadTurns(record: SolveRecord, scramble: string): SolveRecord {
+  const time = { ...record, scramble };
+  for (const key of READ) delete time[key];
+  return time;
 }
 
 /** Whether a solve is marked as read from a video or the camera, counted or not. */

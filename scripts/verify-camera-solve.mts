@@ -8,10 +8,11 @@
 // screen must say that the scramble is there; then the check presses, holds
 // and lets go while the cube still lies there, and presses again after the
 // last turn, as a hand does. Nothing else may start or stop the clock, the
-// time is from the letting go to the press, and the turns are the reference's
-// (golden/solve-auto.json). `--mirrored` plays it turned round, `--cut` ends
+// time is from the letting go to the press, a Full Solve with that time is in
+// the records at once, and the turns that come to the same one are the
+// reference's (golden/solve-auto.json). `--mirrored` plays it turned round, `--cut` ends
 // it in the middle of the solve (then it must say that the cube was not
-// solved, and the time can be kept alone), `--unready` starts before the
+// solved, and the time stays alone), `--unready` starts before the
 // scramble was read, by Space and with the inspection (on by default), and
 // `--slow` lets the reader through 10 frames a second, so the others are
 // left for after the stop. `--small-<n>` shrinks it to n % of the picture, its
@@ -168,12 +169,26 @@ async function run(name: Case, temporary: string) {
     else await page.mouse.down();
     const stoppedAt = performance.now(), byHand = Math.round(stoppedAt - startedAt);
     if (name !== 'unready') await page.mouse.up();
+    // In the records before anything is read.
+    const inRecords = () => page.evaluate(() => new Promise<SolveRecord[]>((resolve, reject) => {
+      const opening = indexedDB.open('cfop-solves');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const all = opening.result.transaction('solves').objectStore('solves').getAll();
+        all.onsuccess = () => { opening.result.close(); resolve(all.result); };
+      };
+    }));
+    let first = await inRecords();
+    while (!first.length && performance.now() - stoppedAt < 1000) first = await inRecords();
+    const keptAfter = performance.now() - stoppedAt, [atStop] = first;
+    assert.deepEqual([first.length, atStop.event, atStop.timer, atStop.readFrom, atStop.turns, atStop.videoFit], [1, 'cfop', 'hand', 'camera', undefined, undefined], 'a Full Solve, by its time alone');
+    say(`in the records ${keptAfter.toFixed(0)} ms after the press`);
     await said(/残りのコマを読んでいます|手順を探しています/, 5000);
     await shot('settling');
     if (cut) {
       await said('止めたとき、キューブはそろっていませんでした。', 60_000);
       assert.equal(await page.getByRole('button', { name: '合っている' }).count(), 0);
-    } else await said('この読み取りは合っていますか', 90_000);
+    } else await said('読み取った手順は合っていますか', 90_000);
     say(`the result ${((performance.now() - stoppedAt) / 1000).toFixed(1)} s after the press`);
     await page.waitForTimeout(500);
     await shot('result');
@@ -181,33 +196,24 @@ async function run(name: Case, temporary: string) {
     say(table.map(([key, value]) => `${key} ${value}`).join(' | '));
     const cell = (key: string) => table.find(([k]) => k === key)![1];
     assert.equal(cell('左右反転'), name === 'mirrored' ? 'あり (直した)' : name === 'unready' ? '確かめられず' : 'なし');
-    if (cut) {
-      await page.getByRole('button', { name: 'DNF' }).click();
-      await page.getByRole('button', { name: '時間だけ残す' }).click();
-    } else {
+    if (!cut) {
       assert.equal(cell('スクランブル'), '画面と同じ');
       if (slow) assert.ok(parseInt(cell('後で読んだコマ')) > 0, 'frames were left for after the stop');
       await page.getByRole('button', { name: '合っている' }).click();
+      await said('手順も記録に残しました。', 5000);
     }
     {
-      await said('記録に追加しました', 5000);
-      const kept = await page.evaluate(() => new Promise<SolveRecord[]>((resolve, reject) => {
-        const opening = indexedDB.open('cfop-solves');
-        opening.onerror = () => reject(opening.error);
-        opening.onsuccess = () => {
-          const all = opening.result.transaction('solves').objectStore('solves').getAll();
-          all.onsuccess = () => resolve(all.result);
-        };
-      }));
+      const kept = await inRecords();
       assert.equal(kept.length, 1);
       const [record] = kept;
-      assert.deepEqual([record.event, record.readFrom, typeof record.videoFit], ['cfop-video', 'camera', 'number']);
+      assert.deepEqual([record.id, record.ms, record.recordedAt, record.event, record.timer, record.readFrom, record.videoFit, record.penalty], [atStop.id, atStop.ms, atStop.recordedAt, 'cfop', 'hand', 'camera', undefined, atStop.penalty], 'the same solve, its time to the millisecond');
       assert.equal(record.scramble, golden.scramble);
       say(`${record.ms} ms, the hand's ${byHand}${record.inspectionMs ? `, inspected for ${Math.round(record.inspectionMs)}` : ''}`);
       assert.ok(Math.abs(record.ms - byHand) < 150, "the hand's time");
       assert.equal(record.inspectionMs !== undefined, name === 'unready');
-      if (cut) assert.deepEqual([record.penalty, record.turns?.length ?? 0, record.videoFit], ['dnf', 0, 0], 'the time alone');
+      if (cut) assert.deepEqual(record, atStop, 'the time alone, and no DNF');
       else {
+        assert.equal(record.turns!.at(-1)!.t, record.ms, 'the last turn lasts until the press');
         const early = record.turns![0].t - wanted.turns![0].t;
         const off = record.turns!.map(({ t }, i) => Math.abs(t - early - (wanted.turns![i]?.t ?? NaN)));
       const holds = (r: SolveRecord) => r.holds!.map(({ holding }) => `${holding.top}-${holding.front}`).join(' ');

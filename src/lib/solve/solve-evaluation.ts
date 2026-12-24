@@ -158,10 +158,10 @@ interface SolveFigures {
 
 const figuresOf = new WeakMap<SolveRecord, SolveFigures | null>();
 
-/** A cube solve's stage figures, skips left out, and recognition's share (null for one timed by hand or without stages), read once. */
+/** A solve's stage figures, skips left out, and recognition's share (null for one without its turns), read once. */
 function solveFigures(record: SolveRecord): SolveFigures | null {
   if (figuresOf.has(record)) return figuresOf.get(record)!;
-  const stages = record.timer === 'cube' && record.penalty !== 'dnf' ? modeRecordStages(record) : null;
+  const stages = record.penalty !== 'dnf' ? modeRecordStages(record) : null;
   let figures: SolveFigures | null = null;
   if (stages && stages.length > 0) {
     const split = recogExec(stages);

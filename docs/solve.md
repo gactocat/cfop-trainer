@@ -1158,9 +1158,9 @@ A solve read from a video (in the iOS app, developer mode only,
 hands. A record may carry it as `holds`: `{ t, holding: { top, front } }`,
 on the turns' clock, the first how it was held from the start and each
 after it a change (`lib/smart-cube/holds.ts`). Such a record is kept as a
-kind of its own, `cfop-video`, which nothing counts (`readFrom: 'camera'` when
-it was read live, [camera-solve.md](camera-solve.md), where one read again from
-its kept frames can be added as a `cfop` solve that counts); one also opens from a
+kind of its own, `cfop-video`, which nothing counts; one solved in front of the
+camera is a `cfop` solve timed by hand, with `readFrom: 'camera'`
+([camera-solve.md](camera-solve.md)); one also opens from a
 version 2 share link. `turns` keep
 their meaning (outer turns seen from the centres), and a record without
 `holds` reads exactly as before.
