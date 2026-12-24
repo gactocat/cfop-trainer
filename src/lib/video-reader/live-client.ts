@@ -11,9 +11,11 @@ import type { FramePart } from '@/lib/camera/frame-keeper-worker';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { VideoFrameData } from '@/lib/video-frames/frame-source';
 import { cameraMeasures, readingMeasures, spreadOf, type CameraMeasures, type ReadingMeasures, type Spread } from '@/lib/video-reader/live-measures';
-import type { LiveLook, LivePhase, LiveSolve } from '@/lib/video-reader/live-reader';
+import { createScrambleLog, type ScrambleReport, type ScramblingMeasures } from '@/lib/video-reader/scramble-log';
+import type { LiveCube, LiveLook, LivePhase, LiveSolve, LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { LiveRequest, LiveResponse } from '@/lib/video-reader/live-worker';
 import type { Box } from '@/lib/video-reader/picture';
+import { createSolveLog, type StoppedBy } from '@/lib/video-reader/solve-log';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
 import { readerFiles } from '@/lib/video-reader/reader-files';
 
@@ -32,6 +34,9 @@ const PART_HELD = 2.2;
 const PART_STEP = 64;
 /** Frames held before the scramble is read, for one to be kept: 10 s. */
 const HELD_BEFORE = 150;
+/** Seconds without a frame before the screen says so, and without one, or with none but errors, before a solve is given up. */
+const STILL = 0.7;
+const GIVEN_UP = 60;
 
 export interface LiveView {
   phase: LivePhase;
@@ -41,6 +46,10 @@ export interface LiveView {
   /** When the clock started (performance.now()), and how long it ran: both provisional. */
   since: number | null;
   ms: number | null;
+  /** What keeps the cube from being read. */
+  trouble: LiveTrouble | null;
+  /** No frame came for a moment: the picture stands still. */
+  still: boolean;
 }
 
 /** What is left to do after the stop. */
@@ -63,6 +72,8 @@ export interface LiveMeasures {
   left: number;
   /** Bytes held for later at most, and a frame. */
   held: { bytes: number; perFrame: number };
+  /** Before the solve. */
+  scrambling: ScramblingMeasures;
   /** ms from the stop: the frames left, and all of it. */
   after: { frames: number; all: number };
 }
@@ -81,10 +92,18 @@ export interface LiveResult {
 }
 
 export interface LiveRun {
+  /** Before the solve: another scramble, or the states to be made on the way to it. */
+  aim(scrambled: CubeState): void;
+  expect(states: readonly CubeState[]): void;
+  /** How the scramble was followed so far, and more to say of it. */
+  scrambling(): ScrambleReport;
+  say(line: string): void;
   /** Starts the clock by hand, when the scramble cannot be read. */
   begin(): void;
   /** Stops it by hand. */
-  stop(): void;
+  stop(by: 'tap' | 'space'): void;
+  /** The clock so far, for the report. */
+  solving(): object;
   /** Resolves when the solve is settled; null when it was left. */
   done: Promise<LiveResult | null>;
   leave(): void;
@@ -97,6 +116,8 @@ export interface LiveOptions {
   /** Hold every frame, for a solve that cannot be read. */
   holdAll: boolean;
   onView(view: LiveView): void;
+  /** The cube as followed, on every frame that says something new of it. */
+  onCube(cube: LiveCube, phase: LivePhase): void;
   onSettling(stage: LiveStage, part: number): void;
 }
 
@@ -145,7 +166,7 @@ export function partHeld(box: Box | null, { width, height }: { width: number; he
 }
 
 function runSolve(
-  { source, scrambled, holdAll, onView, onSettling }: LiveOptions, solve: number,
+  { source, scrambled, holdAll, onView, onCube, onSettling }: LiveOptions, solve: number,
   send: (request: LiveRequest, transfer?: Transferable[]) => void,
   listen: (listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null) => void,
 ): LiveRun {
@@ -169,10 +190,23 @@ function runSolve(
   /** The end of the clock, by the frames' own. */
   let end: { index: number; time: number; at: number; byCube: boolean } | null = null;
   let framesDone = 0;
+  let trouble: LiveTrouble | null = null;
+  let cube = '';
+  const scramble = createScrambleLog(), log = createSolveLog();
+  let still = false;
+  /** When the last frame came (s). */
+  let came: number | null = null;
+  const watching = setInterval(() => {
+    const now = came !== null && !end && performance.now() / 1000 - came > STILL;
+    if (now === still) return;
+    still = now;
+    view();
+  }, 250);
 
   const end_ = (then: () => void, keep = false) => {
     if (over) return;
     over = true;
+    clearInterval(watching);
     listen(null);
     source.close();
     if (!keep) keeper.close();
@@ -184,6 +218,7 @@ function runSolve(
     phase, seen: unseen < UNSEEN, mirrored,
     since: startedAt === null ? null : (startedAt + offset) * 1000,
     ms: end && startedAt !== null ? Math.max(0, (end.time - startedAt) * 1000) : null,
+    trouble, still,
   });
   const sendFrame = (type: 'look' | 'fill', { index, frame: { time, width, height, focal, data }, corner = { x: 0, y: 0 } }: Taken) => {
     const buffer = data.buffer as ArrayBuffer;
@@ -195,7 +230,10 @@ function runSolve(
     // before the scramble is read there is nothing to miss.
     while (waiting.length > MOST_WAITING) {
       const taken = waiting.shift()!;
-      if (phase === 'waiting') continue;
+      if (phase === 'waiting') {
+        scramble.missed();
+        continue;
+      }
       left.add(taken.index);
       if (!holdAll) keeper.keep(taken.index, taken.frame, partHeld(box, taken.frame));
     }
@@ -205,15 +243,30 @@ function runSolve(
     }
   };
 
+  /** The next frame; a camera that gives none for a while is waited for once a solve is going on. */
+  const next = async () => {
+    for (;;) {
+      try {
+        return await source.next();
+      } catch (error) {
+        const since = came === null ? Infinity : performance.now() / 1000 - came;
+        if (over || end) return null;
+        if (phase !== 'running' || since > GIVEN_UP) throw error;
+        log.failed(error instanceof Error ? error.message : String(error));
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
+  };
   const take = async () => {
     for (let index = 0; ; index++) {
-      const frame = await source.next();
+      const frame = await next();
       if (over || end) return;
       if (!frame) throw new Error('The camera was taken away');
       const now = performance.now() / 1000;
       offset = Math.min(offset, now - frame.time);
       times[index] = frame.time;
-      got[index] = now;
+      got[index] = came = now;
+      log.frame(frame.time, now, phase === 'running');
       size = { width: frame.width, height: frame.height };
       if (holdAll) {
         keeper.keep(index, { ...frame, data: frame.data.slice() });
@@ -231,20 +284,29 @@ function runSolve(
     looks[look.index] = look.ms;
     if (look.size !== null) sizes[look.index] = look.size;
     ({ box } = look);
-    const was = `${phase} ${unseen < UNSEEN} ${mirrored}`;
+    const saying = () => `${phase} ${unseen < UNSEEN} ${mirrored} ${JSON.stringify(trouble)}`;
+    const was = saying();
     unseen = look.faces ? 0 : unseen + 1;
+    if (phase === 'waiting' || look.phase !== phase) scramble.look({ time: times[look.index], look });
+    ({ trouble } = look);
     // Started by hand, frames already with the reader still say `waiting`.
     if (!(phase === 'running' && look.phase === 'waiting')) {
       ({ phase, mirrored } = look);
       if (look.first !== first && phase === 'ready') keeper.forget(look.first);
       first = look.first;
+      if (startedAt === null && look.startedAt !== null) log.began(look.startedAt, 'turn');
       startedAt = look.startedAt;
     }
+    if (startedAt !== null) log.look(times[look.index], look);
     if (phase === 'stopped') {
       end = { index: look.index, time: look.stoppedAt!, at: performance.now(), byCube: true };
+      log.stopped(end.time, 'cube');
       void settle();
     } else pump();
-    if (`${phase} ${unseen < UNSEEN} ${mirrored}` !== was) view();
+    if (saying() !== was) view();
+    const { cube: seen } = look, says = `${seen.phase} ${seen.sure} ${seen.facelets?.join('')}`;
+    if (seen.found || seen.turns.length || says !== cube) onCube(seen, look.phase);
+    cube = says;
   };
 
   /** After the stop: the frames left out, in order, then the search. */
@@ -277,6 +339,7 @@ function runSolve(
 
   const resultOf = (read: LiveSolve | null, problem: ReadProblem | null): LiveResult => {
     const { index: last, time, at, byCube } = end!;
+    log.settled({ left: left.size, heldBytes: keeper.most().bytes, seconds: Math.round((performance.now() - at) / 100) / 10, problem: read ? null : problem ?? 'fault' }, read);
     const range = <T,>(values: T[]) => values.slice(first, last + 1).filter((value) => value !== undefined);
     return {
       read, problem, byCube, mirrored,
@@ -288,6 +351,7 @@ function runSolve(
         late: spreadOf(range(late).map((s) => s * 1000)),
         left: left.size,
         held: keeper.most(),
+        scrambling: scramble.measures(),
         after: { frames: framesDone - at, all: performance.now() - at },
       },
       frames: holdAll ? { keeper, from: first, to: last } : null,
@@ -304,27 +368,40 @@ function runSolve(
       end_(() => resolveDone(resultOf(null, response.problem)), holdAll);
     } else fail(new Error(response.message));
   });
-  send({ type: 'solve', solve, scrambled });
+  // The app's own camera never mirrors.
+  send({ type: 'solve', solve, scrambled, mirrors: source.way === 'page' });
   take().catch(fail);
 
   /** Now, by the frames' clock. */
   const now = () => performance.now() / 1000 - offset;
   return {
     done,
+    aim(scrambled) {
+      if (phase === 'running' || over || end) return;
+      phase = 'waiting';
+      send({ type: 'aim', solve, scrambled });
+      view();
+    },
+    scrambling: scramble.report,
+    solving: log.report,
+    say: scramble.say,
+    expect: (states) => send({ type: 'expect', solve, states }),
     begin() {
       if (phase !== 'waiting' && phase !== 'ready') return;
       phase = 'running';
       startedAt = now();
+      log.began(startedAt, 'hand');
       first = times.length;
       waiting.length = 0;
       left.clear();
       send({ type: 'begin', solve, time: startedAt });
       view();
     },
-    stop() {
+    stop(by: Exclude<StoppedBy, 'cube'>) {
       if (over || end || phase !== 'running') return;
       phase = 'stopped';
       end = { index: times.length - 1, time: now(), at: performance.now(), byCube: false };
+      log.stopped(end.time, by);
       send({ type: 'stop', solve, time: end.time });
       view();
       void settle();

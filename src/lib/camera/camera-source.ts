@@ -40,6 +40,8 @@ export interface CameraSource {
   clock: () => CameraClock;
   /** Only the app's own camera says. */
   opened?: () => OpenedCamera | null;
+  /** Something for the phone's own report of this opening, by its name; the last of a name counts. */
+  note?: (name: string, value: object) => void;
   /** The next frame, waiting for it; null once closed. */
   next(): Promise<VideoFrameData | null>;
   close(): void;

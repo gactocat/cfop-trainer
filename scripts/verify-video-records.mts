@@ -268,7 +268,7 @@ function standIn({ simulator }: { simulator: boolean }) {
   w.Capacitor = {
     PluginHeaders: [
       plugin('VideoFrames', ['test', 'pick', 'open', 'close', 'discard', 'startMemory', 'peakMemory']),
-      plugin('CameraFrames', ['test', 'open', 'close', 'device', 'keep', 'kept', 'forget']),
+      plugin('CameraFrames', ['test', 'open', 'close', 'note', 'device', 'keep', 'kept', 'forget']),
       plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']),
       plugin('Preferences', ['get', 'set', 'remove', 'keys']),
       plugin('Network', ['getStatus']),
@@ -294,12 +294,12 @@ function standIn({ simulator }: { simulator: boolean }) {
       const answer = (data: unknown) => queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
       if (!this.real && message.type === 'open' && message.files) return answer({ type: 'open', ms: 1 });
       // The camera's reader: ready at the 5th frame, off at the 10th, solved at the 30th.
-      if (!this.real && message.type === 'solve') return;
+      if (!this.real && ['solve', 'aim', 'expect'].includes(message.type ?? '')) return;
       if (!this.real && message.type === 'look') {
         const { solve, index } = message as unknown as { solve: number; index: number };
         const phase = index < 5 ? 'waiting' : index < 10 ? 'ready' : index < 30 ? 'running' : 'stopped';
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
-        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: index < 10 ? null : 10 / 15, stoppedAt: index < 30 ? null : 2, mirrored: false, ms } });
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: index < 10 ? null : 10 / 15, stoppedAt: index < 30 ? null : 2, stop: null, refused: [], margin: null, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
       }
       if (!this.real && message.type === 'finish') {
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: 1000 + i * 400 }));

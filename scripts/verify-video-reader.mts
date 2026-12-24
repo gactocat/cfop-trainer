@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>]]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -14,29 +14,33 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { applyFaceTurns, SOLVED, stateEquals } from '@/lib/smart-cube/cube-state';
+import { applyFaceTurns, SOLVED, stateEquals, type CubeState } from '@/lib/smart-cube/cube-state';
+import { toFrame } from '@/lib/smart-cube/holding';
+import { cubeSolveView, needsRoute, withRoute, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
+import { followGuide, guideStates, statesLeft } from '@/lib/video-reader/camera-guide';
 import { colourFit, DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
-import { CELL_FACELET, COMPOSE, FACELETS, INVERSE, isFar, ROTATION, SOLVED_FACELETS, STANDINGS, TURN_FROM, TURNS, turnFacelets } from '@/lib/video-reader/cube-tables';
+import { CELL_FACELET, COMPOSE, FACELET_FACES, FACELETS, INVERSE, inverseTurn, isFar, ROTATION, SOLVED_FACELETS, STANDINGS, TURN_FROM, TURNS, turnFace, turnFacelets, turnQuarters } from '@/lib/video-reader/cube-tables';
 import { dropUnseenTurns, statesOf, turnsOf } from '@/lib/video-reader/drop-turns';
 import { cameraOf, createPoseTracker } from '@/lib/video-reader/face-pose';
+import { createCubeFollower } from '@/lib/video-reader/follow-cube';
 import { facesIn, searchBoxes, searchScore, type FoundFace } from '@/lib/video-reader/find-faces';
 import { crossMade, holdPath, solverView } from '@/lib/video-reader/how-held';
 import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
 import { cutBox, cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
 import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
-import { createReader, cubeStateOf, endsSolved, type ReadSolve } from '@/lib/video-reader/reader';
+import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, type ReadSolve } from '@/lib/video-reader/reader';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
-import { createLiveReader, flipPicture } from '@/lib/video-reader/live-reader';
-import { createCubeTracker, createStopWatch, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
+import { createLiveReader, flipPicture, type LiveCube } from '@/lib/video-reader/live-reader';
+import { createCubeTracker, createStopWatch, MOVED, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>]]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -198,7 +202,7 @@ async function steps(nets: Networks) {
       score = Math.max(score, Math.abs(cube.margin - want.margin), Math.abs(cube.moved - want.moved));
       if (started < 0 && cube.moved > MOVED) started = frame;
       run = cube.margin > SOLVED_MARGIN ? run + 1 : 0;
-      if (stopped < 0 && run >= SOLVED_FRAMES) stopped = frame;
+      if (stopped < 0 && run >= 2) stopped = frame;
     }
     took.sort((a, b) => a - b);
     say('4 track', `${name}: states differ on ${others} frames, scores within ${small(score)}; first turn seen on frame ${started}, solved on ${solvedOn}, stop on ${stopped}; ${took[T >> 1].toFixed(1)} ms a frame (95 %: ${took[Math.floor(T * 0.95)].toFixed(1)})`);
@@ -387,31 +391,296 @@ async function smallPicture(file: string, { part, short }: Small): Promise<Pictu
   return { width: info.width, height: info.height, data };
 }
 
-/** The clock when a slow phone reads only some of the frames, left out at random: it always stops, never early, the last frame held for 15 s more. */
+/**
+ * When the clock stops, with frames left out at random, a camera that stood
+ * still, the cube covered, and the solve held before its last turns: never
+ * early. The last frame is held for 15 s more. At the very end of a gap the
+ * tracker can be lost, and this one frame alone need not be enough then.
+ */
 async function missed() {
-  const facing = golden('R', 'int8'), softened = golden('L', 'float32');
+  const facing = golden('R', 'int8'), softened = golden('L', 'float32'), move = golden('move', 'int8');
   const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
-  const solvedOn = golden('move', 'int8').findLastIndex((turn) => turn >= 0) + 1;
-  for (const part of [0.33, 0.5, 0.67]) {
-    const late: number[] = [];
-    for (let seed = 1; seed <= 6; seed++) {
-      let random = seed * 7919;
-      const tracker = createCubeTracker(start), stopWatch = createStopWatch();
-      let last = -1, running = false, stopped: number | null = null;
-      for (let index = 0; index < T + 15 * FRAMES_PER_SECOND && stopped === null; index++) {
-        random = (random * 1103515245 + 12345) & 0x7fffffff;
-        if (random / 0x7fffffff < part) continue;
-        const frame = Math.min(index, T - 1), faces = facing.subarray(frame * 3, frame * 3 + 3), colours = softened.subarray(frame * 162, frame * 162 + 162);
-        const { margin, moved } = tracker.next(faces, colours, index - last - 1);
-        last = index;
-        running ||= moved > MOVED;
-        if (running) stopped = stopWatch(margin, faces, colours, index);
-      }
-      assert.ok(stopped !== null && stopped >= solvedOn, `${part} of the frames left out, seed ${seed}: stop on ${stopped}, solved on ${solvedOn}`);
-      late.push(stopped - solvedOn);
+  const solvedOn = move.findLastIndex((turn) => turn >= 0) + 1, last = Math.max(0, T - 1);
+  const stopOf = (take: (index: number) => 'seen' | 'out' | 'covered', until = last): number | null => {
+    const tracker = createCubeTracker(start), stopWatch = createStopWatch();
+    let before = -1, running = false;
+    for (let index = 0; index <= until + 15 * FRAMES_PER_SECOND; index++) {
+      const as = take(index);
+      if (as === 'out') continue;
+      const frame = Math.min(index, until), faces = as === 'covered' ? new Int8Array(3).fill(-1) : facing.subarray(frame * 3, frame * 3 + 3), colours = softened.subarray(frame * 162, frame * 162 + 162);
+      const { margin, moved } = tracker.next(faces, colours, index - before - 1);
+      before = index;
+      running ||= moved > MOVED;
+      if (running && stopWatch.next(margin, faces, colours, index / FRAMES_PER_SECOND)) return index;
     }
-    say('missed', `${Math.round(part * 100)} % left out: stops ${late.join(', ')} frames after the last turn`);
+    return null;
+  };
+  const check = (what: string, stops: (number | null)[], always = true) => {
+    const late = stops.map((stop) => (stop === null ? null : stop - solvedOn));
+    assert.ok(late.every((frames) => (frames === null ? !always : frames >= 0)), `${what}: stops ${late.join(', ')} frames after the last turn`);
+    say('missed', `${what}: stops ${late.map((frames) => frames ?? 'never').join(', ')} frames after the last turn`);
+  };
+  for (const part of [0.2, 0.4, 0.67]) check(`${Math.round(part * 100)} % left out`, [1, 2, 3, 4].map((seed) => {
+    let random = seed * 7919;
+    return stopOf(() => {
+      random = (random * 1103515245 + 12345) & 0x7fffffff;
+      return random / 0x7fffffff < part ? 'out' : 'seen';
+    });
+  }));
+  const places = Array.from({ length: 5 }, (_, i) => Math.round(((i + 0.6) * solvedOn) / 5));
+  for (const seconds of [1, 5]) check(`no frames for ${seconds} s`, places.map((from) => stopOf((index) => (index >= from && index < from + seconds * FRAMES_PER_SECOND ? 'out' : 'seen'))), false);
+  check('covered for 2 s', places.map((from) => stopOf((index) => (index >= from && index < from + 2 * FRAMES_PER_SECOND ? 'covered' : 'seen'))), false);
+  const turns = [...move].flatMap((turn, frame) => (turn >= 0 ? [frame] : []));
+  for (const back of [1, 2, 3, 4]) assert.equal(stopOf(() => 'seen', turns.at(-back)! - 2), null, `held before the last ${back} turns`);
+  say('missed', 'held before the last 1, 2, 3 and 4 turns: never stops');
+}
+
+// --- The scramble's guide, by the video played backwards: from solved to scrambled in 93 turns
+
+/** Its turns, and on which frame each was made, counted from the end of the video. */
+function scrambling(): { name: string; at: number }[] {
+  const move = golden('move', 'int8'), turns: { name: string; at: number }[] = [];
+  for (let frame = T - 2; frame >= 0; frame--) if (move[frame] >= 0) {
+    const turn = inverseTurn(move[frame]);
+    turns.push({ name: FACELET_FACES[turnFace(turn)] + ['', '2', "'"][turnQuarters(turn) - 1], at: T - 1 - frame });
   }
+  return turns;
+}
+/** Frames before the first of them, the cube held still, and after the last. */
+const BEFORE = 45, AFTER = 30;
+/** What a route worked out takes to come back. */
+const ROUTE_FRAMES = 3;
+
+interface GuideRun {
+  /** The scramble shown; the video's own turns otherwise. */
+  plan?: string[];
+  look: (index: number) => Promise<LiveCube | null>;
+  /** The reader is told what is to come. */
+  expect: (states: readonly CubeState[]) => void;
+  turns: { name: string; at: number }[];
+  /** Until which frame (counted as `at`). */
+  until?: number;
+}
+
+/**
+ * The guide as the page has it (useCameraGuide), but for the solver: its
+ * routes go on as the video does, as if the person did what they say. The
+ * guide's state must be one the cube has been in, never an earlier one than before.
+ */
+async function guided(name: string, { plan, look, expect, turns, until = T + AFTER }: GuideRun) {
+  const holding = toFrame('white-green'), made = turns.map((turn) => turn.name), scramble = (plan ?? made).join(' ');
+  const states = [SOLVED];
+  for (const turn of made) states.push(applyFaceTurns(states.at(-1)!, turn));
+  const target = applyFaceTurns(SOLVED, scramble);
+  // Halves of a half turn count for the turn begun.
+  const reached = Array<number | null>(states.length).fill(null);
+  let session: CubeSolveSession | null = null, sent: readonly CubeState[] | null = null, asked: number | null = null;
+  let at = 0, lost = 0, away = 0, longest = 0, was = 'unsolved', found: number | null = null, sure = 0, undone: number | null = null, most = 0;
+  const tell = () => {
+    const now = guideStates(session!);
+    if (sent && statesLeft(sent, now)) return;
+    sent = now;
+    expect(now);
+  };
+  session = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true }, scramble, holding);
+  tell();
+  session = null;
+  const last = Math.min(T + AFTER, until);
+  for (let index = 0; index < BEFORE + last; index++) {
+    const frame = index - BEFORE;
+    if (session && needsRoute(session) && asked !== null && index >= asked + ROUTE_FRAMES) {
+      const from = states.findIndex((state) => stateEquals(state, session!.state));
+      if (from >= 0) {
+        const end = states.at(-1)!, moves = [...made.slice(from), ...(stateEquals(end, target) ? [] : [between(end, target)])].join(' ');
+        session = withRoute({ ...session, fallback: null }, session.state, moves);
+        assert.ok(!needsRoute(session), `${name}: no route from state ${from}`);
+        tell();
+      }
+      asked = null;
+    }
+    const cube = await look(index);
+    if (!cube) continue;
+    if (cube.phase === 'lost') {
+      if (was !== 'lost') [lost, away] = [lost + 1, 0];
+      longest = Math.max(longest, ++away);
+    }
+    was = cube.phase;
+    sure += Number(cube.sure);
+    const next = followGuide(session, cube, scramble, holding);
+    if (next && next !== session) {
+      if (!session) found = index;
+      session = next;
+      tell();
+      const here = states.findIndex((state, i) => i >= at && stateEquals(state, next.state));
+      assert.ok(here >= 0, `${name}: on frame ${frame} the guide is in a state the cube was not in after turn ${at}`);
+      // A turn is seen on the picture a frame or two before the reference puts it.
+      assert.ok(here === 0 || frame >= turns[here - 1].at - 4, `${name}: turn ${here} marked on frame ${frame}, made on ${turns[here - 1]?.at}`);
+      for (let i = at + 1; i <= here; i++) reached[i] ??= frame;
+      at = here;
+      const { undo } = cubeSolveView(next);
+      if (undo && undone === null) undone = frame;
+      most = Math.max(most, next.progress.wrong.length);
+      if (needsRoute(next)) asked = index;
+    }
+  }
+  const late = reached.flatMap((frame, i) => (frame === null ? [] : [((frame - turns[i - 1].at) * 1000) / FRAMES_PER_SECOND])).sort((a, b) => a - b);
+  const ms = (part: number) => Math.round(late[Math.min(late.length - 1, Math.floor(late.length * part))]);
+  return { at, late: late.length ? { median: ms(0.5), most: ms(1) } : null, lost, longest: Math.round((longest * 1000) / FRAMES_PER_SECOND), found, sure, undone, session };
+}
+/** Face turns from one state to another, by the app's solver. */
+function between(from: CubeState, to: CubeState): string {
+  const inverse = scrambleTo(faceletsOf(from)).split(' ').filter(Boolean).reverse().map((turn) => (turn.endsWith('2') ? turn : turn.endsWith("'") ? turn[0] : `${turn}'`)).join(' ');
+  return scrambleTo(faceletsOf(applyFaceTurns(applyFaceTurns(SOLVED, inverse), scrambleTo(faceletsOf(to)))));
+}
+function sayGuided(name: string, { at, late, lost, longest, found }: Awaited<ReturnType<typeof guided>>, turns: number, more = '') {
+  say(name, `${at} of ${turns} turns marked, none wrong; late ${late?.median} ms, ${late?.most} at most; lost ${lost} times${lost ? `, ${longest} ms at most` : ''}; the cube found on frame ${found}${more}`);
+}
+
+/** The follower on the reference's own faces and colours, so many cases in a few seconds. */
+function followed(facing: Int8Array, softened: Float32Array, turns: ReturnType<typeof scrambling>, name: string, { plan, out = 0, seed = 1, cover, until }: { plan?: string[]; out?: number; seed?: number; cover?: [number, number]; until?: number } = {}) {
+  const follower = createCubeFollower();
+  let random = seed * 7919, left = 0;
+  return guided(name, {
+    plan, turns, until, expect: (states) => follower.expect(states.map(faceletsOf)),
+    look: async (index) => {
+      const frame = T - 1 - Math.min(T - 1, Math.max(0, index - BEFORE)), hidden = cover && index - BEFORE >= cover[0] && index - BEFORE < cover[1];
+      random = (random * 1103515245 + 12345) & 0x7fffffff;
+      if (random / 0x7fffffff < out) {
+        left++;
+        return null;
+      }
+      const missed = left;
+      left = 0;
+      return follower.next(hidden ? new Int8Array(3).fill(-1) : facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), missed);
+    },
+  });
+}
+
+async function guide() {
+  const facing = golden('R', 'int8'), softened = golden('L', 'float32'), turns = scrambling();
+  const run = (name: string, options?: Parameters<typeof followed>[4]) => followed(facing, softened, turns, name, options);
+  const whole = (result: Awaited<ReturnType<typeof guided>>) => {
+    assert.equal(result.at, turns.length);
+    assert.equal(result.session!.phase, 'ready');
+  };
+  const plain = await run('guide');
+  sayGuided('guide', plain, turns.length);
+  whole(plain);
+  for (const out of [0.25, 0.4]) for (const seed of [1, 2, 3]) {
+    const result = await run('left out', { out, seed });
+    sayGuided('left out', result, turns.length, ` (${out * 100} % of the frames, #${seed})`);
+    whole(result);
+  }
+  for (const [from, to] of [[100, 115], [200, 215], [300, 330], [400, 460]]) {
+    const result = await run('covered', { cover: [from, to] });
+    sayGuided('covered', result, turns.length, ` (${(to - from) / FRAMES_PER_SECOND} s from frame ${from})`);
+    whole(result);
+  }
+  await wrongTurns(facing, softened, turns);
+}
+
+/**
+ * A scramble that is not what is turned, by one turn: made the other way,
+ * left out, or one too many. The guide must say so, and nothing wrong before;
+ * then the cube is held, and the turn taken back (the video played the other
+ * way), and the guide must be where it was. Then on with the video, as by
+ * somebody who does not look: lost is allowed, a wrong state is not.
+ */
+async function wrongTurns(facing: Int8Array, softened: Float32Array, turns: ReturnType<typeof scrambling>) {
+  const names = turns.map((turn) => turn.name), other = (name: string) => (name.endsWith("'") ? name[0] : `${name[0]}'`);
+  const PLANS = {
+    'the other way': (i: number) => names.with(i, other(names[i])),
+    'one too many': (i: number) => names.toSpliced(i, 1),
+    'left out': (i: number) => names.toSpliced(i, 0, 'RL'.includes(names[i][0]) ? 'U' : 'R'),
+  };
+  /** Turns with a moment before and after them, whose plan is one turn off in each way. */
+  const apart = turns.flatMap((turn, i) => {
+    const [before, next] = [turns[i - 1], turns[i + 1]];
+    return before && next && turn.at - before.at >= 4 && next.at - turn.at >= 5 && !turn.name.endsWith('2') && AXIS[next.name[0] as 'U'] !== AXIS[turn.name[0] as 'U'] && AXIS[before.name[0] as 'U'] !== AXIS[turn.name[0] as 'U'] ? [i] : [];
+  });
+  for (const [what, planned] of Object.entries(PLANS)) {
+    const said: number[] = [], back: number[] = [];
+    let marked = 0, lost = 0, none = 0;
+    for (const i of apart) {
+      const holding = toFrame('white-green'), plan = planned(i), here = Math.min(turns[i].at + 10, turns[i + 1].at - 2), before = Math.max(turns[i].at - 6, turns[i - 1].at + 2);
+      const upTo = turns.slice(0, i + 1).reduce((state, { name }) => applyFaceTurns(state, name), SOLVED), from = applyFaceTurns(upTo, other(names[i]));
+      const been = Array.from({ length: i + 2 }, (_, k) => names.slice(0, k).reduce((state, name) => applyFaceTurns(state, name), SOLVED));
+      const follower = createCubeFollower();
+      let session: CubeSolveSession | null = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true }, plan.join(' '), holding);
+      const tell = () => follower.expect(guideStates(session!).map(faceletsOf));
+      tell();
+      session = null;
+      // To the turn, held for two seconds, back to before it, and held again.
+      const frames = [...Array<number>(BEFORE).fill(0), ...Array.from({ length: here + 1 }, (_, k) => k), ...Array<number>(30).fill(here), ...Array.from({ length: here - before + 1 }, (_, k) => here - k), ...Array<number>(30).fill(before)];
+      const turnedAt = BEFORE + turns[i].at, backAt = BEFORE + here + 30 + (here - turns[i].at);
+      let saidAt: number | null = null, backFrom: number | null = null;
+      for (const [index, at] of frames.entries()) {
+        const frame = T - 1 - at, cube = follower.next(facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), 0);
+        const next = followGuide(session, cube, plan.join(' '), holding);
+        if (!next || next === session) continue;
+        session = next;
+        tell();
+        if (index >= turnedAt - 4 && saidAt === null && stateEquals(next.state, upTo)) {
+          assert.ok(needsRoute(next) || cubeSolveView(next).undo || cubeSolveView(next).remaining, `${what}, turn ${i}: made, but not said to be wrong`);
+          saidAt = index;
+        } else if (saidAt !== null && stateEquals(next.state, from)) {
+          assert.equal(cubeSolveView(next).undo, '');
+          backFrom ??= index;
+        }
+        assert.ok(been.some((state) => stateEquals(state, next.state)), `${what}, turn ${i}: the guide is in a state the cube was not in`);
+      }
+      const ms = (now: number, since: number) => Math.round(((now - since) * 1000) / FRAMES_PER_SECOND);
+      if (saidAt === null) none++;
+      else said.push(ms(saidAt, turnedAt));
+      if (backFrom !== null) back.push(ms(backFrom, backAt));
+      const on = await followed(facing, softened, turns, `${what}, turn ${i}`, { plan });
+      marked += on.at;
+      lost += on.lost;
+    }
+    const spread = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b); return `${sorted[sorted.length >> 1]} ms, ${sorted.at(-1)} at most`; };
+    say('wrong', `a turn ${what}, ${apart.length} times: said after ${spread(said)}${none ? `, ${none} not said` : ''}; taken back after ${spread(back)} (${back.length}); gone on with, ${Math.round((100 * marked) / (apart.length * turns.length))} % of the turns followed, lost ${lost} times`);
+  }
+}
+
+/** The same with the networks, on the frames as a camera would give them. */
+const GUIDED: Record<string, { mirrored?: boolean; small?: Small; out?: number; cover?: [number, number] }> = {
+  plain: {}, mirrored: { mirrored: true }, 'left-out': { out: 0.3 }, covered: { cover: [300, 315] },
+  'small-540': { small: { part: 0.5, short: 540 } }, 'small-1080': { small: { part: 0.4, short: 1080 } },
+};
+async function guideLive(nets: Networks, name: string) {
+  const { mirrored = false, small, out = 0, cover } = GUIDED[name], turns = scrambling();
+  const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
+  let reader: ReturnType<typeof createLiveReader> | null = null, expected: Uint8Array[] = [], random = 7919;
+  const ms: number[] = [], sizes: number[] = [], troubles = new Map<string, number>();
+  const result = await guided(name, {
+    turns, expect: (states) => {
+      expected = states.map(faceletsOf);
+      reader?.expect(expected);
+    },
+    look: async (index) => {
+      const file = times[T - 1 - Math.min(T - 1, Math.max(0, index - BEFORE))].file, at = index - BEFORE;
+      random = (random * 1103515245 + 12345) & 0x7fffffff;
+      if (reader && random / 0x7fffffff < out) return null;
+      const frame = await (small ? smallPicture(file, small) : picture('frames', file));
+      if (mirrored) flipPicture(frame);
+      if (cover && at >= cover[0] && at < cover[1]) frame.data.fill(90);
+      if (!reader) {
+        reader = createLiveReader(nets, frame, start);
+        reader.expect(expected);
+      }
+      const look = await reader.look(frame, index, 1000 + index / FRAMES_PER_SECOND);
+      ms.push(Object.values(look.ms).reduce((a, b) => a + b, 0));
+      if (look.size !== null) sizes.push(look.size);
+      if (look.trouble) {
+        const words = typeof look.trouble === 'string' ? look.trouble : `${look.trouble.colour} as ${look.trouble.as}`;
+        troubles.set(words, (troubles.get(words) ?? 0) + 1);
+      }
+      return look.phase === 'waiting' ? look.cube : null;
+    },
+  });
+  const within = (values: number[], part: number) => values.sort((a, b) => a - b)[Math.floor(values.length * part)];
+  sayGuided(name, result, turns.length, `; a frame ${within(ms, 0.5).toFixed(1)} ms, 95 % within ${within(ms, 0.95).toFixed(1)}; ${Math.round(within(sizes, 0.5))} px wide; ${[...troubles].map(([words, frames]) => `${words} ${frames}`).join(', ') || 'nothing said'}`);
+  assert.ok(result.at >= turns.length - 1);
 }
 
 assert.equal(differing(turnFacelets(turnFacelets(SOLVED_FACELETS, 0), 2), SOLVED_FACELETS), 0);
@@ -429,6 +698,8 @@ const PARTS: Record<string, () => Promise<void>> = {
     const [part, short] = only?.split('=')[1]?.split(':').map(Number) ?? [];
     for (const small of part && short ? [{ part, short }] : SMALL) await live(nets, { small });
   },
+  '--guide': guide,
+  '--guide-live': async () => { for (const name of only?.includes('=') ? [only.split('=')[1]] : Object.keys(GUIDED)) await guideLive(nets, name); },
 };
 for (const [name, part] of Object.entries(PARTS)) if (!only || only.split('=')[0] === name) await part();
 await nets.release();

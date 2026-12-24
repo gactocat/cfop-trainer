@@ -20,6 +20,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "cameras", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "note", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "device", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "kept", returnType: CAPPluginReturnPromise),
@@ -224,6 +225,14 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
             }
         }
+    }
+
+    /// More for the report of an opening: how the page followed the cube.
+    @objc func note(_ call: CAPPluginCall) {
+        if let opening = call.getInt("opening"), let name = call.getString("name"), let value = call.getObject("value") {
+            CameraReport.shared.note([name: value], opening: opening)
+        }
+        call.resolve()
     }
 
     @objc func device(_ call: CAPPluginCall) {
@@ -602,6 +611,9 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     private var ready: [VideoFrameReader.Frame] = []
     private var stopped = false
     private var due = -Double.infinity
+    /// When the last frame was taken, and those dropped in a row since the page took none.
+    private var previous: Double?
+    private var dropped = 0
     /// Width to height of the shape asked for, and until when frames of another are passed over: it comes a few frames late.
     private var proportion: Double?
     private var patience: Double?
@@ -702,6 +714,9 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
             tell(AVCaptureSession.runtimeErrorNotification, "error", AVCaptureSessionErrorKey),
             tell(AVCaptureSession.wasInterruptedNotification, "interrupted", AVCaptureSessionInterruptionReasonKey),
             tell(AVCaptureSession.interruptionEndedNotification, "goes on", ""),
+            NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { _ in
+                CameraReport.shared.step("memory is short", opening: opening)
+            },
         ]
     }
 
@@ -758,6 +773,8 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
                 CameraReport.shared.note(["size": "\(size.width) x \(size.height)", "after": time - started], opening: opening, among: "frames")
             }
         }
+        if let previous, time - previous > 0.3 { CameraReport.shared.step("the camera stood still for \(Int((time - previous) * 1000)) ms", opening: opening) }
+        previous = time
         // One for each 1/15 s, as createFramePicker (camera-source.ts).
         guard time >= due - 1 / 60, let image = CMSampleBufferGetImageBuffer(sample) else { return }
         if let proportion {
@@ -769,9 +786,13 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         due = max(due + 1 / Self.fps, time + 0.5 / Self.fps)
         guard let frame = convert(image, time: time) else { return }
         lock.lock()
-        if !stopped, (ready.count + 1) * frame.rgba.count <= Self.mostWaiting { ready.append(frame) }
+        let room = (ready.count + 1) * frame.rgba.count <= Self.mostWaiting, before = dropped
+        if !stopped, room { ready.append(frame) }
+        dropped = room || stopped ? 0 : dropped + 1
         lock.broadcast()
         lock.unlock()
+        if !room, before == 0 { CameraReport.shared.step("the page took no frames: from here on they are dropped", opening: opening) }
+        if room, before > 0 { CameraReport.shared.step("\(before) frames dropped", opening: opening) }
     }
 
     /// Never on the main thread.

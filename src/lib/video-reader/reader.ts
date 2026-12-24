@@ -103,6 +103,25 @@ export interface FramesRead {
   seen: number;
 }
 
+/**
+ * Where a camera gave no frames for a while, empty ones: the search allows
+ * one turn a frame, so turns made meanwhile need a place. A second of them:
+ * more are searched no better.
+ */
+const MOST_EMPTY = FRAMES_PER_SECOND;
+export function withGaps({ times, facing, poses, colours, seen }: FramesRead): FramesRead {
+  const all: { time: number; from: number }[] = [];
+  times.forEach((time, from) => {
+    const before = all.at(-1)?.time ?? time, missing = Math.min(MOST_EMPTY, Math.round((time - before) * FRAMES_PER_SECOND) - 1);
+    for (let i = 1; i <= missing; i++) all.push({ time: before + ((time - before) * i) / (missing + 1), from: -1 });
+    all.push({ time, from });
+  });
+  if (all.length === times.length) return { times, facing, poses, colours, seen };
+  const facings = new Int8Array(all.length * MOST_SEEN).fill(-1), none = new Float32Array(FRAME_COLOURS);
+  all.forEach(({ from }, i) => { if (from >= 0) facings.set(facing.subarray(from * MOST_SEEN, (from + 1) * MOST_SEEN), i * MOST_SEEN); });
+  return { times: all.map(({ time }) => time), facing: facings, poses: all.map(({ from }) => poses[from] ?? null), colours: all.map(({ from }) => colours[from] ?? none), seen };
+}
+
 export interface SolveOptions {
   onProgress?: (part: number) => void;
   /** How many frames at the end must show the cube solved; 0 when it is known to be. */

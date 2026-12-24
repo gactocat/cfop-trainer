@@ -4,6 +4,7 @@
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import { createLiveReader, type LiveLook, type LiveSolve } from '@/lib/video-reader/live-reader';
 import { openNetworks, type Networks } from '@/lib/video-reader/networks';
+import type { Box } from '@/lib/video-reader/picture';
 import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { faceletsOf } from '@/lib/video-reader/reader';
 import { loadReaderFiles, type ReaderFiles } from '@/lib/video-reader/reader-files';
@@ -13,7 +14,10 @@ interface SentFrame { index: number; time: number; width: number; height: number
 /** Each but the first is for one solve, told apart by its number. */
 export type LiveRequest =
   | { type: 'open'; files: ReaderFiles }
-  | { type: 'solve'; solve: number; scrambled: CubeState }
+  | { type: 'solve'; solve: number; scrambled: CubeState; mirrors: boolean }
+  /** Before the solve: another scramble, and the states to be made on the way to it. */
+  | { type: 'aim'; solve: number; scrambled: CubeState }
+  | { type: 'expect'; solve: number; states: readonly CubeState[] }
   /** The newest frame. */
   | ({ type: 'look'; solve: number } & SentFrame)
   | { type: 'begin'; solve: number; time: number }
@@ -35,7 +39,9 @@ export type LiveResponse =
 const reply = (response: LiveResponse) => postMessage(response);
 
 let networks: Networks;
-let current: { solve: number; scrambled: Uint8Array; width: number; height: number; running: boolean; reader: ReturnType<typeof createLiveReader> | null } | null = null;
+/** Where the cube was last, and in how large a picture: the next solve begins to look there. */
+let lastSeen: { box: Box; width: number; height: number } | null = null;
+let current: { solve: number; scrambled: Uint8Array; mirrors: boolean; expected: readonly Uint8Array[]; width: number; height: number; running: boolean; reader: ReturnType<typeof createLiveReader> | null } | null = null;
 
 async function answer(request: LiveRequest): Promise<void> {
   if (request.type === 'open') {
@@ -45,7 +51,7 @@ async function answer(request: LiveRequest): Promise<void> {
   }
   const { solve } = request;
   if (request.type === 'solve') {
-    current = { solve, scrambled: faceletsOf(request.scrambled), width: 0, height: 0, running: false, reader: null };
+    current = { solve, scrambled: faceletsOf(request.scrambled), mirrors: request.mirrors, expected: [], width: 0, height: 0, running: false, reader: null };
     return;
   }
   if (current?.solve !== solve) return;
@@ -53,7 +59,9 @@ async function answer(request: LiveRequest): Promise<void> {
     const { index, time, width, height, focal } = request;
     // The phone turned round before the start: read afresh.
     if (!current.reader || (request.type === 'look' && !current.running && (width !== current.width || height !== current.height))) {
-      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled) });
+      const near = lastSeen?.width === width && lastSeen.height === height ? lastSeen.box : null;
+      Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled, { mirrors: current.mirrors, near }) });
+      current.reader!.expect(current.expected);
     }
     const picture = { width, height, data: new Uint8Array(request.data) };
     if (request.type === 'fill') {
@@ -62,8 +70,15 @@ async function answer(request: LiveRequest): Promise<void> {
     } else {
       const look = await current.reader!.look(picture, index, time);
       current.running = look.phase === 'running' || look.phase === 'stopped';
+      if (look.box) lastSeen = { box: look.box, width, height };
       reply({ type: 'look', solve, look });
     }
+  } else if (request.type === 'aim') {
+    current.scrambled = faceletsOf(request.scrambled);
+    current.reader?.aim(current.scrambled);
+  } else if (request.type === 'expect') {
+    current.expected = request.states.map(faceletsOf);
+    current.reader?.expect(current.expected);
   } else if (request.type === 'begin') {
     current.reader?.begin(request.time);
     current.running = true;

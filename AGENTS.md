@@ -281,7 +281,9 @@ shown).
 - `src/lib/camera/`, `components/CameraSolve.tsx`,
   `ios/App/App/CameraFramesPlugin.swift` — a solve in front of the phone's
   camera, read live by the same reader (`/camera-solve`,
-  `docs/camera-solve.md`): only in the same builds, the camera's native code
+  `docs/camera-solve.md`), its scramble guided turn by turn with the smart
+  cube's guide (`hooks/useCameraGuide.ts`, `lib/video-reader/follow-cube.ts`):
+  only in the same builds, the camera's native code
   and usage text included (`ios/video-reader.xcconfig`, written by
   `scripts/build-ios-web.mjs`, never in git). Its record says
   `readFrom: 'camera'`. Nothing from the camera is written unless its owner

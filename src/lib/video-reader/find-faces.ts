@@ -112,19 +112,26 @@ export function searchBoxes(width: number, height: number, sides: readonly numbe
 
 /** Live, a square with this score ends the search. */
 const FOUND_SCORE = 1.2;
+/** In a large picture so does a lesser one with nothing better in this many squares after it: all of them take 5 s. */
+const LIKELY_SCORE = 0.7;
+const LIKELY_MORE = 10;
+/** Seen on this many frames in a row, the cube was there. */
+const HELD_FRAMES = 10;
 
 /**
  * Follows the cube through a video's frames, given in order. A search looks
  * at `atOnce` squares a frame: all of them for a video, a few for a camera,
- * whose next frames do not wait.
+ * whose next frames do not wait. `near` is where a search begins.
  */
-export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infinity) {
+export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infinity, near: { x: number; y: number } | null = null) {
   const input = new Float32Array(3 * FIND_SIDE * FIND_SIDE);
   let box: Box | null = null;
   let unseen = 0;
   let sinceSearch = SEARCH_EVERY;
   /** A search under way: the next square, and the best so far with its frame's number in the search. */
-  let search: { at: number; frame: number; best: { score: number; faces: FoundFace[]; frame: number } } | null = null;
+  let search: { at: number; frame: number; best: { score: number; faces: FoundFace[]; frame: number; at: number } } | null = null;
+  /** Whether a search may end at a likely square: not after one that was not the cube. */
+  let hasty = true, held = 0;
 
   const look = async (picture: Picture, at: Box, threshold: number) => {
     cutBox(picture, at, FIND_SIDE, 'rgb', input);
@@ -133,12 +140,12 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
 
   /** The best faces of a whole search, once it is through; `now` when they are this frame's. */
   const searchOn = async (picture: Picture): Promise<{ faces: FoundFace[]; now: boolean } | null> => {
-    search ??= { at: 0, frame: 0, best: { score: 0, faces: [], frame: 0 } };
+    search ??= { at: 0, frame: 0, best: { score: 0, faces: [], frame: 0, at: 0 } };
     const { best } = search;
     const boxes = searchBoxes(picture.width, picture.height, picture.half && LARGE_SIDES);
     // A large picture has more squares than a camera's frames wait for: from where the cube was last seen outwards.
     if (picture.half && atOnce < boxes.length) {
-      const { x, y } = box ?? { x: picture.width / 2, y: picture.height / 2 };
+      const { x, y } = box ?? near ?? { x: picture.width / 2, y: picture.height / 2 };
       const away = (at: Box) => Math.hypot(at.x - x, at.y - y);
       boxes.sort((a, b) => away(a) - away(b));
     }
@@ -147,8 +154,12 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
       const at = boxes[search.at++];
       const faces = await look(picture, at, SEARCH_SCORE);
       const score = searchScore(faces);
-      if (score > best.score) Object.assign(best, { score, faces: inFrame(faces, at), frame: search.frame });
+      if (score > best.score) Object.assign(best, { score, faces: inFrame(faces, at), frame: search.frame, at: search.at });
       if (atOnce < boxes.length && score > FOUND_SCORE) search.at = boxes.length;
+      else if (atOnce < boxes.length && picture.half && hasty && best.score > LIKELY_SCORE && search.at - best.at >= LIKELY_MORE) {
+        search.at = boxes.length;
+        hasty = false;
+      }
     }
     if (search.at < boxes.length) {
       search.frame++;
@@ -167,12 +178,13 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
       const found = at ? { faces: inFrame(await look(picture, at, FOLLOW_SCORE), at), now: true } : await searchOn(picture);
       if (!found) return { faces: [], box: null };
       const { faces, now } = found;
-      if (!at) sinceSearch = 0;
+      if (!at) [sinceSearch, held] = [0, 0];
       if (seen(faces) > SEEN_SCORE) {
         const { left, right, top, bottom } = extent(best3(faces));
         const side = Math.max(right - left, bottom - top) * ROOM;
         box = { x: (left + right) / 2, y: (top + bottom) / 2, side: at ? KEEP_SIDE * at.side + (1 - KEEP_SIDE) * side : side };
         unseen = 0;
+        if (at && ++held >= HELD_FRAMES) hasty = true;
       } else if (++unseen > LOST_FRAMES && at) {
         sinceSearch = SEARCH_EVERY;
       }

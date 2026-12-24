@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from '@/hooks/useAppNavigation';
+import { useCameraGuide, type SeenCube } from '@/hooks/useCameraGuide';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
 import { useScramble } from '@/hooks/useScramble';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
+import { useWarmCube } from '@/hooks/useWarmCube';
 import { CameraError, type CameraFacing, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
 import { lies, standardView, viewsOf, widestView, type CameraChoice, type CameraWidth, type PhoneCamera } from '@/lib/camera/camera-view';
 import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscribeCameraSettings } from '@/lib/camera/camera-settings-store';
@@ -15,19 +17,24 @@ import { CameraFrames, openNativeCamera, type CameraNews, type KeptSolves } from
 import { openPageCamera } from '@/lib/camera/page-camera';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { SITE } from '@/lib/share-image/payload';
+import { useT } from '@/hooks/useT';
+import type { NextMove } from '@/lib/smart-cube/guide-cube';
+import type { Frame } from '@/lib/smart-cube/holding';
 import { scrambleState } from '@/lib/solve/scramble';
 import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { filmedRecord } from '@/lib/solve/video-solve';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread, type LiveView } from '@/lib/video-reader/live-client';
+import type { LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
 import { CameraMeasures, degreesText, noteRun, type CameraRunRow } from './CameraMeasures';
 import { ReadVerdict } from './ReadVerdict';
 import { RecordLead } from './SolveRecords';
 import { SolveScale } from './SolveScale';
-import { DigitsArea, ScrambleHead, SolveFrame, SolveResult, useNow } from './SolveScreens';
+import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, SolveResult, useNow } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
+import { VirtualCube } from './VirtualCube';
 import { buttonClass, CARD, Loader, Segmented, Select, SettingRow, SettingsGroup, Switch } from './ui';
 
 // A solve in front of the phone's camera, without a smart cube
@@ -54,6 +61,19 @@ const UNREAD: Record<ReadProblem | 'fault', string> = {
   'too-short': '短すぎて読めませんでした。',
   fault: '読み取りの途中で問題が起きました。',
 };
+
+/** By the reader's colours. */
+const COLOUR = ['白', '赤', '緑', '黄', 'オレンジ', '青'];
+/** What keeps the cube from being read, and what helps. */
+const TROUBLE: Record<Exclude<LiveTrouble, object>, string> = {
+  absent: 'キューブが映っていません。',
+  dark: '暗くて読めません。明るくしてください。',
+  small: 'キューブが小さくて読めません。近づけてください。',
+  'one-side': '角をカメラに向けて、\n2 面以上見せてください。',
+  unsolved: '1 手ずつ案内するには、\n先にそろったキューブを見せてください。',
+};
+const troubleText = (trouble: LiveTrouble) => (typeof trouble === 'string' ? TROUBLE[trouble]
+  : `${COLOUR[trouble.colour]}が${COLOUR[trouble.as]}に見えています。\n光の当たり方を変えてください。`);
 
 /** What the simulator's launch arguments, or on a computer the address, ask of the screen. */
 interface Test { simulator: boolean; scramble: string | null }
@@ -149,13 +169,13 @@ function Solves({ given }: { given: string | null }) {
   );
 }
 
-const WAITING: LiveView = { phase: 'waiting', seen: false, mirrored: null, since: null, ms: null };
+const WAITING: LiveView = { phase: 'waiting', seen: false, mirrored: null, since: null, ms: null, trouble: null, still: false };
 
 /** From the scramble to the settled solve; the frame and the picture stay as they are throughout. */
 function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOver }: {
   scramble: string | null;
   failed: boolean;
-  frame: Parameters<typeof scrambleState>[1];
+  frame: Frame;
   thread: LiveThread | null;
   settings: ReturnType<typeof getCameraSettings>;
   onNewScramble?: () => void;
@@ -170,14 +190,33 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   /** Counts the starts, so a solve left can begin again. */
   const [start, setStart] = useState(0);
   const run = useRef<LiveRun | null>(null);
+  useWarmCube();
+  const { screen, cube, see, forget } = useCameraGuide(scramble, frame, useCallback((states) => run.current?.expect(states), []));
+  /** The scramble to be read now: another one does not open the camera again. */
+  const asked = useRef(scramble);
+  useEffect(() => {
+    if (!scramble || asked.current === scramble) return;
+    asked.current = scramble;
+    run.current?.aim(scrambleState(scramble, frame));
+  }, [scramble, frame]);
+  const latest = useRef({ see, forget });
+  useEffect(() => { latest.current = { see, forget }; });
   /** The cameras there are and the one in use, kept while another view is opened. */
   const [news, setNews] = useState<CameraNews>({});
   const upright = useSyncExternalStore(subscribeUpright, isUpright, () => true);
   const { facing, way, view: width, keepFrames } = settings;
+  const going = useRef(false);
+  useEffect(() => { going.current = view.phase === 'running' || view.phase === 'stopped'; });
+  const note = useCallback(() => {
+    if (!run.current) return;
+    if (going.current) source?.note?.('solve', run.current.solving());
+    else source?.note?.('guide', run.current.scrambling());
+  }, [source]);
   const native = isNativeApp();
+  const scrambled = scramble !== null;
 
   useEffect(() => {
-    if (!thread || !scramble || !visible) return;
+    if (!thread || !scrambled || !visible) return;
     let here = true;
     let camera: CameraSource | null = null;
     const begin = async () => {
@@ -193,13 +232,20 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
         if (!here) return;
         setLoaded(true);
         const live = thread.run({
-          source: opened, scrambled: scrambleState(scramble, frame), holdAll: native && keepFrames,
+          source: opened, scrambled: scrambleState(asked.current!, frame), holdAll: native && keepFrames,
           onView: (now) => { if (here) setView(now); },
+          onCube: (now, phase) => { if (here) latest.current.see(now, phase); },
           onSettling: (stage, part) => { if (here) setSettling({ stage, part }); },
         });
         run.current = live;
+        latest.current.forget();
         const result = await live.done;
-        if (result && here) await onOver(result, scramble);
+        if (result) {
+          opened.note?.('guide', live.scrambling());
+          void noteSolve(opened, live.solving());
+          run.current = null;
+        }
+        if (result && here) await onOver(result, asked.current!);
         else result?.frames?.keeper.close();
       } catch (error) {
         console.warn('The camera solve could not go on', error);
@@ -210,6 +256,10 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     void begin();
     return () => {
       here = false;
+      if (run.current) {
+        camera?.note?.('guide', run.current.scrambling());
+        if (going.current) camera?.note?.('solve', { left: true, ...run.current.solving() });
+      }
       run.current?.leave();
       run.current = null;
       camera?.close();
@@ -218,7 +268,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
       setView(WAITING);
       setSettling(null);
     };
-  }, [thread, scramble, visible, frame, facing, way, width, keepFrames, native, start, onOver]);
+  }, [thread, scrambled, visible, frame, facing, way, width, keepFrames, native, start, onOver]);
 
   // A foldable opened or closed looks at its user with another camera: from the start, with that one.
   useEffect(() => {
@@ -227,14 +277,19 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     return () => { void listening.then((handle) => handle.remove()).catch(() => {}); };
   }, [native, way]);
   // Turned on its side, the screen wants another view, but not in the middle of a solve.
-  const stands = useRef(upright), going = useRef(false);
-  useEffect(() => { going.current = view.phase === 'running' || view.phase === 'stopped'; });
+  const stands = useRef(upright);
   useEffect(() => {
     if (stands.current === upright) return;
     stands.current = upright;
     if (native && way === 'native' && !going.current) queueMicrotask(() => setStart((n) => n + 1));
   }, [native, way, upright]);
 
+  useEffect(() => {
+    if (!source || view.phase === 'stopped') return;
+    note();
+    const timer = setInterval(note, NOTE_EVERY);
+    return () => clearInterval(timer);
+  }, [source, view.phase, note]);
   const running = view.phase === 'running';
   const timing = running || view.phase === 'stopped';
   useEffect(() => { setTimerFocus(timing); }, [timing]);
@@ -243,19 +298,28 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   useKeepAwake(!!source);
   useNativeTimer(running, useCallback(() => setStart((n) => n + 1), []));
 
-  const stop = useCallback(() => run.current?.stop(), []);
-  useSpacebar(stop, running);
+  const stop = useCallback(() => run.current?.stop('tap'), []);
+  useSpacebar(useCallback(() => run.current?.stop('space'), []), running);
   useEffect(() => {
     if (!running) return;
     window.addEventListener('pointerdown', stop, true);
     return () => window.removeEventListener('pointerdown', stop, true);
   }, [running, stop]);
 
+  const { t } = useT();
   const ready = view.phase === 'ready';
   const status = problem ? <span className="text-amber-800 dark:text-amber-200">{problem}</span>
     : !source || !loaded ? 'カメラを準備しています'
       : ready ? <span className="font-medium text-emerald-700 dark:text-emerald-300">準備ができました。回すと始まります。</span>
-        : view.seen ? 'スクランブルと同じか見ています' : 'キューブを探しています';
+        : guided(view, screen, cube, t);
+  const shown = !ready && screen?.phase === 'scramble' ? screen : null;
+  const rerouted = shown?.routeKind === 'reroute';
+  const tokens = rerouted ? shown!.tokens : scramble?.split(' ') ?? [];
+  const done = ready || screen?.phase === 'ready' ? tokens.length : shown?.routeKind ? shown.doneTokens : null;
+  const wrong = shown?.undo ? `undo ${shown.undo}` : rerouted ? `another way: ${tokens.join(' ')}` : '';
+  useEffect(() => { if (wrong) run.current?.say(wrong); }, [wrong]);
+  // The next move turns on the cube only while the cube is known.
+  const move: NextMove = shown && !timing && cube.sure ? shown.nextMove : { frame, alg: '' };
   return (
     <>
       <SolveFrame
@@ -263,9 +327,14 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
         className={ROOM}
         cubeSize="large"
         onPress={running ? stop : undefined}
-        cube={<CameraPicture source={source} ready={ready} busy={!problem && (!source || view.phase === 'stopped')} />}
+        cube={(
+          <div className="relative h-full w-full">
+            <SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} />
+            <CameraPicture source={source} ready={ready} busy={!problem && (!source || view.phase === 'stopped')} />
+          </div>
+        )}
         head={timing ? <LiveClock view={view} settling={settling} /> : (
-          <ScrambleHead scramble={scramble} failed={failed} tokens={scramble?.split(' ') ?? []} done={null} lines={3} title="スクランブル" status={status}
+          <ScrambleHead scramble={scramble} failed={failed} tokens={tokens} done={done} undo={shown?.undo ?? ''} rerouted={rerouted} lines={3} title="スクランブル" status={status}
             action={onNewScramble && (
               <button type="button" onClick={onNewScramble} disabled={!scramble} className={buttonClass('secondary', 'sm')}>別のスクランブル</button>
             )} />
@@ -287,6 +356,43 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   );
 }
 
+const STANDS = 'カメラの映像が止まっています。';
+
+/** What came of the clock, with how hot the phone is, for its report. */
+async function noteSolve(camera: CameraSource, solve: object) {
+  if (!camera.note) return;
+  const device = await CameraFrames.device().catch(() => null);
+  camera.note('solve', { ...solve, ...device });
+}
+
+type Translate = ReturnType<typeof useT>['t'];
+/** The line under the scramble while it is made: nothing while the turns go as shown, as a smart cube's. */
+function guided(view: LiveView, screen: ReturnType<typeof useCameraGuide>['screen'], cube: SeenCube, t: Translate): ReactNode {
+  const following = cube.phase === 'following' && cube.sure;
+  if (view.still) return STANDS;
+  if (view.trouble && !(following && (view.trouble === 'one-side' || view.trouble === 'small'))) return <span className="whitespace-pre-line">{troubleText(view.trouble)}</span>;
+  if (cube.phase === 'lost') return <span className="whitespace-pre-line">{'見失いました。面を見せるか、\nこのまま手順どおりに回してください。'}</span>;
+  if (cube.phase === 'unsolved') return view.seen ? 'キューブを見ています' : 'キューブを探しています';
+  if (cube.stuck) return 'ほかの面も見せてください。';
+  if (screen?.phase === 'ready') return 'スクランブルできました。確かめています';
+  const status = cubeSolveStatus(screen, true);
+  return status === 'solve.cube.routing' ? <Loader label={t(status)} /> : null;
+}
+
+/** The cube as read, held as the scramble has it; dimmed while that is not certain. */
+function SeenCubeView({ cube: { state }, sure, move }: { cube: SeenCube; sure: boolean; move: NextMove }) {
+  const guide = useMemo(() => ({ state, move }), [state, move]);
+  return (
+    <div data-ui="CameraSolve.cube" data-sure={sure || undefined}
+      className={`h-full w-full transition-opacity duration-300 ${sure ? '' : 'opacity-35'}`}>
+      <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />
+    </div>
+  );
+}
+
+/** The phone's own report of how the scramble was followed is written this often (ms). */
+const NOTE_EVERY = 5000;
+
 /** The running time, then what is still to be done; both provisional until the solve is settled. */
 function LiveClock({ view, settling }: { view: LiveView; settling: { stage: LiveStage; part: number } | null }) {
   const now = useNow(view.phase === 'running');
@@ -295,7 +401,7 @@ function LiveClock({ view, settling }: { view: LiveView; settling: { stage: Live
   return (
     <DigitsArea under={(
       <span className="text-zinc-500 dark:text-zinc-400">
-        {view.phase === 'running' ? '仮の時間'
+        {view.phase === 'running' ? view.still ? STANDS : '仮の時間'
           : <>仮の時間 ・ {settling?.stage === 'frames' ? '残りのコマを読んでいます' : '手順を探しています'} <span className="inline-block w-10 text-right font-mono tabular-nums">{percent ?? 0}%</span></>}
       </span>
     )}>
@@ -316,8 +422,8 @@ function CameraPicture({ source, ready, busy }: { source: CameraSource | null; r
     return () => preview.remove();
   }, [source]);
   return (
-    <div data-ui="CameraSolve.picture" className="relative flex h-full w-full items-center justify-center py-1">
-      <div ref={place} aria-hidden="true" className={`flex h-full max-w-full items-center justify-center transition-opacity *:max-h-full *:max-w-full *:rounded-xl *:object-contain *:ring-3 ${busy ? 'opacity-0' : ''} ${source?.facing === 'front' ? '*:-scale-x-100' : ''} ${ready ? '*:ring-emerald-500' : '*:ring-transparent'}`} />
+    <div data-ui="CameraSolve.picture" className="absolute -bottom-3 left-0 flex size-28 items-end justify-start">
+      <div ref={place} aria-hidden="true" className={`flex h-full max-w-full items-end justify-start transition-opacity *:max-h-full *:max-w-full *:rounded-xl *:object-contain *:ring-3 ${busy ? 'opacity-0' : ''} ${source?.facing === 'front' ? '*:-scale-x-100' : ''} ${ready ? '*:ring-emerald-500' : '*:ring-transparent'}`} />
       {busy && <span className="absolute inset-0 flex items-center justify-center"><Loader className="size-6 text-[#43bd89]" /></span>}
     </div>
   );

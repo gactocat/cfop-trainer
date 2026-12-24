@@ -86,6 +86,13 @@ export function CameraMeasures() {
           ['届いてから', spread(m.late)],
           ['後で読んだコマ', `${m.left}${m.held.bytes ? ` (${megabytes(m.held.bytes)})` : ''}`],
         ]} />
+        <Rows title="スクランブルの案内" rows={[
+          ['そろったキューブを見つけるまで', m.scrambling.foundAfter === null ? '-' : seconds(m.scrambling.foundAfter)],
+          ['見えた手', `${m.scrambling.turns}`],
+          ['手の遅れ (ms)', m.scrambling.late ? spread(m.scrambling.late) : '-'],
+          ['見失った', m.scrambling.lost ? `${m.scrambling.lost} 回 ・ ${seconds(m.scrambling.lostFor)}` : 'なし'],
+          ['1 秒のコマ', m.scrambling.perSecond.toFixed(1)],
+        ]} />
         <Rows title="止めたあと" rows={[
           ['止めたのは', last.byCube ? '自動' : 'タップ'],
           ['残りのコマ', seconds(m.after.frames)],

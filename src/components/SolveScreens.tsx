@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import type { CubeSolveScreen } from '@/hooks/useCubeSolve';
+import type { CubeSolveScreen } from '@/lib/smart-cube/solve-holder';
 import { useMounted } from '@/hooks/useMounted';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSolveSettings } from '@/hooks/useSolveSettings';

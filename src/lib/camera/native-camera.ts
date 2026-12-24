@@ -36,6 +36,8 @@ interface CameraFramesPlugin {
   addListener(event: 'moved', listener: () => void): Promise<PluginListenerHandle>;
   /** The camera opened by that number; nothing where another was opened since. */
   close(options: { opening: number }): Promise<void>;
+  /** More for the report of an opening (docs/camera-solve.md, "What the phone says"). */
+  note(options: { opening: number; name: string; value: object }): Promise<void>;
   /** The battery, 0 to 1, null where it is not told. */
   device(): Promise<{ battery: number | null; thermal: ThermalState }>;
   /** One file of a solve that could not be read, in the app's own storage, never in a backup. */
@@ -97,6 +99,7 @@ export async function openNativeCamera(facing: CameraFacing, view: CameraWidth, 
     preview,
     clock: () => 'taken',
     opened: () => opened,
+    note: (name, value) => { void CameraFrames.note({ opening, name, value }).catch(() => {}); },
     async next() {
       if (closed) return null;
       const response = await fetch(FRAME_URL);

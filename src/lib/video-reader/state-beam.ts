@@ -101,6 +101,15 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
     kept: () => now,
     /** Back to the one state. */
     restart,
+    /** From several states at once, the likeliest first: what the kept ones become. */
+    seed(states: readonly { facelets: Uint8Array; standing: number; score: number }[]): void {
+      now.count = Math.min(states.length, room);
+      for (let i = 0; i < now.count; i++) {
+        now.states.set(states[i].facelets, i * FACELETS);
+        now.score[i] = states[i].score;
+        now.standing[i] = states[i].standing;
+      }
+    },
     /**
      * The next frame, `frame` counting in `facing` and `likelihoods`. With
      * `relative`, scores are kept as how far below the best, so that they
