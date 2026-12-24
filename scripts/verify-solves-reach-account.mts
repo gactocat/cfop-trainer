@@ -130,10 +130,12 @@ async function time(page: Page) {
     catch (error) { if (tries === 4) throw error; }
   }
 }
-/** Offline once the page has its code, which the service worker keeps in a real visit. */
+/** Offline with the app's own code still at hand, as the service worker or the iOS app has it; some of it loads late. */
 async function goOffline(d: Device) {
-  await d.page.waitForLoadState('networkidle');
-  await d.page.waitForTimeout(1000);
+  await d.context.route(`${BASE}/_next/static/**`, async (route) => {
+    const response = await fetch(route.request().url());
+    await route.fulfill({ status: response.status, contentType: response.headers.get('content-type') ?? undefined, body: Buffer.from(await response.arrayBuffer()) });
+  });
   await d.context.setOffline(true);
 }
 const RESULT = '[data-ui="ResultHead"]';
