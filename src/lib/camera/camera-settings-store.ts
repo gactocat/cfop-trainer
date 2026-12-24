@@ -22,7 +22,8 @@ const listeners = new Set<() => void>();
 
 function decode(raw: string | null): CameraSettings {
   const saved = raw === null ? null : JSON.parse(raw) as Partial<CameraSettings> | null;
-  return { facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', view: saved?.view === 'standard' ? 'standard' : 'wide', keepFrames: saved?.keepFrames === true };
+  const view = saved?.view === 'standard' || /^[\d.]+:[\d.]+$/.test(saved?.view ?? '') ? saved!.view! : 'wide';
+  return { facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', view, keepFrames: saved?.keepFrames === true };
 }
 
 export function getCameraSettings(): CameraSettings {

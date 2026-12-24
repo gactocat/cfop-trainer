@@ -8,10 +8,10 @@ import { useScramble } from '@/hooks/useScramble';
 import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { CameraError, type CameraFacing, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
-import type { CameraWidth } from '@/lib/camera/camera-view';
+import { lies, standardView, viewsOf, widestView, type CameraChoice, type CameraWidth, type PhoneCamera } from '@/lib/camera/camera-view';
 import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscribeCameraSettings } from '@/lib/camera/camera-settings-store';
 import { keepSolve } from '@/lib/camera/kept-solves';
-import { CameraFrames, openNativeCamera, type KeptSolves } from '@/lib/camera/native-camera';
+import { CameraFrames, openNativeCamera, type CameraNews, type KeptSolves } from '@/lib/camera/native-camera';
 import { openPageCamera } from '@/lib/camera/page-camera';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { SITE } from '@/lib/share-image/payload';
@@ -22,13 +22,13 @@ import { filmedRecord } from '@/lib/solve/video-solve';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread, type LiveView } from '@/lib/video-reader/live-client';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
-import { CameraMeasures, noteRun, type CameraRunRow } from './CameraMeasures';
+import { CameraMeasures, degreesText, noteRun, type CameraRunRow } from './CameraMeasures';
 import { ReadVerdict } from './ReadVerdict';
 import { RecordLead } from './SolveRecords';
 import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, SolveResult, useNow } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, CARD, Loader, Segmented, SettingRow, SettingsGroup, Switch } from './ui';
+import { buttonClass, CARD, Loader, Segmented, Select, SettingRow, SettingsGroup, Switch } from './ui';
 
 // A solve in front of the phone's camera, without a smart cube
 // (docs/camera-solve.md): the scramble and a small picture; ready once the
@@ -94,6 +94,13 @@ const inFront = () => document.visibilityState !== 'hidden';
 const subscribeInFront = (listener: () => void) => {
   document.addEventListener('visibilitychange', listener);
   return () => document.removeEventListener('visibilitychange', listener);
+};
+
+/** The screen stands upright; an iPhone Duo's inner one lies when the phone is held upright. */
+const isUpright = () => window.innerHeight >= window.innerWidth;
+const subscribeUpright = (listener: () => void) => {
+  window.addEventListener('resize', listener);
+  return () => window.removeEventListener('resize', listener);
 };
 
 function Solves({ given }: { given: string | null }) {
@@ -163,6 +170,9 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
   /** Counts the starts, so a solve left can begin again. */
   const [start, setStart] = useState(0);
   const run = useRef<LiveRun | null>(null);
+  /** The cameras there are and the one in use, kept while another view is opened. */
+  const [news, setNews] = useState<CameraNews>({});
+  const upright = useSyncExternalStore(subscribeUpright, isUpright, () => true);
   const { facing, way, view: width, keepFrames } = settings;
   const native = isNativeApp();
 
@@ -172,7 +182,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     let camera: CameraSource | null = null;
     const begin = async () => {
       try {
-        const opened = await (native && way === 'native' ? openNativeCamera(facing, width) : openPageCamera(facing));
+        const opened = await (native && way === 'native' ? openNativeCamera(facing, width, isUpright(), (more) => { if (here) setNews((was) => ({ ...was, ...more })); }) : openPageCamera(facing));
         if (!here) {
           opened.close();
           return;
@@ -216,6 +226,14 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
     const listening = CameraFrames.addListener('moved', () => setStart((n) => n + 1));
     return () => { void listening.then((handle) => handle.remove()).catch(() => {}); };
   }, [native, way]);
+  // Turned on its side, the screen wants another view, but not in the middle of a solve.
+  const stands = useRef(upright), going = useRef(false);
+  useEffect(() => { going.current = view.phase === 'running' || view.phase === 'stopped'; });
+  useEffect(() => {
+    if (stands.current === upright) return;
+    stands.current = upright;
+    if (native && way === 'native' && !going.current) queueMicrotask(() => setStart((n) => n + 1));
+  }, [native, way, upright]);
 
   const running = view.phase === 'running';
   const timing = running || view.phase === 'stopped';
@@ -262,7 +280,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
         )}
       />
       <div data-timer-hide="" className="mx-auto mt-4 w-full max-w-3xl space-y-4">
-        <Settings settings={settings} native={native} />
+        <Settings settings={settings} native={native} news={news} upright={upright} />
         <CameraMeasures />
       </div>
     </>
@@ -307,9 +325,19 @@ function CameraPicture({ source, ready, busy }: { source: CameraSource | null; r
 
 const FACINGS: readonly { value: CameraFacing; label: string }[] = [{ value: 'front', label: '前面' }, { value: 'back', label: '背面' }];
 const WAYS: readonly { value: CameraWay; label: string }[] = [{ value: 'native', label: 'アプリ' }, { value: 'page', label: 'ウェブ' }];
-const VIEWS: readonly { value: CameraWidth; label: string }[] = [{ value: 'wide', label: '広い' }, { value: 'standard', label: '標準' }];
 
-function Settings({ settings, native }: { settings: ReturnType<typeof getCameraSettings>; native: boolean }) {
+const viewName = ({ ratio, seen }: CameraChoice) => `${ratio === '1:1' ? '正方形' : lies(ratio) ? '横長' : '縦長'} ${degreesText(seen)}`;
+/** The camera's views by shape and degrees, the best one first, and 標準. */
+function viewOptions(cameras: readonly PhoneCamera[], facing: CameraFacing, upright: boolean): { value: CameraWidth; label: string }[] {
+  const standard = standardView(cameras, facing);
+  const views = viewsOf(cameras, facing, upright).map((choice) => ({ value: choice.ratio as CameraWidth, label: viewName(choice) }));
+  return [...(views.length ? views : [{ value: 'wide' as const, label: '広い' }]), { value: 'standard', label: `標準${standard ? ` ${degreesText(standard.seen)}` : ''}` }];
+}
+
+function Settings({ settings, native, news, upright }: { settings: ReturnType<typeof getCameraSettings>; native: boolean; news: CameraNews; upright: boolean }) {
+  const views = useMemo(() => viewOptions(news.cameras ?? [], settings.facing, upright), [news.cameras, settings.facing, upright]);
+  const { opened } = news;
+  const best: CameraWidth = news.cameras?.length ? widestView(news.cameras, settings.facing, upright)?.ratio ?? 'standard' : 'wide';
   const [kept, setKept] = useState<KeptSolves | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
@@ -338,8 +366,10 @@ function Settings({ settings, native }: { settings: ReturnType<typeof getCameraS
         <Segmented label="カメラ" value={settings.facing} options={FACINGS} onChange={(facing) => setCameraSettings({ facing })} />
       </SettingRow>
       {native && settings.way === 'native' && (
-        <SettingRow label="画角">
-          <Segmented label="画角" value={settings.view} options={VIEWS} onChange={(view) => setCameraSettings({ view })} />
+        <SettingRow label="画角" detail={opened?.seen ? `今 ${degreesText(opened.seen)}` : '今 -'}>
+          <Select label="画角" className="w-42" value={views.some(({ value }) => value === settings.view) ? settings.view : best} options={views}
+            // The best one is kept as such, for a screen that stands another way.
+            onChange={(view) => setCameraSettings({ view: view === best && view !== 'standard' ? 'wide' : view })} />
         </SettingRow>
       )}
       {native && (

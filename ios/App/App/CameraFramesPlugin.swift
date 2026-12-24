@@ -35,19 +35,38 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     private var directions: AnyObject?
     private var towardsUser: Set<String>?
     private var waiting: [() -> Void] = []
+    /// iOS's answer in full, for the report.
+    private var told: [String: Any]?
+    private var lookedForDirections = false
 
     /// Every camera and what it sees; the page chooses (camera-view.ts).
     @objc func cameras(_ call: CAPPluginCall) {
         #if DEBUG && targetEnvironment(simulator)
         if let list = Self.cameraList() {
-            call.resolve(["cameras": list])
+            DispatchQueue.main.async {
+                CameraReport.shared.screen(self.bridge?.webView, directions: self.told, looked: false)
+                CameraReport.shared.cameras(offered: list, angles: [:])
+                call.resolve(["cameras": list])
+            }
             return
         }
         #endif
         DispatchQueue.main.async {
             self.whenDirectionsAreKnown {
                 let towards = self.towardsUser
-                DispatchQueue.global(qos: .userInitiated).async { call.resolve(["cameras": CameraList.all(towardsUser: towards)]) }
+                let layer = self.bridge?.webView?.layer
+                var turned: [String: Bool] = [:], angles: [String: [String: Any]] = [:]
+                for camera in CameraList.devices(.front) + CameraList.devices(.back) {
+                    let turning = CameraTurning(camera, shownIn: layer)
+                    turned[camera.uniqueID] = turning.turns
+                    angles[camera.uniqueID] = turning.told
+                }
+                CameraReport.shared.screen(self.bridge?.webView, directions: self.told, looked: self.lookedForDirections)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let all = CameraList.all(towardsUser: towards, turned: turned)
+                    CameraReport.shared.cameras(offered: all, angles: angles)
+                    call.resolve(["cameras": all])
+                }
             }
         }
     }
@@ -56,7 +75,10 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         guard #available(iOS 27.1, *), let view = bridge?.webView, towardsUser == nil else { return then() }
         waiting.append(then)
         guard directions == nil else { return }
+        lookedForDirections = true
         directions = AVCaptureDeviceDirectionCoordinator(view: view, deviceTypes: CameraList.types.map(\.type)) { [weak self] map in
+            let about = { (all: [AVCaptureDeviceDescriptor]) in all.map { ["id": $0.uniqueID, "name": $0.localizedName, "type": $0.deviceType.rawValue] } }
+            self?.told = ["forward": about(map.forwardFacingDeviceDescriptors), "backward": about(map.backwardFacingDeviceDescriptors)]
             self?.found(towardsUser: Set(map.forwardFacingDeviceDescriptors.map(\.uniqueID)))
         }
         // Its first answer comes soon; without one the page goes by the rest.
@@ -85,12 +107,15 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         #if DEBUG && targetEnvironment(simulator)
         if let path = UserDefaults.standard.string(forKey: "CFOPCameraFile") {
+            CameraReport.shared.asked(call.jsObjectRepresentation)
             Task {
                 do {
                     let reader = try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: shortSide)
                     self.scheme.feed?.stop()
                     self.scheme.feed = VideoAsCamera(reader: reader)
-                    call.resolve(Self.madeUp(choice))
+                    let made = Self.madeUp(choice)
+                    CameraReport.shared.note(["set": made])
+                    call.resolve(made)
                 } catch { call.reject("Could not open the video", "failed", error) }
             }
             return
@@ -101,19 +126,27 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("The camera is not allowed", "denied")
                 return
             }
-            // Setting up and starting a session blocks for a while.
-            DispatchQueue.global(qos: .userInitiated).async {
-                do {
-                    let feed = try CameraFeed(position: position, choice: choice, shortSide: Double(shortSide))
-                    DispatchQueue.main.async {
-                        self.scheme.feed?.stop()
-                        self.scheme.feed = feed
-                        call.resolve(feed.opened)
-                    }
-                } catch CameraFeed.Failure.noCamera {
+            DispatchQueue.main.async {
+                CameraReport.shared.screen(self.bridge?.webView, directions: self.told, looked: self.lookedForDirections)
+                CameraReport.shared.asked(call.jsObjectRepresentation)
+                guard let camera = CameraFeed.device(position, choice) else {
                     call.reject("No camera", "none")
-                } catch {
-                    call.reject("Could not start the camera", "failed", error)
+                    return
+                }
+                let turning = CameraTurning(camera, shownIn: self.bridge?.webView?.layer)
+                // Setting up and starting a session blocks for a while.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    do {
+                        let feed = try CameraFeed(camera: camera, choice: choice, turning: turning, shortSide: Double(shortSide))
+                        DispatchQueue.main.async {
+                            self.scheme.feed?.stop()
+                            self.scheme.feed = feed
+                            call.resolve(feed.opened)
+                        }
+                    } catch {
+                        CameraReport.shared.note(["failed": String(describing: error)])
+                        call.reject("Could not start the camera", "failed", error)
+                    }
                 }
             }
         }
@@ -130,11 +163,12 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let choice, let camera = cameraList()?.first(where: { $0["id"] as? String == choice.camera }),
               let format = (camera["formats"] as? [[String: Any]])?.first(where: { $0["index"] as? Int == choice.format }) else { return [:] }
         let shape = (format["shapes"] as? [[String: Any]])?.first { $0["shape"] as? String == choice.shape }
-        var opened: [String: Any] = ["turned": shape == nil, "straightened": camera["straightens"] as? Bool == true ? "yes" : "none"]
+        var opened: [String: Any] = ["turned": camera["turned"] as? Bool ?? (shape == nil), "straightened": camera["straightens"] as? Bool == true ? "yes" : "none"]
         for key in ["id", "name", "lens"] { opened[key] = camera[key] }
         for key in ["width", "height"] { opened[key] = format[key] }
         opened["fov"] = (shape ?? format)["fov"]
         opened["shape"] = choice.shape
+        opened["format"] = choice.format
         return opened
     }
     #endif
@@ -243,40 +277,60 @@ enum CameraList {
 
     static func lens(_ camera: AVCaptureDevice) -> String { types.first { $0.type == camera.deviceType }?.lens ?? "other" }
 
-    static func all(towardsUser: Set<String>?) -> [[String: Any]] {
+    static func all(towardsUser: Set<String>?, turned: [String: Bool]) -> [[String: Any]] {
         [AVCaptureDevice.Position.front, .back].flatMap { position in
             devices(position).map { camera in
                 [
                     "id": camera.uniqueID, "name": camera.localizedName, "facing": position == .front ? "front" : "back",
                     "lens": lens(camera), "joined": camera.isVirtualDevice, "straightens": camera.isGeometricDistortionCorrectionSupported,
                     "towardsUser": towardsUser.map { $0.contains(camera.uniqueID) } ?? NSNull(),
-                    "formats": camera.formats.enumerated().compactMap { index, format in usable(format) ? about(format, index, of: camera) : nil },
+                    "turned": turned[camera.uniqueID] ?? NSNull(),
+                    "formats": camera.formats.enumerated().compactMap { index, format in
+                        let missing = missing(in: format)
+                        return missing.allSatisfy { $0 == tenBit } ? about(format, index, of: camera, tenBit: !missing.isEmpty) : nil
+                    },
                 ]
             }
         }
     }
 
-    /// 8-bit, in sRGB, 30 frames a second.
-    static func usable(_ format: AVCaptureDevice.Format) -> Bool {
+    static let tenBit = "10-bit"
+
+    /// Why a format cannot be read from: it must be 8-bit, in sRGB, with 30
+    /// frames a second. One that is only 10-bit is asked for 8-bit frames.
+    static func missing(in format: AVCaptureDevice.Format) -> [String] {
         let pixels = CMFormatDescriptionGetMediaSubType(format.formatDescription)
-        return (pixels == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange || pixels == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange)
-            && format.supportedColorSpaces.contains(.sRGB)
-            && format.videoSupportedFrameRateRanges.contains { $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 }
+        var missing: [String] = []
+        switch pixels {
+        case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange: break
+        case kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr10BiPlanarFullRange: missing.append(tenBit)
+        default: missing.append("pixels")
+        }
+        if !format.supportedColorSpaces.contains(.sRGB) { missing.append("sRGB") }
+        if !format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 }) { missing.append("30 fps") }
+        return missing
     }
 
-    private static func about(_ format: AVCaptureDevice.Format, _ index: Int, of camera: AVCaptureDevice) -> [String: Any] {
+    private static func about(_ format: AVCaptureDevice.Format, _ index: Int, of camera: AVCaptureDevice, tenBit: Bool) -> [String: Any] {
         let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription), straight = camera.isGeometricDistortionCorrectionSupported
         var shapes: [[String: Any]] = []
         if #available(iOS 26.0, *) {
             shapes = format.supportedDynamicAspectRatios.compactMap { ratio in
-                name(ratio).map { ["shape": $0, "fov": Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: straight))] }
+                name(ratio).map { ["shape": $0, "fov": fov(of: format, for: ratio, straight: straight)] }
             }
         }
         return [
-            "index": index, "width": Int(size.width), "height": Int(size.height), "shapes": shapes,
+            "index": index, "width": Int(size.width), "height": Int(size.height), "shapes": shapes, "tenBit": tenBit,
             "fov": Double(straight ? format.geometricDistortionCorrectedVideoFieldOfView : format.videoFieldOfView),
             "fps": format.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 0,
         ]
+    }
+
+    /// 0 straightened, where iOS does not say it: then as the lens gives it.
+    @available(iOS 26.0, *)
+    static func fov(of format: AVCaptureDevice.Format, for ratio: AVCaptureDevice.AspectRatio, straight: Bool) -> Double {
+        let fov = Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: straight))
+        return fov > 0 || !straight ? fov : Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: false))
     }
 
     @available(iOS 26.0, *)
@@ -292,10 +346,139 @@ enum CameraList {
         let format = camera.activeFormat, straight = camera.isGeometricDistortionCorrectionSupported && camera.isGeometricDistortionCorrectionEnabled
         var fov = Double(straight ? format.geometricDistortionCorrectedVideoFieldOfView : format.videoFieldOfView)
         if #available(iOS 26.0, *), let ratio = ratios.first(where: { $0.name == shape })?.ratio ?? camera.dynamicAspectRatio {
-            fov = Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: straight))
+            fov = Self.fov(of: format, for: ratio, straight: straight)
         }
         // Zoomed, the middle of it.
         return 2 * atan(tan(fov * .pi / 360) / camera.videoZoomFactor) * 180 / .pi
+    }
+}
+
+/// By how much a camera's picture has to be turned to stand upright on the
+/// screen: sensors are mounted lying or upright. On the main thread.
+struct CameraTurning {
+    let angle: CGFloat
+    /// What iOS says, for the report.
+    let told: [String: Any]
+    private let coordinator: AVCaptureDevice.RotationCoordinator
+    /// The upright picture's side is the sensor's width.
+    var turns: Bool { Int(angle) % 180 != 0 }
+
+    init(_ camera: AVCaptureDevice, shownIn layer: CALayer?) {
+        let shown = (layer?.delegate as? UIView)?.window != nil
+        coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: shown ? layer : nil)
+        let preview = coordinator.videoRotationAngleForHorizonLevelPreview, capture = coordinator.videoRotationAngleForHorizonLevelCapture
+        // As the screen stands, not by gravity, which says little of a phone leaning back.
+        angle = shown ? preview : capture
+        var told: [String: Any] = ["used": Double(angle), "preview": shown ? Double(preview) : NSNull(), "capture": Double(capture)]
+        if #available(iOS 27.0, *) {
+            let ways: [(String, AVCaptureVideoOrientation)] = [("portrait", .portrait), ("upsideDown", .portraitUpsideDown), ("landscapeRight", .landscapeRight), ("landscapeLeft", .landscapeLeft)]
+            for (name, way) in ways { told[name] = Double(coordinator.videoRotationAngleRelative(toDeviceOrientation: way)) }
+        }
+        self.told = told
+    }
+}
+
+/// What the phone said of its cameras and what was made of it, in one file of
+/// the app's own storage, for whoever builds the app: never a picture, never
+/// in a backup. Everything as it was at the last look, and the last openings.
+final class CameraReport: @unchecked Sendable {
+    static let shared = CameraReport()
+    static let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("camera-report.json")
+    private static let kept = 12
+    private let queue = DispatchQueue(label: "cfop.camera.report", qos: .utility)
+    private var all: [String: Any] = [:]
+    private var openings: [[String: Any]] = []
+
+    private static var now: String { ISO8601DateFormatter().string(from: Date()) }
+
+    /// How the screen stands and which cameras look at its user. On the main thread.
+    func screen(_ view: UIView?, directions: [String: Any]?, looked: Bool) {
+        var screen: [String: Any] = ["device": UIDevice.current.orientation.rawValue, "system": UIDevice.current.systemVersion]
+        if let view { screen["size"] = "\(Int(view.bounds.width)) x \(Int(view.bounds.height))" }
+        if let scene = view?.window?.windowScene { screen["interface"] = scene.effectiveGeometry.interfaceOrientation.rawValue }
+        queue.async {
+            self.all["screen"] = screen
+            self.all["directions"] = directions ?? (looked ? "no answer" : "not asked")
+        }
+    }
+
+    func cameras(offered: [[String: Any]], angles: [String: [String: Any]]) {
+        let found = (CameraList.devices(.front) + CameraList.devices(.back)).map { camera -> [String: Any] in
+            [
+                "id": camera.uniqueID, "name": camera.localizedName, "type": camera.deviceType.rawValue, "front": camera.position == .front,
+                "joins": camera.constituentDevices.map(\.uniqueID), "straightens": camera.isGeometricDistortionCorrectionSupported,
+                "angles": angles[camera.uniqueID] ?? [:], "formats": camera.formats.enumerated().map(Self.about),
+            ]
+        }
+        queue.async {
+            self.all["cameras"] = found
+            self.all["offered"] = offered
+            self.save()
+        }
+    }
+
+    private static func about(_ index: Int, _ format: AVCaptureDevice.Format) -> [String: Any] {
+        let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription), pixels = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+        var about: [String: Any] = [
+            "index": index, "size": "\(size.width) x \(size.height)", "dropped": CameraList.missing(in: format),
+            "pixels": String(bytes: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: pixels >> UInt32($0)) }, encoding: .ascii) ?? String(pixels),
+            "fps": format.videoSupportedFrameRateRanges.map { "\($0.minFrameRate)-\($0.maxFrameRate)" },
+            "colours": format.supportedColorSpaces.map(\.rawValue), "binned": format.isVideoBinned,
+            "fov": Double(format.videoFieldOfView), "straightFov": Double(format.geometricDistortionCorrectedVideoFieldOfView),
+        ]
+        if #available(iOS 26.0, *), !format.supportedDynamicAspectRatios.isEmpty {
+            about["shapes"] = format.supportedDynamicAspectRatios.map { ratio in
+                ["shape": ratio.rawValue, "fov": Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: false)),
+                 "straightFov": Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: true))] as [String: Any]
+            }
+        }
+        return about
+    }
+
+    /// Another opening, as the page asked for it.
+    func asked(_ options: [AnyHashable: Any]) {
+        let asked = Dictionary(uniqueKeysWithValues: options.map { (String(describing: $0.key), $0.value) })
+        queue.async {
+            self.openings = self.openings.suffix(Self.kept - 1) + [["at": Self.now, "asked": asked, "screen": self.all["screen"] ?? [:]]]
+            self.save()
+        }
+    }
+
+    /// More of the last opening, each by itself or as one of a list.
+    func note(_ more: [String: Any], among list: String? = nil) {
+        queue.async {
+            guard !self.openings.isEmpty else { return }
+            let last = self.openings.count - 1
+            if let list { self.openings[last][list] = (self.openings[last][list] as? [Any] ?? []) + [more] }
+            else { self.openings[last].merge(more) { $1 } }
+            self.save()
+        }
+    }
+
+    /// The camera as it is set now.
+    func camera(_ camera: AVCaptureDevice) {
+        var now: [String: Any] = [
+            "camera": camera.uniqueID, "format": camera.formats.firstIndex(of: camera.activeFormat) ?? -1, "zoom": Double(camera.videoZoomFactor),
+            "straight": camera.isGeometricDistortionCorrectionEnabled, "colours": camera.activeColorSpace.rawValue, "centerStage": camera.isCenterStageActive,
+        ]
+        if #available(iOS 26.0, *) {
+            let size = camera.dynamicDimensions
+            now["shape"] = camera.dynamicAspectRatio?.rawValue ?? "none"
+            now["size"] = "\(size.width) x \(size.height)"
+        }
+        note(["is": now])
+    }
+
+    private func save() {
+        all["at"] = Self.now
+        all["openings"] = openings
+        guard JSONSerialization.isValidJSONObject(all), let data = try? JSONSerialization.data(withJSONObject: all, options: [.prettyPrinted, .sortedKeys]) else { return }
+        var file = Self.file
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? file.setResourceValues(values)
     }
 }
 
@@ -303,7 +486,7 @@ enum CameraList {
 /// for, not mirrored, 8-bit SDR, each with the time it was taken. A few wait
 /// here while the page is busy.
 final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    enum Failure: Error { case noCamera, setUp }
+    enum Failure: Error { case setUp }
 
     private static let fps = 15.0
     /// 60 MB of them: 30 of 540 x 960.
@@ -330,14 +513,21 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     private var patience: Double?
     private var transfer: VTPixelTransferSession?
     private var scaled: CVPixelBuffer?
-    private var rotation: AVCaptureDevice.RotationCoordinator?
+    /// Before anything else is done with a frame: its size as it comes, for the report.
+    private var came: (width: Int, height: Int)?
+    private var started = 0.0
 
-    /// Without a choice, the wide camera at 1280 x 720.
-    init(position: AVCaptureDevice.Position, choice: Choice?, shortSide: Double) throws {
+    /// The camera chosen, or the wide one.
+    static func device(_ position: AVCaptureDevice.Position, _ choice: Choice?) -> AVCaptureDevice? {
+        choice.flatMap { choice in CameraList.devices(position).first { $0.uniqueID == choice.camera } }
+            ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
+    }
+
+    /// Without a choice, at 1280 x 720.
+    init(camera: AVCaptureDevice, choice: Choice?, turning: CameraTurning, shortSide: Double) throws {
         self.shortSide = shortSide
         super.init()
-        let chosen = choice.flatMap { choice in CameraList.devices(position).first { $0.uniqueID == choice.camera } }
-        guard let camera = chosen ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else { throw Failure.noCamera }
+        let chosen = choice?.camera == camera.uniqueID
         // Center Stage would crop the picture and follow a face.
         AVCaptureDevice.centerStageControlMode = .app
         AVCaptureDevice.isCenterStageEnabled = false
@@ -350,7 +540,8 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         session.addInput(input)
         session.addOutput(output)
         var shape: String?
-        if chosen != nil, let choice { shape = try set(camera, to: choice) }
+        if chosen, let choice { shape = try set(camera, to: choice) }
+        guard output.availableVideoPixelFormatTypes.contains(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange) else { throw Failure.setUp }
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
         output.alwaysDiscardsLateVideoFrames = false
         output.setSampleBufferDelegate(self, queue: queue)
@@ -360,11 +551,8 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
             connection.isVideoMirrored = false
             // It would cut the picture's edges off.
             if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .off }
-            // How the phone stands now, by gravity; not followed, so the picture never turns during a solve.
-            let rotation = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: nil)
-            let angle = rotation.videoRotationAngleForHorizonLevelCapture
-            if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
-            self.rotation = rotation
+            // Upright as the screen stands now; not followed, so the picture never turns during a solve.
+            if connection.isVideoRotationAngleSupported(turning.angle) { connection.videoRotationAngle = turning.angle }
             turned = Int(connection.videoRotationAngle) % 180 != 0
         }
         session.commitConfiguration()
@@ -375,6 +563,7 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
             camera.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 30)
         }
         if camera.activeFormat.supportedColorSpaces.contains(.sRGB) { camera.activeColorSpace = .sRGB }
+        if chosen, #available(iOS 26.0, *) { shapeAgain(camera, shape) }
         let size = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
         opened = [
             "id": camera.uniqueID, "name": camera.localizedName, "lens": CameraList.lens(camera),
@@ -383,17 +572,47 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         ]
         if #available(iOS 26.0, *), shape == nil { shape = camera.dynamicAspectRatio.flatMap(CameraList.name) }
         opened["shape"] = shape
-        if chosen != nil, let sides = shape?.split(separator: ":").compactMap({ Double($0) }), sides.count == 2 {
+        if chosen, let choice { opened["format"] = choice.format }
+        if chosen, let sides = shape?.split(separator: ":").compactMap({ Double($0) }), sides.count == 2 {
             proportion = turned ? sides[1] / sides[0] : sides[0] / sides[1]
         }
         camera.unlockForConfiguration()
+        started = CMClockGetTime(CMClockGetHostTimeClock()).seconds
         session.startRunning()
+        CameraReport.shared.note(["set": opened, "angle": output.connection(with: .video).map { Double($0.videoRotationAngle) } ?? -1, "turning": turning.told])
+        if chosen, #available(iOS 26.0, *) { hold(camera, to: shape, tries: 8) }
+        else { CameraReport.shared.camera(camera) }
+    }
+
+    /// The camera must be locked.
+    @available(iOS 26.0, *)
+    private func shapeAgain(_ camera: AVCaptureDevice, _ shape: String?) {
+        guard let ratio = CameraList.ratios.first(where: { $0.name == shape })?.ratio, camera.dynamicAspectRatio != ratio,
+              camera.activeFormat.supportedDynamicAspectRatios.contains(ratio) else { return }
+        camera.setDynamicAspectRatio(ratio) { time, error in
+            CameraReport.shared.note(["shapeSet": ["at": time.seconds, "error": error.map { String(describing: $0) } ?? "none"]], among: "shapes")
+        }
+    }
+
+    /// Setting up a session puts a format's first shape back: looked at for a while, and asked for again.
+    @available(iOS 26.0, *)
+    private func hold(_ camera: AVCaptureDevice, to shape: String?, tries: Int) {
+        CameraReport.shared.camera(camera)
+        guard tries > 0, shape != nil else { return }
+        queue.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, self.session.isRunning else { return }
+            if (try? camera.lockForConfiguration()) != nil {
+                self.shapeAgain(camera, shape)
+                camera.unlockForConfiguration()
+            }
+            self.hold(camera, to: shape, tries: tries - 1)
+        }
     }
 
     /// The whole of what the format sees: no zoom, straight where the camera can be, a square sensor's shape as chosen.
     /// Gives back the shape set, if the format has any.
     private func set(_ camera: AVCaptureDevice, to choice: Choice) throws -> String? {
-        guard camera.formats.indices.contains(choice.format), CameraList.usable(camera.formats[choice.format]) else { throw Failure.setUp }
+        guard camera.formats.indices.contains(choice.format), CameraList.missing(in: camera.formats[choice.format]).allSatisfy({ $0 == CameraList.tenBit }) else { throw Failure.setUp }
         try camera.lockForConfiguration()
         defer { camera.unlockForConfiguration() }
         var set: String?
@@ -401,7 +620,7 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         if camera.isGeometricDistortionCorrectionSupported { camera.isGeometricDistortionCorrectionEnabled = true }
         if #available(iOS 26.0, *), let shape = choice.shape, let ratio = CameraList.ratios.first(where: { $0.name == shape })?.ratio,
            camera.activeFormat.supportedDynamicAspectRatios.contains(ratio) {
-            if camera.dynamicAspectRatio != ratio { camera.setDynamicAspectRatio(ratio, completionHandler: nil) }
+            shapeAgain(camera, shape)
             set = shape
         }
         camera.videoZoomFactor = camera.minAvailableVideoZoomFactor
@@ -410,6 +629,13 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
         let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+        if let image = CMSampleBufferGetImageBuffer(sample) {
+            let size = (width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image))
+            if came.map({ $0 != size }) ?? true {
+                came = size
+                CameraReport.shared.note(["size": "\(size.width) x \(size.height)", "after": time - started], among: "frames")
+            }
+        }
         // One for each 1/15 s, as createFramePicker (camera-source.ts).
         guard time >= due - 1 / 60, let image = CMSampleBufferGetImageBuffer(sample) else { return }
         if let proportion {

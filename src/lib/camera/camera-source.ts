@@ -28,6 +28,8 @@ export interface OpenedCamera {
   cameras: PhoneCamera[];
   /** Its id, among them. */
   id: string | null;
+  /** The upright picture's frames. */
+  frame: { width: number; height: number };
 }
 
 export interface CameraSource {

@@ -46,7 +46,7 @@ const THERMAL: Record<ThermalState, string> = { nominal: '平常', fair: 'やや
 const CLOCK = { taken: '撮影', stream: '再生', arrival: '受け取り' } as const;
 const LENS: Record<CameraLens, string> = { wide: '広角', 'ultra-wide': '超広角', telephoto: '望遠', outer: '外側の超広角', inner: '内側の超広角', other: 'そのほか' };
 const STRAIGHT: Record<OpenedCamera['straightened'], string> = { yes: 'あり', no: 'なし', none: '対応なし' };
-const degreesText = ({ across, down }: { across: number; down: number }) => `${across.toFixed(0)}° x ${down.toFixed(0)}°`;
+export const degreesText = ({ across, down }: { across: number; down: number }) => `${across.toFixed(0)}° x ${down.toFixed(0)}°`;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} 秒`;
 const spread = ({ median, most }: Spread) => `${median.toFixed(1)} / ${most.toFixed(1)}`;
 const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;

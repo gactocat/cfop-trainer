@@ -85,18 +85,50 @@ more; every whole frame, for unread solves, is.
 
 ## The widest view
 
-画角 is 広い unless 標準 is chosen: the wide camera at 1280 x 720, as before.
-The web's camera stays as the browser gives it.
+画角 lists the views of the camera in use by their shape and the degrees
+across and down the picture, the best one first and chosen, and 標準: the wide
+camera at 1280 x 720. The degrees the picture has now are beside it in small
+print. The web's camera stays as the browser gives it.
 
 The phone is asked, not known beforehand. `cameras` lists every camera on the
-front and the back with the formats that give 30 frames a second in 8-bit
-sRGB, the shapes a square sensor can be read in (`supportedDynamicAspectRatios`)
-and the field of view of each, distortion corrected where the camera can.
+front and the back with the formats that give 30 frames a second in sRGB, the
+shapes a square sensor can be read in (`supportedDynamicAspectRatios`), the
+field of view of each, distortion corrected where the camera can, and whether
+its sensor lies on the screen as it stands. A format there is only in 10 bits
+is read as 8-bit, and taken after one that is 8-bit.
+
 `widestView` takes what sees the largest part of a wall, and of those that see
-the same (2 %) the smallest that still gives 1080 px. The plugin then sets
-that format, the correction, the shape and the least zoom. The shape comes a
-few frames late, so frames of another are passed over for up to 2 s. A view
-that cannot be set falls back to 標準.
+the same (2 %) the smallest that still gives 1080 px. On an upright screen it
+never takes a lying picture, nor anywhere one that sees less than 標準 across
+or down. The plugin then sets that format, the correction, the shape and the
+least zoom. iOS may put a format's first shape back while the session is set
+up, so the shape is looked at for 2 s and asked for again; frames of another
+shape are passed over for as long, and after that read with their own degrees.
+A view that cannot be set falls back to 標準.
+
+### Upright
+
+Front cameras with a square sensor have it mounted upright, others lying, so
+the same shape stands on one camera and lies on another. The turn is asked of
+iOS's rotation coordinator for the web view's layer: as the screen stands, not
+by gravity, which says little of a phone leaning back. Turned to its other
+side before a solve, the screen opens the camera again.
+
+### What the phone says
+
+Each opening writes `Library/Application Support/camera-report.json` in the
+app's own storage, never a picture and never in a backup: every camera with
+all its formats and why one was dropped (`dropped`), what the page was
+offered, how the screen stands, which cameras look at the user, and for the
+last 12 openings what was asked for (`asked`), what was set (`set`), what the
+camera is a while later (`is`), the turns iOS gives (`turning`) and the size
+of the frames as they came (`frames`).
+
+```sh
+xcrun devicectl device copy from --device <device> --domain-type appDataContainer \
+  --domain-identifier com.gactocat.cfoptrainer \
+  --source 'Library/Application Support/camera-report.json' --destination <file>
+```
 
 A foldable has two front cameras, and one that joins them and changes with the
 fold. The joined one is taken unless the one that looks at the user sees more;

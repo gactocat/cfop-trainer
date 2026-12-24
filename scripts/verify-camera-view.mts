@@ -6,7 +6,7 @@
 // side asked for, on made-up phones after Apple's descriptions. Their degrees are
 // near the real ones, not measured; a phone tells its own.
 import assert from 'node:assert/strict';
-import { focalOf, seenAlong, wallSeen, widestOf, widestView, type CameraFormat, type PhoneCamera } from '@/lib/camera/camera-view';
+import { focalOf, lies, seenAlong, shapeOfFrame, standardView, viewFor, viewsOf, wallSeen, widestOf, widestView, type CameraFormat, type PhoneCamera } from '@/lib/camera/camera-view';
 
 const format = (index: number, width: number, height: number, fov: number, fps = 60): CameraFormat => ({ index, width, height, fov, fps, shapes: [] });
 /** The degrees across a side of a square sensor's picture cut to a shape. */
@@ -16,7 +16,7 @@ const square = (index: number, side: number, fov: number): CameraFormat => ({
   shapes: [{ shape: '3:4', fov: cut(fov, 0.75) }, { shape: '4:3', fov }, { shape: '9:16', fov: cut(fov, 9 / 16) }, { shape: '16:9', fov }, { shape: '1:1', fov }],
 });
 const camera = (id: string, facing: PhoneCamera['facing'], lens: PhoneCamera['lens'], formats: CameraFormat[], more: Partial<PhoneCamera> = {}): PhoneCamera =>
-  ({ id, name: id, facing, lens, formats, joined: false, towardsUser: null, straightens: lens !== 'wide' && lens !== 'telephoto', ...more });
+  ({ id, name: id, facing, lens, formats, joined: false, towardsUser: null, turned: lens === 'wide' || lens === 'telephoto' || facing === 'back', straightens: lens !== 'wide' && lens !== 'telephoto', ...more });
 
 const usual = [format(0, 640, 480, 58), format(1, 1280, 720, 58), format(2, 1920, 1080, 58), format(3, 1920, 1440, 66), format(4, 4032, 3024, 66, 30)];
 const back = [
@@ -56,6 +56,48 @@ assert.equal(picked(duo(true), 'front')?.[0], 'joined');
 assert.equal(picked(duo(false, 90), 'front')?.[0], 'outer');
 assert.equal(picked(duo(true, 90), 'front')?.[0], 'joined');
 assert.equal(picked(duo(null, 90), 'front')?.[0], 'joined');
+
+// What the phones may say instead (docs/camera-solve.md, "Upright"). Their front
+// sensors stand upright: 4:3 lies. Whatever is there, an upright screen gets an
+// upright or a square picture that sees no less than 標準 across or down.
+type Shape = CameraFormat['shapes'][number];
+const plain = camera('front wide', 'front', 'wide', [format(0, 1280, 720, 58), format(1, 1920, 1080, 58)], { joined: true });
+const shaped = (shapes: Shape[], more: Partial<CameraFormat> = {}) => camera('front square', 'front', 'ultra-wide', [{ index: 0, width: 1920, height: 1920, fov: 75, fps: 60, shapes, ...more }], { joined: true });
+const lying: Shape = { shape: '4:3', fov: 75 }, standing: Shape = { shape: '3:4', fov: cut(75, 0.75) }, low: Shape = { shape: '16:9', fov: 75 }, tall: Shape = { shape: '9:16', fov: cut(75, 9 / 16) };
+const one = (fov: number): Shape => ({ shape: '1:1', fov });
+const seenBy = (view: ReturnType<typeof widestView>) => view && [view.ratio, Math.round(view.seen.across), Math.round(view.seen.down)];
+for (const [what, shapes, expected] of [
+  ['no 1:1, lying first', [lying, standing, low, tall], ['3:4', 60, 75]],
+  ['no 1:1, only 16:9', [low, tall], ['9:16', 47, 75]],
+  ['1:1 with as many degrees, last', [low, lying, tall, standing, one(75)], ['1:1', 75, 75]],
+  ['1:1 with fewer degrees', [one(60), lying, standing], ['3:4', 60, 75]],
+  ['1:1 with a few fewer', [lying, standing, one(70)], ['1:1', 70, 70]],
+  ['only lying ones: as 標準 sees', [low, lying], ['9:16', 35, 58]],
+] as [string, Shape[], unknown][]) {
+  const phone = [shaped(shapes), plain, ...back], view = widestView(phone, 'front'), standard = standardView(phone, 'front')!;
+  assert.deepEqual(seenBy(view), expected, what);
+  if (view) assert.ok(!lies(view.ratio) && view.seen.across >= standard.seen.across - 0.5 && view.seen.down >= standard.seen.down - 0.5, what);
+  assert.equal(viewFor('wide', phone, 'front')?.shape, view?.shape, what);
+  assert.equal(viewFor('standard', phone, 'front'), null);
+}
+// A narrow square would see less down than 標準's 58.
+assert.deepEqual(seenBy(widestView([shaped([one(50), { shape: '3:4', fov: 40 }]), plain], 'front')), ['9:16', 35, 58]);
+// The list to try: the best first, those that lie last; one chosen is opened, one the camera lacks is the best.
+const five = [shaped([low, lying, tall, standing, one(75)]), plain, ...back];
+assert.deepEqual(viewsOf(five, 'front').map(({ ratio }) => ratio), ['1:1', '3:4', '9:16', '4:3', '16:9']);
+assert.equal(viewFor('4:3', five, 'front')?.shape, '4:3');
+assert.equal(viewFor('4:3', [shaped([standing]), plain], 'front')?.shape, '3:4');
+// On a screen that lies the same sensor's picture is turned, and of views alike the lying one is taken.
+const onItsSide = [{ ...shaped([lying, standing]), turned: true }, plain];
+assert.deepEqual([widestView(onItsSide, 'front', false)?.ratio, widestView(onItsSide, 'front', false)?.shape], ['4:3', '3:4']);
+// A square there is only in 10 bits is taken, but not before one in 8.
+const ten = shaped([one(75)], { tenBit: true }), both = { ...ten, formats: [...ten.formats, { ...ten.formats[0], index: 1, tenBit: false }] };
+assert.equal(widestView([ten, plain], 'front')?.shape, '1:1');
+assert.equal(widestView([both, plain], 'front')?.format.index, 1);
+// Frames in another shape than asked for tell their own degrees.
+assert.deepEqual(shapeOfFrame(five[0].formats[0], 1920, 1440), lying);
+assert.equal(shapeOfFrame(five[0].formats[0], 1000, 900), null);
+assert.equal(standardView([], 'front'), null);
 
 // Views of a few tenths of a degree more are not worth another format; none without cameras or degrees.
 assert.deepEqual(picked([camera('a', 'front', 'wide', [format(0, 1920, 1440, 70), format(1, 4032, 3024, 70.3)])], 'front'), ['a', 0, null, 1920, 1440]);
