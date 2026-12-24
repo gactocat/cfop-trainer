@@ -40,9 +40,6 @@ export type PlaybackStart = 'play' | number;
 /** A move stepped by hand turns this much faster than one played through (cubing.js's tempo, 1), as a step should. */
 const STEP_TEMPO = 2.5;
 
-/** How long the cube rests on the end of an algorithm before the figure comes back. */
-const END_HOLD_MS = 1200;
-
 interface Live {
   indexer: Indexer | null;
   timestamp: number;
@@ -50,10 +47,10 @@ interface Live {
   step: number;
   /** Stepped by hand: the step is where it was taken, not read from the timeline. */
   manual: boolean;
-  /** A control was used: the cube stays when it ends. */
-  touched: boolean;
   /** Playing through (not one move). */
   whole: boolean;
+  /** Asked to play through, until it does: what is told meanwhile is from before it. */
+  starting: boolean;
 }
 
 interface Shown { player: PlayedPlayer | null; step: number; last: number; playing: boolean }
@@ -79,7 +76,6 @@ function stepTo(player: PlayedPlayer, live: Live, wanted: number, show: (patch: 
   const count = indexer.numAnimatedLeaves();
   const to = Math.max(0, Math.min(count, wanted));
   const from = live.step;
-  live.touched = true;
   if (to === from && !live.whole) return;
   player.pause();
   player.tempoScale = STEP_TEMPO;
@@ -105,7 +101,6 @@ function stepTo(player: PlayedPlayer, live: Live, wanted: number, show: (patch: 
 /** Pauses a play through, or plays on from where the cube stands (from the start again at the end). */
 function playOrPause(player: PlayedPlayer, live: Live) {
   if (!live.indexer) return;
-  live.touched = true;
   if (live.whole) {
     player.pause();
   } else {
@@ -115,16 +110,27 @@ function playOrPause(player: PlayedPlayer, live: Live) {
   }
 }
 
+/** Plays the algorithm through from its first move, wherever the cube stands. */
+function playFromStart(player: PlayedPlayer, live: Live) {
+  if (!live.indexer) return;
+  player.pause();
+  live.manual = false;
+  player.tempoScale = 1;
+  player.experimentalModel.timestampRequest.set('start');
+  player.controller.animationController.play({ direction: 1, autoSkipToOtherEndIfStartingAtBoundary: false });
+}
+
 /**
  * A case's 3D cube played and stepped: once `player` has read its
  * algorithm it begins as `begin` says, then its controls (StepButtons)
  * step it a move at a time, go to either end, or play and pause it; the
  * step shown and the number of moves are read from cubing.js's timeline.
- * A play through that no control touched calls `onEnd` a moment after it
- * ends (at once when there are no moves), for the figure to come back;
- * once a control is used, the cube stays until it is stopped.
+ * The cube stays where it ends or is stopped. `onStand` is told how it
+ * stands as it changes (playing through, or at rest on a step), as the
+ * `begin` a player made again for it (scrolled away and back) is to start
+ * from. An algorithm with no moves calls `onEmpty`.
  */
-export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStart, onEnd: () => void) {
+export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStart, onStand: (begin: PlaybackStart) => void, onEmpty: () => void) {
   const [shown, setShown] = useState<Shown>(REST);
   const live = useRef<Live | null>(null);
   // Read when the player is ready, so a new value does not make a new playback.
@@ -140,37 +146,36 @@ export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStar
   useEffect(() => {
     if (!player) return;
     const model = player.experimentalModel;
-    const state: Live = { indexer: null, timestamp: 0, step: 0, manual: false, touched: false, whole: false };
+    const state: Live = { indexer: null, timestamp: 0, step: 0, manual: false, whole: false, starting: false };
     live.current = state;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const end = (delay: number) => { timer ??= setTimeout(onEnd, delay); };
     const onIndexer = (indexer: Indexer) => {
       const fresh = !state.indexer;
       state.indexer = indexer;
-      show({ last: indexer.numAnimatedLeaves() });
-      if (!fresh) return;
+      const last = indexer.numAnimatedLeaves();
       const start = first.current;
-      if (start === 'play') {
-        if (indexer.numAnimatedLeaves() === 0) end(0);
-        else player.play();
-      } else {
-        stepTo(player, state, start, show);
-      }
+      state.starting = fresh && start === 'play' && last > 0;
+      show(state.starting ? { last, playing: true } : { last });
+      if (!fresh) return;
+      if (start !== 'play') stepTo(player, state, start, show);
+      else if (last > 0) player.play();
+      else timer = setTimeout(onEmpty, 0);
     };
     const onTimeline = ({ timestamp }: { timestamp: number }) => {
       state.timestamp = timestamp;
       if (state.manual || !state.indexer) return;
       state.step = madeAt(state.indexer, timestamp);
       show({ step: state.step });
+      // The last of the timeline may be told after the stop.
+      if (!state.whole && !state.starting) onStand(state.step);
     };
     const onPlaying = ({ playing, untilBoundary }: { playing: boolean; untilBoundary?: Boundary }) => {
       const whole = playing && untilBoundary !== 'move';
-      // Only a stop after a play through counts (the first value told may be from before it).
-      if (state.whole && !playing && !state.touched) {
-        void model.detailedTimelineInfo.get().then((info) => { if (info.atEnd && !state.touched) end(END_HOLD_MS); });
-      }
+      if (state.starting && !playing) return;
+      state.starting = false;
       state.whole = whole;
       show({ playing: whole });
+      if (state.indexer) onStand(whole ? 'play' : state.step);
     };
     model.indexer.addFreshListener(onIndexer);
     model.detailedTimelineInfo.addFreshListener(onTimeline);
@@ -182,14 +187,19 @@ export function useCasePlayback(player: PlayedPlayer | null, begin: PlaybackStar
       model.playingInfo.removeFreshListener(onPlaying);
       if (live.current === state) live.current = null;
     };
-  }, [player, onEnd, show]);
+  }, [player, onStand, onEmpty, show]);
 
   const current = shown.player === player && player ? shown : REST;
   const go = (to: number) => {
-    if (player && live.current) stepTo(player, live.current, to, show);
+    if (!player || !live.current) return;
+    stepTo(player, live.current, to, show);
+    onStand(live.current.step);
   };
   const toggle = () => {
     if (player && live.current) playOrPause(player, live.current);
   };
-  return { ready: current !== REST, step: current.step, last: current.last, playing: current.playing, go, toggle };
+  const replay = () => {
+    if (player && live.current) playFromStart(player, live.current);
+  };
+  return { ready: current !== REST, step: current.step, last: current.last, playing: current.playing, go, toggle, replay };
 }

@@ -66,7 +66,8 @@ without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
 once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
-move, and WebGL asked for once), and `verify-ja-pages.mts` (the pages under /ja: Japanese
+move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
+stays, drawing nothing, where its algorithm ends or is stopped), and `verify-ja-pages.mts` (the pages under /ja: Japanese
 in their HTML, hreflang and the sitemap, and the URL following the language
 shown).
 
@@ -105,8 +106,9 @@ shown).
   scramble), the timer and the result, built from `SolveScreens`
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
-  row's play button turns in place into a 3D cube playing that algorithm
-  (`CasePlayback`; cubing.js's own control panel is never shown). Between the
+  row's play button turns in place into a 3D cube playing that algorithm,
+  which stays where it ends or is stopped (`CasePlayback`; cubing.js's own
+  control panel is never shown). Between the
   case and its algorithms, links to the cases before and after, drawn small, step through the list's
   selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`).
   A solve's result, a solve's page and a practice time's page have, at their

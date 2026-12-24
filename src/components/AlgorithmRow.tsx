@@ -35,7 +35,7 @@ function playedTokens(moves: string, count: number): string[] | null {
  * moves (with its AUF as the list shows it) and its best time when it has
  * times, then what can be done with it, icons only: play it on the case's
  * cube (`onPlay`, in green; a stop while it is `playing`), edit and delete
- * (its times are the case's, on a page of their own). While it is played,
+ * (its times are the case's, on a page of their own). While it is on the cube,
  * `progress` (the moves made of how many) dims the moves made and
  * underlines the next, where they can be read one a word. The star is a button
  * on the others only; the starred one is a mark. `editForm` is the case's
