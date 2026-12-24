@@ -92,9 +92,9 @@ export function checkNoModels(paths) {
   return files.length;
 }
 
-/** Throws when the camera is in any of these builds. */
+/** Throws when the camera is in any of these builds. The server's source maps hold the public source, and nobody is sent them. */
 export function checkNoCamera(paths) {
-  const found = paths.flatMap(filesIn).map((file) => [file, marksIn(file)]).filter(([, marks]) => marks.length);
+  const found = paths.flatMap(filesIn).filter((file) => !(file.includes('.next/server') && file.endsWith('.map'))).map((file) => [file, marksIn(file)]).filter(([, marks]) => marks.length);
   if (existsSync(XCCONFIG)) found.push([XCCONFIG, [CAMERA_TEXT]]);
   if (found.length) throw new Error(`Only a build with the video reader's networks may have the camera:\n${found.map(([file, marks]) => `  ${file}: ${marks.join(', ')}`).join('\n')}`);
 }
