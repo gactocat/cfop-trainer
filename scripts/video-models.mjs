@@ -25,8 +25,8 @@ const RUNTIME = 'ort-wasm-simd-threaded.wasm';
 /** Read by ios/debug.xcconfig when it is there: the camera's code and its usage text. */
 const XCCONFIG = 'ios/video-reader.xcconfig';
 const CAMERA_TEXT = 'NSCameraUsageDescription';
-/** What the page and the app say of the camera only where they have it: its page, its frames' address, its plugin. */
-const CAMERA_MARKS = ['camera-solve', 'cfop-camera', 'CameraFramesPlugin', CAMERA_TEXT];
+/** What is only where the camera is: its screen, its frames' address, its plugin, its usage text. */
+const CAMERA_MARKS = ['CameraSolve.', 'cfop-camera://', 'CameraFramesPlugin', CAMERA_TEXT];
 
 /** The folder named in the environment, checked; null when none is. */
 export function modelsFolder() {
@@ -73,7 +73,7 @@ function unwanted(file) {
 
 const marksIn = (file) => {
   const bytes = readFileSync(file);
-  return CAMERA_MARKS.filter((mark) => file.includes(mark) || bytes.includes(mark));
+  return CAMERA_MARKS.filter((mark) => bytes.includes(mark));
 };
 
 function filesIn(path) {
@@ -112,7 +112,7 @@ if (import.meta.filename === process.argv[1]) {
   const models = Boolean(process.env[MODELS_VARIABLE]);
   try {
     if (named[0] === '--with') {
-      checkAll(named.slice(1), CAMERA_MARKS.slice(2));
+      checkAll(named.slice(1), CAMERA_MARKS);
       console.log('video-models: the networks and the camera are in it');
     } else if (named.length) {
       const count = checkNoModels(named);
