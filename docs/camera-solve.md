@@ -48,6 +48,12 @@ for is held as a JPEG and read after the stop, so a slow phone answers later,
 not differently. What tells the clock (`track-cube.ts`) sees fewer frames
 then; what settles the solve sees them all.
 
+With frames missing the tracker can lose the cube, and it does not find it
+again. So it allows for a turn on each frame left out, and the clock also
+stops when the cube looks solved by itself for a while, dated from when that
+began. Without the two the clock ran on in 7 of 16 tries at 10 frames a
+second; `verify-video-reader.mts --missed` checks it down to 5.
+
 The app's camera takes 30 frames a second on a queue of its own and hands on
 every other one, up to 30 waiting (2 MB each) while the page is busy. Center
 Stage is off and the frame rate is fixed, also in a dim room. The picture's
@@ -123,7 +129,7 @@ or that file is there.
 ```sh
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow]
-node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--missed]
 ```
 
 The first plays a video to Chrome's camera and uses the whole screen: the

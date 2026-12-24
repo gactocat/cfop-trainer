@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -30,13 +30,13 @@ import { createReader, cubeStateOf, endsSolved, type ReadSolve } from '@/lib/vid
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
 import { createLiveReader, flipPicture } from '@/lib/video-reader/live-reader';
-import { createCubeTracker, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
+import { createCubeTracker, createStopWatch, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -353,6 +353,33 @@ async function live(nets: Networks, { behind = false, mirrored = false } = {}) {
   sameMoves({ turns: solve.turns.map((turn) => ({ ...turn, t: turn.t + from })), holds: solve.holds.map((hold, i) => ({ ...hold, t: i ? hold.t + from : 0 })) });
 }
 
+/** The clock when a slow phone reads only some of the frames, left out at random: it always stops, never early, the last frame held for 15 s more. */
+async function missed() {
+  const facing = golden('R', 'int8'), softened = golden('L', 'float32');
+  const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
+  const solvedOn = golden('move', 'int8').findLastIndex((turn) => turn >= 0) + 1;
+  for (const part of [0.33, 0.5, 0.67]) {
+    const late: number[] = [];
+    for (let seed = 1; seed <= 6; seed++) {
+      let random = seed * 7919;
+      const tracker = createCubeTracker(start), stopWatch = createStopWatch();
+      let last = -1, running = false, stopped: number | null = null;
+      for (let index = 0; index < T + 15 * FRAMES_PER_SECOND && stopped === null; index++) {
+        random = (random * 1103515245 + 12345) & 0x7fffffff;
+        if (random / 0x7fffffff < part) continue;
+        const frame = Math.min(index, T - 1), faces = facing.subarray(frame * 3, frame * 3 + 3), colours = softened.subarray(frame * 162, frame * 162 + 162);
+        const { margin, moved } = tracker.next(faces, colours, index - last - 1);
+        last = index;
+        running ||= moved > MOVED;
+        if (running) stopped = stopWatch(margin, faces, colours, index);
+      }
+      assert.ok(stopped !== null && stopped >= solvedOn, `${part} of the frames left out, seed ${seed}: stop on ${stopped}, solved on ${solvedOn}`);
+      late.push(stopped - solvedOn);
+    }
+    say('missed', `${Math.round(part * 100)} % left out: stops ${late.join(', ')} frames after the last turn`);
+  }
+}
+
 assert.equal(differing(turnFacelets(turnFacelets(SOLVED_FACELETS, 0), 2), SOLVED_FACELETS), 0);
 assert.equal(SOLVED_FACELETS.length, FACELETS);
 const nets = await networks();
@@ -363,6 +390,7 @@ const PARTS: Record<string, () => Promise<void>> = {
   '--live': () => live(nets),
   '--live-behind': () => live(nets, { behind: true }),
   '--live-mirrored': () => live(nets, { mirrored: true }),
+  '--missed': missed,
 };
 for (const [name, part] of Object.entries(PARTS)) if (!only || only === name) await part();
 await nets.release();

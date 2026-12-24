@@ -17,7 +17,7 @@ import type { Box, Picture } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveOf, type ReadSolve } from '@/lib/video-reader/reader';
-import { createCubeTracker, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
+import { createCubeTracker, createStopWatch, MOVED } from '@/lib/video-reader/track-cube';
 
 /** Waiting for the scramble, scrambled as told, being solved, and over. */
 export type LivePhase = 'waiting' | 'ready' | 'running' | 'stopped';
@@ -86,7 +86,9 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
   let phase: LivePhase = 'waiting';
   let startedAt: number | null = null, stoppedAt: number | null = null;
   let first = 0;
-  let solvedFrames = 0;
+  const stopWatch = createStopWatch();
+  /** The last frame followed. */
+  let followed = 0;
   /** Stopped by the cube, not by hand. */
   let solved = false;
 
@@ -116,6 +118,7 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
 
   const follow = (facing: Int8Array, likelihoods: Float32Array, faces: number, index: number, time: number) => {
     if (phase === 'waiting') {
+      followed = index;
       if (!faces) return;
       if (matches(straight, facing, likelihoods, faces, index)) {
         phase = 'ready';
@@ -135,7 +138,8 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
       }
       return;
     }
-    const { margin, moved } = straight.tracker.next(facing, likelihoods);
+    const { margin, moved } = straight.tracker.next(facing, likelihoods, index - followed - 1);
+    followed = index;
     if (phase === 'ready' && moved > MOVED) {
       phase = 'running';
       startedAt = time;
@@ -145,10 +149,10 @@ export function createLiveReader(networks: Networks, { width, height }: { width:
       first = readings[0]?.index ?? index;
     }
     if (phase !== 'running') return;
-    solvedFrames = margin > SOLVED_MARGIN ? solvedFrames + 1 : 0;
-    if (solvedFrames >= SOLVED_FRAMES) {
+    const solvedAt = stopWatch(margin, facing, likelihoods, time);
+    if (solvedAt !== null) {
       phase = 'stopped';
-      stoppedAt = time;
+      stoppedAt = solvedAt;
       solved = true;
     }
   };
