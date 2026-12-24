@@ -4,7 +4,11 @@
 // them); changes are saved at once, and kept in an outbox on the device until
 // the server has them, so a solve timed offline is not lost. A failed save
 // is tried again by itself, after a wait that grows to a minute, and when
-// back online; the screen says nothing about it. When the server
+// back online; the screen says nothing about it. This does not wait for
+// the account to load, nor for anything to have read its list: once it is
+// known who is signed in, a solve is theirs. Before that it is kept on the
+// device, and goes to the first user the page finds signed in, unless it
+// finds a guest or cannot tell. When the server
 // cannot keep solves yet (its migration is not applied), a signed-in user
 // keeps them on the device as before.
 //
@@ -56,7 +60,12 @@ export interface SyncMemory<R = SolveRecord> {
   setImportDecision(userId: string, decision: ImportDecision): void;
 }
 
-export type SolveSource = { kind: 'waiting' } | { kind: 'device' } | { kind: 'account'; userId: string };
+/**
+ * Whose solves these are. Waiting: the lists cannot be read yet. With a
+ * user, their account has not loaded, but a solve is already theirs; null
+ * when it could not be told who is signed in, absent when not known yet.
+ */
+export type SolveSource = { kind: 'waiting'; userId?: string | null } | { kind: 'device' } | { kind: 'account'; userId: string };
 
 export interface SolvesSnapshot<R = SolveRecord> {
   /** error: the account's solves could not be loaded (new ones are still kept). */
@@ -191,6 +200,11 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   // Each user's solves as last loaded here (with the changes since), shown
   // while they load again and when that fails: memory only.
   const lastLoaded = new Map<string, Map<R['event'], readonly R[]>>();
+  // Kept on the device while it was not known yet who is signed in.
+  const unclaimed = new Map<string, R>();
+  // Lists being read, each with the changes to put over what is read: those
+  // waiting to be saved as it began and every one since, saved or not.
+  const reading = new Set<{ changes: Outbox<R> }>();
   // The device's solves missing from the account, worked out once per sign-in.
   let missingTask: { userId: string; generation: number; promise: Promise<R[]> } | null = null;
 
@@ -211,29 +225,50 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     listeners.forEach((l) => l());
   };
   const remembered = (owner: string, event: R['event']) => hint?.read(owner, event) ?? null;
-  const user = () => (source.kind === 'account' ? source.userId : null);
+  const user = () => (source.kind === 'device' ? null : source.userId ?? null);
   const inAccount = (event: R['event']) => {
     const where = snapshots.get(event)?.where;
     return user() !== null && where === 'account';
   };
 
-  async function load(event: R['event']) {
+  /** Change a user's outbox, and what is put over the lists being read. */
+  function amend(userId: string, edit: (outbox: Outbox<R>) => Outbox<R>): Outbox<R> {
+    const next = edit(memory.readOutbox(userId));
+    memory.writeOutbox(userId, next);
+    note(edit);
+    return next;
+  }
+  function note(edit: (outbox: Outbox<R>) => Outbox<R>) {
+    for (const list of reading) list.changes = edit(list.changes);
+  }
+
+  /** `kept`: solves already on the device, shown while its list is read. */
+  async function load(event: R['event'], kept: Outbox<R> = EMPTY_OUTBOX) {
+    const list = { changes: kept };
+    reading.add(list);
+    try { await read(event, list); }
+    finally { reading.delete(list); }
+  }
+
+  async function read(event: R['event'], list: { changes: Outbox<R> }) {
     const token = generation;
     const current = source;
     const fresh = () => token === generation;
     if (current.kind === 'waiting') {
-      set(event, LOADING);
+      // Only what is waiting to be saved: the account is not open yet.
+      const waiting = current.userId ? memory.readOutbox(current.userId) : EMPTY_OUTBOX;
+      set(event, { ...LOADING, solves: applyOutbox([], waiting, event) });
       return;
     }
     if (current.kind === 'device') {
-      set(event, { ...LOADING, where: 'device', had: remembered('device', event) });
+      set(event, { ...LOADING, where: 'device', solves: applyOutbox([], list.changes, event), had: remembered('device', event) });
       if (!device) {
         set(event, { status: 'unavailable', solves: [] });
         return;
       }
       try {
         const solves = await device.load(event);
-        if (fresh()) set(event, { status: 'ready', solves: [...solves].sort(newestFirst) });
+        if (fresh()) set(event, { status: 'ready', solves: applyOutbox(solves, list.changes, event) });
       } catch {
         if (fresh()) set(event, { status: 'unavailable' });
       }
@@ -241,6 +276,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     }
     const userId = current.userId;
     const outbox = memory.readOutbox(userId);
+    list.changes = outbox;
     // What is known already shows while loading, and stays if it fails: the
     // solves last loaded here, and what is waiting to be saved.
     const atHand = () => applyOutbox(lastLoaded.get(userId)?.get(event) ?? [], memory.readOutbox(userId), event);
@@ -264,7 +300,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     if (!fresh()) return;
     for (const s of solves) knownTo(userId).add(s.id);
     loadedFor(userId).add(event);
-    set(event, { status: 'ready', solves: applyOutbox(solves, outbox, event), failed: false });
+    set(event, { status: 'ready', solves: applyOutbox(solves, list.changes, event), failed: false });
     await offerOrImport(userId);
     void flush();
   }
@@ -318,21 +354,23 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   }
 
   async function bringIn(userId: string, records: readonly R[]) {
-    const outbox = memory.readOutbox(userId);
-    const upserts = { ...outbox.upserts };
-    for (const record of records) {
-      if (knownTo(userId).has(record.id)) continue;
-      upserts[record.id] = record;
-      knownTo(userId).add(record.id);
-    }
-    const next = { upserts, deletes: outbox.deletes.filter((id) => !(id in upserts)) };
-    memory.writeOutbox(userId, next);
+    const next = claim(userId, records.filter((record) => !knownTo(userId).has(record.id)));
     memory.setImportDecision(userId, 'imported');
     for (const kind of accountKinds()) {
       const current = snapshots.get(kind)?.solves ?? [];
       set(kind, { solves: applyOutbox(current, next, kind), offer: 0, unsaved: outboxSize(next) });
     }
     await flush();
+  }
+
+  /** Put solves from the device into a user's outbox. */
+  function claim(userId: string, records: readonly R[]): Outbox<R> {
+    const upserts = Object.fromEntries(records.map((record) => [record.id, record]));
+    for (const { id } of records) knownTo(userId).add(id);
+    return amend(userId, (outbox) => ({
+      upserts: { ...outbox.upserts, ...upserts },
+      deletes: outbox.deletes.filter((id) => !(id in upserts)),
+    }));
   }
 
   /** Send the outbox to the server, a batch at a time; what changed meanwhile stays for the next round. */
@@ -349,6 +387,10 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       for (let i = 0; i < upserts.length; i += SAVE_BATCH) await account.save(userId, upserts.slice(i, i + SAVE_BATCH));
       for (let i = 0; i < outbox.deletes.length; i += SAVE_BATCH) await account.remove(userId, outbox.deletes.slice(i, i + SAVE_BATCH));
       if (user() !== userId) return;
+      // Out of the outbox, they stay at hand while their list is read again.
+      const lists = lastLoaded.get(userId) ?? new Map<R['event'], readonly R[]>();
+      for (const event of new Set([...lists.keys(), ...upserts.map((r) => r.event)])) lists.set(event, applyOutbox(lists.get(event) ?? [], outbox, event));
+      lastLoaded.set(userId, lists);
       const now = memory.readOutbox(userId);
       const left: Outbox<R> = {
         // Read back from storage, so compare by content: an edit made while saving stays.
@@ -377,10 +419,10 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   /** Change the account's copy: through the outbox, shown at once. */
   function change(event: R['event'], userId: string, id: string, edit: (outbox: Outbox<R>) => Outbox<R>) {
     knownTo(userId).add(id);
-    const next = edit(memory.readOutbox(userId));
-    memory.writeOutbox(userId, next);
-    const current = snapshots.get(event)?.solves ?? [];
-    set(event, { solves: applyOutbox(current, next, event), unsaved: outboxSize(next) });
+    const next = amend(userId, edit);
+    // A list not read yet is read when it is asked for.
+    const current = snapshots.get(event);
+    if (current) set(event, { solves: applyOutbox(current.solves, next, event), unsaved: outboxSize(next) });
     void flush();
   }
 
@@ -388,16 +430,38 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     upserts: { ...outbox.upserts, [record.id]: record },
     deletes: outbox.deletes.filter((id) => id !== record.id),
   });
+  const take = (outbox: Outbox<R>, id: string): Outbox<R> => {
+    const upserts = { ...outbox.upserts };
+    delete upserts[id];
+    return { upserts, deletes: outbox.deletes.includes(id) ? outbox.deletes : [...outbox.deletes, id] };
+  };
+  /** Change the device's copy, shown at once in a list that was read. */
+  function changeDevice(event: R['event'], edit: (outbox: Outbox<R>) => Outbox<R>) {
+    note(edit);
+    const current = snapshots.get(event);
+    if (current) set(event, { solves: applyOutbox(current.solves, edit(EMPTY_OUTBOX), event) });
+  }
+  /** Whose a change is: the signed-in user's, or null when the device keeps it. */
+  const ownerOfChange = (event: R['event']) => (snapshots.get(event)?.where === 'device-for-account' ? null : user());
 
   /** Where solves come from now: waiting while the account is decided, the device, or an account. */
   function setSource(next: SolveSource) {
-    const same = next.kind === source.kind && (next.kind !== 'account' || (source.kind === 'account' && source.userId === next.userId));
-    if (same) return;
+    const whose = (s: SolveSource) => (s.kind === 'device' ? null : s.userId);
+    if (next.kind === source.kind && whose(next) === whose(source)) return;
     source = next;
     generation++;
     cancelRetry();
     failures = 0;
-    for (const event of snapshots.keys()) void load(event);
+    const kept: Outbox<R> = { upserts: Object.fromEntries(unclaimed), deletes: [] };
+    const userId = user();
+    if (userId && unclaimed.size > 0) {
+      // Kept while it was not known who is signed in: theirs, and no longer the device's.
+      claim(userId, [...unclaimed.values()]);
+      for (const id of unclaimed.keys()) void device?.remove(id).catch(() => {});
+    }
+    if (whose(next) !== undefined) unclaimed.clear();
+    for (const event of snapshots.keys()) void load(event, next.kind === 'device' ? kept : undefined);
+    void flush();
   }
 
   return {
@@ -424,27 +488,23 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     },
     /** Keep a new solve, or a changed one (a penalty set or taken off). */
     async save(record: R): Promise<void> {
-      const userId = user();
-      if (userId && (inAccount(record.event) || snapshots.get(record.event)?.status === 'error')) {
+      const userId = ownerOfChange(record.event);
+      if (userId) {
         change(record.event, userId, record.id, (outbox) => put(outbox, record));
         return;
       }
-      const current = snapshots.get(record.event)?.solves ?? [];
-      set(record.event, { solves: [record, ...current.filter((s) => s.id !== record.id)].sort(newestFirst) });
+      if (source.kind === 'waiting' && source.userId === undefined) unclaimed.set(record.id, record);
+      changeDevice(record.event, (outbox) => put(outbox, record));
       await device?.put(record);
     },
     async remove(event: R['event'], id: string): Promise<void> {
-      const userId = user();
-      if (userId && (inAccount(event) || snapshots.get(event)?.status === 'error')) {
-        change(event, userId, id, (outbox) => {
-          const upserts = { ...outbox.upserts };
-          delete upserts[id];
-          return { upserts, deletes: outbox.deletes.includes(id) ? outbox.deletes : [...outbox.deletes, id] };
-        });
+      const userId = ownerOfChange(event);
+      if (userId) {
+        change(event, userId, id, (outbox) => take(outbox, id));
         return;
       }
-      const current = snapshots.get(event)?.solves ?? [];
-      set(event, { solves: current.filter((s) => s.id !== id) });
+      unclaimed.delete(id);
+      changeDevice(event, (outbox) => take(outbox, id));
       await device?.remove(id);
     },
     /** Bring the device's solves (of every kind) into the account: the offer, from any kind's page. */
@@ -476,10 +536,9 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
       }
       void flush();
     },
-    /** Changes of every kind the server does not have yet (0 for a guest). */
+    /** Changes of every kind the server does not have yet (0 for a guest, or before the account has loaded). */
     unsaved(): number {
-      const userId = user();
-      return userId ? outboxSize(memory.readOutbox(userId)) : 0;
+      return source.kind === 'account' ? outboxSize(memory.readOutbox(source.userId)) : 0;
     },
   };
 }

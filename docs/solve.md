@@ -964,6 +964,18 @@ Where they are kept (`lib/solve/solve-library.ts`, wired in
   (`cfop:solve-outbox:v1`) until the server has it, so a solve timed offline
   is saved later. Saving shows nothing: a failed save is tried again by
   itself (after 2 s, then longer, up to a minute) and when back online.
+- A signed-in user's solve goes to their outbox whenever it is finished,
+  whether or not anything has read the list or the account has loaded (solve
+  pages do not wait for it, `AccountBoundary`). Until it has, the session on
+  the device says who is signed in (`storedUserId` in `lib/supabase.ts`,
+  `solveSource` in `solve-store.ts`), also when the app was opened offline
+  with a session it could not renew and goes on as a guest's. An outbox is
+  sent only with its own user's session. While it is not known who is signed
+  in, a solve is kept on the device: it goes to the user the page then
+  finds, and stays the device's when that is a guest or cannot be told, or
+  when the page was closed first. Changes made while a list is being read are put over it.
+  `scripts/verify-solves-reach-account.mts` checks this in the browser with a
+  stand-in Supabase.
 - Signing in offers to bring the device's solves into the account, once per
   account and device (`cfop:solve-import:v1`). Choosing to import device data
   at the first sign-in brings them in without asking. Ids are kept, so an

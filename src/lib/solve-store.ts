@@ -17,6 +17,7 @@ import {
   type LibraryRecord,
   type Outbox,
   type SolvesHint,
+  type SolveSource,
   type SolvesSnapshot,
   type SyncMemory,
 } from '@/lib/solve/solve-library';
@@ -25,7 +26,7 @@ import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } fro
 import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
 import { openDatabase, within } from '@/lib/indexed-db';
 import { addLeaveGuard, writeCounter } from '@/lib/leave-guard';
-import { getSupabase, isAuthConfigured } from '@/lib/supabase';
+import { getSupabase, isAuthConfigured, storedUserId } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
 
@@ -156,30 +157,35 @@ function readJSON<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJSON(key: string, value: unknown) {
-  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: kept in memory only */ }
+/** Whether it was written: storage can be full or blocked. */
+function writeJSON(key: string, value: unknown): boolean {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
-/** Each user's changes the server does not have yet, kept under `key`. */
+/**
+ * Each user's changes the server does not have yet, kept under `key`. Read
+ * from storage every time, so a tab never writes over what another added; in
+ * memory only while they cannot be written there.
+ */
 function outboxMemory<R>(key: string, parse: (raw: unknown) => R | null): Pick<SyncMemory<R>, 'readOutbox' | 'writeOutbox'> {
   const outboxes = new Map<string, Outbox<R>>();
   return {
     readOutbox(userId) {
-      if (!outboxes.has(userId)) {
-        const stored = readJSON<Record<string, Outbox<unknown>>>(key, {})[userId];
-        const upserts = Object.fromEntries(Object.entries(stored?.upserts ?? {})
-          .map(([id, raw]) => [id, parse(raw)] as const)
-          .filter((entry): entry is readonly [string, R] => entry[1] !== null));
-        outboxes.set(userId, { upserts, deletes: Array.isArray(stored?.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] });
-      }
-      return outboxes.get(userId) ?? EMPTY_OUTBOX;
+      const unwritten = outboxes.get(userId);
+      if (unwritten) return unwritten;
+      const stored = readJSON<Record<string, Outbox<unknown>>>(key, {})[userId];
+      if (!stored) return EMPTY_OUTBOX;
+      const upserts = Object.fromEntries(Object.entries(stored.upserts ?? {})
+        .map(([id, raw]) => [id, parse(raw)] as const)
+        .filter((entry): entry is readonly [string, R] => entry[1] !== null));
+      return { upserts, deletes: Array.isArray(stored.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] };
     },
     writeOutbox(userId, outbox) {
-      outboxes.set(userId, outbox);
       const all = readJSON<Record<string, Outbox<R>>>(key, {});
       if (Object.keys(outbox.upserts).length === 0 && outbox.deletes.length === 0) delete all[userId];
       else all[userId] = outbox;
-      writeJSON(key, all);
+      if (writeJSON(key, all)) outboxes.delete(userId);
+      else outboxes.set(userId, outbox);
     },
   };
 }
@@ -253,14 +259,27 @@ let started = false;
 // Set by developer mode's reset: the solves no longer follow sign-in.
 let halted = false;
 
+/**
+ * Whose solves are kept now. A solve page is open before the account has
+ * loaded, so until then the session on this device says who is signed in,
+ * also where the app goes on as a guest's because the session could not be
+ * renewed (opened offline). Only that user's own session can send them.
+ */
+function solveSource(): SolveSource {
+  const { mode, userId, error } = getPersistenceSnapshot();
+  if (userId) return { kind: mode === 'account' ? 'account' : 'waiting', userId };
+  const stored = storedUserId();
+  if (stored) return { kind: mode === 'guest' ? 'account' : 'waiting', userId: stored };
+  if (mode === 'guest') return { kind: 'device' };
+  return { kind: 'waiting', userId: error ? null : undefined };
+}
+
 function follow() {
   if (halted) return;
-  const state = getPersistenceSnapshot();
-  const source = state.mode === 'guest' ? { kind: 'device' as const }
-    : state.mode === 'account' && state.userId ? { kind: 'account' as const, userId: state.userId }
-      : { kind: 'waiting' as const };
+  const source = solveSource();
   library.setSource(source);
-  practiceLibrary.setSource(source);
+  // An attempt is kept where its time is: on the device while the app goes on as a guest's.
+  practiceLibrary.setSource(getPersistenceSnapshot().mode === 'guest' ? { kind: 'device' } : source);
 }
 
 function start() {
@@ -280,6 +299,13 @@ function start() {
   addLeaveGuard(() => unsaved() || deviceWrites.held());
 }
 
+/** A library about to be changed: following, as nothing may have read a list yet, and up to date on who is signed in. */
+function ready<L>(changed: L): L {
+  start();
+  follow();
+  return changed;
+}
+
 export function getSolvesSnapshot(event: SolveEvent): SolvesSnapshot {
   start();
   return library.getSnapshot(event);
@@ -295,16 +321,16 @@ export function getPracticeSolvesSnapshot(event: PracticeEvent): SolvesSnapshot<
 }
 export const getPracticeSolvesServerSnapshot = (): SolvesSnapshot<PracticeSolveRecord> => PRACTICE_LOADING;
 export const subscribePracticeSolves = (listener: () => void) => practiceLibrary.subscribe(listener);
-export const savePracticeSolve = (record: PracticeSolveRecord) => practiceLibrary.save(record);
-export const deletePracticeSolve = (event: PracticeEvent, id: string) => practiceLibrary.remove(event, id);
+export const savePracticeSolve = (record: PracticeSolveRecord) => ready(practiceLibrary).save(record);
+export const deletePracticeSolve = (event: PracticeEvent, id: string) => ready(practiceLibrary).remove(event, id);
 
 /**
  * Keep a solve, or keep a change to one (a penalty). It shows at once. One
  * of developer mode's sample solves is turned away (its star and Delete are
  * off on its page besides).
  */
-export const saveSolve = (record: SolveRecord): Promise<void> => (isSampleId(record.id) ? Promise.resolve() : library.save(record));
-export const deleteSolve = (event: SolveEvent, id: string): Promise<void> => (isSampleId(id) ? Promise.resolve() : library.remove(event, id));
+export const saveSolve = (record: SolveRecord): Promise<void> => (isSampleId(record.id) ? Promise.resolve() : ready(library).save(record));
+export const deleteSolve = (event: SolveEvent, id: string): Promise<void> => (isSampleId(id) ? Promise.resolve() : ready(library).remove(event, id));
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
 export const retrySolveSync = (event: SolveEvent) => library.retry(event);

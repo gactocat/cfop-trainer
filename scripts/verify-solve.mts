@@ -713,7 +713,7 @@ function feed(session: CubeSolveSession, alg: string) {
     const decisions = new Map<string, ImportDecision>(decision ? [['u1', decision]] : []);
     // hang: the account's load never answers (a request WebKit left behind in the background).
     const failures = { save: 0, load: 0, device: 0, hang: 0 };
-    const gate: { held: Promise<void> | null } = { held: null };
+    const gate: { held: Promise<void> | null; reading: Promise<void> | null } = { held: null, reading: null };
     let online = true;
     const device: DeviceSolves = {
       load: async (event) => {
@@ -729,7 +729,9 @@ function feed(session: CubeSolveSession, alg: string) {
         if (missing) throw missingError();
         if (failures.hang > 0) { failures.hang--; return new Promise<never>(() => {}); }
         if (failures.load > 0) { failures.load--; throw Object.assign(new Error('offline'), { status: 0 }); }
-        return [...serverRows.values()];
+        const rows = [...serverRows.values()];
+        if (gate.reading) await gate.reading;
+        return rows;
       },
       save: async (_user, records) => {
         if (gate.held) await gate.held;
@@ -991,6 +993,134 @@ function feed(session: CubeSolveSession, alg: string) {
     await settle();
     const snap = w.library.getSnapshot('cfop');
     ok(snap.status === 'ready' && eqIds(snap.solves, ['01']), 'back in the foreground: the device is read again');
+  }
+  // A list nothing has read (case practice opened straight): still the account's.
+  {
+    const w = world({ server: [solve(1)] });
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    await w.library.save(solve(2));
+    await settle();
+    ok(w.serverRows.has(solve(2).id) && w.deviceRows.size === 0, 'no list read: a solve goes to the account, not the device');
+    w.library.getSnapshot('cfop');
+    await settle(); await settle();
+    ok(w.library.getSnapshot('cfop').status === 'ready' && eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']), 'and the list asked for later is read');
+    const gone = world({ server: [solve(1)] });
+    gone.library.setSource({ kind: 'account', userId: 'u1' });
+    await gone.library.remove('cfop', solve(1).id);
+    await settle();
+    eq(gone.serverRows.size, 0, 'no list read: a delete reaches the account');
+    const guest = world({ onDevice: [solve(1)] });
+    guest.library.setSource({ kind: 'device' });
+    await guest.library.save(solve(2));
+    guest.library.getSnapshot('cfop');
+    await settle();
+    ok(guest.library.getSnapshot('cfop').status === 'ready' && eqIds(guest.library.getSnapshot('cfop').solves, ['02', '01']), 'a guest\'s is on the device and listed with the rest');
+  }
+  // Signed in, the account not loaded: a solve is the user's at once.
+  {
+    const w = world({ server: [solve(1)], onDevice: [solve(9)], decision: 'imported' });
+    w.setOnline(false);
+    w.library.setSource({ kind: 'waiting', userId: 'u1' });
+    w.library.getSnapshot('cfop');
+    await settle();
+    await w.library.save(solve(2));
+    await w.library.save(solve(3));
+    await w.library.save(withPenalty(solve(2), 'dnf'));
+    await w.library.remove('cfop', solve(3).id);
+    ok(w.outboxes.get('u1')!.upserts[solve(2).id].penalty === 'dnf' && !w.deviceRows.has(solve(2).id), 'before the account loads: in the user\'s outbox, with its penalty');
+    ok(eqIds(w.library.getSnapshot('cfop').solves, ['02']), 'and shown, the deleted one gone');
+    eq(w.library.unsaved(), 0, 'leaving asks nothing before the account loads, as before');
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    ok(eqIds(w.library.getSnapshot('cfop').solves, ['02']), 'it stays shown while the list is read');
+    w.setOnline(true);
+    w.library.resume();
+    await settle(); await settle();
+    ok(eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']) && w.serverRows.get(solve(2).id)!.penalty === 'dnf' && !w.serverRows.has(solve(3).id), 'then it is in the account and the list, and the deleted one is not');
+    ok(w.library.getSnapshot('cfop').offer === 0 && !w.serverRows.has(solve(9).id) && w.deviceRows.has(solve(9).id), 'what was on the device already is not brought in');
+    // Sent before the account's list is read, which then fails: still shown.
+    const early = world({ server: [solve(1)] });
+    early.library.setSource({ kind: 'waiting', userId: 'u1' });
+    early.library.getSnapshot('cfop');
+    await early.library.save(solve(2));
+    await settle();
+    ok(early.serverRows.has(solve(2).id), 'online it is sent without waiting for the account to load');
+    early.failures.load = 1;
+    early.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(early.library.getSnapshot('cfop').status === 'error' && eqIds(early.library.getSnapshot('cfop').solves, ['02']), 'sent, it stays shown when the list then fails to load');
+  }
+  // Not known yet who is signed in: the device keeps it, and it goes to the first user found, or to no one.
+  {
+    const start = async (changes?: (w: ReturnType<typeof world>) => Promise<void>) => {
+      const w = world({ onDevice: [solve(9)], decision: 'imported' });
+      w.library.setSource({ kind: 'waiting', userId: null });
+      w.library.setSource({ kind: 'waiting' });
+      w.library.getSnapshot('cfop');
+      await settle();
+      await w.library.save(solve(2));
+      ok(w.deviceRows.has(solve(2).id) && w.outboxes.size === 0, 'not known who is signed in: safe on the device');
+      await changes?.(w);
+      return w;
+    };
+    const everywhere = (w: ReturnType<typeof world>) => w.serverRows.has(solve(2).id) || [...w.outboxes.values()].some((o) => solve(2).id in o.upserts);
+    const found = await start((w) => w.library.save(withPenalty(solve(2), 'plus2')));
+    found.library.setSource({ kind: 'waiting', userId: 'u1' });
+    await settle();
+    found.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(found.serverRows.get(solve(2).id)?.penalty === 'plus2' && !found.deviceRows.has(solve(2).id), 'found signed in: the user\'s, and no longer the device\'s');
+    ok(found.deviceRows.has(solve(9).id) && !found.serverRows.has(solve(9).id), 'the device\'s others stay where they are');
+    const guest = await start();
+    guest.library.setSource({ kind: 'device' });
+    ok(eqIds(guest.library.getSnapshot('cfop').solves, ['02']), 'found a guest: still shown');
+    await settle();
+    ok(eqIds(guest.library.getSnapshot('cfop').solves, ['09', '02']) || eqIds(guest.library.getSnapshot('cfop').solves, ['02', '09']), 'and among the device\'s');
+    guest.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(!everywhere(guest) && guest.deviceRows.has(solve(2).id), 'a guest\'s solve does not go to who signs in after');
+    const unsure = await start();
+    unsure.library.setSource({ kind: 'waiting', userId: null });
+    unsure.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(!everywhere(unsure) && unsure.deviceRows.has(solve(2).id), 'nor one made where it could not be told');
+    const deleted = await start((w) => w.library.remove('cfop', solve(2).id));
+    deleted.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(!everywhere(deleted) && !deleted.deviceRows.has(solve(2).id), 'one deleted meanwhile does not come back');
+  }
+  // Another user on the same device: each keeps their own.
+  {
+    const w = world({});
+    w.setOnline(false);
+    w.library.setSource({ kind: 'waiting', userId: 'u1' });
+    w.library.getSnapshot('cfop');
+    await w.library.save(solve(2));
+    w.setOnline(true);
+    w.library.setSource({ kind: 'device' });
+    await settle();
+    eq(w.library.getSnapshot('cfop').solves.length, 0, 'signed out: a user\'s unsent solve is not the guest\'s');
+    w.library.setSource({ kind: 'account', userId: 'u2' });
+    await settle(); await settle();
+    ok(w.serverRows.size === 0 && w.library.getSnapshot('cfop').solves.length === 0 && w.library.getSnapshot('cfop').offer === 0, 'nor another user\'s, and is not offered to them');
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    await settle(); await settle();
+    ok(w.serverRows.has(solve(2).id), 'its own user signed in again: sent');
+  }
+  // Changes made while the list is being read, sent before it answers with the list from before them.
+  {
+    const w = world({ server: [solve(1), solve(4)] });
+    let answer!: () => void;
+    w.gate.reading = new Promise<void>((resolve) => { answer = resolve; });
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    w.library.getSnapshot('cfop');
+    await settle();
+    await w.library.save(solve(2));
+    await w.library.remove('cfop', solve(4).id);
+    await settle();
+    ok(w.serverRows.has(solve(2).id) && !w.serverRows.has(solve(4).id) && eqIds(w.library.getSnapshot('cfop').solves, ['02']), 'while the list is read: saved, and shown at once');
+    answer();
+    await settle(); await settle();
+    ok(w.library.getSnapshot('cfop').status === 'ready' && eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']), 'the list read then keeps the new solve and not the deleted one');
   }
   // Halted (developer mode's reset): waits for the save on its way, then sends nothing more.
   {

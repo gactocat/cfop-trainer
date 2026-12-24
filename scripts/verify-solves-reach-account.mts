@@ -1,0 +1,348 @@
+// Run with Node 24, against the built app with a stand-in Supabase:
+//   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake npm run build
+//   npm start -- -p 3100
+//   npx playwright install chromium   # once
+//   node scripts/verify-solves-reach-account.mts [base URL]
+//
+// A signed-in user's solves reach the account whenever they are finished
+// (docs/solve.md, "Where they are kept"): before the account has loaded or
+// its load has failed, offline, while the list is being read, with the page
+// closed right after, and in case practice opened straight. A guest's stay on
+// the device, and nobody's go to someone else. The stand-in is in the
+// browser's requests; nothing reaches a real Supabase.
+import assert from 'node:assert/strict';
+import { chromium, type Page } from 'playwright';
+
+const BASE = (process.argv[2] ?? 'http://localhost:3100').replace(/\/$/, '');
+const SUPABASE = 'http://127.0.0.1:54321';
+const SESSION_KEY = 'sb-127-auth-token';
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+type Solve = { id: string; event: string; recordedAt: string; penalty?: string; favorite?: boolean };
+
+const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function person(name: string, digit: number) {
+  const id = `00000000-0000-4000-8000-00000000000${digit}`;
+  const now = Math.floor(Date.now() / 1000);
+  const user = { id, aud: 'authenticated', role: 'authenticated', email: `${name}@example.test`, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  /** A session good for `seconds` more; one that has ended has to be renewed first. */
+  const session = (seconds = 86_400) => ({
+    access_token: `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url({ sub: id, aud: 'authenticated', role: 'authenticated', exp: now + seconds })}.sig`,
+    token_type: 'bearer', expires_in: 3600, expires_at: now + seconds, refresh_token: `refresh-${id}`, user,
+  });
+  return { id, user, session };
+}
+const ANN = person('ann', 1);
+const BEN = person('ben', 2);
+
+const browser = await chromium.launch();
+
+/** A device with a browser of its own, and the server's side of both accounts. */
+async function device() {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 1000 }, locale: 'en-US', serviceWorkers: 'block' });
+  context.setDefaultTimeout(10_000);
+  const accounts = new Map([ANN, BEN].map(({ id }) => [id, { solves: [] as Solve[], data: {} as Record<string, string>, revision: 1 }]));
+  /** How each request is answered: at once, never, held until let go, or not at all (no connection). */
+  const answers: Record<'account' | 'list' | 'save' | 'token', 'yes' | 'never' | 'no' | Promise<void>> = { account: 'yes', list: 'yes', save: 'yes', token: 'yes' };
+  await context.route(`${SUPABASE}/**`, async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const { pathname, searchParams } = new URL(request.url());
+    const json = (value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
+    const kind = pathname === '/rest/v1/account_data' ? 'account' : pathname === '/rest/v1/solves' ? 'list'
+      : pathname.startsWith('/auth/v1/token') ? 'token' : pathname.includes('/rpc/') ? 'save' : null;
+    const answer = kind ? answers[kind] : 'yes';
+    if (answer === 'never') return;
+    if (answer === 'no') return route.abort();
+    if (pathname.startsWith('/auth/v1/token')) return json([ANN, BEN].find(({ id, user }) => [id, user.email].some((name) => request.postData()?.includes(name)))!.session());
+    // Whose token it is decides, as the server's own checks do.
+    const token = request.headers().authorization?.split('.')[1];
+    const who = token ? (JSON.parse(Buffer.from(token, 'base64url').toString()) as { sub?: string }).sub : undefined;
+    const account = who ? accounts.get(who) : undefined;
+    if (!account) return json({ code: '42501', message: 'permission denied' }, 401);
+    if (pathname === '/auth/v1/user') return json([ANN, BEN].find(({ id }) => id === who)!.user);
+    const body = JSON.parse(request.postData() ?? '{}') as { p_solves?: Solve[]; p_ids?: string[]; p_expected_user_id?: string; p_data?: Record<string, string> };
+    if (body.p_expected_user_id && body.p_expected_user_id !== who) return json({ code: '28000', message: 'Account session changed' }, 403);
+    if (pathname.endsWith('/is_developer')) return json(false);
+    if (pathname.endsWith('/save_account_data')) {
+      account.data = body.p_data ?? account.data;
+      return json(++account.revision);
+    }
+    if (pathname.endsWith('/save_solves')) {
+      for (const solve of body.p_solves!) account.solves = [...account.solves.filter((s) => s.id !== solve.id), solve];
+      return json(body.p_solves!.length);
+    }
+    if (pathname.endsWith('/delete_solves')) {
+      account.solves = account.solves.filter((s) => !body.p_ids!.includes(s.id));
+      return json(1);
+    }
+    if (kind === 'account') {
+      const row = { data: account.data, revision: account.revision };
+      return json((request.headers().accept ?? '').includes('vnd.pgrst.object') ? row : [row]);
+    }
+    if (kind === 'list') {
+      // As it is when asked for, however late the answer comes.
+      const rows = account.solves.filter((s) => `eq.${s.event}` === searchParams.get('event')).map((record) => ({ record }));
+      if (typeof answer === 'object') await answer;
+      return json(rows);
+    }
+    return json([]);
+  });
+  let page = await context.newPage();
+  /** Another visit to a page on this device; the one open is closed as it is. */
+  const visit = async (path: string) => {
+    await page.close();
+    page = await context.newPage();
+    await page.goto(`${BASE}${path}`);
+    return page;
+  };
+  /** Who is signed in on the device. Each has already chosen what to do with its solves, so none is brought in by choice. */
+  const signIn = async (session: object | null) => {
+    await visit('/icon.svg');
+    await page.evaluate(({ key, session, ids }) => {
+      if (session) localStorage.setItem(key, JSON.stringify(session));
+      else localStorage.removeItem(key);
+      for (const kind of ['solve', 'practice-solve']) localStorage.setItem(`cfop:${kind}-import:v1`, JSON.stringify(Object.fromEntries(ids.map((id) => [id, 'imported']))));
+    }, { key: SESSION_KEY, session, ids: [ANN.id, BEN.id] });
+  };
+  const solvesOf = (who: typeof ANN, event = 'cfop') => accounts.get(who.id)!.solves.filter((s) => s.event === event);
+  return { context, answers, visit, signIn, solvesOf, get page() { return page; }, close: () => context.close() };
+}
+type Device = Awaited<ReturnType<typeof device>>;
+
+/** A solve timed by hand. By pointer: Space waits for the account to be writable. */
+async function solve(d: Device, mode = 'cfop', opened = async () => {}) {
+  const page = await d.visit(`/solve/${mode}`);
+  await page.waitForFunction(() => /[RUFLDB]['2]? [RUFLDB]['2]? [RUFLDB]/.test(document.querySelector('main')?.textContent ?? ''));
+  await opened();
+  await time(page);
+}
+async function time(page: Page) {
+  // A tap starts the inspection where there is one, then a hold and a press; again when a busy machine missed one.
+  await page.mouse.click(550, 600);
+  for (let tries = 1; ; tries++) {
+    await page.waitForTimeout(400);
+    await page.mouse.down();
+    await page.waitForTimeout(900);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    if (await page.locator(RESULT).count() === 0) await page.mouse.click(550, 600);
+    try { return await page.locator(RESULT).waitFor({ timeout: 2500 }); }
+    catch (error) { if (tries === 4) throw error; }
+  }
+}
+/** Offline once the page has its code, which the service worker keeps in a real visit. */
+async function goOffline(d: Device) {
+  await d.page.waitForLoadState('networkidle');
+  await d.page.waitForTimeout(1000);
+  await d.context.setOffline(true);
+}
+const RESULT = '[data-ui="ResultHead"]';
+const ROW = '[data-ui="SolveRow"]';
+const OFFER = '[data-ui="ImportOffer"]';
+
+async function until(name: string, test: () => boolean | Promise<boolean>, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 50))) if (await test()) return;
+  assert.fail(name);
+}
+const onDevice = (page: Page) => page.evaluate(() => new Promise<string[]>((resolve, reject) => {
+  const request = indexedDB.open('cfop-solves', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const all = request.result.transaction('solves').objectStore('solves').getAll();
+    all.onsuccess = () => { request.result.close(); resolve((all.result as { event: string }[]).map((s) => s.event)); };
+  };
+}));
+/** Opened again with everything answering: in the account once, and in the records. */
+async function arrives(d: Device, mode = 'cfop') {
+  await d.context.setOffline(false);
+  Object.assign(d.answers, { account: 'yes', list: 'yes', save: 'yes', token: 'yes' });
+  const page = await d.visit(`/solve/${mode}/records`);
+  await until('it is in the records after reopening', async () => await page.locator(ROW).count() === 1);
+  await until('it reaches the account', () => d.solvesOf(ANN, mode).length === 1);
+}
+
+const cases: Record<string, (d: Device) => Promise<void>> = {
+  async 'finished before the account has loaded, page closed at once'(d) {
+    await d.signIn(ANN.session());
+    Object.assign(d.answers, { account: 'never', save: 'never' });
+    await solve(d);
+    await arrives(d);
+    assert.deepEqual(await onDevice(d.page), [], 'the account has it, not the device');
+  },
+  async 'the same in another mode'(d) {
+    await d.signIn(ANN.session());
+    Object.assign(d.answers, { account: 'never', save: 'never' });
+    await solve(d, 'cross');
+    await arrives(d, 'cross');
+  },
+  async 'finished after the account failed to load'(d) {
+    await d.signIn(ANN.session());
+    d.answers.account = 'no';
+    await solve(d);
+    await until('it is sent all the same', () => d.solvesOf(ANN).length === 1);
+    await arrives(d);
+  },
+  async 'offline'(d) {
+    await d.signIn(ANN.session());
+    Object.assign(d.answers, { account: 'no', list: 'no', save: 'no', token: 'no' });
+    await solve(d, 'cfop', () => goOffline(d));
+    await arrives(d);
+  },
+  async 'offline, with a session to be renewed'(d) {
+    await d.signIn(ANN.session(-3600));
+    Object.assign(d.answers, { account: 'no', list: 'no', save: 'no', token: 'no' });
+    await solve(d, 'cfop', () => goOffline(d));
+    assert.deepEqual(await onDevice(d.page), [], 'not left as a guest\'s');
+    await arrives(d);
+  },
+  async 'finished while the list is read; the list then has it'(d) {
+    await d.signIn(ANN.session());
+    let answer!: () => void;
+    d.answers.list = new Promise<void>((resolve) => { answer = resolve; });
+    await solve(d);
+    await until('it is saved', () => d.solvesOf(ANN).length === 1);
+    answer();
+    await d.page.waitForTimeout(800);
+    assert.equal(await d.page.locator(RESULT).count(), 1, 'the result stays');
+    await d.page.locator('a[href*="/solve/cfop/records"]').first().click();
+    await d.page.locator(ROW).waitFor();
+    assert.equal(await d.page.locator(ROW).count(), 1, 'and the records have it');
+  },
+  async 'its penalty, star and delete, before the account has loaded'(d) {
+    await d.signIn(ANN.session());
+    Object.assign(d.answers, { account: 'never', save: 'never' });
+    await solve(d);
+    // A click right after the stop is taken for the stop's own (useHoldTimer).
+    await d.page.waitForTimeout(800);
+    await d.page.locator('[data-ui="PenaltyButtons"] button').first().click();
+    await d.page.locator('[data-ui="FavoriteButton"]').first().click();
+    await arrives(d);
+    const [kept] = d.solvesOf(ANN);
+    assert.deepEqual([kept.penalty, kept.favorite], ['plus2', true], 'the penalty and the star are kept');
+    await d.visit(`/solve/cfop/records/detail?id=${kept.id}`);
+    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
+    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await until('it is deleted', () => d.solvesOf(ANN).length === 0);
+    await d.visit('/solve/cfop/records');
+    await d.page.waitForTimeout(1500);
+    assert.deepEqual([await d.page.locator(ROW).count(), d.solvesOf(ANN).length], [0, 0], 'it does not come back');
+  },
+  async 'a guest\'s stay on the device'(d) {
+    await d.signIn(null);
+    await solve(d);
+    assert.deepEqual(await onDevice(d.page), ['cfop'], 'on the device');
+    await d.visit('/solve/cfop/records');
+    await d.page.locator(ROW).waitFor();
+    await d.signIn(ANN.session());
+    await d.visit('/solve/cfop/records');
+    await d.page.waitForTimeout(1500);
+    assert.deepEqual([await d.page.locator(ROW).count(), d.solvesOf(ANN).length], [0, 0], 'not taken by who signs in');
+    // Offered as before to an account that has not chosen.
+    await d.page.evaluate(() => localStorage.removeItem('cfop:solve-import:v1'));
+    await d.visit('/solve/cfop/records');
+    await d.page.locator(`${OFFER} button`).first().click();
+    await until('imported when chosen', () => d.solvesOf(ANN).length === 1);
+  },
+  async 'someone else on the same device'(d) {
+    await d.signIn(ANN.session());
+    Object.assign(d.answers, { account: 'never', save: 'never' });
+    await solve(d);
+    Object.assign(d.answers, { account: 'yes', save: 'yes' });
+    for (const next of [null, BEN]) {
+      await d.signIn(next && next.session());
+      await d.page.evaluate(() => localStorage.removeItem('cfop:solve-import:v1'));
+      await d.visit('/solve/cfop/records');
+      await d.page.waitForTimeout(1500);
+      assert.equal(await d.page.locator(ROW).count(), 0, 'not shown to them');
+      assert.equal(await d.page.locator(OFFER).count(), 0, 'nor offered');
+    }
+    assert.equal(d.solvesOf(BEN).length, 0, 'nor sent to their account');
+    await d.signIn(ANN.session());
+    await arrives(d);
+  },
+  async 'signed out and in as someone else without leaving the page'(d) {
+    await d.signIn(ANN.session());
+    d.answers.save = 'no';
+    await solve(d);
+    // Moves within the page, so what it holds in memory is still there.
+    const go = async (path: string) => {
+      await d.page.evaluate((path) => (window as unknown as { next: { router: { push(path: string): void } } }).next.router.push(path), path);
+      await d.page.waitForURL(`${BASE}${path}`);
+    };
+    // The account's settings are not saved either, and signing out asks about them.
+    d.page.on('dialog', (dialog) => void dialog.accept());
+    const signOut = async () => {
+      await go('/account');
+      await d.page.waitForTimeout(1000);
+      await d.page.getByRole('button', { name: 'Sign out' }).click();
+      await d.page.locator('#account-email').waitFor();
+    };
+    const signInAs = async (who: typeof ANN) => {
+      await d.page.locator('#account-email').fill(who.user.email);
+      await d.page.locator('#account-password').fill('password');
+      await d.page.locator('#account-signIn button').last().click();
+      await d.page.waitForFunction(({ key, id }) => localStorage.getItem(key)?.includes(id), { key: SESSION_KEY, id: who.id });
+      await d.page.waitForTimeout(1000);
+      await go('/solve/cfop/records');
+      await d.page.waitForTimeout(1500);
+    };
+    await signOut();
+    d.answers.save = 'yes';
+    await signInAs(BEN);
+    assert.deepEqual([await d.page.locator(ROW).count(), await d.page.locator(OFFER).count(), d.solvesOf(BEN).length], [0, 0, 0], 'not theirs');
+    await signOut();
+    await signInAs(ANN);
+    assert.deepEqual([await d.page.locator(ROW).count(), d.solvesOf(ANN).length, d.solvesOf(BEN).length], [1, 1, 0], 'its own user\'s again');
+  },
+  async 'another tab open does not write over one not sent'(d) {
+    await d.signIn(ANN.session());
+    const other = await d.context.newPage();
+    await other.goto(`${BASE}/solve/cfop`);
+    await other.waitForTimeout(1500);
+    Object.assign(d.answers, { account: 'never', save: 'never' });
+    await solve(d);
+    await d.visit('/icon.svg');
+    Object.assign(d.answers, { account: 'yes', save: 'yes' });
+    await time(other);
+    await until('both reach the account', () => d.solvesOf(ANN).length === 2);
+  },
+  async 'case practice with a smart cube, opened straight'(d) {
+    await d.signIn(ANN.session());
+    // The case's page puts the preset algorithms in the account.
+    await d.visit('/pll/T');
+    const practice = await d.page.locator('a[href*="/practice?alg="]').first().getAttribute('href');
+    await d.page.waitForTimeout(1000);
+    await d.visit(practice!);
+    await d.page.waitForFunction(() => '__devCube' in window);
+    await d.page.waitForTimeout(500);
+    await d.page.evaluate(() => (window as unknown as { __devCube: { connect(): void } }).__devCube.connect());
+    const run = (name: RegExp) => d.page.locator('[data-ui="TestCubePanel"]').getByRole('button', { name }).click({ timeout: 20_000 });
+    await run(/Run the setup/);
+    await run(/Run the solution/);
+    await until('its moves reach the account', () => d.solvesOf(ANN, 'pll-practice').length === 1, 20_000);
+    assert.deepEqual(await onDevice(d.page), [], 'and are not left on the device');
+  },
+};
+
+// Every case is run, four at a time, so a failure says which of them fail.
+const failed: string[] = [];
+const queue = Object.entries(cases);
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const [name, run] = next;
+    const d = await device();
+    try {
+      await run(d);
+      console.log(`ok: ${name}`);
+    } catch (error) {
+      failed.push(name);
+      console.log(`FAILED: ${name}: ${(error as Error).message.split('\n')[0]}`);
+      if (process.env.SHOTS) await d.page.screenshot({ path: `${process.env.SHOTS}/${failed.length}.png` }).catch(() => {});
+    }
+    await d.close();
+  }
+}));
+await browser.close();
+assert.deepEqual(failed, [], 'solves that did not reach the account');
+console.log('solves reach the account: ok');
