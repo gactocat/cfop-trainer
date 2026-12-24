@@ -9,8 +9,8 @@ Live: https://cfop.app
 The interface is available in English and Japanese (switch it in Settings).
 Guests save to the browser's `localStorage` and can work offline. With Supabase
 configured, email/password accounts save settings, algorithms and times to
-PostgreSQL and can use them across devices. Signed-in accounts require a
-connection to save. See [account setup](docs/accounts.md) for deployment steps.
+PostgreSQL and can use them across devices. Practice also works offline while
+signed in: changes are kept on the device and sent later. See [account setup](docs/accounts.md) for deployment steps.
 The app is installable as a PWA and includes a Capacitor iOS app.
 See [iOS development and release](docs/ios.md) for simulator and device setup.
 

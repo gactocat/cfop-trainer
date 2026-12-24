@@ -1,3 +1,5 @@
+import { ACCOUNT_DB_NAME } from '@/lib/account-copy';
+import { IDB_TIMEOUT_MS } from '@/lib/indexed-db';
 import { clearGuestStorage } from '@/lib/guest-storage';
 import { clearAccountData, getPersistenceSnapshot } from '@/lib/persistence';
 import { signOutAccount } from '@/lib/account-session';
@@ -13,8 +15,8 @@ import { deleteAccountSolves, resumeSolveSync, SOLVES_DB_NAME } from '@/lib/solv
 
 /** The app's own keys in localStorage (the dev GAN spike's too), and Supabase's session (`sb-`). */
 const PREFIXES = ['pll-app:', 'cfop:', 'gan-i4-spike:', 'sb-'];
-/** IndexedDB databases: device solves, smart cube solves, the GAN spike's log. */
-const DATABASES = [SOLVES_DB_NAME, SMART_SOLVES_DB_NAME, 'gan-i4-spike'];
+/** IndexedDB databases: the copies of accounts' data, device solves, smart cube solves, the GAN spike's log. */
+const DATABASES = [ACCOUNT_DB_NAME, SOLVES_DB_NAME, SMART_SOLVES_DB_NAME, 'gan-i4-spike'];
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve) => {
@@ -24,6 +26,8 @@ function deleteDatabase(name: string): Promise<void> {
     request.onsuccess = () => resolve();
     request.onerror = () => resolve();
     request.onblocked = () => resolve();
+    // Storage that does not answer: the reload goes on, and the deletion with it.
+    setTimeout(resolve, IDB_TIMEOUT_MS);
   });
 }
 

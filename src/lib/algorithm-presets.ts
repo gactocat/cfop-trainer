@@ -46,6 +46,14 @@ export function algorithmKey(auf: Auf, algorithm: string): string {
 }
 
 /**
+ * A listed preset's id: the same on every device, so an account whose lists
+ * were first opened on two of them has each preset once (account-merge.ts).
+ */
+export const PRESET_ID_PREFIX = 'preset-';
+const presetId = (caseId: string, key: string) =>
+  `${PRESET_ID_PREFIX}${caseId}-${key.replace(/\s+/g, '').replace(/'/g, 'i').replace(/[^A-Za-z0-9]/g, '_')}`;
+
+/**
  * The list with every case's presets, or null when there is nothing to
  * change. With nothing stored yet (`records` null), every preset of every
  * case. A list from before PRESETS_LISTED gets the presets it lacks, after
@@ -61,19 +69,23 @@ export function listPresets<R extends CaseAlgorithm, Id extends string>(
     ids: readonly Id[];
     caseOf: (record: R) => Id;
     presets: (id: Id) => readonly PresetAlgorithm[];
-    /** A new, unstarred record of the preset. */
-    create: (id: Id, preset: PresetAlgorithm) => R;
+    /** A new, unstarred record of the preset (its id is given here). */
+    create: (id: Id, preset: PresetAlgorithm) => Omit<R, 'id'>;
   },
 ): R[] | null {
   if (records !== null && (records.length === 0 || isListed(records))) return null;
   const known = new Set((records ?? []).map((r) => `${caseOf(r)} ${algorithmKey(r.auf, r.algorithm)}`));
+  const taken = new Set((records ?? []).map((r) => r.id));
   const added: R[] = [];
   for (const id of ids) {
     for (const preset of presets(id)) {
       const key = `${id} ${algorithmKey(preset.auf, preset.rest)}`;
       if (known.has(key)) continue;
       known.add(key);
-      added.push({ ...create(id, preset), v: PRESETS_LISTED });
+      // An id is a record's for good: one edited since keeps it, and this one gets the next.
+      let own = presetId(id, algorithmKey(preset.auf, preset.rest));
+      while (taken.has(own)) own += '_';
+      added.push({ ...create(id, preset), id: own, v: PRESETS_LISTED } as R);
     }
   }
   return [...(records ?? []).map((r) => ({ ...r, v: PRESETS_LISTED })), ...added];

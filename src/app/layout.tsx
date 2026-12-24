@@ -10,6 +10,7 @@ import { DeployWatch } from '@/components/DeployWatch';
 import { SupportTrail } from '@/components/SupportTrail';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
+import { AccountWaiting } from '@/components/AccountWaiting';
 import { ColorTheme } from '@/components/ColorTheme';
 import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
@@ -101,6 +102,7 @@ export default function RootLayout({
           </main>
         </PageTransition>
         <AppDialogs />
+        <AccountWaiting />
         <AppUpdate />
         <TestCubePanel />
         <DevMode />

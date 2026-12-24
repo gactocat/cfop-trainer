@@ -208,40 +208,227 @@ build. See [Vercel environment variables](https://vercel.com/docs/environment-va
   Browser guest data and iOS guest data are separate; sign in to share data.
 - Signed-in accounts use a database document containing the same serialized
   formats. Settings (including language), algorithms, times, selected cases,
-  and saved selections are included. Account data is kept in memory only on
-  the client; the auth SDK persists session credentials to maintain sign-in.
-  iOS stores session credentials and PKCE verifiers in the device Keychain.
+  and saved selections are included. The client works on it in memory, sends
+  changes in the background, and keeps a copy on the device
+  ([The copy on the device](#the-copy-on-the-device)). The auth SDK persists
+  session credentials to maintain sign-in. iOS stores session credentials and
+  PKCE verifiers in the device Keychain.
 - The first login offers import of all supported device data or a fresh start.
   Import is a single atomic write; it never deletes the guest data. Later
   logins load the server document and never automatically re-import guest data.
-- Signing out clears account memory and restores guest data. Account changes
-  never get copied into guest storage. Auth transitions remount practice
-  screens to discard timers, form drafts and previous-account component state.
-- Offline accounts can view loaded data, but cannot edit or record times.
-  Reloading offline cannot restore private account data from disk.
+- Signing out clears account memory, removes the copy and restores guest data.
+  Account changes never get copied into guest storage, but for one press
+  ([Deleted accounts](#changes-for-an-account-that-is-gone)). Another user, or
+  a guest, remounts practice screens to discard timers, form drafts and
+  previous-account component state; the same user's session coming back does not.
 - Writes are serialized and use a revision check to prevent overwriting changes
-  from another tab/device. A conflict requires explicitly reloading the server
-  copy. Saving shows nothing on screen. A failed save is retried by itself
+  from another tab/device. On a conflict the server's version is loaded, merged
+  ([How changes are merged](#how-changes-are-merged)) and saved, without a word.
+  Saving shows nothing on screen. A failed save is retried by itself
   with the same write id (after 2 s, then longer, up to once a minute, and at
   once when back online or after the next change), so a lost response never
   commits twice. Data stays editable meanwhile. After three failed saves in a
-  row the page says the account is not saved yet, until a save succeeds.
-  Unsaved edits stay in memory and trigger a browser leave-page warning.
+  row the Account dialog (the page itself when nothing can be kept on the
+  device) says the account is not saved yet, until a save succeeds. The browser's leave-page warning comes only when a change is
+  neither on the server nor in the copy.
 - Use **Reload server data** in the Account modal to pick up another device's
-  changes. This version does not stream live updates between devices.
+  changes; opening the app does so too. This version does not stream live
+  updates between devices.
 - Each document is limited to 8 MiB. A size-limit failure keeps failing, so it
   shows as not saved yet. Large histories may eventually need normalized,
   paginated tables.
 - The service worker caches the public app shell and assets only; auth/account
   routes and API requests are excluded. Supabase requests bypass it entirely.
 
+## The copy on the device
+
+A signed-in user's data is also kept on the device, so the app opens as theirs
+at once and practice works without a connection, or with Supabase not
+answering, whatever the age of the session. `lib/account-copy.ts` keeps it in
+the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
+
+- **What is in it**, per user id: their data, the server's version it began
+  from (`base`, with its revision), and a save that was sent and not answered.
+  Each key is a row, so a time saved writes one list. A practice's or a solve's
+  moves are not in it (`docs/solve.md`, the outbox).
+- **Opening.** `account-session.ts` reads which user's session the device has,
+  before the session is checked or renewed, and shows their copy. Without a
+  copy (the first run, storage cleared or blocked) the account waits for the
+  server, and says so if there is no answer. When the session is good the
+  revision is asked for, and the document only when it differs.
+- **The server never waits for the device.** IndexedDB can answer late or never
+  (WebKit, `lib/indexed-db.ts`), and a stuck page can hold the lock. Opening
+  gives the copy 150 ms, a save the lock half a second, once; then they go on.
+  A copy that answers later is merged as another tab's would be. One that
+  could not be read is not "no copy": it is read, and written, again after 2 s,
+  then longer, up to once a minute, never over what waits in it. After 2 s
+  without an answer the changes count as not kept (`kept`), and the page says
+  to stay open while there is no connection either (`stuck`).
+- **Never a guest by mistake.** Supabase reports "no session" also when one
+  could not be renewed for lack of an answer. It removes the stored session
+  only when the server refuses it, so one still stored is still theirs, and
+  storage that cannot be read says nothing about who is signed in.
+  Nothing is sent until it is renewed.
+- **No restart.** The session coming back, a load and a merge keep the page as
+  it is. On the practice, solve and drill pages what came from elsewhere is
+  merged and sent but shown only once the page is left (`holdAccountChanges`).
+- **Tabs.** Every write has an id, and the copy names those it grew from
+  (`marks`). It is written only over the version last read, else the two are
+  merged, from what both had: a write that one of them grew from. Tabs tell
+  each other of a write, and one sends at a time (Web Locks). A tab on a version without the copy goes on as it did: the
+  server's revision keeps the two apart, and what it saves is merged.
+- **Leaving.** Signing out, a session the server refuses, account deletion and
+  developer mode's reset remove the copy. Changes the server does not have stay
+  under the user's id, without the rest of their data (`left`), are never
+  shown, and are sent at that user's next sign-in. Deletion and the reset
+  leave nothing. Without a connection Supabase tells no other tab of a
+  sign-out: they see the session gone from storage, or the copy removed, and
+  end too, writing nothing back. The copy is removed only as it was read: what
+  another tab kept since is looked at again. Where storage is silent the
+  changes stay in the page, which warns before closing, and are tried for about
+  two minutes.
+- **Bad storage.** Full or blocked: the app works from memory as it did before
+  there was a copy, view-only offline. A copy that cannot be brought up to date
+  is removed once the server has everything, else it would bring back what was
+  deleted since. A copy with a row missing or cut short is
+  not shown. One of a later format (`FORMAT`) is left alone, and the account
+  loads from the server.
+
+### How changes are merged
+
+`lib/account-merge.ts` compares three versions: the server's as this device
+last knew it, this device's, and the server's now. It is pure, and the same for
+two devices and for two tabs. A record is a time, an algorithm or a saved
+selection.
+
+| What happened | Outcome |
+| --- | --- |
+| Changed on one side only | That change |
+| Times or algorithms added on both | All of them |
+| Deleted on one side, untouched on the other | Deleted |
+| An algorithm deleted on one side, with new times or edited on the other | It stays, unstarred, with only the new work |
+| The same algorithm added on both | One, with all times |
+| An algorithm's moves edited differently on both | Both stay |
+| A case's star moved on one side | That star |
+| A case's star moved on both | The one put later |
+| A setting, the language or a list's chosen cases changed on one side | That value |
+| The same one changed on both | The later change |
+| Different settings changed on both | Both |
+| A saved selection of the same name added on both | Both, one named "(2)" |
+| A saved selection edited differently on both | Both stay |
+| Sent without an answer, and all of it is there | It arrived: not taken for a new change |
+| Sent without an answer, and some of it is not there | It may never have arrived: what is missing is added |
+| Refused by the server | It never arrived, whatever the server has of the same |
+
+The time of a settings change is kept beside the settings
+(`at`, in `pll-app:practice-settings:v1`). A change from a version of the app
+without it counts as made when the server saved it; a setting that has the
+same value as before was not changed by it, note or not. Preset algorithms have
+the same id on every device.
+
+What the server has is taken to the letter when nothing changed here, so
+loading a document never saves it. A loaded version older than one reached
+since it was asked for is dropped, and an answer to an old save never takes the
+account back. One older than what was known when it was asked for was put back
+by hand ([Restoring a row by hand](#restoring-a-row-by-hand)): the account goes
+on from it, with everything this device has. So does one whose row was deleted
+while the account is there. No row where the browser holds another user's
+session by then is a failed load, not an empty account.
+
+Some cases have no good answer:
+
+- Deleted here, practised there: the new times are kept, so the algorithm comes
+  back with them.
+- Chosen cases are taken as a whole, not mixed: the later choice wins.
+- A star is later by its algorithm's last change, which a new time also is.
+- "Later" is by the devices' own clocks; one set wrong wins or loses wrongly.
+- A deleted record can come back, never a recorded one get lost, where nobody
+  can tell any more that it had been sent: a save arrived without its answer
+  and another device changed something of it before this one was back; or a
+  page closed while its copy could not be written, and the old copy still says
+  that the record waits. Knowing better needs the id of the server's last
+  write, which clients may not read.
+- Changes that wait when the device can keep nothing are only in the page.
+  Closing it warns, and signing out asks first.
+- Only the changes wait after signing out (`onlyChanges`), so a star moved on
+  both sides can end on another algorithm of its case than the whole document
+  would have given (9 of 15,000 random pairs). Times and algorithms do not
+  differ.
+
+### Changes for an account that is gone
+
+An account deleted elsewhere can no longer be signed in to, so what waits is
+asked about once (`lib/account-waiting.ts`): **Keep on this device** merges the
+changes, and only them, into the guest's data; **Delete changes** drops them.
+The server says an account is gone only to a session that has not ended, or by
+the same address signing in as someone new. A session it refuses may be a
+deleted account's or not, so then the dialog asks to sign in, with **I deleted
+the account** beside it.
+
+### Going back to the version before
+
+The website can go back to a version without the copy, and forward again. There
+is no database change to undo, and the accounts stay apart. But it is safe for
+a short time only:
+
+- What waits offline is out of sight: neither shown nor sent until a version
+  with the copy runs again on that device, and never sent if none does.
+- Signing out on the version before leaves the copy on the device, unread. The
+  next version with the copy keeps only what waits, and shows it to nobody else.
+- A record deleted on the version before can come back after going forward, if
+  the save that recorded it had arrived without its answer.
+- The iOS app carries its own files and does not change with the website.
+
+### Restoring a row by hand
+
+A row of `account_data` put back from a backup must get a revision **above the
+last one it had**, and no write id:
+
+```sql
+update public.account_data
+set data = '<the backup''s data>'::jsonb, revision = revision + 1, last_write_id = null, updated_at = now()
+where user_id = '<user id>';
+```
+
+For a row that is gone, insert it with a revision no device can have reached
+(1000000, say). Every device then takes the row as it is: what the backup lacks
+goes from the devices too, but for changes that were never sent, which are
+added.
+
+Never put the old revision back with the old data. The app copes with one
+device: it goes on from the row and puts back everything it still has. But the
+server counts up again from there, to numbers another device has different data
+for. It cannot tell that device's save from a good one, so what was saved in
+between can be lost without a conflict. The same goes for deleting a row by
+hand while the account is there.
+
 ## Verification
 
-Run the persistence regression script with Node 24:
+Run the persistence regression scripts with Node 24:
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-account-storage.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-account-merge.mts [runs] [seed]
+node --import ./scripts/register-src-alias.mjs scripts/verify-account-copy.mts [runs] [seed] [part]
+```
+
+`verify-account-merge.mts` checks each rule above and random histories of two
+devices, whose changes are sent in any order. `verify-account-copy.mts` runs the
+app's own `persistence.ts` as several tabs and devices over a store and a server
+in memory: closed at every step of a save, full and blocked storage, a later
+version's copy, someone else signing in, a deleted account, answers that come
+late, out of order or never, a row put back by hand, and random histories. A failure prints its seed;
+for a long run, give `allAtRandom` as the part, a few hundred runs at a time, as
+every tab stays in memory. In a browser, for the website and for the
+iOS app's web files, with a stand-in Supabase:
+
+```sh
+export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake
+npm run build && npm start -- -p 3100
+node scripts/verify-offline-account.mts http://localhost:3100   # ENGINE=webkit for WebKit
+npm run build:ios:web
+node scripts/verify-offline-account.mts out
 ```
 
 Before enabling production sign-in, verify with a configured test project:
@@ -252,11 +439,11 @@ Before enabling production sign-in, verify with a configured test project:
 - With two accounts, check that each can only read its own row and cannot write
   directly to the table. Passing another expected user id to the save function
   must be rejected, including during an account switch.
-- Edit from two tabs to verify the revision conflict, and interrupt a save to
-  verify it is retried by itself and the leave-page warning. Sign out and
-  confirm guest data returns.
-- Test guest offline writes and account offline read-only behavior, including
-  the full-screen trainer. Confirm private data never appears in Cache Storage.
+- Edit from two tabs and two devices to verify both changes are kept, and
+  interrupt a save to verify it is retried by itself. Sign out and confirm
+  guest data returns.
+- Test guest and account practice offline, closing the app before the
+  connection is back, including the full-screen trainer. Confirm private data never appears in Cache Storage.
 
 Password managers (1Password, Bitwarden, Chrome's own, iCloud Keychain) fill
 the account dialog's fields. Each mode (sign in, create account, reset, a new

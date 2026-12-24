@@ -54,8 +54,9 @@ plugin and asset changes, including Swift Package resolution files.
 
 - Guest data is loaded from Preferences before the practice UI becomes writable.
   Native writes are serialized full snapshots; write failures surface in the UI.
-- Signed-in settings, algorithms and times remain in memory and Supabase only.
-  Offline accounts remain read-only. Native auth tokens use Keychain storage.
+- Signed-in settings, algorithms and times are in Supabase, with a copy in the
+  web view's IndexedDB for use offline (`docs/accounts.md`, The copy on the
+  device). Native auth tokens use Keychain storage.
 - Web and app guest records are separate. Import guest data on first login to
   move it to an account; use the same account on the other device.
 - While a timer runs, automatic screen locking is disabled. Backgrounding the

@@ -11,13 +11,6 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
 // Migrate legacy `isFavorite` to `isStarred` when loading existing data.
 function normalizeRecord(raw: unknown): AlgorithmRecord | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -97,7 +90,7 @@ export function listPresetAlgorithms(): void {
   const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
     ...PRESETS,
     create: (pllId, { auf, rest }) => ({
-      id: newId(), pllId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+      pllId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
   const records = enforceStarInvariant(listed ?? getSnapshot());

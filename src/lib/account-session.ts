@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { getSupabase } from '@/lib/supabase';
+import { forgetStoredSession, getSupabase, readStoredUser, storedUserId } from '@/lib/supabase';
 import { parseAccountData } from '@/lib/account-data';
 import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
@@ -8,8 +8,9 @@ import type { MessageKey } from '@/i18n/messages';
 import { readOAuthReturn, type OAuthProvider } from '@/lib/oauth';
 import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
+import { noteGoneAccounts, noteWaiting } from '@/lib/account-waiting';
 import {
-  getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, setStorageOnline,
+  getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, openAccount, sessionUnanswered, setStorageOnline, tidyCopies, wouldLose,
   activateAccountStorage, activateGuestStorage, reportGuestStorageError, type AccountBackend,
 } from '@/lib/persistence';
 
@@ -55,6 +56,8 @@ export async function startAccountSession() {
   started = true;
   // A Google or Apple sign-in coming back, read before Supabase takes it from the URL.
   const oauthReturn = isNativeApp() ? null : readOAuthReturn();
+  // A link or a provider brings its own session: whose device it was does not matter then.
+  const arriving = !isNativeApp() && (oauthReturn !== null || /(?:^#|&)access_token=/.test(window.location.hash));
   if (oauthReturn?.error) reportAccountLinkError('account.providerFailed');
   else if (oauthReturn?.intent.purpose === 'delete' && oauthReturn.intent.userId) {
     // Back to confirm a deletion: the dialog stays open on it.
@@ -70,10 +73,10 @@ export async function startAccountSession() {
   window.addEventListener('offline', () => setStorageOnline(false));
   window.addEventListener('storage', notifyGuestStorageChanged);
   window.addEventListener('beforeunload', (event) => {
-    if (!getPersistenceSnapshot().dirty) return;
+    if (!wouldLose()) return;
     event.preventDefault();
   });
-  addLeaveGuard(() => getPersistenceSnapshot().dirty);
+  addLeaveGuard(wouldLose);
   const client = getSupabase();
   if (!client) {
     activateGuestStorage();
@@ -82,9 +85,26 @@ export async function startAccountSession() {
   }
   const remote: AccountBackend = {
     load: async (userId) => {
-      const { data, error } = await client.from('account_data').select('data, revision').eq('user_id', userId).maybeSingle();
+      const { data, error } = await client.from('account_data').select('data, revision, updated_at').eq('user_id', userId).maybeSingle();
       if (error) throw error;
-      return data ? { data: parseAccountData(data.data), revision: data.revision as number } : null;
+      return data ? { data: parseAccountData(data.data), revision: data.revision as number, savedAt: typeof data.updated_at === 'string' ? new Date(data.updated_at).toISOString() : null } : null;
+    },
+    revision: async (userId) => {
+      const { data, error } = await client.from('account_data').select('revision').eq('user_id', userId).maybeSingle();
+      if (error) throw error;
+      return data ? data.revision as number : null;
+    },
+    gone: async (userId) => {
+      const { data: { session } } = await client.auth.getSession();
+      if (session?.user.id !== userId) return false;
+      const { error } = await client.auth.getUser(session.access_token);
+      return error?.code === 'user_not_found';
+    },
+    signedIn: (userId) => { const stored = storedUserId(); return stored === undefined || stored === userId; },
+    ended: (userId, why) => {
+      if (why === 'gone') void forgetStoredSession().catch(() => {});
+      lockSession();
+      if (why === 'gone') void noteWaiting(userId, true);
     },
     save: async (data, revision, writeId, expectedUserId) => {
       const { data: result, error } = await client.rpc('save_account_data', {
@@ -95,15 +115,56 @@ export async function startAccountSession() {
       return result;
     },
   };
-  const acceptSession = (session: Session | null) => {
+  let turn = 0;
+  /** `refused`: Supabase itself removed the session, wherever it was kept. */
+  const acceptSession = (session: Session | null, refused = false) => {
+    const current = ++turn;
     const next = session?.user.app_metadata.providers;
     providers = Array.isArray(next) ? next.filter((item): item is string => typeof item === 'string') : [];
     if (reauth && reauth.userId !== session?.user.id) reauth = null;
     notify();
-    if (session) void activateAccountStorage(session.user.id, session.user.email ?? null, remote);
-    else if (!getPersistenceSnapshot().userId || explicitSignOut) activateGuestStorage();
-    else lockSession();
+    if (session) {
+      const { id, email } = session.user;
+      void activateAccountStorage(id, email ?? null, remote);
+      void tidyCopies(id).then(() => noteGoneAccounts(id, email ?? null));
+      return;
+    }
+    // Supabase says "no session" both when there is none and when it could not
+    // be renewed for lack of an answer. It removes it only when the server
+    // refuses it (or on signing out), so one still stored is still theirs.
+    void readStoredUser().then((stored) => {
+      if (current !== turn) return;
+      if (stored && !explicitSignOut) {
+        void openAccount(stored.id, stored.email, remote);
+        sessionUnanswered();
+        return;
+      }
+      const { mode, userId } = getPersistenceSnapshot();
+      if (mode === 'guest') return;
+      // Storage that cannot be read does not say that nobody is signed in.
+      if (stored === undefined && userId && !refused && !explicitSignOut) { sessionUnanswered(); return; }
+      if (!userId || explicitSignOut) activateGuestStorage();
+      else if (getPersistenceSnapshot().error !== 'session') {
+        // Refused. Where nothing of theirs was shown yet, the app goes on as a guest's.
+        if (mode === 'account' || mode === 'choice') lockSession();
+        else activateGuestStorage();
+        void noteWaiting(userId, false);
+      }
+      void tidyCopies(null);
+    });
   };
+  // Signed out in another tab without a connection: Supabase tells nobody then,
+  // and only the session is gone from storage. Looked at again when shown, as
+  // a page put aside hears nothing.
+  const stillSignedIn = () => {
+    const { mode, userId } = getPersistenceSnapshot();
+    if (userId && mode !== 'boot' && mode !== 'guest' && !explicitSignOut && storedUserId() === null) acceptSession(null);
+  };
+  if (!isNativeApp()) {
+    window.addEventListener('storage', stillSignedIn);
+    window.addEventListener('pageshow', stillSignedIn);
+    document.addEventListener('visibilitychange', stillSignedIn);
+  }
   // Keep this callback synchronous: Supabase holds its auth lock here.
   client.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
@@ -112,26 +173,34 @@ export async function startAccountSession() {
       notify();
     }
     if (event === 'SIGNED_OUT') finishRecovery();
-    queueMicrotask(() => acceptSession(session));
+    queueMicrotask(() => acceptSession(session, event === 'SIGNED_OUT'));
   });
   void client.auth.getSession().then(({ data, error }) => {
     if (data.session && oauthReturn?.intent.purpose === 'signIn' && !oauthReturn.error) track('account_signed_in', { method: oauthReturn.intent.provider });
     if (getPersistenceSnapshot().mode !== 'boot') return;
-    if (error) lockSession();
-    else acceptSession(data.session);
-  }).catch(() => lockSession());
+    if (error) sessionUnanswered();
+    acceptSession(data.session);
+  }).catch(() => acceptSession(null));
+  if (!arriving) {
+    // Whose device it is, before the session is checked or renewed: their copy shows at once.
+    void readStoredUser().then((stored) => {
+      if (stored && getPersistenceSnapshot().mode === 'boot' && !getPersistenceSnapshot().error) void openAccount(stored.id, stored.email, remote);
+    });
+  }
   if (isNativeApp()) {
     try { await (await import('@/lib/native-runtime')).startNativeRuntime(); }
     catch { reportAccountLinkError(); }
   }
 }
+/** Signed out of this device, with or without a connection; the server is told when it can be. */
 export async function signOutAccount() {
   const client = getSupabase();
   if (!client) return;
   explicitSignOut = true;
   try {
-    const { error } = await client.auth.signOut({ scope: 'local' });
-    if (error) throw error;
+    // Without a connection an ended session would be tried for renewal first, for half a minute.
+    if (getPersistenceSnapshot().online) await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    if (storedUserId() !== null) await forgetStoredSession();
     finishRecovery();
     activateGuestStorage();
   } finally { explicitSignOut = false; }

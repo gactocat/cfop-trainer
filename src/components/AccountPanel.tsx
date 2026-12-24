@@ -11,7 +11,7 @@ import {
 } from '@/lib/account-session';
 import { deletionMethod, OAuthCanceled, oauthProviders, signInWithProvider, type OAuthProvider } from '@/lib/oauth';
 import { OAuthButtons } from './OAuthButtons';
-import { initializeAccount, reloadAccount } from '@/lib/persistence';
+import { initializeAccount, reloadAccount, wouldLose } from '@/lib/persistence';
 import { StorageStatus } from './AccountBoundary';
 import { authRedirectUrl } from '@/lib/native';
 import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account';
@@ -169,7 +169,8 @@ export function AccountPanel() {
     setMode(next); setSentTo(null); setError(null); setNotice(null);
   };
   const signOut = async () => {
-    if (state.dirty && !window.confirm(t('account.discardWarning'))) return;
+    // What waits stays on this device under their id; without room for it, it would be lost.
+    if (wouldLose() && !window.confirm(t('account.discardWarning'))) return;
     setBusy(true); setError(null); setNotice(null); setSentTo(null);
     try { await signOutAccount(); }
     catch { setError('account.authFailed'); }
@@ -196,9 +197,7 @@ export function AccountPanel() {
         </section>}
         {/* Kept while the account loads, its words giving way to the Loader. */}
         <div className="flex flex-wrap gap-2">
-        {(state.mode === 'account' || state.mode === 'loading') && <button className={button} disabled={busy || !state.online || state.saving || state.mode === 'loading'} onClick={() => {
-          if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
-        }}><BusyLabel busy={state.mode === 'loading' && !state.error}>{t('account.reload')}</BusyLabel></button>}
+        {(state.mode === 'account' || state.mode === 'loading') && <button className={button} disabled={busy || !state.online || state.saving || state.refreshing || (state.mode === 'loading' && !state.error)} onClick={() => { void reloadAccount(); }}><BusyLabel busy={state.refreshing || (state.mode === 'loading' && !state.error)}>{t('account.reload')}</BusyLabel></button>}
         <button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>
         </div>
         {/* Deleting is kept apart from Sign out, below a wide gap, and asked

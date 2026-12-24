@@ -12,13 +12,6 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
 function normalizeRecord(raw: unknown): OLLAlgorithmRecord | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Partial<OLLAlgorithmRecord>;
@@ -97,7 +90,7 @@ export function listPresetAlgorithms(): void {
   const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
     ...PRESETS,
     create: (ollId, { auf, rest }) => ({
-      id: newId(), ollId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+      ollId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
   const records = enforceStarInvariant(listed ?? getSnapshot());

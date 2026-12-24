@@ -13,14 +13,27 @@ export function createLocalStore<T>(
   } = {},
 ) {
   let cached: T | null = null;
+  /** The stored text `cached` was read from or written as. */
+  let from: string | null = null;
   const listeners = new Set<() => void>();
+  const encoded = (value: T) => JSON.stringify(options.encode ? options.encode(value) : value);
   subscribeData(() => {
-    cached = null;
+    const before = cached;
+    if (before !== null) {
+      const text = readText();
+      if (text !== null && text === from) return;
+      cached = null;
+      // The same content keeps its identity, so what depends on it does not begin again.
+      if (text !== null && from !== null) { const next = getSnapshot(); if (encoded(next) === encoded(before)) cached = before; }
+      if (cached === before) return;
+    }
     listeners.forEach((listener) => listener());
   });
+  const readText = () => { try { return readStoredValue(storageKey); } catch { return null; } };
   const read = (): T => {
     try {
       const raw = readStoredValue(storageKey);
+      from = raw;
       return raw === null ? (options.missing?.() ?? empty) : decode(JSON.parse(raw));
     } catch {
       return options.missing?.() ?? empty;
@@ -38,7 +51,8 @@ export function createLocalStore<T>(
     const next = options.normalize ? options.normalize(updated) : updated;
     if (next === prev) return;
     if (typeof window !== 'undefined') {
-      writeStoredValue(storageKey, JSON.stringify(options.encode ? options.encode(next) : next));
+      writeStoredValue(storageKey, encoded(next));
+      from = readText();
     }
     cached = next;
     listeners.forEach((listener) => listener());
