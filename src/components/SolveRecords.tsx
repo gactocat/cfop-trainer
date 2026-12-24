@@ -15,7 +15,7 @@ import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
-import { isVideoSolve } from '@/lib/solve/video-solve';
+import { isVideoSolve, videoSolveMark } from '@/lib/solve/video-solve';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
@@ -36,12 +36,12 @@ const PAGE = 50;
 /**
  * How the solve was timed, as an icon beside its date: Bluetooth for the
  * smart cube, a stopwatch for the on-screen timer; its name only for screen
- * readers and on hover. One read from a video (developer mode, in Japanese
- * only) says so.
+ * readers and on hover. One read from a video or a camera (developer mode, in
+ * Japanese only) says so.
  */
-export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit'> }) {
+export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit' | 'readFrom'> }) {
   const { t } = useT();
-  if (isVideoSolve(record)) return <MarkChip>動画</MarkChip>;
+  if (isVideoSolve(record)) return <MarkChip>{videoSolveMark(record)}</MarkChip>;
   const cube = record.timer === 'cube';
   const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
   return (

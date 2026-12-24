@@ -75,6 +75,12 @@ export interface SolveRecord {
    * cube's (video-solve.ts).
    */
   videoFit?: number;
+  /**
+   * What it was read from: `camera`, live in front of the phone's
+   * (docs/camera-solve.md); absent, a video's file. Only with `videoFit`. A
+   * value not known here is kept as it is and taken for a file's.
+   */
+  readFrom?: 'camera';
   moveCount?: number;
   split?: CfopSplit;
 }

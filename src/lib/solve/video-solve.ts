@@ -63,6 +63,8 @@ export const VIDEO_EVENT = 'cfop-video';
 export type VideoSolveRecord = Omit<SolveRecord, 'event'> & { event: typeof VIDEO_EVENT };
 
 export const isVideoSolve = (record: Pick<SolveRecord, 'videoFit'>) => record.videoFit !== undefined;
+/** Its mark in the records, in Japanese only as all of it is. */
+export const videoSolveMark = (record: Pick<SolveRecord, 'readFrom'>) => (record.readFrom === 'camera' ? 'カメラ' : '動画');
 
 /** As it is kept: the record measured, under its own kind. */
 export const keptVideoSolve = (record: SolveRecord): VideoSolveRecord => ({ ...measuredRecord(record), event: VIDEO_EVENT });
