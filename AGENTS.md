@@ -94,7 +94,8 @@ shown).
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
   `/api/share-image`, `/api/solve-card`, `/api/reports`, `/api/build`) and
   `page.web.tsx` (`/s`, `/reports`)
-  everywhere but the iOS static export.
+  everywhere but the iOS static export, `page.video.tsx` only in an iOS
+  export made with the video reader's networks.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,
   `RandomTrainer` / `F2LRandomTrainer`, ...); keep them in step when changing
@@ -173,7 +174,7 @@ shown).
   Its Share dialog also copies the solve's link, which packs the solve into
   the URL (no database; format in `docs/solve.md`).
   A record may also carry `holds`, how the cube was held in the hands (read
-  from a video; none the app makes yet, `lib/smart-cube/holds.ts`): its
+  from a video, `lib/smart-cube/holds.ts`): its
   turns are then read by them as wide turns, slices and rotations, the
   replay turns the cube as held, and its link is version 2 (`docs/solve.md`,
   A solve from a video; `scripts/holds-link.mts` makes one from JSON).
@@ -268,6 +269,15 @@ shown).
   opens with the drills the user's own solves and practice times point to
   (`lib/drills/weakness.ts`, `DrillAdvice`), then a row per stage. See
   `docs/drills.md`.
+- `src/lib/video-reader/`, `src/lib/video-frames/`,
+  `components/VideoSolve.tsx` — a solve read from a video on the phone:
+  developer mode in the iOS app only, in Japanese only (`/video-solve`,
+  `docs/video-solve.md`, `docs/video-frames.md`). Its page (`page.video.tsx`)
+  exists only in a build made with `CFOP_VIDEO_MODELS`; the networks may
+  never be public, so never commit, deploy or upload one, nor a video, a
+  frame or anything read from one (`scripts/video-models.mjs` checks). A
+  solve kept from it is its own kind, `cfop-video` (`lib/solve/video-solve.ts`,
+  `useVideoSolves`), listed in developer mode and counted nowhere.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

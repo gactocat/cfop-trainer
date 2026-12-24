@@ -1117,12 +1117,13 @@ under Share link above.
 
 ## A solve from a video
 
-A solve read from a video (by a developer's tool now, later perhaps by the
-iOS app) knows more than a smart cube reports: how the cube was held in the
+A solve read from a video (in the iOS app, developer mode only,
+[video-solve.md](video-solve.md)) knows more than a smart cube reports: how the cube was held in the
 hands. A record may carry it as `holds`: `{ t, holding: { top, front } }`,
 on the turns' clock, the first how it was held from the start and each
-after it a change (`lib/smart-cube/holds.ts`). Nothing in the app makes
-such a record yet; one opens from a version 2 share link. `turns` keep
+after it a change (`lib/smart-cube/holds.ts`). Such a record is kept as a
+kind of its own, `cfop-video`, which nothing counts; one also opens from a
+version 2 share link. `turns` keep
 their meaning (outer turns seen from the centres), and a record without
 `holds` reads exactly as before.
 

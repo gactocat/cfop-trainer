@@ -1,8 +1,8 @@
-# Frames from a video (spike)
+# Frames from a video
 
 Can the iOS app take a video from the photo library and give the page its
-frames, for a reader that turns a filmed solve into turns? This branch
-answers only that. It is a trial: nothing here ships.
+frames, for a reader that turns a filmed solve into turns
+([video-solve.md](video-solve.md))? A trial: nothing here ships.
 
 **Yes, the native way.** The system's photo picker, AVAssetReader and
 VideoToolbox, with each frame fetched from a URL scheme of the app's own.
@@ -83,7 +83,8 @@ after the last frame; the restart itself is checked and gives the same frames.
 ## The test screen
 
 Developer mode in the iOS app: Settings, Admin console, 動画のコマ
-(`/video-frames`, `VideoFramesTest.tsx`). On the simulator it also opens
+(`/video-frames`, `VideoFramesTest.tsx`), in a build made with
+`CFOP_VIDEO_MODELS` ([video-solve.md](video-solve.md)). On the simulator it also opens
 without an account, and launch arguments run it without a tap:
 
 ```sh
@@ -100,9 +101,20 @@ Each way logs a line `[cfop] video-frames {...}`. `-CFOPVideoDump YES` writes
 what the page got to the app's temporary folder. Never commit a video, a
 frame or anything read from one.
 
-## Still to measure on a phone
+## On an iPhone
 
-Time a frame and in total, memory, the colours of VideoToolbox's conversion
-there (the simulator uses the Mac's), the web picker's wait, a real slow
-motion video, one only in iCloud, and the background with the decoder taken
-away.
+The same video from Photos, on the owner's iPhone. Memory is the app's own
+at most, and how far the device's free memory fell.
+
+| Way | From press to file | ms a frame | Total | Frames | Largest gap | Memory MB (app + device drop) | Source |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Native, 540 x 960 | 1.0 s, 97.1 MB | 2.8 | 2.1 s | 752 of 752 | 68 ms | 120 + 102 | HDR hvc1 |
+| Native, 1080 x 1920 | same file | 2.8 | 2.1 s | 752 of 752 | 68 ms | 140 + 303 | HDR hvc1 |
+| WebCodecs on the web picker's copy | 12.2 s, 74.9 MB | 8.7 | 6.5 s | 752 of 752 | 68 ms | 54 + 234 | SDR avc1, colours 2.3 off |
+| `<video>`, seeking | same file | 32.5 | stopped at 20 s | 615 of 752 | 68 ms | 54 + 64 | colours 7.2 off |
+
+The colours are off the native way's, of 255. The native way's mean colours
+are within 2 levels of the simulator's.
+
+Not tried on a phone: a real slow motion video, one only in iCloud, and the
+background in the middle, with the decoder taken away.

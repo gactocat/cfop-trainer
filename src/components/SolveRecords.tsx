@@ -77,7 +77,7 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
 export function RecordLead({ record, star = true }: { record: SolveRecord; star?: boolean }) {
   const when = useRecordedAt(record, 'long');
   return (
-    <div data-ui="RecordLead" className="flex items-center gap-1.5">
+    <div data-ui="RecordLead" className={`flex items-center gap-1.5 ${star ? '' : 'pl-1 sm:pl-2'}`}>
       {star && <FavoriteButton record={record} />}
       <div className="flex min-h-7 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
         <span className="tabular-nums">{when}</span>

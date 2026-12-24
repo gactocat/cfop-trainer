@@ -355,13 +355,15 @@ assert.deepEqual(shownSharePayload(practicePayload), practicePayload, 'at 100 % 
 const RAW = /\.toFixed\(/;
 const TIME_WORDS = /tps|seconds|Ms\b|\bms\b|\/ 1000/i;
 // Lines that write something else (a setting's wait, the developer cube's
-// pace, the cube monitor's clock, the dev-only GAN spike) or a value
-// already shown.
+// pace, the cube monitor's clock, the dev-only GAN spike, how long reading a
+// video took) or a value already shown.
 const ALLOWED: Record<string, RegExp[]> = {
   'src/components/PracticeSettings.tsx': [/format=\{\(seconds\) => `\$\{seconds\.toFixed\(1\)\}s`\}/],
   'src/components/StatsPage.tsx': [/if \(metric === 'time'\) return \(value \/ 1000\)\.toFixed/, /return asIs \? value\.toFixed\(2\)/],
   'src/components/CubeMonitor.tsx': [/./],
   'src/components/TestCubePanel.tsx': [/./],
+  'src/components/VideoFramesTest.tsx': [/./],
+  'src/components/VideoSolve.tsx': [/fit\.toFixed\(2\)/, /const seconds = \(value: number\)/, /\['1 コマ', /, /秒の動画にかかった時間/],
   'src/app/dev/gan-i4/GanI4Spike.tsx': [/./],
 };
 const root = process.cwd();

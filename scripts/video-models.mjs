@@ -6,8 +6,9 @@
 //
 // As a script, `node scripts/video-models.mjs [folder or file ...]` fails
 // when one is found, whatever it is called: a network is known by how it
-// starts. With none named it looks through what git keeps, the website's
-// build and, unless CFOP_VIDEO_MODELS is set, the iOS app's.
+// starts. With none named it looks through what git keeps, `public` and,
+// unless CFOP_VIDEO_MODELS is set (they are that build's), the website's and
+// the iOS app's builds.
 import { execFileSync } from 'node:child_process';
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -69,8 +70,8 @@ export function checkNoModels(paths) {
 
 if (import.meta.filename === process.argv[1]) {
   const named = process.argv.slice(2);
-  const app = process.env[MODELS_VARIABLE] ? [] : ['out', 'ios/App/App/public'];
-  const paths = named.length ? named : [...app, 'public', '.next/static', '.next/server',
+  const builds = process.env[MODELS_VARIABLE] ? [] : ['.next/static', '.next/server', 'out', 'ios/App/App/public'];
+  const paths = named.length ? named : [...builds, 'public',
     ...execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter((file) => file && existsSync(file))];
   try {
     console.log(`video-models: none in ${checkNoModels(paths)} files`);

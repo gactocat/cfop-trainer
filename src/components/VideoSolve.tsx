@@ -25,14 +25,15 @@ import { buttonClass, CARD, Loader } from './ui';
 // Nothing here is sent anywhere, so the result has no Share (its image is
 // drawn by the server): its link is made here and only copied.
 
+// A line break in a body is where it reads best on a phone.
 const PROBLEMS: Record<ReadProblem, { title: string; body: string }> = {
-  'no-cube': { title: 'キューブが見つかりませんでした', body: 'キューブが大きくはっきり映っている動画を選んでください。' },
-  'not-solved': { title: '終わりでキューブがそろっていません', body: 'そろったところまで映っている動画を選んでください。' },
+  'no-cube': { title: 'キューブが見つかりませんでした', body: 'キューブが大きくはっきり映っている\n動画を選んでください。' },
+  'not-solved': { title: '終わりでキューブがそろっていません', body: 'そろったところまで映っている\n動画を選んでください。' },
   'too-short': { title: '動画が短すぎます', body: '3 秒以上の動画を選んでください。' },
-  'no-turns': { title: '回した手が見つかりませんでした', body: 'スクランブルした状態から始まる動画を選んでください。' },
+  'no-turns': { title: '回した手が見つかりませんでした', body: 'スクランブルした状態から始まる\n動画を選んでください。' },
 };
 const CANCELLED = { title: '読み取りをやめました', body: 'もう一度、動画を選べます。' };
-const UNREADABLE = { title: '動画を読めませんでした', body: 'もう一度試すか、別の動画を選んでください。' };
+const UNREADABLE = { title: '動画を読めませんでした', body: 'もう一度試すか、\n別の動画を選んでください。' };
 
 interface Done {
   record: SolveRecord;
@@ -131,12 +132,12 @@ export function VideoSolve() {
       {screen.on === 'start' ? (
         <>
           <Words title={screen.message?.title ?? '動画からソルブを読む'} live={!!screen.message}>
-            {screen.message?.body ?? '手順と持ち方を、この端末の中だけで読み取ります。動画はどこにも送りません。'}
+            {screen.message?.body ?? '手順と持ち方を読み取ります。\n動画はこの端末の外に送りません。'}
           </Words>
           <button type="button" onClick={() => void pick()} className={buttonClass('primary', 'lg')}>動画を選ぶ</button>
           <ul className="list-disc space-y-1 pl-4 text-left text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-            <li>スクランブルした状態で始まり、そろったところで終わる動画</li>
-            <li>キューブが大きく、手のかげにならずに映っている動画</li>
+            <li>スクランブルした状態から、そろうまで映っている</li>
+            <li>キューブが大きく、手のかげになっていない</li>
           </ul>
         </>
       ) : <Waiting screen={screen} onCancel={() => running.current?.abort(new Error('cancelled'))} />}
@@ -156,7 +157,7 @@ function Words({ title, live = false, children }: { title: string; live?: boolea
   return (
     <div role={live ? 'status' : undefined} className="space-y-2">
       <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{title}</h2>
-      <p className="mx-auto max-w-xs text-sm leading-6 text-zinc-600 dark:text-zinc-300">{children}</p>
+      <p className="mx-auto max-w-xs whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300">{children}</p>
     </div>
   );
 }

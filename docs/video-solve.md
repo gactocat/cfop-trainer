@@ -55,3 +55,68 @@ square a frame is looked at in comes from the frame before, so the smallest
 difference in a network's output (another build of the runtime is enough)
 grows along the video. The reference itself does the same when a noise that
 small is added to it.
+
+## The screen
+
+Settings, Admin console, 動画から読む (`/video-solve`, `VideoSolve.tsx`), in
+Japanese only: pick a video, wait (with a cancel), and see the solve as any
+solve's result, its replay held as in the video. Then 合っている keeps it and
+違う does not; either way its link can be copied. There is no Share there, as
+the server draws a share image. Under the figures is the colour fit; below
+-0.62 (`DOUBTFUL_FIT`) it says the video may not have been read, and never
+refuses. No cube, an unsolved end, under 3 seconds and a cancel each have
+their own message.
+
+`reader-client.ts` runs the reader in a worker (`reader-worker.ts`) and keeps
+two frames on their way, so the page stays smooth and neither side waits.
+Under the result is what each step took, also logged as
+`[cfop] video-solve {...}`. On the simulator the screen opens without an
+account and reads a file without a tap:
+
+```sh
+xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
+  -CapacitorStorage.cfop:last-screen:v1 /video-solve -CFOPVideoFile <path in the app's container>
+```
+
+A 50 s video (752 frames) takes 20 s in the app on a Mac's simulator: faces
+13.4 s, colours 3.5 s, search 2.3 s, the rest 0.5 s. The page's process peaks
+at 343 MB, the app's own at 60 MB. Not measured on a phone yet; there the
+two networks alone took 28 ms a frame in Safari, 21 s in all.
+
+## Its records
+
+Kept, a solve is of a kind of its own, `cfop-video`, in the same IndexedDB
+store and `solves` table (`lib/solve/video-solve.ts`, a third library in
+`solve-store.ts`), with `videoFit`. Everything asks for solves by kind, so
+nothing counts it (averages, bests, Stats, goals, drills), versions from
+before it neither show nor rewrite it, and a reset or an account's deletion
+removes it with the rest. In developer mode Full Solve's records list it by
+its date with a 動画 mark, and its page opens (`useVideoSolves`). The date is
+when the video was filmed, as the file says, else when it was read. The
+server takes any kind and any date, so it reaches the account's other
+devices like any solve.
+
+`scripts/verify-video-records.mts` checks this in the browser against a
+stand-in Supabase, and with `--before` a build from before (main's).
+
+## The networks are never public
+
+Their training data's licences do not allow it: not in git, on the website,
+in TestFlight or in the App Store. So a normal build has neither the
+networks nor the screen, its entry or the runtime. They come in only here:
+
+```sh
+CFOP_VIDEO_MODELS=<folder with quad.onnx and cell.onnx> npm run ios:sync
+```
+
+- The pages are `page.video.tsx`, which is a page only in an iOS export with
+  that variable (`next.config.ts`), and the console's rows depend on it too.
+- `scripts/video-models.mjs` fails when a network or the runtime, under any
+  name, is in what git keeps, `public`, or the website's or the app's build
+  without the variable. It runs at the end of every `ios:sync` and in CI,
+  before and after the website's build.
+- Xcode refuses to archive an app that has them (a build phase of the App
+  target), and TestFlight and the App Store take archives only.
+
+A build made with them is for this machine and the developers' own devices:
+never upload it, and run `npm run ios:sync` without the variable after.
