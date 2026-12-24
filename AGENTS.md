@@ -6,7 +6,8 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `NEXT_PUBLIC_AUTH_GOOGLE` / `NEXT_PUBLIC_AUTH_APPLE`, `lib/oauth.ts`,
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
-Auth and an ownership-checked RPC; account data is held only in client memory.
+Auth and an ownership-checked RPC, with a copy on the device until sign-out so
+the app opens and works offline (`docs/accounts.md`).
 Next.js has seven API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
@@ -48,8 +49,9 @@ npm run ios:open      # open the native project in Xcode
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
-`scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` on a
-build with a stand-in Supabase, and browser checks against the
+`scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
+`verify-offline-account.mts` (also on the iOS web files) on builds with a
+stand-in Supabase, and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' Select and
 Random in the header, opened directly and from the top page),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -133,7 +135,10 @@ shown).
 - `src/lib/` — stores and pure helpers. Stores follow one pattern: a module
   with `getSnapshot` / `getServerSnapshot` / `subscribe` / `mutate`, a cached
   value, and a `localStorage` key prefixed `pll-app:` with a `:v1` suffix.
-  `persistence.ts` selects guest storage or account memory plus database writes.
+  `persistence.ts` selects guest storage or account memory plus database writes;
+  `account-copy.ts` keeps the account's copy on the device (IndexedDB) and
+  `account-merge.ts` merges two devices' changes by record: a new key in the
+  account document, or a new record shape, needs its rule there.
   Hooks consume them via `useSyncExternalStore`. Where PLL and F2L need the
   same store shape, build both from a factory (`selection-presets-store.ts`)
   instead of copying the module. Every case's preset algorithms are listed

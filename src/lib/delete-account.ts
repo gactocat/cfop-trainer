@@ -1,7 +1,7 @@
 import type { MessageKey } from '@/i18n/messages';
 import { getSupabase } from '@/lib/supabase';
 import { signOutAccount } from '@/lib/account-session';
-import { getPersistenceSnapshot, lockSession } from '@/lib/persistence';
+import { forgetAccount, getPersistenceSnapshot, lockSession } from '@/lib/persistence';
 
 export class AccountDeletionError extends Error {
   readonly messageKey: MessageKey;
@@ -41,6 +41,9 @@ export async function deleteCurrentAccount(confirmation: DeletionConfirmation, e
     throw new AccountDeletionError(key);
   }
   if (getPersistenceSnapshot().userId !== expectedUserId) return;
+  // Nothing of it stays on this device, waiting changes included.
+  await forgetAccount();
+  await import('@/lib/solve-store').then(({ settleWaitingSolves }) => settleWaitingSolves(expectedUserId, 'drop')).catch(() => {});
   try { await signOutAccount(); }
   catch {
     lockSession();

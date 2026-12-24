@@ -14,13 +14,6 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
 function normalizeRecord(raw: unknown): F2LAlgorithmRecord | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Partial<F2LAlgorithmRecord>;
@@ -113,7 +106,7 @@ export function listPresetAlgorithms(): void {
   const listed = listPresets(readStoredValue(STORAGE_KEY) === null ? null : getSnapshot(), {
     ...PRESETS,
     create: (f2lId, { auf, rest }) => ({
-      id: newId(), f2lId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
+      f2lId, auf, algorithm: rest, times: [], isStarred: false, createdAt: now, updatedAt: now,
     }),
   });
   const records = enforceStarInvariant(listed ?? getSnapshot());

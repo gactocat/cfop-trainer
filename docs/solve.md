@@ -969,13 +969,16 @@ Where they are kept (`lib/solve/solve-library.ts`, wired in
   pages do not wait for it, `AccountBoundary`). Until it has, the session on
   the device says who is signed in (`storedUserId` in `lib/supabase.ts`,
   `solveSource` in `solve-store.ts`), also when the app was opened offline
-  with a session it could not renew and goes on as a guest's. An outbox is
+  with a session it could not renew. An outbox is
   sent only with its own user's session. While it is not known who is signed
   in, a solve is kept on the device: it goes to the user the page then
   finds, and stays the device's when that is a guest or cannot be told, or
   when the page was closed first. Changes made while a list is being read are put over it.
   `scripts/verify-solves-reach-account.mts` checks this in the browser with a
-  stand-in Supabase.
+  stand-in Supabase. Practice's times and moves offline: `docs/accounts.md`,
+  The copy on the device. When the account is gone, its outbox is kept as the
+  device's solves or dropped with the other changes that wait
+  (`settleWaitingSolves`).
 - Signing in offers to bring the device's solves into the account, once per
   account and device (`cfop:solve-import:v1`). Choosing to import device data
   at the first sign-in brings in what the device had then, without asking;
