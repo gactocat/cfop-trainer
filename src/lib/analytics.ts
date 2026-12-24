@@ -122,13 +122,15 @@ export interface AnalyticsEvents {
     renderer: 'gpu' | 'software' | 'unknown';
     /** The GPU's maker only, never the renderer's name; `unknown` when the browser hides it. */
     gpu_class: 'apple' | 'adreno' | 'mali' | 'powervr' | 'intel' | 'nvidia' | 'amd' | 'other' | 'unknown';
+    /** The look drawn (cube-look.ts): `A2` on a software renderer and on half of PowerVR's page loads, else `e`; null with `renderer: unknown`. */
+    look: 'e' | 'A2' | null;
     context_lost: boolean;
     /** The page was hidden, frozen or left while the cube was on it (a frame across that is not counted). */
     page_hidden: boolean;
     dpr: '1' | '1.5' | '2' | '3';
   } & ({
     drawn: true;
-    /** The lit shader is in use and compiled; null on a software renderer (the flat look by design). */
+    /** The lit shader is in use and compiled; null where A2 is drawn (the flat look by design). */
     look_ok: boolean | null;
     first_cube_ms: number;
     first_frame_ms: number;
@@ -139,6 +141,8 @@ export interface AnalyticsEvents {
     longest_frame_phase: 'first_draw' | 'turn' | 'turn_start' | null;
     longest_frame_at_ms: number | null;
     frames_over_100ms: number;
+    /** The frames' median and p95 in 1 ms steps (a bucket's upper end, 128 for longer); null with no frames. */
+    median_frame_ms: number | null;
     p95_frame_ms: number | null;
   } | {
     drawn: false;

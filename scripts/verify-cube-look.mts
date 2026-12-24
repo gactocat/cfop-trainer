@@ -14,7 +14,9 @@
 //   and the body repainted when the theme turns dark; an F2L case's cube has
 //   its ignored stickers in the ignored grey, lit;
 // - on a software renderer (SwiftShader's name), the same cubes flat and
-//   unlit, as the look called A2.
+//   unlit, as the look called A2;
+// - on PowerVR (its name), with the page load's even pick stood in, e or A2
+//   as above, and no program of the other look (Chromium only).
 // In Chromium and in WebKit (the iOS app's engine) where it has WebGL.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type Page } from 'playwright';
@@ -23,16 +25,28 @@ const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000'
 const RENDERERS = {
   gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
   software: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)',
+  'powervr-e': 'ANGLE (Imagination Technologies, PowerVR Rogue GE8320, OpenGL ES 3.2)',
+  'powervr-A2': 'ANGLE (Imagination Technologies, PowerVR Rogue GE8320, OpenGL ES 3.2)',
 } as const;
 type Renderer = keyof typeof RENDERERS;
+/** cube-look.ts's pick for PowerVR: a random byte under 128 is A2. */
+const PICK: Partial<Record<Renderer, number>> = { 'powervr-e': 200, 'powervr-A2': 10 };
 /** lib/cube-look.ts's sizes: a sticker's height off its piece, and the size cubing.js scales it to across. */
 const STICKER_HEIGHT = 0.018;
 const FACELET_SCALE = 0.9;
 
 /** In the page before anything: the renderer's name stood in, and the renderer and its programs counted. */
-function standIn(name: string) {
+function standIn([name, pick]: [string, number | null]) {
   const w = window as unknown as { __renderer?: unknown; __programsMade: number };
   w.__programsMade = 0;
+  if (pick !== null) {
+    // The one random byte cube-look.ts draws for PowerVR's look.
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
+      if (array instanceof Uint8Array && array.length === 1) { array[0] = pick; return array; }
+      return random(array as never) as T;
+    }) as typeof crypto.getRandomValues;
+  }
   for (const proto of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
     const get = proto.getParameter;
     // UNMASKED_RENDERER_WEBGL and RENDERER.
@@ -134,7 +148,7 @@ const bodiesIn = (page: Page, hex: string) => page.evaluate(async ([hex, zRangeS
 
 async function open(browser: Browser, renderer: Renderer, path: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block' });
-  await context.addInitScript(standIn, RENDERERS[renderer]);
+  await context.addInitScript(standIn, [RENDERERS[renderer], PICK[renderer] ?? null] as [string, number | null]);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -154,7 +168,7 @@ async function check(type: BrowserType, renderer: Renderer) {
       console.log(`  ${where}: no WebGL 2 in this browser here, skipped`);
       return 0;
     }
-    const lit = renderer === 'gpu';
+    const lit = renderer === 'gpu' || renderer === 'powervr-e';
 
     // A PLL case: Play turns its picture into a 3D cube with the hidden top rows' hints.
     const pll = await open(browser, renderer, '/pll/T');
@@ -198,13 +212,20 @@ async function check(type: BrowserType, renderer: Renderer) {
     assert.equal(f.stickers.maxZ, lit ? STICKER_HEIGHT : 0, `${where}: F2L stickers`);
     await f2l.context.close();
     console.log(`  ${where}: ${lit ? 'lit, raised stickers, crisp pieces, flat unlit hints' : 'A2, flat and unlit'}; ${t.programs.made} programs on the PLL cube`);
+    programsBy[where] = t.programs.keys.toSorted().join(' ');
     return 1;
   } finally {
     await browser.close();
   }
 }
 
+// The PLL cube's programs by browser and renderer: PowerVR's e and A2 make what a GPU's e and a software renderer's A2 do.
+const programsBy: Record<string, string> = {};
 let checked = 0;
 for (const type of [chromium, webkit]) for (const renderer of ['gpu', 'software'] as const) checked += await check(type, renderer);
+for (const renderer of ['powervr-e', 'powervr-A2'] as const) checked += await check(chromium, renderer);
+for (const [arm, as] of [['powervr-e', 'gpu'], ['powervr-A2', 'software']]) {
+  if (programsBy[`chromium ${arm}`] && programsBy[`chromium ${as}`]) assert.equal(programsBy[`chromium ${arm}`], programsBy[`chromium ${as}`], `chromium ${arm}: the programs of ${as} and no other`);
+}
 assert.ok(checked >= 2, 'checked in at least one browser');
 console.log(`cube look: ${checked} checks passed`);

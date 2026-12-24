@@ -25,7 +25,7 @@
 // Materials are shared by every player, so a theme change repaints them all,
 // each player asked to draw again where it is (no jump to its start).
 
-import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReader, type CubePerf, type GpuClass } from './cube-perf';
+import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReader, type CubeLook, type CubePerf, type GpuClass } from './cube-perf';
 import { patchShader, SHADER_MARKER } from './cube-shader-patch';
 import { watchDarkTheme } from './theme-scheme';
 import { getTimerFocus } from './timer-focus';
@@ -108,7 +108,17 @@ const isHex = (color: Obj, hex: number) => color.equals(color.clone().setHex(hex
 // is shaped or lit (beforeSceneRender).
 let softwareGL: boolean | null = null;
 let gpuClass: GpuClass = 'unknown';
-const lit = () => !softwareGL;
+
+/**
+ * PowerVR phones, compared in the field from 2026-12-24 (cube_perf's `look`):
+ * `split` draws half of the page loads in A2 and half in e, picked once per
+ * page load and kept in memory only; `e` or `A2` ends the comparison. Every
+ * other GPU draws e, and a software renderer A2, whatever this says.
+ */
+const POWERVR_LOOK: 'split' | CubeLook = 'split';
+/** The look this page's cubes are drawn in, known with the first cube's renderer (null before). */
+let look: CubeLook | null = null;
+const lit = () => look !== 'A2';
 
 let classes: { geometry: Obj; attribute: Obj } | null = null;
 const geometryCache = new Map<string, Obj>();
@@ -376,6 +386,17 @@ function noteRenderer(renderer: Obj) {
   } catch {
     softwareGL = false;
   }
+  look = softwareGL ? 'A2' : gpuClass === 'powervr' ? powerVrLook() : 'e';
+}
+
+/** POWERVR_LOOK's look for this page load (`split`: either, at even odds). */
+function powerVrLook(): CubeLook {
+  if (POWERVR_LOOK !== 'split') return POWERVR_LOOK;
+  try {
+    return crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'A2' : 'e';
+  } catch {
+    return Math.random() < 0.5 ? 'A2' : 'e';
+  }
 }
 
 async function redraw(player: Player) {
@@ -431,7 +452,7 @@ function hostOf<T>(vantage: Element, match: (host: Element) => T | null | undefi
 const perfFor = (vantage: Element) => hostOf(vantage, (host) => perfs.get(host));
 const playerFor = (vantage: Element) => hostOf(vantage, (host) => (players.has(host as Player) ? (host as Player) : null));
 
-setRendererReader(() => ({ software: softwareGL, gpuClass }));
+setRendererReader(() => ({ software: softwareGL, gpuClass, look }));
 
 const noop = () => {};
 
@@ -475,7 +496,7 @@ function shadersCompiledBefore(): boolean {
 
 /** After a cube's first frame drawn lit on a GPU with its programs linked. */
 function rememberShaders(renderer: Obj) {
-  if (shadersCompiledBefore() || softwareGL !== false) return;
+  if (shadersCompiledBefore() || look !== 'e' || gpuClass === 'powervr') return;
   try {
     if (renderer.getContext().isContextLost()) return;
     const programs: Obj[] = renderer.info.programs ?? [];
@@ -504,7 +525,10 @@ async function compileFirst(vantage: Obj): Promise<FirstCompile | null> {
     if (vantage.rendererIsShared) return null;
     const [scene, renderer, camera] = await Promise.all([vantage.scene?.scene?.(), vantage.renderer(), vantage.camera()]);
     if (!scene || typeof renderer?.compile !== 'function') return null;
-    parallelLinks = !!renderer.extensions?.has?.('KHR_parallel_shader_compile');
+    // PowerVR is left out of the hold and its marker: its cubes are drawn in
+    // either look (POWERVR_LOOK), and both go the same way, the usual one.
+    noteRenderer(renderer);
+    parallelLinks = gpuClass !== 'powervr' && !!renderer.extensions?.has?.('KHR_parallel_shader_compile');
     if (!parallelLinks) return null;
     beforeSceneRender(renderer, scene);
     // The floating hints (BackSide) are left out: a first render draws none
@@ -659,7 +683,7 @@ export function hookCubeScenes() {
           : beforeSceneRender;
         let measuring = !!perf;
         scene.onAfterRender = (renderer: Obj) => {
-          if (measuring && perf) measuring = cubeRenderEnd(perf, renderer, !!softwareGL);
+          if (measuring && perf) measuring = cubeRenderEnd(perf, renderer, !lit());
           if (!drawn.has(this) && renderer.info.render.calls > 0) {
             drawn.add(this);
             firstCompiles.delete(this);

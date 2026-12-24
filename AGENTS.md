@@ -117,7 +117,8 @@ shown).
   (`lib/cube-colors.ts`, `lib/cube-look.ts`: stickers raised on a thin rim,
   pieces with flat faces and rounded edges, a zinc body for the theme, a soft
   light added to cubing.js's own shaders, twice the pixels on a 1x screen;
-  flat and unlit on a software renderer; cubing is pinned to the version it
+  flat and unlit on a software renderer, and on half of PowerVR's page loads
+  while the two looks are compared in the field, `POWERVR_LOOK`; cubing is pinned to the version it
   was written against, `scripts/verify-cube-look.mts`); a share image's
   cube follows the flat look (`lib/share-image/card.tsx`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,

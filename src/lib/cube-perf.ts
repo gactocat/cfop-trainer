@@ -20,6 +20,8 @@ import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 export type CubeScreen = AnalyticsEvents['cube_perf']['screen'];
 export type GpuClass = AnalyticsEvents['cube_perf']['gpu_class'];
+/** The look a cube is drawn in (cube-look.ts): e, or A2 flat and unlit. */
+export type CubeLook = 'e' | 'A2';
 /** Which component made the cube: a live / guided cube (VirtualCube) or a case player. */
 export type CubeKind = 'virtual' | 'case';
 
@@ -246,10 +248,11 @@ export function endCubePerf(perf: CubePerf | null) {
   scheduleFlush();
 }
 
-let rendererOf: () => { software: boolean | null; gpuClass: GpuClass } = () => ({ software: null, gpuClass: 'unknown' });
+type RendererFacts = { software: boolean | null; gpuClass: GpuClass; look: CubeLook | null };
+let rendererOf: () => RendererFacts = () => ({ software: null, gpuClass: 'unknown', look: null });
 
 /** cube-look.ts tells how to read the renderer's kind (known from the first cube's first render). */
-export function setRendererReader(reader: () => { software: boolean | null; gpuClass: GpuClass }) {
+export function setRendererReader(reader: () => RendererFacts) {
   rendererOf = reader;
 }
 
@@ -281,9 +284,10 @@ function sendAllNow() {
   for (const perf of alive) send(perf, true);
 }
 
-function p95(histogram: Uint16Array, frames: number): number | null {
+/** The frame time at `share` of the frames (0.5: the median), as its 1 ms bucket's upper end. */
+function quantile(histogram: Uint16Array, frames: number, share: number): number | null {
   if (frames === 0) return null;
-  const rank = Math.ceil(frames * 0.95);
+  const rank = Math.ceil(frames * share);
   let seen = 0;
   for (let ms = 0; ms < histogram.length; ms++) {
     seen += histogram[ms];
@@ -303,11 +307,12 @@ function send(perf: CubePerf, now: boolean) {
   if (perf.sent) return;
   perf.sent = true;
   alive.delete(perf);
-  const { software, gpuClass } = rendererOf();
+  const { software, gpuClass, look } = rendererOf();
   const common = {
     screen: perf.screen === 'replay' ? 'replay' : perf.live ? 'live' : perf.screen,
     renderer: software === null ? 'unknown' : software ? 'software' : 'gpu',
     gpu_class: gpuClass,
+    look,
     context_lost: perf.renderer !== null && lostRenderers.has(perf.renderer),
     page_hidden: perf.away,
     dpr: dprBucket(),
@@ -318,8 +323,8 @@ function send(perf: CubePerf, now: boolean) {
   track('cube_perf', perf.firstDraw === 0 ? { ...common, drawn: false, mounted_ms: round((perf.ended || performance.now()) - perf.made) } : {
     ...common,
     drawn: true,
-    // Null on a software renderer, which draws the flat look by design.
-    look_ok: software ? null : perf.lookOk,
+    // Null where the flat look (A2) is drawn by design: a software renderer, and PowerVR's A2 half.
+    look_ok: look === 'A2' ? null : perf.lookOk,
     first_cube_ms: round(perf.firstDraw - perf.made),
     first_frame_ms: Math.round(perf.firstFrameMs * 10) / 10,
     frames: perf.frames,
@@ -328,6 +333,7 @@ function send(perf: CubePerf, now: boolean) {
     longest_frame_phase: perf.frames > 0 ? perf.longestPhase : null,
     longest_frame_at_ms: perf.frames > 0 ? round(perf.longestAt) : null,
     frames_over_100ms: perf.stalls,
-    p95_frame_ms: p95(perf.histogram, perf.frames),
+    median_frame_ms: quantile(perf.histogram, perf.frames, 0.5),
+    p95_frame_ms: quantile(perf.histogram, perf.frames, 0.95),
   }, now ? { now: true } : undefined);
 }
