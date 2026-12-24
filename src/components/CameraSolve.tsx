@@ -193,6 +193,7 @@ function Solve({ scramble, failed, frame, thread, settings, onNewScramble, onOve
         else result?.frames?.keeper.close();
       } catch (error) {
         console.warn('The camera solve could not go on', error);
+        if (native) void NativeBridge.debugLog({ message: `camera-solve could not go on: ${error instanceof Error ? `${error.name} ${error.message}` : String(error)}` }).catch(() => {});
         if (here) setProblem(error instanceof CameraError ? NO_CAMERA[error.problem] : '読み取りを続けられませんでした。');
       }
     };

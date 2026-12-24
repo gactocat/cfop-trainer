@@ -1,6 +1,6 @@
 // Run with Node 24:
 //   CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--shots <dir>]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]
 //
 // A solve in front of the camera (docs/camera-solve.md), the whole screen in
 // Chrome with a video for its camera: the reference's own (SDR, upright), its
@@ -9,8 +9,9 @@
 // that is the reference's (golden/solve-auto.json). `--mirrored` plays it
 // turned round, `--cut` ends it in the middle of the solve and taps, and
 // `--slow` lets the reader through 10 frames a second, so the others are
-// left for after the stop. With none named, all of them, two at a time; for the times
-// a frame takes, run --plain alone. Needs ffmpeg. The video and what is read
+// left for after the stop. `--small-<n>` shrinks it to n % of the picture, its
+// edges drawn out, as a wider view shows it. With none named, all of them, two
+// at a time; for the times a frame takes, run --plain alone. Needs ffmpeg. The video and what is read
 // from it are private: nothing of it is written but screenshots, where asked.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -27,7 +28,7 @@ const shotsAt = args.indexOf('--shots');
 const SHOTS = shotsAt >= 0 ? args[shotsAt + 1] : undefined;
 const [folder, video] = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--shots');
 if (!folder || !video) {
-  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--shots <dir>]');
+  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]');
   process.exit(1);
 }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -56,11 +57,20 @@ const STILL = 9;
 const AFTER = 25;
 /** Where `--cut` ends the video: in the middle of the solve. */
 const CUT = 20;
+/** The video in the middle of a picture as large, its edges drawn out. */
+function smaller(part: number): string {
+  const width = Math.round(135 * part) * 4, height = Math.round(240 * part) * 4, left = (540 - width) / 2, top = (960 - height) / 2;
+  return `scale=${width}:${height},pad=540:960:${left}:${top},fillborders=${left}:${left}:${top}:${top}:smear,`;
+}
 const CASES = {
   plain: { filter: '', cut: false, slow: 0 },
   mirrored: { filter: 'hflip,', cut: false, slow: 0 },
   cut: { filter: '', cut: true, slow: 0 },
   slow: { filter: '', cut: false, slow: 100 },
+  'small-80': { filter: smaller(0.8), cut: false, slow: 0 },
+  'small-65': { filter: smaller(0.65), cut: false, slow: 0 },
+  'small-50': { filter: smaller(0.5), cut: false, slow: 0 },
+  'small-40': { filter: smaller(0.4), cut: false, slow: 0 },
 };
 type Case = keyof typeof CASES;
 

@@ -285,7 +285,8 @@ shown).
   and usage text included (`ios/video-reader.xcconfig`, written by
   `scripts/build-ios-web.mjs`, never in git). Its record says
   `readFrom: 'camera'`. Nothing from the camera is written unless its owner
-  turns that on, and nothing is ever sent.
+  turns that on, and nothing is ever sent. It takes the widest view the
+  phone's cameras give (`lib/camera/camera-view.ts`, chosen at run time).
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

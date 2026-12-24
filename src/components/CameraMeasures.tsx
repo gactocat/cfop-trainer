@@ -127,7 +127,7 @@ function Cameras({ opened, upright }: { opened: OpenedCamera; upright: boolean }
     if (!widest) return '-';
     const focal = focalOf(widest.width, widest.fov);
     const [long, short] = [widest.width, widest.height].sort((a, b) => b - a).map((side) => seenAlong(side, focal));
-    return `${degreesText(upright ? { across: short, down: long } : { across: long, down: short })} (${widest.width} x ${widest.height})`;
+    return `${degreesText(upright ? { across: short, down: long } : { across: long, down: short })} ・ ${Math.max(widest.width, widest.height)} px`;
   };
   return (
     <div className="mt-4">

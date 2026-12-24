@@ -39,8 +39,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Every camera and what it sees; the page chooses (camera-view.ts).
     @objc func cameras(_ call: CAPPluginCall) {
         #if DEBUG && targetEnvironment(simulator)
-        if let path = UserDefaults.standard.string(forKey: "CFOPCameraList"), let file = FileManager.default.contents(atPath: path),
-           let list = try? JSONSerialization.jsonObject(with: file) as? [[String: Any]] {
+        if let list = Self.cameraList() {
             call.resolve(["cameras": list])
             return
         }
@@ -91,7 +90,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
                     let reader = try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: shortSide)
                     self.scheme.feed?.stop()
                     self.scheme.feed = VideoAsCamera(reader: reader)
-                    call.resolve()
+                    call.resolve(Self.madeUp(choice))
                 } catch { call.reject("Could not open the video", "failed", error) }
             }
             return
@@ -119,6 +118,26 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private static func cameraList() -> [[String: Any]]? {
+        UserDefaults.standard.string(forKey: "CFOPCameraList").flatMap(FileManager.default.contents(atPath:))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] }
+    }
+
+    /// What the list's camera would say of itself as chosen, upright as the phone.
+    private static func madeUp(_ choice: CameraFeed.Choice?) -> [String: Any] {
+        guard let choice, let camera = cameraList()?.first(where: { $0["id"] as? String == choice.camera }),
+              let format = (camera["formats"] as? [[String: Any]])?.first(where: { $0["index"] as? Int == choice.format }) else { return [:] }
+        let shape = (format["shapes"] as? [[String: Any]])?.first { $0["shape"] as? String == choice.shape }
+        var opened: [String: Any] = ["turned": shape == nil, "straightened": camera["straightens"] as? Bool == true ? "yes" : "none"]
+        for key in ["id", "name", "lens"] { opened[key] = camera[key] }
+        for key in ["width", "height"] { opened[key] = format[key] }
+        opened["fov"] = (shape ?? format)["fov"]
+        opened["shape"] = choice.shape
+        return opened
+    }
+    #endif
 
     @objc func close(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -267,11 +286,12 @@ enum CameraList {
     @available(iOS 26.0, *)
     static func name(_ ratio: AVCaptureDevice.AspectRatio) -> String? { ratios.first { $0.ratio == ratio }?.name }
 
-    /// Degrees seen across the width of the camera's picture as it is set now.
-    static func seen(by camera: AVCaptureDevice) -> Double {
+    /// Degrees seen across the width of the camera's picture as it is set now,
+    /// in the shape asked for: `dynamicAspectRatio` says that only a while later.
+    static func seen(by camera: AVCaptureDevice, shape: String?) -> Double {
         let format = camera.activeFormat, straight = camera.isGeometricDistortionCorrectionSupported && camera.isGeometricDistortionCorrectionEnabled
         var fov = Double(straight ? format.geometricDistortionCorrectedVideoFieldOfView : format.videoFieldOfView)
-        if #available(iOS 26.0, *), let ratio = camera.dynamicAspectRatio {
+        if #available(iOS 26.0, *), let ratio = ratios.first(where: { $0.name == shape })?.ratio ?? camera.dynamicAspectRatio {
             fov = Double(format.videoFieldOfView(for: ratio, geometricDistortionCorrected: straight))
         }
         // Zoomed, the middle of it.
@@ -305,6 +325,9 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     private var ready: [VideoFrameReader.Frame] = []
     private var stopped = false
     private var due = -Double.infinity
+    /// Width to height of the shape asked for, and until when frames of another are passed over: it comes a few frames late.
+    private var proportion: Double?
+    private var patience: Double?
     private var transfer: VTPixelTransferSession?
     private var scaled: CVPixelBuffer?
     private var rotation: AVCaptureDevice.RotationCoordinator?
@@ -326,7 +349,8 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         guard session.canAddInput(input), session.canAddOutput(output) else { throw Failure.setUp }
         session.addInput(input)
         session.addOutput(output)
-        if chosen != nil, let choice { try set(camera, to: choice) }
+        var shape: String?
+        if chosen != nil, let choice { shape = try set(camera, to: choice) }
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
         output.alwaysDiscardsLateVideoFrames = false
         output.setSampleBufferDelegate(self, queue: queue)
@@ -354,32 +378,46 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         let size = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
         opened = [
             "id": camera.uniqueID, "name": camera.localizedName, "lens": CameraList.lens(camera),
-            "width": Int(size.width), "height": Int(size.height), "fov": CameraList.seen(by: camera), "turned": turned,
+            "width": Int(size.width), "height": Int(size.height), "fov": CameraList.seen(by: camera, shape: shape), "turned": turned,
             "straightened": camera.isGeometricDistortionCorrectionSupported ? (camera.isGeometricDistortionCorrectionEnabled ? "yes" : "no") : "none",
         ]
-        if #available(iOS 26.0, *), let shape = camera.dynamicAspectRatio.flatMap(CameraList.name) { opened["shape"] = shape }
+        if #available(iOS 26.0, *), shape == nil { shape = camera.dynamicAspectRatio.flatMap(CameraList.name) }
+        opened["shape"] = shape
+        if chosen != nil, let sides = shape?.split(separator: ":").compactMap({ Double($0) }), sides.count == 2 {
+            proportion = turned ? sides[1] / sides[0] : sides[0] / sides[1]
+        }
         camera.unlockForConfiguration()
         session.startRunning()
     }
 
     /// The whole of what the format sees: no zoom, straight where the camera can be, a square sensor's shape as chosen.
-    private func set(_ camera: AVCaptureDevice, to choice: Choice) throws {
+    /// Gives back the shape set, if the format has any.
+    private func set(_ camera: AVCaptureDevice, to choice: Choice) throws -> String? {
         guard camera.formats.indices.contains(choice.format), CameraList.usable(camera.formats[choice.format]) else { throw Failure.setUp }
         try camera.lockForConfiguration()
         defer { camera.unlockForConfiguration() }
+        var set: String?
         camera.activeFormat = camera.formats[choice.format]
         if camera.isGeometricDistortionCorrectionSupported { camera.isGeometricDistortionCorrectionEnabled = true }
         if #available(iOS 26.0, *), let shape = choice.shape, let ratio = CameraList.ratios.first(where: { $0.name == shape })?.ratio,
-           camera.activeFormat.supportedDynamicAspectRatios.contains(ratio), camera.dynamicAspectRatio != ratio {
-            camera.setDynamicAspectRatio(ratio, completionHandler: nil)
+           camera.activeFormat.supportedDynamicAspectRatios.contains(ratio) {
+            if camera.dynamicAspectRatio != ratio { camera.setDynamicAspectRatio(ratio, completionHandler: nil) }
+            set = shape
         }
         camera.videoZoomFactor = camera.minAvailableVideoZoomFactor
+        return set
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
         let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
         // One for each 1/15 s, as createFramePicker (camera-source.ts).
         guard time >= due - 1 / 60, let image = CMSampleBufferGetImageBuffer(sample) else { return }
+        if let proportion {
+            let until = patience ?? time + 2
+            patience = until
+            if time < until, abs(Double(CVPixelBufferGetWidth(image)) / Double(CVPixelBufferGetHeight(image)) / proportion - 1) > 0.02 { return }
+            self.proportion = nil
+        }
         due = max(due + 1 / Self.fps, time + 0.5 / Self.fps)
         guard let frame = convert(image, time: time) else { return }
         lock.lock()
