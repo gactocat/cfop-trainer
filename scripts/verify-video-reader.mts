@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { applyFaceTurns, SOLVED, stateEquals } from '@/lib/smart-cube/cube-state';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
@@ -26,7 +27,9 @@ import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-r
 import { cutBox, cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
 import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
 import { createReader, cubeStateOf, endsSolved, type ReadSolve } from '@/lib/video-reader/reader';
-import { KEPT_STATES, searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
+import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
+import { KEPT_STATES } from '@/lib/video-reader/state-beam';
+import { createCubeTracker, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
 const args = process.argv.slice(2);
@@ -175,6 +178,30 @@ async function steps(nets: Networks) {
     say('4 search', `${name}, ${time}: score ${found.score.toFixed(2)} (${answers.score.toFixed(2)}), turns differ on ${differing(found.turns, move)} frames, standings on ${differing(found.standings, orient)}, start on ${differing(found.start, answers.start)} facelets`);
     assert.ok(Math.abs(found.score - answers.score) < 0.01);
     assert.equal(differing(found.turns, move) + differing(found.standings, orient) + differing(found.start, answers.start), 0);
+  }
+
+  // The live tracker, frame by frame beside the reference's own code, from the
+  // right scramble and from one with a turn too many.
+  type Reference = (facing: Int8Array, softened: Float32Array) => { best: Uint8Array; margin: number; moved: number };
+  const { tracker: reference } = await import(pathToFileURL(at('js', 'track.mjs')).href) as { tracker: (start: Uint8Array, tables: object) => Reference };
+  const solvedOn = move.findLastIndex((turn) => turn >= 0) + 1;
+  for (const [name, from] of [['right scramble', Uint8Array.from(answers.start)], ['one turn off', turnFacelets(Uint8Array.from(answers.start), 3)]] as const) {
+    const theirs = reference(from, tables), ours = createCubeTracker(from);
+    let score = 0, others = 0, started = -1, stopped = -1, run = 0;
+    const took: number[] = [];
+    for (let frame = 0; frame < T; frame++) {
+      const input = [facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162)] as const;
+      const want = theirs(...input), since = performance.now(), cube = ours(...input);
+      took.push(performance.now() - since);
+      if (differing(cube.best, want.best)) others++;
+      score = Math.max(score, Math.abs(cube.margin - want.margin), Math.abs(cube.moved - want.moved));
+      if (started < 0 && cube.moved > MOVED) started = frame;
+      run = cube.margin > SOLVED_MARGIN ? run + 1 : 0;
+      if (stopped < 0 && run >= SOLVED_FRAMES) stopped = frame;
+    }
+    took.sort((a, b) => a - b);
+    say('4 track', `${name}: states differ on ${others} frames, scores within ${small(score)}; first turn seen on frame ${started}, solved on ${solvedOn}, stop on ${stopped}; ${took[T >> 1].toFixed(1)} ms a frame (95 %: ${took[Math.floor(T * 0.95)].toFixed(1)})`);
+    assert.ok(others === 0 && score < 1e-3 && stopped >= solvedOn && stopped - solvedOn <= 4);
   }
 
   const states = statesOf(Uint8Array.from(answers.start), move);
