@@ -2,7 +2,6 @@
 // node --import ./scripts/register-src-alias.mjs study/f2l-card-to-3d/colours.mts <out dir>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { slotPairs } from '@/lib/f2l-slot';
-// @ts-expect-error plain JS
 import { launch, open } from './common.mjs';
 const out = `${process.argv[2]}/colours`;
 mkdirSync(out, { recursive: true });
@@ -15,7 +14,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     const settings = JSON.stringify({ tops: { f2l: top }, f2lSlot: { colours, place: 'FR' } });
     const init = `try { localStorage.setItem('pll-app:practice-settings:v1', ${JSON.stringify(settings)}); } catch {}`;
     for (const [plan, name] of [['now', 'flat'], ['c', 'lit']]) {
-      const { page, context } = await open(browser, { size: 'phone', plan, init });
+      const { page, context } = await open(browser, { size: 'phone', plan, init } as Parameters<typeof open>[1]);
       const card = page.locator('a[href="/f2l/F2L-2"] [data-case-morph]');
       writeFileSync(`${out}/${top}-${colours}-${name}.png`, await card.screenshot());
       if (name === 'lit') {
