@@ -189,7 +189,7 @@ function DevModeSettings() {
         </Link>
       )}
       {/* Only in an app built with the video reader's networks (docs/video-solve.md), and in Japanese only. */}
-      {enabled && process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ([['/video-solve', '動画から読む'], ['/video-frames', '動画のコマ']] as const).map(([href, name]) => (
+      {enabled && process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ([['/camera-solve', 'カメラで解く'], ['/video-solve', '動画から読む'], ['/video-frames', '動画のコマ']] as const).map(([href, name]) => (
         <Link key={href} href={href} data-ui="DevModeSettings.video"
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(VIDEO_ICON)}

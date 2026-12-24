@@ -7,13 +7,12 @@ import { isNativeApp, NativeBridge } from '@/lib/native';
 import { SITE } from '@/lib/share-image/payload';
 import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { saveSolve } from '@/lib/solve-store';
 import { filmedRecord } from '@/lib/solve/video-solve';
 import type { VideoFrameInfo } from '@/lib/video-frames/frame-source';
 import { openNative, VideoFrames } from '@/lib/video-frames/native-frames';
-import { DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { readVideo, type ReadStage, type ReadVideo } from '@/lib/video-reader/reader-client';
+import { ReadVerdict } from './ReadVerdict';
 import { RecordLead } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { buttonClass, CARD, Loader } from './ui';
@@ -189,56 +188,8 @@ function ReadResult({ done, onAgain }: { done: Done; onAgain: () => void }) {
   return (
     <div data-ui="VideoSolve.result" className="space-y-3">
       <SolveResult record={record} label="動画から読んだソルブ" lead={<RecordLead record={record} star={false} />}
-        actions={<Verdict record={record} link={link} onAgain={onAgain} />} />
+        actions={<ReadVerdict record={record} link={link} again="別の動画を読む" onAgain={onAgain} />} />
       <StepTimes read={read} info={info} memory={memory} />
-    </div>
-  );
-}
-
-/**
- * How well the colours fit, and the question. Answered, the words and the
- * buttons change in place, so nothing around them moves.
- */
-function Verdict({ record, link, onAgain }: { record: SolveRecord; link: string | null; onAgain: () => void }) {
-  const [verdict, setVerdict] = useState<'right' | 'wrong' | 'failed' | null>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  // Said to be kept only once it is; that takes a moment, so nothing shows meanwhile.
-  const saving = useRef(false);
-  const right = () => {
-    if (saving.current) return;
-    saving.current = true;
-    saveSolve(record).then(() => setVerdict('right'), (error) => { console.warn('The solve could not be kept', error); setVerdict('failed'); });
-  };
-  const words = { right: '記録に追加しました', wrong: '記録には追加していません', failed: '記録に追加できませんでした' };
-  const fit = record.videoFit!;
-  return (
-    <div data-ui="VideoSolve.verdict" className="flex flex-col items-center gap-3 text-center">
-      <p role="status" className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{verdict ? words[verdict] : 'この読み取りは合っていますか'}</p>
-      <div className="flex justify-center gap-2">
-        {verdict === null ? (
-          <>
-            <button type="button" onClick={right} className={`${buttonClass('primary', 'lg')} min-w-32`}>合っている</button>
-            <button type="button" onClick={() => { if (!saving.current) setVerdict('wrong'); }} className={`${buttonClass('secondary', 'lg')} min-w-32`}>違う</button>
-          </>
-        ) : (
-          <>
-            <button type="button" disabled={!link} className={`${buttonClass('secondary', 'lg')} min-w-32`}
-              onClick={() => void navigator.clipboard.writeText(link!).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}>
-              {copied ? 'コピーしました' : 'リンクをコピー'}
-            </button>
-            <button type="button" onClick={onAgain} className={`${buttonClass('secondary', 'lg')} min-w-32`}>別の動画を読む</button>
-          </>
-        )}
-      </div>
-      <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-        色の当てはまり <span translate="no" className="font-mono tabular-nums">{fit.toFixed(2)}</span>
-        {fit < DOUBTFUL_FIT && <span className="font-medium text-amber-700 dark:text-amber-300"> 読めていないかもしれません</span>}
-      </p>
     </div>
   );
 }

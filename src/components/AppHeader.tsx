@@ -92,6 +92,7 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
   // Japanese only, and only in an app built with the video reader (docs/video-solve.md).
   if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-solve') return { title: '動画から読む', up: adminConsole };
+  if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'camera-solve') return { title: 'カメラで解く', up: adminConsole };
   if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-frames') return { title: '動画のコマ', up: adminConsole };
   // The drills (developer mode only for now) are opened from the top page.
   if (first === 'drills' && id === 'f2l-lookahead') return { title: t('drills.lookahead.title'), up: home };
