@@ -20,33 +20,36 @@ export interface FilmedSolve {
   /** The first is how it was held before. */
   holds: readonly Hold[];
   /**
-   * When it started and ended, seen apart from its turns' own times: they
-   * are moved so that the last one ends then, and the first takes its time
-   * from the start.
+   * When it started and ended, where that is known apart from its turns'
+   * times; the first turn then takes its time from the start. By hand, the
+   * turns keep their times on that clock, but the last lasts until the stop.
+   * Seen on the frames, all are moved so that the last one ends then.
    */
-  span?: { from: number; to: number };
+  clock?: { from: number; to: number; byHand: boolean };
 }
 
 /**
  * The record of a filmed solve. It starts at its first turn (0 on its
- * clock), or where its span says, and ends at the turn that solves the cube; later turns are left
+ * clock), or where its clock says, and ends at the turn that solves the cube; later turns are left
  * out (`leftOut`). Null when the scramble cannot be read or nothing was
  * turned.
  */
-export function filmedRecord({ scramble, scrambleHolding, turns, holds, span }: FilmedSolve, now?: Date): { record: SolveRecord; leftOut: number; solved: boolean } | null {
+export function filmedRecord({ scramble, scrambleHolding, turns, holds, clock }: FilmedSolve, now?: Date): { record: SolveRecord; leftOut: number; solved: boolean } | null {
   const plan = planSetup(scramble, colourFrame(scrambleHolding)!);
   const ordered = [...turns].sort((a, b) => a.t - b.t);
   if (!plan || !ordered.length || !holds.length) return null;
   const start = applyPlan(SOLVED, plan);
-  // On the turns' clock, moved so that the last one is made as the solve ends.
-  const t0 = span ? span.from - span.to + ordered[ordered.length - 1].t : ordered[0].t;
+  // Where the solve starts, on the turns' clock.
+  const t0 = !clock ? ordered[0].t : clock.byHand ? clock.from : clock.from - clock.to + ordered[ordered.length - 1].t;
+  const all = clock ? Math.round(clock.to - clock.from) : Infinity;
   let state = start;
   const made: Parameters<typeof cubeSolve>[0]['turns'][number][] = [];
   for (const { face, amount, t } of ordered) {
     state = applyTurn(state, face, amount);
-    made.push({ face, amount, cubeTime: Math.round(t - t0), state });
+    made.push({ face, amount, cubeTime: clock ? Math.max(0, Math.min(all, Math.round(t - t0))) : Math.round(t - t0), state });
     if (stateEquals(state, SOLVED)) break;
   }
+  if (clock?.byHand) made[made.length - 1].cubeTime = all;
 
   // How it was held from just before the first turn (a change that close may
   // be the first move's, a wide turn's), then each change after.
@@ -57,7 +60,7 @@ export function filmedRecord({ scramble, scrambleHolding, turns, holds, span }: 
     else changes.push({ t: Math.round(hold.t - t0), holding: hold.holding });
   }
   const record: SolveRecord = {
-    ...cubeSolve({ scramble, scrambleHolding, start, turns: made, ...(span && { startedAt: 0 }), now }),
+    ...cubeSolve({ scramble, scrambleHolding, start, turns: made, ...(clock && { startedAt: 0 }), now }),
     holds: [{ t: Math.min(0, changes[0]?.t ?? 0), holding: first.holding }, ...changes],
   };
   const held = recordHoldPlan(record);

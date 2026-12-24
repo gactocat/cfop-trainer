@@ -25,11 +25,11 @@ function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. */
-interface About { scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
+/** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. `hand`: the start and the stop, on the clock of times.json. */
+interface About { scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; hand?: { from: number; to: number }; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
 
 /** @param about what goes in solve.json beside the frames (`About`, and what was read). */
-export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, about: About & object): Promise<void> {
+export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, { hand, ...about }: About & object): Promise<void> {
   const solve = new Date().toISOString().replace(/[:.]/g, '-');
   const keep = (name: string, bytes: Uint8Array) => CameraFrames.keep({ solve, name, data: base64(bytes) });
   const text = (value: object) => new TextEncoder().encode(JSON.stringify(value));
@@ -43,7 +43,8 @@ export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; fro
     times.push({ file, time: time - held[0].time });
   }
   await keep('times.json', text(times));
-  await keep('solve.json', text(about));
+  const since = held[0]?.time ?? 0;
+  await keep('solve.json', text({ ...about, ...(hand && { hand: { from: hand.from - since, to: hand.to - since } }) }));
 }
 
 /** When a folder was kept, by its name (keepSolve). */
@@ -85,10 +86,10 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     await thread.ready;
     const about = await json<About>('solve.json'), times = await json<{ file: string; time: number }[]>('times.json');
     if (left) return null;
-    const { scramble, scrambleHolding = { top: 'white', front: 'green' }, mirrored = false } = about;
+    const { scramble, scrambleHolding = { top: 'white', front: 'green' }, mirrored = false, hand } = about;
     const seen = about.measures?.opened?.seen;
     reading = thread.again({
-      scrambled: scrambleState(scramble, colourFrame(scrambleHolding)!), flipped: !!mirrored, frames: times.length, onProgress,
+      scrambled: scrambleState(scramble, colourFrame(scrambleHolding)!), flipped: !!mirrored, hand, frames: times.length, onProgress,
       async frame(index) {
         keeper.hold(index, times[index].time, (await file(times[index].file)).buffer);
         const frame = await keeper.frame(index);
@@ -99,12 +100,12 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     });
     const solve = await reading.done;
     if (!solve) return null;
-    const { joined } = solve;
+    const { lead } = solve;
     const at = about.solvedAt ? new Date(about.solvedAt) : keptAt(name) ?? new Date();
-    const made = joined ? filmedRecord({ ...solve, scramble, scrambleHolding, span: joined }, at) : filmedRecord({ ...solve, scrambleHolding: { top: 'white', front: 'green' } }, at);
+    const made = lead !== undefined ? filmedRecord({ ...solve, scramble, scrambleHolding }, at) : filmedRecord({ ...solve, scrambleHolding: { top: 'white', front: 'green' } }, at);
     if (!made) throw new Error('No record can be made of it');
     const camera: SolveRecord = { ...made.record, id: idOf(name, 'camera'), videoFit: solve.fit, readFrom: 'camera' };
-    const sure = joined && made.solved && !made.leftOut && joined.lead >= CLEAR_LEAD;
+    const sure = lead !== undefined && made.solved && !made.leftOut && lead >= CLEAR_LEAD;
     return { read: solve, camera, counted: sure ? { ...countedSolve(camera), id: idOf(name, 'counted') } : null };
   };
   return {

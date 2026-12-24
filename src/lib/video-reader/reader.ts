@@ -19,9 +19,9 @@ import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
-import { leadOf, onlySeen, searchBetween } from '@/lib/video-reader/search-between';
-import { searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
-import { KEPT_STATES, MORE_STATES } from '@/lib/video-reader/state-beam';
+import { leadOf, onlySeen, OTHER, otherEnds, searchBetween } from '@/lib/video-reader/search-between';
+import { ALWAYS, searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
+import { MORE_STATES } from '@/lib/video-reader/state-beam';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
 /** The cube must be seen for a second in all, and within the first 20. */
@@ -40,8 +40,14 @@ export interface ReadSolve extends VideoSolve {
   frames: number;
   /** Frames with a face seen. */
   seen: number;
-  /** Read from a known scramble on: from the last frame before its first turn to the first with the cube solved (ms), and how far behind any other reading is (search-between.ts). */
-  joined?: { from: number; to: number; lead: number };
+  /**
+   * Its clock on the turns' (ms): the hand's, or for a solve read from a known
+   * scramble without one, from the last frame before the first turn to the
+   * first with the cube solved.
+   */
+  clock?: { from: number; to: number; byHand: boolean };
+  /** How far behind any other reading is (search-between.ts), where the turns join the scramble to the solved cube and it was asked for. */
+  lead?: number;
   /** ms spent in each step. */
   ms: Record<ReadStep, number>;
 }
@@ -76,21 +82,33 @@ export function scrambleTo(facelets: Uint8Array): string {
 
 /** Of a face's cells, how likely it is that all have one colour (a mean log): near 0 on a solved cube, below -1.5 on a mixed face. */
 const ONE_COLOUR = -1;
-/** Whether the cube is solved where the video last shows it (the faces seen in its last second of seeing them, or its last few `frames`). */
-export function endsSolved(facing: Int8Array, logs: Float32Array, last = FRAMES_PER_SECOND): boolean {
+/** That of each face seen on a frame. */
+function oneColour(facing: Int8Array, logs: Float32Array, frame: number): number[] {
   const faces: number[] = [];
-  let frames = 0;
-  for (let frame = facing.length / MOST_SEEN - 1; frame >= 0 && frames < last; frame--) {
+  for (let place = 0; place < MOST_SEEN; place++) {
+    if (facing[frame * MOST_SEEN + place] < 0) continue;
+    const sums = new Array<number>(COLOURS).fill(0);
+    for (let i = 0; i < CELLS * COLOURS; i++) sums[i % COLOURS] += logs[frame * FRAME_COLOURS + place * CELLS * COLOURS + i];
+    faces.push(Math.max(...sums) / CELLS);
+  }
+  return faces;
+}
+/** Whether the cube is solved where the video last shows it (the faces seen in its last second of seeing them). */
+export function endsSolved(facing: Int8Array, logs: Float32Array): boolean {
+  const faces: number[] = [];
+  for (let frame = facing.length / MOST_SEEN - 1, frames = 0; frame >= 0 && frames < FRAMES_PER_SECOND; frame--) {
     if (facing[frame * MOST_SEEN] < 0) continue;
     frames++;
-    for (let place = 0; place < MOST_SEEN; place++) {
-      if (facing[frame * MOST_SEEN + place] < 0) continue;
-      const sums = new Array<number>(COLOURS).fill(0);
-      for (let i = 0; i < CELLS * COLOURS; i++) sums[i % COLOURS] += logs[frame * FRAME_COLOURS + place * CELLS * COLOURS + i];
-      faces.push(Math.max(...sums) / CELLS);
-    }
+    faces.push(...oneColour(facing, logs, frame));
   }
   return faces.sort((a, b) => a - b)[faces.length >> 1] > ONE_COLOUR;
+}
+/** Stopped by hand, whether the very last frames show a cube that is not solved: a quarter of its faces are mixed. Nothing seen of it says nothing. */
+const LAST_FRAMES = 5;
+function restsUnsolved(facing: Int8Array, logs: Float32Array): boolean {
+  const frames = facing.length / MOST_SEEN;
+  const faces = Array.from({ length: LAST_FRAMES }, (_, i) => oneColour(facing, logs, Math.max(0, frames - 1 - i))).flat().sort((a, b) => a - b);
+  return faces.length > 0 && faces[faces.length >> 2] < ONE_COLOUR;
 }
 
 /** What is kept of the frames read, in time order. */
@@ -127,8 +145,6 @@ export function withGaps({ times, facing, poses, colours, seen }: FramesRead): F
 
 export interface SolveOptions {
   onProgress?: (part: number) => void;
-  /** How many frames at the end must show the cube solved; 0 when it is known to be. */
-  endFrames?: number;
   /**
    * Frames kept before the first turn once it is known. The solver's own view
    * of the cube is an average over the frames, which a long look at the cube
@@ -140,8 +156,12 @@ export interface SolveOptions {
    * badly: seen small, the right one can be dropped on the way.
    */
   searchAgain?: boolean;
-  /** The facelets of the scramble it was solved from: turns are looked for that join it to the solved cube, and only without any is it read as if it were not known. */
+  /** The facelets of the scramble it was solved from: turns are looked for that join it to the solved cube, and only where that cannot be is it read as if it were not known. */
   from?: Uint8Array;
+  /** Started and stopped by hand (s, on the times' clock): no turn is made outside of it, and the cube need not be solved at its end. */
+  hand?: { from: number; to: number };
+  /** Say how far behind any other reading is: three times as long again as the search. */
+  lead?: boolean;
 }
 
 /**
@@ -153,7 +173,7 @@ const RESTS = -1;
 const MADE = 2;
 
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, endFrames = FRAMES_PER_SECOND, leadFrames = Infinity, searchAgain = false, from: scrambled }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
+export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, leadFrames = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -163,9 +183,9 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
   };
   const logs = new Float32Array(times.length * FRAME_COLOURS);
   colours.forEach((frame, i) => logs.set(frame, i * FRAME_COLOURS));
-  if (endFrames && !endsSolved(facing, logs, endFrames)) throw new ReadError('not-solved');
+  if (!scrambled && !endsSolved(facing, logs)) throw new ReadError('not-solved');
   const likelihoods = soften(logs);
-  const search = (kept?: number) => timeTurns(facing, likelihoods, searchTurns(facing, likelihoods, kept, onProgress));
+  const turning = hand ? { from: Math.max(0, times.findIndex((time) => time > hand.from) - 1), to: Infinity } : ALWAYS;
   const settle = (found: FoundTurns) => {
     const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadFrames);
     const made = found.turns.subarray(from);
@@ -176,15 +196,30 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
     const at = ({ frame }: FrameTurn, off: number) => times[Math.max(0, Math.min(times.length - 1, from + frame + off))] * 1000;
     return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)!, from: at(turns[0], RESTS), to: at(turns[turns.length - 1], MADE) };
   };
-  // Told apart from the other readings too, which takes three times as long as finding it.
-  const between = scrambled && (searchBetween(facing, likelihoods, scrambled, SOLVED_FACELETS, KEPT_STATES, onProgress && ((part) => onProgress(part / 4)))
-    ?? searchBetween(facing, likelihoods, scrambled, SOLVED_FACELETS, MORE_STATES));
-  const first = between ? onlySeen(facing, likelihoods, between) : search();
-  const lead = between && leadOf(facing, likelihoods, first, SOLVED_FACELETS, KEPT_STATES, onProgress && ((part) => onProgress((1 + 3 * part) / 4)));
+  const progress = onProgress && ((part: number) => onProgress(asked ? part / 4 : part));
+  const between = (kept?: number) => searchBetween(facing, likelihoods, scrambled!, SOLVED_FACELETS, { kept, turning, onProgress: kept ? undefined : progress });
+  /** From the scramble to the solved cube, unless the frames say that it was another, or that it was not solved in the end. */
+  const joinedUp = (): { first: FoundTurns; joined: boolean } => {
+    let ways = between();
+    if (!ways.between) ways = between(MORE_STATES);
+    if (!ways.between) {
+      if (hand && restsUnsolved(facing, logs)) throw new ReadError('not-solved');
+      return { first: timeTurns(facing, likelihoods, ways.toEnd, turning), joined: false };
+    }
+    const first = onlySeen(facing, likelihoods, ways.between, turning);
+    if (!hand) return { first, joined: true };
+    const other = otherEnds(facing, likelihoods, first, SOLVED_FACELETS, turning);
+    // The last turns made fast can fit worse than a few others; then the cube at rest tells.
+    if (other.end > OTHER && restsUnsolved(facing, logs)) throw new ReadError('not-solved');
+    return other.start > OTHER ? { first: timeTurns(facing, likelihoods, ways.toEnd, turning), joined: false } : { first, joined: true };
+  };
+  const search = (kept?: number) => timeTurns(facing, likelihoods, searchTurns(facing, likelihoods, kept, progress, turning), turning);
+  const { first, joined } = scrambled ? joinedUp() : { first: search(), joined: false };
+  const lead = joined && asked ? leadOf(facing, likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }) : undefined;
   step('search');
   let settled = settle(first);
   let searches = 1;
-  if (!between && searchAgain && settled.fit < DOUBTFUL_FIT) {
+  if (!joined && searchAgain && settled.fit < DOUBTFUL_FIT) {
     const again = search(MORE_STATES);
     if (again.score > first.score) settled = settle(again);
     searches = 2;
@@ -193,9 +228,10 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
   }
   step('moves');
   const { start } = settled.found;
+  const clock = hand ? { from: hand.from * 1000, to: hand.to * 1000, byHand: true } : joined ? { from: settled.from, to: settled.to, byHand: false } : null;
   const scramble = scrambleTo(start);
   step('scramble');
-  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, ...(lead != null && { joined: { from: settled.from, to: settled.to, lead } }), searches, ms };
+  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, ...(clock && { clock }), ...(lead !== undefined && { lead }), searches, ms };
 }
 
 /** Reads one video. `width` and `height` are its frames'. */

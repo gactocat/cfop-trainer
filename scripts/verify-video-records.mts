@@ -295,27 +295,29 @@ function standIn({ simulator }: { simulator: boolean }) {
   w.Worker = class extends EventTarget {
     real: Worker | null = null;
     kept = false;
+    timed = '';
     url: URL;
     options?: WorkerOptions;
     constructor(url: URL, options?: WorkerOptions) { super(); this.url = url; this.options = options; }
     postMessage(message: { type?: string; files?: unknown }, transfer: Transferable[] = []) {
       const answer = (data: unknown) => queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
       if (!this.real && message.type === 'open' && message.files) return answer({ type: 'open', ms: 1 });
-      // The camera's reader: ready at the 5th frame, off at the 10th, solved at the 30th; never where a kept solve is read.
-      if (!this.real && message.type === 'solve') this.kept = 'kept' in message;
-      if (!this.real && ['solve', 'aim', 'expect'].includes(message.type ?? '')) return;
+      // The camera's reader: the scramble there from the 5th frame on, and timed from begin to stop; never where a kept solve is read.
+      if (!this.real && message.type === 'solve') [this.kept, this.timed] = ['kept' in message, ''];
+      if (!this.real && (message.type === 'begin' || message.type === 'stop')) this.timed = message.type === 'begin' ? 'running' : 'stopped';
+      if (!this.real && ['solve', 'aim', 'expect', 'begin', 'stop'].includes(message.type ?? '')) return;
       if (!this.real && message.type === 'look') {
         const { solve, index } = message as unknown as { solve: number; index: number };
-        const phase = index < 5 || w.keptName ? 'waiting' : index < 10 ? 'ready' : index < 30 ? 'running' : 'stopped';
+        const phase = this.timed || (index < 5 || w.keptName ? 'waiting' : 'ready');
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
-        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: phase === 'waiting' || index < 10 ? null : 10 / 15, stoppedAt: phase === 'waiting' || index < 30 ? null : 2, stop: null, refused: [], margin: null, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
       }
       if (!this.real && message.type === 'finish') {
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: 1000 + i * 400 }));
         const ms = { faces: 1, poses: 1, colours: 1, search: 1, moves: 1, scramble: 1 };
         const { solve } = message as unknown as { solve?: number };
         // Read again, it joins the scramble to the solved cube: 1.5 s, well ahead of any other reading unless the check says else.
-        const joined = this.kept && { joined: { from: 800, to: 2300, lead: w.keptLead ?? 30 } };
+        const joined = this.kept && { clock: { from: 800, to: 2300, byHand: false }, lead: w.keptLead ?? 30 };
         const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, start: [], ms, ...joined };
         return answer(solve === undefined ? { type: 'solve', solve: read } : { type: 'solved', solve, read });
       }
@@ -352,9 +354,21 @@ async function openApp({ signedIn = true, simulator = false, kept = {} as { name
     await before();
     await right.click();
   };
-  /** The same from the camera's, which starts by itself. */
+  /** The same from the camera's, timed by hand: a tap for the inspection, a press held and let go, and one to stop. */
   const keepLive = async (before = async () => {}) => {
     await app.page.goto(`${BASE}/camera-solve/`);
+    await app.page.getByText('スクランブルを確かめました。').waitFor();
+    const { x, y, width, height } = (await app.page.locator('[data-ui="CameraSolve.cube"]').boundingBox())!;
+    // The page as it comes in is a picture for a moment (page-motion.ts), which takes no press.
+    await app.page.waitForFunction(([x, y]) => document.elementFromPoint(x, y) !== document.documentElement, [x + width / 2, y + height / 2]);
+    await app.page.mouse.click(x + width / 2, y + height / 2);
+    await app.page.locator('[data-ui="ScrambleHead"]').waitFor({ state: 'detached' });
+    await app.page.mouse.down();
+    await app.page.waitForTimeout(400);
+    await app.page.mouse.up();
+    await app.page.waitForTimeout(1500);
+    await app.page.mouse.down();
+    await app.page.mouse.up();
     const right = app.page.getByRole('button', { name: '合っている' });
     await right.waitFor();
     await before();

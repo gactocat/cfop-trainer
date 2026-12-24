@@ -1,8 +1,7 @@
-// The cube followed while it is being solved, one frame at a time, from a
-// known scramble: which state it is most likely in now, whether it has been
-// turned yet and whether it is solved. Only the clock goes by this; the turns
-// and their times come from the search afterwards (search-turns.ts), which
-// knows how it ends.
+// The cube followed one frame at a time from a known scramble: which state it
+// is most likely in now, and whether it has been turned yet. Only what the
+// screen shows meanwhile goes by this; the turns and their times come from the
+// search afterwards (reader.ts), which knows how it ends.
 //
 // From Cube Researcher's track.mjs (written for this app); what it does about
 // frames left out, and `looksSolved`, are this app's. Pure.
@@ -13,8 +12,6 @@ import { createBeam } from '@/lib/video-reader/state-beam';
 
 /** `moved` above this: the first turn has been made. At 6 it starts too early. */
 export const MOVED = 8;
-/** `margin` above this: the tracker takes the cube for solved. At 10 some solves never stop. */
-export const SOLVED_MARGIN = 2;
 
 /** Frames left out in a row that a turn each is allowed for. */
 const MOST_MISSED = 4;
@@ -60,87 +57,6 @@ export function looksSolved(facing: Int8Array, likelihoods: Float32Array): boole
 
 /** Faces that must look solved for a cube to be taken for it by its looks. */
 export const SOLVED_FACES = 24;
-/** Seconds the cube must go on looking solved before the clock is stopped, and longer where the tracker does not agree. */
-export const STOP_AFTER = 1;
-const STOP_AFTER_LOOKS = 1.5;
-/** Faces with that, at the least: a few frames a second still do. */
-const STOP_FACES = 12;
-/** By its looks alone, this many of its sides: with two, a last layer half done can look solved. */
-const STOP_SIDES = 3;
-/** Frames that look unsolved, a frame after another: it is not solved. One is a blur. */
-const NOT_SOLVED = 2;
-/** A sticker this far below its likeliest colour, on the mean of its last looks, is another colour: 1.8 where one is, 0.5 to 0.9 under a finger. */
-const WRONG = 0.8;
-const WRONG_LOOKS = 15;
-
-/** What the stop went by. */
-export interface Stop {
-  /** When the cube was first seen solved (s). */
-  time: number;
-  /** The tracker took it for solved too. */
-  tracked: boolean;
-  margin: number;
-  /** Faces that looked solved since then, and of how many sides of the cube. */
-  faces: number;
-  sides: number;
-  /** The sticker that looked least like its colour. */
-  worst: number;
-}
-
-/** It looked solved for `lasted` s from `time` on and was not, or not certainly. */
-export interface Refused { time: number; lasted: number; worst: number; sides: number }
-/** Shorter ones are not worth telling. */
-const REFUSED_AFTER = 0.5;
-
-/**
- * Says that the cube is solved, once that is certain: the frames themselves
- * look solved for a second, on two faces or more, no sticker keeps looking
- * like another colour, and the tracker agrees or three sides were seen. Until
- * then the solve goes on, so the tracker may be wrong for a moment after
- * frames left out or a hand over the cube.
- */
-export function createStopWatch() {
-  let since: number | null = null, trackedSince: number | null = null, faces = 0, unsolved = 0;
-  const looks = new Uint16Array(FACELETS), off = new Float32Array(FACELETS), sides = new Set<number>(), refused: Refused[] = [];
-  let last = 0;
-  const next = (margin: number, facing: Int8Array, likelihoods: Float32Array, time: number): Stop | null => {
-    const tracked = margin > SOLVED_MARGIN;
-    trackedSince = tracked ? trackedSince ?? time : null;
-    const seen = facing.reduce((count, face) => count + (face < 0 ? 0 : 1), 0);
-    if (seen < 2) return null;
-    const as = asSolved(facing, likelihoods)!;
-    if (as.error >= LIKE_SOLVED) {
-      if (++unsolved >= NOT_SOLVED) {
-        if (since !== null && last - since >= REFUSED_AFTER) refused.push({ time: since, lasted: last - since, worst: Math.max(...off), sides: sides.size });
-        since = null;
-        faces = 0;
-        sides.clear();
-        looks.fill(0);
-        off.fill(0);
-      }
-      return null;
-    }
-    since ??= time;
-    last = time;
-    unsolved = 0;
-    faces += seen;
-    for (let place = 0; place < MOST_SEEN; place++) {
-      if (facing[place] < 0) continue;
-      const face = COMPOSE[as.standing * STANDINGS + facing[place]] * CELLS;
-      for (let cell = 0; cell < CELLS; cell++) {
-        const facelet = CELL_FACELET[face + cell], colours = likelihoods.subarray((place * CELLS + cell) * COLOURS, (place * CELLS + cell + 1) * COLOURS);
-        off[facelet] += (Math.max(...colours) - colours[SOLVED_FACELETS[facelet]] - off[facelet]) / Math.min(WRONG_LOOKS, ++looks[facelet]);
-        sides.add(Math.floor(facelet / CELLS));
-      }
-    }
-    const worst = Math.max(...off);
-    const enough = tracked ? time - since >= STOP_AFTER && faces >= STOP_FACES
-      : time - since >= STOP_AFTER_LOOKS && faces >= SOLVED_FACES && sides.size >= STOP_SIDES;
-    return enough && worst < WRONG ? { time: Math.min(since, trackedSince ?? since), tracked, margin, faces, sides: sides.size, worst } : null;
-  };
-  return { next, refused };
-}
-
 export interface TrackedCube {
   /** The likeliest facelets. */
   best: Uint8Array;

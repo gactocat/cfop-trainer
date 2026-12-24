@@ -20,16 +20,20 @@ export interface FoundTurns {
   start: Uint8Array;
 }
 
+/** Turns are made only from a frame to the next with `from` <= frame < `to`: before the clock was started and after it was stopped there are none. */
+export interface Turning { from: number; to: number }
+export const ALWAYS: Turning = { from: 0, to: Infinity };
+
 /**
  * @param facing per frame and place, how the face there points in the tracked frame; -1 for none
  * @param likelihoods per frame, place, cell and colour: read-colours.ts' `soften`
  */
-export function searchTurns(facing: Int8Array, likelihoods: Float32Array, kept = KEPT_STATES, onProgress?: (part: number) => void): FoundTurns {
+export function searchTurns(facing: Int8Array, likelihoods: Float32Array, kept = KEPT_STATES, onProgress?: (part: number) => void, turning = ALWAYS): FoundTurns {
   const frames = facing.length / MOST_SEEN;
   const beam = createBeam(SOLVED_FACELETS, kept);
   const back: BeamStep[] = [];
   for (let frame = frames - 1; frame >= 0; frame--) {
-    back.push(beam.step(facing, likelihoods, frame));
+    back.push(beam.step(facing, likelihoods, frame, { still: frame < turning.from || frame >= turning.to }));
     if (onProgress && frame % 30 === 0) onProgress(1 - frame / frames);
   }
 
@@ -54,7 +58,7 @@ export function searchTurns(facing: Int8Array, likelihoods: Float32Array, kept =
  * enough ways left to try them all, so this gives what a search that kept
  * every state would have, for a fraction of its time.
  */
-export function timeTurns(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns): FoundTurns {
+export function timeTurns(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, turning = ALWAYS): FoundTurns {
   const frames = facing.length / MOST_SEEN;
   const made = found.turns.filter((turn) => turn >= 0);
   const states = [found.start];
@@ -82,7 +86,7 @@ export function timeTurns(facing: Int8Array, likelihoods: Float32Array, found: F
       for (let turn = 0; turn < states.length; turn++) {
         const at = turn * STANDINGS + standing;
         let best = after[at], next = standing;
-        if (turn < made.length) {
+        if (turn < made.length && frame >= turning.from && frame < turning.to) {
           const turned = after[at + STANDINGS] - (made[turn] % 3 === 1 ? COST.halfTurn : COST.quarterTurn);
           if (turned > best) [best, next] = [turned, TURNED];
         }

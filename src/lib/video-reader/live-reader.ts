@@ -1,10 +1,9 @@
 // Reads a solve in front of a camera (docs/camera-solve.md): steps 1 to 3 on
-// each frame as it comes, and the cube followed from the scramble
-// (track-cube.ts), which says when it is ready, when the first turn is made
-// and when it is solved. The clock on screen goes by that; the solve itself
-// comes from the search over every frame after the stop (reader.ts), which
-// does not need the scramble to have been right. Runs in a worker; no
-// platform code.
+// each frame as it comes, and the cube followed: while it is scrambled, so
+// that it can be guided and said to be ready (follow-cube.ts, track-cube.ts),
+// and while it is solved, to be shown. The clock is the hand's: nothing seen
+// starts or stops it. The solve comes from the search over every frame after
+// the stop (reader.ts). Runs in a worker; no platform code.
 
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import type { FoundFace } from '@/lib/video-reader/find-faces';
@@ -18,7 +17,7 @@ import { withHalf, type Box, type Picture } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveOf, withGaps, type ReadSolve } from '@/lib/video-reader/reader';
-import { createCubeTracker, createStopWatch, looksSolved, MOVED, SOLVED_FACES, type Refused, type Stop } from '@/lib/video-reader/track-cube';
+import { createCubeTracker, looksSolved, MOVED, SOLVED_FACES } from '@/lib/video-reader/track-cube';
 
 /** Waiting for the scramble, scrambled as told, being solved, and over. */
 export type LivePhase = 'waiting' | 'ready' | 'running' | 'stopped';
@@ -26,12 +25,12 @@ export type LivePhase = 'waiting' | 'ready' | 'running' | 'stopped';
 /** Ready: this many frames with two faces or more, over which the scramble stays this far above any other state. One turn off never gets below 0. */
 const READY_FRAMES = 12;
 const READY_MOVED = -2;
-/** Seconds kept from before the first turn was seen: it is seen up to 2.3 s late. */
-const BEFORE_START = 5;
+/** Ready, a cube that only its looks were known of is not any more once it has been above `MOVED` for this many frames: a second. */
+const UNREADY_FRAMES = 15;
+/** Seconds kept from before the start: the cube at rest, as scrambled. */
+const BEFORE_START = 1;
 /** Squares looked at a frame while the cube is not known. */
 const SEARCHED_AT_ONCE = 2;
-/** Stopped by hand, the last frames that must show the cube solved. */
-const END_FRAMES = 5;
 /** Frames before the first turn that go into the solve: a second. */
 const LEAD_FRAMES = FRAMES_PER_SECOND;
 /** Frames with a face that a solve needs. */
@@ -72,14 +71,6 @@ export interface LiveLook {
   faces: number;
   /** The first frame kept; those before it are not needed any more. */
   first: number;
-  /** When the first turn was seen and when the cube was solved, by the frames' clock (s). */
-  startedAt: number | null;
-  stoppedAt: number | null;
-  /** What the stop went by, when the cube made it, and the times it looked solved before that. */
-  stop: Stop | null;
-  refused: readonly Refused[];
-  /** How far the solved cube is above any other state, by the tracker. */
-  margin: number | null;
   mirrored: boolean | null;
   /** The longer side of what is seen of the cube (px); null when it is not. */
   size: number | null;
@@ -135,23 +126,20 @@ function sizeOf(faces: readonly SeenFace[]): number {
  * solve to solve. `mirrors`: a solved cube seen in a mirror is told as one
  * (a camera that never mirrors has red read as orange instead). `near` is
  * where the cube was last. `kept`: a solve's frames read again, every one of
- * them and nothing else, `flipped` where they were found to be mirrored.
+ * them and nothing else, `flipped` where they were found to be mirrored and
+ * `hand` when it was started and stopped (s, on the frames' clock).
  */
 export function createLiveReader(
   networks: Networks, { width, height, focal }: { width: number; height: number; focal?: number }, scrambled: Uint8Array,
-  { mirrors = true, near = null, kept = false, flipped: turned = false }: { mirrors?: boolean; near?: Box | null; kept?: boolean; flipped?: boolean } = {},
+  { mirrors = true, near = null, kept = null }: { mirrors?: boolean; near?: Box | null; kept?: { flipped: boolean; hand?: { from: number; to: number } } | null } = {},
 ) {
   const camera = cameraOf(width, height, focal);
   let finder = createFaceFinder(networks, kept ? undefined : SEARCHED_AT_ONCE, near);
   let poseTracker = createPoseTracker(camera);
   let readings: Reading[] = [];
   let phase: LivePhase = kept ? 'running' : 'waiting';
-  let startedAt: number | null = null, stoppedAt: number | null = null;
+  let startedAt = kept?.hand?.from ?? null, stoppedAt = kept?.hand?.to ?? null;
   let first = 0;
-  const stopWatch = createStopWatch();
-  /** Stopped by the cube, not by hand. */
-  let stop: Stop | null = null;
-  let margin: number | null = null;
 
   // The scramble as it is and as a mirrored picture would show it: a mirror
   // swaps left and right, which no turn does, so only one of them can fit.
@@ -164,7 +152,8 @@ export function createLiveReader(
   let cube: LiveCube = { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false };
   let last = -1, lastTime = 0, mirrorFaces = 0;
   let trouble: { is: LiveTrouble | null; frames: number } = { is: null, frames: 0 };
-  let flipped = turned;
+  let flipped = kept?.flipped ?? false;
+  let unready = 0;
   let mirrored: boolean | null = null;
 
   const readOne = async (picture: Picture, faces: readonly SeenFace[]) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces) });
@@ -225,6 +214,12 @@ export function createLiveReader(
     return trouble.frames >= TROUBLE_FRAMES ? is : null;
   };
 
+  /** Turned on from the scramble before the start: by the follower, which is never wrong about that but may not know the cube. */
+  const turnedOn = (moved: number): boolean => {
+    unready = moved > MOVED ? unready + 1 : 0;
+    return cube.phase === 'following' ? cube.sure && stateKey(cube.facelets!) !== stateKey(scrambled) : unready >= UNREADY_FRAMES;
+  };
+
   const follow = (facing: Int8Array, likelihoods: Float32Array, faces: number, index: number, time: number) => {
     // Those left out, or that never came: then only the time tells.
     const missed = last < 0 ? 0 : Math.max(index - last - 1, Math.round((time - lastTime) * FRAMES_PER_SECOND) - 1);
@@ -235,28 +230,22 @@ export function createLiveReader(
       if (matches(straight, facing, likelihoods, faces, index)) {
         phase = 'ready';
         mirrored = flipped;
-        first = straight.since;
-        drop((reading) => reading.index < first);
+        unready = 0;
       } else if (matches(mirror, facing, likelihoods, faces, index)) flip();
       return;
     }
-    const tracked = straight.tracker.next(facing, likelihoods, missed), { moved, best, standing, ahead } = tracked;
-    ({ margin } = tracked);
-    cube = { phase: 'following', turns: [], found: false, ...shown.next(best, standing, ahead, facing, likelihoods) };
-    if (phase === 'ready' && moved > MOVED) {
-      phase = 'running';
-      startedAt = time;
-    }
+    const { moved, best, standing, ahead } = straight.tracker.next(facing, likelihoods, missed);
     if (phase === 'ready') {
-      drop((reading) => reading.time < time - BEFORE_START);
-      first = readings[0]?.index ?? index;
+      cube = follower.next(facing, likelihoods, missed);
+      if (!turnedOn(moved)) return;
+      phase = 'waiting';
+      for (const as of [straight, mirror]) {
+        as.tracker.restart();
+        as.frames = 0;
+      }
+      return;
     }
-    if (phase !== 'running') return;
-    stop = stopWatch.next(margin, facing, likelihoods, time);
-    if (stop) {
-      phase = 'stopped';
-      stoppedAt = stop.time;
-    }
+    cube = { phase: 'following', turns: [], found: false, ...shown.next(best, standing, ahead, facing, likelihoods) };
   };
 
   return {
@@ -288,12 +277,13 @@ export function createLiveReader(
           why = troubleOf(given, facing, likelihoods, faces, size);
         }
         step('track');
-        if (phase === 'waiting') {
+        if (phase !== 'running') {
           drop((reading) => reading.time < time - BEFORE_START);
-          first = index + 1;
+          // Turned round just now, none is left.
+          first = readings[0]?.index ?? index + 1;
         }
       }
-      return { index, phase, faces, first, startedAt, stoppedAt, stop, refused: stopWatch.refused, margin, mirrored, size, box: finder.following(), cube, trouble: why, ms };
+      return { index, phase, faces, first, mirrored, size, box: finder.following(), cube, trouble: why, ms };
     },
 
     /** Before the solve: the states still to be made to the scramble (follow-cube.ts). */
@@ -311,16 +301,16 @@ export function createLiveReader(
       readings = [];
     },
 
-    /** Started by hand, the scramble not read: from the next frame on. */
+    /** Started, whether the scramble was read or not. */
     begin(time: number): void {
       if (phase !== 'waiting' && phase !== 'ready') return;
-      readings = [];
-      straight.tracker.restart();
+      drop((reading) => reading.time < time - BEFORE_START);
+      first = readings[0]?.index ?? first;
+      if (phase === 'waiting') straight.tracker.restart();
       phase = 'running';
       startedAt = time;
     },
 
-    /** Stopped by hand. */
     stop(time: number): void {
       if (phase === 'stopped') return;
       phase = 'stopped';
@@ -369,7 +359,8 @@ export function createLiveReader(
       });
       const from = readings[0].time;
       return solveOf(withGaps({ times: readings.map(({ time }) => time - from), facing, poses, colours, seen }), {
-        onProgress, endFrames: stop ? 0 : END_FRAMES, leadFrames: LEAD_FRAMES, searchAgain: true, ...(kept && { from: scrambled }),
+        onProgress, leadFrames: LEAD_FRAMES, searchAgain: true, from: scrambled, lead: !!kept,
+        ...(startedAt !== null && stoppedAt !== null && { hand: { from: startedAt - from, to: stoppedAt - from } }),
       });
     },
   };

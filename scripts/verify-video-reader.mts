@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -30,17 +30,17 @@ import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-read
 import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
 import { cutBox, cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
 import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
-import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, type ReadSolve } from '@/lib/video-reader/reader';
+import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, solveOf, type ReadSolve } from '@/lib/video-reader/reader';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
 import { createLiveReader, flipPicture, type LiveCube } from '@/lib/video-reader/live-reader';
-import { createCubeTracker, createStopWatch, MOVED, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
+import { createCubeTracker, MOVED } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --missed | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -201,7 +201,7 @@ async function steps(nets: Networks) {
       if (differing(cube.best, want.best)) others++;
       score = Math.max(score, Math.abs(cube.margin - want.margin), Math.abs(cube.moved - want.moved));
       if (started < 0 && cube.moved > MOVED) started = frame;
-      run = cube.margin > SOLVED_MARGIN ? run + 1 : 0;
+      run = cube.margin > 2 ? run + 1 : 0;
       if (stopped < 0 && run >= 2) stopped = frame;
     }
     took.sort((a, b) => a - b);
@@ -327,6 +327,8 @@ async function chain(nets: Networks) {
 
 /** The first frame is given this many times first, as a cube held still in front of the camera. */
 const STILL = 40;
+/** The hand's start and stop, on the video's frames: its first turn is on 12, and it is solved on 709. */
+const RELEASED = 8, TAPPED = 716;
 /**
  * `behind`: every fourth frame is left out, as on a phone that cannot keep
  * up, and read after the stop. `mirrored`: every picture is turned round.
@@ -344,11 +346,13 @@ async function live(nets: Networks, { behind = false, mirrored = false, small }:
   const left: number[] = [];
   const phases: string[] = [];
   const ms: number[] = [], sizes: number[] = [];
-  let last = 'waiting', first = 0;
+  let last = 'waiting';
   const inVideo = (index: number) => index - (given.length - times.length);
-  for (let index = 0; index < given.length; index++) {
+  const clock = (frame: number) => 1000 + (frame + given.length - times.length) / FRAMES_PER_SECOND;
+  for (let index = 0; inVideo(index) <= TAPPED; index++) {
     const [frame, , time] = await at(index);
     reader ??= createLiveReader(nets, frame, start);
+    if (inVideo(index) === RELEASED + 1) reader.begin(clock(RELEASED));
     if (behind && index % 4 === 3) {
       left.push(index);
       continue;
@@ -356,25 +360,24 @@ async function live(nets: Networks, { behind = false, mirrored = false, small }:
     const look = await reader.look(frame, index, time);
     if (look.phase !== last) phases.push(`${look.phase} on ${inVideo(index)}`);
     last = look.phase;
-    first = look.first;
     if (look.phase === 'running') {
       ms.push(Object.values(look.ms).reduce((a, b) => a + b, 0));
       if (look.size !== null) sizes.push(look.size);
     }
     assert.ok(look.mirrored === null || look.mirrored === mirrored);
-    if (last === 'stopped') {
-      for (const missing of left.filter((i) => i >= first && i < index)) await reader.fill(...await at(missing));
-      break;
-    }
   }
-  say(name, `${phases.join(', ')} (frames of the video; first turn on 12, solved on 709)`);
-  assert.equal(phases.length, 3);
+  reader!.stop(clock(TAPPED));
+  for (const missing of left.filter((index) => inVideo(index) > RELEASED)) await reader!.fill(...await at(missing));
+  say(name, `${phases.join(', ')} (frames of the video; started on ${RELEASED}, stopped on ${TAPPED})`);
+  assert.equal(phases.length, 2);
   const solve = reader!.finish();
   say(name, `${solve.frames} frames, fit ${solve.fit.toFixed(4)}, search ${Math.round(solve.ms.search)} ms${solve.searches > 1 ? ' (searched twice)' : ''}`);
   const within = (values: number[], part: number) => values.sort((a, b) => a - b)[Math.floor(values.length * part)];
   say(name, `a frame ${within(ms, 0.5).toFixed(1)} ms, 95 % within ${within(ms, 0.95).toFixed(1)}; the cube ${Math.round(within(sizes, 0.5))} px wide`);
   assert.equal(differing(solve.start, start), 0, 'the scramble');
-  const from = (inVideo(first) / FRAMES_PER_SECOND) * 1000;
+  assert.ok(solve.clock?.byHand);
+  assert.equal(Math.round(solve.clock.to - solve.clock.from), Math.round(((TAPPED - RELEASED) / FRAMES_PER_SECOND) * 1000), "the hand's time");
+  const from = (RELEASED / FRAMES_PER_SECOND) * 1000 - solve.clock.from;
   sameMoves({ turns: solve.turns.map((turn) => ({ ...turn, t: turn.t + from })), holds: solve.holds.map((hold, i) => ({ ...hold, t: i ? hold.t + from : 0 })) }, !!small);
 }
 
@@ -392,47 +395,51 @@ async function smallPicture(file: string, { part, short }: Small): Promise<Pictu
 }
 
 /**
- * When the clock stops, with frames left out at random, a camera that stood
- * still, the cube covered, and the solve held before its last turns: never
- * early. The last frame is held for 15 s more. At the very end of a gap the
- * tracker can be lost, and this one frame alone need not be enough then.
+ * Started and stopped by hand, on the frames as the reference read them: the
+ * turns between the two known ends, whatever a hand at the phone hides, and
+ * never made up where the scramble or the end is not what it should be.
  */
-async function missed() {
-  const facing = golden('R', 'int8'), softened = golden('L', 'float32'), move = golden('move', 'int8');
+async function hand() {
+  const facing = golden('R', 'int8'), logs = golden('lp', 'float32'), pose = golden('P', 'float64'), move = golden('move', 'int8');
   const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
-  const solvedOn = move.findLastIndex((turn) => turn >= 0) + 1, last = Math.max(0, T - 1);
-  const stopOf = (take: (index: number) => 'seen' | 'out' | 'covered', until = last): number | null => {
-    const tracker = createCubeTracker(start), stopWatch = createStopWatch();
-    let before = -1, running = false;
-    for (let index = 0; index <= until + 15 * FRAMES_PER_SECOND; index++) {
-      const as = take(index);
-      if (as === 'out') continue;
-      const frame = Math.min(index, until), faces = as === 'covered' ? new Int8Array(3).fill(-1) : facing.subarray(frame * 3, frame * 3 + 3), colours = softened.subarray(frame * 162, frame * 162 + 162);
-      const { margin, moved } = tracker.next(faces, colours, index - before - 1);
-      before = index;
-      running ||= moved > MOVED;
-      if (running && stopWatch.next(margin, faces, colours, index / FRAMES_PER_SECOND)) return index;
-    }
-    return null;
+  const poses: (Mat3 | null)[] = Array.from({ length: T }, (_, frame) => (Number.isNaN(pose[frame * 9]) ? null : Array.from(pose.subarray(frame * 9, frame * 9 + 9)) as unknown as Mat3));
+  const made = [...move].flatMap((turn, frame) => (turn >= 0 ? [frame] : []));
+  const right = together(wanted.turns), names = right.split(' ');
+  /** The first frame held for a second before; `speed`: that many times as fast, by leaving frames out. */
+  const solve = ({ from = start, released = RELEASED, tapped = TAPPED, speed = 1, covered = () => false }: { from?: Uint8Array; released?: number; tapped?: number; speed?: number; covered?: (seconds: number, left: number) => boolean }) => {
+    const frames: number[] = Array<number>(15).fill(0);
+    for (let at = 0; Math.round(at) <= tapped; at += speed) frames.push(Math.round(at));
+    const at = (frame: number) => (15 + frame / speed) / FRAMES_PER_SECOND, seconds = frames.map((_, i) => i / FRAMES_PER_SECOND);
+    const hidden = seconds.map((time) => covered(time - at(released), at(tapped) - time));
+    return solveOf({
+      times: seconds, facing: Int8Array.from(frames.flatMap((frame, i) => (hidden[i] ? [-1, -1, -1] : [...facing.subarray(frame * 3, frame * 3 + 3)]))),
+      poses: frames.map((frame, i) => (hidden[i] ? null : poses[frame])), colours: frames.map((frame) => logs.subarray(frame * 162, frame * 162 + 162)), seen: T,
+    }, { leadFrames: FRAMES_PER_SECOND, searchAgain: true, from, hand: { from: at(released), to: at(tapped) } });
   };
-  const check = (what: string, stops: (number | null)[], always = true) => {
-    const late = stops.map((stop) => (stop === null ? null : stop - solvedOn));
-    assert.ok(late.every((frames) => (frames === null ? !always : frames >= 0)), `${what}: stops ${late.join(', ')} frames after the last turn`);
-    say('missed', `${what}: stops ${late.map((frames) => frames ?? 'never').join(', ')} frames after the last turn`);
+  const { notation } = json<{ notation: string }>('golden', 'solve-auto.json');
+  const same = (what: string, options: Parameters<typeof solve>[0]) => {
+    const [found, took] = timed(() => solve(options)), moves = together(found.turns);
+    const { from, to } = found.clock!;
+    say('hand', `${what}: ${moves === right ? `all ${names.length} moves${found.notation === notation ? ', slices, wide turns and rotations too' : ''}` : `other moves: ${moves}`}, ${took}`);
+    assert.equal(moves, right, what);
+    assert.equal(differing(found.start, start), 0);
+    assert.deepEqual(found.turns.filter(({ t }) => t < from - 70 || t > to + 70).map(({ t }) => [t - from, t - to]), [], 'no turn outside of the clock, but by a frame');
   };
-  for (const part of [0.2, 0.4, 0.67]) check(`${Math.round(part * 100)} % left out`, [1, 2, 3, 4].map((seed) => {
-    let random = seed * 7919;
-    return stopOf(() => {
-      random = (random * 1103515245 + 12345) & 0x7fffffff;
-      return random / 0x7fffffff < part ? 'out' : 'seen';
-    });
-  }));
-  const places = Array.from({ length: 5 }, (_, i) => Math.round(((i + 0.6) * solvedOn) / 5));
-  for (const seconds of [1, 5]) check(`no frames for ${seconds} s`, places.map((from) => stopOf((index) => (index >= from && index < from + seconds * FRAMES_PER_SECOND ? 'out' : 'seen'))), false);
-  check('covered for 2 s', places.map((from) => stopOf((index) => (index >= from && index < from + 2 * FRAMES_PER_SECOND ? 'covered' : 'seen'))), false);
-  const turns = [...move].flatMap((turn, frame) => (turn >= 0 ? [frame] : []));
-  for (const back of [1, 2, 3, 4]) assert.equal(stopOf(() => 'seen', turns.at(-back)! - 2), null, `held before the last ${back} turns`);
-  say('missed', 'held before the last 1, 2, 3 and 4 turns: never stops');
+  same('as it is', {});
+  same('stopped on the frame after the last turn', { tapped: made.at(-1)! + 1 });
+  same('covered from the start to the first turn and from the last to the stop', { covered: (since, left) => (since >= 0 && since < 0.25) || (left >= 0 && left < 0.4) });
+  same('covered for 1 s after the start and before the stop, turns and all', { covered: (since, left) => (since >= 0 && since < 1) || (left >= 0 && left < 1) });
+  for (const speed of [1.5, 1.75]) same(`${speed} times as fast`, { speed });
+  for (const turn of [0, 7, 14]) {
+    const found = solve({ from: turnFacelets(start, turn) });
+    say('hand', `another scramble shown (${FACELET_FACES[turnFace(turn)]}${turnQuarters(turn)} off): ${differing(found.start, start) ? 'taken for the one shown' : 'told, and read from the one that was seen'}`);
+    assert.equal(differing(found.start, start), 0);
+    assert.equal(together(found.turns), right);
+  }
+  for (const back of [1, 2, 3, 6]) {
+    assert.throws(() => solve({ tapped: Math.max(made.at(-back)! - 1, made.at(-back - 1)! + 2) }), { problem: 'not-solved' }, `stopped before the last ${back}`);
+    say('hand', `stopped before the last ${back} turns: told that it is not solved`);
+  }
 }
 
 // --- The scramble's guide, by the video played backwards: from solved to scrambled in 93 turns
@@ -693,7 +700,7 @@ const PARTS: Record<string, () => Promise<void>> = {
   '--live': () => live(nets),
   '--live-behind': () => live(nets, { behind: true }),
   '--live-mirrored': () => live(nets, { mirrored: true }),
-  '--missed': missed,
+  '--hand': hand,
   '--small': async () => {
     const [part, short] = only?.split('=')[1]?.split(':').map(Number) ?? [];
     for (const small of part && short ? [{ part, short }] : SMALL) await live(nets, { small });

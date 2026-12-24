@@ -107,7 +107,7 @@ function Found({ found: { read, camera, counted }, onBack }: { found: ReadAgain;
             <button type="button" onClick={onBack} className={`${buttonClass('secondary', 'lg')} grow`}>戻る</button>
           </div>
           <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-            {read.joined && <>次の候補との差 <span translate="no" className="font-mono tabular-nums">{read.joined.lead.toFixed(1)}</span> ・ </>}
+            {read.lead !== undefined && <>次の候補との差 <span translate="no" className="font-mono tabular-nums">{read.lead.toFixed(1)}</span> ・ </>}
             色の当てはまり <span translate="no" className="font-mono tabular-nums">{read.fit.toFixed(2)}</span>
           </p>
         </div>

@@ -11,24 +11,30 @@ reader's networks. Nothing from the camera leaves the phone.
 `components/CameraSolve.tsx`, in the frame of any solve (`SolveFrame`):
 
 1. The scramble, guided turn by turn once a solved cube was seen, the cube as
-   read in 3D, and under it the camera's picture beside the button, where it
-   covers nothing of the cube (`SolveFrame`'s `deepFoot`).
-2. The cube seen is scrambled as told: it says it is ready, with a green ring
-   round the picture. For a cube that cannot be matched, 待たずに始める starts the
-   clock by hand.
-3. The clock starts at the first turn seen. It is provisional and says so, and
-   no stage has a time yet.
-4. It stops when the cube is certainly solved, a second after it is, and is put
-   back to when that was first seen. A tap anywhere, or Space, always stops it.
-5. The frames left are read, the search settles the turns, and the solve is
-   shown with its time put right. 合っている keeps it (`ReadVerdict.tsx`, shared
+   read in 3D, and under it the camera's picture, where it covers nothing of the
+   cube (`SolveFrame`'s `deepFoot`). Seen scrambled as told, it says so, with a
+   green ring round the picture; turned on from there, no longer.
+2. Started and stopped by hand, with the code of Full Solve without a smart
+   cube (`useHoldTimer`, `lib/hold-timer.ts`, `ModeSolve`): a tap for the
+   inspection when that setting is on, a press held and let go on the scramble
+   or the cube, or Space, and a press anywhere to stop; Escape drops it. What
+   the camera sees starts and stops nothing, and a scramble that was not read
+   can be started all the same.
+3. The frames left are read and the search settles the turns. The solve is shown
+   as any result, with +2 and DNF. 合っている keeps it (`ReadVerdict.tsx`, shared
    with the video's screen).
 
-A cube one visible turn off the scramble is never called ready. When the
-difference is hidden from the camera it can be, and the clock may start
-early; the search does not know the scramble shown, so the solve is still the
-one made. A solve whose turns do not solve the scramble shown is kept on the
-scramble read, and the measurements say 画面と違う.
+**The time is the hand's**, from the letting go to the press, never changed by
+what is read. The turns' times are on that clock; the last turn lasts until the
+press, so the stages add up to the time.
+
+What the result says when it is not sure, in place of turns made up:
+
+- The cube was not solved at the press, or the turns cannot be told: why, and
+  時間だけ残す keeps the time with no turns.
+- It does not come from the scramble shown: that it was read from the state
+  seen instead. It is kept on the scramble read, and the measurements say
+  画面と違う.
 
 The screen stays on while the camera is. Behind another app the camera is let
 go of, and a running solve is dropped.
@@ -53,7 +59,7 @@ for is told sooner; any other turn is possible.
 - **Lost** (見失いました): the state followed no longer fits what is seen. The
   same look finds it again, on the plan after three sides, elsewhere after
   five. A solved cube shown starts the scramble again. Scrambled on by hand, the
-  cube is still matched at the end, as without the guide, and 待たずに始める is there.
+  cube is still matched at the end, as without the guide.
 - **Not solved to begin with**: the guide waits and says to show a solved cube.
   After a solve the next scramble goes on from the solved cube seen.
 
@@ -80,36 +86,38 @@ speed of a solve).
 | `lib/camera/camera-view.ts` | which camera, format and shape see the most |
 | `lib/video-reader/live-client.ts` | the page's side: hands frames to the reader, holds the others |
 | `lib/video-reader/live-worker.ts`, `live-reader.ts` | the reader's side: what it sees now, then the solve |
-| `lib/video-reader/track-cube.ts`, `state-beam.ts` | follows the cube forwards: ready, first turn, solved |
+| `lib/video-reader/track-cube.ts`, `state-beam.ts` | follows the cube forwards: the scramble there, the cube shown during the solve |
 | `lib/video-reader/follow-cube.ts`, `camera-guide.ts` | the scramble: the turns certainly made, and the guide by them |
 | `lib/camera/frame-keeper.ts` | frames held as JPEGs, made in a worker |
 
 The two are kept apart. The reader gets the newest frames; one it has no time
 for is held as a JPEG and read after the stop, so a slow phone answers later,
-not differently. What tells the clock (`track-cube.ts`) sees fewer frames
-then; what settles the solve sees them all.
+not differently. What settles the solve sees them all.
 
 With frames missing the tracker can lose the cube, and it does not find it
 again. So it allows for a turn on each frame left out, or that never came by
 the frames' times. A gap in the picture is said (カメラの映像が止まっています) and the
 solve goes on after it; up to a second of it is usually read right.
 
-### When a solve is over
+### Between two known ends
 
-`createStopWatch` never goes by the tracker alone: the frames themselves must
-look solved for 1 s on two faces or more. With the tracker lost it takes 1.5 s
-and three sides of the cube. And no sticker may keep looking like another
-colour: a corner that is wrong is 1.8 off on the mean of its looks, a sticker
-under a finger 0.5 to 0.9. Before this a real solve ended early,
-the last layer half done: one blue sticker in 27 was less than the mean over
-all of them allowed for. Until it is certain the camera and the clock go on, and
-what looked solved and was not is forgotten.
+The start and the end are known, so the turns are looked for between them
+(`search-between.ts`, below under Read again): from the scramble shown, no turn
+before the letting go, to the solved cube at the press.
 
-A true end is told 1 s after the last turn (0.13 s before), up to 1.7 s with 40 %
-of the frames left out. After a gap or a hand over the cube just before the end
-it may need to see another side, or a tap.
-`verify-solve-stop.mts` checks the rule on made-up looks,
-`verify-video-reader.mts --missed` on the reference's solve.
+Looked for with the start open, a search explains a poor look at the cube
+before the first turn, a hand over it for a few frames, with another start and
+some turns away from it, one a frame: a turn costs less than a few stickers
+that do not fit. That is how six turns nobody made stood in the first 0.3 s of
+a real solve. With the start known they lead nowhere, and are gone. Making turns
+close together cost more was tried and is not done: the right turns of a fast
+algorithm are as close, and were lost first.
+
+The search says when an end is not what it should be (`otherEnds`): how much
+better the first or the last 5 s fit with any other start or end. Over 8
+(`OTHER`), and for the end only when the last five frames show mixed faces too,
+the solve is read from the state seen, or said not to be solved. Where nothing
+is seen at the press, the press is believed.
 
 The app's camera takes 30 frames a second on a queue of its own and hands on
 every other one, up to 100 MB of them waiting while the page is busy (48 of
@@ -193,19 +201,17 @@ camera is a while later (`is`), each step with its ms before it is begun
 of the frames as they came (`frames`).
 
 `guide` is how the scramble was followed (`scramble-log.ts`), written every 5 s
-until the solve starts and when it is left: ms until the cube and a solved one
+until the solve starts, and when it is left: ms until the cube and a solved one
 were seen, turns told and how late (from the first frame each was the
 likeliest), lost, not certain, frames read a second and passed over, the cube's
 size, what kept it from being read (frames of each), and a `log` with a line
 for each of these and each wrong turn said, by the seconds.
 
-`solve` is what came of the clock (`solve-log.ts`), in seconds from the first
-turn, written every 5 s and when the solve is settled or left (`left`): what
-started and stopped it (`stoppedBy`: `cube`, `tap`, `space`), what the stop went
-by (`stop`: the tracker's margin, faces, sides, the worst sticker), the times it
-looked solved and was not (`refused`), the picture's gaps over 0.3 s (`taken` by
+`solve` is what came of the clock (`solve-log.ts`), in seconds from the start,
+written every 5 s and when the solve is settled or left (`left`): whether the
+scramble had been read (`scrambled`), the picture's gaps over 0.3 s (`taken` by
 the camera's clock, `came` by the page's, `failed` where the camera gave none),
-the margin every 5 s, what was in the way (`troubles`), frames left for later and
+what was in the way (`troubles`), frames left for later and
 the bytes held, how hot the phone is, and the result: fit, turns, searches. The
 camera's own side of a gap is among `steps`: that it stood still, that the page
 took no frames, that memory was short.
@@ -285,8 +291,8 @@ xcrun devicectl device copy from --device <device> --domain-type appDataContaine
 残した映像 lists the solves kept whole, each with 読み直す
 (`components/KeptSolves.tsx`, `readKept`). Every frame is read, none left out for
 the clock, and turns are looked for between two known ends: the scramble shown
-(`solve.json` has it, how the cube was held for it and when it was solved) and
-the solved cube.
+(`solve.json` has it, how the cube was held for it, when it was solved, and when
+the hand started and stopped it) and the solved cube.
 
 `search-between.ts` searches on from the one and back from the other, each
 keeping its likeliest states, and joins them where one state kept by both
@@ -300,8 +306,8 @@ lose the way, seldom both. Then:
 - With no way between the two ends it is read as if the scramble were not
   known, and there is no lead.
 
-Its time is from the last frame at rest to the first with the cube solved, and
-the stages add up to it.
+Its time is the hand's. For a solve kept before there was one, it is from the
+last frame at rest to the first with the cube solved. The stages add up to it.
 
 The result is saved only by a press. With both ends joined and a lead of 15 or
 more (`CLEAR_LEAD`), 記録に追加する makes it a Full Solve that counts; 数えずに残す, and
@@ -332,15 +338,19 @@ or that file is there.
 
 ```sh
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--small-80] [--small-65] [--small-50] [--small-40]
-node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--missed] [--small[=<part>:<short side>]] [--guide] [--guide-live[=<case>]]
+node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--guide] [--guide-live[=<case>]]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-view.mts
 ```
 
-The first plays a video to Chrome's camera and uses the whole screen: the
-solve kept must be the reference's, also mirrored, and with the reader too
-slow for the frames; cut in the middle, a tap must stop it. `--small` shrinks
-it in a larger picture. The second does the same without a browser; `--guide`
+The first plays a video to Chrome's camera and uses the whole screen, pressing,
+letting go and pressing again as a hand does: the solve kept must be the
+reference's with the hand's time, also mirrored, with the reader too slow for
+the frames, and started before the scramble was read; cut in the middle, it must
+say that the cube was not solved. `--small` shrinks
+it in a larger picture. The second does the same without a browser; `--hand` has the start and the end
+covered, the solve faster, another scramble shown and the press too early;
+`--guide`
 plays the reference's solve backwards as a scramble, with frames left out, the
 picture covered and a plan a turn off, and no state may be told that the cube
 was not in; `--guide-live` does so with the networks. The third

@@ -7,11 +7,11 @@
 //
 // The idea is Cube Researcher's search-two-ended.mjs (written for this app). Pure.
 
-import { inverseTurn, OPPOSITE, STANDINGS, turnFace, turnQuarters } from '@/lib/video-reader/cube-tables';
+import { FACELETS, inverseTurn, OPPOSITE, STANDINGS, turnFace, turnFacelets, turnQuarters } from '@/lib/video-reader/cube-tables';
 import { statesOf, turnsOf, undoneTurns } from '@/lib/video-reader/drop-turns';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
 import { FRAME_COLOURS } from '@/lib/video-reader/read-colours';
-import { timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
+import { ALWAYS, timeTurns, type FoundTurns, type Turning } from '@/lib/video-reader/search-turns';
 import { COST, createBeam, KEPT_STATES, STANDING_COST, type BeamStep } from '@/lib/video-reader/state-beam';
 
 /** One frame of a beam: how its states came to be, and what they are worth. */
@@ -23,16 +23,25 @@ interface Marked extends BeamStep {
 interface Pair { on: number; back: number; score: number }
 interface Joined { on: Marked[]; back: Marked[]; pairs: Pair[][] }
 
+export interface SearchOptions {
+  /** States kept on each frame. */
+  kept?: number;
+  turning?: Turning;
+  onProgress?: (part: number) => void;
+}
+
 /** 48 bits of a state's key and, in the five below, how it stands: as many as a number holds. */
 const numberOf = ([a, b]: Marked['keys'], i: number, standing: number) => a[i] * 0x200000 + (b[i] & 0xffff) * 32 + standing;
 
-function join(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, kept: number, onProgress?: (part: number) => void): Joined {
+function join(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, { kept = KEPT_STATES, turning = ALWAYS, onProgress }: SearchOptions): Joined {
   const frames = facing.length / MOST_SEEN;
   const pass = (from: Uint8Array, backwards: boolean): Marked[] => {
     const beam = createBeam(from, kept), marked = new Array<Marked>(frames);
     for (let i = 0; i < frames; i++) {
       const frame = backwards ? frames - 1 - i : i;
-      const step = beam.step(facing, likelihoods, frame, { still: i === 0 });
+      // The frame before the turn that is made on the way to this one.
+      const turned = backwards ? frame : frame - 1;
+      const step = beam.step(facing, likelihoods, frame, { still: i === 0 || turned < turning.from || turned >= turning.to });
       const { score, keys, count } = beam.kept();
       marked[frame] = { ...step, score: score.slice(0, count), keys: [keys[0].slice(0, count), keys[1].slice(0, count)] };
       if (onProgress && i % 30 === 0) onProgress((i / frames + (backwards ? 1 : 0)) / 2);
@@ -61,16 +70,16 @@ function join(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, e
   return { on, back, pairs };
 }
 
-/** The way through a pair: each frame's turn to the next, and how it stands. */
+/** The way through a pair, or through one's state alone on its last frame (the other -1): each frame's turn to the next, and how it stands. */
 function wayThrough({ on, back }: Joined, middle: number, pair: Pair): { turns: Int8Array; standings: Uint8Array } {
   const frames = on.length, turns = new Int8Array(frames).fill(-1), standings = new Uint8Array(frames);
-  for (let frame = middle, i = pair.on; frame >= 0; frame--) {
+  if (pair.on >= 0) for (let frame = middle, i = pair.on; frame >= 0; frame--) {
     const { from, turn, standing } = on[frame];
     standings[frame] = standing[i];
     if (frame && turn[i] >= 0) turns[frame - 1] = turn[i];
     i = from[i];
   }
-  for (let frame = middle, i = pair.back; frame < frames; frame++) {
+  if (pair.back >= 0) for (let frame = middle, i = pair.back; frame < frames; frame++) {
     const { from, turn, standing } = back[frame];
     standings[frame] = standing[i];
     // Undone going back, so made the other way in the video.
@@ -80,12 +89,24 @@ function wayThrough({ on, back }: Joined, middle: number, pair: Pair): { turns: 
   return { turns, standings };
 }
 
-/** The likeliest way from `start` on the first frame to `end` on the last; null when none was kept. */
-export function searchBetween(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, kept = KEPT_STATES, onProgress?: (part: number) => void): FoundTurns | null {
-  const joined = join(facing, likelihoods, start, end, kept, onProgress);
+/** The likeliest ways: between both ends (null when no state was kept by both), and as if one of the ends were not known, from the start alone and to the end alone. */
+export interface Ways { between: FoundTurns | null; fromStart: FoundTurns; toEnd: FoundTurns }
+
+/** The likeliest ways from `start` on the first frame to `end` on the last. */
+export function searchBetween(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, options: SearchOptions = {}): Ways {
+  const joined = join(facing, likelihoods, start, end, options), last = joined.on.length - 1;
   let best: Pair | null = null, middle = 0;
   joined.pairs.forEach((pairs, frame) => { for (const pair of pairs) if (!best || pair.score > best.score) [best, middle] = [pair, frame]; });
-  return best && { ...wayThrough(joined, middle, best), score: (best as Pair).score, start };
+  // The likeliest state is kept first.
+  const alone = (frame: number): FoundTurns => {
+    const score = (frame ? joined.on : joined.back)[frame].score[0];
+    const way = wayThrough(joined, frame, { on: frame ? 0 : -1, back: frame ? -1 : 0, score });
+    if (frame) return { ...way, score, start };
+    let state = end;
+    for (let i = last; i >= 0; i--) if (way.turns[i] >= 0) state = turnFacelets(state, inverseTurn(way.turns[i]));
+    return { ...way, score, start: state.slice(0, FACELETS) };
+  };
+  return { between: best && { ...wayThrough(joined, middle, best), score: (best as Pair).score, start }, fromStart: alone(last), toEnd: alone(0) };
 }
 
 /**
@@ -98,14 +119,14 @@ export function searchBetween(facing: Int8Array, likelihoods: Float32Array, star
 const MADE_AND_UNDONE = 10;
 
 /** The reading, each turn on its likeliest frame, without the turns made and undone that the frames do not clearly show. */
-export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns): FoundTurns {
-  let best = timeTurns(facing, likelihoods, found);
+export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, turning = ALWAYS): FoundTurns {
+  let best = timeTurns(facing, likelihoods, found, turning);
   for (let again = true; again;) {
     again = false;
     for (const stretch of undoneTurns(turnsOf(best.turns))) {
       const turns = best.turns.slice();
       for (const { frame } of stretch) turns[frame] = -1;
-      const without = timeTurns(facing, likelihoods, { ...best, turns });
+      const without = timeTurns(facing, likelihoods, { ...best, turns }, turning);
       if (best.score - without.score >= MADE_AND_UNDONE) continue;
       best = without;
       again = true;
@@ -113,6 +134,24 @@ export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: Fo
     }
   }
   return best;
+}
+
+/**
+ * Another start or end this much better than the known one is what happened:
+ * the cube was not scrambled as shown, or not solved at the stop. One turn
+ * off with two frames of the cube at rest gives 13.
+ */
+export const OTHER = 8;
+
+/** How much better the first and the last 5 s fit with the cube beginning, or ending, any other way than known, up to the state the reading has there. */
+export function otherEnds(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, turning = ALWAYS): { start: number; end: number } {
+  const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns), length = Math.min(frames, STRETCH / 2);
+  const part = (from: number, last: Uint8Array) => searchBetween(
+    facing.subarray(from * MOST_SEEN, (from + length) * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, (from + length) * FRAME_COLOURS),
+    states[from], last, { turning: { from: turning.from - from, to: turning.to - from } },
+  );
+  const first = part(0, length === frames ? end : states[length - 1]), last = part(frames - length, end);
+  return { start: first.toEnd.score - (first.between?.score ?? -Infinity), end: last.fromStart.score - (last.between?.score ?? -Infinity) };
 }
 
 /** Turns as what they come to: turned back, they are gone, and the order of opposite faces is one. */
@@ -145,7 +184,7 @@ const MOST_LEAD = 60;
  * and undone, or two opposite faces the other way round, are no other
  * reading: the frames can hardly tell them.
  */
-export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, kept = KEPT_STATES, onProgress?: (part: number) => void): number {
+export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}): number {
   const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns);
   const stretches = [{ from: 0, to: frames }];
   for (let from = 0; stretches.length < 2 || stretches[stretches.length - 1].to < frames; from += STRETCH / 2) stretches.push({ from, to: Math.min(frames, from + STRETCH) });
@@ -154,7 +193,7 @@ export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: Foun
   stretches.forEach(({ from, to }) => {
     onProgress?.(done / all);
     done += to - from;
-    const joined = join(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], kept);
+    const joined = join(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], { kept, turning: { from: turning.from - from, to: turning.to - from } });
     const same = netTurns(found.turns.subarray(from, to - 1));
     const best = joined.pairs.reduce((most, pairs) => pairs.reduce((m, { score }) => Math.max(m, score), most), -Infinity);
     joined.pairs.forEach((pairs, frame) => {

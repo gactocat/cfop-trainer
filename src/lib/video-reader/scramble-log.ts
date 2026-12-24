@@ -34,7 +34,7 @@ export function createScrambleLog(now: () => number = () => performance.now()) {
   const begun = now();
   const log: string[] = [], late: number[] = [], sizes: number[] = [], trouble: Record<string, number> = {};
   let seenAfter: number | null = null, foundAfter: number | null = null, turns = 0, lost = 0, lostFor = 0, unsureFor = 0, frames = 0, missed = 0, waited = 0;
-  let was: LiveLook['cube']['phase'] = 'unsolved', lastTime: number | null = null, lastTrouble = '', ended: number | null = null;
+  let ready = false, was: LiveLook['cube']['phase'] = 'unsolved', lastTime: number | null = null, lastTrouble = '', ended: number | null = null;
   const say = (line: string) => {
     log.push(`${((now() - begun) / 1000).toFixed(1)} ${line}`);
     if (log.length > LINES) log.shift();
@@ -48,11 +48,11 @@ export function createScrambleLog(now: () => number = () => performance.now()) {
     missed: () => { missed++; },
     look({ time, look: { phase, faces, size, cube, trouble: why } }: { time: number; look: LiveLook }) {
       if (ended !== null) return;
-      if (phase !== 'waiting') {
-        say(phase === 'ready' ? 'the scramble is read' : phase);
-        if (phase === 'running') ended = now();
-        else return;
+      if ((phase === 'ready') !== ready) {
+        ready = phase === 'ready';
+        say(ready ? 'the scramble is read' : 'turned on from the scramble');
       }
+      if (ready) return;
       frames++;
       const passed = lastTime === null ? 0 : (time - lastTime) * 1000;
       lastTime = time;
@@ -79,6 +79,10 @@ export function createScrambleLog(now: () => number = () => performance.now()) {
       if (words) trouble[words] = (trouble[words] ?? 0) + 1;
       if (words !== lastTrouble && words) say(words);
       lastTrouble = words;
+    },
+    started() {
+      ended ??= now();
+      say('running');
     },
     measures,
     report: (): ScrambleReport => ({ seconds: ((ended ?? now()) - begun) / 1000, ...measures(), trouble, log: [...log] }),

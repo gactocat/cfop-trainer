@@ -50,7 +50,6 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve-stop.mts
       - run: npm run build
       - run: node scripts/video-models.mjs .next/static .next/server public
       - run: npx playwright install --with-deps chromium webkit

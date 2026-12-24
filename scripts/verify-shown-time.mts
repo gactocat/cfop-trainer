@@ -366,6 +366,7 @@ const ALLOWED: Record<string, RegExp[]> = {
   'src/components/CameraMeasures.tsx': [/./],
   'src/components/CameraSolve.tsx': [/const sizeText = /],
   'src/components/ReadVerdict.tsx': [/fit\.toFixed\(2\)/],
+  'src/components/KeptSolves.tsx': [/read\.lead\.toFixed\(1\)/, /read\.fit\.toFixed\(2\)/],
   'src/components/VideoSolve.tsx': [/const seconds = \(value: number\)/, /\['1 コマ', /, /秒の動画にかかった時間/],
   'src/app/dev/gan-i4/GanI4Spike.tsx': [/./],
 };

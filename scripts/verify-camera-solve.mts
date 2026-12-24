@@ -1,13 +1,18 @@
 // Run with Node 24:
 //   CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]
 //
 // A solve in front of the camera (docs/camera-solve.md), the whole screen in
 // Chrome with a video for its camera: the reference's own (SDR, upright), its
 // first frame held for a while before it and its last one after it. The
-// screen must say it is ready, start and stop by itself, and keep a solve
-// that is the reference's (golden/solve-auto.json). `--mirrored` plays it
-// turned round, `--cut` ends it in the middle of the solve and taps, and
+// screen must say that the scramble is there; then the check presses, holds
+// and lets go while the cube still lies there, and presses again after the
+// last turn, as a hand does. Nothing else may start or stop the clock, the
+// time is from the letting go to the press, and the turns are the reference's
+// (golden/solve-auto.json). `--mirrored` plays it turned round, `--cut` ends
+// it in the middle of the solve (then it must say that the cube was not
+// solved, and the time can be kept alone), `--unready` starts before the
+// scramble was read, by Space and with the inspection (on by default), and
 // `--slow` lets the reader through 10 frames a second, so the others are
 // left for after the stop. `--small-<n>` shrinks it to n % of the picture, its
 // edges drawn out, as a wider view shows it. With none named, all of them, two
@@ -28,7 +33,7 @@ const shotsAt = args.indexOf('--shots');
 const SHOTS = shotsAt >= 0 ? args[shotsAt + 1] : undefined;
 const [folder, video] = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--shots');
 if (!folder || !video) {
-  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]');
+  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]');
   process.exit(1);
 }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -57,6 +62,10 @@ const STILL = 9;
 const AFTER = 25;
 /** Where `--cut` ends the video: in the middle of the solve. */
 const CUT = 20;
+/** Until its last turn is made. */
+const LONG = 47.5;
+/** Full Solve's settings (lib/practice-settings-store.ts). */
+const SETTINGS = 'pll-app:practice-settings:v1';
 /** The video in the middle of a picture as large, its edges drawn out. */
 function smaller(part: number): string {
   const width = Math.round(135 * part) * 4, height = Math.round(240 * part) * 4, left = (540 - width) / 2, top = (960 - height) / 2;
@@ -67,6 +76,7 @@ const CASES = {
   mirrored: { filter: 'hflip,', cut: false, slow: 0 },
   cut: { filter: '', cut: true, slow: 0 },
   slow: { filter: '', cut: false, slow: 100 },
+  unready: { filter: '', cut: false, slow: 0 },
   'small-80': { filter: smaller(0.8), cut: false, slow: 0 },
   'small-65': { filter: smaller(0.65), cut: false, slow: 0 },
   'small-50': { filter: smaller(0.5), cut: false, slow: 0 },
@@ -110,41 +120,76 @@ async function run(name: Case, temporary: string) {
         });
       } as never;
     }, slow);
-    await page.addInitScript(() => localStorage.setItem('cfop:theme', 'light'));
+    if (name !== 'unready') await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ solves: { cfop: { inspection: false } } })), SETTINGS);
     const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${what}.png`), fullPage: true }); };
     await page.goto(`${BASE}/camera-solve/?scramble=${encodeURIComponent(golden.scramble)}`);
     const said = (words: string | RegExp, timeout: number) => page.getByText(words).first().waitFor({ timeout });
-    await said('準備ができました', 20_000);
-    const readyAt = Date.now();
-    await shot('ready');
-    await said('そろうと止まります', 20_000);
-    const startedAt = Date.now();
-    say(`ready, then started ${((startedAt - readyAt) / 1000).toFixed(1)} s later`);
+    const scramble = page.locator('[data-ui="ScrambleHead"]'), cube = page.locator('[data-ui="CameraSolve.cube"]');
+    // The video begins as the camera is opened.
+    await cube.waitFor({ timeout: 20_000 });
+    await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('[data-ui="CameraSolve.picture"] video')?.readyState === 4, null, { timeout: 20_000 });
+    const opened = performance.now() - 1000 * await page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-ui="CameraSolve.picture"] video')!.currentTime), at = async (seconds: number) => page.waitForTimeout(Math.max(0, opened + seconds * 1000 - performance.now()));
+    if (name === 'unready') {
+      await page.getByText('カメラを準備しています').waitFor({ state: 'detached', timeout: 20_000 });
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(200);
+      assert.equal(await scramble.count(), 0, 'the inspection');
+      await shot('inspection');
+      await page.keyboard.press('Escape');
+      await scramble.waitFor({ timeout: 1000 });
+      await page.keyboard.press('Space');
+      await page.keyboard.down('Space');
+      await page.waitForTimeout(400);
+      await page.keyboard.up('Space');
+    } else {
+      await said('スクランブルを確かめました。', 20_000);
+      say(`the scramble read ${((performance.now() - opened) / 1000).toFixed(1)} s after the picture came`);
+      await shot('ready');
+      // Not until it is held, and not on a control.
+      const { x, y, width, height } = (await cube.boundingBox())!;
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(100);
+      await page.mouse.up();
+      await scramble.waitFor({ timeout: 1000 });
+      await at(STILL - 1.5);
+      assert.ok(await scramble.isVisible(), 'nothing but a hand starts it');
+      await page.mouse.down();
+      await page.waitForTimeout(450);
+      await shot('held');
+      await page.mouse.up();
+    }
+    const startedAt = performance.now();
     await page.waitForTimeout(3000);
     await shot('running');
+    await at(STILL + (cut ? CUT + 1 : LONG + 1));
+    assert.equal(await page.getByText(/残りのコマを読んでいます|手順を探しています/).count(), 0, 'nothing but a hand stops it');
+    if (name === 'unready') await page.keyboard.press('Space');
+    else await page.mouse.down();
+    const stoppedAt = performance.now(), byHand = Math.round(stoppedAt - startedAt);
+    if (name !== 'unready') await page.mouse.up();
+    await said(/残りのコマを読んでいます|手順を探しています/, 5000);
+    await shot('settling');
     if (cut) {
-      await page.waitForTimeout((CUT + 2) * 1000 - 3000);
-      assert.ok(await page.getByText('そろうと止まります').isVisible(), 'the clock still runs');
-      await page.mouse.click(200, 700);
-      await said('ソルブを読めませんでした', 60_000);
-      await said('そろったキューブが', 1000);
-    } else {
-      await said(/残りのコマを読んでいます|手順を探しています/, 60_000);
-      const stoppedAt = Date.now();
-      await shot('settling');
-      await said('この読み取りは合っていますか', 90_000);
-      say(`stopped by itself after ${((stoppedAt - startedAt) / 1000).toFixed(1)} s, the result ${((Date.now() - stoppedAt) / 1000).toFixed(1)} s later`);
-    }
+      await said('止めたとき、キューブはそろっていませんでした。', 60_000);
+      assert.equal(await page.getByRole('button', { name: '合っている' }).count(), 0);
+    } else await said('この読み取りは合っていますか', 90_000);
+    say(`the result ${((performance.now() - stoppedAt) / 1000).toFixed(1)} s after the press`);
     await page.waitForTimeout(500);
     await shot('result');
     const table = await page.locator('[data-ui="CameraMeasures"] dl > div').evaluateAll((rows) => rows.map((row) => [row.children[0].textContent!, row.children[1].textContent!] as const));
     say(table.map(([key, value]) => `${key} ${value}`).join(' | '));
     const cell = (key: string) => table.find(([k]) => k === key)![1];
-    assert.equal(cell('左右反転'), name === 'mirrored' ? 'あり (直した)' : 'なし');
-    if (!cut) {
+    assert.equal(cell('左右反転'), name === 'mirrored' ? 'あり (直した)' : name === 'unready' ? '確かめられず' : 'なし');
+    if (cut) {
+      await page.getByRole('button', { name: 'DNF' }).click();
+      await page.getByRole('button', { name: '時間だけ残す' }).click();
+    } else {
       assert.equal(cell('スクランブル'), '画面と同じ');
       if (slow) assert.ok(parseInt(cell('後で読んだコマ')) > 0, 'frames were left for after the stop');
       await page.getByRole('button', { name: '合っている' }).click();
+    }
+    {
       await said('記録に追加しました', 5000);
       const kept = await page.evaluate(() => new Promise<SolveRecord[]>((resolve, reject) => {
         const opening = indexedDB.open('cfop-solves');
@@ -158,11 +203,17 @@ async function run(name: Case, temporary: string) {
       const [record] = kept;
       assert.deepEqual([record.event, record.readFrom, typeof record.videoFit], ['cfop-video', 'camera', 'number']);
       assert.equal(record.scramble, golden.scramble);
-      const off = record.turns!.map(({ t }, i) => Math.abs(t - (wanted.turns![i]?.t ?? NaN)));
+      say(`${record.ms} ms, the hand's ${byHand}${record.inspectionMs ? `, inspected for ${Math.round(record.inspectionMs)}` : ''}`);
+      assert.ok(Math.abs(record.ms - byHand) < 150, "the hand's time");
+      assert.equal(record.inspectionMs !== undefined, name === 'unready');
+      if (cut) assert.deepEqual([record.penalty, record.turns?.length ?? 0, record.videoFit], ['dnf', 0, 0], 'the time alone');
+      else {
+        const early = record.turns![0].t - wanted.turns![0].t;
+        const off = record.turns!.map(({ t }, i) => Math.abs(t - early - (wanted.turns![i]?.t ?? NaN)));
       const holds = (r: SolveRecord) => r.holds!.map(({ holding }) => `${holding.top}-${holding.front}`).join(' ');
-      say(`${record.ms} ms (the reference ${wanted.ms}), ${record.turns!.length} turns (${wanted.turns!.length}), the same order: ${merged(record.turns!) === merged(wanted.turns!)}; the same holds: ${holds(record) === holds(wanted)}; times off by ${off.sort((a, b) => a - b)[off.length >> 1]} ms, ${off[off.length - 1]} at most`);
+      say(`${record.turns!.length} turns (${wanted.turns!.length}), the same order: ${merged(record.turns!) === merged(wanted.turns!)}; the same holds: ${holds(record) === holds(wanted)}; times off by ${off.sort((a, b) => a - b)[off.length >> 1]} ms, ${off[off.length - 1]} at most`);
       assert.equal(merged(record.turns!), merged(wanted.turns!));
-      assert.ok(Math.abs(record.ms - wanted.ms) < 250);
+      }
     }
     assert.deepEqual(errors, []);
     await context.close();

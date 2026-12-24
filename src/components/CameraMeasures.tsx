@@ -14,10 +14,9 @@ import { CARD } from './ui';
 // whether the phone tires.
 
 export interface CameraRun {
-  /** The settled time; null when it could not be read. */
-  ms: number | null;
-  clockMs: number;
-  byCube: boolean;
+  /** The hand's time, and whether the turns were read. */
+  ms: number;
+  read: boolean;
   /** The solve began from the scramble shown. */
   asShown: boolean | null;
   fit: number | null;
@@ -94,7 +93,6 @@ export function CameraMeasures() {
           ['1 秒のコマ', m.scrambling.perSecond.toFixed(1)],
         ]} />
         <Rows title="止めたあと" rows={[
-          ['止めたのは', last.byCube ? '自動' : 'タップ'],
           ['残りのコマ', seconds(m.after.frames)],
           ['手順の探索', last.search === null ? '-' : `${seconds(last.search)}${last.searches > 1 ? ` (${last.searches} 回)` : ''}`],
           ['ほか', last.search === null ? '-' : seconds(rest)],
@@ -106,14 +104,14 @@ export function CameraMeasures() {
       {m.opened && m.opened.cameras.length > 0 && <Cameras opened={m.opened} upright={m.width < m.height} />}
       <table translate="no" className="mt-4 w-full border-t border-zinc-200 text-right text-[11px] tabular-nums dark:border-zinc-800">
         <thead className="text-zinc-500 dark:text-zinc-400">
-          <tr className="*:pt-3 *:font-normal"><th scope="col" className="text-left">本</th><th scope="col">時間</th><th scope="col">仮</th><th scope="col">1 コマ</th><th scope="col">コマ/秒</th><th scope="col">結果まで</th><th scope="col">電池</th><th scope="col">熱</th></tr>
+          <tr className="*:pt-3 *:font-normal"><th scope="col" className="text-left">本</th><th scope="col">時間</th><th scope="col">手順</th><th scope="col">1 コマ</th><th scope="col">コマ/秒</th><th scope="col">結果まで</th><th scope="col">電池</th><th scope="col">熱</th></tr>
         </thead>
         <tbody className="font-mono text-zinc-700 dark:text-zinc-200">
           {runs.slice(-LINES).map((run) => (
             <tr key={run.number} className="*:pt-1">
               <td className="text-left">{run.number}</td>
-              <td>{run.ms === null ? 'x' : (run.ms / 1000).toFixed(2)}</td>
-              <td>{(run.clockMs / 1000).toFixed(2)}</td>
+              <td>{(run.ms / 1000).toFixed(2)}</td>
+              <td className="font-sans">{run.read ? '読めた' : 'x'}</td>
               <td>{run.measures.reading.all.median.toFixed(0)}/{run.measures.reading.all.most.toFixed(0)}</td>
               <td>{run.measures.camera.perSecond.toFixed(1)}</td>
               <td>{(run.measures.after.all / 1000).toFixed(1)}</td>

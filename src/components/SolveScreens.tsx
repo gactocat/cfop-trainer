@@ -479,12 +479,14 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
  * 0.00 in the colour of a press held. A press held during the inspection
  * keeps its count under the digits.
  */
-export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (elapsed) => elapsed }: {
+export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (elapsed) => elapsed, note }: {
   face: TimerFace;
   inspectionSince: number | null;
   inspectionSeconds: InspectionSeconds;
   /** The running time as shown, before the formatters' scale: a cube's solve stretches its recognition so far (shown-solve.ts); otherwise all execution. */
   shown?: (elapsed: number) => number;
+  /** Said under the running time (in front of the camera). */
+  note?: ReactNode;
 }) {
   const { t } = useT();
   const now = useNow(face.kind !== 'zero' || inspectionSince !== null);
@@ -493,7 +495,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since), inspectionSeconds) : null;
   const under = face.kind === 'inspection'
     ? call !== null && <span className="text-amber-700 dark:text-amber-300">{t('solve.inspection.call', { seconds: call })}</span>
-    : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
+    : face.kind === 'running' ? note : inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
   // The count is named over it (the label of a figure), in a line kept
   // while the timer runs, so the digits stay where they are. The name grows
   // with the digits (larger from sm), as large beside them as on a phone.
