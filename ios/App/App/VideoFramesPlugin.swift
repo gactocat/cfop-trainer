@@ -182,8 +182,16 @@ public class VideoFramesPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
     }
 }
 
+/// Where the page's next frame comes from: a video, or the camera
+/// (CameraFramesPlugin.swift).
+protocol FrameSupply: AnyObject, Sendable {
+    /// The next frame, waiting for it. Never on the main thread.
+    func take() -> FrameFeed.Next
+    func stop()
+}
+
 /// Reads frames a few ahead of the page, and waits while it is behind.
-final class FrameFeed: @unchecked Sendable {
+final class FrameFeed: FrameSupply, @unchecked Sendable {
     enum Next { case frame(VideoFrameReader.Frame), end, failed(Error) }
 
     private let reader: VideoFrameReader
@@ -267,7 +275,7 @@ final class FrameFeed: @unchecked Sendable {
 /// and size in headers; 204 after the last.
 final class FrameScheme: NSObject, WKURLSchemeHandler {
     static let name = "cfop-frames"
-    var feed: FrameFeed?
+    var feed: (any FrameSupply)?
     /// Tasks not yet answered; touched on the main thread only. A task the
     /// page has given up must not be answered.
     private var waiting: Set<ObjectIdentifier> = []

@@ -228,6 +228,9 @@ class TrainerViewController: CAPBridgeViewController {
     private let bridgePlugin = NativeBridgePlugin()
     // A spike, for developer mode's Video frames screen (docs/video-frames.md).
     private let videoFrames = VideoFramesPlugin()
+    #if CFOP_CAMERA
+    private let cameraFrames = CameraFramesPlugin()
+    #endif
     /// The side strip last sent to the page, nil where there is none.
     private(set) var sideStrip: [String: Any]?
     private var sideStripTimer: Timer?
@@ -243,6 +246,9 @@ class TrainerViewController: CAPBridgeViewController {
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
         configuration.setURLSchemeHandler(videoFrames.scheme, forURLScheme: FrameScheme.name)
+        #if CFOP_CAMERA
+        configuration.setURLSchemeHandler(cameraFrames.scheme, forURLScheme: CameraFramesPlugin.schemeName)
+        #endif
         return configuration
     }
 
@@ -268,6 +274,9 @@ class TrainerViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(bridgePlugin)
         bridge?.registerPluginInstance(videoFrames)
+        #if CFOP_CAMERA
+        bridge?.registerPluginInstance(cameraFrames)
+        #endif
         guard let webView else { return }
         // Edge swipe back and forward, as in Safari, on every screen (a timer
         // left this way is dropped, not recorded: useNativeTimer).

@@ -1,0 +1,303 @@
+// Only in a build made with the video reader's networks (docs/camera-solve.md):
+// scripts/build-ios-web.mjs sets CFOP_CAMERA with the camera's usage text. An
+// app that names the camera's API without that text is refused by App Store
+// Connect, so a normal build has neither.
+#if CFOP_CAMERA
+import Accelerate
+import AVFoundation
+import Capacitor
+import UIKit
+import VideoToolbox
+
+/// The camera's frames for the page, and the frames of solves that could not
+/// be read, on the phone only.
+@objc(CameraFramesPlugin)
+public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "CameraFramesPlugin"
+    public let jsName = "CameraFrames"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "device", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keep", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "kept", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "test", returnType: CAPPluginReturnPromise),
+    ]
+
+    static let schemeName = "cfop-camera"
+    /// Answers `cfop-camera://next` with the next frame, waiting for it.
+    let scheme = FrameScheme()
+    private let files = DispatchQueue(label: "cfop.camera.files", qos: .utility)
+
+    @objc func open(_ call: CAPPluginCall) {
+        let position: AVCaptureDevice.Position = call.getString("facing") == "back" ? .back : .front
+        #if DEBUG && targetEnvironment(simulator)
+        if let path = UserDefaults.standard.string(forKey: "CFOPCameraFile") {
+            Task {
+                do {
+                    let reader = try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: 540)
+                    self.scheme.feed?.stop()
+                    self.scheme.feed = VideoAsCamera(reader: reader)
+                    call.resolve()
+                } catch { call.reject("Could not open the video", "failed", error) }
+            }
+            return
+        }
+        #endif
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+            guard granted else {
+                call.reject("The camera is not allowed", "denied")
+                return
+            }
+            // Setting up and starting a session blocks for a while.
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let feed = try CameraFeed(position: position)
+                    DispatchQueue.main.async {
+                        self.scheme.feed?.stop()
+                        self.scheme.feed = feed
+                        call.resolve()
+                    }
+                } catch CameraFeed.Failure.noCamera {
+                    call.reject("No camera", "none")
+                } catch {
+                    call.reject("Could not start the camera", "failed", error)
+                }
+            }
+        }
+    }
+
+    @objc func close(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.scheme.feed?.stop()
+            self.scheme.feed = nil
+            call.resolve()
+        }
+    }
+
+    @objc func device(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            let level = UIDevice.current.batteryLevel
+            let thermal = switch ProcessInfo.processInfo.thermalState {
+            case .nominal: "nominal"
+            case .fair: "fair"
+            case .serious: "serious"
+            default: "critical"
+            }
+            call.resolve(["battery": level < 0 ? NSNull() : Double(level), "thermal": thermal])
+        }
+    }
+
+    // MARK: Solves that could not be read
+
+    /// In the app's own storage, where `devicectl device copy from` finds it
+    /// in a development build.
+    private static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("camera-solves", isDirectory: true)
+
+    @objc func keep(_ call: CAPPluginCall) {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.")
+        let isName = { (name: String) in !name.isEmpty && !name.hasPrefix(".") && name.unicodeScalars.allSatisfy(allowed.contains) }
+        guard let solve = call.getString("solve"), let name = call.getString("name"), isName(solve), isName(name),
+              let data = call.getString("data").flatMap({ Data(base64Encoded: $0) }) else {
+            call.reject("Nothing to keep")
+            return
+        }
+        files.async {
+            do {
+                var root = Self.folder
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                // Never in a backup, which would take it off the phone.
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try root.setResourceValues(values)
+                let folder = root.appendingPathComponent(solve, isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try data.write(to: folder.appendingPathComponent(name))
+                call.resolve()
+            } catch { call.reject("Could not keep the frames", "failed", error) }
+        }
+    }
+
+    @objc func kept(_ call: CAPPluginCall) {
+        files.async {
+            let solves = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
+            var bytes = 0
+            let all = FileManager.default.enumerator(at: Self.folder, includingPropertiesForKeys: [.fileSizeKey])
+            while let file = all?.nextObject() as? URL { bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
+            call.resolve(["solves": solves.count, "bytes": bytes])
+        }
+    }
+
+    @objc func forget(_ call: CAPPluginCall) {
+        files.async {
+            do {
+                if FileManager.default.fileExists(atPath: Self.folder.path) { try FileManager.default.removeItem(at: Self.folder) }
+                call.resolve()
+            } catch { call.reject("Could not delete the frames", "failed", error) }
+        }
+    }
+
+    // For checks on the simulator, which has no camera: launch arguments
+    // (-CFOPCameraFile <path> -CFOPCameraScramble "R U ...").
+    @objc func test(_ call: CAPPluginCall) {
+        #if DEBUG && targetEnvironment(simulator)
+        let defaults = UserDefaults.standard
+        call.resolve(["simulator": true, "scramble": defaults.string(forKey: "CFOPCameraScramble") ?? NSNull(),
+                      "file": defaults.string(forKey: "CFOPCameraFile") != nil])
+        #else
+        call.resolve(["simulator": false])
+        #endif
+    }
+}
+
+/// The camera: 15 frames a second of its 30, upright, 540 px on the short
+/// side, not mirrored, 8-bit SDR, each with the time it was taken. A few wait
+/// here while the page is busy.
+final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    enum Failure: Error { case noCamera, setUp }
+
+    private static let fps = 15.0
+    private static let shortSide = 540.0
+    /// 2 MB each.
+    private static let mostWaiting = 30
+
+    private let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "cfop.camera", qos: .userInteractive)
+    private let lock = NSCondition()
+    private var ready: [VideoFrameReader.Frame] = []
+    private var stopped = false
+    private var due = -Double.infinity
+    private var transfer: VTPixelTransferSession?
+    private var scaled: CVPixelBuffer?
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+
+    init(position: AVCaptureDevice.Position) throws {
+        super.init()
+        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else { throw Failure.noCamera }
+        // Center Stage would crop the picture and follow a face.
+        AVCaptureDevice.centerStageControlMode = .app
+        AVCaptureDevice.isCenterStageEnabled = false
+        session.beginConfiguration()
+        session.sessionPreset = session.canSetSessionPreset(.hd1280x720) ? .hd1280x720 : .high
+        session.automaticallyConfiguresCaptureDeviceForWideColor = false
+        let input = try AVCaptureDeviceInput(device: camera)
+        let output = AVCaptureVideoDataOutput()
+        guard session.canAddInput(input), session.canAddOutput(output) else { throw Failure.setUp }
+        session.addInput(input)
+        session.addOutput(output)
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        output.alwaysDiscardsLateVideoFrames = false
+        output.setSampleBufferDelegate(self, queue: queue)
+        if let connection = output.connection(with: .video) {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = false
+            // How the phone stands now, by gravity; not followed, so the picture never turns during a solve.
+            let rotation = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: nil)
+            let angle = rotation.videoRotationAngleForHorizonLevelCapture
+            if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
+            self.rotation = rotation
+        }
+        session.commitConfiguration()
+        // An even 30 a second, also in a dim room, where iOS would slow down.
+        try camera.lockForConfiguration()
+        if camera.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 }) {
+            camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 30)
+            camera.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 30)
+        }
+        if camera.activeFormat.supportedColorSpaces.contains(.sRGB) { camera.activeColorSpace = .sRGB }
+        camera.unlockForConfiguration()
+        session.startRunning()
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
+        let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+        // One for each 1/15 s, as createFramePicker (camera-source.ts).
+        guard time >= due - 1 / 60, let image = CMSampleBufferGetImageBuffer(sample) else { return }
+        due = max(due + 1 / Self.fps, time + 0.5 / Self.fps)
+        guard let frame = convert(image, time: time) else { return }
+        lock.lock()
+        if !stopped, ready.count < Self.mostWaiting { ready.append(frame) }
+        lock.broadcast()
+        lock.unlock()
+    }
+
+    /// Never on the main thread.
+    func take() -> FrameFeed.Next {
+        lock.lock()
+        defer { lock.unlock() }
+        while ready.isEmpty, !stopped { lock.wait() }
+        return stopped ? .end : .frame(ready.removeFirst())
+    }
+
+    func stop() {
+        lock.lock()
+        let first = !stopped
+        stopped = true
+        ready = []
+        lock.broadcast()
+        lock.unlock()
+        if first { queue.async { self.session.stopRunning() } }
+    }
+
+    private func convert(_ image: CVPixelBuffer, time: Double) -> VideoFrameReader.Frame? {
+        let from = (width: Double(CVPixelBufferGetWidth(image)), height: Double(CVPixelBufferGetHeight(image)))
+        let scale = min(1, Self.shortSide / min(from.width, from.height))
+        let width = Int((from.width * scale / 2).rounded()) * 2, height = Int((from.height * scale / 2).rounded()) * 2
+        if transfer == nil {
+            VTPixelTransferSessionCreate(allocator: nil, pixelTransferSessionOut: &transfer)
+            guard let transfer else { return nil }
+            VTSessionSetProperty(transfer, key: kVTPixelTransferPropertyKey_ScalingMode, value: kVTScalingMode_Normal)
+        }
+        if scaled == nil || CVPixelBufferGetWidth(scaled!) != width || CVPixelBufferGetHeight(scaled!) != height {
+            scaled = nil
+            CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &scaled)
+        }
+        guard let transfer, let scaled, VTPixelTransferSessionTransferImage(transfer, from: image, to: scaled) == noErr else { return nil }
+        CVPixelBufferLockBaseAddress(scaled, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(scaled, .readOnly) }
+        var source = vImage_Buffer(data: CVPixelBufferGetBaseAddress(scaled), height: vImagePixelCount(height), width: vImagePixelCount(width),
+                                   rowBytes: CVPixelBufferGetBytesPerRow(scaled))
+        var rgba = Data(count: width * height * 4)
+        rgba.withUnsafeMutableBytes { raw in
+            var out = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width * 4)
+            vImagePermuteChannels_ARGB8888(&source, &out, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags))
+        }
+        return VideoFrameReader.Frame(time: time, width: width, height: height, rgba: rgba)
+    }
+}
+
+#if DEBUG && targetEnvironment(simulator)
+/// A video played for the camera the simulator lacks: its frames at their own
+/// times, the first and the last one held still.
+final class VideoAsCamera: FrameSupply, @unchecked Sendable {
+    private static let still = 8.0
+    private let feed: FrameFeed
+    private let started = ProcessInfo.processInfo.systemUptime
+    private var given = 0
+    private var coming: VideoFrameReader.Frame?
+    private var last: VideoFrameReader.Frame?
+    private var stopped = false
+
+    init(reader: VideoFrameReader) { feed = FrameFeed(reader: reader) }
+
+    func take() -> FrameFeed.Next {
+        let at = Double(given) / 15
+        given += 1
+        if last == nil, case .frame(let first) = feed.take() { last = first }
+        if at >= Self.still, case .frame(let next) = feed.take() { last = next }
+        let wait = started + at - ProcessInfo.processInfo.systemUptime
+        if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+        guard !stopped, let last else { return .end }
+        return .frame(VideoFrameReader.Frame(time: started + at, width: last.width, height: last.height, rgba: last.rgba))
+    }
+
+    func stop() {
+        stopped = true
+        feed.stop()
+    }
+}
+#endif
+#endif

@@ -17,6 +17,7 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		CF0F00000000000000000201 /* VideoFrameReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F00000000000000000101 /* VideoFrameReader.swift */; };
+		CF0F00000000000000000203 /* CameraFramesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F00000000000000000103 /* CameraFramesPlugin.swift */; };
 		CF0F00000000000000000202 /* VideoFramesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F00000000000000000102 /* VideoFramesPlugin.swift */; };
 		CF0F00000000000000000003 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F00000000000000000001 /* NativeBridge.swift */; };
 		CF0F00000000000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CF0F00000000000000000002 /* PrivacyInfo.xcprivacy */; };
@@ -36,6 +37,7 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		CF0F00000000000000000101 /* VideoFrameReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFrameReader.swift; sourceTree = "<group>"; };
+		CF0F00000000000000000103 /* CameraFramesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraFramesPlugin.swift; sourceTree = "<group>"; };
 		CF0F00000000000000000102 /* VideoFramesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFramesPlugin.swift; sourceTree = "<group>"; };
 		CF0F00000000000000000001 /* NativeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBridge.swift; sourceTree = "<group>"; };
 		CF0F00000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				CF0F00000000000000000002 /* PrivacyInfo.xcprivacy */,
 				CF0F00000000000000000001 /* NativeBridge.swift */,
+				CF0F00000000000000000103 /* CameraFramesPlugin.swift */,
 				CF0F00000000000000000102 /* VideoFramesPlugin.swift */,
 				CF0F00000000000000000101 /* VideoFrameReader.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -188,7 +191,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# docs/video-solve.md: the networks may not go to TestFlight or the App Store, which take archives only.\nif [ \"$ACTION\" = \"install\" ] && [ -n \"$(find \"$SRCROOT/App/public\" -name '*.onnx' -o -name video-reader)\" ]; then\n  echo \"error: App/public has the video reader's networks. Run npm run ios:sync without CFOP_VIDEO_MODELS first.\"\n  exit 1\nfi\n";
+			shellScript = "# docs/video-solve.md: the networks may not go to TestFlight or the App Store, which take archives only.\nif [ \"$ACTION\" = \"install\" ] && [ -n \"$(find \"$SRCROOT/App/public\" -name '*.onnx' -o -name video-reader)$(find \"$SRCROOT/..\" -maxdepth 1 -name video-reader.xcconfig)\" ]; then\n  echo \"error: App/public has the video reader's networks. Run npm run ios:sync without CFOP_VIDEO_MODELS first.\"\n  exit 1\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -199,6 +202,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				CF0F00000000000000000003 /* NativeBridge.swift in Sources */,
+				CF0F00000000000000000203 /* CameraFramesPlugin.swift in Sources */,
 				CF0F00000000000000000202 /* VideoFramesPlugin.swift in Sources */,
 				CF0F00000000000000000201 /* VideoFrameReader.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
@@ -363,7 +367,7 @@
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gactocat.cfoptrainer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(CFOP_READER_CONDITIONS)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

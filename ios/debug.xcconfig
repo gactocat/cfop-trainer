@@ -1,1 +1,5 @@
 CAPACITOR_DEBUG = true
+
+// Only there in a build made with the video reader's networks, written by
+// scripts/build-ios-web.mjs: the camera's code and its usage text.
+#include? "video-reader.xcconfig"
