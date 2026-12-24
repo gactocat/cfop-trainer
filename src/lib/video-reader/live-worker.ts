@@ -2,14 +2,28 @@
 // kept from solve to solve so the networks are loaded once.
 
 import type { CubeState } from '@/lib/smart-cube/cube-state';
+import type { FrameCut } from '@/lib/video-frames/frame-source';
 import { createLiveReader, type LiveLook, type LiveSolve } from '@/lib/video-reader/live-reader';
 import { openNetworks, type Networks } from '@/lib/video-reader/networks';
-import type { Box } from '@/lib/video-reader/picture';
+import type { AnyPicture, Box } from '@/lib/video-reader/picture';
 import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { faceletsOf } from '@/lib/video-reader/reader';
 import { loadReaderFiles, type ReaderFiles } from '@/lib/video-reader/reader-files';
 
-interface SentFrame { index: number; time: number; width: number; height: number; focal?: number; data: ArrayBuffer }
+/** As VideoFrameData, its bytes handed over. */
+interface SentFrame { index: number; time: number; width: number; height: number; focal?: number; data: ArrayBuffer; whole?: { width: number; height: number }; part?: Omit<FrameCut, 'data'> & { data: ArrayBuffer } }
+
+const pictureOf = ({ width, height, data, whole, part }: SentFrame): AnyPicture => {
+  const picture = { width, height, data: new Uint8Array(data) };
+  if (!whole) return picture;
+  return {
+    ...whole,
+    layers: [
+      { x: 0, y: 0, scale: whole.width / width, picture },
+      ...(part ? [{ x: part.x, y: part.y, scale: part.scale, picture: { width: part.width, height: part.height, data: new Uint8Array(part.data) } }] : []),
+    ],
+  };
+};
 
 /** Each but the first is for one solve, told apart by its number. */
 export type LiveRequest =
@@ -56,14 +70,14 @@ async function answer(request: LiveRequest): Promise<void> {
   }
   if (current?.solve !== solve) return;
   if (request.type === 'look' || request.type === 'fill') {
-    const { index, time, width, height, focal } = request;
+    const { index, time, focal } = request, { width, height } = request.whole ?? request;
     // The phone turned round before the start: read afresh.
     if (!current.reader || (request.type === 'look' && !current.running && (width !== current.width || height !== current.height))) {
       const near = lastSeen?.width === width && lastSeen.height === height ? lastSeen.box : null;
       Object.assign(current, { width, height, reader: createLiveReader(networks, { width, height, focal }, current.scrambled, { mirrors: current.mirrors, near, kept: current.kept }) });
       current.reader!.expect(current.expected);
     }
-    const picture = { width, height, data: new Uint8Array(request.data) };
+    const picture = pictureOf(request);
     if (request.type === 'fill') {
       await current.reader!.fill(picture, index, time, request.corner);
       reply({ type: 'filled', solve });

@@ -1,6 +1,7 @@
 // Frames from a camera for the reader (docs/camera-solve.md): 15 a second,
-// upright, the short side 540 px (1440 with a wide view), never mirrored,
-// each with its own time.
+// upright, never mirrored, each with its own time: the short side 540 px, or
+// from the app's camera a small copy of a larger picture and the part of it
+// where the cube is.
 // Two ways give the same thing, so that one build can compare them: the web
 // view's own camera (page-camera.ts, which a website could use too) and
 // AVFoundation (native-camera.ts).
@@ -28,7 +29,7 @@ export interface OpenedCamera {
   cameras: PhoneCamera[];
   /** Its id, among them. */
   id: string | null;
-  /** The upright picture's frames. */
+  /** The upright picture, all of its pixels. */
   frame: { width: number; height: number };
 }
 
@@ -40,6 +41,8 @@ export interface CameraSource {
   clock: () => CameraClock;
   /** Only the app's own camera says. */
   opened?: () => OpenedCamera | null;
+  /** Where the cube is looked for next, in the whole picture's pixels: frames come with more of them there (the app's camera only). */
+  follow?: (box: { x: number; y: number; side: number } | null) => void;
   /** Something for the phone's own report of this opening, by its name; the last of a name counts. */
   note?: (name: string, value: object) => void;
   /** The next frame, waiting for it; null once closed. */

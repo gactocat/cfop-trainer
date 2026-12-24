@@ -5,7 +5,7 @@ import type { SeenFace } from '@/lib/video-reader/face-pose';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
 import { CELLS, COLOURS } from '@/lib/video-reader/cube-tables';
 import { FACE_SIDE, type Networks } from '@/lib/video-reader/networks';
-import { cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
+import { cutMapped, fourPointMap, type AnyPicture } from '@/lib/video-reader/picture';
 
 /** The edge left round the face, so a corner a little off still shows its stickers. */
 const MARGIN = 6;
@@ -20,7 +20,7 @@ const TRUST = 0.4;
 const DOUBT = 0.05;
 
 /** The natural logs of each colour's likelihood on each cell, the faces in their order; 0 where there is no face. */
-export async function readColours(networks: Pick<Networks, 'colours'>, picture: Picture, faces: readonly SeenFace[]): Promise<Float32Array> {
+export async function readColours(networks: Pick<Networks, 'colours'>, picture: AnyPicture, faces: readonly SeenFace[]): Promise<Float32Array> {
   const out = new Float32Array(FRAME_COLOURS);
   if (!faces.length) return out;
   const size = 3 * FACE_SIDE * FACE_SIDE;

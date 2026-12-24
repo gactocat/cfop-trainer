@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>]]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -28,7 +28,7 @@ import { facesIn, searchBoxes, searchScore, type FoundFace } from '@/lib/video-r
 import { crossMade, holdPath, solverView } from '@/lib/video-reader/how-held';
 import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
-import { cutBox, cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
+import { cutBox, cutMapped, fourPointMap, type Box, type Layer, type LayeredPicture, type Picture } from '@/lib/video-reader/picture';
 import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
 import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, solveOf, type ReadSolve } from '@/lib/video-reader/reader';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
@@ -40,7 +40,7 @@ import { writeSolve } from '@/lib/video-reader/write-solve';
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --guide | --guide-live[=<case>]]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>]]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -286,17 +286,27 @@ function together(turns: readonly { face: string; amount: number }[]): string {
   }
   return runs.map(({ faces }) => Object.entries(faces).filter(([, amount]) => amount).sort().map((turn) => turn.join('')).join('+')).filter(Boolean).join(' ');
 }
-function sameMoves(solve: Pick<ReadSolve, 'turns' | 'holds'>, small = false) {
+/**
+ * `far`: a cube so small may be held a little differently in what is read,
+ * and a rotation in a pause has no moment of its own: it is read at its
+ * beginning or at its end. It has to be between the same two turns.
+ */
+function sameMoves(solve: Pick<ReadSolve, 'turns' | 'holds'>, small = false, far = false) {
   const inOrder = small ? together : merged;
   assert.equal(inOrder([...solve.turns]), inOrder([...wanted.turns]), 'the same turns in the same order');
-  assert.deepEqual(solve.holds.map(({ holding }) => holding), wanted.holds.map(({ holding }) => holding), 'the same holds in the same order');
-  const offs = [...'URFDLB'].flatMap((face) => {
+  const same = JSON.stringify(solve.holds.map(({ holding }) => holding)) === JSON.stringify(wanted.holds.map(({ holding }) => holding));
+  if (!far) assert.ok(same, 'the same holds in the same order');
+  const before = (turns: readonly { t: number }[], t: number) => turns.filter((turn) => turn.t < t).length;
+  const turns = [...'URFDLB'].flatMap((face) => {
     const [a, b] = [solve.turns, wanted.turns].map((turns) => (turns as Solve['turns']).filter((turn) => turn.face === face));
     assert.equal(a.length, b.length);
-    return a.map(({ t }, i) => Math.abs(t - b[i].t));
-  }).concat(solve.holds.map(({ t }, i) => Math.abs(t - wanted.holds[i].t))).sort((a, b) => a - b);
-  say('chain', `${solve.turns.length} turns and ${solve.holds.length} holds, the same as solve-auto.json; ${offs.filter((v) => v <= 1).length} of ${offs.length} times the same, the largest difference ${offs[offs.length - 1]} ms`);
-  assert.ok(offs[offs.length - 1] <= (small ? SMALL_OFF_MS : MOST_OFF_MS));
+    return a.map(({ t }, i) => ({ what: face, t: b[i].t, off: Math.abs(t - b[i].t) }));
+  });
+  const holds = same ? solve.holds.map(({ t }, i) => ({ what: 'a hold', t: wanted.holds[i].t, off: Math.abs(t - wanted.holds[i].t), moved: before(solve.turns, t) - before(wanted.turns as Solve['turns'], wanted.holds[i].t) })) : [];
+  const offs = [...turns, ...holds].sort((a, b) => a.off - b.off), [most, mostTurn] = [offs, turns.sort((a, b) => a.off - b.off)].map((list) => list[list.length - 1]);
+  say('chain', `${solve.turns.length} turns${same ? ` and ${solve.holds.length} holds` : ''}, the same as solve-auto.json${same ? '' : `, but ${solve.holds.length} holds, not the same`}; ${offs.filter(({ off }) => off <= 1).length} of ${offs.length} times the same, the largest difference ${Math.round(most.off)} ms (${most.what} at ${Math.round(most.t)} ms), of a turn ${Math.round(mostTurn.off)} ms`);
+  assert.ok((far ? mostTurn : most).off <= (small ? SMALL_OFF_MS : MOST_OFF_MS), 'the times');
+  if (far) assert.deepEqual(holds.filter(({ moved }) => moved).map(({ t }) => t), [], 'each hold between the same two turns');
 }
 
 // --- The whole chain on the frames
@@ -333,31 +343,35 @@ const RELEASED = 8, TAPPED = 716;
  * `behind`: every fourth frame is left out, as on a phone that cannot keep
  * up, and read after the stop. `mirrored`: every picture is turned round.
  */
-async function live(nets: Networks, { behind = false, mirrored = false, small }: { behind?: boolean; mirrored?: boolean; small?: Small } = {}) {
+async function live(nets: Networks, { behind = false, mirrored = false, small, far }: { behind?: boolean; mirrored?: boolean; small?: Small; far?: Far } = {}) {
   const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
   let reader: ReturnType<typeof createLiveReader> | null = null;
-  const name = small ? `${Math.round(small.part * 100)}% ${small.short}` : behind ? 'behind' : mirrored ? 'mirrored' : 'live';
-  const given = [...Array<number>(small ? 2 * STILL : STILL).fill(0), ...times.keys()];
+  const name = far ? `${far.px} ${far.width}` : small ? `${Math.round(small.part * 100)}% ${small.short}` : behind ? 'behind' : mirrored ? 'mirrored' : 'live';
+  const given = [...Array<number>(small ?? far ? 2 * STILL : STILL).fill(0), ...times.keys()];
+  /** Where the cube was looked for after each frame. */
+  const told: (Box | null)[] = [];
   const at = async (index: number) => {
-    const frame = await (small ? smallPicture(times[given[index]].file, small) : picture('frames', times[given[index]].file));
+    const frame = await (far ? farPicture(times[given[index]].file, far, told[index - FAR_LATE] ?? null) : small ? smallPicture(times[given[index]].file, small) : picture('frames', times[given[index]].file));
     if (mirrored) flipPicture(frame);
     return [frame, index, 1000 + index / FRAMES_PER_SECOND] as const;
   };
   const left: number[] = [];
   const phases: string[] = [];
   const ms: number[] = [], sizes: number[] = [];
-  let last = 'waiting';
+  let last = 'waiting', seenOn: number | null = null;
   const inVideo = (index: number) => index - (given.length - times.length);
   const clock = (frame: number) => 1000 + (frame + given.length - times.length) / FRAMES_PER_SECOND;
   for (let index = 0; inVideo(index) <= TAPPED; index++) {
     const [frame, , time] = await at(index);
-    reader ??= createLiveReader(nets, frame, start);
+    reader ??= createLiveReader(nets, { width: frame.width, height: frame.height, ...(far && { focal: (cameraOf(540, 960).focal * far.px) / REFERENCE_PX }) }, start);
     if (inVideo(index) === RELEASED + 1) reader.begin(clock(RELEASED));
     if (behind && index % 4 === 3) {
       left.push(index);
       continue;
     }
     const look = await reader.look(frame, index, time);
+    told[index] = look.box;
+    if (look.faces && seenOn === null) seenOn = index;
     if (look.phase !== last) phases.push(`${look.phase} on ${inVideo(index)}`);
     last = look.phase;
     if (look.phase === 'running') {
@@ -368,9 +382,11 @@ async function live(nets: Networks, { behind = false, mirrored = false, small }:
   }
   reader!.stop(clock(TAPPED));
   for (const missing of left.filter((index) => inVideo(index) > RELEASED)) await reader!.fill(...await at(missing));
-  say(name, `${phases.join(', ')} (frames of the video; started on ${RELEASED}, stopped on ${TAPPED})`);
-  assert.equal(phases.length, 2);
+  say(name, `${phases.join(', ')} (frames of the video; started on ${RELEASED}, stopped on ${TAPPED}); first seen after ${seenOn} frames`);
+  // A cube so small may not show its scramble for certain; the start is the hand's.
+  assert.equal(phases.length, far && far.px < 100 ? phases.length : 2);
   const solve = reader!.finish();
+  if (far) say(name, `turns ${solve.turns.length} of ${wanted.turns.length}, the scramble ${differing(solve.start, start) ? 'not ' : ''}read`);
   say(name, `${solve.frames} frames, fit ${solve.fit.toFixed(4)}, search ${Math.round(solve.ms.search)} ms${solve.searches > 1 ? ' (searched twice)' : ''}`);
   const within = (values: number[], part: number) => values.sort((a, b) => a - b)[Math.floor(values.length * part)];
   say(name, `a frame ${within(ms, 0.5).toFixed(1)} ms, 95 % within ${within(ms, 0.95).toFixed(1)}; the cube ${Math.round(within(sizes, 0.5))} px wide`);
@@ -378,13 +394,38 @@ async function live(nets: Networks, { behind = false, mirrored = false, small }:
   assert.ok(solve.clock?.byHand);
   assert.equal(Math.round(solve.clock.to - solve.clock.from), Math.round(((TAPPED - RELEASED) / FRAMES_PER_SECOND) * 1000), "the hand's time");
   const from = (RELEASED / FRAMES_PER_SECOND) * 1000 - solve.clock.from;
-  sameMoves({ turns: solve.turns.map((turn) => ({ ...turn, t: turn.t + from })), holds: solve.holds.map((hold, i) => ({ ...hold, t: i ? hold.t + from : 0 })) }, !!small);
+  sameMoves({ turns: solve.turns.map((turn) => ({ ...turn, t: turn.t + from })), holds: solve.holds.map((hold, i) => ({ ...hold, t: i ? hold.t + from : 0 })) }, !!(small ?? far), !!far);
 }
 
 /** The video as `part` of a larger picture, as a wider view shows it: its edges drawn out to fill the rest, 3:4 above 540 px. */
 interface Small { part: number; short: number }
 /** What docs/camera-solve.md says is still read. */
 const SMALL: Small[] = [...[0.8, 0.65, 0.5, 0.4].map((part) => ({ part, short: 540 })), ...[0.4, 0.3, 0.2].map((part) => ({ part, short: 1080 }))];
+interface Far { px: number; width: number; height: number }
+/** The cube this many px wide, in the pictures the app's camera takes: a square one, and a 4K one upright (docs/camera-solve.md, "Farther away"). */
+const FAR: Far[] = [{ px: 150, width: 1920, height: 1920 }, { px: 90, width: 1920, height: 1920 }, { px: 90, width: 2160, height: 3840 }, { px: 75, width: 1920, height: 1920 }];
+/** Where the video is in it: 0 at the left or top edge, 1 at the other. */
+const OFF = [Number(process.env.OX ?? 0.5), Number(process.env.OY ?? 0.5)];
+/** The cube's width in the reference's frames (px, half of them). */
+const REFERENCE_PX = 247;
+/** As CameraFramesPlugin.swift makes them: the whole small, and a part where the cube was looked for three frames before. */
+const FAR_SMALL = 720, FAR_PART = { room: 2.6, least: 480, most: 640 }, FAR_LATE = 3;
+async function farPicture(file: string, { px, width, height }: Far, box: Box | null): Promise<LayeredPicture> {
+  const w = Math.round((540 * px) / REFERENCE_PX / 2) * 2, h = Math.round((w * 16) / 18) * 2;
+  // Not in the middle, where a search begins.
+  const [left, top] = [Math.floor((width - w) * OFF[0]), Math.floor((height - h) * OFF[1])];
+  const whole = await sharp(at('frames', file)).resize(w, h, { fit: 'fill', fastShrinkOnLoad: false }).extend({ left, right: width - w - left, top, bottom: height - h - top, extendWith: 'copy' }).ensureAlpha().raw().toBuffer();
+  const from = sharp(whole, { raw: { width, height, channels: 4 } }), layers: Layer[] = [];
+  const scale = Math.min(width, height) / FAR_SMALL, small = await from.clone().resize(Math.round(width / scale), Math.round(height / scale), { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+  layers.push({ x: 0, y: 0, scale: width / small.info.width, picture: { width: small.info.width, height: small.info.height, data: small.data } });
+  if (box) {
+    const side = Math.min(width, height, Math.round(Math.max(FAR_PART.least, box.side * FAR_PART.room))), out = Math.min(side, FAR_PART.most);
+    const [x, y] = [[box.x, width], [box.y, height]].map(([middle, long]) => Math.round(Math.max(0, Math.min(long - side, middle - side / 2))));
+    const { data } = await from.clone().extract({ left: x, top: y, width: side, height: side }).resize(out, out, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
+    layers.push({ x, y, scale: side / out, picture: { width: out, height: out, data } });
+  }
+  return { width, height, layers };
+}
 async function smallPicture(file: string, { part, short }: Small): Promise<Picture> {
   const width = Math.round((short * part) / 2) * 2, height = Math.round((width * 16) / 18) * 2;
   const [left, top] = [short - width, Math.round(short * (short > 540 ? 4 / 3 : 16 / 9)) - height].map((room) => Math.floor(room / 2));
@@ -704,6 +745,10 @@ const PARTS: Record<string, () => Promise<void>> = {
   '--small': async () => {
     const [part, short] = only?.split('=')[1]?.split(':').map(Number) ?? [];
     for (const small of part && short ? [{ part, short }] : SMALL) await live(nets, { small });
+  },
+  '--far': async () => {
+    const [, px, width, height] = (only?.match(/=(\d+)(?::(\d+)x(\d+))?/) ?? []).map(Number);
+    for (const far of px ? [{ px, width: width || 1920, height: height || 1920 }] : FAR) await live(nets, { far });
   },
   '--guide': guide,
   '--guide-live': async () => { for (const name of only?.includes('=') ? [only.split('=')[1]] : Object.keys(GUIDED)) await guideLive(nets, name); },

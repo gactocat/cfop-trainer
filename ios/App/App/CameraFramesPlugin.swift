@@ -108,7 +108,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func open(_ call: CAPPluginCall) {
         let position: AVCaptureDevice.Position = call.getString("facing") == "back" ? .back : .front
-        let shortSide = call.getInt("shortSide") ?? 540
+        let size = FrameMaker.Size(shortSide: call.getInt("shortSide") ?? 540, parts: call.getBool("parts") ?? false)
         let choice = call.getString("camera").flatMap { id in
             call.getInt("format").map { CameraFeed.Choice(camera: id, format: $0, shape: call.getString("shape")) }
         }
@@ -119,7 +119,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
             CameraReport.shared.asked(call.jsObjectRepresentation, opening: opening)
             #if DEBUG && targetEnvironment(simulator)
             if let path = UserDefaults.standard.string(forKey: "CFOPCameraFile") {
-                self.set(up: call, opening) { step in try VideoAsCamera(path: path, shortSide: shortSide, opening: opening, opened: Self.madeUp(choice), step: step) }
+                self.set(up: call, opening) { step in try VideoAsCamera(path: path, size: size, opening: opening, opened: Self.madeUp(choice), step: step) }
                 return
             }
             #endif
@@ -135,7 +135,7 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
                     }
                     let turning = CameraTurning(camera, shownIn: self.bridge?.webView?.layer), desk = self.desk
                     self.set(up: call, opening) { step in
-                        try CameraFeed(camera: camera, choice: choice, turning: turning, shortSide: Double(shortSide), on: desk.queue, opening: opening, step: step)
+                        try CameraFeed(camera: camera, choice: choice, turning: turning, size: size, on: desk.queue, opening: opening, step: step)
                     }
                 }
             }
@@ -602,16 +602,92 @@ final class CameraReport: @unchecked Sendable {
     }
 }
 
-/// The camera: 15 frames a second of its 30, upright, of the short side asked
-/// for, not mirrored, 8-bit SDR, each with the time it was taken. A few wait
-/// here while the page is busy.
+/// Makes the page's frames of a camera's pictures: all of one as small as is
+/// asked for, and of a larger one the part round the cube with its own
+/// pixels, or fewer of them where the cube is large in it. The two
+/// are less than the picture was, so a cube far away can be read.
+final class FrameMaker {
+    struct Size { let shortSide: Int, parts: Bool }
+
+    /// The part's side over the square the cube is looked for in (it moves on while a frame is on its way), and its pixels.
+    private static let room = 2.6
+    private static let least = 480
+    private static let most = 640
+    /// A picture not much larger than the copy comes whole.
+    private static let larger = 1.2
+
+    private let size: Size
+    private let whole = Copy(crops: false), part = Copy(crops: true)
+    init(_ size: Size) { self.size = size }
+
+    func make(_ image: CVPixelBuffer, time: Double, near square: FrameSquare?) -> VideoFrameReader.Frame? {
+        let width = CVPixelBufferGetWidth(image), height = CVPixelBufferGetHeight(image), short = min(width, height)
+        let scale = min(1, Double(size.shortSide) / Double(short))
+        let even = { (length: Int) in Int((Double(length) * scale / 2).rounded()) * 2 }
+        guard let rgba = whole.of(image, width: even(width), height: even(height)) else { return nil }
+        var frame = VideoFrameReader.Frame(time: time, width: even(width), height: even(height), rgba: rgba)
+        guard size.parts, Double(short) > Double(size.shortSide) * Self.larger else { return frame }
+        frame.whole = (width, height)
+        guard let square else { return frame }
+        let side = min(short, max(Self.least, Int(square.side * Self.room))) / 2 * 2, out = min(side, Self.most)
+        let corner = { (middle: Double, length: Int) in Int(max(0, min(Double(length - side), middle - Double(side) / 2))) / 2 * 2 }
+        let x = corner(square.x, width), y = corner(square.y, height)
+        // Seen by the transfer as the picture's clean aperture, its place from the middle.
+        let before = CVBufferCopyAttachment(image, kCVImageBufferCleanApertureKey, nil)
+        CVBufferSetAttachment(image, kCVImageBufferCleanApertureKey, [
+            kCVImageBufferCleanApertureWidthKey: side, kCVImageBufferCleanApertureHeightKey: side,
+            kCVImageBufferCleanApertureHorizontalOffsetKey: x + side / 2 - width / 2, kCVImageBufferCleanApertureVerticalOffsetKey: y + side / 2 - height / 2,
+        ] as CFDictionary, .shouldPropagate)
+        defer {
+            if let before { CVBufferSetAttachment(image, kCVImageBufferCleanApertureKey, before, .shouldPropagate) }
+            else { CVBufferRemoveAttachment(image, kCVImageBufferCleanApertureKey) }
+        }
+        frame.part = part.of(image, width: out, height: out).map { .init(x: x, y: y, scale: Double(side) / Double(out), side: out, rgba: $0) }
+        return frame
+    }
+
+    /// One size of copies: 8-bit RGBA without padding.
+    private final class Copy {
+        private let crops: Bool
+        private var transfer: VTPixelTransferSession?
+        private var scaled: CVPixelBuffer?
+        init(crops: Bool) { self.crops = crops }
+
+        func of(_ image: CVPixelBuffer, width: Int, height: Int) -> Data? {
+            if transfer == nil {
+                VTPixelTransferSessionCreate(allocator: nil, pixelTransferSessionOut: &transfer)
+                guard let transfer else { return nil }
+                VTSessionSetProperty(transfer, key: kVTPixelTransferPropertyKey_ScalingMode, value: crops ? kVTScalingMode_CropSourceToCleanAperture : kVTScalingMode_Normal)
+            }
+            if scaled == nil || CVPixelBufferGetWidth(scaled!) != width || CVPixelBufferGetHeight(scaled!) != height {
+                scaled = nil
+                CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &scaled)
+            }
+            guard let transfer, let scaled, VTPixelTransferSessionTransferImage(transfer, from: image, to: scaled) == noErr else { return nil }
+            CVPixelBufferLockBaseAddress(scaled, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(scaled, .readOnly) }
+            var source = vImage_Buffer(data: CVPixelBufferGetBaseAddress(scaled), height: vImagePixelCount(height), width: vImagePixelCount(width),
+                                       rowBytes: CVPixelBufferGetBytesPerRow(scaled))
+            var rgba = Data(count: width * height * 4)
+            rgba.withUnsafeMutableBytes { raw in
+                var out = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width * 4)
+                vImagePermuteChannels_ARGB8888(&source, &out, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags))
+            }
+            return rgba
+        }
+    }
+}
+
+/// The camera: 15 frames a second of its 30, upright, of the size asked
+/// for (FrameMaker), not mirrored, 8-bit SDR, each with the time it was
+/// taken. A few wait here while the page is busy.
 final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     enum Failure: Error { case setUp, noFrames }
     /// Waited for a frame this long, the camera gives none: another app may have it.
     private static let patience = 5.0
 
     private static let fps = 15.0
-    /// 100 MB of them: 12 of 1440 x 1440, 48 of 540 x 960.
+    /// 100 MB of them: 27 of 720 x 720 or 18 of 720 x 1280, each with a part.
     private static let mostWaiting = 100_000_000
 
     /// A view the page chose: `cameras`' own words.
@@ -622,7 +698,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     }
     /// The camera as it was set, for the page.
     private(set) var opened: [String: Any] = [:]
-    private let shortSide: Double
+    private let maker: FrameMaker
     private let desk: DispatchQueue
     private let opening: Int
     private var watching: [NSObjectProtocol] = []
@@ -640,8 +716,8 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     /// Width to height of the shape asked for, and until when frames of another are passed over: it comes a few frames late.
     private var proportion: Double?
     private var patience: Double?
-    private var transfer: VTPixelTransferSession?
-    private var scaled: CVPixelBuffer?
+    /// Where the cube is looked for.
+    private var square: FrameSquare?
     /// Before anything else is done with a frame: its size as it comes, for the report.
     private var came: (width: Int, height: Int)?
     private var started = 0.0
@@ -653,8 +729,8 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     }
 
     /// Without a choice, at 1280 x 720.
-    init(camera: AVCaptureDevice, choice: Choice?, turning: CameraTurning, shortSide: Double, on desk: DispatchQueue, opening: Int, step: (String) -> Void) throws {
-        self.shortSide = shortSide
+    init(camera: AVCaptureDevice, choice: Choice?, turning: CameraTurning, size: FrameMaker.Size, on desk: DispatchQueue, opening: Int, step: (String) -> Void) throws {
+        maker = FrameMaker(size)
         self.desk = desk
         self.opening = opening
         super.init()
@@ -807,9 +883,9 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
             self.proportion = nil
         }
         due = max(due + 1 / Self.fps, time + 0.5 / Self.fps)
-        guard let frame = convert(image, time: time) else { return }
+        guard let frame = maker.make(image, time: time, near: lock.withLock { square }) else { return }
         lock.lock()
-        let room = (ready.count + 1) * frame.rgba.count <= Self.mostWaiting, before = dropped
+        let room = (ready.count + 1) * (frame.rgba.count + (frame.part?.rgba.count ?? 0)) <= Self.mostWaiting, before = dropped
         if !stopped, room { ready.append(frame) }
         dropped = room || stopped ? 0 : dropped + 1
         lock.broadcast()
@@ -859,31 +935,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         CameraReport.shared.step("closed", opening: opening)
     }
 
-    private func convert(_ image: CVPixelBuffer, time: Double) -> VideoFrameReader.Frame? {
-        let from = (width: Double(CVPixelBufferGetWidth(image)), height: Double(CVPixelBufferGetHeight(image)))
-        let scale = min(1, shortSide / min(from.width, from.height))
-        let width = Int((from.width * scale / 2).rounded()) * 2, height = Int((from.height * scale / 2).rounded()) * 2
-        if transfer == nil {
-            VTPixelTransferSessionCreate(allocator: nil, pixelTransferSessionOut: &transfer)
-            guard let transfer else { return nil }
-            VTSessionSetProperty(transfer, key: kVTPixelTransferPropertyKey_ScalingMode, value: kVTScalingMode_Normal)
-        }
-        if scaled == nil || CVPixelBufferGetWidth(scaled!) != width || CVPixelBufferGetHeight(scaled!) != height {
-            scaled = nil
-            CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &scaled)
-        }
-        guard let transfer, let scaled, VTPixelTransferSessionTransferImage(transfer, from: image, to: scaled) == noErr else { return nil }
-        CVPixelBufferLockBaseAddress(scaled, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(scaled, .readOnly) }
-        var source = vImage_Buffer(data: CVPixelBufferGetBaseAddress(scaled), height: vImagePixelCount(height), width: vImagePixelCount(width),
-                                   rowBytes: CVPixelBufferGetBytesPerRow(scaled))
-        var rgba = Data(count: width * height * 4)
-        rgba.withUnsafeMutableBytes { raw in
-            var out = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width * 4)
-            vImagePermuteChannels_ARGB8888(&source, &out, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags))
-        }
-        return VideoFrameReader.Frame(time: time, width: width, height: height, rgba: rgba)
-    }
+    func follow(_ square: FrameSquare?) { lock.withLock { self.square = square } }
 }
 
 #if DEBUG && targetEnvironment(simulator)
@@ -897,12 +949,14 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     private let feed: FrameFeed
     private let started = ProcessInfo.processInfo.systemUptime
     private var given = 0
-    private var last: VideoFrameReader.Frame?
+    private var last: CVPixelBuffer?
+    private let maker: FrameMaker
+    private var square: FrameSquare?
     private var stopped = false
     /// How many are open: never more than one.
     private static var open = 0
 
-    init(path: String, shortSide: Int, opening: Int, opened: [String: Any], step: (String) -> Void) throws {
+    init(path: String, size: FrameMaker.Size, opening: Int, opened: [String: Any], step: (String) -> Void) throws {
         step("open the video")
         let defaults = UserDefaults.standard
         if defaults.integer(forKey: "CFOPCameraStuck") == opening { DispatchSemaphore(value: 0).wait() }
@@ -910,13 +964,14 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
         let ready = DispatchSemaphore(value: 0)
         let made = Made()
         Task.detached {
-            made.reader = await Result { try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: shortSide) }
+            made.reader = await Result { try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: nil) }
             ready.signal()
         }
         ready.wait()
         feed = FrameFeed(reader: try made.reader!.get())
         self.opened = opened
         self.opening = opening
+        maker = FrameMaker(size)
         Self.open += 1
         step("open: \(Self.open)")
         CameraReport.shared.note(["set": opened], opening: opening)
@@ -927,12 +982,29 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     func take() -> FrameFeed.Next {
         let at = Double(given) / 15
         given += 1
-        if last == nil, case .frame(let first) = feed.take() { last = first }
-        if at >= Self.still, case .frame(let next) = feed.take() { last = next }
+        if last == nil, case .frame(let first) = feed.take() { last = Self.image(of: first) }
+        if at >= Self.still, case .frame(let next) = feed.take() { last = Self.image(of: next) }
         let wait = started + at - ProcessInfo.processInfo.systemUptime
         if wait > 0 { Thread.sleep(forTimeInterval: wait) }
-        guard !stopped, let last else { return .end }
-        return .frame(VideoFrameReader.Frame(time: started + at, width: last.width, height: last.height, rgba: last.rgba))
+        guard !stopped, let last, let frame = maker.make(last, time: started + at, near: square) else { return .end }
+        return .frame(frame)
+    }
+
+    func follow(_ square: FrameSquare?) { self.square = square }
+
+    /// As a camera gives it.
+    private static func image(of frame: VideoFrameReader.Frame) -> CVPixelBuffer? {
+        var rgba = frame.rgba, image: CVPixelBuffer?
+        CVPixelBufferCreate(nil, frame.width, frame.height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &image)
+        guard let image else { return nil }
+        CVPixelBufferLockBaseAddress(image, [])
+        defer { CVPixelBufferUnlockBaseAddress(image, []) }
+        rgba.withUnsafeMutableBytes { raw in
+            var from = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(frame.height), width: vImagePixelCount(frame.width), rowBytes: frame.width * 4)
+            var to = vImage_Buffer(data: CVPixelBufferGetBaseAddress(image), height: from.height, width: from.width, rowBytes: CVPixelBufferGetBytesPerRow(image))
+            vImagePermuteChannels_ARGB8888(&from, &to, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags))
+        }
+        return image
     }
 
     func stop() {

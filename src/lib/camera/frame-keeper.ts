@@ -1,17 +1,17 @@
 // The page's side of the frame keeper (frame-keeper-worker.ts).
 
 import type { VideoFrameData } from '@/lib/video-frames/frame-source';
-import type { FramePart, HeldFrame, HeldPicture, KeeperRequest, KeeperResponse } from './frame-keeper-worker';
+import type { FramePart, HeldFile, HeldFrame, HeldPicture, KeeperRequest, KeeperResponse } from './frame-keeper-worker';
 
 export interface FrameKeeper {
   /** Takes the frame's data with it; holds only the part asked for. */
   keep(index: number, frame: VideoFrameData, part?: FramePart | null): void;
-  /** Holds a frame that is a JPEG already. */
-  hold(index: number, time: number, jpeg: ArrayBuffer): void;
+  /** Holds a frame that is JPEGs already. */
+  hold(index: number, time: number, file: HeldFile): void;
   forget(before: number): void;
   frame(index: number): Promise<VideoFrameData & Pick<HeldPicture, 'corner'> | null>;
-  /** The JPEG it is held as. */
-  file(index: number): Promise<ArrayBuffer | null>;
+  /** The JPEGs it is held as. */
+  file(index: number): Promise<HeldFile | null>;
   list(): Promise<HeldFrame[]>;
   /** The most bytes held at once, and how many a frame. */
   most(): { bytes: number; perFrame: number };
@@ -38,15 +38,17 @@ export function createFrameKeeper(): FrameKeeper {
     send(request(id));
   });
   return {
-    keep(index, { time, width, height, data }, part = null) {
-      const buffer = data.buffer as ArrayBuffer;
-      send({ type: 'keep', index, time, width, height, data: buffer, part }, [buffer]);
+    keep(index, { time, width, height, data, whole, part: more }, part = null) {
+      const buffer = data.buffer as ArrayBuffer, cut = more && { ...more, data: more.data.buffer as ArrayBuffer };
+      send({ type: 'keep', index, time, width, height, data: buffer, part, whole, cut }, cut ? [buffer, cut.data] : [buffer]);
     },
-    hold: (index, time, jpeg) => send({ type: 'hold', index, time, jpeg }, [jpeg]),
+    hold: (index, time, file) => send({ type: 'hold', index, time, ...file }, file.cut ? [file.jpeg, file.cut.jpeg] : [file.jpeg]),
     forget: (before) => send({ type: 'forget', before }),
     async frame(index) {
       const frame = await ask<HeldPicture | null>((id) => ({ type: 'frame', id, index }));
-      return frame && { ...frame, data: new Uint8ClampedArray(frame.data) };
+      if (!frame) return null;
+      const { cut, ...rest } = frame;
+      return { ...rest, data: new Uint8ClampedArray(frame.data), ...(cut && { part: { ...cut, data: new Uint8ClampedArray(cut.data) } }) };
     },
     file: (index) => ask((id) => ({ type: 'file', id, index })),
     list: () => ask((id) => ({ type: 'list', id })),

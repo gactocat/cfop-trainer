@@ -28,19 +28,23 @@ function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
 /** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. `id`: its record's, kept at the stop. `hand`: the start and the stop, on the clock of times.json. */
 interface About { id?: string; scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; hand?: { from: number; to: number }; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
 
+/** A frame in times.json. Of a larger picture (`whole`) it is a small copy, and `near` the part of it where the cube is. */
+interface KeptFrame { file: string; time: number; whole?: { width: number; height: number }; near?: { file: string; x: number; y: number; scale: number } }
+
 /** @param about what goes in solve.json beside the frames (`About`, and what was read). */
 export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, { hand, ...about }: About & Record<string, unknown>): Promise<void> {
   const solve = new Date().toISOString().replace(/[:.]/g, '-');
   const keep = (name: string, bytes: Uint8Array) => CameraFrames.keep({ solve, name, data: base64(bytes) });
   const text = (value: object) => new TextEncoder().encode(JSON.stringify(value));
   const held = (await keeper.list()).filter(({ index }) => index >= from && index <= to);
-  const times: { file: string; time: number }[] = [];
+  const times: KeptFrame[] = [];
   for (const { index, time } of held) {
-    const jpeg = await keeper.file(index);
-    if (!jpeg) continue;
-    const file = `${String(times.length).padStart(5, '0')}.jpg`;
+    const frame = await keeper.file(index);
+    if (!frame) continue;
+    const { jpeg, whole, cut } = frame, name = String(times.length).padStart(5, '0'), file = `${name}.jpg`, near = `${name}-near.jpg`;
     await keep(file, new Uint8Array(jpeg));
-    times.push({ file, time: time - held[0].time });
+    if (cut) await keep(near, new Uint8Array(cut.jpeg));
+    times.push({ file, time: time - held[0].time, whole, ...(cut && { near: { file: near, x: cut.x, y: cut.y, scale: cut.scale } }) });
   }
   await keep('times.json', text(times));
   const since = held[0]?.time ?? 0;
@@ -86,18 +90,20 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
   const json = async <T,>(name: string) => JSON.parse(new TextDecoder().decode(await file(name))) as T;
   const read = async (): Promise<ReadAgain | null> => {
     await thread.ready;
-    const about = await json<About>('solve.json'), times = await json<{ file: string; time: number }[]>('times.json');
+    const about = await json<About>('solve.json'), times = await json<KeptFrame[]>('times.json');
     if (left) return null;
     const { id = idOf(name, 'counted'), scramble, scrambleHolding = { top: 'white', front: 'green' }, mirrored = false, hand } = about;
     const seen = about.measures?.opened?.seen;
     reading = thread.again({
       scrambled: scrambleState(scramble, colourFrame(scrambleHolding)!), flipped: !!mirrored, hand, frames: times.length, onProgress,
       async frame(index) {
-        keeper.hold(index, times[index].time, (await file(times[index].file)).buffer);
+        const { time, whole, near } = times[index];
+        const [jpeg, cut] = await Promise.all([file(times[index].file), near && file(near.file)]);
+        keeper.hold(index, time, { jpeg: jpeg.buffer, whole, ...(near && cut && { cut: { x: near.x, y: near.y, scale: near.scale, jpeg: cut.buffer } }) });
         const frame = await keeper.frame(index);
         keeper.forget(index);
         if (!frame) throw new Error('A frame could not be unpacked');
-        return { ...frame, ...(seen && { focal: focalOf(frame.width, seen.across) }) };
+        return { ...frame, ...(seen && { focal: focalOf((whole ?? frame).width, seen.across) }) };
       },
     });
     const solve = await reading.done;

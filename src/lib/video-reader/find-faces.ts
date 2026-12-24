@@ -3,7 +3,7 @@
 // frame is searched when the cube is not known or has been lost.
 
 import { FIND_GRID, FIND_SIDE, type Networks } from '@/lib/video-reader/networks';
-import { cutBox, type Box, type Picture } from '@/lib/video-reader/picture';
+import { cutBox, isLayered, type AnyPicture, type Box, type LayeredPicture, type Picture } from '@/lib/video-reader/picture';
 
 /** A face seen: how sure, and its corners in order round it (x, y four times). */
 export interface FoundFace {
@@ -31,6 +31,18 @@ const SEARCH_SIDES = [0.3, 0.45, 0.7];
 const LARGE_SIDES = [280, 560, 1000];
 /** Faces that fill less than this of the square count less in a search. */
 const SEARCH_FILL = 0.35;
+
+/**
+ * In a layered picture a search is in two steps. Its squares, as parts of the
+ * short side, are large: a cube of a sixth of one scores 0.25 or more, what is
+ * behind it seldom 0.2, too little to be told but enough to look closer. It
+ * says where the cube is but not how large, so closer is several squares.
+ */
+const SWEEP_SIDES = [0.31, 0.7];
+const HINT_SCORE = 0.22;
+const CLOSER = [0.65, 0.42, 0.27];
+/** A cube larger than this part of the short side would be too near the lens to be turned. */
+const LARGEST = 0.6;
 
 const CELL = FIND_SIDE / FIND_GRID;
 
@@ -133,7 +145,12 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
   /** Whether a search may end at a likely square: not after one that was not the cube. */
   let hasty = true, held = 0;
 
-  const look = async (picture: Picture, at: Box, threshold: number) => {
+  /** A layered picture's search: the next square, the likeliest place so far, and places that were no cube, until all squares were looked at. */
+  let swept = 0, likely: { score: number; at: Box; swept: number } | null = null, refused: Box[] = [];
+  /** The place being tried, and the last one that was the cube. */
+  let trying: Box | null = null, known: Box | null = null;
+
+  const look = async (picture: AnyPicture, at: Box, threshold: number) => {
     cutBox(picture, at, FIND_SIDE, 'rgb', input);
     return facesIn(await networks.find(input), threshold);
   };
@@ -170,10 +187,57 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
     return { faces: best.faces, now };
   };
 
+  /** The square round some faces. */
+  const boxOf = (faces: readonly FoundFace[], room: number): Box => {
+    const { left, right, top, bottom } = extent(faces);
+    return { x: (left + right) / 2, y: (top + bottom) / 2, side: Math.max(right - left, bottom - top) * room };
+  };
+
+  /** Some squares of a layered picture, and closer where one may show a cube; the faces when that is one for certain. */
+  const sweep = async (picture: LayeredPicture): Promise<FoundFace[]> => {
+    const { width, height } = picture, short = Math.min(width, height), { x, y } = known ?? near ?? { x: width / 2, y: height / 2 };
+    const away = (at: Box) => Math.hypot(at.x - x, at.y - y);
+    const boxes = searchBoxes(width, height, SWEEP_SIDES.map((part) => part * short)).sort((a, b) => away(a) - away(b));
+    for (let i = 0; i < Math.min(atOnce, boxes.length); i++) {
+      if (swept >= boxes.length) [swept, refused] = [0, []];
+      const at = boxes[swept++], [hint] = inFrame(await look(picture, at, HINT_SCORE), at);
+      if (!hint) continue;
+      const { x, y } = boxOf([hint], 1);
+      if (refused.some((was) => Math.hypot(was.x - x, was.y - y) < was.side / 3)) continue;
+      for (const part of CLOSER) {
+        const closer = { x, y, side: at.side * part }, faces = inFrame(await look(picture, closer, FOLLOW_SCORE), closer), score = seen(faces);
+        if (!(score > (likely?.score ?? HINT_SCORE))) continue;
+        const around = boxOf(best3(faces), ROOM);
+        if (around.side > LARGEST * ROOM * short) continue;
+        likely = { score, at: around, swept };
+        if (score > FOUND_SCORE) return faces;
+      }
+    }
+    // Good enough with nothing better after it, or the best of all: followed for a moment, while the camera gives it with more of its pixels.
+    if (likely && (swept >= boxes.length || atOnce === Infinity || (likely.score > LIKELY_SCORE && swept - likely.swept >= LIKELY_MORE))) {
+      [box, trying, unseen, likely] = [likely.at, likely.at, 0, null];
+    }
+    return [];
+  };
+
   return {
     /** The next frame's faces, and the square looked at (null when the whole frame was searched, or left out while lost). */
-    async next(picture: Picture): Promise<{ faces: FoundFace[]; box: Box | null }> {
+    async next(picture: AnyPicture): Promise<{ faces: FoundFace[]; box: Box | null }> {
       const at = unseen > LOST_FRAMES ? null : box;
+      if (isLayered(picture)) {
+        if (!at && atOnce === Infinity && ++sinceSearch < SEARCH_EVERY) return { faces: [], box: null };
+        const faces = at ? inFrame(await look(picture, at, FOLLOW_SCORE), at) : await sweep(picture);
+        if (!at) sinceSearch = 0;
+        if (seen(faces) > (trying ? LIKELY_SCORE : SEEN_SCORE)) {
+          const around = boxOf(best3(faces), ROOM);
+          box = known = { ...around, side: at && !trying ? KEEP_SIDE * at.side + (1 - KEEP_SIDE) * around.side : around.side };
+          [unseen, trying, likely, swept, refused] = [0, null, null, 0, []];
+        } else if (at && ++unseen > LOST_FRAMES && trying) {
+          refused.push(trying);
+          trying = null;
+        }
+        return { faces, box: at };
+      }
       if (!at && !search && ++sinceSearch < SEARCH_EVERY) return { faces: [], box: null };
       const found = at ? { faces: inFrame(await look(picture, at, FOLLOW_SCORE), at), now: true } : await searchOn(picture);
       if (!found) return { faces: [], box: null };
@@ -193,7 +257,7 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
     /** The square the next frame is looked at in, null when the cube is not known. */
     following: (): Box | null => (unseen > LOST_FRAMES ? null : box),
     /** A frame out of turn, looked at in a square already known; the square followed stays as it is. */
-    async lookIn(picture: Picture, at: Box): Promise<FoundFace[]> {
+    async lookIn(picture: AnyPicture, at: Box): Promise<FoundFace[]> {
       return inFrame(await look(picture, at, FOLLOW_SCORE), at);
     },
   };

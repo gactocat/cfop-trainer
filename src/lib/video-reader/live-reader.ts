@@ -13,7 +13,7 @@ import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { createCubeFollower, createShownCube, solvedMistaken, stateKey, type Followed, type Mistaken } from '@/lib/video-reader/follow-cube';
 import type { Mat3 } from '@/lib/video-reader/linear';
 import type { Networks } from '@/lib/video-reader/networks';
-import { withHalf, type Box, type Picture } from '@/lib/video-reader/picture';
+import { isLayered, withHalf, type AnyPicture, type Box } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveOf, withGaps, type ReadSolve } from '@/lib/video-reader/reader';
@@ -43,8 +43,9 @@ export interface LiveCube extends Omit<Followed, 'facelets'> { facelets: Uint8Ar
 export type LiveTrouble = 'absent' | 'dark' | 'small' | 'one-side' | 'unsolved' | Mistaken;
 /** Said when it has been so for this many frames: a second. */
 const TROUBLE_FRAMES = 15;
-/** The cube is too small below this (px): from about 75 it is not followed. */
+/** The cube is too small below this (px): from about 75 it is not followed, but with a larger picture's part, where 65 still reads. */
 const LEAST_SIZE = 90;
+const LEAST_IN_PART = 70;
 /** The mean of a dark picture, of 255. */
 const DARK = 40;
 
@@ -89,13 +90,21 @@ export interface LiveSolve extends Omit<ReadSolve, 'ms'> {
 }
 
 /** A picture turned left for right, in place. */
-export function flipPicture({ width, height, data }: Picture): void {
-  const pixels = new Uint32Array(data.buffer, data.byteOffset, width * height);
+export function flipPicture(picture: AnyPicture): void {
+  if (isLayered(picture)) {
+    for (const layer of picture.layers) {
+      flipPicture(layer.picture);
+      layer.x = picture.width - layer.x - layer.picture.width * layer.scale;
+    }
+    return;
+  }
+  const { width, height, data } = picture, pixels = new Uint32Array(data.buffer, data.byteOffset, width * height);
   for (let y = 0; y < height; y++) pixels.subarray(y * width, (y + 1) * width).reverse();
 }
 
 /** How bright a picture is, 0 to 255, from a few hundred of its pixels. */
-function brightness({ width, height, data }: Picture): number {
+function brightness(picture: AnyPicture): number {
+  const { width, height, data } = isLayered(picture) ? picture.layers[0].picture : picture;
   let sum = 0, count = 0;
   for (let y = height >> 5; y < height; y += height >> 4) for (let x = width >> 5; x < width; x += width >> 4) {
     const at = (y * width + x) * 4;
@@ -156,7 +165,7 @@ export function createLiveReader(
   let unready = 0;
   let mirrored: boolean | null = null;
 
-  const readOne = async (picture: Picture, faces: readonly SeenFace[]) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces) });
+  const readOne = async (picture: AnyPicture, faces: readonly SeenFace[]) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces) });
 
   const matches = (as: typeof straight, facing: Int8Array, likelihoods: Float32Array, faces: number, index: number): boolean => {
     if (!as.frames) as.since = index;
@@ -205,10 +214,13 @@ export function createLiveReader(
     return cube.phase === 'following' && !made(cube);
   };
 
+  /** A square of the picture as it is read, in the picture as it came, and the other way. */
+  const asGiven = (box: Box | null): Box | null => box && (flipped ? { ...box, x: width - 1 - box.x } : box);
+
   /** What keeps the cube from being read, once it has for a second. */
-  const troubleOf = (picture: Picture, facing: Int8Array, likelihoods: Float32Array, faces: number, size: number | null): LiveTrouble | null => {
+  const troubleOf = (picture: AnyPicture, facing: Int8Array, likelihoods: Float32Array, faces: number, size: number | null): LiveTrouble | null => {
     const is = !faces ? (brightness(picture) < DARK ? 'dark' : 'absent')
-      : size !== null && size < LEAST_SIZE ? 'small'
+      : size !== null && size < (isLayered(picture) ? LEAST_IN_PART : LEAST_SIZE) ? 'small'
         : (cube.phase === 'unsolved' ? solvedMistaken(facing, likelihoods) : follower.mistaken()) ?? (faces === 1 ? 'one-side' : cube.phase === 'unsolved' && phase === 'waiting' ? 'unsolved' : null);
     trouble = sameTrouble(is, trouble.is) ? { is, frames: trouble.frames + 1 } : { is, frames: 1 };
     return trouble.frames >= TROUBLE_FRAMES ? is : null;
@@ -250,7 +262,7 @@ export function createLiveReader(
 
   return {
     /** The newest frame. Frames may be left out (read later, `fill`), never out of order. */
-    async look(given: Picture, index: number, time: number): Promise<LiveLook> {
+    async look(given: AnyPicture, index: number, time: number): Promise<LiveLook> {
       const ms: Record<LiveStep, number> = { faces: 0, poses: 0, colours: 0, track: 0 };
       let since = performance.now();
       const step = (name: LiveStep) => {
@@ -261,7 +273,7 @@ export function createLiveReader(
       let faces = 0, size: number | null = null, why: LiveTrouble | null = null;
       if (phase !== 'stopped') {
         if (flipped) flipPicture(given);
-        const picture = withHalf(given);
+        const picture = isLayered(given) ? given : withHalf(given);
         const { faces: found } = await finder.next(picture);
         step('faces');
         const { faces: ofCube } = poseTracker.next(found);
@@ -283,7 +295,7 @@ export function createLiveReader(
           first = readings[0]?.index ?? index + 1;
         }
       }
-      return { index, phase, faces, first, mirrored, size, box: finder.following(), cube, trouble: why, ms };
+      return { index, phase, faces, first, mirrored, size, box: asGiven(finder.following()), cube, trouble: why, ms };
     },
 
     /** Before the solve: the states still to be made to the scramble (follow-cube.ts). */
@@ -320,12 +332,12 @@ export function createLiveReader(
     /**
      * After the stop, a frame that was left out, looked at where the cube was
      * just before it. In order. `given` may be a part of the frame, whose
-     * corner is `corner` in it.
+     * corner is `cutAt` in it.
      */
-    async fill(given: Picture, index: number, time: number, corner = { x: 0, y: 0 }): Promise<void> {
+    async fill(given: AnyPicture, index: number, time: number, cutAt = { x: 0, y: 0 }): Promise<void> {
       if (index < first) return;
       if (flipped) flipPicture(given);
-      const picture = withHalf(given);
+      const picture = isLayered(given) ? given : withHalf(given), corner = flipped ? { ...cutAt, x: width - cutAt.x - given.width } : cutAt;
       let at = readings.findIndex((reading) => reading.index > index);
       if (at < 0) at = readings.length;
       const box = readings[at - 1]?.box ?? readings[at]?.box ?? null;

@@ -296,8 +296,11 @@ shown).
   never lost. Nothing from the camera is written unless its owner
   turns that on, and nothing is ever sent; a solve whose frames were kept can
   be read again from its scramble to the solved cube and added as a Full Solve
-  that counts (`KeptSolves.tsx`, `lib/video-reader/search-between.ts`). It takes the widest view the
-  phone's cameras give (`lib/camera/camera-view.ts`, chosen at run time).
+  that counts (`KeptSolves.tsx`, `lib/video-reader/search-between.ts`). A tap on the
+  camera's picture chooses the camera (`CameraChooser.tsx`), each opened in the
+  format that reads the cube from farthest away (`lib/camera/camera-view.ts`, by
+  what the phone says it has); its frames come small, with the part round the
+  cube in the camera's own pixels.
 - `components/SideStrip.tsx`, `lib/side-strip.ts` — iPhone Duo's side strip
   in the iOS app: home, back and forward in one capsule, and the page's
   own header icons in another, and the screen's primary button below them

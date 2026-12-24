@@ -188,6 +188,23 @@ protocol FrameSupply: AnyObject, Sendable {
     /// The next frame, waiting for it. Never on the main thread.
     func take() -> FrameFeed.Next
     func stop()
+    /// Where the page looks for the cube next: from now on frames come with more of the picture's pixels there.
+    func follow(_ square: FrameSquare?)
+}
+extension FrameSupply { func follow(_ square: FrameSquare?) {} }
+
+/// A square of the picture, by its centre and side in the picture's pixels.
+struct FrameSquare {
+    let x: Double
+    let y: Double
+    let side: Double
+
+    init?(_ url: URL) {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let number = { (name: String) in items.first { $0.name == name }?.value.flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } }
+        guard let x = number("x"), let y = number("y"), let side = number("side"), side > 0 else { return nil }
+        (self.x, self.y, self.side) = (x, y, side)
+    }
 }
 
 /// Reads frames a few ahead of the page, and waits while it is behind.
@@ -285,19 +302,26 @@ final class FrameScheme: NSObject, WKURLSchemeHandler {
         let id = ObjectIdentifier(task)
         waiting.insert(id)
         let feed = self.feed
+        feed?.follow(FrameSquare(url))
         DispatchQueue.global(qos: .userInitiated).async {
-            var headers = ["Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Time, X-Width, X-Height", "Cache-Control": "no-store"]
+            var headers = ["Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Time, X-Width, X-Height, X-Whole, X-Part", "Cache-Control": "no-store"]
             var status = 204
             var body: Data?
             switch feed?.take() ?? .end {
             case .frame(let frame):
                 status = 200
                 headers["Content-Type"] = "application/octet-stream"
-                headers["Content-Length"] = String(frame.rgba.count)
                 headers["X-Time"] = String(frame.time)
                 headers["X-Width"] = String(frame.width)
                 headers["X-Height"] = String(frame.height)
-                body = frame.rgba
+                var bytes = frame.rgba
+                if let whole = frame.whole { headers["X-Whole"] = "\(whole.width),\(whole.height)" }
+                if let part = frame.part {
+                    headers["X-Part"] = "\(part.x),\(part.y),\(part.scale),\(part.side),\(part.side)"
+                    bytes.append(part.rgba)
+                }
+                headers["Content-Length"] = String(bytes.count)
+                body = bytes
             case .end: break
             case .failed(let error):
                 status = 500

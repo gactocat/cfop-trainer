@@ -1,5 +1,5 @@
-// Which of the phone's cameras, and which of its formats, sees the most
-// (docs/camera-solve.md, "The widest view"). The app tells what there is
+// The phone's cameras to choose from, and the format each is read in, from how
+// far (docs/camera-solve.md, "The cameras"). The app tells what there is
 // (CameraFramesPlugin.swift, `cameras`) and is told what to open, so that the
 // choice can be checked without the phones (scripts/verify-camera-view.mts).
 // Pure.
@@ -8,8 +8,10 @@ import type { CameraFacing } from './camera-source';
 
 /** The shape of a picture on the screen, across to down. */
 export type ViewRatio = `${number}:${number}`;
-/** How much is seen: the best view there is, as other apps take video, or one of the views by its shape. */
-export type CameraWidth = 'wide' | 'standard' | ViewRatio;
+/** A camera to choose: a foldable's front ones of a kind are one. */
+export type CameraKind = 'front-wide' | 'front-ultra-wide' | 'back-wide' | 'back-ultra-wide' | 'back-telephoto';
+export const CAMERA_KINDS: readonly CameraKind[] = ['front-wide', 'front-ultra-wide', 'back-wide', 'back-ultra-wide', 'back-telephoto'];
+export const facingOf = (kind: CameraKind): CameraFacing => (kind.startsWith('front') ? 'front' : 'back');
 
 /** The camera's shape of picture, from a square sensor that offers several (iOS's dynamic aspect ratio). */
 export type SensorShape = '1:1' | '4:3' | '3:4' | '16:9' | '9:16';
@@ -60,8 +62,13 @@ export interface CameraChoice {
   seen: { across: number; down: number };
 }
 
-/** The short side frames are taken at: a wide view shows the cube less than half as large, and this gives most of its pixels back: at 50 cm of a view of 85° it is about 110 px wide, where 1080 px frames would leave 85, too few to follow. */
-export const WIDE_SHORT_SIDE = 1440;
+/** The cube seen, across, and the pixels it needs of it to be read for certain. In a video made smaller it is read at 65. */
+const CUBE_CM = 7;
+const CUBE_PX = 90;
+/** No format of more pixels than 4K video. */
+const MOST_PIXELS = 3840 * 2160;
+/** Of what a camera sees at its widest, this much is wanted: more of its pixels on less may read a cube twice as far away. */
+const ENOUGH = 0.65;
 /** Views this much alike count as the same, and the smaller format wins. */
 const ALIKE = 0.98;
 
@@ -119,15 +126,10 @@ const choices = (camera: PhoneCamera): CameraChoice[] => camera.formats.flatMap(
   : [choiceOf(camera, format, null, format.width, format.height, format.fov)]))
   .filter(({ fov }) => fov > 0 && fov < 180);
 
-/** Of views alike, the one that costs least for the pixels wanted. */
+/** Of views alike, the one that costs least. */
 function cheaper(a: CameraChoice, b: CameraChoice): number {
-  const [short, other] = [a, b].map(({ width, height }) => Math.min(width, height));
-  const enough = Number(other >= WIDE_SHORT_SIDE) - Number(short >= WIDE_SHORT_SIDE);
-  if (enough) return enough;
   if (!a.format.tenBit !== !b.format.tenBit) return a.format.tenBit ? 1 : -1;
-  // iOS follows the phone being opened and closed with the joined one.
-  if (a.camera.joined !== b.camera.joined) return a.camera.joined ? -1 : 1;
-  return (short >= WIDE_SHORT_SIDE ? short - other : other - short) || a.width * a.height - b.width * b.height || a.format.fps - b.format.fps;
+  return a.width * a.height - b.width * b.height || a.format.fps - b.format.fps;
 }
 
 /** Of these, the ones that see most, or as good as. */
@@ -136,57 +138,69 @@ function widest(all: readonly CameraChoice[]): CameraChoice[] {
   return all.filter((choice) => wallSeen(choice) >= most * ALIKE);
 }
 
-/** The widest view of these cameras, however it lies; null without any. */
+/** The widest view of these cameras, however it lies, for the measurements; null without any. */
 export function widestOf(cameras: readonly PhoneCamera[]): CameraChoice | null {
   return widest(cameras.flatMap(choices)).sort(cheaper)[0] ?? null;
 }
 
 /**
- * The cameras to choose from. A foldable has a front camera on each side, and
+ * The cameras of a side. A foldable has a front camera on each side, and
  * the one that looks away is not wanted however wide it is; when iOS does not
  * say which that is, the joined one is taken, which it changes by itself.
  */
 const wanted = (cameras: readonly PhoneCamera[], facing: CameraFacing) => cameras.filter((camera) => camera.facing === facing
   && !(facing === 'front' && (camera.lens === 'outer' || camera.lens === 'inner') && camera.towardsUser !== true));
 
-/** What 標準 sees, as near as the list tells: the wide camera at 1280 x 720. */
-export function standardView(cameras: readonly PhoneCamera[], facing: CameraFacing): CameraChoice | null {
-  const [wide] = cameras.filter((camera) => camera.facing === facing && camera.lens === 'wide');
-  return wide ? choices(wide).filter(({ format }) => format.width === 1280 && format.height === 720).sort((a, b) => b.fov - a.fov)[0] ?? null : null;
-}
+const lensOf = (kind: CameraKind) => kind.slice(kind.indexOf('-') + 1);
+/** A foldable's front cameras of a side are ultra-wide ones. */
+const isOf = (kind: CameraKind) => (camera: PhoneCamera) => (camera.lens === 'outer' || camera.lens === 'inner' ? 'ultra-wide' : camera.lens) === lensOf(kind);
 
-/** Half a degree is not less. */
-const LESS = 0.5;
+/** How far away the cube can be read (cm). */
+const reachOf = ({ width, fov }: CameraChoice) => (focalOf(width, fov) * CUBE_CM) / CUBE_PX;
 
 /**
- * The view to open on a screen that is `upright` or lies: what sees the
- * largest part of a wall, but never a lying picture on an upright screen, nor
- * one that sees less than 標準 across or down. Of views that see the same, one
- * that stands as the screen does. Null: 標準 is best.
+ * The format that reads the cube from farthest away, of those that see most of
+ * what the camera can: on an upright screen never a lying picture, of formats
+ * that reach as far the one that sees more, then the smaller one.
  */
-export function widestView(cameras: readonly PhoneCamera[], facing: CameraFacing, upright = true): CameraChoice | null {
-  const standard = standardView(cameras, facing)?.seen;
-  const all = wanted(cameras, facing).flatMap(choices).filter(({ ratio, seen }) => !(upright && lies(ratio))
-    && (!standard || (seen.across >= standard.across - LESS && seen.down >= standard.down - LESS)));
-  const across = ({ ratio }: CameraChoice) => Number(!upright && ratio !== '1:1' && !lies(ratio));
-  return widest(all).sort((a, b) => across(a) - across(b) || cheaper(a, b))[0] ?? null;
+function farthest(camera: PhoneCamera, upright: boolean): CameraChoice | null {
+  // Of a square sensor's formats those without a square are for photos, or cut out of it with degrees said across either side.
+  const whole = ({ format }: CameraChoice) => format.shapes.some(({ shape }) => shape === '1:1'), each = choices(camera);
+  const all = each.some(whole) ? each.filter(whole) : each, standing = all.filter(({ ratio }) => !(upright && lies(ratio))), possible = standing.length ? standing : all;
+  const video = possible.filter(({ width, height }) => width * height <= MOST_PIXELS), wide = video.length ? video : possible;
+  if (!wide.length) return null;
+  const most = Math.max(...wide.map(wallSeen)), seeing = wide.filter((choice) => wallSeen(choice) >= most * ENOUGH);
+  const far = Math.max(...seeing.map(reachOf));
+  // Of views alike, on a screen on its side, one that lies.
+  const stands = ({ ratio }: CameraChoice) => Number(!upright && ratio !== '1:1' && !lies(ratio));
+  return widest(seeing.filter((choice) => reachOf(choice) >= far * ALIKE)).sort((a, b) => stands(a) - stands(b) || cheaper(a, b))[0];
 }
 
-/** The different views of the camera in use, the best one first, then as much as they see, those that do not stand as the screen does last. */
-export function viewsOf(cameras: readonly PhoneCamera[], facing: CameraFacing, upright = true): CameraChoice[] {
-  const best = widestView(cameras, facing, upright) ?? widestOf(wanted(cameras, facing));
-  if (!best) return [];
-  const shapes = new Map<ViewRatio, CameraChoice[]>();
-  for (const choice of choices(best.camera)) shapes.set(choice.ratio, [...shapes.get(choice.ratio) ?? [], choice]);
-  const last = ({ ratio }: CameraChoice) => Number(ratio !== '1:1' && lies(ratio) === upright);
-  return [...shapes.values()].map((all) => widest(all).sort(cheaper)[0])
-    .sort((a, b) => Number(b.ratio === best.ratio) - Number(a.ratio === best.ratio) || last(a) - last(b) || wallSeen(b) - wallSeen(a));
+export interface CameraOption {
+  kind: CameraKind;
+  choice: CameraChoice;
+  /** The cube is read from as far as this (cm), rounded down to 10. */
+  reach: number;
 }
 
-/** The view a setting asks for; null: 標準. */
-export function viewFor(width: CameraWidth, cameras: readonly PhoneCamera[], facing: CameraFacing, upright = true): CameraChoice | null {
-  if (width === 'standard') return null;
-  return viewsOf(cameras, facing, upright).find(({ ratio }) => ratio === width) ?? widestView(cameras, facing, upright);
+/** The phone's cameras to choose from, each as it is opened. */
+export function cameraOptions(cameras: readonly PhoneCamera[], upright = true): CameraOption[] {
+  return CAMERA_KINDS.flatMap((kind) => {
+    // A foldable's joined one, which iOS changes as the phone is opened, unless the one that looks at the user sees more.
+    const all = wanted(cameras, facingOf(kind)).filter(isOf(kind)).flatMap((camera) => widestOf([camera]) ?? []);
+    const [first] = widest(all).sort((a, b) => Number(b.camera.joined) - Number(a.camera.joined)), choice = first && farthest(first.camera, upright);
+    return choice ? [{ kind, choice, reach: Math.floor(reachOf(choice) / 10) * 10 }] : [];
+  });
+}
+
+/** What was chosen before there was a choice of cameras: a side, and its widest view or 標準. */
+export interface OldView { facing: CameraFacing; view: string }
+
+/** The option chosen: a phone without that camera has the widest one of the same side, as one nobody has chosen on. */
+export function chosenOption(options: readonly CameraOption[], kind: CameraKind | null, { facing, view }: OldView): CameraOption | null {
+  const side = kind ? facingOf(kind) : facing, named = kind ?? (view === 'standard' ? `${side}-wide` as const : null);
+  const beside = options.filter((option) => facingOf(option.kind) === side && lensOf(option.kind) !== 'telephoto');
+  return options.find((option) => option.kind === named) ?? [...beside].sort((a, b) => wallSeen(b.choice) - wallSeen(a.choice))[0] ?? options[0] ?? null;
 }
 
 /** The shape frames came in and its degrees across the sensor's width, where that is not the shape asked for. */

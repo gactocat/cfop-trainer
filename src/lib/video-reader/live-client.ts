@@ -193,12 +193,12 @@ function readAgain(
     // The next one is fetched and unpacked while one is read.
     let coming = frame(0);
     for (let index = 0; index < frames; index++) {
-      const { time, width, height, focal, data } = await coming;
+      const now = await coming;
       if (left) return;
       if (index + 1 < frames) coming = frame(index + 1);
       const answered = new Promise<void>((resolve) => { looked = resolve; });
-      const buffer = data.buffer as ArrayBuffer;
-      send({ type: 'look', solve, index, time, width, height, focal, data: buffer }, [buffer]);
+      const { frame: sent, buffers } = handedOver(now);
+      send({ type: 'look', solve, index, ...sent }, buffers);
       await answered;
       onProgress('frames', (index + 1) / frames);
     }
@@ -212,6 +212,12 @@ function readAgain(
       resolve(null);
     },
   };
+}
+
+/** A frame as it is sent, its bytes going along. */
+function handedOver({ time, width, height, focal, data, whole, part }: VideoFrameData) {
+  const buffers = [data.buffer as ArrayBuffer, ...(part ? [part.data.buffer as ArrayBuffer] : [])];
+  return { frame: { time, width, height, focal, whole, data: buffers[0], ...(part && { part: { ...part, data: buffers[1] } }) }, buffers };
 }
 
 interface Taken { index: number; frame: VideoFrameData; corner?: { x: number; y: number } }
@@ -280,9 +286,9 @@ function runSolve(
   const view = () => onView({
     phase, seen: unseen < UNSEEN, mirrored, trouble, still,
   });
-  const sendFrame = (type: 'look' | 'fill', { index, frame: { time, width, height, focal, data }, corner = { x: 0, y: 0 } }: Taken) => {
-    const buffer = data.buffer as ArrayBuffer;
-    send({ type, solve, index, time, width, height, focal, corner, data: buffer }, [buffer]);
+  const sendFrame = (type: 'look' | 'fill', { index, frame, corner = { x: 0, y: 0 } }: Taken) => {
+    const { frame: sent, buffers } = handedOver(frame);
+    send({ type, solve, index, corner, ...sent }, buffers);
   };
 
   const pump = () => {
@@ -295,7 +301,7 @@ function runSolve(
         continue;
       }
       left.add(taken.index);
-      if (!holdAll) keeper.keep(taken.index, taken.frame, partHeld(box, taken.frame));
+      if (!holdAll) keeper.keep(taken.index, taken.frame, taken.frame.whole ? null : partHeld(box, taken.frame));
     }
     while (withReader < WITH_READER && waiting.length) {
       withReader++;
@@ -333,9 +339,9 @@ function runSolve(
       times[index] = frame.time;
       got[index] = came = now;
       log.frame(frame.time, now, phase === 'running');
-      size = { width: frame.width, height: frame.height };
+      size = frame.whole ?? { width: frame.width, height: frame.height };
       if (holdAll) {
-        keeper.keep(index, { ...frame, data: frame.data.slice() });
+        keeper.keep(index, { ...frame, data: frame.data.slice(), ...(frame.part && { part: { ...frame.part, data: frame.part.data.slice() } }) });
         if (phase !== 'running' && index % FORGET_EVERY === 0) keeper.forget(index - HELD_BEFORE);
       }
       waiting.push({ index, frame });
@@ -352,6 +358,7 @@ function runSolve(
     looks[look.index] = look.ms;
     if (look.size !== null) sizes[look.index] = look.size;
     ({ box } = look);
+    source.follow?.(box);
     const saying = () => `${phase} ${unseen < UNSEEN} ${mirrored} ${JSON.stringify(trouble)}`;
     const was = saying();
     unseen = look.faces ? 0 : unseen + 1;

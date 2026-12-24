@@ -12,8 +12,23 @@ export interface VideoFrameData {
   height: number;
   /** RGBA, no padding. */
   data: Uint8ClampedArray;
-  /** The camera's focal length in these pixels, where it is known. */
+  /** The whole picture's size, where `data` is a smaller copy of it (lib/camera/native-camera.ts). */
+  whole?: { width: number; height: number };
+  /** Then also the part of it where the cube is looked for, with more of its pixels. */
+  part?: FrameCut;
+  /** The camera's focal length in the picture's pixels (the whole one's), where it is known. */
   focal?: number;
+}
+
+/** A part of a picture: where its corner is there, and how many of the picture's pixels one of its own is wide. */
+export interface FrameCut {
+  x: number;
+  y: number;
+  scale: number;
+  width: number;
+  height: number;
+  /** RGBA, no padding. */
+  data: Uint8ClampedArray;
 }
 
 export interface VideoFrameInfo {

@@ -13,7 +13,9 @@ reader's networks. Nothing from the camera leaves the phone.
 1. The scramble, guided turn by turn once a solved cube was seen, the cube as
    read in 3D, and under it the camera's picture, where it covers nothing of the
    cube (`SolveFrame`'s `deepFoot`). Seen scrambled as told, it says so, with a
-   green ring round the picture; turned on from there, no longer.
+   green ring round the picture; turned on from there, no longer. The picture
+   is a button there (framed, with a mark): it opens the cameras to choose from.
+   During the inspection, a held press and the clock it is only a picture.
 2. Started and stopped by hand, with the code of Full Solve without a smart
    cube (`useHoldTimer`, `lib/hold-timer.ts`, `ModeSolve`): a tap for the
    inspection when that setting is on, a press held and let go on the scramble
@@ -97,10 +99,11 @@ speed of a solve).
 
 | Module | What it does |
 | --- | --- |
-| `lib/camera/camera-source.ts` | one interface for a camera: 15 frames a second, upright, 540 px on the short side (1440 for a wide view), not mirrored, each with its own time |
+| `lib/camera/camera-source.ts` | one interface for a camera: 15 frames a second, upright, 540 px on the short side (the app's: all of the picture small, and the part round the cube), not mirrored, each with its own time |
 | `lib/camera/page-camera.ts` | by `getUserMedia` (ウェブ) |
 | `lib/camera/native-camera.ts`, `CameraFramesPlugin.swift` | by AVFoundation (アプリ, the default), fetched from `cfop-camera://next` |
-| `lib/camera/camera-view.ts` | which camera, format and shape see the most |
+| `lib/camera/camera-view.ts` | the cameras to choose from, each with its format, shape and how far it reads |
+| `components/CameraChooser.tsx` | choosing one, with its picture |
 | `lib/video-reader/live-client.ts` | the page's side: hands frames to the reader, holds the others |
 | `lib/video-reader/live-worker.ts`, `live-reader.ts` | the reader's side: what it sees now, then the solve |
 | `lib/video-reader/track-cube.ts`, `state-beam.ts` | follows the cube forwards: the scramble there, the cube shown during the solve |
@@ -136,8 +139,8 @@ the solve is read from the state seen, or said not to be solved. Where nothing
 is seen at the press, the press is believed.
 
 The app's camera takes 30 frames a second on a queue of its own and hands on
-every other one, up to 100 MB of them waiting while the page is busy (48 of
-540 x 960, 12 of 1440 x 1440). Center
+every other one, up to 100 MB of them waiting while the page is busy (18 or
+more). Center
 Stage and stabilization are off and the frame rate is fixed, also in a dim
 room. The picture's
 way up is taken once, when the camera opens.
@@ -159,16 +162,19 @@ JPEGs are 135 to 200 KB each, by the picture:
 
 As pixels they would be 3.7 GB.
 
-That is for 540 px. Of a frame 1440 px wide only the part round the cube is
-held for later (2.2 times the square it was last looked for in), which is no
-more; every whole frame, for unread solves, is.
+That is for 540 px. The app's camera gives a small copy and a part (below), two
+JPEGs that are no more together.
 
-## The widest view
+## The cameras
 
-画角 lists the views of the camera in use by their shape and the degrees
-across and down the picture, the best one first and chosen, and 標準: the wide
-camera at 1280 x 720. The degrees the picture has now are beside it in small
-print. The web's camera stays as the browser gives it.
+カメラを選ぶ (`CameraChooser.tsx`) opens from the picture on the scramble screen
+or from カメラ in the settings under it, the one place to choose: 前面 標準, 前面
+広角, 背面 標準, 背面 広角, 背面 望遠, those the phone has, each with about how
+far away it reads the cube. The picture above them is the camera's own, so a
+press shows the new one at once; the line under it is the scramble screen's.
+The choice stays on this device (`cfop:camera-solve:v1`). A phone where none was
+made goes by the side and the view kept before there was a choice, else 前面
+広角. The web's camera (取り込み方 ウェブ) has only 前面 and 背面.
 
 The phone is asked, not known beforehand. `cameras` lists every camera on the
 front and the back with the formats that give 30 frames a second in sRGB, the
@@ -177,14 +183,25 @@ field of view of each, distortion corrected where the camera can, and whether
 its sensor lies on the screen as it stands. A format there is only in 10 bits
 is read as 8-bit, and taken after one that is 8-bit.
 
-`widestView` takes what sees the largest part of a wall, and of those that see
-the same (2 %) the smallest that still gives 1440 px. On an upright screen it
-never takes a lying picture, nor anywhere one that sees less than 標準 across
-or down. The plugin then sets that format, the correction, the shape and the
-least zoom. iOS may put a format's first shape back while the session is set
-up, so the shape is looked at for 2 s and asked for again; frames of another
-shape are passed over for as long, and after that read with their own degrees.
-A view that cannot be set falls back to 標準.
+`cameraOptions` gives each the format that reads the cube from farthest away: the
+longest focal length in pixels, of formats up to 4K video that see most (0.65)
+of what the camera can. Of a square sensor it is the square. On an upright
+screen it never takes a lying picture. How far is that focal length times 7 cm
+over 90 px. An iPhone Duo's, by its own list:
+
+| | Frames | Sees (across x down) | Reads up to |
+| --- | --- | --- | --- |
+| 前面 標準 | 1512 x 2016 | 53° x 67° | 1.1 m |
+| 前面 広角, closed | 1920 x 1920 | 85° x 85° | 80 cm |
+| 前面 広角, open | 1920 x 1920 | 74° x 74° | 90 cm |
+| 背面 標準 | 2160 x 3840 | 43° x 71° | 2.1 m (said as 2 m 以上) |
+| 背面 広角 | 2160 x 3840 | 73° x 106° | 1.1 m |
+
+The plugin sets the format, the correction, the shape and the least zoom. iOS may
+put a format's first shape back while the session is set up, so the shape is
+looked at for 2 s and asked for again; frames of another shape are passed over
+for as long, and after that read with their own degrees. A camera that cannot be
+set so is opened at 1280 x 720.
 
 ### Upright
 
@@ -196,7 +213,7 @@ side before a solve, the screen opens the camera again.
 
 ### Opened again
 
-Another view, a foldable opened or closed, a screen turned, the app left and
+Another camera, a foldable opened or closed, a screen turned, the app left and
 come back to: each closes the camera and opens it again. All of that is done
 on one queue (`CameraDesk`), the one before closed for good before the next is
 begun, and one asked for meanwhile is not begun at all. That queue is not the
@@ -211,7 +228,7 @@ Each opening writes `Library/Application Support/camera-report.json` in the
 app's own storage, never a picture and never in a backup: every camera with
 all its formats and why one was dropped (`dropped`), what the page was
 offered, how the screen stands, which cameras look at the user, and for the
-last 12 openings what was asked for (`asked`), what was set (`set`), what the
+last 12 openings what was asked for (`asked`, with the camera chosen, `kind`), what was set (`set`), what the
 camera is a while later (`is`), each step with its ms before it is begun
 (`steps`), the turns iOS gives (`turning`) and the size
 of the frames as they came (`frames`).
@@ -222,6 +239,9 @@ were seen, turns told and how late (from the first frame each was the
 likeliest), lost, not certain, frames read a second and passed over, the cube's
 size, what kept it from being read (frames of each), and a `log` with a line
 for each of these and each wrong turn said, by the seconds.
+
+`byCamera` is the same for each camera chosen since the app was opened: how
+often and how long, the cube's size each time, and what was in the way.
 
 `solve` is what came of the clock (`solve-log.ts`), in seconds from the start,
 written every 5 s and when the solve is settled or left (`left`): whether the
@@ -239,30 +259,38 @@ xcrun devicectl device copy from --device <device> --domain-type appDataContaine
 ```
 
 A foldable has two front cameras, and one that joins them and changes with the
-fold. The joined one is taken unless the one that looks at the user sees more;
-which one does is asked of `AVCaptureDeviceDirectionCoordinator` (iOS 27.1).
-When that changes, the camera is opened again, but not while the clock runs.
+fold: 前面 広角 is the joined one unless the one that looks at the user sees
+more; which one does is asked of `AVCaptureDeviceDirectionCoordinator` (iOS
+27.1). When that changes, the camera is opened again, but not while the clock
+runs.
 
-The focal length goes to the reader with each frame. 標準 and a video keep the
-usual one it takes otherwise.
+The focal length goes to the reader with each frame. A video keeps the usual one
+it takes otherwise.
 
-### A cube small in it
+### Farther away
 
-A wide view shows the cube at about 0.4 of its size, so its frames are 1440 px
-on the short side. The networks see a cut of the same size as before; the
-whole frame costs its way to the page and the half-size copy made for smooth
-cuts.
+The cube is small in a picture that sees much or from far away, and whole frames
+of 2,000 px and more are too much to hand on 15 times a second. So each frame
+comes as two (`FrameMaker`, `LayeredPicture` in `picture.ts`): all of the picture
+with 720 px on the short side, for the eye and to find the cube by, and a square
+of it with its own pixels, 2.6 times the one the cube is looked for in, at least
+480 and at most 640 px of its own. The page says where with each frame it asks
+for (`cfop-camera://next?x=&y=&side=`), and frames taken from then on have it;
+places and sizes are the whole picture's everywhere. Together they are 3 to 5 MB
+where 1440 x 1440 was 8, and a frame costs the reader the same 25 to 30 ms on a
+Mac as one of 540 px.
 
-`--small` of the checks below shrinks a solve in a larger picture. The cube
-should be 100 px wide or more, whatever the frame's size; below about 75 px it is
-no longer followed. キューブ in the measurements says how wide it was. A frame
-costs about the same at either size.
+`--far` of the checks below shrinks a solve in such pictures. The cube is
+followed and all of its turns are read down to 65 px; 90 is what the distances
+said are for, since a real camera's picture is less sharp. The reader takes
+70 px for too small. キューブ in the measurements says how wide it was.
 
-A small cube is found more slowly: the search looks at two squares a frame,
-from where the cube was last seen outwards (the middle at first, or its place
-when the camera is opened again), and takes 5 s for all of a large picture. It
-ends early at a square that looks like a cube with nothing better in the ten
-after it.
+It is found in two steps (`sweep` in `find-faces.ts`): large squares, two a
+frame, from where the cube was last seen outwards, in which a cube of a sixth of
+one leaves a trace, and squares closer round that. That takes half a second to
+two, wherever it is, where all of a large picture took 5 s before and a cube
+under 110 px was often missed. A place that looks like a cube is followed for
+half a second while its pixels come, then left if it is none.
 
 A solve that fits badly (under -0.62) is searched again with 4,000 states kept
 in place of 1,500, and the better one is taken: with a small cube the right
@@ -292,7 +320,7 @@ phone keep it up).
 読めなかったソルブの映像を端末に残す is off by default, and nothing from the camera
 is then written anywhere. On, a solve that could not be read, or was answered
 違う, stays in the app's storage (`lib/camera/kept-solves.ts`), out of backups:
-its frames (`00000.jpg` on), their times (`times.json`) and what was read
+its frames (`00000.jpg` on, small copies, and `00000-near.jpg` the part round the cube), their times (`times.json`) and what was read
 (`solve.json`). The screen shows the space they take and deletes them all.
 From a development build:
 
@@ -363,7 +391,7 @@ or that file is there.
 ```sh
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40]
-node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--guide] [--guide-live[=<case>]]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--far[=<px>[:<width>x<height>]]] [--guide] [--guide-live[=<case>]]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-view.mts
 ```
 
@@ -378,7 +406,8 @@ covered, the solve faster, another scramble shown and the press too early;
 plays the reference's solve backwards as a scramble, with frames left out, the
 picture covered and a plan a turn off, and no state may be told that the cube
 was not in; `--guide-live` does so with the networks. The third
-chooses the view of made-up phones and needs nothing private. The video is private, as the hand-over folder is.
+has the cameras of an iPhone Duo and of made-up phones to choose from and needs
+nothing private; given a phone's own list it says what that phone would offer. The video is private, as the hand-over folder is.
 `scripts/verify-video-records.mts` keeps a camera solve in the app and looks
 at it in the records, and reads a kept one again (the reader stood in for).
 
@@ -396,7 +425,8 @@ xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
 `-CFOPCameraStuck <number>` makes that one hang.
 
 The list stands in for the phone's cameras (`PhoneCamera[]` of
-`camera-view.ts`); without it the view is 標準.
+`camera-view.ts`); without it the camera is opened at 1280 x 720. The video comes
+in its own size, so one of 1920 x 1920 is read as a large picture is.
 
 None of it shows how the phone's camera sees the cube (light, colour, blur)
 or how fast the phone reads.

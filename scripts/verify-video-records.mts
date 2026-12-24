@@ -33,6 +33,7 @@ import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium, type Page } from 'playwright';
+import type { PhoneCamera } from '@/lib/camera/camera-view';
 import { copySolve, evaluationFixtures } from './evaluation-solves.mjs';
 
 const args = process.argv.slice(2);
@@ -252,7 +253,23 @@ async function shown() {
  */
 function standIn({ simulator }: { simulator: boolean }) {
   const w = window as unknown as Record<string, unknown>;
+  /** The camera's openings, what frames were asked for with, and what was noted for the report. */
+  const camera = { opens: [] as Record<string, unknown>[], closed: [] as number[], asked: [] as string[], notes: [] as Record<string, unknown>[], moved: () => {} };
+  w.camera = camera;
+  w.keptFiles = [];
+  const phone = () => (w.phone ?? []) as PhoneCamera[];
   const replies: Record<string, (options: Record<'key' | 'value' | 'name' | 'solve' | 'data', string>) => unknown> = {
+    'CameraFrames.cameras': () => ({ cameras: phone() }),
+    'CameraFrames.open': async (options) => {
+      const opening = camera.opens.push(options), asked = options as unknown as { camera?: string; format?: number; shape?: string };
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const chosen = phone().find(({ id }) => id === asked.camera), format = chosen?.formats.find(({ index }) => index === asked.format);
+      if (!chosen || !format) return { opening };
+      const { id, name, lens } = chosen, { width, height, shapes, fov } = format;
+      return { opening, id, name, lens, width, height, shape: asked.shape, format: format.index, turned: true, straightened: 'yes', fov: shapes.find(({ shape }) => shape === asked.shape)?.fov ?? fov };
+    },
+    'CameraFrames.close': (options) => { camera.closed.push((options as unknown as { opening: number }).opening); },
+    'CameraFrames.note': (options) => { camera.notes.push(options); },
     'VideoFrames.test': () => ({ simulator, file: null }),
     'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
     'VideoFrames.open': () => ({ duration: 10, expected: 1, width: 2, height: 2, filmed: null }),
@@ -260,10 +277,10 @@ function standIn({ simulator }: { simulator: boolean }) {
     'CameraFrames.test': () => ({ simulator, scramble: 'R U F', file: null }),
     'CameraFrames.device': () => ({ battery: 0.5, thermal: 'nominal' }),
     'CameraFrames.kept': () => ({ solves: 1, bytes: 1, names: [w.keptName ?? localStorage.getItem('kept-here') ?? '2026-01-02T03-04-05-678Z'] }),
-    'CameraFrames.keep': ({ solve, name, data }) => { localStorage.setItem('kept-here', solve); if (name === 'solve.json') localStorage.setItem('kept-about', data); },
+    'CameraFrames.keep': ({ solve, name, data }) => { localStorage.setItem('kept-here', solve); if (name === 'solve.json') localStorage.setItem('kept-about', data); if (name === 'times.json' && w.phone) localStorage.setItem('kept-times', data); (w.keptFiles as string[]).push(name); },
     'CameraFrames.read': ({ name }) => ({
       data: name === 'solve.json' && localStorage.getItem('kept-about') ? localStorage.getItem('kept-about') : name === 'solve.json' ? btoa(JSON.stringify({ scramble: 'R U F' }))
-        : name === 'times.json' ? btoa(JSON.stringify([0, 1, 2].map((i) => ({ file: `${i}.jpg`, time: i / 15 }))))
+        : name === 'times.json' ? localStorage.getItem('kept-times') ?? btoa(JSON.stringify([0, 1, 2].map((i) => ({ file: `${i}.jpg`, time: i / 15 }))))
           : document.createElement('canvas').toDataURL('image/jpeg').split(',')[1],
     }),
     'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }),
@@ -279,20 +296,30 @@ function standIn({ simulator }: { simulator: boolean }) {
   w.Capacitor = {
     PluginHeaders: [
       plugin('VideoFrames', ['test', 'pick', 'open', 'close', 'discard', 'startMemory', 'peakMemory']),
-      plugin('CameraFrames', ['test', 'open', 'close', 'note', 'device', 'keep', 'kept', 'read', 'forget']),
+      plugin('CameraFrames', ['test', 'cameras', 'open', 'close', 'note', 'device', 'keep', 'kept', 'read', 'forget']),
       plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']),
       plugin('Preferences', ['get', 'set', 'remove', 'keys']),
       plugin('Network', ['getStatus']),
     ],
     nativePromise: async (name: string, method: string, options: Record<'key' | 'value' | 'name' | 'solve' | 'data', string>) => replies[`${name}.${method}`]?.(options) ?? {},
-    nativeCallback: () => '0',
+    nativeCallback: (_plugin: string, _method: string, { eventName }: { eventName?: string } = {}, back = () => {}) => {
+      if (eventName === 'moved') camera.moved = back;
+      return '0';
+    },
   };
   const fetched = window.fetch.bind(window);
   let frames = 0;
   window.fetch = async (input, init) => {
     if (String(input) === 'cfop-frames://next') return new Response(null, { status: 204 });
-    if (String(input) !== 'cfop-camera://next') return fetched(input, init);
+    if (!String(input).startsWith('cfop-camera://next')) return fetched(input, init);
     await new Promise((resolve) => setTimeout(resolve, 66));
+    if (phone().length) {
+      // A picture of its own colour from each camera, with a part when one is asked for.
+      camera.asked.push(String(input));
+      const last = camera.opens.length, shape = camera.opens[last - 1]?.shape, [width, height] = shape === '1:1' ? [180, 180] : [108, 192], part = String(input).includes('?x=') ? 32 : 0;
+      const bytes = new Uint8Array((width * height + part * part) * 4).map((_, i) => [40 + last * 30, 120, 220 - last * 25, 255][i % 4] - (i % 4 < 3 && i % (width * 4) < width * 2 ? 30 : 0));
+      return new Response(bytes, { headers: { 'X-Time': String(frames++ / 15), 'X-Width': String(width), 'X-Height': String(height), 'X-Whole': `${width * 10},${height * 10}`, ...(part && { 'X-Part': `100,100,2,${part},${part}` }) } });
+    }
     return new Response(new Uint8Array(2 * 2 * 4), { headers: { 'X-Time': String(frames++ / 15), 'X-Width': '2', 'X-Height': '2' } });
   };
   const RealWorker = window.Worker;
@@ -314,11 +341,12 @@ function standIn({ simulator }: { simulator: boolean }) {
       if (!this.real && (message.type === 'begin' || message.type === 'stop')) this.timed = message.type === 'begin' ? 'running' : 'stopped';
       if (!this.real && ['solve', 'aim', 'expect', 'begin', 'stop'].includes(message.type ?? '')) return;
       if (!this.real && message.type === 'look') {
-        const { solve, index } = message as unknown as { solve: number; index: number };
+        const { solve, index, whole, part } = message as unknown as { solve: number; index: number; whole?: object; part?: { x: number; scale: number; data: ArrayBuffer } };
+        w.read = { kept: this.kept, whole, part: part && [part.x, part.scale, part.data.byteLength > 0] };
         if (w.breaks === 'look' && this.timed) return answer({ type: 'failed', solve, problem: null, message: 'broken' });
         const phase = this.timed || (index < 5 || w.keptName ? 'waiting' : 'ready');
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
-        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: w.phone ? { x: 400.4, y: 500.6, side: 200 } : null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
       }
       if (!this.real && message.type === 'finish') {
         const live = !this.kept && !!this.timed, { from, to } = this.hand;
@@ -347,12 +375,13 @@ function standIn({ simulator }: { simulator: boolean }) {
 const KEPT = '記録に追加しました';
 const NOT_KEPT = '記録に追加できませんでした';
 type Broken = 'look' | 'finish' | 'unsolved';
-interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; breaks?: Broken; keepFrames?: boolean; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
-async function openApp({ signedIn = true, simulator = false, kept = {}, slow, breaks, keepFrames, ...look }: AppOptions = {}) {
+interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
+async function openApp({ signedIn = true, simulator = false, kept = {}, slow, breaks, keepFrames, phone, camera, ...look }: AppOptions = {}) {
   const app = await open({ ...look, withVideo: false, signedIn });
   app.context.setDefaultTimeout(8000);
-  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, breaks });
-  if (keepFrames) await app.context.addInitScript(() => localStorage.setItem('cfop:camera-solve:v1', JSON.stringify({ keepFrames: true })));
+  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, breaks, phone });
+  // As this device had it before, once.
+  if (keepFrames || camera) await app.context.addInitScript((settings) => { if (!localStorage.getItem('cfop:camera-solve:v1')) localStorage.setItem('cfop:camera-solve:v1', JSON.stringify(settings)); }, { ...(keepFrames && { keepFrames }), ...camera });
   await app.context.addInitScript(standIn, { simulator });
   const videos = () => app.solves.filter((s) => s.event === 'cfop-video');
   /** Closed and opened again: another page of the same device. */
@@ -431,6 +460,33 @@ const listed = async (name: string, app: App, count: number, mark = MARK) => {
   assert.equal(await app.page.locator(ROW).getByText(mark, { exact: true }).count(), count, `${name}: in the records`);
 };
 
+/** An iPhone Duo's cameras, closed, and one more at the back. */
+const lens = (id: string, facing: PhoneCamera['facing'], lens: PhoneCamera['lens'], width: number, height: number, fov: number, square = false): PhoneCamera => ({
+  id, name: id, facing, lens, joined: facing === 'front', towardsUser: null, turned: true, straightens: false,
+  formats: [{ index: 3, width, height, fov, fps: 30, shapes: square ? [{ shape: '1:1', fov }] : [] }],
+});
+const PHONE = [
+  lens('front', 'front', 'wide', 2016, 1512, 67.2), lens('front ultra', 'front', 'ultra-wide', 1920, 1920, 85.3, true),
+  lens('back', 'back', 'wide', 3840, 2160, 70.7), lens('back ultra', 'back', 'ultra-wide', 3840, 2160, 105.7), lens('back tele', 'back', 'telephoto', 3840, 2160, 24),
+];
+/** An iPhone Duo closed and open, an iPhone and an iPad (pt). */
+const SCREENS = [['duo-closed', 466, 678], ['duo-open', 947, 669], ['iphone', 402, 874], ['ipad', 820, 1180]] as const;
+interface Camera { opens: { camera?: string; format?: number; shape?: string; kind?: string; reach?: number }[]; closed: number[]; asked: string[]; notes: { opening: number; name: string; value: Record<string, unknown> }[]; moved(): void }
+const cameraOf = (app: App) => app.page.evaluate(() => { const { opens, closed, asked, notes } = (window as unknown as { camera: Camera }).camera; return { opens, closed, asked, notes }; });
+/** The picture is there, with something in it, where it should be: in the dialog, or on the screen. */
+const pictured = (app: App, inDialog: boolean) => until(`the picture ${inDialog ? 'in the dialog' : 'on the screen'}`, () => app.page.evaluate((inDialog) => {
+  const all = [...document.querySelectorAll<HTMLCanvasElement>('[data-ui="CameraSolve.picture"] canvas, [data-ui="CameraChooser"] canvas')], [canvas] = all;
+  if (all.length !== 1 || !!canvas.closest('dialog') !== inDialog || getComputedStyle(canvas.parentElement!).opacity !== '1') return false;
+  const { width, height } = canvas.getBoundingClientRect(), [r, g, b] = canvas.getContext('2d')!.getImageData(5, 5, 1, 1).data;
+  return width > 20 && height > 20 && r + g + b > 150;
+}, inDialog));
+const choose = (app: App) => app.page.locator('[data-ui="CameraSolve.choose"]');
+const radio = (app: App, name: string) => app.page.getByRole('radio', { name });
+const openCamera = async (app: App) => {
+  await app.page.goto(`${BASE}/camera-solve/`);
+  await app.page.getByText('スクランブルを確かめました。').first().waitFor();
+};
+
 const ADDED = '記録に追加しました', ADD = '記録に追加する', UNCOUNTED = '数えずに残す', KEPT_UNCOUNTED = 'カメラのソルブとして残しました';
 /** Kept a moment after the third newest solve was made: its folder's name, and the time that says. */
 const KEPT_AT = new Date(Date.parse(real[2].recordedAt) + 1000).toISOString();
@@ -481,7 +537,16 @@ const keeping: Record<string, () => Promise<void>> = {
     assert.deepEqual([read.id, read.recordedAt, read.ms, read.penalty, read.favorite, read.inspectionMs, read.turns!.at(-1)!.t], [at.id, at.recordedAt, at.ms, 'plus2', true, at.inspectionMs, at.ms], 'the same solve, its time to the millisecond');
     await app.page.locator('[data-ui="SolveStages"], [data-ui="StagesArea"]').first().waitFor();
     await app.page.getByText(TIME_STAYS).waitFor();
-    if (SHOTS) await app.page.screenshot({ path: join(SHOTS, 'camera-read.png'), fullPage: true });
+    if (SHOTS) {
+      const usual = app.page.viewportSize()!;
+      for (const [name, width, height] of SCREENS) for (const colorScheme of ['light', 'dark'] as const) {
+        await app.page.setViewportSize({ width, height });
+        await app.page.emulateMedia({ colorScheme });
+        await app.page.waitForTimeout(500);
+        await app.page.screenshot({ path: join(SHOTS, `result-${name}-${colorScheme}.png`), fullPage: true });
+      }
+      await app.page.setViewportSize(usual);
+    }
     // And after it is read.
     await app.page.locator('[data-ui="PenaltyButtons"]').getByText('DNF').click();
     await until('DNF', () => counted(app)[0].penalty === 'dnf');
@@ -640,6 +705,114 @@ const keeping: Record<string, () => Promise<void>> = {
     await until('the turns come back', () => counted(app)[0].turns?.length === 3);
     const read = await theOne(app);
     assert.deepEqual([read.id, read.ms, read.recordedAt, read.turns!.at(-1)!.t], [at.id, at.ms, at.recordedAt, at.ms], 'the same solve, once');
+    await app.close();
+  },
+  async 'camera: chosen by a tap on its picture'() {
+    const app = await openApp({ phone: PHONE });
+    await openCamera(app);
+    await pictured(app, false);
+    const place = () => app.page.locator('[data-ui="CameraSolve.picture"]').boundingBox(), before = await place();
+    assert.equal(await choose(app).getAttribute('aria-label'), 'カメラを選ぶ。今は前面 広角', 'nothing chosen yet: as before');
+    await choose(app).click();
+    const dialog = app.page.getByRole('dialog', { name: 'カメラを選ぶ' });
+    await dialog.waitFor();
+    await pictured(app, true);
+    assert.equal(await app.page.locator('[data-ui="ScrambleHead"]').count(), 1, 'the press started nothing');
+    assert.deepEqual(await app.page.getByRole('radio').evaluateAll((all) => all.filter((each) => each.closest('dialog')).map((each) => [each.getAttribute('aria-label'), each.getAttribute('aria-checked')])), [
+      ['前面 標準、約 1.1 m まで', 'false'], ['前面 広角、約 80 cm まで', 'true'], ['背面 標準、2 m 以上', 'false'], ['背面 広角、約 1.1 m まで', 'false'], ['背面 望遠、2 m 以上', 'false'],
+    ]);
+    const box = () => dialog.boundingBox(), size = await box();
+    await radio(app, '背面 標準').click();
+    await until('the camera chosen is opened', async () => (await cameraOf(app)).opens.at(-1)?.camera === 'back');
+    await pictured(app, true);
+    assert.deepEqual(await box(), size, 'nothing moved');
+    assert.equal(await radio(app, '背面 標準').getAttribute('aria-checked'), 'true');
+    const usual = app.page.viewportSize()!;
+    if (SHOTS) for (const [name, width, height] of [...SCREENS, ['', usual.width, usual.height] as const]) for (const colorScheme of ['light', 'dark'] as const) {
+      await app.page.setViewportSize({ width, height });
+      await app.page.emulateMedia({ colorScheme });
+      await app.page.waitForTimeout(500);
+      if (!name) continue;
+      await app.page.screenshot({ path: join(SHOTS, `chooser-${name}-${colorScheme}.png`) });
+      await app.page.keyboard.press('Escape');
+      await app.page.waitForTimeout(300);
+      await app.page.screenshot({ path: join(SHOTS, `scramble-${name}-${colorScheme}.png`) });
+      await choose(app).click();
+    }
+    // Quickly one after the other, and the app left and come back to.
+    for (const name of ['前面 標準', '背面 望遠', '背面 広角', '前面 広角', '背面 望遠']) await radio(app, name).click();
+    await until('the last one is opened', async () => (await cameraOf(app)).opens.at(-1)?.camera === 'back tele');
+    await pictured(app, true);
+    const seen = (state: string) => app.page.evaluate((state) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    await seen('hidden');
+    const only = async (open: number) => { const { opens, closed } = await cameraOf(app); return opens.length - new Set(closed).size === open; };
+    await until('let go of', () => only(0));
+    await seen('visible');
+    await pictured(app, true);
+    await until('one camera is open', () => only(1));
+    await app.page.keyboard.press('Escape');
+    await pictured(app, false);
+    assert.deepEqual(await place(), before);
+    assert.equal(await choose(app).getAttribute('aria-label'), 'カメラを選ぶ。今は背面 望遠');
+    // The guide goes on with it, looking closer where the cube is.
+    await app.page.getByText('スクランブルを確かめました。').first().waitFor();
+    await until('more pixels of the part round the cube', async () => (await cameraOf(app)).asked.at(-1) === 'cfop-camera://next?x=400&y=501&side=200');
+    const { opens, notes } = await cameraOf(app);
+    assert.deepEqual([opens.at(-1)!.kind, opens.at(-1)!.reach], ['back-telephoto', 700], 'the report says which');
+    assert.ok(Object.keys(notes.findLast(({ name }) => name === 'byCamera')!.value).length > 1, 'and how the cube was seen with each');
+    // Remembered.
+    await app.reopen('/camera-solve/');
+    await until('opened again with the same', async () => (await cameraOf(app)).opens.at(-1)?.camera === 'back tele');
+    await app.close();
+  },
+  async 'camera: its picture is no button while the clock runs'() {
+    const app = await openApp({ phone: PHONE });
+    await openCamera(app);
+    await pictured(app, false);
+    const middle = async (of: string) => { const { x, y, width, height } = (await app.page.locator(`[data-ui="${of}"]`).boundingBox())!; return [x + width / 2, y + height / 2] as const; };
+    const [cube, picture] = [await middle('CameraSolve.cube'), await middle('CameraSolve.picture')];
+    await app.page.mouse.click(...cube);
+    await app.page.locator('[data-ui="ScrambleHead"]').waitFor({ state: 'detached' });
+    assert.equal(await choose(app).count(), 0, 'the inspection');
+    await app.page.mouse.down();
+    await app.page.waitForTimeout(600);
+    assert.equal(await choose(app).count(), 0, 'a held press');
+    await app.page.mouse.up();
+    await app.page.locator('[aria-label="タップしてタイマーを停止"]').first().waitFor();
+    assert.equal(await choose(app).count(), 0, 'the clock');
+    // Another camera looking at the user meanwhile leaves the clock alone.
+    await app.page.evaluate(() => (window as unknown as { camera: Camera }).camera.moved());
+    await app.page.waitForTimeout(700);
+    await app.page.mouse.click(...picture);
+    await app.page.locator('[data-ui="CameraSolve.result"]').waitFor();
+    assert.equal(await app.page.getByRole('dialog').count(), 0);
+    await until('the solve is kept', () => counted(app).length === 1);
+    await app.close();
+  },
+  async 'camera: the one used before there was a choice'() {
+    for (const [camera, phone, name, id] of [
+      [{ facing: 'back', way: 'native', view: 'standard' }, PHONE, '背面 標準', 'back'], [{ facing: 'back', view: 'wide' }, PHONE, '背面 広角', 'back ultra'],
+      [{ facing: 'front', view: '3:4' }, PHONE, '前面 広角', 'front ultra'], [{ camera: 'back-telephoto' }, [PHONE[0], PHONE[2]], '背面 標準', 'back'],
+    ] as const) {
+      const app = await openApp({ phone: [...phone], camera });
+      await openCamera(app);
+      assert.equal(await choose(app).getAttribute('aria-label'), `カメラを選ぶ。今は${name}`);
+      assert.equal((await cameraOf(app)).opens.at(-1)?.camera, id);
+      await app.close();
+    }
+  },
+  async 'camera: its frames kept in two parts, and read again so'() {
+    const app = await openApp({ phone: PHONE, keepFrames: true });
+    await app.solveLive();
+    await app.page.getByRole('button', { name: '違う' }).click();
+    await app.says('映像を端末に残しました', 8000);
+    const files = await app.page.evaluate(() => (window as unknown as { keptFiles: string[] }).keptFiles);
+    for (const name of ['00000.jpg', '00005-near.jpg', 'times.json', 'solve.json']) assert.ok(files.includes(name), `${name} of ${files.length}`);
+    await app.readKept(ADD);
+    assert.deepEqual(await app.page.evaluate(() => (window as unknown as { read: object }).read), { kept: true, whole: { width: 1800, height: 1800 }, part: [100, 2, true] });
     await app.close();
   },
   async 'camera: no room'() {

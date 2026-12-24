@@ -13,6 +13,27 @@ export interface Picture {
   half?: Picture;
 }
 
+/** One copy of a picture, or of a part of it: its own pixels, how many of the picture's each is wide, and where in the picture its corner is. */
+export interface Layer {
+  x: number;
+  y: number;
+  scale: number;
+  picture: Picture;
+}
+
+/**
+ * A picture larger than is worth handing over whole (the app's camera): all
+ * of it small, and the part round the cube with more of its pixels. Places
+ * and sizes are in the picture's own pixels, whichever copy they are read from.
+ */
+export interface LayeredPicture {
+  width: number;
+  height: number;
+  layers: readonly Layer[];
+}
+export type AnyPicture = Picture | LayeredPicture;
+export const isLayered = (picture: AnyPicture): picture is LayeredPicture => 'layers' in picture;
+
 /** The short side of a picture from which it is given its half too: the networks learned from pictures of 540. */
 const LARGE = 810;
 
@@ -74,8 +95,43 @@ function sample({ width, height, data }: Picture, x: number, y: number, planes: 
   }
 }
 
+/** The copies in the order they are looked in: the coarsest that has the detail wanted (`step` of the picture's pixels), coarser ones for want of better. */
+function byDetail({ layers }: LayeredPicture, step: number): Layer[] {
+  const enough = layers.flatMap((layer): Layer[] => {
+    // Read further apart than its pixels are, a copy is halved first.
+    if (step < layer.scale * 2) return [layer];
+    const half = layer.picture.half ??= halved(layer.picture);
+    return [{ x: layer.x, y: layer.y, scale: layer.scale * 2, picture: half }];
+  });
+  const fine = enough.filter(({ scale }) => scale <= step).sort((a, b) => b.scale - a.scale);
+  return [...fine, ...enough.filter(({ scale }) => scale > step).sort((a, b) => a.scale - b.scale)];
+}
+
+/** The square whose places `place` gives, each pixel from the first copy that has it. */
+function cutLayers(picture: LayeredPicture, step: number, place: (x: number, y: number, at: Float64Array) => void, side: number, order: PlaneOrder, out: Float32Array, offset: number): void {
+  const layers = byDetail(picture, step), last = layers.length - 1, at = new Float64Array(2);
+  if (last < 0) return;
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      place(x, y, at);
+      for (let i = 0; ; i++) {
+        const { x: left, y: top, scale, picture: { width, height } } = layers[i];
+        const u = (at[0] + 0.5 - left) / scale - 0.5, v = (at[1] + 0.5 - top) / scale - 0.5;
+        if (i < last && !(u >= 0 && v >= 0 && u <= width - 1 && v <= height - 1)) continue;
+        sample(layers[i].picture, u, v, PLANES[order], OUTSIDE[order], out, offset + y * side + x, side * side);
+        break;
+      }
+    }
+  }
+}
+
 /** A box of the frame as `side` x `side` pixels, into `out` from `offset`. */
-export function cutBox(picture: Picture, box: Box, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+export function cutBox(picture: AnyPicture, box: Box, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+  if (isLayered(picture)) {
+    const step = box.side / side, left = box.x - box.side / 2, top = box.y - box.side / 2;
+    cutLayers(picture, step, (x, y, at) => { at[0] = left + x * step; at[1] = top + y * step; }, side, order, out, offset);
+    return;
+  }
   if (picture.half && box.side >= side * 2) {
     cutBox(picture.half, { x: inHalf(box.x), y: inHalf(box.y), side: box.side / 2 }, side, order, out, offset);
     return;
@@ -99,7 +155,15 @@ export function fourPointMap(from: ArrayLike<number>, to: ArrayLike<number>): Ma
 }
 
 /** The part of the frame `map` leads to from a `side` x `side` square, as that square. */
-export function cutMapped(picture: Picture, map: Mat3, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+export function cutMapped(picture: AnyPicture, map: Mat3, side: number, order: PlaneOrder, out: Float32Array, offset = 0): void {
+  if (isLayered(picture)) {
+    cutLayers(picture, mappedSide(map, side) / side, (x, y, at) => {
+      const w = map[6] * x + map[7] * y + map[8];
+      at[0] = (map[0] * x + map[1] * y + map[2]) / w;
+      at[1] = (map[3] * x + map[4] * y + map[5]) / w;
+    }, side, order, out, offset);
+    return;
+  }
   if (picture.half && mappedSide(map, side) >= side * 2) {
     const [a, b, c, d, e, f, g, h, i] = map;
     cutMapped(picture.half, [(a - g / 2) / 2, (b - h / 2) / 2, (c - i / 2) / 2, (d - g / 2) / 2, (e - h / 2) / 2, (f - i / 2) / 2, g, h, i], side, order, out, offset);

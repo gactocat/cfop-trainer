@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from '@/hooks/useAppNavigation';
 import { useCameraGuide, type SeenCube } from '@/hooks/useCameraGuide';
 import { useDevMode } from '@/hooks/useDevMode';
@@ -13,8 +13,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useSolves } from '@/hooks/useSolves';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useWarmCube } from '@/hooks/useWarmCube';
-import { CameraError, type CameraFacing, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
-import { lies, standardView, viewsOf, widestView, type CameraChoice, type CameraWidth, type PhoneCamera } from '@/lib/camera/camera-view';
+import { CameraError, type CameraProblem, type CameraSource, type CameraWay } from '@/lib/camera/camera-source';
 import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscribeCameraSettings } from '@/lib/camera/camera-settings-store';
 import { CameraFrames, openNativeCamera, type CameraNews, type KeptSolves } from '@/lib/camera/native-camera';
 import { openPageCamera } from '@/lib/camera/page-camera';
@@ -34,7 +33,8 @@ import type { LiveRun, LiveStage, LiveThread, LiveView } from '@/lib/video-reade
 import { DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import type { LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
-import { CameraMeasures, degreesText } from './CameraMeasures';
+import { cameraChosen, CameraChooser, CameraPicture, ChooseCameraButton } from './CameraChooser';
+import { CameraMeasures } from './CameraMeasures';
 import { KeptSolveRead, KeptSolveRows } from './KeptSolves';
 import { DeleteSolve } from './SolveRecordPage';
 import { RecordLead } from './SolveRecords';
@@ -43,7 +43,7 @@ import { ShareButton } from './SolveShare';
 import { SolveScale } from './SolveScale';
 import { cubeSolveStatus, ScrambleHead, SolveFrame, SolveResult, TimerHead } from './SolveScreens';
 import { VirtualCube } from './VirtualCube';
-import { buttonClass, Loader, Segmented, Select, SettingRow, SettingsGroup, Switch } from './ui';
+import { buttonClass, Loader, Segmented, SettingRow, SettingsGroup, Switch } from './ui';
 
 // A solve in front of the phone's camera, without a smart cube
 // (docs/camera-solve.md): the scramble, guided by a small picture; started and
@@ -224,10 +224,11 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   }, [scramble, frame]);
   const latest = useRef({ see, forget });
   useEffect(() => { latest.current = { see, forget }; });
-  /** The cameras there are and the one in use, kept while another view is opened. */
+  /** The cameras there are and the one in use, kept while another is opened. */
   const [news, setNews] = useState<CameraNews>({});
   const upright = useSyncExternalStore(subscribeUpright, isUpright, () => true);
-  const { facing, way, view: width, keepFrames } = settings;
+  const { camera: chosen, facing, view: before, way, keepFrames } = settings;
+  const [choosing, setChoosing] = useState(false);
   const going = useRef(false);
   useEffect(() => { going.current = timer !== null; });
   const note = useCallback(() => {
@@ -249,7 +250,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
     };
     const begin = async () => {
       try {
-        const opened = await (native && way === 'native' ? openNativeCamera(facing, width, isUpright(), (more) => { if (here) setNews((was) => ({ ...was, ...more })); }) : openPageCamera(facing));
+        const opened = await (native && way === 'native' ? openNativeCamera({ camera: chosen, facing, view: before }, isUpright(), (more) => { if (here) setNews((was) => ({ ...was, ...more })); }) : openPageCamera(facing));
         if (!here) {
           opened.close();
           return;
@@ -296,7 +297,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
       setProblem(null);
       setView(WAITING);
     };
-  }, [thread, scrambled, visible, frame, facing, way, width, keepFrames, native, start]);
+  }, [thread, scrambled, visible, frame, chosen, facing, before, way, keepFrames, native, start]);
 
   // A foldable opened or closed looks at its user with another camera: from the start, with that one, but not in the middle of a solve.
   useEffect(() => {
@@ -373,6 +374,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
     : !source || !loaded ? 'カメラを準備しています'
       : ready ? <span className="font-medium text-emerald-700 dark:text-emerald-300">スクランブルを確かめました。</span>
         : guided(view, screen, cube, t);
+  const options = news.options ?? NO_CAMERAS, camera = cameraChosen(settings, native, options), openChooser = () => setChoosing(true);
   const press = !readable || timer ? undefined
     : tapToInspect ? (event: { preventDefault: () => void }) => { event.preventDefault(); startInspection(); } : hold.pressProps.onPointerDown;
   const shown = !ready && screen?.phase === 'scramble' ? screen : null;
@@ -404,19 +406,28 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         )}
         tail={(
           <div data-ui="CameraSolve.foot" className="flex h-[var(--picture)] items-center gap-3">
-            <CameraPicture source={source} ready={ready} busy={!source} hidden={!!problem} />
+            <div data-ui="CameraSolve.picture" className={`relative size-[var(--picture)] shrink-0 ${problem ? 'hidden' : ''}`}>
+              <CameraPicture source={choosing ? null : source} ready={ready} busy={!source && !choosing} className="h-full" />
+              {/* While the clock or the inspection runs or a press is held it is only a picture: a tap there does what it does anywhere. */}
+              {timer === null && inspecting === null && hold.phase === 'idle' && <ChooseCameraButton name={camera.name} onPress={openChooser} />}
+            </div>
             {problem && !timer && <button type="button" onClick={again} className={`${buttonClass('secondary', 'sm')} w-40`}>もう一度試す</button>}
+            {problem && !timer && <button type="button" onClick={openChooser} className={`${buttonClass('secondary', 'sm')} w-40`}>カメラを選ぶ</button>}
           </div>
         )}
       />
       <div data-timer-hide="" className="mx-auto mt-4 w-full max-w-3xl space-y-4">
-        <Settings settings={settings} native={native} news={news} upright={upright} onReadAgain={onReadAgain} />
+        <Settings settings={settings} native={native} camera={camera} onChoose={openChooser} onReadAgain={onReadAgain} />
         <CameraMeasures />
       </div>
+      {choosing && (
+        <CameraChooser settings={settings} native={native} options={options} source={source} ready={ready} problem={problem} status={status ?? 'キューブを見ています'} onRetry={again} onClose={() => setChoosing(false)} />
+      )}
     </>
   );
 }
 
+const NO_CAMERAS: NonNullable<CameraNews['options']> = [];
 const STANDS = 'カメラの映像が止まっています。';
 
 /** What came of the clock, with how hot the phone is, for its report. */
@@ -454,40 +465,15 @@ function SeenCubeView({ cube: { state }, sure, move }: { cube: SeenCube; sure: b
 /** The phone's own report of how the scramble was followed is written this often (ms). */
 const NOTE_EVERY = 5000;
 
-/** What the camera sees, as in a mirror when it faces the solver: for the eye only, the frames read are not turned. */
-function CameraPicture({ source, ready, busy, hidden }: { source: CameraSource | null; ready: boolean; busy: boolean; hidden: boolean }) {
-  const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const at = place.current;
-    if (!source || !at) return;
-    const { preview } = source;
-    at.append(preview);
-    if (preview instanceof HTMLVideoElement) void preview.play().catch(() => {});
-    return () => preview.remove();
-  }, [source]);
-  return (
-    <div data-ui="CameraSolve.picture" className={`relative size-[var(--picture)] shrink-0 ${hidden ? 'hidden' : ''}`}>
-      <div ref={place} aria-hidden="true" className={`flex h-full items-center justify-center transition-opacity *:max-h-full *:max-w-full *:rounded-xl *:object-contain *:ring-3 ${busy ? 'opacity-0' : ''} ${source?.facing === 'front' ? '*:-scale-x-100' : ''} ${ready ? '*:ring-emerald-500' : '*:ring-transparent'}`} />
-      {busy && <span className="absolute inset-0 flex items-center justify-center"><Loader className="size-6 text-[#43bd89]" /></span>}
-    </div>
-  );
-}
-
-const FACINGS: readonly { value: CameraFacing; label: string }[] = [{ value: 'front', label: '前面' }, { value: 'back', label: '背面' }];
 const WAYS: readonly { value: CameraWay; label: string }[] = [{ value: 'native', label: 'アプリ' }, { value: 'page', label: 'ウェブ' }];
 
-const viewName = ({ ratio, seen }: CameraChoice) => `${ratio === '1:1' ? '正方形' : lies(ratio) ? '横長' : '縦長'} ${degreesText(seen)}`;
-/** The camera's views by shape and degrees, the best one first, and 標準. */
-function viewOptions(cameras: readonly PhoneCamera[], facing: CameraFacing, upright: boolean): { value: CameraWidth; label: string }[] {
-  const standard = standardView(cameras, facing);
-  const views = viewsOf(cameras, facing, upright).map((choice) => ({ value: choice.ratio as CameraWidth, label: viewName(choice) }));
-  return [...(views.length ? views : [{ value: 'wide' as const, label: '広い' }]), { value: 'standard', label: `標準${standard ? ` ${degreesText(standard.seen)}` : ''}` }];
-}
-
-function Settings({ settings, native, news, upright, onReadAgain }: { settings: ReturnType<typeof getCameraSettings>; native: boolean; news: CameraNews; upright: boolean; onReadAgain: (name: string) => void }) {
-  const views = useMemo(() => viewOptions(news.cameras ?? [], settings.facing, upright), [news.cameras, settings.facing, upright]);
-  const { opened } = news;
-  const best: CameraWidth = news.cameras?.length ? widestView(news.cameras, settings.facing, upright)?.ratio ?? 'standard' : 'wide';
+function Settings({ settings, native, camera, onChoose, onReadAgain }: {
+  settings: ReturnType<typeof getCameraSettings>;
+  native: boolean;
+  camera: ReturnType<typeof cameraChosen>;
+  onChoose: () => void;
+  onReadAgain: (name: string) => void;
+}) {
   const [kept, setKept] = useState<KeptSolves | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
@@ -512,16 +498,9 @@ function Settings({ settings, native, news, upright, onReadAgain }: { settings: 
   };
   return (
     <SettingsGroup>
-      <SettingRow label="カメラ">
-        <Segmented label="カメラ" value={settings.facing} options={FACINGS} onChange={(facing) => setCameraSettings({ facing })} />
+      <SettingRow label="カメラ" detail={camera.reach ? `${camera.name} ・ ${camera.reach}` : camera.name}>
+        <button type="button" onClick={onChoose} aria-haspopup="dialog" className={buttonClass('secondary', 'sm')}>カメラを選ぶ</button>
       </SettingRow>
-      {native && settings.way === 'native' && (
-        <SettingRow label="画角" detail={opened?.seen ? `今 ${degreesText(opened.seen)}` : '今 -'}>
-          <Select label="画角" className="w-42" value={views.some(({ value }) => value === settings.view) ? settings.view : best} options={views}
-            // The best one is kept as such, for a screen that stands another way.
-            onChange={(view) => setCameraSettings({ view: view === best && view !== 'standard' ? 'wide' : view })} />
-        </SettingRow>
-      )}
       {native && (
         <SettingRow label="取り込み方" detail="コマの抜け方を比べるための切り替えです。" wrapDetail>
           <Segmented label="取り込み方" value={settings.way} options={WAYS} onChange={(way) => setCameraSettings({ way })} />

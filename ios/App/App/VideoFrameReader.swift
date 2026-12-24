@@ -29,6 +29,18 @@ final class VideoFrameReader {
         let height: Int
         /// width * height * 4 bytes, no padding.
         let rgba: Data
+        /// Of a larger picture this is a small copy (the camera's only): its own size, and a part of it as it is.
+        var whole: (width: Int, height: Int)?
+        var part: Part?
+    }
+
+    /// A square of a larger picture: its corner there, and how many of the picture's pixels one of its own is wide.
+    struct Part {
+        let x: Int
+        let y: Int
+        let scale: Double
+        let side: Int
+        let rgba: Data
     }
 
     enum Failure: Error { case noVideo, start(Error?), read(Error?), convert(Int32) }
