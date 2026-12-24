@@ -4,6 +4,7 @@
 // the app, Node in scripts/verify-video-reader.mts). docs/video-solve.md.
 
 import { stateFromArrays, type CubeState } from '@/lib/smart-cube/cube-state';
+import { toKociembaFacelets } from '@/lib/smart-cube/gan-gen4';
 import { cubieFromFacelets } from '@/lib/smart-cube/facelets';
 import { invertMoves, movesToString, solveTwoPhase } from '@/lib/solver/two-phase';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
@@ -55,6 +56,10 @@ export function movesAndHolds(turns: Int8Array, evidence: Evidence, poses: reado
 export function cubeStateOf(facelets: Uint8Array): CubeState | null {
   const cubies = cubieFromFacelets(Array.from(facelets, (colour) => FACELET_FACES[colour]).join(''));
   return cubies && stateFromArrays(cubies.CP, cubies.CO, cubies.EP, cubies.EO);
+}
+
+export function faceletsOf({ cp, co, ep, eo }: CubeState): Uint8Array {
+  return Uint8Array.from(toKociembaFacelets([...cp], [...co], [...ep], [...eo]), (face) => FACELET_FACES.indexOf(face as (typeof FACELET_FACES)[number]));
 }
 
 /** Face turns from solved to a state, by the app's own two-phase solver. */

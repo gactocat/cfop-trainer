@@ -5,10 +5,10 @@
 import { openNetworks } from '@/lib/video-reader/networks';
 import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
 import { createReader, type ReadSolve } from '@/lib/video-reader/reader';
+import { loadReaderFiles, type ReaderFiles } from '@/lib/video-reader/reader-files';
 
 export type ReaderRequest =
-  /** Where the networks and the runtime are (scripts/build-ios-web.mjs puts them there). */
-  | { type: 'open'; files: { find: string; colours: string; wasm: string } }
+  | { type: 'open'; files: ReaderFiles }
   | { type: 'frame'; time: number; width: number; height: number; data: ArrayBuffer }
   /** No more frames: find the solve. */
   | { type: 'finish' };
@@ -24,20 +24,13 @@ export type ReaderResponse =
 
 const reply = (response: ReaderResponse) => postMessage(response);
 
-async function load(url: string): Promise<Uint8Array> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
-
 let networks: ReturnType<typeof openNetworks> | undefined;
 let reader: ReturnType<typeof createReader> | undefined;
 
 async function answer(request: ReaderRequest): Promise<void> {
   if (request.type === 'open') {
     const since = performance.now();
-    const [find, colours, wasm] = await Promise.all([request.files.find, request.files.colours, request.files.wasm].map(load));
-    networks = openNetworks({ find, colours, wasm });
+    networks = openNetworks(await loadReaderFiles(request.files));
     await networks;
     reply({ type: 'open', ms: performance.now() - since });
   } else if (request.type === 'frame') {

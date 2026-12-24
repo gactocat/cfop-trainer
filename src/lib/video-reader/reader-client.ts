@@ -4,9 +4,9 @@
 import type { FrameSource } from '@/lib/video-frames/frame-source';
 import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { ReadSolve } from '@/lib/video-reader/reader';
+import { readerFiles } from '@/lib/video-reader/reader-files';
 import type { ReaderRequest, ReaderResponse } from '@/lib/video-reader/reader-worker';
 
-const FILES = { find: '/video-reader/quad.onnx', colours: '/video-reader/cell.onnx', wasm: '/video-reader/ort.wasm' };
 /** Frames on their way at once: one being read and one waiting, so neither side waits for the other. */
 const FRAMES_AHEAD = 2;
 /** The part of the work that is reading the frames; the search is the rest. */
@@ -91,8 +91,7 @@ export function readVideo(source: FrameSource, { signal, onProgress }: { signal:
       return;
     }
     signal.addEventListener('abort', abort);
-    const files = Object.fromEntries(Object.entries(FILES).map(([name, path]) => [name, new URL(path, window.location.origin).href])) as typeof FILES;
-    send({ type: 'open', files });
+    send({ type: 'open', files: readerFiles() });
     void feed();
   });
 }
