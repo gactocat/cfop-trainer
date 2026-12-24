@@ -60,8 +60,8 @@ export interface CameraChoice {
   seen: { across: number; down: number };
 }
 
-/** The short side frames are taken at: a wide view shows the cube less than half as large, and this gives most of its pixels back. */
-export const WIDE_SHORT_SIDE = 1080;
+/** The short side frames are taken at: a wide view shows the cube less than half as large, and this gives most of its pixels back: at 50 cm of a view of 85° it is about 110 px wide, where 1080 px frames would leave 85, too few to follow. */
+export const WIDE_SHORT_SIDE = 1440;
 /** Views this much alike count as the same, and the smaller format wins. */
 const ALIKE = 0.98;
 
@@ -93,6 +93,19 @@ function ratioOf(width: number, height: number): ViewRatio {
 }
 /** Wider than tall. */
 export const lies = (ratio: ViewRatio) => { const [x, y] = ratio.split(':').map(Number); return x > y; };
+
+/**
+ * A square sensor's shapes with the degrees across their own width. iOS gives
+ * them across the sensor's on one of an iPhone Duo's front cameras, so its
+ * 16:9 would see less across than its 9:16: of the two the lying one sees more.
+ */
+export function acrossTheWidth(camera: PhoneCamera): PhoneCamera {
+  const straight = ({ shapes }: CameraFormat) => shapes.map(({ shape, fov }) => {
+    const other = shapes.find((each) => each.shape === shape.split(':').reverse().join(':'))?.fov ?? fov;
+    return { shape, fov: lies(shape) ? Math.max(fov, other) : Math.min(fov, other) };
+  });
+  return { ...camera, formats: camera.formats.map((format) => ({ ...format, shapes: straight(format) })) };
+}
 
 function choiceOf(camera: PhoneCamera, format: CameraFormat, shape: SensorShape | null, width: number, height: number, fov: number): CameraChoice {
   const along = seenAlong(height, focalOf(width, fov)), turned = camera.turned ?? shape === null;
@@ -159,13 +172,13 @@ export function widestView(cameras: readonly PhoneCamera[], facing: CameraFacing
   return widest(all).sort((a, b) => across(a) - across(b) || cheaper(a, b))[0] ?? null;
 }
 
-/** The different views of the camera in use, the best one first, then as much as they see, the lying ones of an upright screen last. */
+/** The different views of the camera in use, the best one first, then as much as they see, those that do not stand as the screen does last. */
 export function viewsOf(cameras: readonly PhoneCamera[], facing: CameraFacing, upright = true): CameraChoice[] {
   const best = widestView(cameras, facing, upright) ?? widestOf(wanted(cameras, facing));
   if (!best) return [];
   const shapes = new Map<ViewRatio, CameraChoice[]>();
   for (const choice of choices(best.camera)) shapes.set(choice.ratio, [...shapes.get(choice.ratio) ?? [], choice]);
-  const last = ({ ratio }: CameraChoice) => Number(upright && lies(ratio));
+  const last = ({ ratio }: CameraChoice) => Number(ratio !== '1:1' && lies(ratio) === upright);
   return [...shapes.values()].map((all) => widest(all).sort(cheaper)[0])
     .sort((a, b) => Number(b.ratio === best.ratio) - Number(a.ratio === best.ratio) || last(a) - last(b) || wallSeen(b) - wallSeen(a));
 }

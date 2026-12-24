@@ -38,6 +38,11 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     /// iOS's answer in full, for the report.
     private var told: [String: Any]?
     private var lookedForDirections = false
+    /// The camera asked for last, by number: what an earlier one still does is for nobody. On the main thread.
+    private var opening = 0
+    private var desk = CameraDesk()
+    /// An opening takes well under a second. Later than this the page is told that it failed.
+    private static let patience = 6.0
 
     /// Every camera and what it sees; the page chooses (camera-view.ts).
     @objc func cameras(_ call: CAPPluginCall) {
@@ -105,50 +110,83 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
         let choice = call.getString("camera").flatMap { id in
             call.getInt("format").map { CameraFeed.Choice(camera: id, format: $0, shape: call.getString("shape")) }
         }
-        #if DEBUG && targetEnvironment(simulator)
-        if let path = UserDefaults.standard.string(forKey: "CFOPCameraFile") {
-            CameraReport.shared.asked(call.jsObjectRepresentation)
-            Task {
-                do {
-                    let reader = try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: shortSide)
-                    self.scheme.feed?.stop()
-                    self.scheme.feed = VideoAsCamera(reader: reader)
-                    let made = Self.madeUp(choice)
-                    CameraReport.shared.note(["set": made])
-                    call.resolve(made)
-                } catch { call.reject("Could not open the video", "failed", error) }
-            }
-            return
-        }
-        #endif
-        AVCaptureDevice.requestAccess(for: .video) { granted in
-            guard granted else {
-                call.reject("The camera is not allowed", "denied")
+        DispatchQueue.main.async {
+            self.opening += 1
+            let opening = self.opening
+            CameraReport.shared.screen(self.bridge?.webView, directions: self.told, looked: self.lookedForDirections)
+            CameraReport.shared.asked(call.jsObjectRepresentation, opening: opening)
+            #if DEBUG && targetEnvironment(simulator)
+            if let path = UserDefaults.standard.string(forKey: "CFOPCameraFile") {
+                self.set(up: call, opening) { step in try VideoAsCamera(path: path, shortSide: shortSide, opening: opening, opened: Self.madeUp(choice), step: step) }
                 return
             }
-            DispatchQueue.main.async {
-                CameraReport.shared.screen(self.bridge?.webView, directions: self.told, looked: self.lookedForDirections)
-                CameraReport.shared.asked(call.jsObjectRepresentation)
-                guard let camera = CameraFeed.device(position, choice) else {
-                    call.reject("No camera", "none")
-                    return
-                }
-                let turning = CameraTurning(camera, shownIn: self.bridge?.webView?.layer)
-                // Setting up and starting a session blocks for a while.
-                DispatchQueue.global(qos: .userInitiated).async {
-                    do {
-                        let feed = try CameraFeed(camera: camera, choice: choice, turning: turning, shortSide: Double(shortSide))
-                        DispatchQueue.main.async {
-                            self.scheme.feed?.stop()
-                            self.scheme.feed = feed
-                            call.resolve(feed.opened)
-                        }
-                    } catch {
-                        CameraReport.shared.note(["failed": String(describing: error)])
-                        call.reject("Could not start the camera", "failed", error)
+            #endif
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async {
+                    guard granted else {
+                        call.reject("The camera is not allowed", "denied")
+                        return
+                    }
+                    guard let camera = CameraFeed.device(position, choice) else {
+                        call.reject("No camera", "none")
+                        return
+                    }
+                    let turning = CameraTurning(camera, shownIn: self.bridge?.webView?.layer), desk = self.desk
+                    self.set(up: call, opening) { step in
+                        try CameraFeed(camera: camera, choice: choice, turning: turning, shortSide: Double(shortSide), on: desk.queue, opening: opening, step: step)
                     }
                 }
             }
+        }
+    }
+
+    /// Opens a camera once the one before is closed, all on the desk's queue
+    /// so that two are never set up at a time. On the main thread.
+    private func set(up call: CAPPluginCall, _ opening: Int, _ make: @escaping (@escaping (String) -> Void) throws -> any CameraSupply) {
+        scheme.feed?.stop()
+        scheme.feed = nil
+        let report = CameraReport.shared, desk = self.desk
+        // Told before each step begins, so a step that never ends is the last one in the report.
+        let step = { (name: String) in report.step(name, opening: opening) }
+        var answered = false
+        let answer = { (then: () -> Void) in
+            guard !answered else { return }
+            answered = true
+            then()
+        }
+        step("wait for the one before")
+        desk.wanted = opening
+        desk.queue.async {
+            step("close the one before")
+            if let live = desk.live { desk.end(live) }
+            let result = Result {
+                guard desk.wanted == opening else { throw CameraDesk.Left() }
+                return try make(step)
+            }
+            if case .success(let feed) = result { desk.live = feed }
+            DispatchQueue.main.async {
+                // Another was asked for since, or this one was given up.
+                guard opening == self.opening, desk === self.desk else {
+                    if case .success(let feed) = result { desk.queue.async { desk.end(feed) } }
+                    answer { call.reject("Another camera was asked for", "left") }
+                    return
+                }
+                switch result {
+                case .success(let feed):
+                    self.scheme.feed = feed
+                    answer { call.resolve(feed.opened.merging(["opening": opening]) { $1 }) }
+                case .failure(let error):
+                    report.note(["failed": String(describing: error)], opening: opening)
+                    answer { call.reject("Could not start the camera", "failed", error) }
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) {
+            guard !answered else { return }
+            report.note(["failed": "not open after \(Self.patience) s"], opening: opening)
+            // A queue that hangs is left behind, so the next try has one that does not.
+            if desk === self.desk { self.desk = CameraDesk() }
+            answer { call.reject("The camera did not open", "slow") }
         }
     }
 
@@ -173,11 +211,18 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     #endif
 
+    /// Closes the camera opened by that number, unless another took its place.
     @objc func close(_ call: CAPPluginCall) {
+        let opening = call.getInt("opening")
         DispatchQueue.main.async {
+            guard opening == nil || opening == self.opening else { return call.resolve() }
             self.scheme.feed?.stop()
             self.scheme.feed = nil
-            call.resolve()
+            let desk = self.desk
+            desk.queue.async {
+                if let live = desk.live { desk.end(live) }
+                call.resolve()
+            }
         }
     }
 
@@ -246,15 +291,49 @@ public class CameraFramesPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // For checks on the simulator, which has no camera: launch arguments
-    // (-CFOPCameraFile <path> -CFOPCameraScramble "R U ...").
+    // (-CFOPCameraFile <path> -CFOPCameraScramble "R U ..."). -CFOPCameraAgain
+    // <times> has the page open the camera again and again, at any moment.
     @objc func test(_ call: CAPPluginCall) {
         #if DEBUG && targetEnvironment(simulator)
         let defaults = UserDefaults.standard
+        var after = 2.0
+        for i in 0..<defaults.integer(forKey: "CFOPCameraAgain") {
+            after += [0.02, 0.3, 0.05, 0.9, 0.15, 0.4][i % 6]
+            DispatchQueue.main.asyncAfter(deadline: .now() + after) { self.notifyListeners("moved", data: [:]) }
+        }
         call.resolve(["simulator": true, "scramble": defaults.string(forKey: "CFOPCameraScramble") ?? NSNull(),
                       "file": defaults.string(forKey: "CFOPCameraFile") != nil])
         #else
         call.resolve(["simulator": false])
         #endif
+    }
+}
+
+/// A camera that is open: `stop` lets go of whoever waits for a frame, `end` closes it, on the desk's queue.
+protocol CameraSupply: FrameSupply {
+    var opened: [String: Any] { get }
+    func end()
+}
+
+/// Where cameras are opened and closed, one after the other, and the one that
+/// is open. Never the queue the frames come on: closing a session waits for them.
+final class CameraDesk: @unchecked Sendable {
+    struct Left: Error {}
+    let queue = DispatchQueue(label: "cfop.camera.desk", qos: .userInitiated)
+    var live: (any CameraSupply)?
+
+    private let lock = NSLock()
+    private var last = 0
+    /// The opening asked for last, from any thread: an earlier one need not be begun any more.
+    var wanted: Int {
+        get { lock.withLock { last } }
+        set { lock.withLock { last = newValue } }
+    }
+
+    func end(_ feed: any CameraSupply) {
+        guard live === feed else { return }
+        feed.end()
+        live = nil
     }
 }
 
@@ -436,27 +515,36 @@ final class CameraReport: @unchecked Sendable {
     }
 
     /// Another opening, as the page asked for it.
-    func asked(_ options: [AnyHashable: Any]) {
-        let asked = Dictionary(uniqueKeysWithValues: options.map { (String(describing: $0.key), $0.value) })
+    func asked(_ options: [AnyHashable: Any], opening: Int) {
+        let asked = Dictionary(uniqueKeysWithValues: options.map { (String(describing: $0.key), $0.value) }), since = ProcessInfo.processInfo.systemUptime
         queue.async {
-            self.openings = self.openings.suffix(Self.kept - 1) + [["at": Self.now, "asked": asked, "screen": self.all["screen"] ?? [:]]]
+            self.openings = self.openings.suffix(Self.kept - 1) + [["number": opening, "since": since, "at": Self.now, "asked": asked, "screen": self.all["screen"] ?? [:]]]
             self.save()
         }
     }
 
-    /// More of the last opening, each by itself or as one of a list.
-    func note(_ more: [String: Any], among list: String? = nil) {
+    /// More of an opening, each by itself or as one of a list.
+    func note(_ more: [String: Any], opening: Int, among list: String? = nil) {
         queue.async {
-            guard !self.openings.isEmpty else { return }
-            let last = self.openings.count - 1
-            if let list { self.openings[last][list] = (self.openings[last][list] as? [Any] ?? []) + [more] }
-            else { self.openings[last].merge(more) { $1 } }
+            guard let at = self.openings.lastIndex(where: { $0["number"] as? Int == opening }) else { return }
+            if let list { self.openings[at][list] = (self.openings[at][list] as? [Any] ?? []) + [more] }
+            else { self.openings[at].merge(more) { $1 } }
+            self.save()
+        }
+    }
+
+    /// What is about to be done, with the ms since the opening was asked for.
+    func step(_ name: String, opening: Int) {
+        let now = ProcessInfo.processInfo.systemUptime
+        queue.async {
+            guard let at = self.openings.lastIndex(where: { $0["number"] as? Int == opening }), let since = self.openings[at]["since"] as? Double else { return }
+            self.openings[at]["steps"] = (self.openings[at]["steps"] as? [String] ?? []) + ["\(Int((now - since) * 1000)) \(name)"]
             self.save()
         }
     }
 
     /// The camera as it is set now.
-    func camera(_ camera: AVCaptureDevice) {
+    func camera(_ camera: AVCaptureDevice, opening: Int) {
         var now: [String: Any] = [
             "camera": camera.uniqueID, "format": camera.formats.firstIndex(of: camera.activeFormat) ?? -1, "zoom": Double(camera.videoZoomFactor),
             "straight": camera.isGeometricDistortionCorrectionEnabled, "colours": camera.activeColorSpace.rawValue, "centerStage": camera.isCenterStageActive,
@@ -466,7 +554,7 @@ final class CameraReport: @unchecked Sendable {
             now["shape"] = camera.dynamicAspectRatio?.rawValue ?? "none"
             now["size"] = "\(size.width) x \(size.height)"
         }
-        note(["is": now])
+        note(["is": now], opening: opening)
     }
 
     private func save() {
@@ -485,12 +573,14 @@ final class CameraReport: @unchecked Sendable {
 /// The camera: 15 frames a second of its 30, upright, of the short side asked
 /// for, not mirrored, 8-bit SDR, each with the time it was taken. A few wait
 /// here while the page is busy.
-final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    enum Failure: Error { case setUp }
+final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    enum Failure: Error { case setUp, noFrames }
+    /// Waited for a frame this long, the camera gives none: another app may have it.
+    private static let patience = 5.0
 
     private static let fps = 15.0
-    /// 60 MB of them: 30 of 540 x 960.
-    private static let mostWaiting = 60_000_000
+    /// 100 MB of them: 12 of 1440 x 1440, 48 of 540 x 960.
+    private static let mostWaiting = 100_000_000
 
     /// A view the page chose: `cameras`' own words.
     struct Choice {
@@ -501,7 +591,11 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     /// The camera as it was set, for the page.
     private(set) var opened: [String: Any] = [:]
     private let shortSide: Double
+    private let desk: DispatchQueue
+    private let opening: Int
+    private var watching: [NSObjectProtocol] = []
 
+    private let output = AVCaptureVideoDataOutput()
     private let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "cfop.camera", qos: .userInteractive)
     private let lock = NSCondition()
@@ -524,9 +618,12 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     }
 
     /// Without a choice, at 1280 x 720.
-    init(camera: AVCaptureDevice, choice: Choice?, turning: CameraTurning, shortSide: Double) throws {
+    init(camera: AVCaptureDevice, choice: Choice?, turning: CameraTurning, shortSide: Double, on desk: DispatchQueue, opening: Int, step: (String) -> Void) throws {
         self.shortSide = shortSide
+        self.desk = desk
+        self.opening = opening
         super.init()
+        step("set up a session")
         let chosen = choice?.camera == camera.uniqueID
         // Center Stage would crop the picture and follow a face.
         AVCaptureDevice.centerStageControlMode = .app
@@ -534,13 +631,17 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
         session.beginConfiguration()
         session.sessionPreset = session.canSetSessionPreset(.hd1280x720) ? .hd1280x720 : .high
         session.automaticallyConfiguresCaptureDeviceForWideColor = false
+        step("take the camera")
         let input = try AVCaptureDeviceInput(device: camera)
-        let output = AVCaptureVideoDataOutput()
         guard session.canAddInput(input), session.canAddOutput(output) else { throw Failure.setUp }
         session.addInput(input)
         session.addOutput(output)
         var shape: String?
-        if chosen, let choice { shape = try set(camera, to: choice) }
+        if chosen, let choice {
+            step("set the format")
+            shape = try set(camera, to: choice)
+        }
+        step("set the frames")
         guard output.availableVideoPixelFormatTypes.contains(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange) else { throw Failure.setUp }
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
         output.alwaysDiscardsLateVideoFrames = false
@@ -555,7 +656,9 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
             if connection.isVideoRotationAngleSupported(turning.angle) { connection.videoRotationAngle = turning.angle }
             turned = Int(connection.videoRotationAngle) % 180 != 0
         }
+        step("commit")
         session.commitConfiguration()
+        step("set the rate")
         // An even 30 a second, also in a dim room, where iOS would slow down.
         try camera.lockForConfiguration()
         if camera.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 }) {
@@ -577,11 +680,29 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
             proportion = turned ? sides[1] / sides[0] : sides[0] / sides[1]
         }
         camera.unlockForConfiguration()
+        watch()
+        step("start")
         started = CMClockGetTime(CMClockGetHostTimeClock()).seconds
         session.startRunning()
-        CameraReport.shared.note(["set": opened, "angle": output.connection(with: .video).map { Double($0.videoRotationAngle) } ?? -1, "turning": turning.told])
+        step("started")
+        CameraReport.shared.note(["set": opened, "angle": output.connection(with: .video).map { Double($0.videoRotationAngle) } ?? -1, "turning": turning.told], opening: opening)
         if chosen, #available(iOS 26.0, *) { hold(camera, to: shape, tries: 8) }
-        else { CameraReport.shared.camera(camera) }
+        else { CameraReport.shared.camera(camera, opening: opening) }
+    }
+
+    /// Why a session stops by itself, for the report.
+    private func watch() {
+        let opening = opening
+        let tell = { (name: Notification.Name, what: String, key: String) in
+            NotificationCenter.default.addObserver(forName: name, object: self.session, queue: nil) { note in
+                CameraReport.shared.step(note.userInfo?[key].map { "\(what): \($0)" } ?? what, opening: opening)
+            }
+        }
+        watching = [
+            tell(AVCaptureSession.runtimeErrorNotification, "error", AVCaptureSessionErrorKey),
+            tell(AVCaptureSession.wasInterruptedNotification, "interrupted", AVCaptureSessionInterruptionReasonKey),
+            tell(AVCaptureSession.interruptionEndedNotification, "goes on", ""),
+        ]
     }
 
     /// The camera must be locked.
@@ -589,18 +710,19 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     private func shapeAgain(_ camera: AVCaptureDevice, _ shape: String?) {
         guard let ratio = CameraList.ratios.first(where: { $0.name == shape })?.ratio, camera.dynamicAspectRatio != ratio,
               camera.activeFormat.supportedDynamicAspectRatios.contains(ratio) else { return }
+        let opening = opening
         camera.setDynamicAspectRatio(ratio) { time, error in
-            CameraReport.shared.note(["shapeSet": ["at": time.seconds, "error": error.map { String(describing: $0) } ?? "none"]], among: "shapes")
+            CameraReport.shared.note(["shapeSet": ["at": time.seconds, "error": error.map { String(describing: $0) } ?? "none"]], opening: opening, among: "shapes")
         }
     }
 
     /// Setting up a session puts a format's first shape back: looked at for a while, and asked for again.
     @available(iOS 26.0, *)
     private func hold(_ camera: AVCaptureDevice, to shape: String?, tries: Int) {
-        CameraReport.shared.camera(camera)
+        CameraReport.shared.camera(camera, opening: opening)
         guard tries > 0, shape != nil else { return }
-        queue.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self, self.session.isRunning else { return }
+        desk.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, !self.isStopped else { return }
             if (try? camera.lockForConfiguration()) != nil {
                 self.shapeAgain(camera, shape)
                 camera.unlockForConfiguration()
@@ -633,7 +755,7 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
             let size = (width: CVPixelBufferGetWidth(image), height: CVPixelBufferGetHeight(image))
             if came.map({ $0 != size }) ?? true {
                 came = size
-                CameraReport.shared.note(["size": "\(size.width) x \(size.height)", "after": time - started], among: "frames")
+                CameraReport.shared.note(["size": "\(size.width) x \(size.height)", "after": time - started], opening: opening, among: "frames")
             }
         }
         // One for each 1/15 s, as createFramePicker (camera-source.ts).
@@ -656,18 +778,41 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
     func take() -> FrameFeed.Next {
         lock.lock()
         defer { lock.unlock() }
-        while ready.isEmpty, !stopped { lock.wait() }
+        let until = Date(timeIntervalSinceNow: Self.patience)
+        while ready.isEmpty, !stopped {
+            guard lock.wait(until: until) || !ready.isEmpty || stopped else {
+                CameraReport.shared.step("no frame for \(Self.patience) s", opening: opening)
+                return .failed(Failure.noFrames)
+            }
+        }
         return stopped ? .end : .frame(ready.removeFirst())
+    }
+
+    private var isStopped: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return stopped
     }
 
     func stop() {
         lock.lock()
-        let first = !stopped
         stopped = true
         ready = []
         lock.broadcast()
         lock.unlock()
-        if first { queue.async { self.session.stopRunning() } }
+    }
+
+    func end() {
+        stop()
+        watching.forEach(NotificationCenter.default.removeObserver)
+        watching = []
+        output.setSampleBufferDelegate(nil, queue: nil)
+        session.stopRunning()
+        session.beginConfiguration()
+        session.inputs.forEach(session.removeInput)
+        session.outputs.forEach(session.removeOutput)
+        session.commitConfiguration()
+        CameraReport.shared.step("closed", opening: opening)
     }
 
     private func convert(_ image: CVPixelBuffer, time: Double) -> VideoFrameReader.Frame? {
@@ -699,17 +844,41 @@ final class CameraFeed: NSObject, FrameSupply, AVCaptureVideoDataOutputSampleBuf
 
 #if DEBUG && targetEnvironment(simulator)
 /// A video played for the camera the simulator lacks: its frames at their own
-/// times, the first and the last one held still.
-final class VideoAsCamera: FrameSupply, @unchecked Sendable {
+/// times, the first and the last one held still. -CFOPCameraSlow <seconds>
+/// makes each take as long to open, and -CFOPCameraStuck <number> one never.
+final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     private static let still = 8.0
+    let opened: [String: Any]
+    private let opening: Int
     private let feed: FrameFeed
     private let started = ProcessInfo.processInfo.systemUptime
     private var given = 0
-    private var coming: VideoFrameReader.Frame?
     private var last: VideoFrameReader.Frame?
     private var stopped = false
+    /// How many are open: never more than one.
+    private static var open = 0
 
-    init(reader: VideoFrameReader) { feed = FrameFeed(reader: reader) }
+    init(path: String, shortSide: Int, opening: Int, opened: [String: Any], step: (String) -> Void) throws {
+        step("open the video")
+        let defaults = UserDefaults.standard
+        if defaults.integer(forKey: "CFOPCameraStuck") == opening { DispatchSemaphore(value: 0).wait() }
+        Thread.sleep(forTimeInterval: defaults.double(forKey: "CFOPCameraSlow"))
+        let ready = DispatchSemaphore(value: 0)
+        let made = Made()
+        Task.detached {
+            made.reader = await Result { try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: shortSide) }
+            ready.signal()
+        }
+        ready.wait()
+        feed = FrameFeed(reader: try made.reader!.get())
+        self.opened = opened
+        self.opening = opening
+        Self.open += 1
+        step("open: \(Self.open)")
+        CameraReport.shared.note(["set": opened], opening: opening)
+    }
+
+    private final class Made: @unchecked Sendable { var reader: Result<VideoFrameReader, Error>? }
 
     func take() -> FrameFeed.Next {
         let at = Double(given) / 15
@@ -725,6 +894,18 @@ final class VideoAsCamera: FrameSupply, @unchecked Sendable {
     func stop() {
         stopped = true
         feed.stop()
+    }
+
+    func end() {
+        stop()
+        Self.open -= 1
+        CameraReport.shared.step("closed", opening: opening)
+    }
+}
+
+private extension Result where Failure == Error {
+    init(_ make: () async throws -> Success) async {
+        do { self = .success(try await make()) } catch { self = .failure(error) }
     }
 }
 #endif

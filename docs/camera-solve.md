@@ -35,7 +35,7 @@ go of, and a running solve is dropped.
 
 | Module | What it does |
 | --- | --- |
-| `lib/camera/camera-source.ts` | one interface for a camera: 15 frames a second, upright, 540 px on the short side (1080 for the widest view), not mirrored, each with its own time |
+| `lib/camera/camera-source.ts` | one interface for a camera: 15 frames a second, upright, 540 px on the short side (1440 for a wide view), not mirrored, each with its own time |
 | `lib/camera/page-camera.ts` | by `getUserMedia` (ウェブ) |
 | `lib/camera/native-camera.ts`, `CameraFramesPlugin.swift` | by AVFoundation (アプリ, the default), fetched from `cfop-camera://next` |
 | `lib/camera/camera-view.ts` | which camera, format and shape see the most |
@@ -56,8 +56,8 @@ began. Without the two the clock ran on in 7 of 16 tries at 10 frames a
 second; `verify-video-reader.mts --missed` checks it down to 5.
 
 The app's camera takes 30 frames a second on a queue of its own and hands on
-every other one, up to 60 MB of them waiting while the page is busy (30 of
-540 x 960, 10 of 1080 x 1440). Center
+every other one, up to 100 MB of them waiting while the page is busy (48 of
+540 x 960, 12 of 1440 x 1440). Center
 Stage and stabilization are off and the frame rate is fixed, also in a dim
 room. The picture's
 way up is taken once, when the camera opens.
@@ -79,7 +79,7 @@ JPEGs are 135 to 200 KB each, by the picture:
 
 As pixels they would be 3.7 GB.
 
-That is for 540 px. Of a frame 1080 px wide only the part round the cube is
+That is for 540 px. Of a frame 1440 px wide only the part round the cube is
 held for later (2.2 times the square it was last looked for in), which is no
 more; every whole frame, for unread solves, is.
 
@@ -98,7 +98,7 @@ its sensor lies on the screen as it stands. A format there is only in 10 bits
 is read as 8-bit, and taken after one that is 8-bit.
 
 `widestView` takes what sees the largest part of a wall, and of those that see
-the same (2 %) the smallest that still gives 1080 px. On an upright screen it
+the same (2 %) the smallest that still gives 1440 px. On an upright screen it
 never takes a lying picture, nor anywhere one that sees less than 標準 across
 or down. The plugin then sets that format, the correction, the shape and the
 least zoom. iOS may put a format's first shape back while the session is set
@@ -114,6 +114,17 @@ iOS's rotation coordinator for the web view's layer: as the screen stands, not
 by gravity, which says little of a phone leaning back. Turned to its other
 side before a solve, the screen opens the camera again.
 
+### Opened again
+
+Another view, a foldable opened or closed, a screen turned, the app left and
+come back to: each closes the camera and opens it again. All of that is done
+on one queue (`CameraDesk`), the one before closed for good before the next is
+begun, and one asked for meanwhile is not begun at all. That queue is not the
+one frames come on: closing a session waits for those, so one closed there
+never ends and the next never starts. An opening that takes over 6 s, or a
+camera that gives no frame for 5 s, is told as カメラを始められませんでした with
+もう一度試す, which begins on a queue of its own.
+
 ### What the phone says
 
 Each opening writes `Library/Application Support/camera-report.json` in the
@@ -121,7 +132,8 @@ app's own storage, never a picture and never in a backup: every camera with
 all its formats and why one was dropped (`dropped`), what the page was
 offered, how the screen stands, which cameras look at the user, and for the
 last 12 openings what was asked for (`asked`), what was set (`set`), what the
-camera is a while later (`is`), the turns iOS gives (`turning`) and the size
+camera is a while later (`is`), each step with its ms before it is begun
+(`steps`), the turns iOS gives (`turning`) and the size
 of the frames as they came (`frames`).
 
 ```sh
@@ -140,13 +152,13 @@ usual one it takes otherwise.
 
 ### A cube small in it
 
-A wide view shows the cube at about 0.4 of its size, so its frames are 1080 px
+A wide view shows the cube at about 0.4 of its size, so its frames are 1440 px
 on the short side. The networks see a cut of the same size as before; the
 whole frame costs its way to the page and the half-size copy made for smooth
 cuts.
 
 `--small` of the checks below shrinks a solve in a larger picture. The cube
-should be 100 px wide or more, at 540 px as at 1080; below about 75 px it is
+should be 100 px wide or more, whatever the frame's size; below about 75 px it is
 no longer followed. キューブ in the measurements says how wide it was. A frame
 costs about the same at either size.
 
@@ -234,6 +246,10 @@ xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
   -CFOPCameraFile <path in the app's container> -CFOPCameraScramble "<scramble>" \
   -CFOPCameraList <path of a JSON list>
 ```
+
+`-CFOPCameraAgain <times>` opens the camera again and again at uneven moments,
+`-CFOPCameraSlow <seconds>` makes each opening take as long and
+`-CFOPCameraStuck <number>` makes that one hang.
 
 The list stands in for the phone's cameras (`PhoneCamera[]` of
 `camera-view.ts`); without it the view is 標準.

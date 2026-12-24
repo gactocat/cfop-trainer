@@ -1,7 +1,7 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { SHORT_SIDE } from '@/lib/video-frames/frame-source';
 import { CameraError, type CameraFacing, type CameraSource, type OpenedCamera } from './camera-source';
-import { focalOf, seenAlong, WIDE_SHORT_SIDE, shapeOfFrame, viewFor, type CameraLens, type CameraWidth, type PhoneCamera, type SensorShape } from './camera-view';
+import { acrossTheWidth, focalOf, seenAlong, WIDE_SHORT_SIDE, shapeOfFrame, viewFor, type CameraLens, type CameraWidth, type PhoneCamera, type SensorShape } from './camera-view';
 
 // The camera by AVFoundation (CameraFramesPlugin.swift, only in a build with
 // the reader's networks): frames are taken on a queue of the app's own, so a
@@ -31,10 +31,11 @@ interface SetCamera {
 interface CameraFramesPlugin {
   cameras(): Promise<{ cameras: PhoneCamera[] }>;
   /** Without a camera of those, the wide one at 1280 x 720. */
-  open(options: { facing: CameraFacing; shortSide: number; camera?: string; format?: number; shape?: SensorShape }): Promise<Partial<SetCamera>>;
+  open(options: { facing: CameraFacing; shortSide: number; camera?: string; format?: number; shape?: SensorShape }): Promise<Partial<SetCamera> & { opening: number }>;
   /** Another camera looks at the user now: a foldable was opened or closed. */
   addListener(event: 'moved', listener: () => void): Promise<PluginListenerHandle>;
-  close(): Promise<void>;
+  /** The camera opened by that number; nothing where another was opened since. */
+  close(options: { opening: number }): Promise<void>;
   /** The battery, 0 to 1, null where it is not told. */
   device(): Promise<{ battery: number | null; thermal: ThermalState }>;
   /** One file of a solve that could not be read, in the app's own storage, never in a backup. */
@@ -53,17 +54,19 @@ const FRAME_URL = 'cfop-camera://next';
 export interface CameraNews { cameras?: PhoneCamera[]; opened?: OpenedCamera }
 
 export async function openNativeCamera(facing: CameraFacing, view: CameraWidth, upright: boolean, onNews: (news: CameraNews) => void = () => {}): Promise<CameraSource> {
-  const { cameras } = await CameraFrames.cameras().catch(() => ({ cameras: [] as PhoneCamera[] }));
+  const { cameras: told } = await CameraFrames.cameras().catch(() => ({ cameras: [] as PhoneCamera[] }));
+  const cameras = told.map(acrossTheWidth);
   onNews({ cameras });
   const choice = viewFor(view, cameras, facing, upright);
   const shortSide = view === 'standard' ? SHORT_SIDE : WIDE_SHORT_SIDE;
   const chosen = choice && { camera: choice.camera.id, format: choice.format.index, ...(choice.shape && { shape: choice.shape }) };
-  let set: Partial<SetCamera> | undefined;
+  let set: Awaited<ReturnType<CameraFramesPlugin['open']>> | undefined;
   try {
     if (chosen) {
       // A camera that will not be set as it said it could be is better narrow than not at all.
       set = await CameraFrames.open({ facing, shortSide, ...chosen }).catch((error: { code?: string }) => {
-        if (error.code === 'denied') throw error;
+        // Not after a camera that hangs, nor when another was asked for since.
+        if (error.code === 'denied' || error.code === 'slow' || error.code === 'left') throw error;
         console.warn('The widest view could not be opened', error);
         return undefined;
       });
@@ -73,6 +76,7 @@ export async function openNativeCamera(facing: CameraFacing, view: CameraWidth, 
     const code = (error as { code?: string }).code;
     throw new CameraError(code === 'denied' || code === 'none' ? code : 'failed', error);
   }
+  const { opening } = set;
   const preview = document.createElement('canvas');
   const context = preview.getContext('2d', { alpha: false })!;
   let closed = false;
@@ -116,7 +120,7 @@ export async function openNativeCamera(facing: CameraFacing, view: CameraWidth, 
     close() {
       if (closed) return;
       closed = true;
-      void CameraFrames.close();
+      void CameraFrames.close({ opening });
     },
   };
 }

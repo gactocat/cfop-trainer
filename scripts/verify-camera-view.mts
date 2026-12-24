@@ -6,7 +6,7 @@
 // side asked for, on made-up phones after Apple's descriptions. Their degrees are
 // near the real ones, not measured; a phone tells its own.
 import assert from 'node:assert/strict';
-import { focalOf, lies, seenAlong, shapeOfFrame, standardView, viewFor, viewsOf, wallSeen, widestOf, widestView, type CameraFormat, type PhoneCamera } from '@/lib/camera/camera-view';
+import { acrossTheWidth, focalOf, lies, seenAlong, shapeOfFrame, standardView, viewFor, viewsOf, wallSeen, widestOf, widestView, type CameraFormat, type PhoneCamera } from '@/lib/camera/camera-view';
 
 const format = (index: number, width: number, height: number, fov: number, fps = 60): CameraFormat => ({ index, width, height, fov, fps, shapes: [] });
 /** The degrees across a side of a square sensor's picture cut to a shape. */
@@ -38,7 +38,7 @@ assert.deepEqual(picked([camera('small', 'front', 'wide', [format(0, 640, 480, 7
 
 // A square front sensor (iPhone 17): all of it.
 const seventeen = [camera('front square', 'front', 'ultra-wide', [format(0, 1280, 720, 58), square(1, 1280, 75), square(2, 1920, 75), square(3, 4032, 75)]), ...back];
-assert.deepEqual(picked(seventeen, 'front'), ['front square', 1, '1:1', 1280, 1280]);
+assert.deepEqual(picked(seventeen, 'front'), ['front square', 2, '1:1', 1920, 1920]);
 // Its 4032 format offers only 4:3 and 3:4, whose view is smaller.
 const photo = square(3, 4032, 75);
 assert.deepEqual(widestOf([camera('photo', 'front', 'ultra-wide', [{ ...photo, shapes: photo.shapes.slice(0, 2) }])])?.shape, '3:4');
@@ -94,6 +94,14 @@ assert.deepEqual([widestView(onItsSide, 'front', false)?.ratio, widestView(onIts
 const ten = shaped([one(75)], { tenBit: true }), both = { ...ten, formats: [...ten.formats, { ...ten.formats[0], index: 1, tenBit: false }] };
 assert.equal(widestView([ten, plain], 'front')?.shape, '1:1');
 assert.equal(widestView([both, plain], 'front')?.format.index, 1);
+// An iPhone Duo's own words: the outer sensor lies, so upright its 3:4 is a lying picture; the inner one stands and gives the degrees across its other side.
+const outerShapes: Shape[] = [one(85.3), { shape: '16:9', fov: 85.3 }, { shape: '9:16', fov: 54.8 }, { shape: '4:3', fov: 85.3 }, { shape: '3:4', fov: 69.3 }];
+const innerShapes: Shape[] = [one(74.1), { shape: '16:9', fov: 46 }, { shape: '9:16', fov: 74.1 }, { shape: '4:3', fov: 59.1 }, { shape: '3:4', fov: 74.1 }];
+const closed = [{ ...shaped(outerShapes), turned: true }, { ...plain, turned: true }].map(acrossTheWidth), opened = [{ ...shaped(innerShapes), turned: false }, plain].map(acrossTheWidth);
+for (const [phone, upright] of [[closed, true], [closed, false], [opened, true], [opened, false]] as const) assert.equal(widestView(phone, 'front', upright)?.ratio, '1:1');
+assert.deepEqual(viewsOf(closed, 'front').map((view) => [view.ratio, view.shape, Math.round(view.seen.across), Math.round(view.seen.down)]),
+  [['1:1', '1:1', 85, 85], ['3:4', '4:3', 69, 85], ['9:16', '16:9', 55, 85], ['4:3', '3:4', 85, 69], ['16:9', '9:16', 85, 55]]);
+assert.deepEqual(viewsOf(opened, 'front', false).map((view) => [view.ratio, view.shape, Math.round(view.seen.across), Math.round(view.seen.down)]).slice(0, 3), [['1:1', '1:1', 74, 74], ['4:3', '4:3', 74, 59], ['16:9', '16:9', 74, 46]]);
 // Frames in another shape than asked for tell their own degrees.
 assert.deepEqual(shapeOfFrame(five[0].formats[0], 1920, 1440), lying);
 assert.equal(shapeOfFrame(five[0].formats[0], 1000, 900), null);

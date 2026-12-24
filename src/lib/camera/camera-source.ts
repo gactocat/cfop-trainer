@@ -1,5 +1,5 @@
 // Frames from a camera for the reader (docs/camera-solve.md): 15 a second,
-// upright, the short side 540 px (1080 with the widest view), never mirrored,
+// upright, the short side 540 px (1440 with a wide view), never mirrored,
 // each with its own time.
 // Two ways give the same thing, so that one build can compare them: the web
 // view's own camera (page-camera.ts, which a website could use too) and
