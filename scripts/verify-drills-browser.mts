@@ -114,7 +114,8 @@ async function gates(browser: Browser) {
     assert.equal(await page.locator('#drills').count(), 0, `${who}: no Drills on the top page`);
     for (const path of ['/drills/f2l-lookahead', '/drills/pll-2side']) {
       await page.goto(`${BASE}${path}`);
-      await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+      // The top page in the reader's language (docs/i18n.md).
+      await page.waitForURL((url) => ['/', '/ja'].includes(url.pathname), { timeout: 15_000 });
     }
     await context.close();
   }
@@ -201,6 +202,30 @@ async function readFigures(page: Page) {
   return figures;
 }
 
+/** The moves in notation under the line: four pairs in order, a move for each dot on the line, judged and stopped as the figures say. */
+async function movesByPair(page: Page, figures: Record<string, string>) {
+  const read = await page.locator('[data-ui="LookaheadDrill.result"]').evaluate((result) => {
+    const all = (ui: string) => [...result.querySelectorAll(`[data-ui="${ui}"]`)];
+    return {
+      stages: all('DrillMoves.pair').map((pair) => (pair as HTMLElement).dataset.stage),
+      moves: all('DrillMoves.move').map((move) => (move as HTMLElement).dataset.beat ?? null),
+      stops: all('DrillMoves.stop').map((stop) => stop.textContent?.match(/[\d.:]+/)?.[0]),
+      dots: result.querySelectorAll('[data-ui="DrillTimeline"] [aria-hidden].relative > span.-translate-y-1\\/2').length,
+      wide: all('DrillMoves').some((list) => list.scrollWidth > list.clientWidth),
+    };
+  });
+  assert.ok(read.stages.join() === 'f2l1,f2l2,f2l3,f2l4' || /^layer[12],layer[12]$/.test(read.stages.join()), `by pair: ${read.stages}`);
+  assert.ok(read.moves.length > 0 && read.moves.length === read.dots, `a move for each dot: ${read.moves.length}, ${read.dots}`);
+  assert.equal(read.wide, false, 'the moves wrap within the card');
+  if (figures['On beat']) {
+    assert.equal(`${Math.round((read.moves.filter((beat) => beat === 'on').length / read.moves.length) * 100)}%`, figures['On beat'], 'as many on the beat as the figure says');
+  } else {
+    assert.ok(read.moves.every((beat) => beat === null), 'no beat to be on');
+    assert.equal(String(read.stops.length), figures.Stops, 'every stop among the moves');
+  }
+  if (read.stops.length) assert.ok(read.stops.includes(figures['Longest gap']), `the longest gap among the stops: ${read.stops}`);
+}
+
 async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dark', full: boolean) {
   const { context, page } = await open(browser, 'developer', { width, scheme, drills: { lookaheadMode: 'metronome', bpm: 90 } });
   await page.goto(`${BASE}/drills/f2l-lookahead`);
@@ -218,6 +243,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   let figures = await readFigures(page);
   console.log('on the beat:', figures);
   // The page's lights are drawn a frame at a time; a busy frame may put one move off (the tolerance at 120 BPM is 100 ms).
+  await movesByPair(page, figures);
   assert.ok(parseInt(figures['On beat']) >= 90, 'on the beat');
   assert.equal(figures.Missed, '0');
   assert.ok(await page.getByText(ja['drills.lookahead.passed'].replace('{bpm}', '95')).count(), 'passed: 95 BPM next');
@@ -235,6 +261,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
   figures = await readFigures(page);
   console.log('two beats left out:', figures);
+  await movesByPair(page, figures);
   assert.ok(Number(figures.Missed) >= 2, 'the two beats left out');
   assert.ok(Number(figures['Longest gap']) >= 1.2, 'two beats and more at 90 BPM');
   assert.ok(await page.getByText(ja['drills.lookahead.notPassed']).count(), 'not passed');
@@ -250,6 +277,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
   figures = await readFigures(page);
   console.log('no stops, one pause:', figures);
+  await movesByPair(page, figures);
   assert.equal(figures.Stops, '1');
   assert.ok(Number(figures['Longest gap']) >= 1.5 && Number(figures['Longest gap']) < 1.8, 'the pause');
   assert.ok(await page.getByText(ja['drills.lookahead.stopped']).count());

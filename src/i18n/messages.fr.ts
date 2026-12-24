@@ -865,6 +865,7 @@ export const fr: TranslatedMessages = {
   "drillGuide.lookahead.stops": "Arrêts de 1 s ou plus",
   "drillGuide.lookahead.gap": "Le plus long temps entre deux mouvements",
   "drillGuide.lookahead.f2l": "Du premier mouvement à F2L fini",
+  "drillGuide.lookahead.moves": "Les mouvements de chaque paire, notés avec {bottom} en bas et {front} devant ; une rotation du cube entier n’est pas détectée",
   "drillGuide.tps": "Mouvements par seconde",
   "drillGuide.session": "La session : dix essais, une barre chacun",
   "drillGuide.twoSide.result": "Correct : la part des cas bien nommés",

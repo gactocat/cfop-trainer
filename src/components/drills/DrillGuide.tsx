@@ -46,11 +46,11 @@ export function DrillUseGuide({ guide, params, hidden, phase }: { guide: UseGuid
 }
 
 /** The band for a result: what each figure on it means, named as the figures are. */
-export function DrillResultGuide({ summary, rows }: { summary: MessageKey; rows: readonly (readonly [figure: string, text: MessageKey])[] }) {
+export function DrillResultGuide({ summary, params, rows }: { summary: MessageKey; params?: Params; rows: readonly (readonly [figure: string, text: MessageKey])[] }) {
   const { t } = useT();
   return (
     <DrillGuide title={t('drillGuide.result')} summary={t(summary)} keepSummary
-      rows={rows.map(([figure, text]) => ({ label: figure, text: t(text), figure: true }))} />
+      rows={rows.map(([figure, text]) => ({ label: figure, text: t(text, params), figure: true }))} />
   );
 }
 

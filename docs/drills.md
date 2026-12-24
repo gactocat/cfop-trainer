@@ -77,9 +77,24 @@ at most), since its times carry Bluetooth's delay. The result shows:
 - No stops: Stops, Longest gap, F2L time, TPS.
 
 Under the figures, the attempt on a line in time: the beats as ticks (red
-where missed), each move a dot (green on the beat, amber off it), the stops
-shaded. Ten attempts make a session; the eleventh starts a new one, and so
-does choosing the other way of drilling, so a session is all of one way.
+where missed), each move a mark (a green dot on the beat, an amber ring off
+it), the stops shaded, and each pair's stretch named over it.
+
+Under the line, the moves in notation, a row a pair
+(`lib/drills/lookahead-moves.ts`, `DrillMoves`): each move over its mark
+from the line, a red bar for a beat without a move, and a stop as its
+seconds before the move it kept waiting, so one before a pair's first move
+starts that pair's row (the beats inside a stop have no bars of their own).
+The pairs are split as a solve's stages are, a layer at a time included,
+with the slot's two colours under the name. The moves are the drill's, one
+for each mark: two U a beat apart are two, R L together one. They are read
+as a solve's are, held as F2L Solve reads it (the scramble's holding turned
+over, the cross at the bottom; a slice turns it), and the guide band says
+which colours are at the bottom and in front. A cube reports no rotation,
+so a y on the way is not seen and the moves after it are written from the
+first holding. An attempt left before F2L is done has no result.
+
+Ten attempts make a session; the eleventh starts a new one, and so does choosing the other way of drilling, so a session is all of one way.
 Its panel names the session's tempo (the first attempt's: "Session · 90
 BPM") and shows its attempts side by side, numbered 1 to 10, one measure a
 chart, named over it with what the colours mean: with a metronome, the

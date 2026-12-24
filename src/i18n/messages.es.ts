@@ -873,6 +873,7 @@ export const es: TranslatedMessages = {
   "drillGuide.lookahead.stops": "Veces sin mover durante 1 s o más",
   "drillGuide.lookahead.gap": "El tiempo más largo entre dos movimientos",
   "drillGuide.lookahead.f2l": "Desde el primer movimiento hasta F2L resuelto",
+  "drillGuide.lookahead.moves": "Los movimientos de cada par, escritos con {bottom} abajo y {front} delante; no se detecta si giras el cubo entero",
   "drillGuide.tps": "Movimientos por segundo",
   "drillGuide.session": "La sesión: diez intentos, una barra cada uno",
   "drillGuide.twoSide.result": "Correct: la parte de casos acertados",

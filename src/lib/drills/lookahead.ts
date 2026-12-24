@@ -22,8 +22,8 @@ export interface TimedQuarter {
   hostTime: number;
 }
 
-/** A move's start and end on the page's clock, ms. */
-export interface DrillMove { at: number; end: number }
+/** A move's start and end on the page's clock, ms, and the first and last of the quarters it is made of. */
+export interface DrillMove { at: number; end: number; first: number; last: number }
 
 /** Quarters this close (ms) on one axis are one move: a half turn, a slice, both hands at once. */
 export const MOVE_JOIN_MS = 150;
@@ -46,13 +46,13 @@ export function drillMoves(quarters: readonly TimedQuarter[]): DrillMove[] {
   const offset = Math.min(...quarters.map((q) => q.hostTime - q.cubeTime));
   const moves: DrillMove[] = [];
   let lastAxis = -1;
-  for (const q of quarters) {
+  quarters.forEach((q, i) => {
     const t = q.cubeTime + offset;
     const last = moves[moves.length - 1];
-    if (last && AXIS[q.face] === lastAxis && t - last.end <= MOVE_JOIN_MS) last.end = t;
-    else moves.push({ at: t, end: t });
+    if (last && AXIS[q.face] === lastAxis && t - last.end <= MOVE_JOIN_MS) Object.assign(last, { end: t, last: i });
+    else moves.push({ at: t, end: t, first: i, last: i });
     lastAxis = AXIS[q.face];
-  }
+  });
   return moves;
 }
 
