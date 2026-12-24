@@ -1,0 +1,98 @@
+# Frames from a video (spike)
+
+Can the iOS app take a video from the photo library and give the page its
+frames, for a reader that turns a filmed solve into turns? This branch
+answers only that. It is a trial: nothing here ships.
+
+**Yes, the native way.** The system's photo picker, AVAssetReader and
+VideoToolbox, with each frame fetched from a URL scheme of the app's own.
+
+## What a frame is
+
+15 a second, each with its own time in the video, upright, the short side
+540 px, 8-bit SDR (BT.709), RGBA. `VideoFrameReader.swift` and `pickFrames`
+in `frame-source.ts` keep the source frame nearest to each 1/15 s, leaning to
+an even step so that a 30 fps video's jitter does not give steps of 33 and
+100 ms.
+
+## The ways compared
+
+The sample is 50.1 s of 1080 x 1920 HEVC, 30 fps, HLG with Dolby Vision, 97 MB.
+Reference: `avconvert` to SDR, then ffmpeg. **Simulator on a Mac**, so the
+speeds only rank the ways.
+
+| Way | Tone-maps | Off the reference (of 255) | ms a frame | Frames | Largest gap |
+| --- | --- | --- | --- | --- | --- |
+| Native, 540 x 960 | yes | 2.4 | 4.5 | 752 of 752 | 68 ms |
+| Native, 1080 x 1920 | yes | not measured | 4.8 | 752 of 752 | 68 ms |
+| Native, base64 over the bridge | yes | as native | 15 | 752 of 752 | 68 ms |
+| WebCodecs on the original | **no** | 30 | 12 to 13 | 752 of 752 | 68 ms |
+| WebCodecs on the web picker's copy | yes, iOS did | 2.5 | 13 | 752 of 752 | 68 ms |
+| `<video>`, seeking | yes, brighter | 9.0 | 32 to 100 | 752 of 752 | 68 ms |
+| `<video>`, playing | yes | not measured | 67 at best | drops some | 135 ms |
+
+- The times are ffprobe's to the microsecond in the native and WebCodecs
+  ways, with no frame dropped or repeated. Each seek frame shows the
+  moment its time says, but seeking takes the frame on screen at each 1/15 s,
+  not the nearest.
+- Playing runs in real time, so it can never be under 28 ms a frame.
+- The reader got the confirmed solve from native, WebCodecs (on the copy) and
+  seeking; seeking only just, as its brightness uses up the margin.
+
+## The pickers
+
+- **Native** (`PHPicker`, `preferredAssetRepresentationMode = .current`): the
+  original file, byte for byte, in 0.2 s, still HDR. No permission prompt.
+- **Web** (`<input type="file" accept="video/*">`): WebKit asks the picker for
+  the "compatible" version, and iOS re-encodes the whole video to H.264 SDR
+  (101 MB) while the picker stays open, about 15 to 45 s on the simulator. The
+  page gets no progress and cannot ask for the original. "Choose File" gives
+  the original, which WebCodecs then shows in the wrong colours.
+
+## Odd cases
+
+| Case | Native | Web |
+| --- | --- | --- |
+| Cancelled | `canceled`, nothing changes | `cancel` event, the same |
+| Landscape, 60 fps, 4K HDR 60 fps, 240 fps | right size, 15 a second, even | the same |
+| Background in the middle | goes on where it was | goes on where it was |
+| Only in iCloud | downloads first, with progress (not tried) | iOS downloads first (not tried) |
+| Slow motion from the camera | not tried: Photos may hand over the slowed version | not tried |
+
+On a device iOS takes the video decoder from an app in the background, which
+the simulator does not. `FrameFeed` then waits and starts the reader again
+after the last frame; the restart itself is checked and gives the same frames.
+
+## App Store
+
+- Native: `PHPicker` runs outside the app, so no usage string and no prompt.
+  No new entry in the privacy manifest: the frames stay on the device, and
+  the copy of the video is in the temporary folder until the screen closes.
+  (`MemoryWatch` is for this test only.)
+- Web: on a device the input's menu also offers the camera, which needs
+  `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`. Without them
+  iOS ends the app when it is chosen.
+
+## The test screen
+
+Developer mode in the iOS app: Settings, Admin console, 動画のコマ
+(`/video-frames`, `VideoFramesTest.tsx`). On the simulator it also opens
+without an account, and launch arguments run it without a tap:
+
+```sh
+xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
+  -CapacitorStorage.cfop:last-screen:v1 /video-frames \
+  -CFOPVideoFile <path in the app's container> \
+  -CFOPVideoWays native,native1080,bridge,webcodecs,seek,play -CFOPVideoDump NO
+```
+
+Each way logs a line `[cfop] video-frames {...}`. `-CFOPVideoDump YES` writes
+what the page got to the app's temporary folder. Never commit a video, a
+frame or anything read from one.
+
+## Still to measure on a phone
+
+Time a frame and in total, memory, the colours of VideoToolbox's conversion
+there (the simulator uses the Mac's), the web picker's wait, a real slow
+motion video, one only in iCloud, and the background with the decoder taken
+away.

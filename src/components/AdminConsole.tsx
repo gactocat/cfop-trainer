@@ -37,6 +37,7 @@ const DEV_CUBE_ICON = (
   </Icon>
 );
 // A line of a signal for the cube monitor.
+const VIDEO_ICON = <Icon><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11" /><rect x="2" y="6" width="14" height="12" rx="2" /></Icon>;
 const CUBE_MONITOR_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
 // A tray for the inquiries the contact form brings.
 const INQUIRIES_ICON = <Icon><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Icon>;
@@ -184,6 +185,15 @@ function DevModeSettings() {
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(CUBE_MONITOR_ICON)}
           <span className="min-w-0 flex-1 text-sm font-medium">{t('cubeMonitor.title')}</span>
+          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        </Link>
+      )}
+      {/* A spike (docs/video-frames.md), in the iOS app only and in Japanese only. */}
+      {enabled && process.env.NEXT_PUBLIC_NATIVE_APP === '1' && (
+        <Link href="/video-frames" data-ui="DevModeSettings.videoFrames"
+          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+          {rowIcon(VIDEO_ICON)}
+          <span className="min-w-0 flex-1 text-sm font-medium">動画のコマ</span>
           <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
         </Link>
       )}

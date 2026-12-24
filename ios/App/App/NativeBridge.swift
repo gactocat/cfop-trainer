@@ -4,6 +4,7 @@ import CryptoKit
 import Security
 import StoreKit
 import UIKit
+import WebKit
 
 @objc(NativeBridgePlugin)
 public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -225,6 +226,8 @@ class TrainerViewController: CAPBridgeViewController {
     private static let background = UIColor(named: "PageBackground") ?? .systemBackground
     private var cover: UIView?
     private let bridgePlugin = NativeBridgePlugin()
+    // A spike, for developer mode's Video frames screen (docs/video-frames.md).
+    private let videoFrames = VideoFramesPlugin()
     /// The side strip last sent to the page, nil where there is none.
     private(set) var sideStrip: [String: Any]?
     private var sideStripTimer: Timer?
@@ -236,6 +239,12 @@ class TrainerViewController: CAPBridgeViewController {
     }
 
     override func router() -> Router { StaticExportRouter() }
+
+    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let configuration = super.webViewConfiguration(for: instanceConfiguration)
+        configuration.setURLSchemeHandler(videoFrames.scheme, forURLScheme: FrameScheme.name)
+        return configuration
+    }
 
     // Open where the app was left, when that page is still in this build.
     override func instanceDescriptor() -> InstanceDescriptor {
@@ -258,6 +267,7 @@ class TrainerViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(bridgePlugin)
+        bridge?.registerPluginInstance(videoFrames)
         guard let webView else { return }
         // Edge swipe back and forward, as in Safari, on every screen (a timer
         // left this way is dropped, not recorded: useNativeTimer).

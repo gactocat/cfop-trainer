@@ -1,0 +1,61 @@
+// Frames of a video for the reader: 15 a second, upright, the short side 540
+// px, 8-bit SDR. A spike (docs/video-frames.md): the native way and the web
+// ways give the same thing, so they can be compared.
+
+export const FRAMES_PER_SECOND = 15;
+export const SHORT_SIDE = 540;
+
+export interface VideoFrameData {
+  /** The frame's own time in the video, seconds. */
+  time: number;
+  width: number;
+  height: number;
+  /** RGBA, no padding. */
+  data: Uint8ClampedArray;
+}
+
+export interface VideoFrameInfo {
+  codec: string;
+  hdr: boolean | null;
+  duration: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  width: number;
+  height: number;
+  expected: number;
+}
+
+export interface FrameSource {
+  info: VideoFrameInfo;
+  /** The next frame in time order, null after the last. */
+  next(): Promise<VideoFrameData | null>;
+  close(): Promise<void>;
+}
+
+/** The size frames come out at: the short side 540, never larger than the video. */
+export function outputSize(width: number, height: number, shortSide = SHORT_SIDE): { width: number; height: number } {
+  const scale = Math.min(1, shortSide / Math.min(width, height));
+  return { width: Math.round((width * scale) / 2) * 2, height: Math.round((height * scale) / 2) * 2 };
+}
+
+/** How many frames a video of this length has at 15 a second: every k / 15 before its end. */
+export const expectedFrames = (duration: number) => Math.ceil(duration * FRAMES_PER_SECOND - 1e-6);
+
+/**
+ * The frames to keep of a video's own, as indices into its sorted times: the
+ * nearest to each 1/15 s, leaning to an even step after the last one, never
+ * one twice. As VideoFrameReader.swift picks them.
+ */
+export function pickFrames(times: number[], duration: number, fps = FRAMES_PER_SECOND): number[] {
+  const picked: number[] = [];
+  let at = 0;
+  for (let k = 0; k / fps < duration; k++) {
+    const wanted = k / fps;
+    while (at < times.length - 1 && times[at] < wanted) at++;
+    const last = picked.length ? times[picked[picked.length - 1]] : null;
+    const distance = (time: number) => Math.abs(time - wanted) + (last === null ? 0 : 0.5 * Math.abs(time - last - 1 / fps));
+    const pick = at > 0 && distance(times[at - 1]) <= distance(times[at]) ? at - 1 : at;
+    if (last === null || times[pick] > last) picked.push(pick);
+  }
+  return picked;
+}
