@@ -65,10 +65,16 @@ export interface SolveRecord {
   /**
    * How the cube was held in the hands over the solve, on the turns' clock:
    * the first from the start, then each change (holds.ts). Only solves read
-   * from a video have it, none the app makes; with it, the turns are read
-   * as wide turns, slices and rotations by it, not by `holding`.
+   * from a video have it; with it, the turns are read as wide turns, slices
+   * and rotations by it, not by `holding`.
    */
   holds?: Hold[];
+  /**
+   * How well the solve explains the colours seen (video-reader/colour-fit.ts);
+   * set on a solve the app read from a video, and what tells one from a smart
+   * cube's (video-solve.ts).
+   */
+  videoFit?: number;
   moveCount?: number;
   split?: CfopSplit;
 }

@@ -3,11 +3,12 @@
 import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from '@/hooks/useAppNavigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
 import { useModeScrambleSpec } from '@/hooks/useScramble';
 import { usePastSolves } from '@/hooks/usePastSolves';
+import { useVideoSolves, withVideoSolves } from '@/hooks/useVideoSolves';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
@@ -16,6 +17,7 @@ import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { isVideoSolve } from '@/lib/solve/video-solve';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -70,7 +72,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
               onClick={() => {
                 setAsking(false);
                 onDelete();
-                void deleteSolve(mode, record.id).catch(() => {});
+                void deleteSolve(mode, record).catch(() => {});
               }}>
               {t('common.delete')}
             </button>
@@ -83,10 +85,13 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
 
 function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; onDelete: () => void }) {
   const { t } = useT();
+  const videos = useVideoSolves(mode);
+  const listed = useMemo(() => withVideoSolves(history, videos), [history, videos]);
   return (
     <SolveResult
       record={record}
-      history={history}
+      // One read from a video is not counted, so it is not judged either.
+      history={isVideoSolve(record) ? undefined : history}
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
       corner={(
@@ -96,7 +101,7 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
         </div>
       )}
       lead={<RecordLead record={record} />}
-      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} />}
+      nav={<SolveNeighbours mode={mode} id={record.id} solves={listed} />}
     />
   );
 }
@@ -105,13 +110,14 @@ function RecordById({ mode }: { mode: SolveMode }) {
   const { t } = useT();
   const id = useSearchParams().get(RECORD_PARAM);
   const { solves, status } = usePastSolves(mode, id ?? undefined);
-  const { active } = useDevMode();
+  const videos = useVideoSolves(mode);
+  const { active, enabled, known } = useDevMode();
   const router = useRouter();
   const goUp = useGoUp(solveRecordsPath(mode));
   // A solve being deleted, or a sample's as the sample is switched off,
   // stays on screen as it was until the records are.
   const [leaving, setLeaving] = useState<{ record: SolveRecord; solves: readonly SolveRecord[] } | null>(null);
-  const found = solves.find((s) => s.id === id);
+  const found = solves.find((s) => s.id === id) ?? videos.find((s) => s.id === id);
   const held = !found && leaving?.record.id === id ? leaving : null;
   const record = found ?? held?.record;
   const shown = record?.id ?? null;
@@ -134,7 +140,9 @@ function RecordById({ mode }: { mode: SolveMode }) {
       </>
     );
   }
-  if (status === 'loading' || gone) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
+  // Whether solves from a video are shown is not known yet.
+  const waiting = enabled && !known;
+  if (status === 'loading' || gone || waiting) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;
 }
 

@@ -188,15 +188,15 @@ function DevModeSettings() {
           <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
         </Link>
       )}
-      {/* A spike (docs/video-frames.md), in the iOS app only and in Japanese only. */}
-      {enabled && process.env.NEXT_PUBLIC_NATIVE_APP === '1' && (
-        <Link href="/video-frames" data-ui="DevModeSettings.videoFrames"
+      {/* Only in an app built with the video reader's networks (docs/video-solve.md), and in Japanese only. */}
+      {enabled && process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ([['/video-solve', '動画から読む'], ['/video-frames', '動画のコマ']] as const).map(([href, name]) => (
+        <Link key={href} href={href} data-ui="DevModeSettings.video"
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(VIDEO_ICON)}
-          <span className="min-w-0 flex-1 text-sm font-medium">動画のコマ</span>
+          <span className="min-w-0 flex-1 text-sm font-medium">{name}</span>
           <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
         </Link>
-      )}
+      ))}
       {enabled && (
         <SettingRow icon={DEV_CUBE_ICON} label={t('smartCube.test.title')} info="dev.testCube">
           {devCube

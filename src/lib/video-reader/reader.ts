@@ -14,25 +14,13 @@ import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { crossMade, holdPath, solverView, type Hold } from '@/lib/video-reader/how-held';
 import { multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
+import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
-/** Why a video gives no solve. */
-export type ReadProblem = 'too-short' | 'no-cube' | 'not-solved' | 'no-turns';
-export class ReadError extends Error {
-  problem: ReadProblem;
-  constructor(problem: ReadProblem) {
-    super(problem);
-    this.name = 'ReadError';
-    this.problem = problem;
-  }
-}
-
-/** The shortest video read, seconds. */
-export const SHORTEST_VIDEO = 3;
 /** The cube must be seen for a second in all, and within the first 20. */
 const LEAST_SEEN = FRAMES_PER_SECOND;
 const FIRST_SEEN = 20 * FRAMES_PER_SECOND;

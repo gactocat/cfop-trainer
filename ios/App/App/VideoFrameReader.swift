@@ -19,6 +19,8 @@ final class VideoFrameReader {
         var sourceWidth = 0, sourceHeight = 0
         var width = 0, height = 0
         var expected = 0
+        /// When it was filmed, as the file says; nil when it does not.
+        var filmed: Date?
     }
 
     struct Frame {
@@ -66,6 +68,7 @@ final class VideoFrameReader {
                 || curve == kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ as String
         }
         info.sourceFps = Double(rate)
+        info.filmed = try? await asset.load(.creationDate)?.load(.dateValue)
         info.duration = range.duration.seconds
         let upright = quarterTurns % 2 == 1 ? CGSize(width: size.height, height: size.width) : size
         info.sourceWidth = Int(upright.width.rounded())

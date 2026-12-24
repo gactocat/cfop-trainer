@@ -107,7 +107,8 @@ public class VideoFramesPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
                 let info = reader.info
                 call.resolve(["codec": info.codec, "hdr": info.hdr, "sourceFps": info.sourceFps, "duration": info.duration,
                               "sourceWidth": info.sourceWidth, "sourceHeight": info.sourceHeight,
-                              "width": info.width, "height": info.height, "expected": info.expected])
+                              "width": info.width, "height": info.height, "expected": info.expected,
+                              "filmed": info.filmed.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull()])
             } catch {
                 call.reject("Could not open the video", "unreadable", error)
             }

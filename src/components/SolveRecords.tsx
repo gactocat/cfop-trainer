@@ -4,6 +4,7 @@ import Link from '@/components/LocaleLink';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSolveRecordsView } from '@/hooks/useSolveRecordsView';
 import { usePastSolves } from '@/hooks/usePastSolves';
+import { useVideoSolves, withVideoSolves } from '@/hooks/useVideoSolves';
 import { useT } from '@/hooks/useT';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
@@ -14,6 +15,7 @@ import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
+import { isVideoSolve } from '@/lib/solve/video-solve';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import { statsPath } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
@@ -24,7 +26,7 @@ import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
-import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
+import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LoaderArea, MarkChip, Segmented, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import { selectionHaptic } from '@/lib/haptics';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
@@ -34,10 +36,12 @@ const PAGE = 50;
 /**
  * How the solve was timed, as an icon beside its date: Bluetooth for the
  * smart cube, a stopwatch for the on-screen timer; its name only for screen
- * readers and on hover.
+ * readers and on hover. One read from a video (developer mode, in Japanese
+ * only) says so.
  */
-export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer'> }) {
+export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit'> }) {
   const { t } = useT();
+  if (isVideoSolve(record)) return <MarkChip>動画</MarkChip>;
   const cube = record.timer === 'cube';
   const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
   return (
@@ -67,14 +71,15 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
 
 /**
  * The top left of a solve's result and of its page: the star (a favourite
- * or not), then when it was recorded with how it was timed beside it.
+ * or not; none for a solve not kept yet, `star` false), then when it was
+ * recorded with how it was timed beside it.
  */
-export function RecordLead({ record }: { record: SolveRecord }) {
+export function RecordLead({ record, star = true }: { record: SolveRecord; star?: boolean }) {
   const when = useRecordedAt(record, 'long');
   return (
     <div data-ui="RecordLead" className="flex items-center gap-1.5">
-      <FavoriteButton record={record} />
-      <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+      {star && <FavoriteButton record={record} />}
+      <div className="flex min-h-7 items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
         <span className="tabular-nums">{when}</span>
         <TimerBadge record={record} />
       </div>
@@ -281,7 +286,10 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   const { solves, status } = snapshot;
   const stats = useMemo(() => solveStats(solves.map(countedMs)), [solves]);
   const { order, favoritesOnly, setView } = useSolveRecordsView();
-  const listed = useMemo(() => listedSolves(solves, order, favoritesOnly), [solves, order, favoritesOnly]);
+  // Listed among them, not counted in the figures above.
+  const videos = useVideoSolves(mode);
+  const all = useMemo(() => withVideoSolves(solves, videos), [solves, videos]);
+  const listed = useMemo(() => listedSolves(all, order, favoritesOnly), [all, order, favoritesOnly]);
   const [shown, setShown] = useState(PAGE);
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
@@ -304,7 +312,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
       {snapshot.offer > 0 && <ImportOffer event={event} count={snapshot.offer} />}
       {status === 'loading' ? (
         <LoaderArea page className="mt-4" loader="size-6 text-[#43bd89]" delayed />
-      ) : solves.length === 0 ? (
+      ) : all.length === 0 ? (
         <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{t('solve.records.empty')}</p>
       ) : (
         <>

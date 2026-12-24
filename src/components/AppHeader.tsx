@@ -90,7 +90,9 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
   if (first === 'reports') return { title: t('reports.title'), up: id ? { href: '/reports', label: t('reports.title') } : adminConsole };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
-  if (first === 'video-frames') return { title: '動画のコマ', up: adminConsole }; // a spike, Japanese only
+  // Japanese only, and only in an app built with the video reader (docs/video-solve.md).
+  if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-solve') return { title: '動画から読む', up: adminConsole };
+  if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-frames') return { title: '動画のコマ', up: adminConsole };
   // The drills (developer mode only for now) are opened from the top page.
   if (first === 'drills' && id === 'f2l-lookahead') return { title: t('drills.lookahead.title'), up: home };
   if (first === 'drills' && id === 'pll-2side') return { title: t('drills.twoSide.title'), up: home };

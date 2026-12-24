@@ -100,6 +100,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
 			buildPhases = (
+				8B1D5E2A2F0C4D7700A1B2C3 /* No video reader networks in an archive */,
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
@@ -171,6 +172,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		8B1D5E2A2F0C4D7700A1B2C3 /* No video reader networks in an archive */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/App/public",
+			);
+			name = "No video reader networks in an archive";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# docs/video-solve.md: the networks may not go to TestFlight or the App Store, which take archives only.\nif [ \"$ACTION\" = \"install\" ] && [ -n \"$(find \"$SRCROOT/App/public\" -name '*.onnx' -o -name video-reader)\" ]; then\n  echo \"error: App/public has the video reader's networks. Run npm run ios:sync without CFOP_VIDEO_MODELS first.\"\n  exit 1\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		504EC3001FED79650016851F /* Sources */ = {

@@ -30,6 +30,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
+      - run: node scripts/video-models.mjs
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
@@ -50,6 +51,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
       - run: npm run build
+      - run: node scripts/video-models.mjs .next/static .next/server public
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the card images, the list pages', solve pages' headers, the header logo, a translated page, the service worker, a press as a move starts and the cubes' look against the built app
         run: |

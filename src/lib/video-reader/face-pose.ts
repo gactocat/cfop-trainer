@@ -21,7 +21,7 @@ const OTHER_AREA = 150;
 const EDGE_ERROR = 0.3;
 /** What a pixel of a pose's error counts against staying near the last frame's pose. */
 const ERROR_COST = 0.02;
-/** A phone's focal length over the longer side of its picture held upright. */
+/** A phone's focal length over the longer side of its picture. */
 const FOCAL = 1.1;
 
 export interface SeenFace {
@@ -36,7 +36,7 @@ export interface SeenCube {
   pose: Mat3 | null;
 }
 
-export const cameraOf = (width: number, height: number): Camera => ({ focal: height * FOCAL, x: width / 2, y: height / 2 });
+export const cameraOf = (width: number, height: number): Camera => ({ focal: Math.max(width, height) * FOCAL, x: width / 2, y: height / 2 });
 
 // A face's edges in its own frame, from corner i to the next: the way each
 // runs, and the way out of the face across it.

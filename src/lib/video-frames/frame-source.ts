@@ -23,6 +23,8 @@ export interface VideoFrameInfo {
   width: number;
   height: number;
   expected: number;
+  /** When it was filmed (ms since 1970), as the file says; absent when it does not or was not asked. */
+  filmed?: number | null;
 }
 
 export interface FrameSource {

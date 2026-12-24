@@ -4,7 +4,8 @@
 // solves of each event, newest first, read through useSyncExternalStore.
 // Case practice's cube-timed attempts (practice-solve.ts) are kept the same
 // way, by a second library over the same database and table, their own kinds
-// (pll-practice, ...) beside the solves'.
+// (pll-practice, ...) beside the solves'; so are solves read from a video
+// (solve/video-solve.ts), by a third.
 
 import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
@@ -21,6 +22,7 @@ import {
   type SyncMemory,
 } from '@/lib/solve/solve-library';
 import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeSolveRecord } from '@/lib/practice-solve';
+import { isVideoSolve, keptVideoSolve, parseVideoSolve, shownVideoSolve, VIDEO_EVENT, type VideoSolveRecord } from '@/lib/solve/video-solve';
 import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
 import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
 import { openDatabase, within } from '@/lib/indexed-db';
@@ -34,6 +36,8 @@ const SOLVES = 'solves';
 export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
 const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
+const VIDEO_OUTBOX_KEY = 'cfop:video-solve-outbox:v1';
+const VIDEO_IMPORT_KEY = 'cfop:video-solve-import:v1';
 /** Whether each kind had solves when last loaded here, per owner (a user's id, or `device`). */
 const SEEN_KEY = 'cfop:solves-seen:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
@@ -194,23 +198,28 @@ const memory: SyncMemory = {
   },
 };
 
-// Practice attempts follow the solves' choice: brought into the account
-// once when the solves are (or were), never when they were declined, and
-// waiting while it is not made (they have no offer of their own).
-const practiceMemory: SyncMemory<PracticeSolveRecord> = {
-  ...outboxMemory(PRACTICE_OUTBOX_KEY, parsePracticeSolve),
-  importDecision(userId) {
-    const own = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {})[userId];
-    if (own) return own;
-    const solves = solveDecision(userId);
-    return solves === 'imported' ? 'wanted' : solves;
-  },
-  setImportDecision(userId, decision) {
-    const all = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {});
-    all[userId] = decision;
-    writeJSON(PRACTICE_IMPORT_KEY, all);
-  },
-};
+// Practice attempts and solves from a video follow the solves' choice:
+// brought into the account once when the solves are (or were), never when
+// they were declined, and waiting while it is not made (they have no offer
+// of their own).
+function followingMemory<R>(outboxKey: string, importKey: string, parse: (raw: unknown) => R | null): SyncMemory<R> {
+  return {
+    ...outboxMemory(outboxKey, parse),
+    importDecision(userId) {
+      const own = readJSON<Record<string, ImportDecision>>(importKey, {})[userId];
+      if (own) return own;
+      const solves = solveDecision(userId);
+      return solves === 'imported' ? 'wanted' : solves;
+    },
+    setImportDecision(userId, decision) {
+      const all = readJSON<Record<string, ImportDecision>>(importKey, {});
+      all[userId] = decision;
+      writeJSON(importKey, all);
+    },
+  };
+}
+const practiceMemory = followingMemory(PRACTICE_OUTBOX_KEY, PRACTICE_IMPORT_KEY, parsePracticeSolve);
+const videoMemory = followingMemory(VIDEO_OUTBOX_KEY, VIDEO_IMPORT_KEY, parseVideoSolve);
 
 // So the records icon shows at once, and stays when a load fails (hasSolves).
 const hint: SolvesHint = {
@@ -247,6 +256,15 @@ const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   events: PRACTICE_EVENTS,
 });
 
+const videoLibrary = createSolveLibrary<VideoSolveRecord>({
+  device: deviceSolves(parseVideoSolve),
+  account: accountSolves<VideoSolveRecord>(parseVideoSolve),
+  memory: videoMemory,
+  online,
+  events: [VIDEO_EVENT],
+});
+const libraries = [library, practiceLibrary, videoLibrary];
+
 const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0, had: null };
 const PRACTICE_LOADING: SolvesSnapshot<PracticeSolveRecord> = { ...LOADING_SNAPSHOT, solves: [] };
 let started = false;
@@ -259,8 +277,7 @@ function follow() {
   const source = state.mode === 'guest' ? { kind: 'device' as const }
     : state.mode === 'account' && state.userId ? { kind: 'account' as const, userId: state.userId }
       : { kind: 'waiting' as const };
-  library.setSource(source);
-  practiceLibrary.setSource(source);
+  libraries.forEach((each) => each.setSource(source));
 }
 
 function start() {
@@ -268,12 +285,12 @@ function start() {
   started = true;
   follow();
   subscribePersistence(follow);
-  const resume = () => { library.resume(); practiceLibrary.resume(); };
+  const resume = () => libraries.forEach((each) => each.resume());
   window.addEventListener('online', resume);
   // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
   // Changes the server does not have yet stay on this device; still, say so before leaving.
-  const unsaved = () => library.unsaved() + practiceLibrary.unsaved() > 0;
+  const unsaved = () => libraries.some((each) => each.unsaved() > 0);
   window.addEventListener('beforeunload', (event) => {
     if (unsaved()) event.preventDefault();
   });
@@ -298,13 +315,27 @@ export const subscribePracticeSolves = (listener: () => void) => practiceLibrary
 export const savePracticeSolve = (record: PracticeSolveRecord) => practiceLibrary.save(record);
 export const deletePracticeSolve = (event: PracticeEvent, id: string) => practiceLibrary.remove(event, id);
 
+/** The solves read from a video, newest first, as the screens read them. */
+export function getVideoSolvesSnapshot(): readonly SolveRecord[] {
+  start();
+  const { solves } = videoLibrary.getSnapshot(VIDEO_EVENT);
+  if (shownVideos.of !== solves) shownVideos = { of: solves, shown: solves.map(shownVideoSolve) };
+  return shownVideos.shown;
+}
+let shownVideos: { of: readonly VideoSolveRecord[]; shown: readonly SolveRecord[] } = { of: [], shown: [] };
+export const subscribeVideoSolves = (listener: () => void) => videoLibrary.subscribe(listener);
+
 /**
- * Keep a solve, or keep a change to one (a penalty). It shows at once. One
- * of developer mode's sample solves is turned away (its star and Delete are
- * off on its page besides).
+ * Keep a solve, or keep a change to one (a penalty); one read from a video
+ * goes to its own kind. It shows at once. One of developer mode's sample
+ * solves is turned away (its star and Delete are off on its page besides).
  */
-export const saveSolve = (record: SolveRecord): Promise<void> => (isSampleId(record.id) ? Promise.resolve() : library.save(record));
-export const deleteSolve = (event: SolveEvent, id: string): Promise<void> => (isSampleId(id) ? Promise.resolve() : library.remove(event, id));
+export const saveSolve = (record: SolveRecord): Promise<void> => (
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? videoLibrary.save(keptVideoSolve(record)) : library.save(record)
+);
+export const deleteSolve = (event: SolveEvent, record: Pick<SolveRecord, 'id' | 'videoFit'>): Promise<void> => (
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? videoLibrary.remove(VIDEO_EVENT, record.id) : library.remove(event, record.id)
+);
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
 export const retrySolveSync = (event: SolveEvent) => library.retry(event);
@@ -325,7 +356,7 @@ export async function deleteAccountSolves(userId: string): Promise<void> {
   if (!account) return;
   halted = true;
   try {
-    await Promise.all([library.halt(), practiceLibrary.halt()]);
+    await Promise.all(libraries.map((each) => each.halt()));
     const client = getSupabase()!;
     for (;;) {
       const { data, error, status } = await client.from('solves').select('id').eq('user_id', userId).limit(500);
@@ -336,6 +367,7 @@ export async function deleteAccountSolves(userId: string): Promise<void> {
     }
     memory.writeOutbox(userId, EMPTY_OUTBOX);
     practiceMemory.writeOutbox(userId, EMPTY_OUTBOX);
+    videoMemory.writeOutbox(userId, EMPTY_OUTBOX);
   } catch (error) {
     resumeSolveSync();
     throw error;

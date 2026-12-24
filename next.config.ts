@@ -35,19 +35,23 @@ function cardImageVersion(): string {
 
 export default function nextConfig(phase: string): NextConfig {
   const nativeApp = process.env.CAPACITOR_BUILD === '1';
+  // An iOS build given the video reader's networks (scripts/build-ios-web.mjs).
+  const videoReader = nativeApp && process.env.NEXT_PUBLIC_VIDEO_READER === '1';
   return {
     // Files with an extra extension exist only in some builds; the others
     // ignore them. `page.dev.tsx` (development tools such as /dev/gan-i4) is
     // only under `next dev`. `route.web.ts` (server routes such as
     // /api/supabase-keepalive) is left out of the iOS static export, which
     // cannot run a server; so is `page.web.tsx` (a shared solve's page, /s,
-    // drawn on request for its link's card).
+    // drawn on request for its link's card). `page.video.tsx` (the video
+    // reader, docs/video-solve.md) is in no build but one made for it.
     pageExtensions: [
       ...(phase === PHASE_DEVELOPMENT_SERVER ? ['dev.tsx'] : []),
       ...(nativeApp ? [] : ['web.ts', 'web.tsx']),
+      ...(videoReader ? ['video.tsx'] : []),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion() },
+    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), NEXT_PUBLIC_VIDEO_READER: videoReader ? '1' : '' },
     ...(nativeApp ? {
       output: 'export',
       trailingSlash: true,
