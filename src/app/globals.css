@@ -522,7 +522,10 @@ html[data-theme="dark"] {
 ::view-transition-group(app-header),
 ::view-transition-new(app-header),
 ::view-transition-group(app-strip),
-::view-transition-new(app-strip) {
+::view-transition-new(app-strip),
+::view-transition-group(study-picker),
+::view-transition-old(study-picker),
+::view-transition-new(study-picker) {
   animation: none;
 }
 ::view-transition-old(app-header),
@@ -530,6 +533,7 @@ html[data-theme="dark"] {
   display: none;
 }
 ::view-transition-group(app-header),
+::view-transition-group(study-picker),
 ::view-transition-group(app-strip) {
   z-index: 1;
 }

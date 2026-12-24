@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
+import { StudyMorphPicker } from '@/components/StudyMorphPicker';
 import { TestCubePanel } from '@/components/TestCubePanel';
 import { HtmlLang } from '@/components/HtmlLang';
 import { LocaleUrl } from '@/components/LocaleUrl';
@@ -106,6 +107,8 @@ export default function RootLayout({
         <AppUpdate />
         <TestCubePanel />
         <DevMode />
+        {/* Study only (study/f2l-card-to-3d). */}
+        <StudyMorphPicker />
         <AppFooter />
       </body>
     </html>

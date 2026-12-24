@@ -10,6 +10,8 @@ import { drawOnPage, loadRecolouredTwisty, recolour3DPlayer, warmCube3D } from '
 import { f2lStickeringMask } from '@/lib/f2l-stickering-mask';
 import { displayRotation, lastLayerFace } from '@/lib/smart-cube/holding';
 import { afterTransition } from '@/lib/page-motion';
+import { cubesLit, lightOut, lightUp } from '@/lib/cube-look';
+import { usePlan, WAYS } from '@/lib/study-f2l-morph';
 import type { Auf } from '@/types/pll';
 import type { PlayedPlayer } from './CasePlayback';
 import { FlatF2LCase } from './FlatCase';
@@ -40,6 +42,10 @@ interface F2L3DPlayerProps {
   flatUntilDrawn?: boolean;
 }
 
+// Study only: the 3D cube fades in over its picture, which then goes under it; plan B's light comes up.
+const FADE_MS = 200;
+const UNDER_MS = 100;
+const LIGHT_MS = 320;
 
 export function F2L3DPlayer({
   algorithm,
@@ -66,6 +72,9 @@ export function F2L3DPlayer({
   // The move to this page has been drawn: the 3D cube is made after it, so its first drawing does not hold up the move's frames (flatUntilDrawn).
   const [moved, setMoved] = useState(!flatUntilDrawn);
   useEffect(() => (flatUntilDrawn ? afterTransition(() => setMoved(true)) : undefined), [flatUntilDrawn]);
+  const way = WAYS[usePlan()];
+  const swap = useRef(way.swap);
+  useEffect(() => { swap.current = way.swap; });
   // Read through a ref, so a new callback does not make a new player.
   const tell = useRef(onPlayer);
   useEffect(() => { tell.current = onPlayer; });
@@ -124,6 +133,8 @@ export function F2L3DPlayer({
     if (flat || !ready || !inView || !moved || !hostRef.current) return;
     const host = hostRef.current;
     const player = document.createElement('twisty-player');
+    const how = flatUntilDrawn && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? swap.current : 'cut';
+    if (how === 'light') lightOut();
     player.setAttribute('puzzle', '3x3x3');
     // Prefix `x2` so the cube is displayed with yellow on U / white on D and
     // blue on F / red on R — the CFOP orientation we want. (`x2` only recolours
@@ -157,7 +168,7 @@ export function F2L3DPlayer({
     player.style.width = '100%';
     player.style.height = '100%';
     // A player told to its caller is played at once (CasePlayback): its first frame is never held.
-    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...(flatUntilDrawn && { onDrawn: () => setDrawn3D(true) }) });
+    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...(flatUntilDrawn && { onDrawn: () => arrive(host, player, how, () => setDrawn3D(true)) }) });
     (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = f2lStickeringMask(lastLayerFace(holding));
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
@@ -166,6 +177,7 @@ export function F2L3DPlayer({
     tell.current?.(player as unknown as PlayedPlayer);
 
     return () => {
+      if (how === 'light') lightUp(0);
       unwatch();
       unguard();
       player.remove();
@@ -188,8 +200,25 @@ export function F2L3DPlayer({
       aria-label={shown ? t('view.f2l3d') : t('view.f2l3dLoading')}
     >
       {(flat || covered) && hydrated && (
-        <FlatF2LCase setup={shownCase(setupAlg).setupWithAuf} holding={holding} className={`size-full ${covered ? 'absolute inset-0' : ''}`} label="" onFail={onFail} />
+        <FlatF2LCase setup={shownCase(setupAlg).setupWithAuf} holding={holding} className={`size-full ${covered ? 'absolute inset-0' : ''}`} label="" onFail={onFail}
+          lit={(flat ? way.litList : way.litPage) && cubesLit()} />
       )}
     </div>
   );
+}
+
+/** The 3D cube, drawn, takes its picture's place: `done` takes the picture away. */
+function arrive(host: HTMLElement, player: HTMLElement, how: 'cut' | 'fade' | 'light', done: () => void) {
+  if (how !== 'fade') {
+    done();
+    if (how === 'light') lightUp(LIGHT_MS);
+    return;
+  }
+  // The picture stays whole under it, so nothing shows through or thins out on the way.
+  const cube = player.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out', fill: 'forwards' });
+  const under = host.querySelector(':scope > svg')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UNDER_MS, delay: FADE_MS, fill: 'forwards' });
+  (under ?? cube).finished.then(() => {
+    done();
+    requestAnimationFrame(() => requestAnimationFrame(() => cube.cancel()));
+  }, () => {});
 }

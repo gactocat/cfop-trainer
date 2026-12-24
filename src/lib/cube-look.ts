@@ -370,9 +370,49 @@ function paint() {
   }
   for (const material of ignoreds) material.color.set(IGNORED[theme]).convertLinearToSRGB();
   if (!lit()) return;
-  for (const material of bodies) shade(material, BODY_SHADE);
-  for (const material of stickers) shade(material, STICKER_SHADE);
+  for (const material of bodies) shade(material, dimmed(BODY_SHADE));
+  for (const material of stickers) shade(material, dimmed(STICKER_SHADE));
 }
+
+// Study only (study/f2l-card-to-3d, plan B): how far the light has come up,
+// 0 (each colour as it is, the flat look's) to 1. Uniforms only: the shaders
+// stay as they are.
+let level = 1;
+let rising = 0;
+const dimmed = (s: Shade): Shade => (level === 1 ? s : {
+  ...s, ambient: 1 + (s.ambient - 1) * level, diffuse: s.diffuse * level, spec: s.spec * level,
+  sheen: s.sheen * level, edge: s.edge * level, env: s.env * level,
+});
+function setLevel(next: number) {
+  level = next;
+  paint();
+  for (const each of players) void redraw(each);
+}
+
+/** Puts the light out, for a cube about to be drawn in a flat drawing's place. */
+export function lightOut() {
+  cancelAnimationFrame(rising);
+  setLevel(0);
+}
+/** Brings the light up over `ms` (at once for 0). */
+export function lightUp(ms: number) {
+  cancelAnimationFrame(rising);
+  if (level === 1) return;
+  if (ms <= 0) { setLevel(1); return; }
+  // The study's frame-by-frame pictures set the level by hand.
+  const hand = globalThis as typeof globalThis & { studyLight?: ((level: number) => void) | true };
+  if (hand.studyLight) { hand.studyLight = setLevel; return; }
+  const start = performance.now();
+  const tick = (now: number) => {
+    const t = Math.min(1, Math.max(0, (now - start) / ms));
+    setLevel(t < 1 ? 1 - (1 - t) ** 2 : 1);
+    if (t < 1) rising = requestAnimationFrame(tick);
+  };
+  rising = requestAnimationFrame(tick);
+}
+
+/** Whether a 3D cube here is drawn in the light, as far as is known before the first one. */
+export const cubesLit = () => lit() && !webglRefused();
 
 /** Reads whether the first cube's renderer draws on the CPU (softwareGL), once. */
 function noteRenderer(renderer: Obj) {
@@ -627,6 +667,7 @@ const drawnAtOnce = new WeakSet<Player>();
 
 /** Never holds `player`'s first frame for its shaders (a cube made to play at once). */
 export function drawAtOnce(player: HTMLElement) {
+  lightUp(0);
   drawnAtOnce.add(player as Player);
 }
 
