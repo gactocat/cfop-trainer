@@ -1,0 +1,152 @@
+// Step 1: the cube's faces in a frame. The network looks at one square of
+// the frame; the square follows the cube from frame to frame, and the whole
+// frame is searched when the cube is not known or has been lost.
+
+import { FIND_GRID, FIND_SIDE, type Networks } from '@/lib/video-reader/networks';
+import { cutBox, type Box, type Picture } from '@/lib/video-reader/picture';
+
+/** A face seen: how sure, and its corners in order round it (x, y four times). */
+export interface FoundFace {
+  score: number;
+  corners: Float64Array;
+}
+
+/** Faces kept of one look, the likeliest first. */
+export const MOST_FACES = 4;
+/** The score a face needs while following the cube, and while searching. */
+const FOLLOW_SCORE = 0.25;
+const SEARCH_SCORE = 0.35;
+/** The three best scores together that count as seeing the cube. */
+const SEEN_SCORE = 0.5;
+/** Frames without seeing it after which the whole frame is searched. */
+const LOST_FRAMES = 8;
+/** Then every this many frames: a search costs as much as 28 looks. */
+const SEARCH_EVERY = 5;
+/** The square's side over the extent of the faces, and how much of its last side it keeps. */
+const ROOM = 1.4;
+const KEEP_SIDE = 0.7;
+/** The squares searched, as parts of the frame's height, a third of a side apart. */
+const SEARCH_SIDES = [0.3, 0.45, 0.7];
+/** Faces that fill less than this of the square count less in a search. */
+const SEARCH_FILL = 0.35;
+
+const CELL = FIND_SIDE / FIND_GRID;
+
+/** The area inside four corners, either way round. */
+export function quadArea(corners: ArrayLike<number>): number {
+  let twice = 0;
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    twice += corners[i * 2] * corners[j * 2 + 1] - corners[j * 2] * corners[i * 2 + 1];
+  }
+  return Math.abs(twice) / 2;
+}
+
+/** The faces in the network's output, corners in the pixels of its input. */
+export function facesIn(output: Float32Array, threshold: number): FoundFace[] {
+  const G = FIND_GRID, N = G * G;
+  const peaks: { at: number; raw: number }[] = [];
+  const lowest = Math.log(threshold / (1 - threshold));
+  for (let at = 0; at < N; at++) {
+    const raw = output[at];
+    if (!(raw > lowest)) continue;
+    const x = at % G, y = Math.floor(at / G);
+    let highest = true;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(G - 1, y + 1); yy++) {
+      for (let xx = Math.max(0, x - 1); xx <= Math.min(G - 1, x + 1); xx++) if (output[yy * G + xx] > raw) highest = false;
+    }
+    if (highest) peaks.push({ at, raw });
+  }
+  peaks.sort((a, b) => b.raw - a.raw);
+  const found: (FoundFace & { x: number; y: number; size: number })[] = [];
+  for (const { at, raw } of peaks) {
+    const corners = new Float64Array(8);
+    for (let i = 0; i < 4; i++) {
+      corners[i * 2] = (output[(1 + i * 2) * N + at] + (at % G) + 0.5) * CELL;
+      corners[i * 2 + 1] = (output[(2 + i * 2) * N + at] + Math.floor(at / G) + 0.5) * CELL;
+    }
+    const x = (corners[0] + corners[2] + corners[4] + corners[6]) / 4, y = (corners[1] + corners[3] + corners[5] + corners[7]) / 4;
+    const size = Math.sqrt(quadArea(corners)) + 1;
+    // Two peaks this close are one face.
+    if (size <= 6 || found.some((f) => Math.hypot(f.x - x, f.y - y) <= 0.35 * Math.max(size, f.size))) continue;
+    found.push({ score: 1 / (1 + Math.exp(-raw)), corners, x, y, size });
+    if (found.length === MOST_FACES) break;
+  }
+  return found.map(({ score, corners }) => ({ score, corners }));
+}
+
+const best3 = (faces: readonly FoundFace[]) => faces.slice(0, 3);
+const seen = (faces: readonly FoundFace[]) => best3(faces).reduce((sum, face) => sum + face.score, 0);
+
+/** The faces with their corners in the frame rather than in the square. */
+const inFrame = (faces: FoundFace[], box: Box): FoundFace[] => faces.map(({ score, corners }) => ({
+  score,
+  corners: corners.map((v, i) => v * (box.side / FIND_SIDE) + (i % 2 ? box.y : box.x) - box.side / 2),
+}));
+
+function extent(faces: readonly FoundFace[]) {
+  const xs = faces.flatMap(({ corners }) => [corners[0], corners[2], corners[4], corners[6]]);
+  const ys = faces.flatMap(({ corners }) => [corners[1], corners[3], corners[5], corners[7]]);
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+}
+
+/** How good a square of the search is: its faces' scores, less when they are small in it (over both axes, as the thresholds were set). */
+export function searchScore(faces: readonly FoundFace[]): number {
+  if (!faces.length) return 0;
+  const { left, right, top, bottom } = extent(best3(faces));
+  const span = Math.max(right, bottom) - Math.min(left, top);
+  return seen(faces) * Math.min(1, span / FIND_SIDE / SEARCH_FILL);
+}
+
+/** The squares a search looks at. */
+export function searchBoxes(width: number, height: number): Box[] {
+  const boxes: Box[] = [];
+  const places = (length: number, side: number) => Array.from({ length: Math.max(0, Math.ceil((length - side + 1) / (side / 3))) }, (_, i) => side / 2 + (i * side) / 3);
+  for (const part of SEARCH_SIDES) {
+    const side = part * height;
+    for (const y of places(height, side)) for (const x of places(width, side)) boxes.push({ x, y, side });
+  }
+  return boxes;
+}
+
+/** Follows the cube through a video's frames, given in order. */
+export function createFaceFinder(networks: Pick<Networks, 'find'>) {
+  const input = new Float32Array(3 * FIND_SIDE * FIND_SIDE);
+  let box: Box | null = null;
+  let unseen = 0;
+  let sinceSearch = SEARCH_EVERY;
+
+  const look = async (picture: Picture, at: Box, threshold: number) => {
+    cutBox(picture, at, FIND_SIDE, 'rgb', input);
+    return facesIn(await networks.find(input), threshold);
+  };
+
+  const search = async (picture: Picture) => {
+    let best: { score: number; faces: FoundFace[] } = { score: 0, faces: [] };
+    for (const at of searchBoxes(picture.width, picture.height)) {
+      const faces = await look(picture, at, SEARCH_SCORE);
+      const score = searchScore(faces);
+      if (score > best.score) best = { score, faces: inFrame(faces, at) };
+    }
+    return best.faces;
+  };
+
+  return {
+    /** The next frame's faces, and the square looked at (null when the whole frame was searched, or left out while lost). */
+    async next(picture: Picture): Promise<{ faces: FoundFace[]; box: Box | null }> {
+      const at = unseen > LOST_FRAMES ? null : box;
+      if (!at && ++sinceSearch < SEARCH_EVERY) return { faces: [], box: null };
+      const faces = at ? inFrame(await look(picture, at, FOLLOW_SCORE), at) : await search(picture);
+      if (!at) sinceSearch = 0;
+      if (seen(faces) > SEEN_SCORE) {
+        const { left, right, top, bottom } = extent(best3(faces));
+        const side = Math.max(right - left, bottom - top) * ROOM;
+        box = { x: (left + right) / 2, y: (top + bottom) / 2, side: at ? KEEP_SIDE * at.side + (1 - KEEP_SIDE) * side : side };
+        unseen = 0;
+      } else if (++unseen > LOST_FRAMES && at) {
+        sinceSearch = SEARCH_EVERY;
+      }
+      return { faces, box: at };
+    },
+  };
+}

@@ -1,0 +1,286 @@
+// Run with Node 24:
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain]
+//
+// The video reader (src/lib/video-reader) against the reference it was
+// ported from. The folder is Cube Researcher's hand-over, which holds a
+// private video's frames, the networks and what the reference gave at each
+// step; none of it may ever be in this repository, so CI does not run this.
+// Each step is given the reference's own input and must give its output;
+// then the whole chain runs on the frames and must give the reference's
+// solve (see MOST_OFF_MS for how near in time).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import sharp from 'sharp';
+import { applyFaceTurns, SOLVED, stateEquals } from '@/lib/smart-cube/cube-state';
+import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
+import { colourFit, DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
+import { CELL_FACELET, COMPOSE, FACELETS, INVERSE, isFar, ROTATION, SOLVED_FACELETS, STANDINGS, TURN_FROM, TURNS, turnFacelets } from '@/lib/video-reader/cube-tables';
+import { dropUnseenTurns, statesOf, turnsOf } from '@/lib/video-reader/drop-turns';
+import { cameraOf, createPoseTracker } from '@/lib/video-reader/face-pose';
+import { facesIn, searchBoxes, searchScore, type FoundFace } from '@/lib/video-reader/find-faces';
+import { crossMade, holdPath, solverView } from '@/lib/video-reader/how-held';
+import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
+import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
+import { cutBox, cutMapped, fourPointMap, type Picture } from '@/lib/video-reader/picture';
+import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
+import { createReader, cubeStateOf, endsSolved, type ReadSolve } from '@/lib/video-reader/reader';
+import { KEPT_STATES, searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
+import { writeSolve } from '@/lib/video-reader/write-solve';
+
+const args = process.argv.slice(2);
+const folder = args.find((arg) => !arg.startsWith('--'));
+if (!folder) {
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain]');
+  process.exit(1);
+}
+const at = (...names: string[]) => join(resolve(folder), ...names);
+const json = <T,>(...names: string[]) => JSON.parse(readFileSync(at(...names), 'utf8')) as T;
+
+// --- What the reference gave
+
+const TYPES = { int8: Int8Array, uint8: Uint8Array, float32: Float32Array, float64: Float64Array };
+const manifest = json<{ name: string; file: string; dtype: keyof typeof TYPES; shape: number[] }[]>('golden', 'manifest.json');
+function golden<T extends keyof typeof TYPES>(name: string, dtype: T): InstanceType<(typeof TYPES)[T]> {
+  const entry = manifest.find((m) => m.name === name)!;
+  assert.equal(entry.dtype, dtype, `${name} is ${entry.dtype}`);
+  const file = readFileSync(at('golden', entry.file));
+  return new TYPES[dtype](file.buffer.slice(file.byteOffset, file.byteOffset + file.length)) as InstanceType<(typeof TYPES)[T]>;
+}
+type Solve = { scramble: string; turns: { face: string; amount: number; t: number }[]; holds: { t: number; holding: { top: string; front: string } }[]; notation: string };
+const wanted = json<Solve>('golden', 'solve-auto.json');
+const times = json<{ file: string; time: number }[]>('frames', 'times.json');
+const T = times.length;
+/** The reference timed its solve by counting frames, not by their own times. */
+const evenly = times.map((_, i) => i / FRAMES_PER_SECOND);
+
+async function picture(...names: string[]): Promise<Picture> {
+  const { data, info } = await sharp(at(...names)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, data };
+}
+
+const off = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+  assert.equal(a.length, b.length);
+  let most = 0;
+  for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+  return most;
+};
+const differing = (a: ArrayLike<number>, b: ArrayLike<number>) => Array.from(a).filter((v, i) => v !== b[i]).length;
+const say = (name: string, line: string) => console.log(`${name.padEnd(9)} ${line}`);
+const small = (value: number) => value.toExponential(1);
+const timed = <R,>(work: () => R): [R, string] => {
+  const since = performance.now();
+  const result = work();
+  return [result, `${Math.round(performance.now() - since)} ms`];
+};
+
+async function networks(): Promise<Networks> {
+  const wasm = createRequire(import.meta.url).resolve('onnxruntime-web/ort-wasm-simd-threaded.wasm');
+  return openNetworks({ find: readFileSync(at('models', 'quad.onnx')), colours: readFileSync(at('models', 'cell.onnx')), wasm: readFileSync(wasm) });
+}
+
+// --- Each step on the reference's input
+
+async function steps(nets: Networks) {
+  const tables = json<{ MOVE: number[][]; CELL: number[][]; MUL: number[][]; FAR: number[][] }>('golden', 'tables.json');
+  assert.deepEqual([...TURN_FROM], tables.MOVE.flat());
+  assert.deepEqual([...CELL_FACELET], tables.CELL.flat());
+  assert.deepEqual([...COMPOSE], tables.MUL.flat());
+  assert.deepEqual(Array.from({ length: STANDINGS ** 2 }, (_, i) => Number(isFar(Math.floor(i / STANDINGS), i % STANDINGS))), tables.FAR.flat());
+  say('tables', `${TURNS} turns, ${STANDINGS} standings: the same`);
+
+  const sample = json<{ frames: number[]; search_frame0: { boxes: number[][]; scores: number[]; best: number }; peaks: { score: number; corners: number[][] }[][] }>('golden', 'sample.json');
+  const pictures = await Promise.all(sample.frames.map((frame) => picture('golden', 'frames_png', `${String(frame).padStart(5, '0')}.png`)));
+  const box = golden('box', 'float64'), findIn = golden('quad_in', 'float32'), findOut = golden('quad_out', 'float32');
+  const square = 3 * FIND_SIDE ** 2;
+  let cut = 0, net = 0, corner = 0, score = 0;
+  for (const [i, frame] of sample.frames.entries()) {
+    const input = new Float32Array(square), want = findIn.subarray(i * square, (i + 1) * square);
+    cutBox(pictures[i], { x: box[frame * 3], y: box[frame * 3 + 1], side: box[frame * 3 + 2] }, FIND_SIDE, 'rgb', input);
+    cut = Math.max(cut, off(input, want));
+    const out = findOut.subarray(i * findOut.length / pictures.length, (i + 1) * findOut.length / pictures.length);
+    net = Math.max(net, off(await nets.find(want.slice()), out));
+    const faces = facesIn(out, 0.25);
+    assert.equal(faces.length, sample.peaks[i].length, `faces in frame ${frame}`);
+    faces.forEach((face, j) => {
+      corner = Math.max(corner, off(face.corners, sample.peaks[i][j].corners.flat()));
+      score = Math.max(score, Math.abs(face.score - sample.peaks[i][j].score));
+    });
+  }
+  say('1 faces', `${pictures.length} frames: squares within ${small(cut)}, network ${small(net)}, corners ${small(corner)} px, scores ${small(score)}`);
+  assert.ok(cut < 1e-4 && net < 1e-4 && corner < 1e-3 && score < 1e-4);
+
+  const first = await picture('golden', 'frames_png', '00000.png');
+  const boxes = searchBoxes(first.width, first.height);
+  assert.ok(off(boxes.flatMap(({ x, y, side }) => [x, y, side]), sample.search_frame0.boxes.flat()) < 1e-6);
+  const scores: number[] = [];
+  for (const place of boxes) {
+    const input = new Float32Array(square);
+    cutBox(first, place, FIND_SIDE, 'rgb', input);
+    scores.push(searchScore(facesIn(await nets.find(input), 0.35)));
+  }
+  say('1 search', `${boxes.length} squares: scores within ${small(off(scores, sample.search_frame0.scores))}, the same one best`);
+  assert.ok(off(scores, sample.search_frame0.scores) < 1e-4);
+  assert.equal(scores.indexOf(Math.max(...scores)), sample.search_frame0.best);
+
+  const det = golden('det', 'float32'), facing = golden('R', 'int8'), corners = golden('Q', 'float32'), pose = golden('P', 'float64');
+  const tracker = createPoseTracker(cameraOf(first.width, first.height));
+  let worst = 0, wrong = 0, moved = 0;
+  const [, poseTime] = timed(() => {
+    for (let frame = 0; frame < T; frame++) {
+      const found: FoundFace[] = Array.from({ length: 4 }, (_, i) => det.subarray((frame * 4 + i) * 17, (frame * 4 + i + 1) * 17))
+        .map((d) => ({ score: d[0], corners: Float64Array.of(d[5], d[6], d[8], d[9], d[11], d[12], d[14], d[15]) }));
+      const cube = tracker.next(found);
+      for (let place = 0; place < 3; place++) {
+        const face = cube.faces[place];
+        if ((face?.facing ?? -1) !== facing[frame * 3 + place]) wrong++;
+        else if (face) moved = Math.max(moved, off(face.corners, corners.subarray((frame * 3 + place) * 8, (frame * 3 + place + 1) * 8)));
+      }
+      assert.equal(cube.pose === null, Number.isNaN(pose[frame * 9]), `pose of frame ${frame}`);
+      if (cube.pose) worst = Math.max(worst, angleBetween(cube.pose, Array.from(pose.subarray(frame * 9, frame * 9 + 9))));
+    }
+  });
+  say('2 pose', `${T} frames in ${poseTime}: ${wrong} faces pointing another way, poses within ${small(worst)} degrees`);
+  assert.ok(wrong === 0 && worst < 0.01 && moved < 1e-3);
+
+  const faceIn = golden('cell_in', 'float32'), faceOut = golden('cell_out', 'float32'), logs = golden('lp', 'float32'), softened = golden('L', 'float32');
+  const face = 3 * FACE_SIDE ** 2;
+  let faces = 0;
+  cut = 0; net = 0; score = 0;
+  for (const [i, frame] of sample.frames.entries()) {
+    for (let place = 0; place < 3; place++) {
+      if (facing[frame * 3 + place] < 0) continue;
+      const input = new Float32Array(face), want = faceIn.subarray((i * 3 + place) * face, (i * 3 + place + 1) * face), out = faceOut.subarray((i * 3 + place) * 54, (i * 3 + place + 1) * 54);
+      cutMapped(pictures[i], fourPointMap([6, 6, 54, 6, 54, 54, 6, 54], corners.subarray((frame * 3 + place) * 8, (frame * 3 + place + 1) * 8))!, FACE_SIDE, 'bgr', input);
+      cut = Math.max(cut, off(input, want));
+      net = Math.max(net, off(await nets.colours(want.slice(), 1), out));
+      const read = Array.from({ length: 9 }, (_, cell) => logLikelihoods(out.subarray(cell * 6, cell * 6 + 6))).flat();
+      score = Math.max(score, off(read, logs.subarray(frame * 162 + place * 54, frame * 162 + (place + 1) * 54)));
+      faces++;
+    }
+  }
+  say('3 colours', `${faces} faces: squares within ${small(cut)}, network ${small(net)}, logs ${small(score)}, softened ${small(off(soften(logs).filter((_, i) => logs[i] !== 0), softened.filter((_, i) => logs[i] !== 0)))}`);
+  assert.ok(cut < 1e-4 && net < 1e-4 && score < 1e-3);
+
+  const move = golden('move', 'int8'), orient = golden('orient', 'uint8'), state = golden('state', 'uint8');
+  const answers = json<{ score: number; start: number[]; before: [number, string][]; after: [number, string][] }>('golden', 'turns.json');
+  // The reference kept 4,000 states. The app keeps fewer and then times the
+  // turns found, which has to come to the same on every frame.
+  for (const [name, search] of [
+    ['4000 states', () => searchTurns(facing, softened, 4000)],
+    [`${KEPT_STATES} states, then timed`, () => timeTurns(facing, softened, searchTurns(facing, softened))],
+  ] as const) {
+    const [found, time] = timed(search);
+    say('4 search', `${name}, ${time}: score ${found.score.toFixed(2)} (${answers.score.toFixed(2)}), turns differ on ${differing(found.turns, move)} frames, standings on ${differing(found.standings, orient)}, start on ${differing(found.start, answers.start)} facelets`);
+    assert.ok(Math.abs(found.score - answers.score) < 0.01);
+    assert.equal(differing(found.turns, move) + differing(found.standings, orient) + differing(found.start, answers.start), 0);
+  }
+
+  const states = statesOf(Uint8Array.from(answers.start), move);
+  assert.equal(differing(states.flatMap((s) => [...s]), state), 0);
+  const evidence = { facing, logs, standings: orient, states };
+  const written = (list: [number, string][]) => list.map(([frame, name]) => ({ frame, turn: 'URFDLB'.indexOf(name[0]) * 3 + ['', '2', "'"].indexOf(name.slice(1)) }));
+  assert.deepEqual(turnsOf(move), written(answers.before));
+  const kept = dropUnseenTurns(turnsOf(move), evidence);
+  assert.deepEqual(kept, written(answers.after));
+  say('5 drop', `${answers.before.length} turns to ${kept.length}: the same`);
+
+  const held = json<{ solver_to_camera: number[][]; cross_face: string; cross_end_frame: number; path: number[] }>('golden', 'holds.json');
+  const cubePoses: (Mat3 | null)[] = Array.from({ length: T }, (_, frame) => (Number.isNaN(pose[frame * 9]) ? null : multiply3(Array.from(pose.subarray(frame * 9, frame * 9 + 9)), transpose3(ROTATION[orient[frame]]))));
+  const G = golden('G', 'float64');
+  cubePoses.forEach((p, frame) => { if (p) assert.ok(off(p, G.subarray(frame * 9, frame * 9 + 9)) < 1e-6); });
+  const [view, viewTime] = timed(() => solverView(cubePoses));
+  const cross = crossMade(states[0], kept);
+  assert.deepEqual(['URFDLB'[cross.face], kept[cross.turns].frame], [held.cross_face, held.cross_end_frame]);
+  const path = holdPath(cubePoses, view, kept[cross.turns].frame, cross.face);
+  // The reference's holds are numbered by the rotation the other way.
+  say('6 holds', `in ${viewTime}: the solver's view within ${small(angleBetween(view, held.solver_to_camera.flat()))} degrees, holds differ on ${differing(path, held.path.map((k) => INVERSE[k]))} frames`);
+  // One of its frames fits two holds equally, and the reference takes the other.
+  assert.ok(angleBetween(view, held.solver_to_camera.flat()) < 0.1);
+  assert.equal(differing(path, held.path.map((k) => INVERSE[k])), 0);
+
+  const solve = writeSolve(kept, path, evenly);
+  assert.deepEqual(solve.turns.map(({ face, amount, t }) => ({ face, amount, t })), wanted.turns);
+  assert.deepEqual(solve.holds, wanted.holds);
+  assert.equal(solve.notation, wanted.notation);
+  say('7 written', `${solve.turns.length} turns, ${solve.holds.length} holds, notation: all the same as solve-auto.json, to the millisecond`);
+
+  const fit = colourFit(evidence)!;
+  // The reference's own way of putting it, on its own arrays.
+  const means = states.map((s, frame) => {
+    const cells = Array.from({ length: 27 }, (_, i) => i).filter((i) => facing[frame * 3 + Math.floor(i / 9)] >= 0)
+      .map((i) => Math.max(Math.log(0.01), logs[frame * 162 + i * 6 + s[tables.CELL[tables.MUL[orient[frame]][facing[frame * 3 + Math.floor(i / 9)]]][i % 9]]]));
+    return cells.reduce((a, b) => a + b, 0) / cells.length;
+  }).filter((mean) => !Number.isNaN(mean));
+  const want = means.reduce((a, b) => a + b, 0) / means.length;
+  say('8 fit', `${fit.toFixed(4)} (${want.toFixed(4)})`);
+  assert.ok(Math.abs(fit - want) < 1e-9 && fit > DOUBTFUL_FIT);
+  // Solved at the end; cut off in the middle, not.
+  assert.ok(endsSolved(facing, logs));
+  for (const part of [0.3, 0.5, 0.7, 0.9]) assert.ok(!endsSolved(facing.slice(0, Math.round(T * part) * 3), logs), `solved at ${part}`);
+}
+
+/** Turns one after the other of one face as one, so R R is R2. */
+function merged(turns: Solve['turns']): string {
+  const out: { face: string; amount: number }[] = [];
+  for (const { face, amount } of turns) {
+    const last = out[out.length - 1];
+    if (last?.face === face) last.amount = (last.amount + amount) % 4;
+    else out.push({ face, amount });
+  }
+  return out.map(({ face, amount }) => `${face}${amount}`).join(' ');
+}
+
+/**
+ * The most a turn may be off in time over the whole chain (ms). The square
+ * each frame is looked at in comes from the frame before, so a difference of
+ * 1e-5 in the network's output (another build of it) grows to a pixel within
+ * a second or two. The reference itself, with a third of that added as noise,
+ * moves turns by up to three or four frames and reads R R as R2; its moves
+ * and holds stay.
+ */
+const MOST_OFF_MS = 250;
+function sameMoves(solve: ReadSolve) {
+  assert.equal(merged(solve.turns), merged(wanted.turns), 'the same turns in the same order');
+  assert.deepEqual(solve.holds.map(({ holding }) => holding), wanted.holds.map(({ holding }) => holding), 'the same holds in the same order');
+  const offs = [...'URFDLB'].flatMap((face) => {
+    const [a, b] = [solve.turns, wanted.turns].map((turns) => (turns as Solve['turns']).filter((turn) => turn.face === face));
+    assert.equal(a.length, b.length);
+    return a.map(({ t }, i) => Math.abs(t - b[i].t));
+  }).concat(solve.holds.map(({ t }, i) => Math.abs(t - wanted.holds[i].t))).sort((a, b) => a - b);
+  say('chain', `${solve.turns.length} turns and ${solve.holds.length} holds, the same as solve-auto.json; ${offs.filter((v) => v <= 1).length} of ${offs.length} times the same, the largest difference ${offs[offs.length - 1]} ms`);
+  assert.ok(offs[offs.length - 1] <= MOST_OFF_MS);
+}
+
+// --- The whole chain on the frames
+
+async function chain(nets: Networks) {
+  let reader: ReturnType<typeof createReader> | null = null;
+  let decoding = 0;
+  for (const [i, { file }] of times.entries()) {
+    const since = performance.now();
+    const frame = await picture('frames', file);
+    decoding += performance.now() - since;
+    reader ??= createReader(nets, frame);
+    await reader.add(frame, evenly[i]);
+  }
+  const solve = reader!.finish();
+  const total = Object.values(solve.ms).reduce((a, b) => a + b, 0);
+  say('chain', `${solve.frames} frames, ${solve.seen} with the cube, fit ${solve.fit.toFixed(4)}, scramble ${solve.scramble}`);
+  say('time', `${(total / 1000).toFixed(1)} s: ${Object.entries(solve.ms).map(([name, ms]) => `${name} ${Math.round(ms)}`).join(', ')} ms (reading the JPEGs, not counted: ${Math.round(decoding)})`);
+  say('memory', `${Math.round(process.resourceUsage().maxRSS / 1024)} MB at most, all of Node`);
+  const start = cubeStateOf(Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start))!;
+  assert.ok(stateEquals(applyFaceTurns(SOLVED, solve.scramble), start), 'the scramble gives the first state');
+  assert.ok(stateEquals(solve.turns.reduce((state, { face, amount }) => applyFaceTurns(state, face + (amount === 3 ? "'" : '')), start), SOLVED), 'the turns solve it');
+  console.log(`          ${solve.notation}`);
+  sameMoves(solve);
+}
+
+assert.equal(differing(turnFacelets(turnFacelets(SOLVED_FACELETS, 0), 2), SOLVED_FACELETS), 0);
+assert.equal(SOLVED_FACELETS.length, FACELETS);
+const nets = await networks();
+if (!args.includes('--chain')) await steps(nets);
+if (!args.includes('--steps')) await chain(nets);
+await nets.release();
+console.log('verify-video-reader: ok');

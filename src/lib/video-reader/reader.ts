@@ -1,0 +1,153 @@
+// Reads a solve from a video's frames: the steps in their order. Frames are
+// given one at a time and not kept; what is kept of each is where its faces
+// point, its pose and its colours (about 1 KB). Runs anywhere (a worker in
+// the app, Node in scripts/verify-video-reader.mts). docs/video-solve.md.
+
+import { stateFromArrays, type CubeState } from '@/lib/smart-cube/cube-state';
+import { cubieFromFacelets } from '@/lib/smart-cube/facelets';
+import { invertMoves, movesToString, solveTwoPhase } from '@/lib/solver/two-phase';
+import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
+import { colourFit } from '@/lib/video-reader/colour-fit';
+import { CELLS, COLOURS, FACELET_FACES, ROTATION } from '@/lib/video-reader/cube-tables';
+import { dropUnseenTurns, statesOf, turnsOf, type Evidence, type FrameTurn } from '@/lib/video-reader/drop-turns';
+import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-pose';
+import { createFaceFinder } from '@/lib/video-reader/find-faces';
+import { crossMade, holdPath, solverView, type Hold } from '@/lib/video-reader/how-held';
+import { multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
+import type { Networks } from '@/lib/video-reader/networks';
+import type { Picture } from '@/lib/video-reader/picture';
+import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
+import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
+import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
+
+/** Why a video gives no solve. */
+export type ReadProblem = 'too-short' | 'no-cube' | 'not-solved' | 'no-turns';
+export class ReadError extends Error {
+  problem: ReadProblem;
+  constructor(problem: ReadProblem) {
+    super(problem);
+    this.name = 'ReadError';
+    this.problem = problem;
+  }
+}
+
+/** The shortest video read, seconds. */
+export const SHORTEST_VIDEO = 3;
+/** The cube must be seen for a second in all, and within the first 20. */
+const LEAST_SEEN = FRAMES_PER_SECOND;
+const FIRST_SEEN = 20 * FRAMES_PER_SECOND;
+
+export type ReadStep = 'faces' | 'poses' | 'colours' | 'search' | 'moves' | 'scramble';
+
+export interface ReadSolve extends VideoSolve {
+  /** Face turns that take a solved cube (white top, green front) to where the video starts: not the scramble used. */
+  scramble: string;
+  /** How well the solve explains the colours seen (colour-fit.ts). */
+  fit: number;
+  frames: number;
+  /** Frames with a face seen. */
+  seen: number;
+  /** ms spent in each step. */
+  ms: Record<ReadStep, number>;
+}
+
+/** Steps 5 to 7, from the search's answer: the turns that were seen, and how the cube was held. */
+export function movesAndHolds(turns: Int8Array, evidence: Evidence, poses: readonly (Mat3 | null)[]): { turns: FrameTurn[]; path: Hold[] } {
+  const kept = dropUnseenTurns(turnsOf(turns), evidence);
+  if (!kept.length) throw new ReadError('no-turns');
+  // From how the tracked frame stood to how the cube's own did.
+  const cubePoses = poses.map((pose, frame) => pose && multiply3(pose, transpose3(ROTATION[evidence.standings[frame]])));
+  const cross = crossMade(evidence.states[0], kept);
+  const path = holdPath(cubePoses, solverView(cubePoses), kept[cross.turns]?.frame ?? poses.length, cross.face);
+  return { turns: kept, path };
+}
+
+export function cubeStateOf(facelets: Uint8Array): CubeState | null {
+  const cubies = cubieFromFacelets(Array.from(facelets, (colour) => FACELET_FACES[colour]).join(''));
+  return cubies && stateFromArrays(cubies.CP, cubies.CO, cubies.EP, cubies.EO);
+}
+
+/** Face turns from solved to a state, by the app's own two-phase solver. */
+export function scrambleTo(facelets: Uint8Array): string {
+  const state = cubeStateOf(facelets);
+  const solution = state && solveTwoPhase(state, { targetLength: 20, timeLimitMs: 1500 });
+  if (!solution) throw new Error('The first state is not a cube');
+  return movesToString(invertMoves(solution));
+}
+
+/** Of a face's cells, how likely it is that all have one colour (a mean log): near 0 on a solved cube, below -1.5 on a mixed face. */
+const ONE_COLOUR = -1;
+/** Whether the cube is solved where the video last shows it (the faces seen in its last second of seeing them). */
+export function endsSolved(facing: Int8Array, logs: Float32Array): boolean {
+  const faces: number[] = [];
+  let frames = 0;
+  for (let frame = facing.length / MOST_SEEN - 1; frame >= 0 && frames < FRAMES_PER_SECOND; frame--) {
+    if (facing[frame * MOST_SEEN] < 0) continue;
+    frames++;
+    for (let place = 0; place < MOST_SEEN; place++) {
+      if (facing[frame * MOST_SEEN + place] < 0) continue;
+      const sums = new Array<number>(COLOURS).fill(0);
+      for (let i = 0; i < CELLS * COLOURS; i++) sums[i % COLOURS] += logs[frame * FRAME_COLOURS + place * CELLS * COLOURS + i];
+      faces.push(Math.max(...sums) / CELLS);
+    }
+  }
+  return faces.sort((a, b) => a - b)[faces.length >> 1] > ONE_COLOUR;
+}
+
+/** Reads one video. `width` and `height` are its frames'. */
+export function createReader(networks: Networks, { width, height }: { width: number; height: number }) {
+  const finder = createFaceFinder(networks);
+  const tracker = createPoseTracker(cameraOf(width, height));
+  const times: number[] = [];
+  const facing: number[] = [];
+  const poses: (Mat3 | null)[] = [];
+  const colours: Float32Array[] = [];
+  let seen = 0;
+  const ms: Record<ReadStep, number> = { faces: 0, poses: 0, colours: 0, search: 0, moves: 0, scramble: 0 };
+  let since = 0;
+  const step = (name: ReadStep) => {
+    const now = performance.now();
+    ms[name] += now - since;
+    since = now;
+  };
+
+  return {
+    /** The next frame, in time order. */
+    async add(picture: Picture, time: number): Promise<void> {
+      since = performance.now();
+      const { faces } = await finder.next(picture);
+      step('faces');
+      const cube = tracker.next(faces);
+      step('poses');
+      colours.push(await readColours(networks, picture, cube.faces));
+      step('colours');
+      times.push(time);
+      poses.push(cube.pose);
+      for (let place = 0; place < MOST_SEEN; place++) facing.push(cube.faces[place]?.facing ?? -1);
+      if (cube.faces.length) seen++;
+      if (!seen && times.length >= FIRST_SEEN) throw new ReadError('no-cube');
+    },
+
+    /** After the last frame: the solve. */
+    finish(onProgress?: (part: number) => void): ReadSolve {
+      if (times.length < SHORTEST_VIDEO * FRAMES_PER_SECOND) throw new ReadError('too-short');
+      if (seen < LEAST_SEEN) throw new ReadError('no-cube');
+      since = performance.now();
+      const pointing = Int8Array.from(facing);
+      const logs = new Float32Array(times.length * FRAME_COLOURS);
+      colours.forEach((frame, i) => logs.set(frame, i * FRAME_COLOURS));
+      if (!endsSolved(pointing, logs)) throw new ReadError('not-solved');
+      const likelihoods = soften(logs);
+      const found = timeTurns(pointing, likelihoods, searchTurns(pointing, likelihoods, undefined, onProgress));
+      step('search');
+      const evidence: Evidence = { facing: pointing, logs, standings: found.standings, states: statesOf(found.start, found.turns) };
+      const { turns, path } = movesAndHolds(found.turns, evidence, poses);
+      const solve = writeSolve(turns, path, times);
+      const fit = colourFit(evidence)!;
+      step('moves');
+      const scramble = scrambleTo(found.start);
+      step('scramble');
+      return { ...solve, scramble, fit, frames: times.length, seen, ms };
+    },
+  };
+}
