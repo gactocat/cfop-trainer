@@ -65,6 +65,8 @@ export interface CubePerf {
   renderer: object | null;
   lookOk: boolean;
   lookChecks: number;
+  /** performance.now() when it was shown flat for want of WebGL (webgl-fallback.ts; 0: it was not). */
+  flatAt: number;
   /** The page was hidden, frozen or left while the cube was on it. */
   away: boolean;
   /** performance.now() when it left the page (0: still there). */
@@ -141,6 +143,7 @@ export function startCubePerf(kind: CubeKind): CubePerf | null {
     renderer: null,
     lookOk: false,
     lookChecks: 0,
+    flatAt: 0,
     away: pageAway,
     ended: 0,
     sent: false,
@@ -231,6 +234,11 @@ export function cubeRenderEnd(perf: CubePerf, renderer: { info: { render: { call
   return !perf.lookOk && ++perf.lookChecks < 30;
 }
 
+/** The cube is shown flat, WebGL refused or its drawing lost for good (drawOnPage). */
+export function cubeShownFlat(perf: CubePerf | null) {
+  if (perf) perf.flatAt = performance.now();
+}
+
 const watched = new WeakSet<object>();
 function watchLoss(renderer: { domElement?: HTMLCanvasElement }) {
   const canvas = renderer.domElement;
@@ -316,7 +324,13 @@ function send(perf: CubePerf, now: boolean) {
     context_lost: perf.renderer !== null && lostRenderers.has(perf.renderer),
     page_hidden: perf.away,
     dpr: dprBucket(),
+    flat: perf.flatAt > 0,
   } as const;
+  // Shown flat on purpose: nothing WebGL drew to measure, only how long the flat drawing took to show.
+  if (perf.flatAt > 0) {
+    track('cube_perf', { ...common, flat: true, drawn: false, first_flat_ms: round(perf.flatAt - perf.made), mounted_ms: round((perf.ended || performance.now()) - perf.made) }, now ? { now: true } : undefined);
+    return;
+  }
   // A cube gone before its first draw (a quick page change, the timer's cube
   // swapped) has no look to judge and no frames: told apart by drawn, with how
   // long it was there, so a device that fails to draw at all still shows.

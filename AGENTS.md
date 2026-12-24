@@ -64,7 +64,9 @@ and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-tap-after-back.mts --quick` (a press as a move starts ends it
 without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
-once, in Chromium and WebKit), and `verify-ja-pages.mts` (the pages under /ja: Japanese
+once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
+3D cube is drawn flat, sticker for sticker the same as the 3D one after each
+move, and WebGL asked for once), and `verify-ja-pages.mts` (the pages under /ja: Japanese
 in their HTML, hreflang and the sitemap, and the URL following the language
 shown).
 
@@ -398,6 +400,12 @@ shown).
   device-only key (`cfop:cube-shaders:v1`, never sent, synced or exported)
   holds cubing's version and a hash of the shader patch
   (`lib/cube-shader-patch.ts`, `scripts/verify-shader-marker.mts`).
+- Without WebGL (refused, or a cube's context lost for good) every 3D player is
+  drawn flat from its own model, in the same place and view
+  (`lib/webgl-fallback.ts`; `lib/flat-player.ts`, loaded only then), so it still
+  plays, steps, guides and turns by dragging. Never probe for WebGL: the first
+  cube's own refusal tells. A new 3D player goes through `drawOnPage`, which does
+  all of it; `cube_perf` marks such a cube `flat`.
 - Commits: Conventional Commits with a scope (`feat(f2l): ...`,
   `fix(pll): ...`, `chore: ...`). Explain the why in the body.
 

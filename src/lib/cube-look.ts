@@ -29,6 +29,7 @@ import { cubeAsked, cubeRenderEnd, cubeRenderStart, gpuClassOf, setRendererReade
 import { patchShader, SHADER_MARKER } from './cube-shader-patch';
 import { watchDarkTheme } from './theme-scheme';
 import { getTimerFocus } from './timer-focus';
+import { isRefusal, noteRefusal, webglRefused } from './webgl-fallback';
 
 /** A sticker's size in its piece, as `experimental-facelet-scale`. */
 export const FACELET_SCALE = 0.9;
@@ -40,8 +41,8 @@ const STICKER = { height: 0.018, rim: 0.03, size: 0.98 } as const;
 // In the light theme the body is zinc-500, so a white sticker on the cube's
 // outline, where only a thin rim of body shows, still stands off a light
 // card; the ignored stickers are lighter than it (between zinc-300 and 400).
-const BODY = { dark: '#3f3f46', light: '#71717b' } as const;
-const IGNORED = { dark: '#71717a', light: '#babac1' } as const;
+export const BODY = { dark: '#3f3f46', light: '#71717b' } as const;
+export const IGNORED = { dark: '#71717a', light: '#babac1' } as const;
 
 /** How a material is lit: see the fragment shader's `cubeShade`. */
 interface Shade {
@@ -630,14 +631,15 @@ export function drawAtOnce(player: HTMLElement) {
 }
 
 // Each player's first drawn frame (drawOnPage's onDrawn waits for it).
-const drawnPlayers = new WeakMap<Player, { promise: Promise<void>; resolve: () => void }>();
+const drawnPlayers = new WeakMap<Player, { promise: Promise<void>; resolve: () => void; done: boolean }>();
 
 function drawnEntry(player: Player) {
   let entry = drawnPlayers.get(player);
   if (!entry) {
     let resolve = noop;
     const promise = new Promise<void>((done) => { resolve = done; });
-    entry = { promise, resolve };
+    const made = { promise, done: false, resolve: () => { made.done = true; resolve(); } };
+    entry = made;
     drawnPlayers.set(player, entry);
   }
   return entry;
@@ -648,6 +650,40 @@ export function whenDrawn(player: HTMLElement): Promise<void> {
   return drawnEntry(player as Player).promise;
 }
 
+/** Whether `player`'s cube has drawn a frame. */
+export const hasDrawn = (player: HTMLElement) => drawnEntry(player as Player).done;
+
+/**
+ * Where WebGL is refused, cubing.js asks for it again for each cube and
+ * throws at each frame one asks for. Its renderer's refusal is taken here
+ * instead (webgl-fallback.ts, which draws the cubes flat): the vantage that
+ * asked waits for ever, and the scenes made after it get no vantage and no
+ * three.js cube, so neither is loaded nor asked for again.
+ */
+function hookRefusal(vantage: Obj) {
+  const renderer = vantage.renderer;
+  if (typeof renderer === 'function') {
+    vantage.renderer = function (this: Obj) {
+      return renderer.call(this).catch((error: unknown) => {
+        if (!isRefusal(error)) throw error;
+        dead.add(this);
+        noteRefusal(error);
+        return new Promise(noop);
+      });
+    };
+  }
+  const scene: Obj = customElements.get('twisty-3d-scene-wrapper')?.prototype;
+  for (const name of ['addVantage', 'onPuzzle']) {
+    const make = scene?.[name];
+    if (typeof make !== 'function') continue;
+    scene[name] = function (this: Obj, ...args: unknown[]) {
+      return webglRefused() ? undefined : make.apply(this, args);
+    };
+  }
+}
+/** Vantages whose renderer was refused: never rendered. */
+const dead = new WeakSet<Obj>();
+
 /** Hooks every vantage made from now on (cube-colors.ts calls it as cubing/twisty loads). */
 export function hookCubeScenes() {
   const proto: Obj = customElements.get('twisty-3d-vantage')?.prototype;
@@ -657,6 +693,7 @@ export function hookCubeScenes() {
   const hooked = new WeakSet<Obj>();
   const drawn = new WeakSet<Obj>();
   proto.cubeLookHooked = true;
+  hookRefusal(proto);
   if (typeof scheduleRender === 'function') {
     proto.scheduleRender = function (this: Obj) {
       // A frame's time for cube-perf.ts: from the frame it asks in to the frame it is drawn in.
@@ -668,6 +705,7 @@ export function hookCubeScenes() {
     };
   }
   proto.render = async function (this: Obj, ...args: unknown[]) {
+    if (dead.has(this)) return;
     if (!hooked.has(this)) {
       hooked.add(this);
       const scene = await this.scene?.scene?.();
@@ -695,7 +733,15 @@ export function hookCubeScenes() {
       }
     }
     if (!drawn.has(this) && !shadersCompiledBefore()) await holdFirst(this);
-    return render.apply(this, args);
+    // Its own renderer's refusal never comes here (hookRefusal); the one later cubes share is made in the render.
+    if (!this.rendererIsShared || drawn.has(this)) return render.apply(this, args);
+    try {
+      return await render.apply(this, args);
+    } catch (error) {
+      if (!isRefusal(error)) throw error;
+      dead.add(this);
+      noteRefusal(error);
+    }
   };
 }
 

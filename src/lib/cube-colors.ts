@@ -8,9 +8,10 @@
 // to the default colours.
 
 import type { TwistyPlayer } from 'cubing/twisty';
-import { drawAtOnce, FACELET_SCALE, forgetCube, HOLD_LIMIT_MS, hookCubeScenes, measureCube, styleCube, whenDrawn } from '@/lib/cube-look';
-import { endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
+import { drawAtOnce, FACELET_SCALE, forgetCube, hasDrawn, HOLD_LIMIT_MS, hookCubeScenes, measureCube, styleCube, whenDrawn } from '@/lib/cube-look';
+import { cubeShownFlat, endCubePerf, startCubePerf, type CubeKind } from '@/lib/cube-perf';
 import { watchDarkTheme } from '@/lib/theme-scheme';
+import { followCube, webglRefused } from '@/lib/webgl-fallback';
 
 const YELLOW = '#f5d83b';
 const BLUE = '#4779e8';
@@ -74,7 +75,7 @@ let warming: Promise<unknown> | null = null;
  * so it happens once. Never where no 3D cube is shown: it is about 130 KB.
  */
 export function warmCube3D(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || webglRefused()) return;
   warming ??= loadRecolouredTwisty().then(() => {
     const wrapper = document.createElement('twisty-3d-scene-wrapper') as HTMLElement & { scene?: () => Promise<unknown> };
     return wrapper.scene?.();
@@ -141,6 +142,7 @@ function recolour(root: NodeLike) {
 // mask has put it on a sticker, so it is looked for again before each frame
 // the player draws, until every kind has been found.
 export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
+  if (webglRefused()) return;
   let root: NodeLike | null = null;
   root = (await player.experimentalCurrentThreeJSPuzzleObject(() => {
     if (root && hintsSet.size < HINT_KINDS) recolour(root);
@@ -164,7 +166,8 @@ let playerSheet: CSSStyleSheet | null = null;
  * theme. A 3D one tells `onDrawn` once it has been drawn in the look, and
  * is measured for the field (cube-perf.ts; `kind`: VirtualCube's or a case's).
  * `atOnce` marks a cube made to play, whose first frame never waits for its
- * shaders to link (cube-look.ts's holdFirst).
+ * shaders to link (cube-look.ts's holdFirst). Without WebGL it is drawn flat
+ * instead (webgl-fallback.ts), and `onDrawn` told then.
  *
  * cubing.js's dark scheme suits its controls (darker buttons and scrubber),
  * but it also lays a grey, chequered panel behind the puzzle, which
@@ -190,13 +193,17 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = '
   player.setAttribute('experimental-facelet-scale', String(FACELET_SCALE));
   const perf = startCubePerf(kind);
   measureCube(player, perf);
+  const unfollow = followCube(player, () => hasDrawn(player), () => {
+    cubeShownFlat(perf);
+    onDrawn?.();
+  });
   // A cube made to play draws its first frame at once, its shaders or not (cube-look.ts).
   if (atOnce) drawAtOnce(player);
   // After the caller has put the player on the page (cubing.js builds a
   // player's cube once it is there).
   let fallback: ReturnType<typeof setTimeout> | undefined;
   queueMicrotask(() => {
-    if (!player.isConnected) return;
+    if (!player.isConnected || webglRefused()) return;
     const styled = Promise.all([styleCube(player as Styled), supersample(player)]);
     // Told once a frame in the look has been drawn (the render it asks for,
     // then one more frame), with cubing.js's own fade-ins at their end: the
@@ -218,6 +225,7 @@ export function drawOnPage(player: HTMLElement, { view = '3d', onDrawn, kind = '
   return () => {
     clearTimeout(fallback);
     unwatch();
+    unfollow();
     forgetCube(player as Styled);
     endCubePerf(perf);
   };
