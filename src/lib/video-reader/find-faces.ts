@@ -109,34 +109,57 @@ export function searchBoxes(width: number, height: number): Box[] {
   return boxes;
 }
 
-/** Follows the cube through a video's frames, given in order. */
-export function createFaceFinder(networks: Pick<Networks, 'find'>) {
+/** Live, a square with this score ends the search. */
+const FOUND_SCORE = 1.2;
+
+/**
+ * Follows the cube through a video's frames, given in order. A search looks
+ * at `atOnce` squares a frame: all of them for a video, a few for a camera,
+ * whose next frames do not wait.
+ */
+export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infinity) {
   const input = new Float32Array(3 * FIND_SIDE * FIND_SIDE);
   let box: Box | null = null;
   let unseen = 0;
   let sinceSearch = SEARCH_EVERY;
+  /** A search under way: the next square, and the best so far with its frame's number in the search. */
+  let search: { at: number; frame: number; best: { score: number; faces: FoundFace[]; frame: number } } | null = null;
 
   const look = async (picture: Picture, at: Box, threshold: number) => {
     cutBox(picture, at, FIND_SIDE, 'rgb', input);
     return facesIn(await networks.find(input), threshold);
   };
 
-  const search = async (picture: Picture) => {
-    let best: { score: number; faces: FoundFace[] } = { score: 0, faces: [] };
-    for (const at of searchBoxes(picture.width, picture.height)) {
+  /** The best faces of a whole search, once it is through; `now` when they are this frame's. */
+  const searchOn = async (picture: Picture): Promise<{ faces: FoundFace[]; now: boolean } | null> => {
+    search ??= { at: 0, frame: 0, best: { score: 0, faces: [], frame: 0 } };
+    const { best } = search;
+    const boxes = searchBoxes(picture.width, picture.height);
+    const until = Math.min(boxes.length, search.at + atOnce);
+    while (search.at < until) {
+      const at = boxes[search.at++];
       const faces = await look(picture, at, SEARCH_SCORE);
       const score = searchScore(faces);
-      if (score > best.score) best = { score, faces: inFrame(faces, at) };
+      if (score > best.score) Object.assign(best, { score, faces: inFrame(faces, at), frame: search.frame });
+      if (atOnce < boxes.length && score > FOUND_SCORE) search.at = boxes.length;
     }
-    return best.faces;
+    if (search.at < boxes.length) {
+      search.frame++;
+      return null;
+    }
+    const now = best.frame === search.frame;
+    search = null;
+    return { faces: best.faces, now };
   };
 
   return {
     /** The next frame's faces, and the square looked at (null when the whole frame was searched, or left out while lost). */
     async next(picture: Picture): Promise<{ faces: FoundFace[]; box: Box | null }> {
       const at = unseen > LOST_FRAMES ? null : box;
-      if (!at && ++sinceSearch < SEARCH_EVERY) return { faces: [], box: null };
-      const faces = at ? inFrame(await look(picture, at, FOLLOW_SCORE), at) : await search(picture);
+      if (!at && !search && ++sinceSearch < SEARCH_EVERY) return { faces: [], box: null };
+      const found = at ? { faces: inFrame(await look(picture, at, FOLLOW_SCORE), at), now: true } : await searchOn(picture);
+      if (!found) return { faces: [], box: null };
+      const { faces, now } = found;
       if (!at) sinceSearch = 0;
       if (seen(faces) > SEEN_SCORE) {
         const { left, right, top, bottom } = extent(best3(faces));
@@ -146,7 +169,13 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>) {
       } else if (++unseen > LOST_FRAMES && at) {
         sinceSearch = SEARCH_EVERY;
       }
-      return { faces, box: at };
+      return { faces: now ? faces : [], box: at };
+    },
+    /** The square the next frame is looked at in, null when the cube is not known. */
+    following: (): Box | null => (unseen > LOST_FRAMES ? null : box),
+    /** A frame out of turn, looked at in a square already known; the square followed stays as it is. */
+    async lookIn(picture: Picture, at: Box): Promise<FoundFace[]> {
+      return inFrame(await look(picture, at, FOLLOW_SCORE), at);
     },
   };
 }

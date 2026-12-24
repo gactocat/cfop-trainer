@@ -73,6 +73,13 @@ export function turnFacelets(state: Uint8Array, turn: number): Uint8Array {
   return out;
 }
 
+/** The facelets as they look in a mirror (left for right), which no turning makes: MIRRORED[i] is what i shows there. */
+const MIRRORED = FACELET_AT.map(({ cubie, normal }) => {
+  const flip = ([x, y, z]: Vec3): Vec3 => [x === 0 ? 0 : -x, y, z];
+  return faceletIndex.get(key(flip(cubie), flip(normal)))!;
+});
+export const mirrorFacelets = (state: Uint8Array): Uint8Array => state.map((_, i) => state[MIRRORED[i]]);
+
 // --- The 24 ways to stand
 
 export const STANDINGS = 24;

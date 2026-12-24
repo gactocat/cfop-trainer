@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -29,13 +29,14 @@ import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
 import { createReader, cubeStateOf, endsSolved, type ReadSolve } from '@/lib/video-reader/reader';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
+import { createLiveReader, flipPicture } from '@/lib/video-reader/live-reader';
 import { createCubeTracker, MOVED, SOLVED_FRAMES, SOLVED_MARGIN } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -191,7 +192,7 @@ async function steps(nets: Networks) {
     const took: number[] = [];
     for (let frame = 0; frame < T; frame++) {
       const input = [facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162)] as const;
-      const want = theirs(...input), since = performance.now(), cube = ours(...input);
+      const want = theirs(...input), since = performance.now(), cube = ours.next(...input);
       took.push(performance.now() - since);
       if (differing(cube.best, want.best)) others++;
       score = Math.max(score, Math.abs(cube.margin - want.margin), Math.abs(cube.moved - want.moved));
@@ -268,7 +269,7 @@ function merged(turns: Solve['turns']): string {
  * and holds stay.
  */
 const MOST_OFF_MS = 250;
-function sameMoves(solve: ReadSolve) {
+function sameMoves(solve: Pick<ReadSolve, 'turns' | 'holds'>) {
   assert.equal(merged(solve.turns), merged(wanted.turns), 'the same turns in the same order');
   assert.deepEqual(solve.holds.map(({ holding }) => holding), wanted.holds.map(({ holding }) => holding), 'the same holds in the same order');
   const offs = [...'URFDLB'].flatMap((face) => {
@@ -304,10 +305,65 @@ async function chain(nets: Networks) {
   sameMoves(solve);
 }
 
+// --- The live reader on the frames as a camera would give them
+
+/** The first frame is given this many times first, as a cube held still in front of the camera. */
+const STILL = 40;
+/**
+ * `behind`: every fourth frame is left out, as on a phone that cannot keep
+ * up, and read after the stop. `mirrored`: every picture is turned round.
+ */
+async function live(nets: Networks, { behind = false, mirrored = false } = {}) {
+  const start = Uint8Array.from(json<{ start: number[] }>('golden', 'turns.json').start);
+  let reader: ReturnType<typeof createLiveReader> | null = null;
+  const name = behind ? 'behind' : mirrored ? 'mirrored' : 'live';
+  const given = [...Array<number>(STILL).fill(0), ...times.keys()];
+  const at = async (index: number) => {
+    const frame = await picture('frames', times[given[index]].file);
+    if (mirrored) flipPicture(frame);
+    return [frame, index, 1000 + index / FRAMES_PER_SECOND] as const;
+  };
+  const left: number[] = [];
+  const phases: string[] = [];
+  let last = 'waiting', first = 0;
+  const inVideo = (index: number) => index - STILL;
+  for (let index = 0; index < given.length; index++) {
+    const [frame, , time] = await at(index);
+    reader ??= createLiveReader(nets, frame, start);
+    if (behind && index % 4 === 3) {
+      left.push(index);
+      continue;
+    }
+    const look = await reader.look(frame, index, time);
+    if (look.phase !== last) phases.push(`${look.phase} on ${inVideo(index)}`);
+    last = look.phase;
+    first = look.first;
+    assert.ok(look.mirrored === null || look.mirrored === mirrored);
+    if (last === 'stopped') {
+      for (const missing of left.filter((i) => i >= first && i < index)) await reader.fill(...await at(missing));
+      break;
+    }
+  }
+  say(name, `${phases.join(', ')} (frames of the video; first turn on 12, solved on 709)`);
+  assert.equal(phases.length, 3);
+  const solve = reader!.finish();
+  say(name, `${solve.frames} frames, fit ${solve.fit.toFixed(4)}, search ${Math.round(solve.ms.search)} ms`);
+  assert.equal(differing(solve.start, start), 0, 'the scramble');
+  const from = (inVideo(first) / FRAMES_PER_SECOND) * 1000;
+  sameMoves({ turns: solve.turns.map((turn) => ({ ...turn, t: turn.t + from })), holds: solve.holds.map((hold, i) => ({ ...hold, t: i ? hold.t + from : 0 })) });
+}
+
 assert.equal(differing(turnFacelets(turnFacelets(SOLVED_FACELETS, 0), 2), SOLVED_FACELETS), 0);
 assert.equal(SOLVED_FACELETS.length, FACELETS);
 const nets = await networks();
-if (!args.includes('--chain')) await steps(nets);
-if (!args.includes('--steps')) await chain(nets);
+const only = args.find((arg) => arg.startsWith('--'));
+const PARTS: Record<string, () => Promise<void>> = {
+  '--steps': () => steps(nets),
+  '--chain': () => chain(nets),
+  '--live': () => live(nets),
+  '--live-behind': () => live(nets, { behind: true }),
+  '--live-mirrored': () => live(nets, { mirrored: true }),
+};
+for (const [name, part] of Object.entries(PARTS)) if (!only || only === name) await part();
 await nets.release();
 console.log('verify-video-reader: ok');

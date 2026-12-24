@@ -72,10 +72,15 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
   // The states kept, and the next frame's being gathered.
   let now: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), count: STANDINGS };
   let next: KeptStates = { states: new Uint8Array(room * FACELETS), score: new Float32Array(room), standing: new Uint8Array(room), count: 0 };
-  for (let i = 0; i < STANDINGS; i++) {
-    now.states.set(start, i * FACELETS);
-    now.standing[i] = i;
-  }
+  const restart = () => {
+    now.count = STANDINGS;
+    for (let i = 0; i < STANDINGS; i++) {
+      now.states.set(start, i * FACELETS);
+      now.score[i] = 0;
+      now.standing[i] = i;
+    }
+  };
+  restart();
   // The changes tried on one frame.
   const most = room * perState;
   const tried = { score: new Float32Array(most), from: new Int32Array(most), turn: new Int8Array(most), standing: new Uint8Array(most) };
@@ -92,6 +97,8 @@ export function createBeam(start: Uint8Array, kept = KEPT_STATES) {
   return {
     /** The states kept as of the last step. */
     kept: () => now,
+    /** Back to the one state. */
+    restart,
     /**
      * The next frame, `frame` counting in `facing` and `likelihoods`. With
      * `relative`, scores are kept as how far below the best, so that they

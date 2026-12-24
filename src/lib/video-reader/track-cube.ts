@@ -27,8 +27,7 @@ export interface TrackedCube {
 /** Of a state that is not among those kept. */
 const NOWHERE = -99;
 
-/** @returns takes a frame's faces (3 places) and softened likelihoods (read-colours.ts) */
-export function createCubeTracker(start: Uint8Array): (facing: Int8Array, likelihoods: Float32Array) => TrackedCube {
+export function createCubeTracker(start: Uint8Array) {
   const beam = createBeam(start);
   /** The best scores of one state, however it stands, and of any other. */
   const against = (state: Uint8Array): number => {
@@ -43,8 +42,13 @@ export function createCubeTracker(start: Uint8Array): (facing: Int8Array, likeli
     }
     return its - others;
   };
-  return (facing, likelihoods) => {
-    beam.step(facing, likelihoods, 0, true);
-    return { best: beam.kept().states.slice(0, FACELETS), margin: against(SOLVED_FACELETS), moved: -against(start) };
+  return {
+    /** The next frame: its faces (3 places) and softened likelihoods (read-colours.ts). */
+    next(facing: Int8Array, likelihoods: Float32Array): TrackedCube {
+      beam.step(facing, likelihoods, 0, true);
+      return { best: beam.kept().states.slice(0, FACELETS), margin: against(SOLVED_FACELETS), moved: -against(start) };
+    },
+    /** From the scramble again. */
+    restart: beam.restart,
   };
 }
