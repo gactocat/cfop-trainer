@@ -7,13 +7,14 @@
 // (pll-practice, ...) beside the solves'.
 
 import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
-import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
+import { getPersistenceSnapshot, readStoredValue, subscribePersistence } from '@/lib/persistence';
 import {
   createSolveLibrary,
   EMPTY_OUTBOX,
   type AccountSolves,
   type DeviceSolves,
   type ImportDecision,
+  type LeftBehind,
   type LibraryRecord,
   type Outbox,
   type SolvesHint,
@@ -23,9 +24,10 @@ import {
 } from '@/lib/solve/solve-library';
 import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeSolveRecord } from '@/lib/practice-solve';
 import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
-import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
+import { noteFirstRun, readLeftNotes, rememberSolveImport, SOLVE_IMPORT_KEY, writeLeftNote } from '@/lib/solve/solve-import';
 import { openDatabase, within } from '@/lib/indexed-db';
 import { addLeaveGuard, writeCounter } from '@/lib/leave-guard';
+import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 import { getSupabase, isAuthConfigured, storedUserId } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
@@ -34,7 +36,6 @@ export const SOLVES_DB_NAME = 'cfop-solves';
 const SOLVES = 'solves';
 export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
-const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
 /** Whether each kind had solves when last loaded here, per owner (a user's id, or `device`). */
 const SEEN_KEY = 'cfop:solves-seen:v1';
 /** Rows per request when loading an account's solves (the API returns at most 1000). */
@@ -141,6 +142,18 @@ function accountSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | nul
     const { error, status } = await getSupabase()!.rpc('delete_solves', { p_ids: ids, p_expected_user_id: userId });
     if (error) throw Object.assign(error, { status });
   },
+  async stamps(userId, event) {
+    const client = getSupabase()!;
+    const out: { id: string; savedAt: string }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error, status } = await client.from('solves').select('id, updated_at')
+        .eq('user_id', userId).eq('event', event).order('id').range(from, from + PAGE - 1);
+      if (error) throw Object.assign(error, { status });
+      const rows = (data ?? []) as { id: string; updated_at: string }[];
+      for (const row of rows) out.push({ id: row.id, savedAt: row.updated_at });
+      if (rows.length < PAGE) return out;
+    }
+  },
   };
 }
 
@@ -184,8 +197,10 @@ function outboxMemory<R>(key: string, parse: (raw: unknown) => R | null): Pick<S
       const all = readJSON<Record<string, Outbox<R>>>(key, {});
       if (Object.keys(outbox.upserts).length === 0 && outbox.deletes.length === 0) delete all[userId];
       else all[userId] = outbox;
-      if (writeJSON(key, all)) outboxes.delete(userId);
+      const written = writeJSON(key, all);
+      if (written) outboxes.delete(userId);
       else outboxes.set(userId, outbox);
+      return written;
     },
   };
 }
@@ -198,24 +213,53 @@ const memory: SyncMemory = {
   setImportDecision(userId, decision) {
     rememberSolveImport(userId, decision);
   },
+  importChosenAt: (userId) => readLeftNotes().chosen?.[userId] ?? null,
 };
 
-// Practice attempts follow the solves' choice: brought into the account
-// once when the solves are (or were), never when they were declined, and
-// waiting while it is not made (they have no offer of their own).
+// A practice attempt belongs with its time: the device's are brought into
+// the account that has the time (practiceLeft), whatever was chosen for the
+// solves, and never offered.
 const practiceMemory: SyncMemory<PracticeSolveRecord> = {
   ...outboxMemory(PRACTICE_OUTBOX_KEY, parsePracticeSolve),
-  importDecision(userId) {
-    const own = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {})[userId];
-    if (own) return own;
-    const solves = solveDecision(userId);
-    return solves === 'imported' ? 'wanted' : solves;
+  importDecision: () => 'declined',
+  setImportDecision: () => {},
+  importChosenAt: () => null,
+};
+
+/** The account keeps a record by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// What versions before 02ebdb7 left on the device while someone was signed in.
+
+/** From when a solve can be one: 26 November 2026 in Japan, just before accounts began to keep solves. */
+const LEFT_FROM = Date.parse('2026-11-26T00:00:00+09:00');
+
+/** Full Solve and its parts say nothing of who made them: offered once more. */
+const solvesLeft: LeftBehind<SolveRecord> = {
+  how: 'ask',
+  pick() {
+    const until = Date.parse(readLeftNotes().until ?? '');
+    return Number.isNaN(until) ? null : ({ id, recordedAt }) => UUID.test(id) && Date.parse(recordedAt) >= LEFT_FROM && Date.parse(recordedAt) < until;
   },
-  setImportDecision(userId, decision) {
-    const all = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {});
-    all[userId] = decision;
-    writeJSON(PRACTICE_IMPORT_KEY, all);
+  read: (userId) => readLeftNotes().solves?.[userId] ?? {},
+  write: (userId, note) => writeLeftNote('solves', userId, note),
+};
+
+/** A practice attempt has its time's id: it is whose account has the time. */
+const practiceLeft: LeftBehind<PracticeSolveRecord> = {
+  how: 'bring',
+  pick(userId) {
+    const state = getPersistenceSnapshot();
+    if (state.mode !== 'account' || state.userId !== userId) return null;
+    const times = new Set<unknown>();
+    for (const key of ['pll-app:algorithms:v1', 'pll-app:f2l-algorithms:v1', 'pll-app:oll-algorithms:v1']) {
+      const algorithms = JSON.parse(readStoredValue(key) ?? '[]') as { times?: { id?: unknown }[] }[];
+      for (const { times: list } of algorithms) if (Array.isArray(list)) for (const time of list) times.add(time?.id);
+    }
+    return ({ id }) => UUID.test(id) && times.has(id);
   },
+  read: (userId) => readLeftNotes().practice?.[userId] ?? {},
+  write: (userId, note) => writeLeftNote('practice', userId, note),
 };
 
 // So the records icon shows at once, and stays when a load fails (hasSolves).
@@ -234,10 +278,8 @@ const hint: SolvesHint = {
 // --- The library, following sign-in and the connection
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine;
-const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint });
+const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint, left: solvesLeft });
 
-/** The account keeps an attempt by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const practiceAccount = accountSolves<PracticeSolveRecord>(parsePracticeSolve);
 const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   device: deviceSolves(parsePracticeSolve),
@@ -251,6 +293,7 @@ const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   memory: practiceMemory,
   online,
   events: PRACTICE_EVENTS,
+  left: practiceLeft,
 });
 
 const LOADING_SNAPSHOT: SolvesSnapshot = { status: 'loading', solves: [], where: 'device', unsaved: 0, failed: false, offer: 0, had: null };
@@ -280,14 +323,45 @@ function follow() {
   library.setSource(source);
   // An attempt is kept where its time is: on the device while the app goes on as a guest's.
   practiceLibrary.setSource(getPersistenceSnapshot().mode === 'guest' ? { kind: 'device' } : source);
+  lookBackOnce();
+}
+
+/** Whose solves left behind were looked for since the page opened (or came back). */
+let lookedFor: string | null = null;
+
+/** Once the account has loaded, and the page is idle: nothing waits for it. */
+function lookBackOnce() {
+  const { mode, userId } = getPersistenceSnapshot();
+  const next = mode === 'account' ? userId : null;
+  if (next === lookedFor) return;
+  lookedFor = next;
+  if (next) whenIdle(() => { void library.lookBack(); void practiceLibrary.lookBack(); });
+}
+
+/** Run when the page is idle and nothing is being timed. */
+function whenIdle(run: () => void) {
+  const now = () => {
+    if (!getTimerFocus()) { run(); return; }
+    const stop = subscribeTimerFocus(() => { stop(); whenIdle(run); });
+  };
+  // Safari and the iOS app have no requestIdleCallback.
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(now, { timeout: 10_000 });
+  else window.setTimeout(now, 2000);
 }
 
 function start() {
   if (started || typeof window === 'undefined') return;
   started = true;
+  noteFirstRun();
   follow();
   subscribePersistence(follow);
-  const resume = () => { library.resume(); practiceLibrary.resume(); };
+  const resume = () => {
+    library.resume();
+    practiceLibrary.resume();
+    // Looking back that failed is tried again too.
+    lookedFor = null;
+    if (!halted) lookBackOnce();
+  };
   window.addEventListener('online', resume);
   // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });

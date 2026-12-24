@@ -596,12 +596,14 @@ const ends = (record: SolveRecord) => record.split!.ends;
       },
       save: async (_user, records) => { for (const r of records) serverRows.set(r.id, JSON.parse(JSON.stringify(r))); },
       remove: async (_user, ids) => { for (const id of ids) serverRows.delete(id); },
+      stamps: async () => [],
     };
     const memory: SyncMemory = {
       readOutbox: (user) => JSON.parse(JSON.stringify(outboxes.get(user) ?? { upserts: {}, deletes: [] })),
       writeOutbox: (user, outbox) => { outboxes.set(user, JSON.parse(JSON.stringify(outbox))); },
       importDecision: (user) => decisions.get(user) ?? null,
       setImportDecision: (user, d) => { decisions.set(user, d); },
+      importChosenAt: () => new Date().toISOString(),
     };
     const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS });
     return { library, deviceRows, serverRows, decisions, loads, setOnline: (v: boolean) => { online = v; } };

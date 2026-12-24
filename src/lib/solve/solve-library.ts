@@ -19,6 +19,11 @@
 // kind's page makes them. Records keep their ids, so importing twice never
 // doubles them, and the device copies stay.
 //
+// Versions before 02ebdb7 could leave a signed-in user's solves on the
+// device. Once per account and device, the library looks back for them
+// (lookBack): those certain to be the user's are brought in without a word,
+// or, where nothing says whose they are, the same offer is made once more.
+//
 // Framework-free with its storage passed in, so scripts/verify-solve.mts can
 // drive it with in-memory backends; solve-store.ts wires the real ones.
 
@@ -41,6 +46,8 @@ export interface AccountSolves<R extends LibraryRecord = SolveRecord> {
   load(userId: string, event: R['event']): Promise<R[]>;
   save(userId: string, records: readonly R[]): Promise<void>;
   remove(userId: string, ids: readonly string[]): Promise<void>;
+  /** What the account has of a kind, without the records: each id, and when it was last saved. */
+  stamps(userId: string, event: R['event']): Promise<{ id: string; savedAt: string }[]>;
 }
 
 /** Changes the server does not have yet. */
@@ -55,10 +62,38 @@ export type ImportDecision = 'wanted' | 'imported' | 'declined';
 /** Small device-local notes kept per user. */
 export interface SyncMemory<R = SolveRecord> {
   readOutbox(userId: string): Outbox<R>;
-  writeOutbox(userId: string, outbox: Outbox<R>): void;
+  /** False when it is kept in memory only (storage full or blocked). */
+  writeOutbox(userId: string, outbox: Outbox<R>): boolean | void;
   importDecision(userId: string): ImportDecision | null;
   setImportDecision(userId: string, decision: ImportDecision): void;
+  /** When 'wanted' was chosen; null when that was not noted (older versions). */
+  importChosenAt(userId: string): string | null;
 }
+
+/**
+ * How far looking back for a user's solves left on the device has come.
+ * `ids`: those asked about, none once it is settled, absent until looked for.
+ */
+export interface LeftNote {
+  ids?: string[];
+  /** Answered with "add", and not in the outbox yet. */
+  add?: true;
+  /** Deleted from the account before it was settled: the device's copies are not left behind. */
+  gone?: string[];
+}
+
+/** What older versions left on the device while someone was signed in (lookBack). */
+export interface LeftBehind<R> {
+  /** Brought in without a word, or offered once more. */
+  how: 'bring' | 'ask';
+  /** Which of the device's records may be a user's; null while that cannot be told. */
+  pick(userId: string): ((record: R) => boolean) | null;
+  read(userId: string): LeftNote;
+  write(userId: string, note: LeftNote): void;
+}
+
+const SETTLED: LeftNote = { ids: [] };
+const isSettled = (note: LeftNote) => note.ids?.length === 0;
 
 /**
  * Whose solves these are. Waiting: the lists cannot be read yet. With a
@@ -165,9 +200,10 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   events: readonly R['event'][];
   /** Whether each kind had solves when last loaded here (see hasSolves). */
   hint?: SolvesHint;
+  left?: LeftBehind<R>;
   loadTimeoutMs?: number;
 }) {
-  const { device, account, memory, hint } = deps;
+  const { device, account, memory, hint, left } = deps;
   const loadTimeoutMs = deps.loadTimeoutMs ?? ACCOUNT_LOAD_TIMEOUT_MS;
   let source: SolveSource = { kind: 'waiting' };
   let generation = 0;
@@ -207,6 +243,11 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   const reading = new Set<{ changes: Outbox<R> }>();
   // The device's solves missing from the account, worked out once per sign-in.
   let missingTask: { userId: string; generation: number; promise: Promise<R[]> } | null = null;
+  // Whether the last outbox written is on the device, not in memory only.
+  let outboxStored = true;
+  // Looking back: the user it is done for now, and the solves asked about.
+  let looking: string | null = null;
+  let asked: { userId: string; ids: ReadonlySet<string> } | null = null;
 
   /** Whose solves a snapshot shows: a user's (the account's), the device's, or no one's yet. */
   const ownerOf = (where: SolvesSnapshot['where']) => source.kind === 'waiting' ? null
@@ -234,7 +275,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   /** Change a user's outbox, and what is put over the lists being read. */
   function amend(userId: string, edit: (outbox: Outbox<R>) => Outbox<R>): Outbox<R> {
     const next = edit(memory.readOutbox(userId));
-    memory.writeOutbox(userId, next);
+    outboxStored = memory.writeOutbox(userId, next) !== false;
     note(edit);
     return next;
   }
@@ -341,26 +382,161 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   const accountKinds = () => [...snapshots.keys()].filter((kind) => snapshots.get(kind)?.where === 'account');
 
   async function offerOrImport(userId: string) {
-    const decision = memory.importDecision(userId);
-    if (!device || decision === 'imported' || decision === 'declined') return;
-    const missing = await missingFromAccount(userId);
-    if (user() !== userId) return;
-    if (memory.importDecision(userId) === 'wanted') {
-      await bringIn(userId, missing);
+    if (!device) return;
+    if (answered(userId)) {
+      // Asked again and not answered yet: shown with the list, as the first offer is.
+      if (asked?.userId !== userId && left && (left.read(userId).ids?.length ?? 0) > 0) await lookBack();
+      showAsked(userId);
       return;
     }
-    if (memory.importDecision(userId) !== null) return;
-    for (const kind of accountKinds()) set(kind, { offer: missing.length });
+    const missing = await missingFromAccount(userId);
+    if (user() !== userId || answered(userId)) return;
+    const chosenAt = memory.importDecision(userId) === 'wanted' ? memory.importChosenAt(userId) : null;
+    if (chosenAt !== null) {
+      // What was on the device when it was chosen: a solve made here since may be someone else's.
+      await bringIn(userId, missing.filter((s) => Date.parse(s.recordedAt) <= Date.parse(chosenAt)));
+      return;
+    }
+    // Not chosen, or chosen in an older version that did not note when: asked.
+    showOffer(missing.length);
   }
 
+  /** The import offer is answered; 'wanted' still waits to be carried out. */
+  const answered = (userId: string) => {
+    const decision = memory.importDecision(userId);
+    return decision === 'imported' || decision === 'declined';
+  };
+  const showOffer = (offer: number) => {
+    for (const kind of accountKinds()) set(kind, { offer });
+  };
+
   async function bringIn(userId: string, records: readonly R[]) {
-    const next = claim(userId, records.filter((record) => !knownTo(userId).has(record.id)));
+    enter(userId, records);
     memory.setImportDecision(userId, 'imported');
-    for (const kind of accountKinds()) {
-      const current = snapshots.get(kind)?.solves ?? [];
-      set(kind, { solves: applyOutbox(current, next, kind), offer: 0, unsaved: outboxSize(next) });
-    }
+    showOffer(0);
     await flush();
+  }
+
+  /** Put the device's records in the account's lists and the user's outbox. */
+  function enter(userId: string, records: readonly R[]) {
+    const next = claim(userId, records.filter((record) => !knownTo(userId).has(record.id)));
+    for (const kind of accountKinds()) {
+      set(kind, { solves: applyOutbox(snapshots.get(kind)?.solves ?? [], next, kind), unsaved: outboxSize(next) });
+    }
+  }
+
+  // --- Solves older versions left on the device
+
+  const readDevice = async () => (await Promise.all(deps.events.map((kind) => device!.load(kind)))).flat();
+
+  /** When each of the account's records of these kinds was last saved, by id. */
+  async function readStamps(userId: string, kinds: Iterable<R['event']>): Promise<Map<string, number>> {
+    const lists = await Promise.all([...new Set(kinds)].map((kind) => within(account!.stamps(userId, kind), loadTimeoutMs)));
+    const stamps = new Map(lists.flat().map(({ id, savedAt }) => [id, Date.parse(savedAt)]));
+    for (const id of stamps.keys()) knownTo(userId).add(id);
+    return stamps;
+  }
+
+  /** Whether the account has, or has had, a record, as far as is known here. */
+  function hadBy(userId: string): (record: R) => boolean {
+    const outbox = memory.readOutbox(userId);
+    const gone = new Set([...outbox.deletes, ...(left!.read(userId).gone ?? [])]);
+    return ({ id }) => knownTo(userId).has(id) || id in outbox.upserts || gone.has(id);
+  }
+
+  /**
+   * Look for what older versions left on the device while this user was
+   * signed in, until it is settled. What fails (offline, no answer, the page
+   * closed) changes nothing and is done again the next time.
+   */
+  async function lookBack(): Promise<void> {
+    const userId = source.kind === 'account' ? source.userId : null;
+    if (!userId || !left || !device || !account || looking === userId || isSettled(left.read(userId))) return;
+    looking = userId;
+    try {
+      if (left.how === 'bring') await bringTheirs(userId);
+      else await askAgain(userId);
+    } catch { /* again next time */ } finally {
+      if (looking === userId) looking = null;
+    }
+  }
+
+  async function bringTheirs(userId: string) {
+    const theirs = left!.pick(userId);
+    if (!theirs) return;
+    const found = (await readDevice()).filter(theirs);
+    if (found.length > 0) await readStamps(userId, found.map((r) => r.event));
+    // Looked up again: one may have been deleted meanwhile.
+    const still = left!.pick(userId);
+    if (user() !== userId || !still) return;
+    await bringLeft(userId, found.filter(still));
+  }
+
+  async function askAgain(userId: string) {
+    if (!answered(userId)) return; // the ordinary offer is still to come, and settles this
+    const onDevice = await readDevice();
+    const note = left!.read(userId);
+    if (user() !== userId || isSettled(note)) return;
+    if (note.add) {
+      const chosen = onDevice.filter((r) => note.ids?.includes(r.id));
+      await readStamps(userId, chosen.map((r) => r.event));
+      if (user() === userId) await bringLeft(userId, chosen);
+      return;
+    }
+    let ids = note.ids;
+    if (!ids) {
+      const may = left!.pick(userId);
+      if (!may) return;
+      let found = onDevice.filter(may);
+      if (found.length > 0) {
+        const stamps = await readStamps(userId, onDevice.map((r) => r.event));
+        if (user() !== userId || isSettled(left!.read(userId))) return;
+        // An import took all there was on the device: a solve from before it
+        // that the account does not have was deleted there. Every copy it
+        // still has was saved at the import or later.
+        const imported = memory.importDecision(userId) === 'imported'
+          ? Math.min(...onDevice.map((r) => stamps.get(r.id) ?? Infinity)) : Infinity;
+        const had = hadBy(userId);
+        found = found.filter((r) => !had(r) && (imported === Infinity || Date.parse(r.recordedAt) > imported));
+      }
+      ids = found.map((r) => r.id);
+      left!.write(userId, { ...left!.read(userId), ids });
+    }
+    const here = new Set(ids);
+    asked = { userId, ids: new Set(onDevice.filter((r) => here.has(r.id)).map((r) => r.id)) };
+    if (asked.ids.size === 0) settle(userId);
+    showAsked(userId);
+  }
+
+  function showAsked(userId: string) {
+    if (asked?.userId === userId) showOffer(asked.ids.size);
+  }
+
+  function settle(userId: string) {
+    left!.write(userId, SETTLED);
+    if (asked?.userId === userId) asked = null;
+  }
+
+  /** Bring in solves left behind; settled once they are safe in the outbox or with the server. */
+  async function bringLeft(userId: string, records: readonly R[]) {
+    const had = hadBy(userId);
+    const missing = records.filter((r) => !had(r));
+    if (missing.length > 0) enter(userId, missing);
+    if (missing.length === 0 || outboxStored) settle(userId);
+    await flush();
+    const waiting = memory.readOutbox(userId).upserts;
+    if (!missing.some((r) => r.id in waiting)) settle(userId);
+  }
+
+  /** The offer made again, answered with "add": the solves it counted. */
+  async function addAsked(userId: string, ids: ReadonlySet<string>) {
+    asked = null;
+    showOffer(0);
+    const note = left!.read(userId);
+    if (isSettled(note)) return; // answered in another tab
+    left!.write(userId, { ...note, ids: [...ids], add: true });
+    const chosen = (await readDevice()).filter((r) => ids.has(r.id));
+    if (user() === userId) await bringLeft(userId, chosen);
   }
 
   /** Put solves from the device into a user's outbox. */
@@ -500,6 +676,8 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     async remove(event: R['event'], id: string): Promise<void> {
       const userId = ownerOfChange(event);
       if (userId) {
+        const looked = left?.read(userId);
+        if (looked && !isSettled(looked)) left!.write(userId, { ...looked, gone: [...(looked.gone ?? []), id] });
         change(event, userId, id, (outbox) => take(outbox, id));
         return;
       }
@@ -511,14 +689,24 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     async importDevice(event: R['event']): Promise<void> {
       const userId = user();
       if (!userId || !device || !inAccount(event)) return;
+      if (asked?.userId === userId) {
+        await addAsked(userId, asked.ids).catch(() => {}); // noted, and done the next time
+        return;
+      }
+      if (answered(userId)) { // in another tab
+        showOffer(0);
+        return;
+      }
       await bringIn(userId, await missingFromAccount(userId));
     },
     declineImport(event: R['event']) {
       const userId = user();
       if (!userId) return;
-      memory.setImportDecision(userId, 'declined');
+      if (asked?.userId === userId) settle(userId); // the earlier answer stands
+      else if (!answered(userId)) memory.setImportDecision(userId, 'declined');
       for (const kind of new Set([event, ...accountKinds()])) set(kind, { offer: 0 });
     },
+    lookBack,
     /** Try again now: a failed save, or a failed load. */
     retry(event: R['event']) {
       if (snapshots.get(event)?.status === 'error') void load(event);

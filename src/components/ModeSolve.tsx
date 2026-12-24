@@ -308,7 +308,8 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
 
   const status = byCube && scramble ? cubeSolveStatus(screen, cube.state !== null) : null;
 
-  const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || hasSolves(solves)} />;
+  // The import offer is in the records: they open for it too, without a solve in the account.
+  const records = !hidden && <SolveRecordsButton mode={mode} show={sampled || solves.offer > 0 || hasSolves(solves)} />;
   const strip = useSideStrip();
 
   if (on === 'result' && result) {

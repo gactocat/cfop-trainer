@@ -295,7 +295,7 @@ PostgREST normally picks up the new table at once; if the app still keeps
 solves on the device after a reload, run `notify pgrst, 'reload schema';`.
 
 After it runs, signed-in users see their account's solves, are offered to add
-the device's solves once, and every change is saved to the account. Older app
+the device's solves (`docs/solve.md`), and every change is saved to the account. Older app
 versions behave as before.
 
 To undo it (this deletes the solves kept in accounts; devices keep their own):

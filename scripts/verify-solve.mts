@@ -31,7 +31,7 @@ import { inspectionCall, inspectionPenalty, inspectionShown } from '@/lib/solve/
 import { pressStops, solveScreenOf, timerFaceOf, type SolveFlow } from '@/lib/solve/solve-screen';
 import { holdStep, toneOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import {
-  applyOutbox, createSolveLibrary, hasSolves, isMissingOnServer,
+  applyOutbox, createSolveLibrary, hasSolves, isMissingOnServer, type LeftBehind, type LeftNote,
   type AccountSolves, type DeviceSolves, type ImportDecision, type Outbox, type SolvesHint, type SyncMemory,
 } from '@/lib/solve/solve-library';
 import { cubeSolve, handSolve, parseSolveRecord, readRecord, recordFrame, SOLVE_EVENTS, recordMoveCount, withFavorite, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
@@ -697,6 +697,8 @@ function feed(session: CubeSolveSession, alg: string) {
     ...handSolve('R U', 10_000 + n), id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
     recordedAt: new Date(Date.UTC(2026, 10, 26, 0, n)).toISOString(), ...extra,
   });
+  /** Looking back: how, which of the device's solves may be a user's, and the notes, kept across worlds. */
+  interface LeftWorld { how: LeftBehind<SolveRecord>['how']; pick: LeftBehind<SolveRecord>['pick']; notes: Map<string, LeftNote> }
   /** The device's note of which kinds had solves, kept across worlds as localStorage is across launches. */
   function seenNotes() {
     const notes = new Map<string, boolean>();
@@ -706,10 +708,14 @@ function feed(session: CubeSolveSession, alg: string) {
     };
     return { notes, hint };
   }
-  function world({ server = [] as SolveRecord[], onDevice = [] as SolveRecord[], missing = false, decision = null as ImportDecision | null, hint = undefined as SolvesHint | undefined } = {}) {
+  function world({ server = [] as SolveRecord[], onDevice = [] as SolveRecord[], missing = false, decision = null as ImportDecision | null, hint = undefined as SolvesHint | undefined, chosenAt = '2027-01-01T00:00:00Z' as string | null, left = undefined as LeftWorld | undefined } = {}) {
     const deviceRows = new Map(onDevice.map((r) => [r.id, r]));
     const serverRows = new Map(server.map((r) => [r.id, r]));
     const outboxes = new Map<string, Outbox>();
+    /** When a server row was last saved, where it matters; how often the account was asked what it has; whether storage takes an outbox. */
+    const savedAt = new Map<string, string>();
+    const asks = { stamps: 0 };
+    const storage = { full: false };
     const decisions = new Map<string, ImportDecision>(decision ? [['u1', decision]] : []);
     // hang: the account's load never answers (a request WebKit left behind in the background).
     const failures = { save: 0, load: 0, device: 0, hang: 0 };
@@ -736,22 +742,30 @@ function feed(session: CubeSolveSession, alg: string) {
       save: async (_user, records) => {
         if (gate.held) await gate.held;
         if (failures.save > 0) { failures.save--; throw new Error('network'); }
-        for (const r of records) serverRows.set(r.id, JSON.parse(JSON.stringify(r)));
+        for (const r of records) { serverRows.set(r.id, JSON.parse(JSON.stringify(r))); savedAt.set(r.id, new Date().toISOString()); }
       },
       remove: async (_user, ids) => {
         if (failures.save > 0) { failures.save--; throw new Error('network'); }
         for (const id of ids) serverRows.delete(id);
       },
+      stamps: async (_user, event) => {
+        asks.stamps++;
+        if (failures.load > 0) { failures.load--; throw Object.assign(new Error('offline'), { status: 0 }); }
+        return [...serverRows.values()].filter((r) => r.event === event).map((r) => ({ id: r.id, savedAt: savedAt.get(r.id) ?? r.recordedAt }));
+      },
     };
     const memory: SyncMemory = {
       // Stored as JSON, as on the device.
       readOutbox: (user) => JSON.parse(JSON.stringify(outboxes.get(user) ?? { upserts: {}, deletes: [] })),
-      writeOutbox: (user, outbox) => { outboxes.set(user, JSON.parse(JSON.stringify(outbox))); },
+      writeOutbox: (user, outbox) => { outboxes.set(user, JSON.parse(JSON.stringify(outbox))); return !storage.full; },
       importDecision: (user) => decisions.get(user) ?? null,
-      setImportDecision: (user, d) => { decisions.set(user, d); },
+      // As solve-import.ts: an answer to the ordinary offer settles what was left behind.
+      setImportDecision: (user, d) => { decisions.set(user, d); left?.notes.set(user, { ids: [] }); },
+      importChosenAt: () => chosenAt,
     };
-    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS, hint, loadTimeoutMs: 20 });
-    return { library, deviceRows, serverRows, outboxes, decisions, failures, gate, setOnline: (v: boolean) => { online = v; } };
+    const looking = left && { ...left, read: (user: string) => left.notes.get(user) ?? {}, write: (user: string, note: LeftNote) => { left.notes.set(user, JSON.parse(JSON.stringify(note))); } };
+    const library = createSolveLibrary({ device, account, memory, online: () => online, events: SOLVE_EVENTS, hint, loadTimeoutMs: 20, left: looking });
+    return { library, deviceRows, serverRows, outboxes, decisions, failures, gate, savedAt, asks, storage, setOnline: (v: boolean) => { online = v; } };
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
   const ids = (list: readonly SolveRecord[]) => list.map((r) => r.id.slice(-2));
@@ -1121,6 +1135,188 @@ function feed(session: CubeSolveSession, alg: string) {
     answer();
     await settle(); await settle();
     ok(w.library.getSnapshot('cfop').status === 'ready' && eqIds(w.library.getSnapshot('cfop').solves, ['02', '01']), 'the list read then keeps the new solve and not the deleted one');
+  }
+  // What older versions left on the device while someone was signed in.
+  {
+    const wait = async () => { for (let i = 0; i < 8; i++) await settle(); };
+    /** solve(n) is n minutes into 26 November: those of 10 to 49 may have been left behind. */
+    const window = () => (r: SolveRecord) => r.recordedAt >= solve(10).recordedAt && r.recordedAt < solve(50).recordedAt;
+    const asking = (notes = new Map<string, LeftNote>()): LeftWorld => ({ how: 'ask', pick: window, notes });
+    const offered = (w: ReturnType<typeof world>) => w.library.getSnapshot('cfop').offer;
+    const open = async (w: ReturnType<typeof world>, userId = 'u1') => {
+      w.library.setSource({ kind: 'account', userId });
+      w.library.getSnapshot('cfop');
+      await wait();
+      await w.library.lookBack();
+      await wait();
+    };
+    const has = (w: ReturnType<typeof world>) => [...w.serverRows.keys()].map((id) => id.slice(-2)).sort();
+
+    for (const decision of ['declined', 'imported'] as const) {
+      const notes = new Map<string, LeftNote>();
+      const onDevice = [solve(1), solve(20), solve(21, { event: 'f2l' }), solve(60)];
+      const w = world({ server: [solve(5)], onDevice, decision, left: asking(notes) });
+      await open(w);
+      eq(offered(w), 2, `${decision} before: offered once more, of every kind, those of the time only`);
+      w.library.getSnapshot('f2l');
+      await wait();
+      eq(w.library.getSnapshot('f2l').offer, 2, 'also in a list opened after');
+      eq(has(w), ['05'], 'nothing by itself');
+      // Closed without an answer: asked again, without asking the account again.
+      const again = world({ server: [solve(5)], onDevice, decision, left: asking(notes) });
+      again.library.setSource({ kind: 'account', userId: 'u1' });
+      again.library.getSnapshot('cfop');
+      await wait();
+      ok(offered(again) === 2 && again.asks.stamps === 0, 'not answered: offered the next time, looked for once');
+      await again.library.importDevice('cfop');
+      await wait();
+      eq(has(again), ['05', '20', '21'], '"add" brings in the solves counted, no others');
+      ok(offered(again) === 0 && again.decisions.get('u1') === decision, 'the earlier choice stays');
+      const after = world({ server: [...again.serverRows.values()], onDevice, decision, left: asking(notes) });
+      await open(after);
+      ok(offered(after) === 0 && after.asks.stamps === 0, 'answered: never again');
+
+      const no = world({ server: [solve(5)], onDevice, decision, left: asking() });
+      await open(no);
+      no.library.declineImport('cfop');
+      await no.library.lookBack();
+      await wait();
+      ok(offered(no) === 0 && no.decisions.get('u1') === decision && no.deviceRows.size === 4, 'left where they are: nothing changes');
+      eq(has(no), ['05'], 'and nothing is added');
+    }
+    // Pressed in a second tab after the first answered: nothing more happens.
+    {
+      const notes = new Map<string, LeftNote>();
+      const tab = world({ onDevice: [solve(1), solve(20)], decision: 'declined', left: asking(notes) });
+      await open(tab);
+      notes.set('u1', { ids: [] });
+      await tab.library.importDevice('cfop');
+      await tab.library.importDevice('cfop');
+      await wait();
+      ok(offered(tab) === 0 && tab.serverRows.size === 0, 'answered in another tab: nothing is added');
+    }
+    // The ordinary offer still open: only that one.
+    {
+      const notes = new Map<string, LeftNote>();
+      const w = world({ onDevice: [solve(1), solve(20)], left: asking(notes) });
+      await open(w);
+      eq(offered(w), 2, 'not answered before: the ordinary offer, of all there is');
+      w.library.declineImport('cfop');
+      await w.library.lookBack();
+      await wait();
+      ok(offered(w) === 0 && w.serverRows.size === 0, 'answered: not asked again');
+    }
+    // Deleted in the account after an import: the device's copy is not left behind.
+    {
+      const w = world({ server: [solve(11), solve(13)], onDevice: [solve(11), solve(12), solve(13), solve(14), solve(30)], decision: 'imported', left: asking() });
+      w.savedAt.set(solve(11).id, solve(15).recordedAt);
+      w.savedAt.set(solve(13).id, solve(40).recordedAt); // starred later
+      await open(w);
+      eq(offered(w), 1, 'imported, then deleted: only the one made after the import is offered');
+      await w.library.importDevice('cfop');
+      await wait();
+      eq(has(w), ['11', '13', '30'], 'the deleted ones do not come back');
+    }
+    // Deleted here before the look-back could be done.
+    {
+      const notes = new Map<string, LeftNote>();
+      const w = world({ server: [solve(20)], onDevice: [solve(20), solve(30)], decision: 'declined', left: asking(notes) });
+      w.library.setSource({ kind: 'account', userId: 'u1' });
+      w.library.getSnapshot('cfop');
+      await wait();
+      await w.library.remove('cfop', solve(20).id);
+      await wait();
+      const next = world({ onDevice: [solve(20), solve(30)], decision: 'declined', left: asking(notes) });
+      await open(next);
+      eq(offered(next), 1, 'one deleted before it was looked for is not offered');
+    }
+    // Failures: nothing noted, nothing lost, done the next time.
+    {
+      const notes = new Map<string, LeftNote>();
+      const w = world({ onDevice: [solve(20)], decision: 'declined', left: asking(notes) });
+      w.library.setSource({ kind: 'account', userId: 'u1' });
+      w.library.getSnapshot('cfop');
+      await wait();
+      w.failures.load = 1;
+      await w.library.lookBack();
+      ok(offered(w) === 0 && notes.size === 0, 'the account does not answer: not offered, not settled');
+      w.failures.device = 1;
+      await w.library.lookBack();
+      ok(offered(w) === 0 && notes.size === 0, 'nor the device');
+      await w.library.lookBack();
+      eq(offered(w), 1, 'then it is');
+      w.setOnline(false);
+      await w.library.importDevice('cfop');
+      ok(has(w).length === 0 && solve(20).id in w.outboxes.get('u1')!.upserts && w.library.getSnapshot('cfop').solves.length === 1, 'added offline: in the outbox and shown');
+      w.setOnline(true);
+      w.library.resume();
+      await wait();
+      eq(has(w), ['20'], 'sent when back online');
+    }
+    // "Add", and the page closed with the outbox in memory only, or before the device was read.
+    for (const how of ['storage full', 'device silent']) {
+      const notes = new Map<string, LeftNote>();
+      const w = world({ onDevice: [solve(20), solve(30)], decision: 'declined', left: asking(notes) });
+      await open(w);
+      w.setOnline(false);
+      if (how === 'storage full') w.storage.full = true; else w.failures.device = 1;
+      await w.library.importDevice('cfop');
+      const next = world({ server: how === 'storage full' ? [withPenalty(solve(30), 'dnf')] : [], onDevice: [solve(20), solve(30)], decision: 'declined', left: asking(notes) });
+      await open(next);
+      ok(offered(next) === 0 && has(next).join() === '20,30', `${how}: finished the next time, without asking again`);
+      ok(how !== 'storage full' || next.serverRows.get(solve(30).id)!.penalty === 'dnf', 'and not over what the account has');
+      ok(notes.get('u1')?.ids?.length === 0, 'then settled');
+    }
+    // Two accounts and a guest.
+    {
+      const notes = new Map<string, LeftNote>();
+      const w = world({ onDevice: [solve(20)], decision: 'declined', left: asking(notes) });
+      w.decisions.set('u2', 'imported');
+      w.library.setSource({ kind: 'device' });
+      w.library.getSnapshot('cfop');
+      await w.library.lookBack();
+      await wait();
+      ok(offered(w) === 0 && notes.size === 0, 'a guest: nothing is looked for or offered');
+      await open(w);
+      eq(offered(w), 1, 'the first account is asked');
+      w.library.setSource({ kind: 'account', userId: 'u2' });
+      w.library.getSnapshot('cfop');
+      eq(offered(w), 0, 'its offer does not stay for the second');
+      await open(w, 'u2');
+      ok(offered(w) === 1 && w.serverRows.size === 0, 'which is asked itself, and nothing goes to it unasked');
+      w.library.declineImport('cfop');
+      await open(w, 'u1');
+      ok(offered(w) === 1 && w.serverRows.size === 0, 'one\'s answer is not the other\'s');
+      // The account changes while the look-back is on its way.
+      const slow = world({ onDevice: [solve(20)], decision: 'declined', left: { how: 'bring', pick: (u) => (u === 'u1' ? () => true : null), notes: new Map() } });
+      slow.library.setSource({ kind: 'account', userId: 'u1' });
+      const looking = slow.library.lookBack();
+      slow.library.setSource({ kind: 'account', userId: 'u2' });
+      await looking;
+      await wait();
+      ok(slow.serverRows.size === 0 && slow.outboxes.size === 0, 'someone else signs in meanwhile: nothing goes to them');
+    }
+    // Certain to be the user's (practice moves, by their times): brought in without a word, whatever was chosen.
+    for (const decision of [null, 'wanted', 'imported', 'declined'] as const) {
+      const notes = new Map<string, LeftNote>();
+      const times = new Set([solve(20).id, solve(21).id, solve(22).id]);
+      const left: LeftWorld = { how: 'bring', pick: () => (r) => times.has(r.id), notes };
+      const w = world({ server: [withPenalty(solve(21), 'dnf')], onDevice: [solve(20), solve(21), solve(30)], decision, chosenAt: solve(1).recordedAt, left });
+      w.library.setSource({ kind: 'account', userId: 'u1' });
+      await w.library.lookBack();
+      await wait();
+      eq(has(w), ['20', '21'], `${decision}: the user's own is brought in, another's stays`);
+      ok(w.serverRows.get(solve(21).id)!.penalty === 'dnf' && w.deviceRows.size === 3 && notes.get('u1')?.ids?.length === 0, 'the account\'s copy stays as it is, and it is settled');
+    }
+    // An import chosen at the first sign-in takes what was there then.
+    {
+      const w = world({ onDevice: [solve(1), solve(30)], decision: 'wanted', chosenAt: solve(10).recordedAt });
+      await open(w);
+      eq(has(w), ['01'], 'a solve made here after the choice is not taken along');
+      const old = world({ onDevice: [solve(1), solve(30)], decision: 'wanted', chosenAt: null });
+      await open(old);
+      ok(old.serverRows.size === 0 && offered(old) === 2, 'chosen in a version that did not note when: asked');
+    }
   }
   // Halted (developer mode's reset): waits for the save on its way, then sends nothing more.
   {

@@ -8,8 +8,10 @@
 // (docs/solve.md, "Where they are kept"): before the account has loaded or
 // its load has failed, offline, while the list is being read, with the page
 // closed right after, and in case practice opened straight. A guest's stay on
-// the device, and nobody's go to someone else. The stand-in is in the
-// browser's requests; nothing reaches a real Supabase.
+// the device, and nobody's go to someone else. What earlier versions left on
+// the device is looked for: practice moves come in by their times, solves are
+// offered once more. The stand-in is in the browser's requests; nothing
+// reaches a real Supabase.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
@@ -40,9 +42,11 @@ const browser = await chromium.launch();
 async function device() {
   const context = await browser.newContext({ viewport: { width: 1100, height: 1000 }, locale: 'en-US', serviceWorkers: 'block' });
   context.setDefaultTimeout(10_000);
-  const accounts = new Map([ANN, BEN].map(({ id }) => [id, { solves: [] as Solve[], data: {} as Record<string, string>, revision: 1 }]));
+  const accounts = new Map([ANN, BEN].map(({ id }) => [id, { solves: [] as Solve[], saved: new Map<string, string>(), data: {} as Record<string, string>, revision: 1 }]));
   /** How each request is answered: at once, never, held until let go, or not at all (no connection). */
   const answers: Record<'account' | 'list' | 'save' | 'token', 'yes' | 'never' | 'no' | Promise<void>> = { account: 'yes', list: 'yes', save: 'yes', token: 'yes' };
+  /** Whose account was asked only for the ids it has (looking for solves left behind). */
+  const lookUps: string[] = [];
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
@@ -68,7 +72,10 @@ async function device() {
       return json(++account.revision);
     }
     if (pathname.endsWith('/save_solves')) {
-      for (const solve of body.p_solves!) account.solves = [...account.solves.filter((s) => s.id !== solve.id), solve];
+      for (const solve of body.p_solves!) {
+        account.solves = [...account.solves.filter((s) => s.id !== solve.id), solve];
+        account.saved.set(solve.id, new Date().toISOString());
+      }
       return json(body.p_solves!.length);
     }
     if (pathname.endsWith('/delete_solves')) {
@@ -81,7 +88,10 @@ async function device() {
     }
     if (kind === 'list') {
       // As it is when asked for, however late the answer comes.
-      const rows = account.solves.filter((s) => `eq.${s.event}` === searchParams.get('event')).map((record) => ({ record }));
+      const ids = searchParams.get('select') !== 'record';
+      if (ids) lookUps.push(who!);
+      const rows = account.solves.filter((s) => `eq.${s.event}` === searchParams.get('event'))
+        .map((record) => (ids ? { id: record.id, updated_at: account.saved.get(record.id) ?? record.recordedAt } : { record }));
       if (typeof answer === 'object') await answer;
       return json(rows);
     }
@@ -105,7 +115,29 @@ async function device() {
     }, { key: SESSION_KEY, session, ids: [ANN.id, BEN.id] });
   };
   const solvesOf = (who: typeof ANN, event = 'cfop') => accounts.get(who.id)!.solves.filter((s) => s.event === event);
-  return { context, answers, visit, signIn, solvesOf, get page() { return page; }, close: () => context.close() };
+  /** What an earlier version left: records in the device's database, the answers given, and the times the accounts have. */
+  const leave = async (records: Solve[], decisions: Record<string, string> = {}, notes: Record<string, unknown> = {}) => {
+    await visit('/icon.svg');
+    await page.evaluate(({ records, decisions, notes }) => new Promise<void>((resolve, reject) => {
+      localStorage.setItem('cfop:solve-import:v1', JSON.stringify(decisions));
+      localStorage.removeItem('cfop:practice-solve-import:v1');
+      for (const [key, value] of Object.entries(notes)) localStorage.setItem(key, JSON.stringify(value));
+      const request = indexedDB.open('cfop-solves', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const tx = request.result.transaction('solves', 'readwrite');
+        for (const record of records) tx.objectStore('solves').put(record);
+        tx.oncomplete = () => { request.result.close(); resolve(); };
+      };
+    }), { records, decisions, notes });
+  };
+  const as = async (who: typeof ANN | null) => {
+    await visit('/icon.svg');
+    await page.evaluate(({ key, session }) => (session ? localStorage.setItem(key, JSON.stringify(session)) : localStorage.removeItem(key)), { key: SESSION_KEY, session: who && who.session() });
+  };
+  const account = (who: typeof ANN) => accounts.get(who.id)!;
+  return { context, answers, visit, signIn, solvesOf, leave, as, account, lookUps, get page() { return page; }, close: () => context.close() };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -163,6 +195,30 @@ async function arrives(d: Device, mode = 'cfop') {
   await until('it is in the records after reopening', async () => await page.locator(ROW).count() === 1);
   await until('it reaches the account', () => d.solvesOf(ANN, mode).length === 1);
 }
+
+const DAY = 86_400_000;
+let count = 0;
+/** A solve as an earlier version kept it on the device, `days` ago. */
+const left = (days: number, event = 'cfop'): Solve => ({
+  id: crypto.randomUUID(), version: 1, event, recordedAt: new Date(Date.now() - days * DAY - ++count * 1000).toISOString(), scramble: "R U R' U' F2 D L2", ms: 12_340 + count * 100, timer: 'hand',
+} as Solve);
+/** A practice attempt's moves as an earlier version kept them. */
+const moves = (days: number): Solve => ({
+  id: crypto.randomUUID(), version: 1, event: 'pll-practice', recordedAt: new Date(Date.now() - days * DAY).toISOString(), caseId: 'T', algorithmId: 'alg-t',
+  solution: "R U R' U'", seconds: 1.5, holding: 'yellow-blue', scramble: 'U R U\' R\'', turns: [{ face: 'R', amount: 1, t: 0 }], recognitionMs: null, executionMs: 1500,
+} as Solve);
+/** An account document with one algorithm for T that has these attempts' times. */
+const timesOf = (...attempts: Solve[]) => ({
+  'pll-app:algorithms:v1': JSON.stringify([{ id: 'alg-t', pllId: 'T', auf: 'U0', algorithm: "R U R' U'", isStarred: true, createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z',
+    times: attempts.map(({ id, recordedAt }) => ({ id, seconds: 1.5, recordedAt, scope: 'case' })) }]),
+});
+const offered = async (d: Device) => {
+  await d.page.locator(OFFER).waitFor();
+  return Number(/\d+/.exec(await d.page.locator(OFFER).innerText())?.[0]);
+};
+/** Long enough for an offer or an import that must not come. */
+const quiet = (d: Device) => d.page.waitForTimeout(3000);
+const idsOf = (list: Solve[]) => list.map((s) => s.id).sort();
 
 const cases: Record<string, (d: Device) => Promise<void>> = {
   async 'finished before the account has loaded, page closed at once'(d) {
@@ -325,11 +381,120 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await until('its moves reach the account', () => d.solvesOf(ANN, 'pll-practice').length === 1, 20_000);
     assert.deepEqual(await onDevice(d.page), [], 'and are not left on the device');
   },
+  async 'left behind: practice moves go to the account that has their times'(d) {
+    const [anns, bens, nobodys] = [moves(3), moves(2), moves(1)];
+    d.account(ANN).data = timesOf(anns);
+    d.account(BEN).data = timesOf(bens);
+    // Whatever was chosen: with "add", all the device had went along before.
+    await d.leave([anns, bens, nobodys], { [ANN.id]: 'imported', [BEN.id]: 'declined' });
+    for (const [who, own] of [[ANN, anns], [BEN, bens]] as const) {
+      await d.as(who);
+      await d.visit('/pll/T/times');
+      await until('its moves reach the account', () => d.solvesOf(who, 'pll-practice').length > 0);
+      await quiet(d);
+      assert.deepEqual(idsOf(d.solvesOf(who, 'pll-practice')), [own.id], 'only those of its own times');
+      await d.visit('/solve/cfop/records');
+      await quiet(d);
+      assert.equal(await d.page.locator(OFFER).count(), 0, 'and nothing is said');
+    }
+    assert.equal((await onDevice(d.page)).length, 3, 'the device keeps its copies');
+    d.lookUps.length = 0;
+    await d.visit('/pll/T/times');
+    await quiet(d);
+    assert.equal(d.lookUps.length, 0, 'looked for once');
+  },
+  async 'left behind: solves are offered once more, then added'(d) {
+    const wanted = [left(3), left(2), left(1, 'f2l')];
+    const before = left(0); // from before accounts kept solves
+    before.recordedAt = '2026-11-20T00:00:00.000Z';
+    await d.leave([...wanted, before], { [ANN.id]: 'declined' });
+    await d.as(ANN);
+    d.answers.list = 'no';
+    await d.visit('/solve/cfop/records');
+    await quiet(d);
+    assert.equal(await d.page.locator(OFFER).count(), 0, 'the account does not answer: nothing yet');
+    d.answers.list = 'yes';
+    for (const path of ['/solve/cfop/records', '/solve/f2l/records']) {
+      await d.visit(path);
+      assert.equal(await offered(d), 3, 'offered, and again when the page was closed without an answer');
+      assert.equal(await d.page.locator(ROW).count(), 0, 'nothing is added by itself');
+    }
+    await d.visit('/solve/cfop');
+    await d.page.locator('a[href*="/solve/cfop/records"]').first().click();
+    assert.equal(await offered(d), 3, 'reached from the solve page, though the account has no solves');
+    if (process.env.OFFER_SHOTS) await offerShots(d, process.env.OFFER_SHOTS);
+    d.answers.save = 'no';
+    await d.page.locator(`${OFFER} button`).first().click();
+    await d.page.locator(ROW).first().waitFor();
+    d.answers.save = 'yes';
+    // Closed before it was sent.
+    await d.visit('/solve/cfop/records');
+    await until('those counted reach the account', () => d.solvesOf(ANN).length + d.solvesOf(ANN, 'f2l').length === 3);
+    assert.deepEqual(idsOf([...d.solvesOf(ANN), ...d.solvesOf(ANN, 'f2l')]), idsOf(wanted));
+    await d.visit('/solve/cfop/records');
+    await quiet(d);
+    assert.deepEqual([await d.page.locator(OFFER).count(), await d.page.locator(ROW).count()], [0, 2], 'not offered again, nothing doubled');
+    // One deleted in the account does not come back.
+    await d.visit(`/solve/cfop/records/detail?id=${wanted[0].id}`);
+    await d.page.locator('[data-ui="SolveRecordPage.delete"]').click();
+    await d.page.locator('[data-ui="SolveRecordPage.deleteConfirm"]').click();
+    await until('it is deleted', () => d.solvesOf(ANN).length === 1);
+    await d.visit('/solve/cfop/records');
+    await quiet(d);
+    assert.deepEqual([await d.page.locator(OFFER).count(), await d.page.locator(ROW).count()], [0, 1], 'a deleted one stays deleted');
+  },
+  async 'left behind: two accounts and a guest on the device'(d) {
+    const [first, second] = [left(3), left(2)];
+    await d.leave([first, second], { [ANN.id]: 'imported', [BEN.id]: 'declined' });
+    await d.as(null);
+    await d.visit('/solve/cfop/records');
+    await d.page.locator(ROW).first().waitFor();
+    await quiet(d);
+    assert.deepEqual([await d.page.locator(OFFER).count(), d.lookUps.length], [0, 0], 'a guest is asked nothing');
+    await d.as(ANN);
+    await d.visit('/solve/cfop/records');
+    assert.equal(await offered(d), 2);
+    await d.page.locator(`${OFFER} button`).last().click();
+    await d.page.locator(OFFER).waitFor({ state: 'detached' });
+    await d.visit('/solve/cfop/records');
+    await quiet(d);
+    assert.equal(await d.page.locator(OFFER).count(), 0, 'left where they are: not asked again');
+    await d.as(BEN);
+    await d.visit('/solve/cfop/records');
+    assert.equal(await offered(d), 2, 'the other is asked for itself');
+    assert.deepEqual([d.solvesOf(ANN).length, d.solvesOf(BEN).length], [0, 0], 'nothing goes to anyone by itself');
+  },
+  async 'left behind: nothing there, nothing asked'(d) {
+    await d.leave([], { [ANN.id]: 'declined' });
+    await d.as(ANN);
+    await d.visit('/solve/cfop/records');
+    await quiet(d);
+    assert.deepEqual([await d.page.locator(OFFER).count(), d.lookUps.length], [0, 0], 'no offer, and the account is not asked');
+  },
+  async 'an import chosen at the first sign-in takes what was there then'(d) {
+    const [own, later] = [left(3), left(1)];
+    await d.leave([own, later], { [ANN.id]: 'wanted' }, { 'cfop:left-solves:v1': { chosen: { [ANN.id]: new Date(Date.now() - 2 * DAY).toISOString() }, solves: { [ANN.id]: { ids: [] } } } });
+    await d.as(ANN);
+    await d.visit('/solve/cfop/records');
+    await until('it is brought in', () => d.solvesOf(ANN).length > 0);
+    await quiet(d);
+    assert.deepEqual(idsOf(d.solvesOf(ANN)), [own.id], 'not a solve made on the device since');
+  },
 };
+
+/** The offer on the records page as a phone and a desktop window show it. */
+async function offerShots(d: Device, folder: string) {
+  for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]] as const) {
+    await d.page.setViewportSize({ width, height });
+    await d.page.waitForTimeout(500);
+    await d.page.screenshot({ path: `${folder}/offer-${name}.png` });
+  }
+  await d.page.setViewportSize({ width: 1100, height: 1000 });
+}
 
 // Every case is run, four at a time, so a failure says which of them fail.
 const failed: string[] = [];
-const queue = Object.entries(cases);
+const queue = Object.entries(cases).filter(([name]) => name.includes(process.env.ONLY ?? ''));
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let next = queue.shift(); next; next = queue.shift()) {
     const [name, run] = next;
