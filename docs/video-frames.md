@@ -7,6 +7,12 @@ answers only that. It is a trial: nothing here ships.
 **Yes, the native way.** The system's photo picker, AVAssetReader and
 VideoToolbox, with each frame fetched from a URL scheme of the app's own.
 
+Reading a solve from a video is to come to the website too, some time after
+the app. `FrameSource` stays the one interface: the native way behind it in
+the app, WebCodecs (`web-frames.ts`, `mov-demux.ts`) on the web. A browser that
+hands over the HDR original needs its colours converted there, as WebCodecs
+does not.
+
 ## What a frame is
 
 15 a second, each with its own time in the video, upright, the short side
@@ -86,6 +92,9 @@ xcrun simctl launch --console-pty <device> com.gactocat.cfoptrainer -- \
   -CFOPVideoFile <path in the app's container> \
   -CFOPVideoWays native,native1080,bridge,webcodecs,seek,play -CFOPVideoDump NO
 ```
+
+Under each sample frame are its time and the mean R, G and B of the whole
+frame, to compare a phone's colours with frames of the same moments.
 
 Each way logs a line `[cfop] video-frames {...}`. `-CFOPVideoDump YES` writes
 what the page got to the app's temporary folder. Never commit a video, a

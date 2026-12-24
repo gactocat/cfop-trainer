@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/hooks/useAppNavigation';
 import { useDevMode } from '@/hooks/useDevMode';
 import { isNativeApp, NativeBridge } from '@/lib/native';
@@ -102,12 +102,25 @@ const mean = (values: (number | null)[]) => {
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
 };
 
-/** The middle square of a frame. */
+/** The mean R, G and B of a whole frame, to compare with frames of the same moment made elsewhere. */
+function meanColour({ data }: VideoFrameData): number[] {
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) { sum[0] += data[i]; sum[1] += data[i + 1]; sum[2] += data[i + 2]; }
+  return sum.map((value) => Math.round(value / (data.length / 4)));
+}
+
+/** The part of a frame where the cube mostly is, with its time and the whole frame's mean colour. */
 function Sample({ frame }: { frame: VideoFrameData }) {
   const draw = useCallback((canvas: HTMLCanvasElement | null) => {
     canvas?.getContext('2d')?.putImageData(new ImageData(frame.data as Uint8ClampedArray<ArrayBuffer>, frame.width, frame.height), 0, 0);
   }, [frame]);
-  return <canvas ref={draw} width={frame.width} height={frame.height} className="aspect-square w-full rounded object-cover" />;
+  const colour = useMemo(() => meanColour(frame).join(' '), [frame]);
+  return (
+    <figure className="min-w-0">
+      <canvas ref={draw} width={frame.width} height={frame.height} className="aspect-4/3 w-full rounded object-cover object-[50%_35%]" />
+      <figcaption className="text-center text-[10px] leading-tight tabular-nums">{frame.time.toFixed(3)} 秒<br />{colour}</figcaption>
+    </figure>
+  );
 }
 
 export function VideoFramesTest() {
@@ -206,6 +219,8 @@ export function VideoFramesTest() {
         <button type="button" disabled={busy} onClick={() => void pickNative()} className={buttonClass('primary')}>1. 動画を選ぶ</button>
         <button type="button" disabled={busy} onClick={pickWeb} className={buttonClass('secondary')}>2. Web で同じ動画</button>
       </div>
+      {/* The menu's words in iOS 27's Japanese. The camera needs a usage string the app does not have. */}
+      <p className="font-medium text-orange-700 dark:text-orange-300">2 のメニューでは「写真ライブラリ」を選んでください。「ビデオを撮る」を選ぶとアプリが閉じます。</p>
       <input ref={input} type="file" accept="video/*" hidden
         onChange={(event) => { void onFile(event.target.files?.[0]); event.target.value = ''; }} />
       <p role="status" className="min-h-4 text-zinc-600 dark:text-zinc-300">
