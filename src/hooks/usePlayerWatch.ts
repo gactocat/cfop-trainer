@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { noteDiagnostic } from '@/lib/dev-mode/diagnostics';
 import { watchPlayer } from '@/lib/player-watch';
+import { showFlat } from '@/lib/webgl-fallback';
 
-/** A component makes its player again at most this many times; after that it only keeps a record. */
+/** A component makes its player again at most this many times; after that a lost 3D drawing is made flat, and a record kept. */
 const MAX_RENEWALS = 3;
 
 /**
@@ -25,6 +26,8 @@ export function usePlayerWatch(name: string, describe: () => Record<string, unkn
     const renewing = renewals.current <= MAX_RENEWALS;
     noteDiagnostic(renewing ? 'cube-redrawn' : 'cube-still-blank', { component: name, reason, renewal: renewals.current, ...describeRef.current() });
     if (renewing) renew();
+    // WebGL that keeps losing this cube's drawing (its context gone, or the one later cubes share).
+    else if (reason === 'context-lost' || reason === 'canvas-empty') showFlat(player);
   }), [name]);
   return { generation, watch };
 }

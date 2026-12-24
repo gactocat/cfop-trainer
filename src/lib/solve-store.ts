@@ -8,26 +8,29 @@
 // (solve/video-solve.ts), by a third.
 
 import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
-import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
+import { getPersistenceSnapshot, readStoredValue, subscribePersistence } from '@/lib/persistence';
 import {
   createSolveLibrary,
   EMPTY_OUTBOX,
   type AccountSolves,
   type DeviceSolves,
   type ImportDecision,
+  type LeftBehind,
   type LibraryRecord,
   type Outbox,
   type SolvesHint,
+  type SolveSource,
   type SolvesSnapshot,
   type SyncMemory,
 } from '@/lib/solve/solve-library';
 import { parsePracticeSolve, PRACTICE_EVENTS, type PracticeEvent, type PracticeSolveRecord } from '@/lib/practice-solve';
 import { isVideoSolve, keptVideoSolve, parseVideoSolve, shownVideoSolve, VIDEO_EVENT, type VideoSolveRecord } from '@/lib/solve/video-solve';
 import { parseSolveRecord, SOLVE_EVENTS, type SolveEvent, type SolveRecord } from '@/lib/solve/solve-record';
-import { rememberSolveImport, SOLVE_IMPORT_KEY } from '@/lib/solve/solve-import';
+import { noteFirstRun, readLeftNotes, rememberSolveImport, SOLVE_IMPORT_KEY, writeLeftNote } from '@/lib/solve/solve-import';
 import { openDatabase, within } from '@/lib/indexed-db';
 import { addLeaveGuard, writeCounter } from '@/lib/leave-guard';
-import { getSupabase, isAuthConfigured } from '@/lib/supabase';
+import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
+import { getSupabase, isAuthConfigured, storedUserId } from '@/lib/supabase';
 
 export type { SolvesSnapshot };
 
@@ -35,7 +38,6 @@ export const SOLVES_DB_NAME = 'cfop-solves';
 const SOLVES = 'solves';
 export const OUTBOX_KEY = 'cfop:solve-outbox:v1';
 const PRACTICE_OUTBOX_KEY = 'cfop:practice-solve-outbox:v1';
-const PRACTICE_IMPORT_KEY = 'cfop:practice-solve-import:v1';
 const VIDEO_OUTBOX_KEY = 'cfop:video-solve-outbox:v1';
 /** Whether each kind had solves when last loaded here, per owner (a user's id, or `device`). */
 const SEEN_KEY = 'cfop:solves-seen:v1';
@@ -143,6 +145,18 @@ function accountSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | nul
     const { error, status } = await getSupabase()!.rpc('delete_solves', { p_ids: ids, p_expected_user_id: userId });
     if (error) throw Object.assign(error, { status });
   },
+  async stamps(userId, event) {
+    const client = getSupabase()!;
+    const out: { id: string; savedAt: string }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error, status } = await client.from('solves').select('id, updated_at')
+        .eq('user_id', userId).eq('event', event).order('id').range(from, from + PAGE - 1);
+      if (error) throw Object.assign(error, { status });
+      const rows = (data ?? []) as { id: string; updated_at: string }[];
+      for (const row of rows) out.push({ id: row.id, savedAt: row.updated_at });
+      if (rows.length < PAGE) return out;
+    }
+  },
   };
 }
 
@@ -159,30 +173,37 @@ function readJSON<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJSON(key: string, value: unknown) {
-  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: kept in memory only */ }
+/** Whether it was written: storage can be full or blocked. */
+function writeJSON(key: string, value: unknown): boolean {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 
-/** Each user's changes the server does not have yet, kept under `key`. */
+/**
+ * Each user's changes the server does not have yet, kept under `key`. Read
+ * from storage every time, so a tab never writes over what another added; in
+ * memory only while they cannot be written there.
+ */
 function outboxMemory<R>(key: string, parse: (raw: unknown) => R | null): Pick<SyncMemory<R>, 'readOutbox' | 'writeOutbox'> {
   const outboxes = new Map<string, Outbox<R>>();
   return {
     readOutbox(userId) {
-      if (!outboxes.has(userId)) {
-        const stored = readJSON<Record<string, Outbox<unknown>>>(key, {})[userId];
-        const upserts = Object.fromEntries(Object.entries(stored?.upserts ?? {})
-          .map(([id, raw]) => [id, parse(raw)] as const)
-          .filter((entry): entry is readonly [string, R] => entry[1] !== null));
-        outboxes.set(userId, { upserts, deletes: Array.isArray(stored?.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] });
-      }
-      return outboxes.get(userId) ?? EMPTY_OUTBOX;
+      const unwritten = outboxes.get(userId);
+      if (unwritten) return unwritten;
+      const stored = readJSON<Record<string, Outbox<unknown>>>(key, {})[userId];
+      if (!stored) return EMPTY_OUTBOX;
+      const upserts = Object.fromEntries(Object.entries(stored.upserts ?? {})
+        .map(([id, raw]) => [id, parse(raw)] as const)
+        .filter((entry): entry is readonly [string, R] => entry[1] !== null));
+      return { upserts, deletes: Array.isArray(stored.deletes) ? stored.deletes.filter((id) => typeof id === 'string') : [] };
     },
     writeOutbox(userId, outbox) {
-      outboxes.set(userId, outbox);
       const all = readJSON<Record<string, Outbox<R>>>(key, {});
       if (Object.keys(outbox.upserts).length === 0 && outbox.deletes.length === 0) delete all[userId];
       else all[userId] = outbox;
-      writeJSON(key, all);
+      const written = writeJSON(key, all);
+      if (written) outboxes.delete(userId);
+      else outboxes.set(userId, outbox);
+      return written;
     },
   };
 }
@@ -195,24 +216,53 @@ const memory: SyncMemory = {
   setImportDecision(userId, decision) {
     rememberSolveImport(userId, decision);
   },
+  importChosenAt: (userId) => readLeftNotes().chosen?.[userId] ?? null,
 };
 
-// Practice attempts follow the solves' choice: brought into the account once
-// when the solves are (or were), never when they were declined, and waiting
-// while it is not made (they have no offer of their own).
+// A practice attempt belongs with its time: the device's are brought into
+// the account that has the time (practiceLeft), whatever was chosen for the
+// solves, and never offered.
 const practiceMemory: SyncMemory<PracticeSolveRecord> = {
   ...outboxMemory(PRACTICE_OUTBOX_KEY, parsePracticeSolve),
-  importDecision(userId) {
-    const own = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {})[userId];
-    if (own) return own;
-    const solves = solveDecision(userId);
-    return solves === 'imported' ? 'wanted' : solves;
+  importDecision: () => 'declined',
+  setImportDecision: () => {},
+  importChosenAt: () => null,
+};
+
+/** The account keeps a record by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// What versions before 02ebdb7 left on the device while someone was signed in.
+
+/** From when a solve can be one: 26 November 2026 in Japan, just before accounts began to keep solves. */
+const LEFT_FROM = Date.parse('2026-11-26T00:00:00+09:00');
+
+/** Full Solve and its parts say nothing of who made them: offered once more. */
+const solvesLeft: LeftBehind<SolveRecord> = {
+  how: 'ask',
+  pick() {
+    const until = Date.parse(readLeftNotes().until ?? '');
+    return Number.isNaN(until) ? null : ({ id, recordedAt }) => UUID.test(id) && Date.parse(recordedAt) >= LEFT_FROM && Date.parse(recordedAt) < until;
   },
-  setImportDecision(userId, decision) {
-    const all = readJSON<Record<string, ImportDecision>>(PRACTICE_IMPORT_KEY, {});
-    all[userId] = decision;
-    writeJSON(PRACTICE_IMPORT_KEY, all);
+  read: (userId) => readLeftNotes().solves?.[userId] ?? {},
+  write: (userId, note) => writeLeftNote('solves', userId, note),
+};
+
+/** A practice attempt has its time's id: it is whose account has the time. */
+const practiceLeft: LeftBehind<PracticeSolveRecord> = {
+  how: 'bring',
+  pick(userId) {
+    const state = getPersistenceSnapshot();
+    if (state.mode !== 'account' || state.userId !== userId) return null;
+    const times = new Set<unknown>();
+    for (const key of ['pll-app:algorithms:v1', 'pll-app:f2l-algorithms:v1', 'pll-app:oll-algorithms:v1']) {
+      const algorithms = JSON.parse(readStoredValue(key) ?? '[]') as { times?: { id?: unknown }[] }[];
+      for (const { times: list } of algorithms) if (Array.isArray(list)) for (const time of list) times.add(time?.id);
+    }
+    return ({ id }) => UUID.test(id) && times.has(id);
   },
+  read: (userId) => readLeftNotes().practice?.[userId] ?? {},
+  write: (userId, note) => writeLeftNote('practice', userId, note),
 };
 
 // Solves from a video on the device are always brought in, without asking:
@@ -221,6 +271,7 @@ const videoMemory: SyncMemory<VideoSolveRecord> = {
   ...outboxMemory(VIDEO_OUTBOX_KEY, parseVideoSolve),
   importDecision: () => 'wanted',
   setImportDecision() {},
+  importChosenAt: () => '9999-12-31',
 };
 
 // So the records icon shows at once, and stays when a load fails (hasSolves).
@@ -239,10 +290,8 @@ const hint: SolvesHint = {
 // --- The library, following sign-in and the connection
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine;
-const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint });
+const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint, left: solvesLeft });
 
-/** The account keeps an attempt by its id, a UUID; one with another id (a browser without randomUUID) stays on the device. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const practiceAccount = accountSolves<PracticeSolveRecord>(parsePracticeSolve);
 const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   device: deviceSolves(parsePracticeSolve),
@@ -256,6 +305,7 @@ const practiceLibrary = createSolveLibrary<PracticeSolveRecord>({
   memory: practiceMemory,
   online,
   events: PRACTICE_EVENTS,
+  left: practiceLeft,
 });
 
 // Once the account has a solve from a video the device lets go of its copy:
@@ -283,21 +333,68 @@ let started = false;
 // Set by developer mode's reset: the solves no longer follow sign-in.
 let halted = false;
 
+/**
+ * Whose solves are kept now. A solve page is open before the account has
+ * loaded, so until then the session on this device says who is signed in,
+ * also where the app goes on as a guest's because the session could not be
+ * renewed (opened offline). Only that user's own session can send them.
+ */
+function solveSource(): SolveSource {
+  const { mode, userId, error } = getPersistenceSnapshot();
+  if (userId) return { kind: mode === 'account' ? 'account' : 'waiting', userId };
+  const stored = storedUserId();
+  if (stored) return { kind: mode === 'guest' ? 'account' : 'waiting', userId: stored };
+  if (mode === 'guest') return { kind: 'device' };
+  return { kind: 'waiting', userId: error ? null : undefined };
+}
+
 function follow() {
   if (halted) return;
-  const state = getPersistenceSnapshot();
-  const source = state.mode === 'guest' ? { kind: 'device' as const }
-    : state.mode === 'account' && state.userId ? { kind: 'account' as const, userId: state.userId }
-      : { kind: 'waiting' as const };
-  libraries.forEach((each) => each.setSource(source));
+  const source = solveSource();
+  library.setSource(source);
+  videoLibrary.setSource(source);
+  // An attempt is kept where its time is: on the device while the app goes on as a guest's.
+  practiceLibrary.setSource(getPersistenceSnapshot().mode === 'guest' ? { kind: 'device' } : source);
+  lookBackOnce();
+}
+
+/** Whose solves left behind were looked for since the page opened (or came back). */
+let lookedFor: string | null = null;
+
+/** Once the account has loaded, and the page is idle: nothing waits for it. */
+function lookBackOnce() {
+  const { mode, userId } = getPersistenceSnapshot();
+  const next = mode === 'account' ? userId : null;
+  if (next === lookedFor) return;
+  lookedFor = next;
+  if (next) whenIdle(() => { void library.lookBack(); void practiceLibrary.lookBack(); });
+}
+
+/** Run when the page is idle and nothing is being timed. */
+function whenIdle(run: () => void) {
+  const now = () => {
+    if (!getTimerFocus()) { run(); return; }
+    const stop = subscribeTimerFocus(() => { stop(); whenIdle(run); });
+  };
+  // Safari and the iOS app have no requestIdleCallback.
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(now, { timeout: 10_000 });
+  else window.setTimeout(now, 2000);
 }
 
 function start() {
   if (started || typeof window === 'undefined') return;
   started = true;
+  noteFirstRun();
   follow();
   subscribePersistence(follow);
-  const resume = () => libraries.forEach((each) => each.resume());
+  const resume = () => {
+    library.resume();
+    practiceLibrary.resume();
+    videoLibrary.resume();
+    // Looking back that failed is tried again too.
+    lookedFor = null;
+    if (!halted) lookBackOnce();
+  };
   window.addEventListener('online', resume);
   // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
@@ -307,6 +404,13 @@ function start() {
     if (unsaved()) event.preventDefault();
   });
   addLeaveGuard(() => unsaved() || deviceWrites.held());
+}
+
+/** A library about to be changed: following, as nothing may have read a list yet, and up to date on who is signed in. */
+function ready<L>(changed: L): L {
+  start();
+  follow();
+  return changed;
 }
 
 export function getSolvesSnapshot(event: SolveEvent): SolvesSnapshot {
@@ -324,8 +428,8 @@ export function getPracticeSolvesSnapshot(event: PracticeEvent): SolvesSnapshot<
 }
 export const getPracticeSolvesServerSnapshot = (): SolvesSnapshot<PracticeSolveRecord> => PRACTICE_LOADING;
 export const subscribePracticeSolves = (listener: () => void) => practiceLibrary.subscribe(listener);
-export const savePracticeSolve = (record: PracticeSolveRecord) => practiceLibrary.save(record);
-export const deletePracticeSolve = (event: PracticeEvent, id: string) => practiceLibrary.remove(event, id);
+export const savePracticeSolve = (record: PracticeSolveRecord) => ready(practiceLibrary).save(record);
+export const deletePracticeSolve = (event: PracticeEvent, id: string) => ready(practiceLibrary).remove(event, id);
 
 /** The solves read from a video, newest first, as the screens read them. */
 export function getVideoSolvesSnapshot(): readonly SolveRecord[] {
@@ -339,14 +443,13 @@ export const subscribeVideoSolves = (listener: () => void) => videoLibrary.subsc
 
 /** Resolves once this device has it: in the account's outbox, or in the database when signed out or the outbox has no room. */
 async function saveVideoSolve(record: VideoSolveRecord): Promise<void> {
-  start();
-  await within(videoLibrary.keep(record));
-  if (getPersistenceSnapshot().mode !== 'account') return;
+  await within(ready(videoLibrary).save(record));
+  if (solveSource().kind === 'device') return;
   const waiting = Object.values(readJSON<Record<string, Outbox<unknown>>>(VIDEO_OUTBOX_KEY, {}));
   if (!waiting.some(({ upserts }) => record.id in upserts)) await within(videoDevice!.put(record));
 }
 async function deleteVideoSolve(id: string): Promise<void> {
-  await videoLibrary.remove(VIDEO_EVENT, id);
+  await ready(videoLibrary).remove(VIDEO_EVENT, id);
   await videoDevice?.remove(id);
 }
 
@@ -356,10 +459,10 @@ async function deleteVideoSolve(id: string): Promise<void> {
  * solves is turned away (its star and Delete are off on its page besides).
  */
 export const saveSolve = (record: SolveRecord): Promise<void> => (
-  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? saveVideoSolve(keptVideoSolve(record)) : library.save(record)
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? saveVideoSolve(keptVideoSolve(record)) : ready(library).save(record)
 );
 export const deleteSolve = (event: SolveEvent, record: Pick<SolveRecord, 'id' | 'videoFit'>): Promise<void> => (
-  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? deleteVideoSolve(record.id) : library.remove(event, record.id)
+  isSampleId(record.id) ? Promise.resolve() : isVideoSolve(record) ? deleteVideoSolve(record.id) : ready(library).remove(event, record.id)
 );
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);

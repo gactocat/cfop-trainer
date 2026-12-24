@@ -964,11 +964,44 @@ Where they are kept (`lib/solve/solve-library.ts`, wired in
   (`cfop:solve-outbox:v1`) until the server has it, so a solve timed offline
   is saved later. Saving shows nothing: a failed save is tried again by
   itself (after 2 s, then longer, up to a minute) and when back online.
+- A signed-in user's solve goes to their outbox whenever it is finished,
+  whether or not anything has read the list or the account has loaded (solve
+  pages do not wait for it, `AccountBoundary`). Until it has, the session on
+  the device says who is signed in (`storedUserId` in `lib/supabase.ts`,
+  `solveSource` in `solve-store.ts`), also when the app was opened offline
+  with a session it could not renew and goes on as a guest's. An outbox is
+  sent only with its own user's session. While it is not known who is signed
+  in, a solve is kept on the device: it goes to the user the page then
+  finds, and stays the device's when that is a guest or cannot be told, or
+  when the page was closed first. Changes made while a list is being read are put over it.
+  `scripts/verify-solves-reach-account.mts` checks this in the browser with a
+  stand-in Supabase.
 - Signing in offers to bring the device's solves into the account, once per
   account and device (`cfop:solve-import:v1`). Choosing to import device data
-  at the first sign-in brings them in without asking. Ids are kept, so an
-  import never doubles a solve; the device keeps its copies, and solves the
-  account has had (including ones deleted there) are not brought back.
+  at the first sign-in brings in what the device had then, without asking;
+  chosen in a version that did not note when (before `cfop:left-solves:v1`),
+  the offer asks. Ids are kept, so an import never doubles a solve; the
+  device keeps its copies, and solves the account has had (including ones
+  deleted there) are not brought back. The records icon shows while there is
+  an offer, also without a solve in the account.
+- Versions before 02ebdb7 (the iOS app before 1.1) could leave a signed-in
+  user's solves on the device. Nothing says whose they are, so the same offer
+  is made **once more** per account and device, also to someone who answered
+  before (`lookBack`, `askAgain`): it counts the solves of every kind from
+  26 November 2026, when accounts began to keep solves, to the first run of a
+  version that looks back (`until`), that the account does not have and, as
+  far as can be told, never had. After an import that is those made after it:
+  every copy the account still has was saved at the import or later, and a
+  solve from before then that is missing was deleted. Only when nothing of an
+  import is left in the account can this not be told, and they are offered.
+  "Add" brings in the solves counted; either answer ends it and leaves the
+  earlier choice as it was. An ordinary offer not answered yet comes instead,
+  and its answer settles this too.
+- The look-back runs once the account has loaded, when the page is idle and
+  nothing is timed. It asks the account only for the ids it has, and only
+  when the device has something to look for. `cfop:left-solves:v1` keeps how
+  far it has come; what fails is done again when back online, in the
+  foreground or on the next visit.
 - When the server has no `solves` table yet (the migration is not applied), a
   signed-in user's solves stay on the device as before, and the records say
   so.
@@ -1090,9 +1123,12 @@ second library (`solve-store.ts`): a guest's in IndexedDB (`cfop-solves`,
 beside the solves), a signed-in user's in the `solves` table with the
 kinds `pll-practice`, `oll-practice` and `f2l-practice` (no migration: the
 table takes any kind), through an outbox of their own
-(`cfop:practice-solve-outbox:v1`). Signing in brings the device's into the
-account when the solves are (or were) brought in, never when that was
-declined (`cfop:practice-solve-import:v1` remembers it once done). An
+(`cfop:practice-solve-outbox:v1`). The device's go into the account that has
+their times, without a word and whatever was chosen for the solves, once per
+account and device (`practiceLeft` in `solve-store.ts`): times imported at
+the first sign-in keep their ids, and so do those an earlier version saved to
+the account while it left the moves on the device. One whose time the account
+does not have stays where it is, as it may be someone else's. An
 attempt whose id is not a UUID (a browser without `randomUUID`) stays on
 the device. The device's smart cube solves (`smart-solve-store.ts`) keep the same id.
 Deleting a time deletes both; deleting an algorithm deletes its times'

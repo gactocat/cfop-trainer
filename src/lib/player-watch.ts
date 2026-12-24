@@ -8,6 +8,8 @@
 // Recheck them after upgrading cubing.js; if they change, the watch finds
 // nothing to judge (null) and never makes a player again.
 
+import { isFlatPlayer } from './webgl-fallback';
+
 export type PlayerHealth =
   /** Drawn, as far as can be told. */
   | { drawn: true; reason: 'ok' }
@@ -59,6 +61,7 @@ export async function playerHealth(player: HTMLElement): Promise<PlayerHealth> {
   if (!onScreen(player.getBoundingClientRect())) return { drawn: null, reason: 'not-shown' };
   const wrapper = (player as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper;
   if (!wrapper) return { drawn: null, reason: 'unknown' };
+  if (isFlatPlayer(player)) return { drawn: true, reason: 'ok' };
   if (wrapper.classList.contains('error')) {
     return { drawn: false, reason: `error: ${wrapper.querySelector('.error-elem')?.textContent ?? ''}`.slice(0, 200) };
   }

@@ -128,6 +128,8 @@ export interface AnalyticsEvents {
     /** The page was hidden, frozen or left while the cube was on it (a frame across that is not counted). */
     page_hidden: boolean;
     dpr: '1' | '1.5' | '2' | '3';
+    /** Shown flat on purpose, WebGL refused or its drawing lost for good (webgl-fallback.ts). */
+    flat: boolean;
   } & ({
     drawn: true;
     /** The lit shader is in use and compiled; null where A2 is drawn (the flat look by design). */
@@ -148,6 +150,8 @@ export interface AnalyticsEvents {
     drawn: false;
     /** From the player's creation to its leaving the page (or the page being hidden). */
     mounted_ms: number;
+    /** With `flat`: from its creation to its flat drawing. */
+    first_flat_ms?: number;
   });
 }
 export type AnalyticsEvent = keyof AnalyticsEvents;

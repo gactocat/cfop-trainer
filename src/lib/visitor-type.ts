@@ -33,6 +33,7 @@ const IGNORED = new Set([
   'cfop:display:v1', // the theme and language last shown
   'cfop:last-screen:v1', // the page last open
   'cfop:diagnostics:v1',
+  'cfop:left-solves:v1', // when a version that looks for solves left behind first ran (solve-import.ts)
   'cfop:cube-shaders:v1', // a cube drawn once, so its shaders are in the browser's cache (cube-look.ts)
 ]);
 /** Algorithm lists, written with the preset algorithms when a list is first shown. */
