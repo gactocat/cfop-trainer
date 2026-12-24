@@ -363,7 +363,10 @@ const ALLOWED: Record<string, RegExp[]> = {
   'src/components/CubeMonitor.tsx': [/./],
   'src/components/TestCubePanel.tsx': [/./],
   'src/components/VideoFramesTest.tsx': [/./],
-  'src/components/VideoSolve.tsx': [/fit\.toFixed\(2\)/, /const seconds = \(value: number\)/, /\['1 コマ', /, /秒の動画にかかった時間/],
+  'src/components/CameraMeasures.tsx': [/./],
+  'src/components/CameraSolve.tsx': [/const sizeText = /],
+  'src/components/ReadVerdict.tsx': [/fit\.toFixed\(2\)/],
+  'src/components/VideoSolve.tsx': [/const seconds = \(value: number\)/, /\['1 コマ', /, /秒の動画にかかった時間/],
   'src/app/dev/gan-i4/GanI4Spike.tsx': [/./],
 };
 const root = process.cwd();

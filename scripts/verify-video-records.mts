@@ -21,7 +21,8 @@
 // Each case opens the app afresh and goes straight to the video's screen, so
 // no list of solves was read before one is kept: it reaches the account at
 // once, or when back online, or the next time the app is opened. The native
-// side and the reader's worker are stood in for; no video is read.
+// side and the reader's worker are stood in for; no video is read. One solve
+// is kept from the camera's screen (docs/camera-solve.md) the same way.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -123,7 +124,7 @@ async function open({ developer = true, devMode = true, withVideo = true, scheme
 }
 
 const ROW = '[data-ui="SolveRow"]';
-const MARK = '動画';
+const MARK = '動画', CAMERA_MARK = 'カメラ';
 const records = async (page: Page) => {
   await page.goto(`${BASE}/solve/cfop/records`);
   await page.waitForSelector(ROW);
@@ -184,6 +185,32 @@ async function reset() {
   console.log('ok: "Reset everything" deletes it like the rest');
 }
 
+/** Read from a file, the camera or what a later version may have: each marked, and still that after a star. */
+async function marks() {
+  const kinds = [undefined, 'camera', 'glasses'];
+  const { page, solves, close } = await open({ withVideo: false });
+  const read = kinds.map((readFrom, i) => ({ ...video, id: VIDEO_ID.replace(/.$/, String(i)), recordedAt: new Date(middle.getTime() - i).toISOString(), ...(readFrom && { readFrom }) }));
+  solves.push(...read);
+  await page.goto(`${BASE}/solve/cfop/records`);
+  await page.waitForSelector(ROW);
+  await page.waitForTimeout(1200);
+  const rows = (await page.locator(ROW).allTextContents()).map((row) => row.match(/動画|カメラ/)?.[0]).filter(Boolean);
+  assert.deepEqual(rows, [MARK, CAMERA_MARK, MARK], 'marked by what it was read from');
+  await shot(page, 'records-marks');
+  for (const record of read) {
+    await page.goto(detail(record.id));
+    await page.locator('[data-ui="RecordLead"] button').click();
+    await page.waitForTimeout(800);
+    const kept = solves.find((s) => s.id === record.id)!;
+    assert.notDeepEqual(kept, record, 'the star is kept');
+    const { favorite, ...rest } = kept as Row & { favorite?: boolean };
+    assert.ok(favorite, 'starred');
+    assert.deepEqual(rest, JSON.parse(JSON.stringify(record)), `${record.readFrom ?? 'a file'}: the rest is as it was`);
+  }
+  await close();
+  console.log('ok: marked 動画 or カメラ by what it was read from, also after a star; an unknown one stays, as 動画');
+}
+
 async function shown() {
   const [visit, without] = await Promise.all([open(), open({ withVideo: false })]);
   const { page, writes, solves } = visit;
@@ -225,6 +252,9 @@ function standIn({ simulator }: { simulator: boolean }) {
     'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
     'VideoFrames.open': () => ({ duration: 10, expected: 1, width: 2, height: 2, filmed: null }),
     'VideoFrames.peakMemory': () => ({ appBytes: 0, deviceDropBytes: 0 }),
+    'CameraFrames.test': () => ({ simulator, scramble: 'R U F', file: null }),
+    'CameraFrames.device': () => ({ battery: 0.5, thermal: 'nominal' }),
+    'CameraFrames.kept': () => ({ solves: 0, bytes: 0 }),
     'NativeBridge.get': ({ key }) => ({ value: localStorage.getItem(key) }),
     'NativeBridge.set': ({ key, value }) => localStorage.setItem(key, value),
     'NativeBridge.remove': ({ key }) => localStorage.removeItem(key),
@@ -238,6 +268,7 @@ function standIn({ simulator }: { simulator: boolean }) {
   w.Capacitor = {
     PluginHeaders: [
       plugin('VideoFrames', ['test', 'pick', 'open', 'close', 'discard', 'startMemory', 'peakMemory']),
+      plugin('CameraFrames', ['test', 'open', 'close', 'device', 'keep', 'kept', 'forget']),
       plugin('NativeBridge', ['get', 'set', 'remove', 'keepAwake', 'setAppearance', 'ready', 'sideStrip', 'debugLog', 'appInfo']),
       plugin('Preferences', ['get', 'set', 'remove', 'keys']),
       plugin('Network', ['getStatus']),
@@ -246,7 +277,13 @@ function standIn({ simulator }: { simulator: boolean }) {
     nativeCallback: () => '0',
   };
   const fetched = window.fetch.bind(window);
-  window.fetch = (input, init) => (String(input) === 'cfop-frames://next' ? Promise.resolve(new Response(null, { status: 204 })) : fetched(input, init));
+  let frames = 0;
+  window.fetch = async (input, init) => {
+    if (String(input) === 'cfop-frames://next') return new Response(null, { status: 204 });
+    if (String(input) !== 'cfop-camera://next') return fetched(input, init);
+    await new Promise((resolve) => setTimeout(resolve, 66));
+    return new Response(new Uint8Array(2 * 2 * 4), { headers: { 'X-Time': String(frames++ / 15), 'X-Width': '2', 'X-Height': '2' } });
+  };
   const RealWorker = window.Worker;
   w.Worker = class extends EventTarget {
     real: Worker | null = null;
@@ -256,10 +293,20 @@ function standIn({ simulator }: { simulator: boolean }) {
     postMessage(message: { type?: string; files?: unknown }, transfer: Transferable[] = []) {
       const answer = (data: unknown) => queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data })));
       if (!this.real && message.type === 'open' && message.files) return answer({ type: 'open', ms: 1 });
+      // The camera's reader: ready at the 5th frame, off at the 10th, solved at the 30th.
+      if (!this.real && message.type === 'solve') return;
+      if (!this.real && message.type === 'look') {
+        const { solve, index } = message as unknown as { solve: number; index: number };
+        const phase = index < 5 ? 'waiting' : index < 10 ? 'ready' : index < 30 ? 'running' : 'stopped';
+        const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, startedAt: index < 10 ? null : 10 / 15, stoppedAt: index < 30 ? null : 2, mirrored: false, ms } });
+      }
       if (!this.real && message.type === 'finish') {
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: 1000 + i * 400 }));
         const ms = { faces: 1, poses: 1, colours: 1, search: 1, moves: 1, scramble: 1 };
-        return answer({ type: 'solve', solve: { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, ms } });
+        const { solve } = message as unknown as { solve?: number };
+        const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, start: [], ms };
+        return answer(solve === undefined ? { type: 'solve', solve: read } : { type: 'solved', solve, read });
       }
       if (!this.real) {
         this.real = new RealWorker(this.url, this.options);
@@ -293,8 +340,16 @@ async function openApp({ signedIn = true, simulator = false } = {}) {
     await before();
     await right.click();
   };
+  /** The same from the camera's, which starts by itself. */
+  const keepLive = async (before = async () => {}) => {
+    await app.page.goto(`${BASE}/camera-solve/`);
+    const right = app.page.getByRole('button', { name: '合っている' });
+    await right.waitFor();
+    await before();
+    await right.click();
+  };
   const says = (words: string, timeout = 2000) => app.page.getByText(words, { exact: true }).waitFor({ timeout });
-  return { ...app, get page() { return app.page; }, videos, reopen, keep, says };
+  return { ...app, get page() { return app.page; }, videos, reopen, keep, keepLive, says };
 }
 type App = Awaited<ReturnType<typeof openApp>>;
 
@@ -315,11 +370,11 @@ async function until(name: string, test: () => boolean | Promise<boolean>, ms = 
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 50))) if (await test()) return;
   assert.fail(name);
 }
-const listed = async (name: string, app: App, count: number) => {
+const listed = async (name: string, app: App, count: number, mark = MARK) => {
   await app.reopen('/solve/cfop/records/');
   await app.page.waitForSelector(ROW);
   await app.page.waitForTimeout(1200);
-  assert.equal(await app.page.locator(ROW).getByText(MARK, { exact: true }).count(), count, `${name}: in the records`);
+  assert.equal(await app.page.locator(ROW).getByText(mark, { exact: true }).count(), count, `${name}: in the records`);
 };
 
 const keeping: Record<string, () => Promise<void>> = {
@@ -352,6 +407,18 @@ const keeping: Record<string, () => Promise<void>> = {
     await app.reopen();
     await until('opened again, it reaches the account from the top page', () => app.videos().length === 1);
     await listed('opened again', app, 1);
+    await app.close();
+  },
+  async 'from the camera, offline, then closed'() {
+    const app = await openApp();
+    await app.keepLive(() => app.context.setOffline(true));
+    await app.says(KEPT);
+    await app.page.close();
+    await app.context.setOffline(false);
+    await app.reopen();
+    await until('opened again, it reaches the account from the top page', () => app.videos().length === 1);
+    assert.equal((app.videos()[0] as Row & { readFrom?: string }).readFrom, 'camera', 'it says what it was read from');
+    await listed('opened again', app, 1, CAMERA_MARK);
     await app.close();
   },
   async 'on the device from before'() {
@@ -432,6 +499,7 @@ await Promise.all([
   unseen('developer mode off', { devMode: false }),
   unseen('not a developer', { developer: false }),
   reset(),
+  ...(before ? [] : [marks()]),
 ]);
 await browser.close();
 console.log('video records: ok');
