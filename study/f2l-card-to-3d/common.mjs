@@ -37,7 +37,6 @@ function timeline() {
       if (draw) proto[name] = function (...a) { if (!w.__drawn) { w.__drawn = true; w.__mark('first-3d-draw'); } return draw.apply(this, a); };
     }
   }
-  const seen = new Set();
   const tick = () => {
     const figure = document.querySelector('[data-ui="CaseDetail.cube"]');
     const player = figure?.querySelector('twisty-player');
@@ -47,7 +46,6 @@ function timeline() {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  void seen;
 }
 
 export async function open(browser, { size = 'phone', plan = 'now', path = '/f2l', throttle = 1, reduced = false, init, override = {} } = {}) {
@@ -65,6 +63,7 @@ export async function open(browser, { size = 'phone', plan = 'now', path = '/f2l
   let cdp = null;
   if (browser.browserType().name() === 'chromium') {
     cdp = await context.newCDPSession(page);
+    await cdp.send('Performance.enable');
     if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   }
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
