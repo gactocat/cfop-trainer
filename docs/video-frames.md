@@ -46,8 +46,9 @@ speeds only rank the ways.
 - **Web** (`<input type="file" accept="video/*">`): WebKit asks the picker for
   the "compatible" version, and iOS re-encodes the whole video to H.264 SDR
   (101 MB) while the picker stays open, about 15 to 45 s on the simulator. The
-  page gets no progress and cannot ask for the original. "Choose File" gives
-  the original, which WebCodecs then shows in the wrong colours.
+  page gets no progress and cannot ask for the original. "Choose File"
+  should give the original (not tried), which WebCodecs shows in the wrong
+  colours.
 
 ## Odd cases
 
