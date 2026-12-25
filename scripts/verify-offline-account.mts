@@ -472,6 +472,28 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await d.page.locator('[data-ui="DevModeSettings.notes"]').waitFor();
     assert.equal(d.refusals.is_developer, 0, 'after both');
   },
+  /** The connection is back and the page did not hear: it finds out when it is shown again, and when it is used. */
+  async missedOnline(d) {
+    // Ahead of the app's own listeners.
+    await d.context.addInitScript(() => { window.addEventListener('online', (event) => event.stopImmediatePropagation(), true); });
+    await d.home(86_400);
+    await d.visit(PAGES.case);
+    await looks(d.page, 'hers');
+    await moved(d.page);
+    const starred = starredOn(d.data());
+    await d.network(false);
+    await star(d.page);
+    await until('the star is kept on the device', async () => (await d.copy())?.waits);
+    await d.network(true);
+    await d.page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+    await until('shown again: the star is sent', () => starredOn(d.data()) !== starred);
+    const next = starredOn(d.data());
+    await d.network(false);
+    await d.network(true);
+    await star(d.page);
+    await until('used: the next one is sent', () => starredOn(d.data()) !== next);
+    assert.equal(d.loads, 1, 'on the same page');
+  },
   /** Two tabs at once, without a connection. */
   async tabs(d) {
     await d.home();

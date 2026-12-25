@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { forgetStoredSession, getSupabase, readStoredUser, storedUserId } from '@/lib/supabase';
+import { forgetStoredSession, getSupabase, readStoredUser, storedUserId, supabaseAnswers } from '@/lib/supabase';
 import { parseAccountData } from '@/lib/account-data';
 import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
@@ -83,6 +83,21 @@ export async function startAccountSession() {
     if (isNativeApp()) await (await import('@/lib/native-runtime')).startNativeRuntime();
     return;
   }
+  // A page put aside can miss that the connection is back, and a browser can
+  // say there is none where there is one. While it is so, Supabase is asked
+  // when the page is shown or used, and its answer decides.
+  let asking = false;
+  const lookAgain = async () => {
+    if (asking || getPersistenceSnapshot().online || document.visibilityState !== 'visible') return;
+    asking = true;
+    if (await supabaseAnswers()) setStorageOnline(true);
+    asking = false;
+  };
+  void lookAgain();
+  window.addEventListener('pageshow', lookAgain);
+  document.addEventListener('visibilitychange', lookAgain);
+  // A screen reader's press is a click alone.
+  for (const used of ['pointerdown', 'keydown', 'click']) window.addEventListener(used, lookAgain, { capture: true, passive: true });
   const remote: AccountBackend = {
     load: async (userId) => {
       const { data, error } = await client.from('account_data').select('data, revision, updated_at').eq('user_id', userId).maybeSingle();

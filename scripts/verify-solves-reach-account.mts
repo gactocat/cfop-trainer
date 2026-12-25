@@ -260,6 +260,13 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     assert.deepEqual(await onDevice(d.page), [], 'not left as a guest\'s');
     await arrives(d);
   },
+  async 'the browser says offline, and is wrong'(d) {
+    await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }); });
+    await d.signIn(ANN.session());
+    await solve(d);
+    await until('it reaches the account', () => d.solvesOf(ANN).length === 1);
+    assert.equal(await d.page.locator(RESULT).count(), 1, 'the result stays');
+  },
   async 'finished while the list is read; the list then has it'(d) {
     await d.signIn(ANN.session());
     let answer!: () => void;

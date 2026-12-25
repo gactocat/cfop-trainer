@@ -277,7 +277,8 @@ const hint: SolvesHint = {
 
 // --- The library, following sign-in and the connection
 
-const online = () => typeof navigator === 'undefined' || navigator.onLine;
+// The browser can say there is no connection where there is one: account-session.ts then finds out.
+const online = () => typeof navigator === 'undefined' || navigator.onLine || getPersistenceSnapshot().online;
 const library = createSolveLibrary({ device, account, memory, online, events: SOLVE_EVENTS, hint, left: solvesLeft });
 
 const practiceAccount = accountSolves<PracticeSolveRecord>(parsePracticeSolve);
@@ -361,6 +362,13 @@ function start() {
     if (!halted) lookBackOnce();
   };
   window.addEventListener('online', resume);
+  let wasOnline = getPersistenceSnapshot().online;
+  subscribePersistence(() => {
+    const now = getPersistenceSnapshot().online;
+    if (now === wasOnline) return;
+    wasOnline = now;
+    if (now) resume();
+  });
   // Back in the foreground (the iOS app reopened): a load that failed while away is tried again.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resume(); });
   // Changes the server does not have yet stay on this device; still, say so before leaving.
