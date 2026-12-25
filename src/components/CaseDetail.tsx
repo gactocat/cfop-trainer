@@ -15,6 +15,7 @@ import { CaseTimePage } from './CaseTimePage';
 import { CASE_CUBE, useCasePlayback, type PlaybackStart, type PlayedPlayer } from './CasePlayback';
 import { StepButtons } from './CubeSteps';
 import { HeaderPageLink } from './HeaderPageLink';
+import { Phrases } from './Phrases';
 import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
 import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
@@ -224,7 +225,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
               toggle: () => { if (playing) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
           {/* The case in one sentence (i18n/case-captions.ts), as the cube's caption: lines of about one length, but Japanese's break between phrases. */}
-          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? 'text-pretty' : 'text-balance'} text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400`}>{caption}</p>}
+          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? 'text-pretty' : 'text-balance'} text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400`}><Phrases text={caption} /></p>}
         </div>
       </Panel>
 

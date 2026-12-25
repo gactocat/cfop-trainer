@@ -1,15 +1,10 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
+import { keepTerms } from '@/lib/ja-phrases';
 import { BOOK_ICON } from './PageIntro';
+import { Phrases } from './Phrases';
 import { ChevronIcon } from './ui';
-
-/**
- * A term in Latin letters or digits stays on one line with the CJK word
- * after it (F2L を, 1 拍, 15 秒): the space between them does not break, so
- * a line never starts with a particle or a counter.
- */
-export const keepTerms = (text: string) => text.replace(/([A-Za-z0-9)%]) (?=[぀-ヿ㐀-鿿])/g, '$1 ');
 
 /**
  * A few words on how something is used, folded into one band: the band says
@@ -63,7 +58,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
               <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>
               {title}
             </span>
-            {summary && <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{keepTerms(summary)}</span>}
+            {summary && <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}><Phrases text={keepTerms(summary)} /></span>}
           </span>
         )}
         <ChevronIcon className={`size-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none dark:text-zinc-400 ${shown ? '-rotate-90' : 'rotate-90'}`} />

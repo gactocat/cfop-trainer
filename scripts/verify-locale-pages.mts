@@ -38,6 +38,7 @@ const OWN: Record<PathLocale, RegExp> = {
 };
 const TAG: Record<PathLocale, string> = { ja: 'ja-JP', vi: 'vi-VN', fr: 'fr-FR' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
+const spaced = (text: string) => text.replace(/\u00a0/g, ' ');
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 /** A cube's colours, and the word colour, in each language. */
@@ -82,7 +83,9 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   const [, list, id] = /^\/(pll|oll|f2l)\/(.+)$/.exec(path) ?? [];
   if (list) {
     const caption = caseCaption(list as 'pll', decodeURIComponent(id), locale);
-    if (!caption || !unescape(html).includes(`>${caption}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
+    // Japanese is marked where it may wrap (components/Phrases.tsx).
+    const text = unescape(html).replace(/<span role="text" class="phrases">|<wbr\/>/g, '').replace(/(?<=。)<\/span><\/p>/g, '</p>');
+    if (!caption || !spaced(text).includes(`>${spaced(caption)}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
   }
   if (locale === 'en') {
     for (const [language, own] of Object.entries(OWN)) if (own.test(title + description)) problems.push(`${page}: ${language} in the English page's title or description`);
