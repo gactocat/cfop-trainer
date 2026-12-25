@@ -187,13 +187,54 @@ async function sameAsThe3D(browser: Browser, name: string): Promise<number> {
 const drawing = (page: Page) => page.evaluate((selector) =>
   [...(document.querySelector(selector) as HTMLElement & { contentWrapper: HTMLElement }).contentWrapper.querySelectorAll(':scope > svg path')].map((path) => path.getAttribute('d')).join(), PLAYER);
 
+/**
+ * Which of `steps` places of the cube's own time, 60 ms or more apart, are
+ * drawn as the place before; '' for none. Read after each frame the browser
+ * draws: a busy one draws few, and what the cube shows can only change with one.
+ */
+const stoodStill = (page: Page, steps: number) => page.evaluate(([selector, steps]) => new Promise<string>((done) => {
+  const player = document.querySelector(selector as string) as HTMLElement & { contentWrapper: HTMLElement; experimentalModel: { detailedTimelineInfo: { get(): Promise<{ timestamp: number }> } } };
+  const seen: { at: number; drawing: string }[] = [];
+  const from = performance.now();
+  const look = async () => {
+    const at = (await player.experimentalModel.detailedTimelineInfo.get()).timestamp;
+    if (!seen.length || at >= seen[seen.length - 1].at + 60) {
+      seen.push({ at, drawing: [...player.contentWrapper.querySelectorAll(':scope > svg path')].map((path) => path.getAttribute('d')).join() });
+    }
+    if (seen.length > (steps as number)) {
+      const still = seen.filter(({ drawing }, i) => i > 0 && drawing === seen[i - 1].drawing);
+      done(still.map(({ at }) => `${Math.round(at)} ms`).join(', '));
+    } else if (performance.now() - from > 10_000) done(`played to ${seen.map(({ at }) => Math.round(at)).join(', ')} ms in 10 s`);
+    else after();
+  };
+  // Once the frame's own drawing is done.
+  const after = () => requestAnimationFrame(() => setTimeout(() => void look()));
+  after();
+}), [PLAYER, steps] as const);
+/** The cube's drawing once it stands at its start, the same after two more frames. */
+async function restingDrawing(page: Page) {
+  const frames = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+  let last = '';
+  for (const until = Date.now() + 10_000; Date.now() < until;) {
+    await frames();
+    const [now, at] = [await drawing(page), await timeOf(page)];
+    if (at === 0 && now === last) return now;
+    last = now;
+  }
+  assert.fail('the cube goes back to its start');
+}
+/** Waits until the cube is drawn otherwise than `before`. */
+const drawnAnew = async (page: Page, before: string, what: string) => {
+  for (const until = Date.now() + 10_000; Date.now() < until; await page.waitForTimeout(50)) if (await drawing(page) !== before) return;
+  assert.fail(what);
+};
+
 async function askedOnce(browser: Browser, name: string) {
   const { context, page, errors } = await open(browser, 'refused', '/pll/Aa');
   await press(page.locator('[data-ui="AlgorithmRow.play"]').first());
   await waitFlat(page, `${name} first cube`);
-  const seen = new Set<string>();
-  for (let i = 0; i < 12; i++) { seen.add(await drawing(page)); await page.waitForTimeout(60); }
-  assert.ok(seen.size >= 5, `${name}: played, the flat cube turns (${seen.size} drawings of 12)`);
+  const still = await stoodStill(page, 12);
+  assert.equal(still, '', `${name}: played, the flat cube turns with every step of its time (${still})`);
   // three.js's one renderer asks at most twice (with its settings, then without).
   const asked = await page.evaluate(() => (window as unknown as { __asked: number }).__asked);
   assert.ok(asked >= 1 && asked <= 2, `${name}: WebGL asked for ${asked} times by the first cube`);
@@ -204,15 +245,13 @@ async function askedOnce(browser: Browser, name: string) {
   await press(page.locator('[data-ui="AlgorithmRow.play"]').nth(1));
   await waitFlat(page, `${name} second algorithm`);
   await page.keyboard.press('Home');
-  await page.waitForTimeout(500);
-  const before = await drawing(page);
+  const before = await restingDrawing(page);
   const box = (await page.locator(PLAYER).first().boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(200);
-  assert.notEqual(await drawing(page), before, `${name}: dragging turns the flat cube`);
+  await drawnAnew(page, before, `${name}: dragging turns the flat cube`);
 
   // Moves in the app: the page (and what it knows) stays.
   await page.evaluate(() => { (window as unknown as { __kept: boolean }).__kept = true; });
