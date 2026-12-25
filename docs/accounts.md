@@ -237,7 +237,7 @@ build. See [Vercel environment variables](https://vercel.com/docs/environment-va
 - Each document is limited to 8 MiB. A size-limit failure keeps failing, so it
   shows as not saved yet. Large histories may eventually need normalized,
   paginated tables.
-- The service worker caches the public app shell and assets only; auth/account
+- The service worker caches public pages and assets only (`docs/offline.md`); auth/account
   routes and API requests are excluded. Supabase requests bypass it entirely.
 
 ## The copy on the device

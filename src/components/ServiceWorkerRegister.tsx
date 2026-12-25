@@ -2,6 +2,10 @@
 
 import { useEffect } from 'react';
 import { isNativeApp } from '@/lib/native';
+import { getTimerFocus } from '@/lib/timer-focus';
+
+/** From the load of a page to the first look whether it is quiet enough to keep others (lib/offline-pages.ts). */
+const OFFLINE_PAGES_MS = 3000;
 
 // Registers /sw.js after the page becomes interactive, in production builds
 // only. The dev server keeps its chunk names across edits, so a cached copy
@@ -20,7 +24,18 @@ export function ServiceWorkerRegister(): null {
     }
 
     const register = () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
+      navigator.serviceWorker.register('/sw.js').then(() => {
+        // The pages people start from, kept for offline use: once this one has long been shown.
+        const start = () => {
+          // Until it has been tried on Vercel's build: only where this is set by hand.
+          if (localStorage.getItem('cfop:offline-pages-try') === null) return;
+          if (getTimerFocus()) { setTimeout(start, OFFLINE_PAGES_MS); return; }
+          void navigator.serviceWorker.ready
+            .then((registration) => import('@/lib/offline-pages').then(({ keepOfflinePages }) => keepOfflinePages(registration)))
+            .catch(() => { /* Its code did not load: next time. */ });
+        };
+        setTimeout(start, OFFLINE_PAGES_MS);
+      }, (err) => {
         // Registration failures shouldn't crash the app; surface in devtools.
         console.warn('Service worker registration failed:', err);
       });

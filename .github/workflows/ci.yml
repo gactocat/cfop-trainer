@@ -89,7 +89,7 @@ jobs:
   # browser's requests; nothing reaches a real one).
   account-solves:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
@@ -100,9 +100,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Every file's URL ends in ?dpl=<deployment>, as on Vercel (docs/offline.md).
       - run: npm run build
+        env:
+          NEXT_DEPLOYMENT_ID: dpl_check
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, and short share links
+      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, and the pages kept for offline use
+        env:
+          NEXT_DEPLOYMENT_ID: dpl_check
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
@@ -110,6 +115,7 @@ jobs:
           node scripts/verify-solves-reach-account.mts http://localhost:3000
           node scripts/verify-offline-account.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-offline-pages.mts http://localhost:3000
       - run: npm run build:ios:web
       - name: Verify practising offline while signed in with the iOS app's web files
         run: node scripts/verify-offline-account.mts out
