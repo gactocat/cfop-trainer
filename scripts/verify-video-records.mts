@@ -30,7 +30,8 @@
 // solve kept on the phone is read again there and added as a Full Solve that
 // counts: once, in its place by date, with the averages worked out again.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium, type Page } from 'playwright';
@@ -83,9 +84,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 const browser = await chromium.launch();
 
-async function open({ developer = true, devMode = true, withVideo = true, history = real, scheme = 'light' as 'light' | 'dark', width = 390, signedIn = true } = {}) {
+async function open({ developer = true, devMode = true, withVideo = true, history = real, scheme = 'light' as 'light' | 'dark', width = 390, signedIn = true, locale = 'ja-JP' } = {}) {
   const context = await browser.newContext({
-    viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, locale: 'ja-JP', serviceWorkers: 'block',
+    viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, locale, serviceWorkers: 'block',
   });
   const solves = withVideo ? [...history, video] : [...history];
   const writes: { path: string; body: string }[] = [];
@@ -274,7 +275,7 @@ function standIn({ simulator }: { simulator: boolean }) {
     'CameraFrames.note': (options) => { camera.notes.push(options); },
     'VideoFrames.test': () => ({ simulator, file: null }),
     'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
-    'VideoFrames.open': () => ({ duration: 10, expected: 1, width: 2, height: 2, filmed: null }),
+    'VideoFrames.open': () => ({ duration: w.found ? 122 : 10, expected: 1, width: 2, height: 2, filmed: null }),
     'VideoFrames.peakMemory': () => ({ appBytes: 0, deviceDropBytes: 0 }),
     'CameraFrames.test': () => ({ simulator, scramble: 'R U F', file: null }),
     'CameraFrames.device': () => ({ battery: 0.5, thermal: 'nominal' }),
@@ -355,6 +356,8 @@ function standIn({ simulator }: { simulator: boolean }) {
         const { one: { range, byHand, scramble } } = message as unknown as { one: { range: { from: number; to: number }; byHand: boolean; scramble?: string } };
         (w.ones ??= [] as object[]);
         (w.ones as object[]).push({ range, byHand, scramble });
+        const known = (w.found as { range: { from: number } }[] | undefined)?.find((solve) => solve.range.from === range.from);
+        if (known) return answer({ type: 'one', solve: { ...known, range, ...(scramble && { lead: 30 }) } });
         if (byHand && range.to < 3) return answer({ type: 'failed', problem: 'not-solved', message: '' });
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: range.from * 1000 + 100 + i * 100 }));
         const lead = scramble === 'R U F' ? { lead: w.keptLead ?? 30 } : {};
@@ -377,7 +380,7 @@ function standIn({ simulator }: { simulator: boolean }) {
         if (live && w.slow) return w.letRead = () => answer({ type: 'solved', solve, read });
         if (solve !== undefined) return answer({ type: 'solved', solve, read });
         // A video: two solves, the camera opposite the solver.
-        return answer({ type: 'solves', ms: { faces: 1, poses: 1, colours: 1, search: 1, frames: 1, seen: 1 }, solves: w.nothing ? [] : [1, 5].map((from) => ({ ...read, side: 180, score: -0.3, turns: turns.map((turn) => ({ ...turn, t: turn.t - 1000 + from * 1000 })), range: { from, to: from + 0.8 } })) });
+        return answer({ type: 'solves', ms: { faces: 1, poses: 1, colours: 1, search: 1, frames: 1, seen: 1 }, solves: w.found ?? [1, 5].map((from) => ({ ...read, side: 180, score: -0.3, turns: turns.map((turn) => ({ ...turn, t: turn.t - 1000 + from * 1000 })), range: { from, to: from + 0.8 } })) });
       }
       if (!this.real) {
         this.real = new RealWorker(this.url, this.options);
@@ -391,14 +394,13 @@ function standIn({ simulator }: { simulator: boolean }) {
 
 const NOT_KEPT = '記録に追加できませんでした。もう一度押してください。';
 type Broken = 'look' | 'finish' | 'unsolved';
-interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; lead?: number; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; nothing?: boolean; english?: boolean; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
-async function openApp({ signedIn = true, simulator = false, kept = {}, slow, lead, breaks, keepFrames, phone, camera, nothing, english, ...look }: AppOptions = {}) {
-  const app = await open({ ...look, withVideo: false, signedIn });
+interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; lead?: number; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; found?: object[]; english?: boolean; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
+async function openApp({ signedIn = true, simulator = false, kept = {}, slow, lead, breaks, keepFrames, phone, camera, found, english, ...look }: AppOptions = {}) {
+  const app = await open({ ...look, withVideo: false, signedIn, ...(english && { locale: 'en-US' }) });
   app.context.setDefaultTimeout(8000);
-  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, lead, breaks, phone, nothing });
+  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, lead, breaks, phone, found });
   // As this device had it before, once.
   if (keepFrames || camera) await app.context.addInitScript((settings) => { if (!localStorage.getItem('cfop:camera-solve:v1')) localStorage.setItem('cfop:camera-solve:v1', JSON.stringify(settings)); }, { ...(keepFrames && { keepFrames }), ...camera });
-  if (english) await app.context.addInitScript(() => localStorage.setItem('pll-app:locale:v1', 'en'));
   await app.context.addInitScript(standIn, { simulator });
   const videos = () => app.solves.filter((s) => s.event === 'cfop-video');
   /** Closed and opened again: another page of the same device. */
@@ -997,7 +999,6 @@ const keeping: Record<string, () => Promise<void>> = {
   async 'video: its solves, one opened, put right and linked; nothing is kept'() {
     const app = await openApp(), { page } = app;
     await app.context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    const writes = app.writes.length;
     await page.goto(`${BASE}/video-solve/`);
     await page.getByRole('button', { name: '動画を選ぶ' }).click();
     const rows = page.locator('[data-ui="VideoSolve.solve"]');
@@ -1039,7 +1040,7 @@ const keeping: Record<string, () => Promise<void>> = {
     await step('−0.1');
     await set('終わり');
     assert.ok(await readIt.isDisabled(), 'less than a second');
-    await one.getByRole('slider').focus();
+    await one.getByRole('slider', { name: '動画の位置' }).focus();
     await page.keyboard.press('ArrowRight');
     await set('終わり');
     await readIt.click();
@@ -1058,11 +1059,62 @@ const keeping: Record<string, () => Promise<void>> = {
     await one.getByRole('button', { name: 'この間を読む' }).waitFor();
     await one.getByRole('button', { name: '一覧' }).click();
     assert.equal(await rows.count(), 2);
-    assert.deepEqual([app.writes.length, app.solves.length, (await onDevice(page)).length], [writes, app.before, 0], 'nothing is added to the records');
+    assert.deepEqual([app.writes.map(({ path }) => path).filter((path) => !path.endsWith('/is_developer')), app.solves.length, (await onDevice(page)).length], [[], app.before, 0], 'nothing is added to the records');
     await app.close();
   },
+  // How it looks: an average of five made-up solves, at every size, light and dark. With --shots only.
+  async 'video: pictures'() {
+    if (!SHOTS) return;
+    const solves = evaluationFixtures().cfop.slice(0, 5).map((solve, i) => {
+      const from = [16.3, 38.1, 59.8, 81.1, 102.5][i], off = from * 1000 - solve.turns![0].t, last = solve.turns!.at(-1)!.t + off;
+      return {
+        scramble: solve.scramble, turns: solve.turns!.map((turn) => ({ ...turn, t: turn.t + off })), holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: '',
+        fit: -0.4, pace: 3, side: 180, score: -0.2, frames: 300, seen: 300, start: [], range: { from, to: last / 1000 },
+      };
+    });
+    const clip = join(SHOTS, 'clip.webm');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=360x640:rate=5:duration=122', '-c:v', 'libvpx', '-b:v', '200k', clip]);
+    for (const english of [false, true]) {
+      const app = await openApp({ found: solves, english }), { page } = app, tongue = english ? 'en' : 'ja';
+      const views = async (name: string) => {
+        for (const [screen, width, height] of SCREENS) for (const colorScheme of ['light', 'dark'] as const) {
+          if (english && (screen === 'duo-open' || colorScheme === 'dark')) continue;
+          await page.setViewportSize({ width, height });
+          await page.emulateMedia({ colorScheme });
+          await page.waitForTimeout(400);
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          assert.ok(wide <= 0, `${name}, ${screen}: ${wide} px too wide`);
+          await page.screenshot({ path: join(SHOTS, `${name}-${tongue}-${screen}-${colorScheme}.png`), fullPage: true });
+        }
+      };
+      await page.route('**/video-solve/video', (route) => route.fulfill({ path: clip, contentType: 'video/webm' }));
+      await page.goto(`${BASE}/video-solve/`);
+      const pick = page.locator('[data-ui="VideoSolve"] button');
+      await pick.waitFor();
+      await views('1-start');
+      await pick.click();
+      const rows = page.locator('[data-ui="VideoSolve.solve"]');
+      await rows.first().waitFor();
+      await rows.nth(1).click();
+      await page.getByRole('textbox').fill(solves[1].scramble);
+      await page.getByRole('button', { name: english ? 'Read' : '読む', exact: true }).click();
+      await app.says(english ? 'The moves lead from the scramble.' : 'スクランブルからつながりました。');
+      await page.getByRole('button', { name: english ? 'All solves' : '一覧' }).click();
+      await rows.first().waitFor();
+      await views('2-list');
+      await rows.first().click();
+      await page.locator('[data-ui="VideoSolveOne.copy"]').waitFor();
+      await page.waitForTimeout(1500);
+      await views('3-solve');
+      await page.getByRole('button', { name: english ? 'Change' : '直す' }).click();
+      await page.waitForTimeout(800);
+      await views('4-range');
+      await app.close();
+    }
+    rmSync(clip);
+  },
   async 'video: no solve in it, in English'() {
-    const app = await openApp({ nothing: true, english: true }), { page } = app;
+    const app = await openApp({ found: [], english: true }), { page } = app;
     await page.goto(`${BASE}/video-solve/`);
     await page.getByRole('button', { name: 'Choose a video' }).click();
     await page.getByText('No solve found').waitFor();
@@ -1141,7 +1193,10 @@ const keeping: Record<string, () => Promise<void>> = {
   async 'no room'() {
     // Neither the outbox nor the database can be written: signed out it is kept nowhere, and it says so.
     const app = await openApp({ signedIn: false, simulator: true });
-    await app.keep(() => app.page.evaluate(() => { indexedDB.open = () => new EventTarget() as IDBOpenDBRequest; }));
+    await app.keep(() => app.page.evaluate(() => {
+      indexedDB.open = () => new EventTarget() as IDBOpenDBRequest;
+      IDBDatabase.prototype.transaction = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    }));
     await app.page.waitForTimeout(1000);
     assert.equal(await app.page.getByText(KEPT_UNCOUNTED, { exact: true }).count(), 0, 'not said before it is kept');
     await app.says(NOT_KEPT, 12_000);

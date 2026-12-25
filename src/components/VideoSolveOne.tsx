@@ -9,7 +9,7 @@ import { colourFrame } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { solveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { filmedRecord } from '@/lib/solve/video-solve';
+import { countedSolve, filmedRecord } from '@/lib/solve/video-solve';
 import type { VideoFrameInfo } from '@/lib/video-frames/frame-source';
 import { quartersTo, sideChoices, turnedHolds, type CameraSide } from '@/lib/video-reader/camera-side';
 import { ReadError } from '@/lib/video-reader/read-error';
@@ -44,7 +44,9 @@ function recordOf({ solve, scramble, byHand }: VideoItem, direction: number, inf
   const filmed = info.filmed && info.filmed > 0 && info.filmed <= Date.now() ? new Date(info.filmed) : undefined;
   const read = { ...solve, holds: turnedHolds(solve.holds, quartersTo(solve.side, direction)), scrambleHolding: WHITE_GREEN, ...(!byHand && { clock: undefined }) };
   const own = scramble ? filmedRecord({ ...read, scramble }, filmed) : null;
-  return (own?.solved ? own : filmedRecord(read, filmed))?.record ?? null;
+  const made = own?.solved ? own : filmedRecord(read, filmed);
+  // No smart cube timed it.
+  return made && countedSolve(made.record);
 }
 
 /** What is being read, or came of it. */
@@ -124,7 +126,7 @@ export function VideoSolveOne({ item, number, words, session: { read, info, path
             <SettingRow stacked label={words.scramble} detail={words.scrambleHint}>
               {(id) => (
                 <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); if (plan && !going) void readAgain('scramble', range, item.byHand, scramble); }}>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <input value={typed} onChange={(event) => { setTyped(event.target.value); setNow((was) => (was && 'said' in was ? null : was)); }} aria-labelledby={id} placeholder="R U R' U'" translate="no"
                       autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go" className={`${INPUT} min-w-0 flex-1 font-mono`} />
                     <button type="submit" disabled={!plan || !!going} className={`${buttonClass('secondary', 'sm')} min-w-20`}>
@@ -138,17 +140,7 @@ export function VideoSolveOne({ item, number, words, session: { read, info, path
           )}
         </SettingsGroup>
       </div>
-      {record && <SolveResult key={`${range.from} ${range.to} ${direction} ${item.scramble}`} record={record} label={words.result} lead={<Lead item={item} words={words} />} actions={<CopyLink record={record} words={words} />} />}
-    </div>
-  );
-}
-
-/** At the result's top left: where in the video it is, and that it may be wrong. */
-function Lead({ item, words }: { item: VideoItem; words: VideoSolveWords }) {
-  return (
-    <div className="flex min-h-7 items-center gap-1.5 pl-1 text-xs text-zinc-500 sm:pl-2 dark:text-zinc-400">
-      <span className="tabular-nums">{words.range(secondsText(item.range.from), secondsText(item.range.to))}</span>
-      {!isConfirmed(item) && <MarkChip>{words.unconfirmed}</MarkChip>}
+      {record && <SolveResult key={`${range.from} ${range.to} ${direction} ${item.scramble}`} record={record} label={words.result} lead={isConfirmed(item) ? undefined : <div className="flex min-h-7 items-center pl-1 sm:pl-2"><MarkChip>{words.unconfirmed}</MarkChip></div>} actions={<CopyLink record={record} words={words} />} />}
     </div>
   );
 }
@@ -208,7 +200,7 @@ function RangeEditor({ range, words, path, duration, going, busy, onRead }: {
   const share = (time: number) => `${(time / duration) * 100}%`;
   const wrong = draft.to - draft.from < SHORTEST;
   return (
-    <div data-ui="VideoSolveOne.range" className="space-y-3">
+    <div data-ui="VideoSolveOne.range" className="mx-auto max-w-xl space-y-3">
       <video ref={video} src={Capacitor.convertFileSrc(path)} muted playsInline preload="auto" onLoadedMetadata={() => show(latest.current)}
         onSeeked={() => {
           const next = asked.current;
