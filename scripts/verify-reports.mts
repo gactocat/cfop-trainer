@@ -132,6 +132,20 @@ assert.equal(cube.attempts.length, 13);
 assert.deepEqual(cube.attempts[0], { time: '2026-12-14T08:00:00+09:00', platform: 'web', os: 'macOS', browser: 'Chrome', brand: 'gan', model: 'GANi4', steps: ['dialog', 'chooser', 'picked', 'connected', 'solved'], result: 'connected', stage: '' });
 assert.deepEqual(cube.attempts[5].steps, ['dialog', 'chooser', 'picked']);
 assert.equal(cube.attemptsTotal, 52);
+// The target search words: each word whole with its figures, one not shown without a position, a wrong one dropped, an unknown language left out.
+assert.deepEqual(content.searchTargets, {
+  from: '2026-12-08', to: '2026-12-14', note: 'Counted by Search Console, three days late.',
+  groups: [
+    { lang: 'en', label: 'English', terms: [
+      { term: 'sample cube words', impressions: 0, clicks: 0, position: null, prev: 6 },
+      { term: 'sample timer', impressions: 240, clicks: 12, position: 7.4, prev: 180 },
+      { term: 'sample trainer with a name long enough to take a second line on a phone', impressions: 31, clicks: 0, position: 24.6, prev: 0 },
+    ] },
+    { lang: 'vi', label: 'Vietnamese', terms: [{ term: 'từ khóa mẫu', impressions: 0, clicks: 0, position: null, prev: 0 }, { term: 'công thức ví dụ', impressions: 0, clicks: 0, position: null, prev: 0 }] },
+    { lang: 'zh-Hans', label: 'Chinese', terms: [{ term: '示例词语', impressions: 3, clicks: 0, position: 58, prev: null }] },
+    { lang: '', label: 'A wrong language', terms: [{ term: 'kept without lang', impressions: 0, clicks: 0, position: null, prev: null }] },
+  ],
+});
 // Only effects whose release has a page are linked.
 assert.deepEqual(report.linked, ['stats-page']);
 assert.deepEqual(report.proposals.map((proposal) => [proposal.id, proposal.text?.why.length !== 0, proposal.text?.note]), [
@@ -145,6 +159,10 @@ assert.equal(older.content, null);
 // A version 2 day without the smart cube section has none.
 assert.equal(readReportContent({ version: 2, tiles: [] }).smartCube, null);
 assert.equal(readReportContent({ version: 2, smart_cube: { attempts: [{ time: 'x' }] } }).smartCube, null);
+// Nor target search words, without the key or with nothing to show in it.
+for (const search_targets of [undefined, null, [], 'words', {}, { groups: {} }, { groups: [{ lang: 'ja', label: 'x', terms: [{ term: ' ', impressions: 1 }] }] }]) {
+  assert.equal(readReportContent({ version: 2, search_targets }).searchTargets, null, JSON.stringify(search_targets));
+}
 assert.match(older.html ?? '', /Report for 2026-12-13/);
 assert.deepEqual(older.proposals, [{ id: '2026-12-13-p1', title: 'Show the F2L list before the PLL list on the top page', text: null }]);
 assert.equal(older.previous, null);

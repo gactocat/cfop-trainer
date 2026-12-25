@@ -98,6 +98,30 @@ export interface SmartCubeReport {
   notes: string[];
 }
 
+/** A target search word over the report's 7 days. */
+export interface SearchTerm {
+  term: string;
+  impressions: number;
+  clicks: number;
+  /** The mean position in the results (1 is best), null when it was not shown. */
+  position: number | null;
+  /** The impressions of the 7 days before, null when not known. */
+  prev: number | null;
+}
+
+/** A report's target search words (optional), a group per language. */
+export interface SearchTargets {
+  from: string;
+  to: string;
+  note: string;
+  groups: {
+    /** A language tag for the words' glyphs, or ''. */
+    lang: string;
+    label: string;
+    terms: SearchTerm[];
+  }[];
+}
+
 /** Attempts read from a report at most. */
 export const ATTEMPTS_MAX = 200;
 
@@ -112,6 +136,8 @@ export interface ReportContent {
   notes: string[];
   /** The smart cube section, for a report that has one. */
   smartCube: SmartCubeReport | null;
+  /** The target search words, for a report that has them. */
+  searchTargets: SearchTargets | null;
 }
 
 /** A proposal's own text in a version 2 report (its id and title are read for every report). */
@@ -276,6 +302,23 @@ export function readSmartCube(value: unknown): SmartCubeReport | null {
   return section.tiles.length + section.funnel.length + section.breakdowns.length + section.attempts.length > 0 ? section : null;
 }
 
+/** The target search words: null without any, so a day from before them is drawn as it was. */
+export function readSearchTargets(value: unknown): SearchTargets | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Raw;
+  const groups = list(raw?.groups, 20).map((group) => ({
+    lang: typeof group?.lang === 'string' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(group.lang) ? group.lang : '',
+    label: text(group?.label, 80),
+    terms: list(group?.terms, 50).flatMap((item): SearchTerm[] => {
+      const term = text(item?.term, 300).trim();
+      const impressions = number(item?.impressions);
+      if (!term || impressions === null) return [];
+      return [{ term, impressions, clicks: number(item?.clicks) ?? 0, position: impressions > 0 ? number(item?.position) : null, prev: number(item?.prev) }];
+    }),
+  })).filter((group) => group.terms.length > 0);
+  return groups.length > 0 ? { from: date(raw?.from), to: date(raw?.to), note: text(raw?.note, 600), groups } : null;
+}
+
 export function readReportContent(parsed: Raw): ReportContent {
   const tiles = readTiles(parsed?.tiles, 8);
   let parent: { unit: string; better: Better } = { unit: '', better: 'up' };
@@ -304,6 +347,7 @@ export function readReportContent(parsed: Raw): ReportContent {
     })),
     notes: readNotes(parsed?.notes),
     smartCube: readSmartCube(parsed?.smart_cube),
+    searchTargets: readSearchTargets(parsed?.search_targets),
   };
 }
 

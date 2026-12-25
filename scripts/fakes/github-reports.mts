@@ -88,6 +88,22 @@ export const SAMPLE_SMART_CUBE = {
   notes: ['An attempt is a page load\'s attempt number with its session.'],
 };
 
+/** A day's target search words, made up: some shown, one only the week before, one group not shown, and entries written wrong. */
+export const SAMPLE_SEARCH_TARGETS = {
+  from: '2026-12-08', to: '2026-12-14', note: 'Counted by Search Console, three days late.',
+  groups: [
+    { lang: 'en', label: 'English', terms: [
+      { term: 'sample cube words', impressions: 0, clicks: 0, position: null, prev: 6 },
+      { term: 'sample timer', impressions: 240, clicks: 12, position: 7.4, prev: 180 },
+      { term: 'sample trainer with a name long enough to take a second line on a phone', impressions: 31, clicks: 0, position: 24.6, prev: 0 },
+    ] },
+    { lang: 'vi', label: 'Vietnamese', terms: [{ term: 'từ khóa mẫu', impressions: 0, clicks: 0, position: null, prev: 0 }, { term: 'công thức ví dụ', impressions: 0, clicks: 0, position: null, prev: 0 }] },
+    { lang: 'zh-Hans', label: 'Chinese', terms: [{ term: '示例词语', impressions: 3, clicks: 0, position: 58 }, { term: 7, impressions: 1 }, { term: 'no count' }] },
+    { lang: '"><b>', label: 'A wrong language', terms: [{ term: 'kept without lang', impressions: 0, position: 4 }] },
+    { lang: 'fr', label: 'Nothing in it', terms: [] },
+  ],
+};
+
 /**
  * Two days of reports (an older one as HTML, the latest as data, version 2)
  * and three releases: a larger one with its effect, a small one with a
@@ -132,6 +148,7 @@ export const SAMPLE_REPORTS: Record<string, string | Uint8Array> = {
       { id: '2026-12-14-p2', title: 'Ask for a smart cube after the third Full Solve', why: 'Few visitors find the smart cube settings.', what: 'Show one line after the third solve.', note: 'Waits for the 1.0 review.' },
     ],
     notes: ['Days run 0:00 to 24:00 JST.', 'The 7-day average leaves out the 10th.'],
+    search_targets: SAMPLE_SEARCH_TARGETS,
     smart_cube: SAMPLE_SMART_CUBE,
   }),
   'releases/stats-page.json': JSON.stringify({

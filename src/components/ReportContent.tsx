@@ -8,6 +8,7 @@ import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { loadReleaseImage, type ReleaseDetail, type ReportDay } from '@/lib/reports/reports-client';
 import type { ReleaseContent, ReleaseEffect, ReleaseImage, ReportContent, ReportMetric, ReportProposal, ReportTile, Verdict } from '@/lib/reports/reports-client';
 import { AppModal } from './AppModal';
+import { SearchTargetsSection } from './ReportSearch';
 import { SmartCubeSection } from './ReportSmartCube';
 import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendChart, useFigure, useShortDate } from './ReportCharts';
 import { CARD, ChevronIcon, Icon, LINK, Panel } from './ui';
@@ -319,7 +320,7 @@ function useNoteTitles(name: string, read: () => unknown) {
   useEffect(() => registerNoteContext(name, () => ref.current()), [name]);
 }
 
-/** A version 2 day: the tiles, insights, visitors, the smart cube (when it has it), figures, releases, proposals and notes. */
+/** A version 2 day: the tiles, insights, visitors, the target search words and the smart cube (when it has them), figures, releases, proposals and notes. */
 export function DayReport({ report, content }: { report: ReportDay; content: ReportContent }) {
   useNoteTitles('report', () => ({
     date: report.date,
@@ -331,6 +332,7 @@ export function DayReport({ report, content }: { report: ReportDay; content: Rep
       {content.tiles.length > 0 && <Tiles tiles={content.tiles} />}
       {content.insights.length > 0 && <Insights content={content} />}
       <Visitors content={content} />
+      {content.searchTargets && <SearchTargetsSection targets={content.searchTargets} />}
       {content.smartCube && <SmartCubeSection section={content.smartCube} />}
       {content.metrics.length > 0 && <Figures content={content} date={report.date} />}
       {content.effects.length > 0 && <Effects content={content} linked={report.linked} />}

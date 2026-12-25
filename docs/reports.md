@@ -30,8 +30,8 @@ holds it, and the screen's note context gives the titles behind the ids:
 - `/reports/day?date=YYYY-MM-DD`: one day, with previous and next day
   buttons, its date and summary. A version 2 report is drawn from its data,
   in this order: four tiles, insights, visitors (the funnel and the
-  breakdowns), the smart cube (when the day has it), figures, releases, proposals, and the notes folded at the
-  foot.
+  breakdowns), the target search words and the smart cube (when the day has
+  them), figures, releases, proposals, and the notes folded at the foot.
 - `/reports/release?slug=<slug>`: one release. Its sections, screenshots,
   links and commits, then its effect if it has one: aim, verdict, trend
   and log.
@@ -56,6 +56,14 @@ with `better: "none"`. The pointer over it shows the change in percent.
 - A breakdown: labelled bars, in the order given. A label is never cut
   short: a long one wraps, and the brackets at its end (a search's
   impressions and position) go to the next line whole.
+- The target search words: one card, a row per language with a segment for
+  each of its words, filled once the word was shown in a search. The words
+  shown come first, each with its position (a bar on a log scale, full at 1
+  and empty at 100, with a line at 10, the first page's end), its
+  impressions and the difference from the 7 days before. A word that had
+  none then is marked as new instead, and the pointer over the impressions
+  gives the clicks. The words not shown stand small on one line, one that was shown the
+  7 days before with its loss. A word is never cut.
 - The smart cube's attempts: one bar of how they ended (connected in the
   accent, failed in orange, left in grey), then a row each: the time, the
   device (a Web or iOS app mark, OS and browser), the cube, how far it went
@@ -108,6 +116,15 @@ Cube Coach writes every file. The app writes nothing.
                "before": "…", "after": "…", "verdict": "inconclusive", "comment": "…"}],
   "proposals": [{"id": "2026-12-14-p1", "title": "…", "why": "…", "what": "…", "note": "optional, added later"}],
   "notes": ["How the figures are counted, one point each"],
+  "search_targets": {
+    "from": "2026-12-08", "to": "2026-12-14", "note": "optional, shown under the words",
+    "groups": [
+      {"lang": "ja", "label": "日本語", "terms": [
+        {"term": "見本の言葉", "impressions": 12, "clicks": 1, "position": 8.4, "prev": 5},
+        {"term": "まだ出ない言葉", "impressions": 0, "clicks": 0, "position": null, "prev": 0}
+      ]}
+    ]
+  },
   "smart_cube": {
     "tiles": [
       {"label": "キューブで解いた・練習した人 (7 日)", "value": 38, "unit": "人", "prev": 35, "avg": 33.1, "series": [...]},
@@ -166,6 +183,19 @@ Cube Coach writes every file. The app writes nothing.
   exists.
 - `proposals`: an id starts with the day's date.
 - `notes`: shown folded at the foot.
+- `search_targets`: optional, the words searches are hoped to find the site
+  by, a group per language (Search Console's figures over 7 days). A day
+  without it, or without a word in it, has no such section.
+  - `from`, `to`: the first and last day counted. `note` is optional.
+  - `groups`: in the order to show, at most 20. `lang` is the words'
+    language tag (`ja`, `vi`, `zh-Hans`), which picks their glyphs; `label`
+    is the name shown.
+  - `terms`: all the group's words, shown or not, at most 50, in the order to
+    show (the app puts those shown first). `term` and `impressions` are
+    needed, and a word without either is dropped. `clicks` is 0 when left
+    out. `position` is the mean position (1 is best), `null` when not shown.
+    `prev` is the impressions of the 7 days before: 0 marks the word as new,
+    and left out or `null` it has no difference.
 - `smart_cube`: optional. A day without it (every day before it was added)
   is drawn as before. It comes after the visitors. Its figures come from
   the events in [analytics](analytics.md): the KPI is the visitors with a
