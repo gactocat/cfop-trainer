@@ -282,17 +282,21 @@ function shortLines(): string[] {
   const range = document.createRange();
   for (const sentence of document.querySelectorAll('[data-ui="PageIntro"] p, [data-ui="CaseDetail.summary"]')) {
     const node = sentence.firstChild as Text;
-    const box = (from: number, to: number) => { range.setStart(node, from); range.setEnd(node, to); return range.getBoundingClientRect(); };
+    const box = (text: Node, from: number, to: number) => { range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect(); };
     const style = getComputedStyle(sentence);
     const room = sentence.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    let start = 0;
-    for (let i = 1; i < node.data.length; i++) {
-      if (box(i, i + 1).top < box(i - 1, i).top + 8) continue;
+    const starts = [0];
+    for (let i = 1; i < node.data.length; i++) if (box(node, i, i + 1).top > box(node, i - 1, i).top + 8) starts.push(i);
+    // Measured unwrapped: the space a line ends at has no width there, but would if the line went on.
+    const whole = sentence.cloneNode(true) as HTMLElement;
+    whole.style.cssText = 'position: absolute; white-space: nowrap; max-width: none; width: max-content';
+    sentence.after(whole);
+    starts.slice(1).forEach((next, line) => {
       // What cannot be parted from the next line's first letter: the rest of a Latin word, and what may not start a line.
-      const next = /^(?:[A-Za-z0-9]+|.)[、。・：」）)ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]*/.exec(node.data.slice(i))![0].length;
-      if (box(start, i).width + box(i, i + next).width < room - 1) short.push(node.data.slice(start, i));
-      start = i;
-    }
+      const { length } = /^(?:[A-Za-z0-9]+|.)[、。・：」）)ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]*/.exec(node.data.slice(next))![0];
+      if (box(whole.firstChild!, starts[line], next + length).width < room - 1) short.push(node.data.slice(starts[line], next));
+    });
+    whole.remove();
   }
   return short;
 }
