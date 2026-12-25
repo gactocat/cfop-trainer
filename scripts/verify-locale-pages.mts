@@ -4,7 +4,7 @@
 // The public pages' copies in the languages with pages of their own
 // (PATH_LOCALES: /es, /fr, /vi, /ja, /zh-hans; lib/locale-path.ts, docs/i18n.md). Plain
 // requests: each is served in its language in its HTML (title, description,
-// Content-Language, the page's words) with itself as canonical, and a page and
+// Content-Language, the page's words, a list's intro) with itself as canonical, and a page and
 // its copies all name each other (hreflang, x-default the English one); the
 // sitemap lists them all; pages of someone's own data have no copy, but a
 // solve's records (noindex, unlisted), which keep the solve behind them. In a
@@ -61,6 +61,9 @@ for (const [practice, ids] of [['pll', PLL_IDS], ['oll', OLL_IDS], ['f2l', F2L_I
   }
 }
 
+/** The words searches use that a list's intro says once, in its HTML. */
+const SEARCHED: Partial<Record<Locale, string>> = { ja: '一覧', fr: "Rubik's Cube" };
+
 const problems: string[] = [];
 const paths = indexedPaths();
 const titles = new Map<string, string>();
@@ -88,6 +91,13 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   if (list) {
     const caption = caseCaption(list as 'pll', decodeURIComponent(id), locale);
     if (!caption || !unescape(html).includes(`>${caption}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
+  }
+  const listed = /^\/(pll|oll|f2l)$/.exec(path)?.[1] as 'pll' | 'oll' | 'f2l' | undefined;
+  if (listed) {
+    const intro = MESSAGES[locale][`list.intro.${listed}`];
+    const searched = SEARCHED[locale];
+    if (!unescape(html).includes(`>${intro}</p>`)) problems.push(`${page}: its intro is not in its HTML`);
+    if (searched && intro.split(searched).length !== 2) problems.push(`${page}: its intro does not say "${searched}" once`);
   }
   if (locale === 'en') {
     for (const [language, own] of Object.entries(OWN)) if (own.test(title + description)) problems.push(`${page}: ${language} in the English page's title or description`);

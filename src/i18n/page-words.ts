@@ -16,8 +16,10 @@ import type { Practice } from '@/types/practice';
 // alone. As short as it can be without losing searches, no word twice
 // ("CFOP Trainer" is the site's name). The full solve's page is the
 // exception, named for the cube's timer: "Rubik's Cube" is how searchers say
-// it. That name is allowed in titles and descriptions only; the UI never
-// names the cube. PLL, OLL, F2L, Cross and the cases' names stay as they are.
+// it. That name is allowed in titles and descriptions only, and once in the
+// French lists' intros (`list.intro.*`), as French searches put it beside PLL
+// and OLL; the rest of the UI never names the cube. PLL, OLL, F2L, Cross and
+// the cases' names stay as they are.
 
 /** The languages a page is prerendered in. */
 export type PageLocale = 'en' | PathLocale;
