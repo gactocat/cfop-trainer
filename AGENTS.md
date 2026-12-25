@@ -77,15 +77,16 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-locale-pages.mts` (the pages under /ja, /vi
-and /fr: their language in their HTML, hreflang and the sitemap, and the URL
+under the pointer), `verify-locale-pages.mts` (the pages under /es,
+/fr, /vi, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown), and `verify-ja-phrases.mts` (Japanese sentences
 wrap between phrases in WebKit, and no mark falls inside a word).
 
 ## Layout
 
 - `src/app/` — routes. `/` (home), `/pll`, `/pll/[id]`, `/f2l`, `/f2l/[id]`,
-  `/oll`, `/oll/[id]`, the public pages' copies under `/ja`, `/vi` and `/fr`
+  `/oll`, `/oll/[id]`, the public pages' copies under `/es`, `/fr`, `/vi`, `/ja`
+  and `/zh-hans`
   (`src/app/[locale]/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
@@ -404,8 +405,8 @@ wrap between phrases in WebKit, and no mark falls inside a word).
   text left in English). The first visit takes the browser's language when
   the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
   kept in step with `lib/display-init-script.ts`); the settings' Language
-  changes it. The public pages are also prerendered in Japanese, Vietnamese and
-  French under `/ja`, `/vi` and `/fr` (`PATH_LOCALES` in `i18n/path-locales.ts`,
+  changes it. The public pages are also prerendered in each of the
+  other languages under `/es`, `/fr`, `/vi`, `/ja` and `/zh-hans` (`PATH_LOCALES` in `i18n/path-locales.ts`,
   their titles and descriptions in `i18n/page-words*.ts`, server only),
   and the URL follows the language shown (`docs/i18n.md`): import `Link` from
   `@/components/LocaleLink` and `usePathname` / `useRouter` from

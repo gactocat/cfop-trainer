@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PllDetail } from '@/components/PllDetail';
-import type { PathLocale } from '@/i18n/path-locales';
+import { segmentLocale, type PathSegment } from '@/i18n/path-locales';
 import { caseMetadata } from '@/lib/page-metadata';
 import { PLL_IDS, type PllId } from '@/types/pll';
 
@@ -13,12 +13,12 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 interface PageProps {
-  params: Promise<{ locale: PathLocale; id: string }>;
+  params: Promise<{ locale: PathSegment; id: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, id } = await params;
-  return caseMetadata('pll', id, locale);
+  return caseMetadata('pll', id, segmentLocale(locale));
 }
 
 export default async function LocalePllCasePage({ params }: PageProps) {

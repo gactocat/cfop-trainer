@@ -1,10 +1,10 @@
 import type { Locale } from '@/i18n/messages';
-import { isPathLocale, PATH_LOCALES, type PathLocale } from '@/i18n/path-locales';
+import { isPathLocale, PATH_LOCALES, PATH_SEGMENTS, segmentLocale, type PathLocale } from '@/i18n/path-locales';
 import { indexedPaths } from '@/lib/site-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 
 // The public pages (lib/site-pages.ts) also have a copy in each language of
-// PATH_LOCALES, under its code (/ja/pll, /vi/pll, /fr/pll), prerendered in it
+// PATH_LOCALES, under its folder (/ja/pll, /zh-hans/pll), prerendered in it
 // so search engines find it (app/[locale]/, docs/i18n.md). So do the pages a
 // public page keeps its screen behind (a solve's records and one solve of
 // them, KeptScreen), unlisted and noindex, so a solve read in Japanese stays
@@ -27,11 +27,11 @@ function normalize(path: string): string {
   try { return decodeURIComponent(trimmed) || '/'; } catch { return trimmed || '/'; }
 }
 
-const PREFIXED = new RegExp(`^/(${PATH_LOCALES.join('|')})(?=/|$)`);
+const PREFIXED = new RegExp(`^/(${PATH_LOCALES.map((locale) => PATH_SEGMENTS[locale]).join('|')})(?=/|$)`);
 
 /** The language a path is in: 'ja' under /ja, else null (English, or the reader's). */
 export function pathLocale(pathname: string | null | undefined): PathLocale | null {
-  return pathname ? (PREFIXED.exec(pathname)?.[1] as PathLocale | undefined) ?? null : null;
+  return segmentLocale((pathname && PREFIXED.exec(pathname)?.[1]) || '') ?? null;
 }
 
 /** A path as the app knows its page: /ja/pll/T is /pll/T. */
@@ -45,11 +45,11 @@ export function hasLocalePages(path: string): boolean {
   return variants.has(normalize(path));
 }
 
-/** A page's path in a language: under its code where it has pages of its own and this is one of them. */
+/** A page's path in a language: under its folder where it has pages of its own and this is one of them. */
 export function localePath(path: string, locale: Locale): string {
   const app = appPath(path);
   if (native || !isPathLocale(locale) || !hasLocalePages(app)) return app;
-  return app === '/' ? `/${locale}` : `/${locale}${app}`;
+  return `/${PATH_SEGMENTS[locale]}${app === '/' ? '' : app}`;
 }
 
 /**
