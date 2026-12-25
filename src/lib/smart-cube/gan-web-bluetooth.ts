@@ -33,6 +33,7 @@ import {
   type DeviceInfoReport,
 } from '@/lib/smart-cube/device-info';
 import { CUBE_NAME_PREFIXES, CUBE_SERVICES } from '@/lib/smart-cube/protocols';
+import { FFF0_SERVICE, IDENTIFY_SERVICES, unsupportedKind, type SeenServices, type UnsupportedKind } from '@/lib/smart-cube/unsupported-kind';
 
 export interface WebBluetoothSupport {
   secureContext: boolean;
@@ -43,6 +44,15 @@ export interface WebBluetoothSupport {
 
 /** None of the protocols tried has its service on the cube. */
 export const UNSUPPORTED_ERROR = 'The cube has none of the services the app knows; it may use a protocol the app does not support';
+
+/** UNSUPPORTED_ERROR, with what the device is: known a little later, and never rejected. */
+export class UnsupportedCubeError extends Error {
+  readonly kind: Promise<UnsupportedKind>;
+  constructor(kind: Promise<UnsupportedKind>) {
+    super(UNSUPPORTED_ERROR);
+    this.kind = kind;
+  }
+}
 
 // BluetoothDevice is only typed as an interface, but browsers expose the constructor.
 const bluetoothDeviceProto = () =>
@@ -66,7 +76,8 @@ export function requestCube(prefixes: readonly string[] = CUBE_NAME_PREFIXES): P
   return navigator.bluetooth.requestDevice({
     filters: prefixes.map((namePrefix) => ({ namePrefix })),
     // Device Information: some cubes' MAC can be read there (device-info.ts).
-    optionalServices: [...CUBE_SERVICES, DEVICE_INFO_SERVICE],
+    // The rest tell what an unsupported device is. None of these changes which devices are listed.
+    optionalServices: [...CUBE_SERVICES, DEVICE_INFO_SERVICE, ...IDENTIFY_SERVICES],
     // Needed to read a GAN cube's MAC from its advertisements.
     optionalManufacturerData: GAN_CIC_LIST,
   });
@@ -166,29 +177,32 @@ async function pickProtocol(
   server: BluetoothRemoteGATTServer,
   protocols: readonly CubeProtocol[],
   services: Map<string, BluetoothRemoteGATTService>,
-): Promise<CubeProtocol | null> {
-  let listed: BluetoothRemoteGATTService[] = [];
+): Promise<{ protocol: CubeProtocol | null; listed: BluetoothRemoteGATTService[] | null }> {
+  // Null: the list could not be read. The browser says "not found" when it has none to show.
+  let list: BluetoothRemoteGATTService[] | null = null;
   try {
-    listed = typeof server.getPrimaryServices === 'function' ? await server.getPrimaryServices() : [];
-  } catch {
+    if (typeof server.getPrimaryServices === 'function') list = await server.getPrimaryServices();
+  } catch (error) {
     // Some stacks fail the full list; ask for each below.
+    if (missingService(error)) list = [];
   }
+  const listed = list ?? [];
   for (const candidate of protocols) {
     const found = listed.find((s) => sameUuid(s.uuid, candidate.service));
     if (found) {
       services.set(candidate.service, found);
-      return candidate;
+      return { protocol: candidate, listed: list };
     }
   }
   for (const candidate of protocols) {
     try {
       services.set(candidate.service, await server.getPrimaryService(candidate.service));
-      return candidate;
+      return { protocol: candidate, listed: list };
     } catch (error) {
       if (!missingService(error)) throw error;
     }
   }
-  return null;
+  return { protocol: null, listed: list };
 }
 
 /** A cube that needs a MAC, none given and none found in its Device Information. */
@@ -243,6 +257,74 @@ async function connectGatt(gatt: BluetoothRemoteGATTServer): Promise<BluetoothRe
   }
 }
 
+/** How long finding out what an unsupported device is may take in all. A setting so the checks can shorten it. */
+export const identifyTiming = { totalMs: 2000 };
+
+// Devices being identified, by device: connecting again ends it first.
+const identifying = new WeakMap<BluetoothDevice, () => void>();
+
+/**
+ * What a device with none of its protocols' services is, for analytics, and
+ * then the end of its link. Runs after the failure has been told: it settles
+ * with what it has read when the time is up, the page is hidden (or closed)
+ * or the device is connected again, and any failure is a kind of its own.
+ */
+function identifyAndRelease(
+  device: BluetoothDevice,
+  server: BluetoothRemoteGATTServer,
+  listed: BluetoothRemoteGATTService[] | null,
+): Promise<UnsupportedKind> {
+  const seen: SeenServices = { services: listed?.map((s) => s.uuid) ?? null };
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      removeEventListener('visibilitychange', onHidden);
+      identifying.delete(device);
+      try {
+        server.disconnect();
+      } catch {
+        // Already gone.
+      }
+      let kind: UnsupportedKind = 'read_failed';
+      try {
+        kind = unsupportedKind(seen);
+      } catch {
+        // Left as a failed read.
+      }
+      resolve(kind);
+    };
+    const onHidden = () => { if (document.hidden) finish(); };
+    const timer = setTimeout(finish, identifyTiming.totalMs);
+    addEventListener('visibilitychange', onHidden);
+    identifying.set(device, finish);
+    void (async () => {
+      let fff0 = listed?.find((s) => sameUuid(s.uuid, FFF0_SERVICE));
+      if (!listed) {
+        fff0 = await server.getPrimaryService(FFF0_SERVICE);
+        seen.services = [FFF0_SERVICE];
+      }
+      // Only FFF0 is shared by several kinds of device.
+      if (!fff0) return;
+      // The model first: where there is one it settles a timer or a robot.
+      seen.model = await readModel(server).catch(() => null);
+      seen.fff0 = (await fff0.getCharacteristics()).map((c) => ({
+        uuid: c.uuid, notify: c.properties.notify || c.properties.indicate, write: c.properties.write || c.properties.writeWithoutResponse,
+      }));
+    })().catch(() => {}).then(finish);
+  });
+}
+
+/** The model in the device's Device Information. */
+async function readModel(server: BluetoothRemoteGATTServer): Promise<string | null> {
+  const { uuid } = DEVICE_INFO_CHARACTERISTICS.find((c) => c.key === 'model')!;
+  const read = async () => (await (await server.getPrimaryService(DEVICE_INFO_SERVICE)).getCharacteristic(uuid)).readValue();
+  const value = await withTimeout(read(), DEVICE_INFO_READ_MS);
+  return deviceInfoValue(new Uint8Array(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))).text ?? null;
+}
+
 /** What the cube's Device Information service gives, each value or why it could not be read. Never throws. */
 export async function readDeviceInfo(server: BluetoothRemoteGATTServer): Promise<DeviceInfoReport> {
   let service: BluetoothRemoteGATTService;
@@ -280,6 +362,7 @@ export async function connectCube(
   const { readDeviceInfo: wantInfo, guessMacs, ...sessionOptions } = options;
   let deviceInfo: DeviceInfoReport | null = null;
 
+  identifying.get(device)?.();
   await releasing.get(device);
   const server = await connectGatt(device.gatt);
   let protocol: CubeProtocol | null = null;
@@ -287,8 +370,9 @@ export async function connectCube(
   let driver;
   try {
     const services = new Map<string, BluetoothRemoteGATTService>();
-    protocol = await pickProtocol(server, protocols, services);
-    if (!protocol) throw new Error(UNSUPPORTED_ERROR);
+    const picked = await pickProtocol(server, protocols, services);
+    protocol = picked.protocol;
+    if (!protocol) throw new UnsupportedCubeError(identifyAndRelease(device, server, picked.listed));
     for (const { service, characteristic } of [...protocol.write, ...protocol.notify]) {
       if (characteristics.has(characteristic)) continue;
       let gattService = services.get(service);
@@ -309,8 +393,8 @@ export async function connectCube(
       throw error;
     }
   } catch (error) {
-    // Do not leave a half-set-up link open.
-    server.disconnect();
+    // Do not leave a half-set-up link open (an unsupported device's ends once it is identified).
+    if (!(error instanceof UnsupportedCubeError)) server.disconnect();
     throw error;
   }
 

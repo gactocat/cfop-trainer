@@ -29,6 +29,7 @@ import { firstVisit, type FirstVisit } from '@/lib/visitor-type';
 import type { Practice } from '@/types/practice';
 import type { SmartCubeBrand, SmartCubeProtocolId } from '@/lib/smart-cube/cube-protocol';
 import type { BluetoothOs, SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import type { UnsupportedKind } from '@/lib/smart-cube/unsupported-kind';
 
 type Scope = 'random' | 'case';
 /**
@@ -52,6 +53,8 @@ export interface AnalyticsEvents {
     brand: SmartCubeBrand | null;
     protocol: SmartCubeProtocolId | null;
     stage: 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
+    /** With `unsupported`: what the device is, one of a fixed list (never its name, MAC or UUIDs); null otherwise. */
+    unsupported_kind: UnsupportedKind | null;
     /** This page load's attempt, from 1. */
     attempt: number;
     via: 'chooser' | 'field' | 'reconnect';

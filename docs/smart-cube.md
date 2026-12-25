@@ -48,9 +48,69 @@ cube dialog's (i) as here.
 
 Not supported: GAN's first generation (the 356i of 2018) and MoYu's older
 WeiLong AI (`MHC…`), for which no description under a permissive licence was
-found (csTimer's implementations are GPL, and nothing was taken from them),
-and 2x2 cubes (GAN 251 UI, MoYu Weipo V5 AI), which this 3x3 app has no use
+found at first (csTimer's implementations are GPL, and nothing was taken from
+them; for Gen1, MIT projects now have one, see GAN devices: where its keys
+come from is to be made sure of before any use), and 2x2 cubes (GAN 251 UI, MoYu Weipo V5 AI), which this 3x3 app has no use
 for.
+
+### GAN devices
+
+What GAN's Bluetooth devices show, from public sources under permissive
+licences (below; csTimer and other GPL code were not read). All of them can
+turn up in the browser's chooser, whose filter is the start of the name.
+
+| Device | Name | Main service | In it | App |
+| --- | --- | --- | --- | --- |
+| Gen1: GAN356 i (2018) | `GAN…` | `FFF0` | `FFF2` stickers, `FFF5` turns and gyro, `FFF6` times, `FFF7` battery, all polled [2][3] | no |
+| Gen2: 356 i3, i Carry, i Carry S, 12 ui, 12 ui FreePlay, Mini ui FreePlay, Monster Go 3Ai | `GAN…`, `MG…` | `6e400001-…-e50e24dc4179` | `28be4a4a…` commands, `28be4cb6…` reports [1] | yes |
+| Gen3: 356 i Carry 2 | `GAN…` | `8653000a-…` | `8653000c…`, `8653000b…` [1] | yes |
+| Gen4: 12 ui Maglev, 14 ui FreePlay, i4, 16 ui | `GAN…` | `00000010-0000-fff7-fff6-fff5fff4fff0` | `FFF5` commands, `FFF6` reports [1][2] | yes |
+| GAN 251 ui (2x2) | `GAN251ui_…`, `GANic251_…` | Gen4's | Gen4's with a key of its own; commands on `FFF7` where there is no `FFF5` [2][4] | no: taken for Gen4, its data then does not read, so it ends as a wrong MAC, not as unsupported |
+| Smart Timer | `GAN-…-LG` (macOS may show an old `gan`) [3] | `FFF0` | `FFF2` times, `FFF5` state (notify), `FFF3` [1][3]; model `GAN CubeTimerLG` [3] | no |
+| Halo Smart Timer | `GAN-ST…` [3] | `FFF0` | the Smart Timer's and `FFF7` (notify, write) [3] | no |
+| Robot V1, V2 | `GAN…` [3] | `FFF0` | `FFF2` moves left, `FFF3` moves (write), V2 also `FFF4` to `FFF8`; model `GAN RobotCube`, `GAN RobotCubeV2` [3] | no |
+
+Not confirmed: which generation the 356 i2, i Play, i Play 2, i Carry E, i
+Carry 4 and 12 ui SP are (no source says); the whole list of
+characteristics, and their properties, of a Gen1 cube and a V1 robot; the
+Halo timer's model string; the names a robot and a Gen1 cube advertise beyond
+`GAN`; whether any GAN cube uses a service not listed here.
+
+Sources, read 2026-12-26: [1] Andy Fedotov's
+[gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) (MIT); [2]
+Pau Oliva's
+[smartcube-web-bluetooth](https://github.com/poliva/smartcube-web-bluetooth)
+(MIT); [3] vo0ov's [gan-sdk-ts](https://github.com/vo0ov/gan-sdk-ts) (MIT,
+its `docs/`; the Smart Timer, robot V2 and 16 ui from captures); [4] Thomas
+Lekieffre's [gan2x2ui](https://github.com/thomaslekieffre/gan2x2ui) (MIT).
+Only names and UUIDs were taken.
+
+### Not supported: when, and what is told
+
+A device ends as `unsupported` (the dialog says so) when:
+
+- its name is none the app knows, or it gave none (it is not connected). The
+  chooser and the app's scan list known names only, so this is rare;
+- it connected, but has none of the services of the protocols its name goes
+  with (`pickProtocol`): each answered as missing. A service that fails
+  otherwise, or a characteristic missing from a known one, is `failed` in the
+  browser;
+- in the iOS app, also when a known service lacks one of its characteristics.
+
+In the browser `smart_cube_connect_failed` then carries `unsupported_kind`,
+one value of a fixed list (`unsupported-kind.ts`, values in
+`docs/analytics.md`), never the name, MAC, manufacturer data, model text or
+UUIDs. Web Bluetooth shows only the services named in `optionalServices`, so
+Generic Access and Battery are named too: a device showing those alone has a
+service of its own the app does not know (`unknown_service`). Which systems
+show Generic Access to the page is not confirmed. Only `FFF0`
+is looked into (its characteristics, and the model in Device Information),
+as Gen1, the timers, the robots and QiYi's cubes share it. This runs after
+the failure is shown, on the link still up, for 2 seconds at most
+(`identifyTiming`); hiding the page or connecting again ends it with what is
+known so far, and its own failure is a value too. The iOS app does not send it.
+
+### Differences between the cubes
 
 Where they differ, the store and the drivers take it in:
 
@@ -620,6 +680,8 @@ unchanged, so older app versions are unaffected.
   transport does (a GAN Gen4 cube is never taken for Gen3 or Gen2). Where
   the list cannot be read each service is asked for, and only a missing one
   moves on to the next protocol.
+- `unsupported-kind.ts`: what a device with none of its protocols is, for
+  analytics (see Not supported).
 - `gan-native-bluetooth.ts`: the iOS app's transport over the Bluetooth plugin:
   scan, reconnect by identifier, connect. The store imports it only in the app,
   so web bundles do not include the plugin.
@@ -669,6 +731,7 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-gan-gen4.mts [capt
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-link.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-protocols.mts
 node --import ./scripts/register-src-alias.mjs scripts/verify-smart-cube-mac.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-unsupported-cube.mts
 ```
 
 The first compares every F2L, OLL and PLL preset in every holding with
@@ -705,6 +768,13 @@ none, holds a wrong one that fits the name, is blocklisted, or the service
 is absent. It checks the guesses made from System IDs and strings, and a
 GAN Gen4 and Gen2 driver given a wrong and a right MAC over captures. Last, it checks which browser's addresses and which system's
 steps the MAC guide picks for sample user agents.
+
+The sixth (`verify-unsupported-cube`, also in CI) connects made-up devices: one
+with each known protocol's services, picked as that protocol, then GAN's
+other devices, unknown and missing services and failing or silent reads, each
+told as its own `unsupported_kind`. It also checks that the failure shows
+without waiting, that the link ends, that the chooser lists the same devices,
+and that the event holds fixed values only.
 
 ## Cube monitor (developer mode)
 

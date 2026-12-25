@@ -94,10 +94,18 @@ export function cubeStatusKey(cube: Pick<SmartCubeSnapshot, 'status' | 'problem'
   return STATUS[cube.status];
 }
 
-/** cubeStatusKey's words, with the Loader in place of a wait (reading the MAC, connecting). */
-export function CubeStatusText({ cube }: { cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> & { reconnecting?: boolean } }) {
+/**
+ * cubeStatusKey's words, with the Loader in place of a wait (reading the MAC,
+ * connecting). In the smart cube dialog (`dialog`) an unsupported device's
+ * point to the (i) by its title, which lists the cubes that work.
+ */
+export function CubeStatusText({ cube, dialog = false }: {
+  cube: Pick<SmartCubeSnapshot, 'status' | 'problem'> & { reconnecting?: boolean };
+  dialog?: boolean;
+}) {
   const { t } = useT();
-  const key = cubeStatusKey(cube);
+  const said = cubeStatusKey(cube);
+  const key = dialog && said === PROBLEM.unsupported ? 'smartCube.problem.unsupportedDialog' : said;
   const waiting = (cube.status === 'reading-mac' || cube.status === 'connecting') && key === STATUS[cube.status];
   return waiting ? <Loader className="size-4 align-middle text-[#43bd89]" label={t(key)} /> : <>{t(key)}</>;
 }
@@ -152,7 +160,7 @@ function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   const shown = cube.problem !== null || cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
   return (
     <p aria-live="polite" className={`flex min-h-8 items-center justify-center text-center text-xs ${cube.problem ? 'text-amber-800 dark:text-amber-200' : 'text-zinc-500 dark:text-zinc-400'}`}>
-      {shown && <span><CubeStatusText cube={cube} /></span>}
+      {shown && <span><CubeStatusText cube={cube} dialog /></span>}
     </p>
   );
 }
@@ -306,7 +314,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
       <SettingsGroup>
         <SettingRow label={name ?? t('smartCube.device')} detail={(
           <span aria-live="polite" className={cube.problem ? 'text-amber-800 dark:text-amber-200' : ''}>
-            {cube.problem || busy ? <CubeStatusText cube={cube} /> : t('smartCube.mac.once')}
+            {cube.problem || busy ? <CubeStatusText cube={cube} dialog /> : t('smartCube.mac.once')}
           </span>
         )} wrapDetail />
         <SettingRow label={t('smartCube.mac.label')} stacked info="smartCube.mac">
@@ -466,12 +474,14 @@ function SettingsView() {
             label={name ? `${name}${model}` : t('smartCube.device')}
             detail={(
               <span aria-live="polite" className={cube.problem && !connected ? 'text-amber-800 dark:text-amber-200' : ''}>
-                <CubeStatusText cube={cube} />
+                <CubeStatusText cube={cube} dialog />
                 {cube.problem === 'bluetooth-denied' && !connected && (
                   <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
                 )}
               </span>
             )}
+            // What went wrong says what to do next: in full.
+            wrapDetail={cube.problem !== null && !connected}
           >
             <div className="flex flex-wrap gap-2">
               {connected && <button type="button" className={sm('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}

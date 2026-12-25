@@ -19,12 +19,13 @@ import type { CubeCapabilities, CubeEvent, SmartCubeBrand, SmartCubeProtocolId }
 import type { CubeConnection, CubeConnectionHandlers, CubeTrafficRecord } from '@/lib/smart-cube/cube-session';
 import { formatMac, parseMac } from '@/lib/smart-cube/gan-gen4';
 import type { FoundCube } from '@/lib/smart-cube/gan-native-bluetooth';
-import { MacNeededError, connectCube, requestCube, watchGanMac, webBluetoothSupport } from '@/lib/smart-cube/gan-web-bluetooth';
+import { MacNeededError, UnsupportedCubeError, connectCube, requestCube, watchGanMac, webBluetoothSupport } from '@/lib/smart-cube/gan-web-bluetooth';
 import { macCandidatesFromDeviceInfo, macsMatchingName, type DeviceInfoReport } from '@/lib/smart-cube/device-info';
 import { getDevModeSnapshot } from '@/lib/dev-mode/dev-mode-settings';
 import { analyticsModel, CUBE_FAMILIES, cubeFamily, macsToTry, type CubeFamily } from '@/lib/smart-cube/protocols';
 import { faceletsDecision } from '@/lib/smart-cube/state-sync';
 import { bluetoothOs, offMeansNoAdapter, smartCubeUnsupported, type BluetoothOs, type SmartCubeUnsupported } from '@/lib/smart-cube/support';
+import type { UnsupportedKind } from '@/lib/smart-cube/unsupported-kind';
 import * as settings from '@/lib/smart-cube-settings-store';
 
 export type { FoundCube };
@@ -472,13 +473,17 @@ export function openSmartCubeDialog(source: SmartCubeDialogSource) {
 /** Where a connection attempt stopped, for analytics. */
 type FailedStage = 'not_found' | 'mac_needed' | 'decrypt_failed' | 'unsupported' | 'timeout' | 'bluetooth_off' | 'bluetooth_denied' | 'failed';
 
-/** Report a failed attempt once: the cube's brand and protocol when known, never its name or MAC. */
+/**
+ * Report a failed attempt once: the cube's brand and protocol when known,
+ * never its name or MAC. An unsupported device's kind comes a little later,
+ * so its event waits for it (two seconds at most); nothing else does.
+ */
 function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily | null | undefined = chosen?.family) {
   if (failureReported || chosen?.virtual) return;
   failureReported = true;
   const message = error instanceof Error ? error.message : '';
   const timedOut = /time(d)? ?out/i.test(message);
-  trackOutcome('smart_cube_connect_failed', {
+  const failure = {
     brand: family?.brand ?? null,
     // The protocol is known once connected, or when the brand has only one.
     protocol: connection?.protocol ?? (family && family.protocols.length === 1 ? family.protocols[0].id : null),
@@ -487,7 +492,11 @@ function reportFailure(stage: FailedStage, error?: unknown, family: CubeFamily |
     via: attemptVia,
     flag: advertisementsFlag(),
     platform: 'web',
-  });
+  } as const;
+  const send = (unsupported_kind: UnsupportedKind | null) => trackOutcome('smart_cube_connect_failed', { ...failure, unsupported_kind });
+  if (error instanceof UnsupportedCubeError) void error.kind.then(send);
+  // Unsupported by its name alone: never connected.
+  else send(stage === 'unsupported' && !family ? 'unknown_name' : null);
 }
 
 const STAGE_OF: Partial<Record<SmartCubeProblem, FailedStage>> = {
