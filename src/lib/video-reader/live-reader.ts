@@ -124,7 +124,7 @@ const sameTrouble = (a: LiveTrouble | null, b: LiveTrouble | null) => a === b
 const mirroredColours = (likelihoods: Float32Array) => likelihoods.map((_, i) => likelihoods[i - (i % COLOURS) + [0, 4, 2, 3, 1, 5][i % COLOURS]]);
 
 /** A frame of a mirrored picture as the cube itself would have given it. */
-function unmirrored(facing: Int8Array, { logs, hues }: SeenColours): { facing: Int8Array; logs: Float32Array; hues: Float32Array } {
+export function unmirrored(facing: Int8Array, { logs, hues }: SeenColours): { facing: Int8Array; logs: Float32Array; hues: Float32Array } {
   const from = (cell: number) => cell + 2 - 2 * (cell % 3);
   return {
     facing: facing.map((standing) => (standing < 0 ? standing : MIRRORED_STANDING[standing])),

@@ -26,7 +26,7 @@ const CENTRE = 4;
  * The cube is told when it is this far above any other for this many frames,
  * and hardly a sticker was clearly seen in another colour. More is asked for
  * once more turns than these are thought to have been made meanwhile: some
- * may be a finger's doing. Found on a thousand shows of cubes, made of real
+ * may be a finger's doing. Found on thousands of shows of cubes, made of real
  * frames a fifth of whose stickers are read wrong (docs/camera-solve.md).
  */
 const TOLD = { lead: 5.5, frames: 5 };
@@ -60,11 +60,15 @@ const WRONG = {
 const WRONG_OF = [WRONG.other, WRONG.other, WRONG.other, WRONG.yellow, WRONG.orange, WRONG.other];
 /** Frames one after the other are much the same picture: each counts for less than it says. As read-colours.ts has it. */
 const TRUST = 0.4;
+/** The likeliest colour of those from `at` on. */
+const topOf = (values: Float32Array, at: number): number => {
+  let top = 0;
+  for (let c = 1; c < COLOURS; c++) if (values[at + c] > values[at + top]) top = c;
+  return top;
+};
 /** What a cell read as `logs` says of each colour being there, in the likelihoods' unit. */
 function evidenceOf(logs: Float32Array, at: number, out: Float32Array, to: number) {
-  let top = 0;
-  for (let c = 1; c < COLOURS; c++) if (logs[at + c] > logs[at + top]) top = c;
-  const sure = Math.exp(logs[at + top]), table = WRONG_OF[top];
+  const top = topOf(logs, at), sure = Math.exp(logs[at + top]), table = WRONG_OF[top];
   let i = 1;
   while (i < SURE.length - 1 && SURE[i] < sure) i++;
   const part = Math.max(0, Math.min(1, (sure - SURE[i - 1]) / (SURE[i] - SURE[i - 1]))), wrong = table[i - 1] + (table[i] - table[i - 1]) * part;
@@ -75,10 +79,10 @@ function evidenceOf(logs: Float32Array, at: number, out: Float32Array, to: numbe
 const UNSEEN_FRAMES = 3;
 const HELD_AFRESH = 2;
 /** What a turn costs: more than while it is known to be scrambled or solved, as a cube is held still to be seen. */
-const TURN = 4;
+const TURN = 7;
 
-/** However often a facelet was looked at, it may have been a finger all along. */
-const MISTAKEN = 0.05;
+/** However often a facelet was looked at, it may have been a finger all along: less so once it looked the same with the cube held another way, and another. */
+const MISTAKEN = [0.2, 0.05, 0.02];
 /** Ways whose likeliest cubes are worked out on one frame (2 ms each); with a lead below `FAR`, every third frame. */
 const MOST_WORKED = 6;
 const FAR = 2;
@@ -90,6 +94,9 @@ interface Way {
   /** The logs of each colour on each facelet, up to a constant, and how often each was looked at. */
   logs: Float32Array;
   looks: Float32Array;
+  /** How the cube was held when each was last looked at, and in how many ways each was seen in the colour it is likeliest to have. */
+  held: Float32Array;
+  ways: Float32Array;
   /** The same as shares. */
   shares: Float32Array;
   /** The logs of the shares. */
@@ -105,20 +112,20 @@ interface Way {
   rested: number;
 }
 
-function share({ logs, shares, own }: Way, facelet: number) {
-  const at = facelet * COLOURS;
+function share({ logs, shares, own, ways }: Way, facelet: number) {
+  const at = facelet * COLOURS, mistaken = MISTAKEN[Math.max(0, Math.min(MISTAKEN.length, ways[facelet]) - 1)];
   let most = -Infinity, sum = 0;
   for (let c = 0; c < COLOURS; c++) most = Math.max(most, logs[at + c]);
   for (let c = 0; c < COLOURS; c++) sum += shares[at + c] = Math.exp(logs[at + c] - most);
   for (let c = 0; c < COLOURS; c++) {
-    shares[at + c] = (shares[at + c] / sum) * (1 - MISTAKEN) + MISTAKEN / COLOURS;
+    shares[at + c] = (shares[at + c] / sum) * (1 - mistaken) + mistaken / COLOURS;
     own[at + c] = Math.log(shares[at + c]);
   }
 }
 
 /** Nothing seen yet; all that is known of it are its centres. */
 function begin(standing: number): Way {
-  const way: Way = { logs: new Float32Array(VALUES), looks: new Float32Array(FACELETS), shares: new Float32Array(VALUES), own: new Float32Array(VALUES), standing, score: 0, fit: 0, centres: 0, turned: 0, rested: RESTED };
+  const way: Way = { logs: new Float32Array(VALUES), looks: new Float32Array(FACELETS), held: new Float32Array(FACELETS).fill(-1), ways: new Float32Array(FACELETS), shares: new Float32Array(VALUES), own: new Float32Array(VALUES), standing, score: 0, fit: 0, centres: 0, turned: 0, rested: RESTED };
   for (let face = 0; face < COLOURS; face++) way.logs[(face * CELLS + 4) * COLOURS + face] = CENTRE;
   for (let i = 0; i < FACELETS; i++) share(way, i);
   fitOf(way);
@@ -275,13 +282,19 @@ function createReader() {
         }
         return out;
       };
-      const way: Way = { logs: moved(from.logs, COLOURS), looks: moved(from.looks, 1), shares: moved(from.shares, COLOURS), own: moved(from.own, COLOURS), standing, score, fit: 0, centres: 0, turned: from.turned + Number(turn >= 0), rested: turn >= 0 ? 0 : from.rested + 1 };
+      const way: Way = { logs: moved(from.logs, COLOURS), looks: moved(from.looks, 1), held: moved(from.held, 1), ways: moved(from.ways, 1), shares: moved(from.shares, COLOURS), own: moved(from.own, COLOURS), standing, score, fit: 0, centres: 0, turned: from.turned + Number(turn >= 0), rested: turn >= 0 ? 0 : from.rested + 1 };
       const at = standing * MOST_SEEN * CELLS;
       for (let k = 0; k < seen; k++) {
         const i = facelet[at + k];
         const looks = way.looks[i], keep = looks >= LOOKS ? (LOOKS - 1) / LOOKS : 1;
         for (let c = 0; c < COLOURS; c++) way.logs[i * COLOURS + c] = way.logs[i * COLOURS + c] * keep + own[k * COLOURS + c];
         way.looks[i] = looks + 1;
+        if (way.held[i] !== standing) {
+          const now = topOf(own, k * COLOURS), before = topOf(way.logs, i * COLOURS);
+          if (way.held[i] < 0) way.ways[i] = 1;
+          else if (now === before) way.ways[i]++;
+          way.held[i] = standing;
+        }
         share(way, i);
       }
       const key = keyOf(way);

@@ -1,6 +1,6 @@
 // Run with Node 24:
 //   CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-guide.mts <hand-over folder> [--seed=<n>] [--of=<light>] [--dark] [--view=<device>] [--shots=<dir>]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-guide.mts <hand-over folder> [--seed=<n>] [--of=<light>] [--only=again] [--dark] [--view=<device>] [--shots=<dir>]
 //
 // The scramble guided from whatever state the cube is in (docs/camera-solve.md),
 // the whole screen in Chrome with a camera that does as the screen says. Its
@@ -35,7 +35,7 @@ import type * as ShownCube from './shown-cube.mts';
 const args = process.argv.slice(2), option = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const folder = args.find((arg) => !arg.startsWith('--')), SHOTS = option('shots'), DARK = args.includes('--dark'), VIEW = option('view') ?? 'iphone', OF = option('of') ?? 'plain', SEED = Number(option('seed') ?? 1);
 if (!folder) {
-  console.error('usage: verify-camera-guide.mts <hand-over folder> [--seed=<n>] [--of=<light>] [--dark] [--view=<device>] [--shots=<dir>]');
+  console.error('usage: verify-camera-guide.mts <hand-over folder> [--seed=<n>] [--of=<light>] [--only=again] [--dark] [--view=<device>] [--shots=<dir>]');
   process.exit(1);
 }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -254,71 +254,73 @@ try {
   await page.getByText('そろえなくても始められます。').waitFor({ timeout: 3000 });
   await shot('show');
 
-  // An unsolved cube, from one side after another.
-  for (let i = 0; i < 25; i++) state = turnFacelets(state, pick(TURNS));
-  const began = state;
-  next = showing;
-  let since = performance.now();
-  await page.getByText('今の並びを読んでいます。').waitFor({ timeout: 4000 });
-  say(`it says that the cube is being read after ${seconds(since)} s`);
-  let most = 0;
-  await until('the cube is read', 30_000, async () => {
-    const { on, sides } = await reading();
-    if (sides > most) {
-      most = sides;
-      if (sides === 2 || sides === 4) await shot(`read-${sides}`);
-    }
-    return !on;
-  });
-  say(`the cube is read after ${seconds(since)} s, ${most} sides shown as read`);
-  await until('the way to the scramble', 10_000, wants);
-  say(`the way to the scramble after ${seconds(since)} s`);
-  const made = await goAlong(true);
-  assert.ok(same(state, target), 'the cube is the scramble\'s');
-  assert.ok(made.length > 5 && !same(began, target));
-  await shot('ready');
+  if (option('only') !== 'again') {
+    // An unsolved cube, from one side after another.
+    for (let i = 0; i < 25; i++) state = turnFacelets(state, pick(TURNS));
+    const began = state;
+    next = showing;
+    let since = performance.now();
+    await page.getByText('今の並びを読んでいます。').waitFor({ timeout: 4000 });
+    say(`it says that the cube is being read after ${seconds(since)} s`);
+    let most = 0;
+    await until('the cube is read', 30_000, async () => {
+      const { on, sides } = await reading();
+      if (sides > most) {
+        most = sides;
+        if (sides === 2 || sides === 4) await shot(`read-${sides}`);
+      }
+      return !on;
+    });
+    say(`the cube is read after ${seconds(since)} s, ${most} sides shown as read`);
+    await until('the way to the scramble', 10_000, wants);
+    say(`the way to the scramble after ${seconds(since)} s`);
+    const made = await goAlong(true);
+    assert.ok(same(state, target), 'the cube is the scramble\'s');
+    assert.ok(made.length > 5 && !same(began, target));
+    await shot('ready');
 
-  // The solve itself, as it was filmed.
-  let frame = 0, playing = false;
-  next = async () => { const its = await pixelsOf(frame); if (playing) frame = Math.min(frames - 1, frame + 1); return its; };
-  await page.waitForTimeout(1500);
-  assert.ok(await scrambled(), 'still the scramble');
-  const cube = (await page.locator('[data-ui="CameraSolve.cube"]').boundingBox())!;
-  await page.mouse.move(cube.x + cube.width / 2, cube.y + cube.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(450);
-  await page.mouse.up();
-  playing = true;
-  since = performance.now();
-  await until('the solve is over', 70_000, async () => frame === frames - 1);
-  await page.waitForTimeout(500);
-  await page.mouse.down();
-  const byHand = performance.now() - since;
-  await page.mouse.up();
-  await page.getByText('読み取った手順は合っていますか').waitFor({ timeout: 90_000 });
-  await page.getByRole('button', { name: '合っている' }).click();
-  await page.getByText('手順も記録に残しました。').waitFor({ timeout: 5000 });
-  const [record, ...others] = await page.evaluate(() => new Promise<SolveRecord[]>((resolve, reject) => {
-    const opening = indexedDB.open('cfop-solves');
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const all = opening.result.transaction('solves').objectStore('solves').getAll();
-      all.onsuccess = () => { opening.result.close(); resolve(all.result); };
-    };
-  }));
-  assert.equal(others.length, 0);
-  assert.deepEqual([record.event, record.timer, record.readFrom, record.scramble], ['cfop', 'hand', 'camera', golden.scramble]);
-  assert.ok(Math.abs(record.ms - byHand) < 200, "the hand's time");
-  const order = (turns: NonNullable<SolveRecord['turns']>) => turns.map(({ face, amount }) => `${face}${amount}`).join(' ');
-  const ends = (turns: NonNullable<SolveRecord['turns']>) => turns.reduce((its, { face, amount }) => turned(its, `${face}${['', '', '2', "'"][amount]}`), target);
-  assert.ok(same(ends(record.turns!), SOLVED_FACELETS), 'its turns solve the scramble');
-  say(`in the records: ${(record.ms / 1000).toFixed(2)} s, ${record.turns!.length} turns (${wanted.turns!.length}), the same: ${order(record.turns!) === order(wanted.turns!)}`);
+    // The solve itself, as it was filmed.
+    let frame = 0, playing = false;
+    next = async () => { const its = await pixelsOf(frame); if (playing) frame = Math.min(frames - 1, frame + 1); return its; };
+    await page.waitForTimeout(1500);
+    assert.ok(await scrambled(), 'still the scramble');
+    const cube = (await page.locator('[data-ui="CameraSolve.cube"]').boundingBox())!;
+    await page.mouse.move(cube.x + cube.width / 2, cube.y + cube.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(450);
+    await page.mouse.up();
+    playing = true;
+    since = performance.now();
+    await until('the solve is over', 70_000, async () => frame === frames - 1);
+    await page.waitForTimeout(500);
+    await page.mouse.down();
+    const byHand = performance.now() - since;
+    await page.mouse.up();
+    await page.getByText('読み取った手順は合っていますか').waitFor({ timeout: 90_000 });
+    await page.getByRole('button', { name: '合っている' }).click();
+    await page.getByText('手順も記録に残しました。').waitFor({ timeout: 5000 });
+    const [record, ...others] = await page.evaluate(() => new Promise<SolveRecord[]>((resolve, reject) => {
+      const opening = indexedDB.open('cfop-solves');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const all = opening.result.transaction('solves').objectStore('solves').getAll();
+        all.onsuccess = () => { opening.result.close(); resolve(all.result); };
+      };
+    }));
+    assert.equal(others.length, 0);
+    assert.deepEqual([record.event, record.timer, record.readFrom, record.scramble], ['cfop', 'hand', 'camera', golden.scramble]);
+    assert.ok(Math.abs(record.ms - byHand) < 200, "the hand's time");
+    const order = (turns: NonNullable<SolveRecord['turns']>) => turns.map(({ face, amount }) => `${face}${amount}`).join(' ');
+    const ends = (turns: NonNullable<SolveRecord['turns']>) => turns.reduce((its, { face, amount }) => turned(its, `${face}${['', '', '2', "'"][amount]}`), target);
+    assert.ok(same(ends(record.turns!), SOLVED_FACELETS), 'its turns solve the scramble');
+    say(`in the records: ${(record.ms / 1000).toFixed(2)} s, ${record.turns!.length} turns (${wanted.turns!.length}), the same: ${order(record.turns!) === order(wanted.turns!)}`);
+  }
 
   // On to the next: the cube is solved, and known to be.
   state = SOLVED_FACELETS;
   next = async () => pixelsOf(frames - 1);
-  await page.getByRole('button', { name: /次/ }).last().click();
-  since = performance.now();
+  if (option('only') !== 'again') await page.getByRole('button', { name: /次/ }).last().click();
+  let since = performance.now();
   await until('the solved cube is known again', 10_000, async () => !(await reading()).on && (await wants()));
   say(`after the solve, the cube is known ${seconds(since)} s after the scramble's screen came`);
   await page.waitForTimeout(500);
@@ -329,16 +331,21 @@ try {
     await until(`${turn} is told`, 15_000, async () => (await wants()) !== turn && !(await reading()).on);
     await page.waitForTimeout(300);
   }
-  // Behind another app for a while, the camera let go of.
-  const before = await wants();
-  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await page.waitForTimeout(1500);
-  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  since = performance.now();
-  await until('the reader begins anew', 5000, async () => (await reading()).on || (await page.getByText('カメラを準備しています').count()) > 0);
-  await until('the cube is known again', 15_000, async () => !(await reading()).on && (await wants()));
-  say(`back in the app, the cube a scramble was left on is known after ${seconds(since)} s, and the guide goes on: ${(await wants()) === before}`);
-  assert.equal(await wants(), before, 'the guide goes on from where it was');
+  // Behind another app for a while, the camera let go of; each time the cube is from another side.
+  const known: number[] = [];
+  for (let n = 0; n < (option('only') === 'again' ? 12 : 3); n++) {
+    const before = await wants();
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+    since = performance.now();
+    await until('the reader begins anew', 5000, async () => (await reading()).on || (await page.getByText('カメラを準備しています').count()) > 0);
+    await until('the cube is known again', 20_000, async () => !(await reading()).on && (await wants()));
+    known.push((performance.now() - since) / 1000);
+    assert.equal(await wants(), before, 'the guide goes on from where it was');
+  }
+  known.sort((a, b) => a - b);
+  say(`back in the app, the cube a scramble was left on is known after ${known.map((after) => after.toFixed(1)).join(', ')} s, and the guide goes on`);
   assert.deepEqual(errors, []);
 } finally {
   over = true;

@@ -34,7 +34,7 @@ import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { createCubeFollower, type Followed } from '@/lib/video-reader/follow-cube';
 import { createLikeliest } from '@/lib/video-reader/likeliest-cube';
-import { flipPicture } from '@/lib/video-reader/live-reader';
+import { flipPicture, unmirrored } from '@/lib/video-reader/live-reader';
 import { openNetworks } from '@/lib/video-reader/networks';
 import { withHalf, type AnyPicture, type Box, type Layer, type Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, FRAME_HUES, NO_HUE, readColours } from '@/lib/video-reader/read-colours';
@@ -119,6 +119,12 @@ async function throughNetworks(name: string) {
     faces.forEach((face, place) => { facing[frame * MOST_SEEN + place] = face.facing; });
     logs.set(await readColours(nets, ready, faces, theirs), frame * FRAME_COLOURS);
     hues.set(theirs, frame * FRAME_HUES);
+    if (name !== 'mirrored') continue;
+    // As the live reader reads it beside the picture as it came.
+    const read = unmirrored(facing.subarray(frame * MOST_SEEN, (frame + 1) * MOST_SEEN), { logs: logs.subarray(frame * FRAME_COLOURS, (frame + 1) * FRAME_COLOURS), hues: theirs });
+    facing.set(read.facing, frame * MOST_SEEN);
+    logs.set(read.logs, frame * FRAME_COLOURS);
+    hues.set(read.hues, frame * FRAME_HUES);
   }
   await nets.release();
   return { facing, logs, hues };
