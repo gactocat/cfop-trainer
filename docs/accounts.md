@@ -283,6 +283,8 @@ the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
   any other, never the end of a session: the document, saves, the lists of
   solves and the question whether the account is a developer's are each tried
   again by themselves, after 2 s, then longer, up to once a minute.
+  The server's own questions (`askDatabase` in `lib/dev-mode/developer-check.ts`,
+  for the reports and the notes' webhook) are asked once more after a second.
 - **Online or not.** The browser's word is not the last: a page put aside can
   miss that the connection is back, and a browser can say there is none where
   there is one. While it says so, and only then, Supabase is asked as the page

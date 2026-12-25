@@ -9,7 +9,7 @@
 // Framework-free, with fetch and the settings passed in, so
 // scripts/verify-dev-notes.mts can drive it with fixtures.
 
-import { checkDeveloper } from './developer-check';
+import { askDatabase, checkDeveloper } from './developer-check';
 
 export interface DevNoteHandlerOptions {
   supabaseUrl?: string;
@@ -87,9 +87,7 @@ export function createDevNoteHandler(options: DevNoteHandlerOptions) {
       // Row-level security returns the note only to a developer (only to its
       // writer before 20261203000000_dev_notes_shared.sql); only the writer's
       // own note is passed on.
-      const found = await fetcher(`${supabase}/rest/v1/dev_notes?select=${NOTE_COLUMNS}&id=eq.${id}`, {
-        headers: asUser, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
+      const found = await askDatabase(fetcher, `${supabase}/rest/v1/dev_notes?select=${NOTE_COLUMNS}&id=eq.${id}`, { headers: asUser });
       if (!found.ok) return reply(502, { ok: false, reason: `database ${found.status}` });
       const [row] = (await found.json()) as Omit<DevNoteWebhookBody['note'], 'url'>[];
       if (!row || row.user_id !== userId) return reply(404, { ok: false, reason: 'note' });

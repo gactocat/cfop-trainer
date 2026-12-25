@@ -13,6 +13,9 @@ const { fakeGitHub, SAMPLE_PNG, SAMPLE_REPORTS } = await import(new URL('./fakes
 const REPO = 'gactocat/cfop-reports';
 let developer = true;
 let authStatus = 200;
+/** How many more times the database turns the good token away (PGRST303), and how often it was asked. */
+let turnedAway = 0;
+let asked = 0;
 let github = fakeGitHub(REPO, 'gh-token', SAMPLE_REPORTS);
 
 const fetcher: typeof fetch = async (input, init) => {
@@ -22,7 +25,11 @@ const fetcher: typeof fetch = async (input, init) => {
     assert.equal(request.headers.get('apikey'), 'public-key');
     if (request.headers.get('Authorization') !== 'Bearer user-token') return Response.json({}, { status: 401 });
     if (url.pathname === '/auth/v1/user') return Response.json({ id: 'user-1' }, { status: authStatus });
-    if (url.pathname === '/rest/v1/rpc/is_developer') return Response.json(developer);
+    if (url.pathname === '/rest/v1/rpc/is_developer') {
+      asked++;
+      if (turnedAway > 0) { turnedAway--; return Response.json({ code: 'PGRST303', message: 'JWT issued at future' }, { status: 401 }); }
+      return Response.json(developer);
+    }
     throw new Error(`unexpected ${url}`);
   }
   if (url.origin === 'https://gh.test') {
@@ -54,6 +61,15 @@ for (const query of ['', '?date=2026-12-14', '?releases=1', '?release=stats-page
 assert.deepEqual(github.log, []);
 developer = true;
 assert.equal((await createReportsHandler({ ...options, supabaseUrl: undefined })(get())).status, 503);
+
+// A good token the database turned away is asked about once more, and no more than that; any other answer is taken.
+for (const [times, status, count] of [[0, 200, 1], [1, 200, 2], [2, 403, 2]] as const) {
+  turnedAway = times; asked = 0;
+  assert.equal((await handler(get())).status, status, `turned away ${times} times`);
+  assert.equal(asked, count);
+}
+turnedAway = 0;
+github = fakeGitHub(REPO, 'gh-token', SAMPLE_REPORTS);
 
 // Nothing is written: a POST (the replies that were) is refused.
 const posted = await handler(new Request('https://cfop.app/api/reports', {

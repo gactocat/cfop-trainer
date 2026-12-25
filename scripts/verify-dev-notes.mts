@@ -16,6 +16,8 @@ let authStatus = 200;
 let developer: unknown = true;
 let developerStatus = 200;
 let rows: unknown[] = [row];
+/** How many more times each of the database's names turns the good token away (PGRST303). */
+let turnedAway: Record<string, number> = {};
 let webhookStatus = 200;
 let webhookThrows = false;
 let received: { body: DevNoteWebhookBody; headers: Headers } | null = null;
@@ -31,6 +33,11 @@ const fetcher: typeof fetch = async (input, init) => {
   assert.equal(headers.get('apikey'), 'public-key');
   assert.equal(headers.get('Authorization'), 'Bearer user-token', 'Supabase is asked as the account');
   if (url === 'https://db.test/auth/v1/user') return Response.json({ id: userId }, { status: authStatus });
+  const name = /\/rest\/v1\/(?:rpc\/)?(\w+)/.exec(url)![1];
+  if (turnedAway[name]) {
+    turnedAway[name]--;
+    return Response.json({ code: 'PGRST303', message: 'JWT issued at future' }, { status: 401 });
+  }
   if (url === 'https://db.test/rest/v1/rpc/is_developer') {
     assert.equal(init?.method, 'POST');
     return Response.json(developer, { status: developerStatus });
@@ -45,7 +52,7 @@ const request = (body: unknown = { id: noteId }, headers: Record<string, string>
   body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
 });
 const reset = () => {
-  calls = []; authStatus = 200; developer = true; developerStatus = 200; rows = [row];
+  calls = []; authStatus = 200; developer = true; developerStatus = 200; rows = [row]; turnedAway = {};
   webhookStatus = 200; webhookThrows = false; received = null;
 };
 
@@ -61,6 +68,13 @@ assert.equal(sent.headers.get('Authorization'), 'Bearer hook-secret');
 assert.equal(sent.headers.get('Content-Type'), 'application/json');
 assert.equal(sent.body.type, 'dev_note');
 assert.deepEqual(sent.body.note, { ...row, url: 'https://cfop.app/pll/random?x=1' });
+
+// A good token turned away once, at both questions: each is asked again, and the note is sent once.
+reset();
+turnedAway = { is_developer: 1, dev_notes: 1 };
+response = await handler(request());
+assert.deepEqual(await response.json(), { ok: true, sent: true });
+assert.deepEqual(calls, ['/auth/v1/user', '/rest/v1/rpc/is_developer', '/rest/v1/rpc/is_developer', '/rest/v1/dev_notes', '/rest/v1/dev_notes', 'https://hook.test/notes']);
 
 // Without a secret, no Authorization header goes to the webhook.
 reset();
