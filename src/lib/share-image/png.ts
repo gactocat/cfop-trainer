@@ -49,16 +49,24 @@ export function decodePng(file: Buffer): Pixels {
   const raw = inflateSync(Buffer.concat(parts));
   const stride = width * BPP;
   const data = new Uint8Array(stride * height);
+  // A loop for each filter, with no test inside it: a theme's pieces are 11 MB of these.
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
     const from = y * (stride + 1) + 1;
     const to = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const a = x >= BPP ? data[to + x - BPP] : 0;
-      const b = y > 0 ? data[to + x - stride] : 0;
-      const guess = filter === 0 ? 0 : filter === 1 ? a : filter === 2 ? b : filter === 3 ? (a + b) >> 1
-        : paeth(a, b, x >= BPP && y > 0 ? data[to + x - stride - BPP] : 0);
-      data[to + x] = raw[from + x] + guess;
+    const filter = raw[from - 1];
+    // The first row's above, and the first pixel's left, are zeros.
+    const above = y > 0 ? to - stride : -1;
+    if (filter === 0 || (filter === 2 && above < 0)) data.set(raw.subarray(from, from + stride), to);
+    else if (filter === 2) for (let x = 0; x < stride; x++) data[to + x] = raw[from + x] + data[above + x];
+    else {
+      for (let x = 0; x < BPP; x++) {
+        const b = above < 0 ? 0 : data[above + x];
+        data[to + x] = raw[from + x] + (filter === 1 ? 0 : filter === 3 ? b >> 1 : b);
+      }
+      if (filter === 1) for (let x = BPP; x < stride; x++) data[to + x] = raw[from + x] + data[to + x - BPP];
+      else if (above < 0) for (let x = BPP; x < stride; x++) data[to + x] = raw[from + x] + (filter === 3 ? data[to + x - BPP] >> 1 : data[to + x - BPP]);
+      else if (filter === 3) for (let x = BPP; x < stride; x++) data[to + x] = raw[from + x] + ((data[to + x - BPP] + data[above + x]) >> 1);
+      else for (let x = BPP; x < stride; x++) data[to + x] = raw[from + x] + paeth(data[to + x - BPP], data[above + x], data[above + x - BPP]);
     }
   }
   return { width, height, data };
