@@ -112,6 +112,8 @@ export interface LiveOptions {
   /** Closed when the solve stops or is left. */
   source: CameraSource;
   scrambled: CubeState;
+  /** The cube as it was last known: one look that agrees is enough, and any other is read. */
+  known: CubeState | null;
   /** Hold every frame, for a solve that cannot be read. */
   holdAll: boolean;
   onView(view: LiveView): void;
@@ -232,7 +234,7 @@ export function partHeld(box: Box | null, { width, height }: { width: number; he
 }
 
 function runSolve(
-  { source, scrambled, holdAll, onView, onCube, onSettling }: LiveOptions, solve: number,
+  { source, scrambled, known, holdAll, onView, onCube, onSettling }: LiveOptions, solve: number,
   send: (request: LiveRequest, transfer?: Transferable[]) => void,
   listen: (listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null) => void,
 ): LiveRun {
@@ -370,7 +372,7 @@ function runSolve(
     else log.look(times[look.index], look);
     pump();
     if (saying() !== was) view();
-    const { cube: seen } = look, says = `${seen.phase} ${seen.sure} ${seen.facelets?.join('')}`;
+    const { cube: seen } = look, says = `${seen.phase} ${seen.sure} ${seen.facelets?.join('')} ${seen.read?.join('')}`;
     if (seen.found || seen.turns.length || says !== cube) onCube(seen, look.phase);
     cube = says;
   };
@@ -436,7 +438,7 @@ function runSolve(
     } else fail(new Error(response.message));
   });
   // The app's own camera never mirrors.
-  send({ type: 'solve', solve, scrambled, mirrors: source.way === 'page' });
+  send({ type: 'solve', solve, scrambled, known, mirrors: source.way === 'page' });
   take().catch(fail);
 
   return {

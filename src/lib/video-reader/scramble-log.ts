@@ -2,12 +2,13 @@
 // measurements, and a line for each thing that happened, for the phone's own
 // report (docs/camera-solve.md, "What the phone says"). No picture.
 
-import { FACELET_FACES, turnFace, turnQuarters } from '@/lib/video-reader/cube-tables';
+import { CELLS, FACELET_FACES, turnFace, turnQuarters } from '@/lib/video-reader/cube-tables';
+import { UNKNOWN } from '@/lib/video-reader/read-state';
 import type { LiveLook } from '@/lib/video-reader/live-reader';
 import { spreadOf, type Spread } from '@/lib/video-reader/live-measures';
 
 export interface ScramblingMeasures {
-  /** ms until the cube was first seen, and until a solved one was. */
+  /** ms until the cube was first seen, and until its state was known. */
   seenAfter: number | null;
   foundAfter: number | null;
   /** Turns told, and ms from the frame each was first the likeliest on. */
@@ -34,7 +35,7 @@ export function createScrambleLog(now: () => number = () => performance.now()) {
   const begun = now();
   const log: string[] = [], late: number[] = [], sizes: number[] = [], trouble: Record<string, number> = {};
   let seenAfter: number | null = null, foundAfter: number | null = null, turns = 0, lost = 0, lostFor = 0, unsureFor = 0, frames = 0, missed = 0, waited = 0;
-  let ready = false, was: LiveLook['cube']['phase'] = 'unsolved', lastTime: number | null = null, lastTrouble = '', ended: number | null = null;
+  let ready = false, was: LiveLook['cube']['phase'] = 'reading', lastTime: number | null = null, lastTrouble = '', known = '', ended: number | null = null;
   const say = (line: string) => {
     log.push(`${((now() - begun) / 1000).toFixed(1)} ${line}`);
     if (log.length > LINES) log.shift();
@@ -66,6 +67,13 @@ export function createScrambleLog(now: () => number = () => performance.now()) {
         say('lost');
       }
       was = cube.phase;
+      if (cube.read) {
+        // How much of it is read, whenever another side is.
+        const sides = Array.from({ length: 6 }, (_, face) => cube.read!.subarray(face * CELLS, (face + 1) * CELLS).filter((colour) => colour !== UNKNOWN).length);
+        const now = sides.map((count) => Number(count > CELLS / 2)).join('');
+        if (now !== known) say(`read ${sides.map((count, face) => `${FACELET_FACES[face]}${count}`).join(' ')}`);
+        known = now;
+      }
       if (cube.found) {
         foundAfter ??= now() - begun;
         say('found');

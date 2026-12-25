@@ -1,16 +1,17 @@
-// The cube followed while it is being scrambled: from a solved cube seen, one
-// frame at a time, which turns have certainly been made. The scramble's guide
-// goes by these (camera-guide.ts), so a turn is told only once every state
+// The cube followed while it is being scrambled: from whatever cube it is, as
+// read from its sides (read-state.ts), one frame at a time, which turns have
+// certainly been made. The scramble's guide goes by these (camera-guide.ts), so a turn is told only once every state
 // that is still likely came through it, a little late and not taken back.
 // A turn off the plan is told only after a look at every state along the plan
-// and near it says so too. Lost, the cube is looked for in the same way, and
-// told again only when it is certain.
+// and near it says so too. Lost, the cube is looked for in the same way and
+// read afresh besides, and told again only when it is certain.
 //
 // The beam is the live tracker's (state-beam.ts). Pure.
 
 import { CELL_FACELET, CELLS, COLOURS, COMPOSE, FACELETS, SOLVED_FACELETS, STANDINGS, TURN_FROM, turnFace, turnFacelets, turnQuarters, TURNS } from '@/lib/video-reader/cube-tables';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
+import { createStateReader } from '@/lib/video-reader/read-state';
 import { createBeam, type KeptStates } from '@/lib/video-reader/state-beam';
 import { looksSolved, SOLVED_FACES } from '@/lib/video-reader/track-cube';
 
@@ -86,8 +87,8 @@ function turnsFrom(start: Path, end: Path): Path[] | null {
 export const stateKey = (facelets: Uint8Array): string => String.fromCharCode(...facelets);
 
 export type Following =
-  /** No solved cube seen yet. */
-  | 'unsolved'
+  /** Which cube it is, is not known yet. */
+  | 'reading'
   | 'following'
   /** Followed until it no longer fitted what is seen; being looked for. */
   | 'lost';
@@ -97,7 +98,7 @@ export interface FollowedTurn { turn: number; facelets: Uint8Array; after: numbe
 
 export interface Followed {
   phase: Following;
-  /** Certain, as of the last turn told; null before a solved cube was seen. */
+  /** Certain, as of the last turn told; null before the cube was known. */
   facelets: Uint8Array | null;
   /** The turns told on this frame. */
   turns: FollowedTurn[];
@@ -105,7 +106,12 @@ export interface Followed {
   found: boolean;
   /** The likeliest state is the certain one, and fits what is seen. */
   sure: boolean;
+  /** While the cube is not known, or lost: its colours as far as they were read, `UNKNOWN` elsewhere. */
+  read: Uint8Array | null;
 }
+
+/** What the state's reader goes by: a frame's logs as the network gave them, and its hues (read-colours.ts). */
+export interface SeenColours { logs: Float32Array; hues: Float32Array }
 
 /** A colour that is read as another on several stickers. */
 export interface Mistaken { colour: number; as: number }
@@ -274,12 +280,13 @@ function createSearch(states: () => Iterable<Near>) {
   };
 }
 
-export function createCubeFollower() {
+/** `was`: the cube as it was last known, before this: one look that agrees is enough, and any other is read. */
+export function createCubeFollower(was: Uint8Array | null = null) {
   const beam = createPaths();
   const doubts = createDoubts();
-  let phase: Following = 'unsolved';
+  let phase: Following = 'reading';
   /** The last one told. */
-  let told: Path = pathFrom(SOLVED_FACELETS);
+  let told: Path = pathFrom(was ?? SOLVED_FACELETS);
   let known = false;
   /** The plan's states, how far along it the cube is, and those from there on. */
   let plan: string[] = [];
@@ -293,8 +300,8 @@ export function createCubeFollower() {
   /** Frames so far, those left out too. */
   let frame = 0;
   let mistaken: Mistaken | null = null;
-  /** While lost, or while a turn off the plan is not certain yet. */
-  let search: ReturnType<typeof createSearch> | null = null;
+  /** While the cube is not known: its state read from nothing. */
+  let reader = createStateReader(was), read: Uint8Array | null = null;
 
   /** The last one told is `path`: from there on the plan goes. */
   const tell = (path: Path) => {
@@ -330,6 +337,9 @@ export function createCubeFollower() {
     return all.values();
   };
 
+  /** While lost, or while a turn off the plan is not certain yet. */
+  let search: ReturnType<typeof createSearch> | null = null;
+
   return {
     /** The states of the scramble still to make, in order; turns to them are expected. */
     expect(next: readonly Uint8Array[]): void {
@@ -339,24 +349,27 @@ export function createCubeFollower() {
       tell(told);
     },
 
-    /** From a solved cube seen again. */
-    restart(): void {
-      phase = 'unsolved';
+    /** Nothing is known of the cube any more, but what it is where that was found otherwise. */
+    restart(state: Uint8Array | null = null): void {
+      phase = 'reading';
       known = false;
       solvedFaces = 0;
       search = null;
       mistaken = null;
+      reader = createStateReader();
+      if (state) from(pathFrom(state));
     },
-    /** A colour taken for another on the cube followed; for one not yet seen solved, `solvedMistaken`. */
+    /** A colour taken for another on the cube followed; for one not yet known, `solvedMistaken`. */
     mistaken: () => mistaken,
 
     /** The next frame, as createCubeTracker's. */
-    next(facing: Int8Array, likelihoods: Float32Array, missed = 0): Followed {
+    next(facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, missed = 0): Followed {
       const seen = facesIn(facing);
       frame += 1 + missed;
       unseen = seen ? 0 : unseen + 1 + missed;
       const answer = (turns: Path[], found: boolean, sure: boolean): Followed => ({
         phase, facelets: known ? told.facelets : null, turns: turns.map(({ turn, facelets, since }) => ({ turn, facelets, after: (frame - (since ?? frame)) / FRAMES_PER_SECOND })), found, sure,
+        read: phase === 'following' ? null : read,
       });
 
       // A solved cube, whatever was thought before.
@@ -366,7 +379,6 @@ export function createCubeFollower() {
         from(pathFrom(SOLVED_FACELETS));
         return answer([], true, true);
       }
-      if (phase === 'unsolved') return answer([], false, false);
 
       // A solved cube held in the fingers is what it looks like, whatever they cover.
       const solved = solvedFaces > 0 && stateKey(told.facelets) === stateKey(SOLVED_FACELETS);
@@ -374,12 +386,18 @@ export function createCubeFollower() {
         mistaken = doubts.mistaken(told.facelets);
         phase = 'lost';
         search = createSearch(nearby);
+        reader = createStateReader(told.facelets);
+        read = null;
         return answer([], false, false);
       };
-      if (phase === 'lost') {
-        const found = search!.next(facing, likelihoods, onPlan);
-        if (!found || !(found.sides >= SIDES || (onPlan.has(stateKey(found.facelets)) && found.sides >= PLAN_SIDES))) return answer([], false, false);
-        from(pathFrom(found.facelets));
+      if (phase !== 'following') {
+        const reading = reader.next(facing, colours.logs, colours.hues);
+        read = reading.seen;
+        const found = search?.next(facing, likelihoods, onPlan);
+        const near = found && (found.sides >= SIDES || (onPlan.has(stateKey(found.facelets)) && found.sides >= PLAN_SIDES)) ? found.facelets : null;
+        const facelets = near ?? reading.facelets;
+        if (!facelets) return answer([], false, false);
+        from(pathFrom(facelets));
         return answer([], true, true);
       }
 

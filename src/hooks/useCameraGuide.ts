@@ -18,14 +18,20 @@ export interface SeenCube {
   phase: LiveCube['phase'];
   /** Followed, but not certain for some time: seeing its other sides would tell. */
   stuck: boolean;
+  /** While it is not known: its colours as far as they were read. */
+  read: Uint8Array | null;
 }
-const UNSEEN: SeenCube = { state: SOLVED, sure: false, phase: 'unsolved', stuck: false };
+const UNSEEN: SeenCube = { state: SOLVED, sure: false, phase: 'reading', stuck: false, read: null };
 /** ms after which it is said: turns and fingers pass sooner. */
 const STUCK = 1500;
 
+/** The cube as it was last known, kept while the app runs: after a solve, or with the camera opened again, it most likely still is. */
+let last: CubeState | null = null;
+export const lastKnownCube = (): CubeState | null => last;
+
 /**
  * The scramble guided on a cube in front of the camera, as useCubeSolve does
- * on a smart cube: `screen` is null until a solved cube was seen. `onExpect`
+ * on a smart cube: `screen` is null until it is known which cube it is. `onExpect`
  * gets the states still to be made, whenever they change by more than turns made.
  */
 export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: (states: readonly CubeState[]) => void): {
@@ -33,7 +39,7 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
   cube: SeenCube;
   /** What the camera saw of the cube on a frame. */
   see: (cube: LiveCube, phase: LivePhase) => void;
-  /** The camera begins anew: nothing of the cube is known. */
+  /** The camera begins anew: the cube is most likely as it was, but that is to be seen. */
   forget: () => void;
 } {
   const [holder] = useState(() => new SolveHolder());
@@ -44,7 +50,7 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
 
   const expect = useCallback(() => {
     if (!scramble) return;
-    const states = guideStates(holder.session ?? startCubeSolve(scramble, frame, SOLVED));
+    const states = guideStates(holder.session ?? startCubeSolve(scramble, frame, last ?? SOLVED));
     if (sent.current && statesLeft(sent.current, states)) return;
     sent.current = states;
     onExpect(states);
@@ -62,13 +68,17 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
     if (phase !== 'waiting') {
       // Scrambled, or being solved: the guide is done, and the cube is only shown.
       const state = now.facelets && cubeStateOf(now.facelets);
-      if (state) setCube((was) => (was.sure === now.sure && was.phase === now.phase && stateEquals(was.state, state) ? was : { state, sure: now.sure, phase: now.phase, stuck: false }));
+      if (state && now.sure) last = state;
+      if (state) setCube((was) => (was.sure === now.sure && was.phase === now.phase && stateEquals(was.state, state) ? was : { state, sure: now.sure, phase: now.phase, stuck: false, read: null }));
       return;
     }
     const session = scramble && followGuide(holder.session, now, scramble, frame);
-    if (session) holder.set(session);
+    if (session) {
+      holder.set(session);
+      last = session.state;
+    }
     const state = session ? session.state : SOLVED;
-    setCube((was) => (was.state === state && was.sure === now.sure && was.phase === now.phase ? was : { state, sure: now.sure, phase: now.phase, stuck: false }));
+    setCube((was) => (was.state === state && was.sure === now.sure && was.phase === now.phase && was.read === now.read ? was : { state, sure: now.sure, phase: now.phase, stuck: false, read: now.read }));
   }, [holder, scramble, frame]);
   useEffect(() => {
     if (cube.phase !== 'following' || cube.sure || cube.stuck) return;
@@ -77,9 +87,9 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
   }, [cube]);
   const forget = useCallback(() => {
     sent.current = null;
-    holder.set(null);
     setCube(UNSEEN);
     expect();
-  }, [holder, expect]);
-  return { screen, cube, see, forget };
+  }, [expect]);
+  // Which way to go is not said while it is not known where the cube is; a guide begun before goes on from there.
+  return { screen: cube.phase === 'reading' ? null : screen, cube, see, forget };
 }

@@ -52,11 +52,11 @@ const SWITCH_ICON = (
   </Icon>
 );
 
-/** Over the picture on the scramble screen: framed, with a mark of its own, so that it looks like what it is. */
+/** Over the picture on the scramble screen, which frames it: with a mark of its own, so that it looks like what it is. */
 export function ChooseCameraButton({ name, onPress }: { name: string; onPress: () => void }) {
   return (
     <button type="button" data-ui="CameraSolve.choose" aria-haspopup="dialog" aria-label={`カメラを選ぶ。今は${name}`} onClick={onPress}
-      className="absolute inset-0 rounded-xl ring-1 ring-zinc-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:ring-zinc-600">
+      className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
       <span className="absolute -right-1.5 -bottom-1.5 inline-flex size-7 items-center justify-center rounded-full border border-zinc-300 bg-white text-zinc-700 shadow-sm dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100">{SWITCH_ICON}</span>
     </button>
   );

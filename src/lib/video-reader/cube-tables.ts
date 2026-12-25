@@ -112,6 +112,9 @@ export const CELL_FACELET = Uint8Array.from({ length: STANDINGS * CELLS }, (_, i
   return faceletIndex.get(key(apply3(m, [(cell % 3) - 1, 1 - Math.floor(cell / 3), 1]), apply3(m, [0, 0, 1])))!;
 });
 
+/** How a face standing so stands in a mirror (left for right); its cells are then read from the right. */
+export const MIRRORED_STANDING = Uint8Array.from(ROTATION, (m) => standingOf(m.map((v, i) => (Math.floor(i / 3) === 0) !== (i % 3 === 0) ? -v : v) as unknown as Mat3));
+
 /** The face a rotation of the cube carries `face` to. */
 export function carriedTo(standing: number, face: number): number {
   const to = String(apply3(ROTATION[standing], FACE_AXIS[face]));

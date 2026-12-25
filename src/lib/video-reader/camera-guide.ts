@@ -67,7 +67,7 @@ function foundAt(session: CubeSolveSession, state: CubeState): CubeSolveSession 
   return cubeSolveResync(session, state);
 }
 
-/** The guide after what the camera saw on a frame; null while no solved cube was seen. */
+/** The guide after what the camera saw on a frame; null while the cube is not known. */
 export function followGuide(session: CubeSolveSession | null, cube: LiveCube, scramble: string, holding: Frame): CubeSolveSession | null {
   if (!cube.facelets) return null;
   const state = cubeStateOf(cube.facelets);

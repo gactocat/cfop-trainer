@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useRouter } from '@/hooks/useAppNavigation';
-import { useCameraGuide, type SeenCube } from '@/hooks/useCameraGuide';
+import { lastKnownCube, useCameraGuide, type SeenCube } from '@/hooks/useCameraGuide';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
@@ -37,6 +37,7 @@ import { cameraChosen, CameraChooser, CameraPicture, ChooseCameraButton } from '
 import { CameraMeasures } from './CameraMeasures';
 import { KeptSolveRead, KeptSolveRows } from './KeptSolves';
 import { DeleteSolve } from './SolveRecordPage';
+import { ReadCube } from './ReadCube';
 import { RecordLead } from './SolveRecords';
 import { PenaltyButtons } from './SolvePenalty';
 import { ShareButton } from './SolveShare';
@@ -89,7 +90,6 @@ const TROUBLE: Record<Exclude<LiveTrouble, object>, string> = {
   dark: '暗くて読めません。明るくしてください。',
   small: 'キューブが小さくて読めません。近づけてください。',
   'one-side': '角をカメラに向けて、\n2 面以上見せてください。',
-  unsolved: '1 手ずつ案内するには、\n先にそろったキューブを見せてください。',
 };
 const troubleText = (trouble: LiveTrouble) => (typeof trouble === 'string' ? TROUBLE[trouble]
   : `${COLOUR[trouble.colour]}が${COLOUR[trouble.as]}に見えています。\n光の当たり方を変えてください。`);
@@ -261,7 +261,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         if (!here) return;
         setLoaded(true);
         const live = thread.run({
-          source: opened, scrambled: scrambleState(asked.current!, frame), holdAll: native && keepFrames,
+          source: opened, scrambled: scrambleState(asked.current!, frame), known: lastKnownCube(), holdAll: native && keepFrames,
           onView: (now) => { if (here) setView(now); },
           onCube: (now, phase) => { if (here) latest.current.see(now, phase); },
           onSettling: readingSolve,
@@ -394,7 +394,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         deepFoot
         onPress={press}
         pressNear
-        cube={<SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} />}
+        cube={<SeenCubeView cube={cube} sure={cube.sure && !view.still} move={move} frame={frame} />}
         head={timing ? (
           <TimerHead face={timerFaceOf({ inspectionSince: inspecting, hold: hold.phase, timingSince: timer?.since ?? null })} inspectionSince={inspecting} inspectionSeconds={inspectionSeconds ?? DEFAULT_INSPECTION_SECONDS}
             note={problem ?? (view.still && STANDS)} />
@@ -407,7 +407,9 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         tail={(
           <div data-ui="CameraSolve.foot" className="flex h-[var(--picture)] items-center gap-3">
             <div data-ui="CameraSolve.picture" className={`relative size-[var(--picture)] shrink-0 ${problem ? 'hidden' : ''}`}>
-              <CameraPicture source={choosing ? null : source} ready={ready} busy={!source && !choosing} className="h-full" />
+              <CameraPicture source={choosing ? null : source} ready={false} busy={!source && !choosing} className="h-full" />
+              {/* One frame, which turns green: the picture's own would lie over the button's. */}
+              {(ready || timer === null) && <span aria-hidden="true" data-ui="CameraSolve.frame" className={`pointer-events-none absolute inset-0 rounded-xl ${ready ? 'ring-3 ring-emerald-500' : 'ring-1 ring-zinc-300 dark:ring-zinc-600'}`} />}
               {/* While the clock or the inspection runs or a press is held it is only a picture: a tap there does what it does anywhere. */}
               {timer === null && inspecting === null && hold.phase === 'idle' && <ChooseCameraButton name={camera.name} onPress={openChooser} />}
             </div>
@@ -437,27 +439,42 @@ async function noteSolve(camera: CameraSource, solve: object) {
   camera.note('solve', { ...solve, ...device });
 }
 
+/** While it is not known which cube it is. */
+const SHOW = 'キューブをカメラに見せてください。\nそろえなくても始められます。';
+const READ = '今の並びを読んでいます。\nほかの面も見せてください。';
+const LOST = '見失いました。今の並びを読んでいます。\nほかの面も見せてください。';
+
 type Translate = ReturnType<typeof useT>['t'];
 /** The line under the scramble while it is made: nothing while the turns go as shown, as a smart cube's. */
 function guided(view: LiveView, screen: ReturnType<typeof useCameraGuide>['screen'], cube: SeenCube, t: Translate): ReactNode {
   const following = cube.phase === 'following' && cube.sure;
   if (view.still) return STANDS;
+  if (cube.phase === 'reading' && (!view.seen || view.trouble === 'absent')) return <span className="whitespace-pre-line">{view.trouble === 'dark' ? TROUBLE.dark : SHOW}</span>;
   if (view.trouble && !(following && (view.trouble === 'one-side' || view.trouble === 'small'))) return <span className="whitespace-pre-line">{troubleText(view.trouble)}</span>;
-  if (cube.phase === 'lost') return <span className="whitespace-pre-line">{'見失いました。面を見せるか、\nこのまま手順どおりに回してください。'}</span>;
-  if (cube.phase === 'unsolved') return view.seen ? 'キューブを見ています' : 'キューブを探しています';
+  if (cube.phase !== 'following') return <span className="whitespace-pre-line">{cube.phase === 'lost' ? LOST : READ}</span>;
   if (cube.stuck) return 'ほかの面も見せてください。';
   if (screen?.phase === 'ready') return 'スクランブルを確かめています';
   const status = cubeSolveStatus(screen, true);
   return status === 'solve.cube.routing' ? <Loader label={t(status)} /> : null;
 }
 
-/** The cube as read, held as the scramble has it; dimmed while that is not certain. */
-function SeenCubeView({ cube: { state }, sure, move }: { cube: SeenCube; sure: boolean; move: NextMove }) {
+/**
+ * The cube as read, held as the scramble has it; dimmed while that is not
+ * certain. While it is not known, its colours as they are read, on a flat
+ * cube seen from two sides: what is still grey is still to be shown.
+ */
+function SeenCubeView({ cube: { state, phase, read }, sure, move, frame }: { cube: SeenCube; sure: boolean; move: NextMove; frame: Frame }) {
   const guide = useMemo(() => ({ state, move }), [state, move]);
+  const reading = phase !== 'following';
   return (
-    <div data-ui="CameraSolve.cube" data-sure={sure || undefined}
-      className={`h-full w-full transition-opacity duration-300 ${sure ? '' : 'opacity-35'}`}>
-      <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />
+    <div data-ui="CameraSolve.cube" data-sure={sure || undefined} data-reading={reading || undefined} className="relative h-full w-full">
+      <div className={`h-full w-full transition-opacity duration-300 ${reading ? `opacity-0 ${phase === 'lost' ? 'delay-500' : ''}` : sure ? '' : 'opacity-35'}`}>
+        <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />
+      </div>
+      {/* Lost for a moment only, it does not come. */}
+      <div aria-hidden={!reading} className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${reading ? (phase === 'lost' ? 'delay-500' : '') : 'opacity-0'}`}>
+        <ReadCube read={read} frame={frame} />
+      </div>
     </div>
   );
 }

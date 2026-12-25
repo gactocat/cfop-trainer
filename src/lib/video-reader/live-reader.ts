@@ -7,15 +7,16 @@
 
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import type { FoundFace } from '@/lib/video-reader/find-faces';
-import { CELLS, COLOURS, mirrorFacelets } from '@/lib/video-reader/cube-tables';
+import { CELLS, COLOURS, MIRRORED_STANDING, mirrorFacelets } from '@/lib/video-reader/cube-tables';
 import { cameraOf, createPoseTracker, MOST_SEEN, type SeenFace } from '@/lib/video-reader/face-pose';
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
-import { createCubeFollower, createShownCube, solvedMistaken, stateKey, type Followed, type Mistaken } from '@/lib/video-reader/follow-cube';
+import { createCubeFollower, createShownCube, solvedMistaken, stateKey, type Followed, type Mistaken, type SeenColours } from '@/lib/video-reader/follow-cube';
 import type { Mat3 } from '@/lib/video-reader/linear';
 import type { Networks } from '@/lib/video-reader/networks';
 import { isLayered, withHalf, type AnyPicture, type Box } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
-import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
+import { createStateReader } from '@/lib/video-reader/read-state';
 import { solveOf, withGaps, type ReadSolve } from '@/lib/video-reader/reader';
 import { createCubeTracker, looksSolved, MOVED, SOLVED_FACES } from '@/lib/video-reader/track-cube';
 
@@ -40,9 +41,11 @@ const LEAST_SEEN = 15;
 export interface LiveCube extends Omit<Followed, 'facelets'> { facelets: Uint8Array | null }
 
 /** Why the cube is not read, as far as the picture tells. */
-export type LiveTrouble = 'absent' | 'dark' | 'small' | 'one-side' | 'unsolved' | Mistaken;
+export type LiveTrouble = 'absent' | 'dark' | 'small' | 'one-side' | Mistaken;
 /** Said when it has been so for this many frames: a second. */
 const TROUBLE_FRAMES = 15;
+/** One colour taken for another on a cube not yet known: that is told apart by itself where it can be (red-orange.ts). */
+const MISTAKEN_FRAMES = 60;
 /** The cube is too small below this (px): from about 75 it is not followed, but with a larger picture's part, where 65 still reads. */
 const LEAST_SIZE = 90;
 const LEAST_IN_PART = 70;
@@ -120,6 +123,16 @@ const sameTrouble = (a: LiveTrouble | null, b: LiveTrouble | null) => a === b
 /** Red and orange changed for each other, as a mirror does to a solved cube. */
 const mirroredColours = (likelihoods: Float32Array) => likelihoods.map((_, i) => likelihoods[i - (i % COLOURS) + [0, 4, 2, 3, 1, 5][i % COLOURS]]);
 
+/** A frame of a mirrored picture as the cube itself would have given it. */
+function unmirrored(facing: Int8Array, { logs, hues }: SeenColours): { facing: Int8Array; logs: Float32Array; hues: Float32Array } {
+  const from = (cell: number) => cell + 2 - 2 * (cell % 3);
+  return {
+    facing: facing.map((standing) => (standing < 0 ? standing : MIRRORED_STANDING[standing])),
+    logs: logs.map((_, i) => logs[from(Math.floor(i / COLOURS)) * COLOURS + (i % COLOURS)]),
+    hues: hues.map((_, cell) => hues[from(cell)]),
+  };
+}
+
 const shifted = (corners: Float64Array, x: number, y: number) => corners.map((v, i) => v + (i % 2 ? y : x));
 function sizeOf(faces: readonly SeenFace[]): number {
   const side = (from: number) => {
@@ -134,13 +147,13 @@ function sizeOf(faces: readonly SeenFace[]): number {
  * known. `scrambled` is the scramble's facelets; `networks` are shared from
  * solve to solve. `mirrors`: a solved cube seen in a mirror is told as one
  * (a camera that never mirrors has red read as orange instead). `near` is
- * where the cube was last. `kept`: a solve's frames read again, every one of
+ * where the cube was last, `known` how it was when it was last known. `kept`: a solve's frames read again, every one of
  * them and nothing else, `flipped` where they were found to be mirrored and
  * `hand` when it was started and stopped (s, on the frames' clock).
  */
 export function createLiveReader(
   networks: Networks, { width, height, focal }: { width: number; height: number; focal?: number }, scrambled: Uint8Array,
-  { mirrors = true, near = null, kept = null }: { mirrors?: boolean; near?: Box | null; kept?: { flipped: boolean; hand?: { from: number; to: number } } | null } = {},
+  { mirrors = true, near = null, known = null, kept = null }: { mirrors?: boolean; near?: Box | null; known?: Uint8Array | null; kept?: { flipped: boolean; hand?: { from: number; to: number } } | null } = {},
 ) {
   const camera = cameraOf(width, height, focal);
   let finder = createFaceFinder(networks, kept ? undefined : SEARCHED_AT_ONCE, near);
@@ -155,17 +168,18 @@ export function createLiveReader(
   // The centres alone would not do: red taken for orange looks the same.
   const straight = { tracker: createCubeTracker(scrambled), frames: 0, since: 0, moved: 0 };
   const mirror = { tracker: createCubeTracker(mirrorFacelets(scrambled)), frames: 0, since: 0, moved: 0 };
-  // While it is being scrambled: from the solved cube on.
-  const follower = createCubeFollower();
+  // While it is being scrambled: from the cube as it is on. In a mirror that is another one.
+  const follower = createCubeFollower(known);
+  let inMirror = mirrors ? createStateReader() : null;
   let shown = createShownCube(scrambled);
-  let cube: LiveCube = { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false };
+  let cube: LiveCube = { phase: 'reading', facelets: null, turns: [], found: false, sure: false, read: null };
   let last = -1, lastTime = 0, mirrorFaces = 0;
   let trouble: { is: LiveTrouble | null; frames: number } = { is: null, frames: 0 };
   let flipped = kept?.flipped ?? false;
   let unready = 0;
   let mirrored: boolean | null = null;
 
-  const readOne = async (picture: AnyPicture, faces: readonly SeenFace[]) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces) });
+  const readOne = async (picture: AnyPicture, faces: readonly SeenFace[], hues?: Float32Array) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces, hues) });
 
   const matches = (as: typeof straight, facing: Int8Array, likelihoods: Float32Array, faces: number, index: number): boolean => {
     if (!as.frames) as.since = index;
@@ -181,14 +195,15 @@ export function createLiveReader(
     readings = from < 0 ? [] : readings.slice(from);
   };
 
-  /** From here on the picture is turned round, or not any more, and all begins again. */
-  const flip = () => {
+  /** From here on the picture is turned round, or not any more, and all begins again, from `state` where it is known. */
+  const flip = (state: Uint8Array | null = null) => {
     flipped = !flipped;
     finder = createFaceFinder(networks, SEARCHED_AT_ONCE);
     poseTracker = createPoseTracker(camera);
     readings = [];
     mirrorFaces = 0;
-    follower.restart();
+    follower.restart(state);
+    inMirror = createStateReader();
     for (const as of [straight, mirror]) {
       as.tracker.restart();
       as.frames = 0;
@@ -196,10 +211,18 @@ export function createLiveReader(
   };
 
   /** The scramble as it is made. True while it is not yet done, so there is nothing to match. */
-  const guide = (facing: Int8Array, likelihoods: Float32Array, faces: number, missed: number): boolean => {
+  const guide = (facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, faces: number, missed: number): boolean => {
     const before = cube;
-    cube = follower.next(facing, likelihoods, missed);
-    if (mirrors && cube.phase === 'unsolved' && faces >= MOST_SEEN) {
+    cube = follower.next(facing, likelihoods, colours, missed);
+    if (inMirror && cube.phase === 'reading') {
+      const seen = unmirrored(facing, colours), { facelets } = inMirror.next(seen.facing, seen.logs, seen.hues);
+      if (facelets) {
+        flip(facelets);
+        cube = { phase: 'following', facelets, turns: [], found: true, sure: true, read: null };
+        return stateKey(facelets) !== stateKey(scrambled);
+      }
+    }
+    if (mirrors && cube.phase === 'reading' && faces >= MOST_SEEN) {
       mirrorFaces = !looksSolved(facing, likelihoods) && looksSolved(facing, mirroredColours(likelihoods)) ? mirrorFaces + faces : 0;
       if (mirrorFaces >= SOLVED_FACES) {
         flip();
@@ -221,9 +244,9 @@ export function createLiveReader(
   const troubleOf = (picture: AnyPicture, facing: Int8Array, likelihoods: Float32Array, faces: number, size: number | null): LiveTrouble | null => {
     const is = !faces ? (brightness(picture) < DARK ? 'dark' : 'absent')
       : size !== null && size < (isLayered(picture) ? LEAST_IN_PART : LEAST_SIZE) ? 'small'
-        : (cube.phase === 'unsolved' ? solvedMistaken(facing, likelihoods) : follower.mistaken()) ?? (faces === 1 ? 'one-side' : cube.phase === 'unsolved' && phase === 'waiting' ? 'unsolved' : null);
+        : (cube.phase === 'reading' ? solvedMistaken(facing, likelihoods) : follower.mistaken()) ?? (faces === 1 ? 'one-side' : null);
     trouble = sameTrouble(is, trouble.is) ? { is, frames: trouble.frames + 1 } : { is, frames: 1 };
-    return trouble.frames >= TROUBLE_FRAMES ? is : null;
+    return trouble.frames >= (typeof is === 'object' && cube.phase === 'reading' ? MISTAKEN_FRAMES : TROUBLE_FRAMES) ? is : null;
   };
 
   /** Turned on from the scramble before the start: by the follower, which is never wrong about that but may not know the cube. */
@@ -232,12 +255,12 @@ export function createLiveReader(
     return cube.phase === 'following' ? cube.sure && stateKey(cube.facelets!) !== stateKey(scrambled) : unready >= UNREADY_FRAMES;
   };
 
-  const follow = (facing: Int8Array, likelihoods: Float32Array, faces: number, index: number, time: number) => {
+  const follow = (facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, faces: number, index: number, time: number) => {
     // Those left out, or that never came: then only the time tells.
     const missed = last < 0 ? 0 : Math.max(index - last - 1, Math.round((time - lastTime) * FRAMES_PER_SECOND) - 1);
     [last, lastTime] = [index, time];
     if (phase === 'waiting') {
-      if (guide(facing, likelihoods, faces, missed)) return;
+      if (guide(facing, likelihoods, colours, faces, missed)) return;
       if (!faces) return;
       if (matches(straight, facing, likelihoods, faces, index)) {
         phase = 'ready';
@@ -248,7 +271,7 @@ export function createLiveReader(
     }
     const { moved, best, standing, ahead } = straight.tracker.next(facing, likelihoods, missed);
     if (phase === 'ready') {
-      cube = follower.next(facing, likelihoods, missed);
+      cube = follower.next(facing, likelihoods, colours, missed);
       if (!turnedOn(moved)) return;
       phase = 'waiting';
       for (const as of [straight, mirror]) {
@@ -257,7 +280,7 @@ export function createLiveReader(
       }
       return;
     }
-    cube = { phase: 'following', turns: [], found: false, ...shown.next(best, standing, ahead, facing, likelihoods) };
+    cube = { phase: 'following', turns: [], found: false, read: null, ...shown.next(best, standing, ahead, facing, likelihoods) };
   };
 
   return {
@@ -280,12 +303,13 @@ export function createLiveReader(
         faces = ofCube.length;
         if (faces) size = sizeOf(ofCube);
         step('poses');
-        const one = await readOne(picture, ofCube);
+        const hues = kept || phase === 'running' ? undefined : new Float32Array(FRAME_HUES);
+        const one = await readOne(picture, ofCube, hues);
         step('colours');
         readings.push({ index, time, found, ...one, box: finder.following() });
         if (!kept) {
           const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), likelihoods = soften(one.colours);
-          follow(facing, likelihoods, faces, index, time);
+          follow(facing, likelihoods, { logs: one.colours, hues: hues ?? new Float32Array(FRAME_HUES) }, faces, index, time);
           why = troubleOf(given, facing, likelihoods, faces, size);
         }
         step('track');
