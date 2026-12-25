@@ -70,7 +70,7 @@ function byCamera(kind: CameraKind, opening: number, { seconds, size, trouble }:
   }));
 }
 
-/** The next frame; `?x=&y=&side=` in the whole picture's pixels says where the cube is looked for, `more=` (MoreFrames) that those between the 15 a second are wanted, from the next frame taken on. */
+/** The next frame; `?x=&y=&side=` in the whole picture's pixels says where the cube is looked for, `more=1` that those between the 15 a second are wanted, from the next frame taken on. */
 const FRAME_URL = 'cfop-camera://next';
 /** The short side of the copy of a whole picture: enough to find the cube by, and for the eye. */
 const SMALL_SIDE = 720;
@@ -123,7 +123,7 @@ export async function openNativeCamera(chosen: { camera: CameraKind | null } & O
     clock: () => 'taken',
     opened: () => opened,
     follow(box) { followed = box ? { x: box.x.toFixed(0), y: box.y.toFixed(0), side: box.side.toFixed(0) } : {}; },
-    more(which) { asked = { more: which }; },
+    more() { asked = { more: '1' }; },
     note(name, value) {
       void CameraFrames.note({ opening, name, value }).catch(() => {});
       if (name === 'guide' && kind) void CameraFrames.note({ opening, name: 'byCamera', value: byCamera(kind, opening, value as ScrambleReport) }).catch(() => {});

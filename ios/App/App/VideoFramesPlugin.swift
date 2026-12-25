@@ -188,20 +188,10 @@ protocol FrameSupply: AnyObject, Sendable {
     /// The next frame, waiting for it. Never on the main thread.
     func take() -> FrameFeed.Next
     func stop()
-    /// Where the page looks for the cube next: from now on frames come with more of the picture's pixels there.
-    func follow(_ square: FrameSquare?, more: MoreFrames?)
+    /// Where the page looks for the cube next: from now on frames come with more of the picture's pixels there. `more`: with those between the 15 a second.
+    func follow(_ square: FrameSquare?, more: Bool)
 }
-extension FrameSupply { func follow(_ square: FrameSquare?, more: MoreFrames?) {} }
-
-/// The frames between the 15 a second too: only the part round the cube, or all of each.
-enum MoreFrames: String {
-    case part, whole
-
-    init?(_ url: URL) {
-        guard let asked = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "more" })?.value else { return nil }
-        self.init(rawValue: asked)
-    }
-}
+extension FrameSupply { func follow(_ square: FrameSquare?, more: Bool) {} }
 
 /// A square of the picture, by its centre and side in the picture's pixels.
 struct FrameSquare {
@@ -312,7 +302,8 @@ final class FrameScheme: NSObject, WKURLSchemeHandler {
         let id = ObjectIdentifier(task)
         waiting.insert(id)
         let feed = self.feed
-        feed?.follow(FrameSquare(url), more: MoreFrames(url))
+        // The frames between the 15 a second too, where asked for.
+        feed?.follow(FrameSquare(url), more: url.query?.contains("more=1") ?? false)
         DispatchQueue.global(qos: .userInitiated).async {
             var headers = ["Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Time, X-Width, X-Height, X-Whole, X-Part, X-Extra", "Cache-Control": "no-store"]
             var status = 204

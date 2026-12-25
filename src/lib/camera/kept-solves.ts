@@ -28,8 +28,8 @@ function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
 /** What is in solve.json, as far as it is needed to read the solve again; older ones lack some of it. `id`: its record's, kept at the stop. `hand`: the start and the stop, on the clock of times.json. */
 interface About { id?: string; scramble: string; scrambleHolding?: ColourHolding; solvedAt?: string; hand?: { from: number; to: number }; mirrored?: boolean | null; measures?: Pick<LiveMeasures, 'opened'> }
 
-/** A frame in times.json. Of a larger picture (`whole`) it is a small copy, and `near` the part of it where the cube is. */
-interface KeptFrame { file: string; time: number; whole?: { width: number; height: number }; near?: { file: string; x: number; y: number; scale: number } }
+/** A frame in times.json. Of a larger picture (`whole`) it is a small copy, and `near` the part of it where the cube is: the only file of a frame between two of the 15 a second. */
+interface KeptFrame { file?: string; time: number; whole?: { width: number; height: number }; near?: { file: string; x: number; y: number; scale: number } }
 
 /** @param about what goes in solve.json beside the frames (`About`, and what was read). */
 export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; from: number; to: number }, { hand, ...about }: About & Record<string, unknown>): Promise<void> {
@@ -41,8 +41,8 @@ export async function keepSolve({ keeper, from, to }: { keeper: FrameKeeper; fro
   for (const { index, time } of held) {
     const frame = await keeper.file(index);
     if (!frame) continue;
-    const { jpeg, whole, cut } = frame, name = String(times.length).padStart(5, '0'), file = `${name}.jpg`, near = `${name}-near.jpg`;
-    await keep(file, new Uint8Array(jpeg));
+    const { jpeg, whole, cut } = frame, name = String(times.length).padStart(5, '0'), file = jpeg.byteLength ? `${name}.jpg` : undefined, near = `${name}-near.jpg`;
+    if (file) await keep(file, new Uint8Array(jpeg));
     if (cut) await keep(near, new Uint8Array(cut.jpeg));
     times.push({ file, time: time - held[0].time, whole, ...(cut && { near: { file: near, x: cut.x, y: cut.y, scale: cut.scale } }) });
   }
@@ -97,8 +97,8 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     reading = thread.again({
       scrambled: scrambleState(scramble, colourFrame(scrambleHolding)!), flipped: !!mirrored, hand, frames: times.length, onProgress,
       async frame(index) {
-        const { time, whole, near } = times[index];
-        const [jpeg, cut] = await Promise.all([file(times[index].file), near && file(near.file)]);
+        const { file: small, time, whole, near } = times[index];
+        const [jpeg, cut] = await Promise.all([small ? file(small) : new Uint8Array(0), near && file(near.file)]);
         keeper.hold(index, time, { jpeg: jpeg.buffer, whole, ...(near && cut && { cut: { x: near.x, y: near.y, scale: near.scale, jpeg: cut.buffer } }) });
         const frame = await keeper.frame(index);
         keeper.forget(index);

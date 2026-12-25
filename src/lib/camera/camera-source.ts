@@ -45,14 +45,12 @@ export interface CameraSource {
   follow?: (box: { x: number; y: number; side: number } | null) => void;
   /** Something for the phone's own report of this opening, by its name; the last of a name counts. */
   note?: (name: string, value: object) => void;
-  /** From now on the frames between the 15 a second too, marked `extra`: of a large picture the part round the cube, or all of it. They are the first to be left out where the phone does not keep up. */
-  more?: (which: MoreFrames) => void;
+  /** From now on the frames between the 15 a second too, marked `extra`: of a large picture only the part round the cube. They are the first to be left out where the phone does not keep up. */
+  more?: () => void;
   /** The next frame, waiting for it; null once closed. */
   next(): Promise<VideoFrameData | null>;
   close(): void;
 }
-
-export type MoreFrames = 'part' | 'whole';
 
 export type CameraProblem = 'denied' | 'none' | 'failed';
 

@@ -38,10 +38,10 @@ const HELD_BEFORE = 150;
 const BEFORE_START = 1;
 /**
  * Frames between the 15 a second (camera-source.ts `more`) are held while less
- * than this is, a minute and a half of them, and while they become JPEGs as
- * fast as they come. The others are lost, which the solve can do without.
+ * than this is (every frame of a solve of 50 s, where all are wanted), and
+ * while they become JPEGs as fast as they come. The others are lost, which the solve can do without.
  */
-const MOST_BYTES = 200e6;
+const MOST_BYTES = 300e6;
 const MOST_BEHIND = 8;
 /** Seconds without a frame before the screen says so, and without one, or with none but errors, before a solve is given up. */
 const STILL = 0.7;
@@ -513,7 +513,7 @@ function runSolve(
       // Not before: the scramble is followed as ever, and stays as quick.
       if (source.more && many()) {
         rate = MANY_A_SECOND;
-        source.more(holdAll ? 'whole' : 'part');
+        source.more();
       }
       const from = times.findIndex((time) => time >= framesTime(at) - BEFORE_START);
       first = from < 0 ? times.length : from;

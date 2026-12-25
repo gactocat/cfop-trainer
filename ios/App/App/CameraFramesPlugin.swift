@@ -724,7 +724,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     private var patience: Double?
     /// Where the cube is looked for, and whether the frames between the 15 a second are wanted.
     private var square: FrameSquare?
-    private var more: MoreFrames?
+    private var more = false
     /// Of those, how many the page was too slow for.
     private var lost = 0
     /// Before anything else is done with a frame: its size as it comes, for the report.
@@ -886,7 +886,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         // One for each 1/15 s and one between, as createFramePicker (camera-source.ts).
         let extra = time < due - 1 / 60
         let (square, more) = lock.withLock { (self.square, self.more) }
-        guard !extra || (more != nil && time - taken >= 1 / 45), let image = CMSampleBufferGetImageBuffer(sample) else { return }
+        guard !extra || (more && time - taken >= 1 / 45), let image = CMSampleBufferGetImageBuffer(sample) else { return }
         if let proportion {
             let until = patience ?? time + 2
             patience = until
@@ -900,7 +900,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         }
         taken = time
         if !extra { due = max(due + 1 / Self.fps, time + 0.5 / Self.fps) }
-        guard var frame = maker.make(image, time: time, near: square, partOnly: extra && more == .part) else { return }
+        guard var frame = maker.make(image, time: time, near: square, partOnly: extra) else { return }
         frame.extra = extra
         lock.lock()
         let room = bytesWaiting + frame.bytes <= Self.mostWaiting, before = dropped
@@ -956,7 +956,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         CameraReport.shared.step("closed", opening: opening)
     }
 
-    func follow(_ square: FrameSquare?, more: MoreFrames?) { lock.withLock { (self.square, self.more) = (square, more) } }
+    func follow(_ square: FrameSquare?, more: Bool) { lock.withLock { (self.square, self.more) = (square, more) } }
 }
 
 #if DEBUG && targetEnvironment(simulator)
@@ -973,7 +973,7 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     private var last: CVPixelBuffer?
     private let maker: FrameMaker
     private var square: FrameSquare?
-    private var more: MoreFrames?
+    private var more = false
     private var stopped = false
     /// How many are open: never more than one.
     private static var open = 0
@@ -1010,15 +1010,15 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
             extra = given % 2 != 0
             given += 1
             if at >= Self.still, case .frame(let next) = feed.take() { last = Self.image(of: next) }
-        } while extra && (more == nil || square == nil)
+        } while extra && (!more || square == nil)
         let wait = started + at - ProcessInfo.processInfo.systemUptime
         if wait > 0 { Thread.sleep(forTimeInterval: wait) }
-        guard !stopped, let last, var frame = maker.make(last, time: started + at, near: square, partOnly: extra && more == .part) else { return .end }
+        guard !stopped, let last, var frame = maker.make(last, time: started + at, near: square, partOnly: extra) else { return .end }
         frame.extra = extra
         return .frame(frame)
     }
 
-    func follow(_ square: FrameSquare?, more: MoreFrames?) { (self.square, self.more) = (square, more) }
+    func follow(_ square: FrameSquare?, more: Bool) { (self.square, self.more) = (square, more) }
 
     /// As a camera gives it.
     private static func image(of frame: VideoFrameReader.Frame) -> CVPixelBuffer? {

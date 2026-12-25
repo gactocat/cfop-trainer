@@ -219,7 +219,7 @@ row (15 unless changed) takes 30 while the clock runs:
   the result comes later; the solve is in the records from the stop on.
 - They are left out first: by the app when a quarter of the room for waiting
   frames is taken, by the page when the JPEGs are not made as fast as the frames
-  come or 200 MB are held. A frame of the 15 is never lost for them.
+  come or 300 MB are held. A frame of the 15 is never lost for them.
 
 What the reader counts is a part of a second, whatever the rate
 (`framesASecond`): the stretches, the waits, how near a hold is to a turn. The
@@ -368,7 +368,7 @@ comes as two (`FrameMaker`, `LayeredPicture` in `picture.ts`): all of the pictur
 with 720 px on the short side, for the eye and to find the cube by, and a square
 of it with its own pixels, 2.6 times the one the cube is looked for in, at least
 480 and at most 640 px of its own. The page says where with each frame it asks
-for (`cfop-camera://next?x=&y=&side=`, with `more=part` or `whole` for 30 a second), and frames taken from then on have it;
+for (`cfop-camera://next?x=&y=&side=`, with `more=1` for 30 a second), and frames taken from then on have it;
 places and sizes are the whole picture's everywhere. Together they are 3 to 5 MB
 where 1440 x 1440 was 8, and a frame costs the reader the same 25 to 30 ms on a
 Mac as one of 540 px.
@@ -420,7 +420,7 @@ phone keep it up).
 読めなかったソルブの映像を端末に残す is off by default, and nothing from the camera
 is then written anywhere. On, a solve that could not be read, or was answered
 違う, stays in the app's storage (`lib/camera/kept-solves.ts`), out of backups:
-its frames (`00000.jpg` on, small copies, and `00000-near.jpg` the part round the cube), their times (`times.json`) and what was read
+its frames (`00000.jpg` on, small copies, and `00000-near.jpg` the part round the cube, the only one of a frame between two of the 15 a second), their times (`times.json`) and what was read
 (`solve.json`). The screen shows the space they take and deletes them all.
 From a development build:
 
