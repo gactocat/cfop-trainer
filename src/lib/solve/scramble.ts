@@ -71,13 +71,14 @@ function product(a: CubeState, b: CubeState): CubeState {
 
 /**
  * Face turns (cube frame) that take the cube from `from` to `to`, as short as
- * the search finds in the time given; null when none was found (an illegal
- * state, e.g. a twisted corner).
+ * the search finds in the time given (on a slow device the first it finds,
+ * after it); null only when there is none (an illegal state, e.g. a twisted
+ * corner) or, with a `maxLength`, none that short in the time.
  */
-export function routeBetween(from: CubeState, to: CubeState, timeLimitMs = 200): SolverMove[] | null {
+export function routeBetween(from: CubeState, to: CubeState, timeLimitMs = 200, maxLength?: number): SolverMove[] | null {
   if (stateEquals(from, to)) return [];
   // Moves M with from·M = to solve the state to⁻¹·from.
-  return solveTwoPhase(product(inverseState(to), from), { targetLength: 0, timeLimitMs });
+  return solveTwoPhase(product(inverseState(to), from), { targetLength: 0, timeLimitMs, maxLength });
 }
 
 /** Cube-frame turns in the user's notation for a holding (face turns keep their direction). */

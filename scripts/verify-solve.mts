@@ -14,6 +14,7 @@ import {
 } from '@/lib/smart-cube/holding';
 import { solveSettingsOf } from '@/lib/practice-settings-store';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
+import { SolveHolder } from '@/hooks/useCubeSolve';
 import { mergeTurns } from '@/lib/smart-cube/solve-record';
 import {
   cubeSolveResync,
@@ -105,6 +106,50 @@ for (let i = 0; i < 20; i++) {
   const route = routeBetween(from, to)!;
   ok(route !== null && stateEquals(applyMoves(from, route), to), `route ${i} leads from one state to the other`);
   ok(route.length <= 22, `route ${i} is short: ${route.length}`);
+}
+/** Runs `work` on a device so slow that every time limit is up at its first look at the clock. */
+async function outOfTime<T>(work: () => T | Promise<T>): Promise<T> {
+  const now = Date.now;
+  let at = now();
+  Date.now = () => (at += 60_000);
+  try { return await work(); } finally { Date.now = now; }
+}
+/** What a smart cube in `state` is told on the solve's screen, once there is something to tell. */
+async function guided(state: CubeState) {
+  const holder = new SolveHolder();
+  holder.set(startCubeSolve(scrambles[4], 'yellow-blue', state));
+  for (const until = performance.now() + 20_000; performance.now() < until; await new Promise((resolve) => setTimeout(resolve, 5))) {
+    const screen = holder.getSnapshot()!;
+    if (screen.routeFailed || screen.routeKind !== null) return { screen, route: holder.session!.route };
+  }
+  return assert.fail('neither a route nor a word about the cube');
+}
+for (let i = 0; i < 20; i++) {
+  const state = randomCubeState(seeded(300 + i));
+  const { screen, route } = await outOfTime(() => guided(state));
+  ok(!screen.routeFailed, `slow device, legal cube ${i}: not called illegal`);
+  ok(stateEquals(applyPlan(state, route!.plan), scrambleState(scrambles[4], 'yellow-blue')), `slow device, legal cube ${i}: a route to the scramble`);
+  ok(route!.moves.split(' ').length <= 22, `slow device, legal cube ${i}: the route is short: ${route!.moves}`);
+}
+{
+  const { cp, co, ep, eo } = randomCubeState(seeded(321));
+  const swapped = [...ep];
+  [swapped[0], swapped[5]] = [swapped[5], swapped[0]];
+  const illegal: [string, CubeState][] = [
+    ['a twisted corner', { cp, co: co.map((v, k) => (k === 2 ? (v + 1) % 3 : v)), ep, eo }],
+    ['a flipped edge', { cp, co, ep, eo: eo.map((v, k) => (k === 7 ? 1 - v : v)) }],
+    ['two pieces swapped', { cp, co, ep: swapped, eo }],
+  ];
+  for (const [what, state] of illegal) {
+    const holder = new SolveHolder();
+    holder.set(startCubeSolve(scrambles[4], 'yellow-blue', state));
+    ok(holder.getSnapshot()!.routeFailed, `${what}: told at once`);
+    eq(routeBetween(state, SOLVED), null, `${what}: no route`);
+    holder.set(cubeSolveResync(holder.session!, randomCubeState(seeded(322))));
+    ok(!holder.getSnapshot()!.routeFailed, `${what}: no longer told once the cube is legal`);
+  }
+  // Where only a short one will do, the time still ends the search.
+  eq(await outOfTime(() => routeBetween(randomCubeState(seeded(323)), SOLVED, 40, 21)), null, 'a search with a longest length ends with its time');
 }
 {
   const target = scrambleState(scrambles[1], 'yellow-blue');

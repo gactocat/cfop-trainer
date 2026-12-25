@@ -672,7 +672,10 @@ which is how the WCA's scramble programs make random-state scrambles.
 The tables take about 0.25 s to build and a scramble about 15 ms (Node on a
 Mac); both run in a module worker (`lib/solve/scramble-worker.ts`), with one
 scramble made ahead. Without a worker the same code runs on the page.
-`routeBetween` uses the same search for the smart cube's routes. A request
+`routeBetween` uses the same search for the smart cube's routes: the shortest
+found in 200 ms, or, where a slow device has found none by then, the first one
+after it. That the cube is not a legal one is told by its state (`isSolvable`),
+never by a search that ran out of time. A request
 the worker does not answer in time (8 s for a practice's setup, a route's
 own limit plus 8 s, 20 s for the rest; the worker answers in order, so the
 time counts the requests before it) is sent to a new worker; one sent twice

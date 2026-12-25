@@ -26,6 +26,7 @@ import { recogStretch } from '@/lib/shown-time';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { isSolvable } from '@/lib/solver/two-phase';
 
 export interface CubeSolveScreen extends CubeSolveView {
   /** No legal route from the cube's state (it was misread, or a piece is twisted). */
@@ -36,7 +37,7 @@ export interface CubeSolveScreen extends CubeSolveView {
 
 // The current attempt, outside React so the cube's turns can drive it as they
 // arrive; read with useSyncExternalStore.
-class SolveHolder {
+export class SolveHolder {
   session: CubeSolveSession | null = null;
   private screen: CubeSolveScreen | null = null;
   /** The last route asked for: from this state to this target. */
@@ -69,17 +70,18 @@ class SolveHolder {
     const to = session.target;
     const request = { from, to };
     this.requested = request;
+    if (!isSolvable(from)) {
+      // The cube's state is misread or a piece is twisted: told by the state itself, never by a search without an answer.
+      this.failedFor = from;
+      this.screen = { ...cubeSolveView(session), routeFailed: true, readySince: this.readySince };
+      this.listeners.forEach((l) => l());
+      return;
+    }
     findRoute(from, to).then((moves) => {
       const current = this.session;
       if (!current || current.state !== from || current.target !== to || !needsRoute(current)) return;
       const next = withRoute(current, from, moves && movesInHolding(moves, current.holding));
-      if (next === current) {
-        // No legal route: the cube's state is misread or a piece is twisted.
-        this.failedFor = from;
-        this.screen = { ...cubeSolveView(current), routeFailed: true, readySince: this.readySince };
-        this.listeners.forEach((l) => l());
-        return;
-      }
+      if (next === current) return;
       this.failedFor = null;
       this.set(next);
     }, () => {

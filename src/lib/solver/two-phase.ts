@@ -282,9 +282,9 @@ export const twoPhaseReady = () => tables !== null;
 export interface SolveOptions {
   /** Stop as soon as a solution this short is found. 0 searches for the shortest until the time runs out. */
   targetLength?: number;
-  /** Give up looking for shorter solutions after this long (the first solution is always returned). */
+  /** Give up looking for shorter solutions after this long. With none found by then (a slow device), the first one is waited for, unless `maxLength` is given. */
   timeLimitMs?: number;
-  /** Longest solution worth returning; null when none this short is found in time. */
+  /** Longest solution worth returning; null when none this short is found in time. Without it, a legal state always has a solution. */
   maxLength?: number;
 }
 
@@ -302,8 +302,8 @@ const allowedAfter = (last: number, m: number) => {
 
 /**
  * Moves that take `state` to solved, or null when the state is not a legal
- * cube or no solution within `maxLength` turned up in time. Face turns only;
- * consecutive moves never turn the same face.
+ * cube or, with a `maxLength`, no solution that short turned up in time. Face
+ * turns only; consecutive moves never turn the same face.
  */
 export function solveTwoPhase(state: CubeState, options: SolveOptions = {}): SolverMove[] | null {
   if (!isSolvable(state)) return null;
@@ -325,7 +325,8 @@ export function solveTwoPhase(state: CubeState, options: SolveOptions = {}): Sol
   let done = false;
   let nodes = 0;
   const timeUp = () => {
-    if ((++nodes & 1023) === 0 && Date.now() > deadline) done = true;
+    // Without a solution yet, one that may be of any length is still waited for.
+    if ((++nodes & 1023) === 0 && (best || options.maxLength !== undefined) && Date.now() > deadline) done = true;
     return done;
   };
 

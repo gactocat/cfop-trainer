@@ -148,7 +148,8 @@ function noisySetup(kind: PracticeSetupKind, target: CubeState, random: () => nu
   if (kind === 'pll') {
     const lead = randomTurns(2, random);
     const from = lead.reduce<CubeState>((s, m) => applyTurn(s, m.face, m.amount), SOLVED);
-    const rest = routeBetween(from, target, NOISE_SEARCH.timeLimitMs);
+    // One of several tries: with nothing found in its time, it is left out.
+    const rest = routeBetween(from, target, NOISE_SEARCH.timeLimitMs, PRACTICE_SETUP_MAX_MOVES);
     return rest && joined([...lead, ...rest]);
   }
   const state = kind === 'f2l' ? f2lNoise(target, random) : ollNoise(target, random);
