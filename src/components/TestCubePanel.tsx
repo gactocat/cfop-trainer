@@ -154,7 +154,7 @@ export function TestCubePanel() {
         <span className="relative inline-flex">
           <button type="button" disabled={run !== null || solving} aria-busy={solving} className={offered}
             onClick={() => void solveTestCubeWithCfop(cfopCross, pace)}>
-            {t('smartCube.test.cfop')}
+            {t(pace.method === 'roux' ? 'smartCube.test.rouxSolve' : 'smartCube.test.cfop')}
           </button>
           <InfoTip help="dev.testCubeCfop" className="ml-1" />
           {unsolvable && (
@@ -166,7 +166,7 @@ export function TestCubePanel() {
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <label className="flex items-center gap-1">
-          {t('smartCube.test.cfop.cross')}
+          {t(pace.method === 'roux' ? 'smartCube.test.rouxBottom' : 'smartCube.test.cfop.cross')}
           <select value={cfopCross} onChange={(event) => setCfopCross(event.target.value as CfopCross)} className={select}>
             <option value="auto">{t('smartCube.test.cfop.auto')}</option>
             {CUBE_COLOURS.map((colour) => <option key={colour} value={colour}>{t(`solve.colour.${colour}`)}</option>)}

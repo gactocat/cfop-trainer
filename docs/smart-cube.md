@@ -530,7 +530,8 @@ moves after it are misread). Slices stay slices, both faces of each quarter
 together.
 
 Its Method can also be a layer at a time (LBL, M2L) or Roux (on Full Solve;
-elsewhere F2L), see `docs/solve.md`.
+elsewhere F2L; the button then says "Solve with Roux" and the colour is the
+bottom's), see `docs/solve.md`.
 
 Auto takes the cross the cube has furthest along (an F2L or last-layer
 solve's, a practice case's), else the screen's colour: on a solve page the
