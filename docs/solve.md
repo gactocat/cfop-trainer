@@ -754,10 +754,10 @@ nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
 most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
 stages' columns as wide as their widest figure, and the moves' lines
 counted so seven stages fit (a smaller size for very long moves). The
-cube is drawn flat in the app icon's shape with its three layers in line
-(the icon turns its top layer a little; here the thin gaps would read
-as a jagged step), in the icon's own frame (`public/logo.svg`'s
-viewBox, so its proportions stay the icon's), as Satori has no WebGL. The
+cube is the page's own 3D cube, its light and rims, seen as the app's icon
+is (The cube on the images, below); an OLL's or PLL's image has none, its
+case drawn from above as the lists draw it, as a cube would hide the back
+and left strips a PLL is told by. The
 time's thousandths stand on the whole seconds' line: each part is a box of
 its own size, set down by what it lacks of the full size, as Satori lines
 up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
@@ -769,6 +769,42 @@ JP or SC for the few Japanese and Chinese characters the image can have
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
 `capacitor://localhost`).
+
+#### The cube on the images
+
+Satori has no WebGL, but the 3D cube's camera and light never change, so a
+sticker of one colour in one place always looks the same. The cube is
+drawn once with real WebGL, for each theme with no stickers and with every
+sticker in one colour (the six and the ignored grey), as
+`src/images/share-cube/{solve,f2l}-{dark,light}.png` (615 x 600 a cube, about
+550 KB a file; an image reads the one it needs), and the server copies each
+of the 27 stickers in view from the cube of its colour (`cube-pieces.ts`;
+`png.ts` reads and writes the PNGs with Node's zlib). The picture is then made smaller to the very pixels its
+place on the image takes, by averaging, so Satori draws it as it is: 233
+high on a solve's image with stages, 291 on one timed by hand, 254 on a
+link's card (222 with a scramble of two lines), 85 on an F2L attempt's
+image and 198 on its card. These are the heights of the logo's frame,
+which the picture has: the cube stands in it as high as the flat drawing
+before it did, and is seen from the icon's angle, 24 degrees from above
+and 52.5 round from the front, with little perspective.
+
+A solve's cube has its top layer turned 15 degrees, as the icon's is; an
+F2L case's is not turned (`TOP_TURN`), as its pair must line up with its
+slot to be read. The flat drawing's turn looked jagged and was taken out on
+2026-12-09; drawn in 3D it reads as a turning layer, and the owner chose it
+for solves on 2026-12-25: do not line it up again.
+
+`scripts/make-share-cube.mts` makes the pieces from a running app, on a
+machine with a GPU: run it again when the 3D cube's look, colours or angle
+change (`cube-look.ts`, `cube-shader-patch.ts`, `cube-colors.ts`, the view in
+`scripts/share-cube-render.mts`), and look at the files.
+`scripts/verify-share-cube.mts` (CI) fails until that is done: it sets the
+page's cube to scrambles, solved cubes, F2L and OLL cases in several holdings and both themes, a solve's
+with its top layer turned, draws it by WebGL and compares it with the cube
+made of pieces at three sizes, then looks for that cube, pixel for pixel,
+in the images the server draws. It also runs on a software renderer (CI's), told to the app as a GPU, as the
+app would draw its cube flat there; `--gpu` uses the machine's own and
+`--out <dir>` keeps the pairs.
 
 On a phone the image goes to the Web Share API with the file where the
 browser takes files, and is saved (downloaded) where it does not, or where
@@ -898,12 +934,18 @@ kind (CFOP, Cross, F2L, LL), read from the link. A link that cannot be
 read shows a short note and the way to the top page. The page is drawn on
 request (the one page not prerendered), so its metadata carries the solve:
 its title is the kind and the time (`CFOP 12.345 — CFOP Trainer`), it is
-not indexed, and its Open Graph and X card image is `/api/solve-card?d=…`,
+not indexed, and its Open Graph and X card image is `/api/solve-card?d=…&v=…`,
 the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
 English and the dark theme: the scramble across the top, the cube beside
 the time, its figures and the stages' times as a band (the four pairs as
-one F2L, the two layers as one LBL or M2L). The same data gives the same image, so it is cached for a year
-(`immutable`). `robots.txt` disallows `/api/` but allows `/api/solve-card`:
+one F2L, the two layers as one LBL or M2L). The same address gives the same image, so it is cached for a year
+(`immutable`). `v` is the drawing's version, a hash of `lib/share-image/`,
+the images' fonts, cube and logo taken at each build (`next.config.ts`,
+`card-address.ts`), so a changed drawing has a new address and no cache
+gives the old picture for it; an address with no version or another is led
+to the current one (307, not cached). That is also how the Share dialog
+asks for the card ahead, so an app from before asks for the right one. What
+X and others keep of a post already made stays as it was. `robots.txt` disallows `/api/` but allows `/api/solve-card`:
 X's crawler obeys it, and shows the card without its image otherwise
 (`scripts/verify-card-images.mts`, CI). Both are web only (`.web.tsx`, `.web.ts`); the app's links
 point at https://cfop.app.

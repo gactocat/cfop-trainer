@@ -65,6 +65,7 @@ translation swaps the text for `<font>`, as Chrome's does),
 not while a smart cube is connected),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
+`verify-share-cube.mts` (the share images' cube is the page's 3D cube),
 `verify-tap-after-back.mts --quick` (a press as a move starts ends it
 without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
@@ -137,7 +138,12 @@ following the language shown).
   flat and unlit on a software renderer, and on half of PowerVR's page loads
   while the two looks are compared in the field, `POWERVR_LOOK`; cubing is pinned to the version it
   was written against, `scripts/verify-cube-look.mts`); a share image's
-  cube follows the flat look (`lib/share-image/card.tsx`).
+  cube is that 3D cube too, put together on the server from pieces drawn
+  once with WebGL (`lib/share-image/cube-pieces.ts`, `src/images/share-cube/`),
+  seen as the app's icon is, a solve's with its top layer turned like the
+  icon's and an F2L case's in line, both on purpose:
+  after a change to the look, the colours or the angle, make them again
+  (`scripts/make-share-cube.mts`, `docs/solve.md`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.

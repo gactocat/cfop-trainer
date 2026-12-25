@@ -4,8 +4,9 @@
 import type { Metadata } from 'next';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { caseNameOf } from '@/lib/practice-share';
+import { solveCardPath } from '@/lib/share-image/card-address';
 import { OPEN_GRAPH, SITE_NAME } from '@/lib/site-metadata';
-import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
+import { decodeSolveLink } from '@/lib/solve/solve-link';
 import { SOLVE_MODE } from '@/lib/solve/solve-modes';
 import { formatShareTime } from '@/lib/solve/solve-stats';
 
@@ -23,7 +24,7 @@ export function sharedPageMetadata(data: string | null, path: string): Metadata 
     ? record.turns ? 'Watch this solve turn by turn, at the speed it was made.' : 'See this solve and try the same scramble.'
     : attempt!.cube ? 'Watch this algorithm turn by turn, at the speed it was made.' : 'See this algorithm and practise the case.';
   // By the data for a short link too: the image is cached for good, and needs no database.
-  const image = { url: `/api/solve-card?${SOLVE_LINK_PARAM}=${data}`, width: 1200, height: 630, alt: title };
+  const image = { url: solveCardPath(data), width: 1200, height: 630, alt: title };
   return {
     title,
     description,

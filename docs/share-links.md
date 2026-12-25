@@ -51,8 +51,9 @@ where one request to it takes most of a second.
 `/s/<id>` (`app/s/[id]/page.web.tsx`) shows what `/s?d=<data>` shows, with
 the same title, card and `noindex`, and keeps the short address. The page
 reads the data on the server through `read_share_link()`
-(`lib/share-link/read-share-link.ts`). The card image is still
-`/api/solve-card?d=<data>`: it is cached for good and needs no database.
+(`lib/share-link/read-share-link.ts`). The card image is the long link's,
+`/api/solve-card?d=<data>&v=…` (`solveCardPath`): it is cached for good and
+needs no database.
 
 - A link found is kept in the server's memory for an hour at most. Next.js's
   data cache is not used: past its time it answers once more with what it had.
