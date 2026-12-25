@@ -81,6 +81,9 @@ swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), and `verify-locale-pages.mts` (the pages under /es,
 /fr, /vi, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines).
+A new check that presses in WebKit first calls `expectWorkingBrowser`
+(`scripts/browser-state.mts`), which tells a browser that draws or presses
+nothing on this machine from a fault of the app.
 
 ## Layout
 

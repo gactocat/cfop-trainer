@@ -17,6 +17,7 @@
 // In WebKit, the iOS app's engine.
 import assert from 'node:assert/strict';
 import { webkit, type BrowserContext, type Page } from 'playwright';
+import { expectWorkingBrowser } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const MODES = ['cfop', 'cross', 'f2l', 'll'] as const;
@@ -66,6 +67,7 @@ async function brokenPage(context: BrowserContext, how: 'hang' | 'fail') {
 }
 
 const browser = await webkit.launch();
+await expectWorkingBrowser(browser);
 let checked = 0;
 try {
   for (const mode of MODES) {

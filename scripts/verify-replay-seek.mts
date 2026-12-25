@@ -37,6 +37,7 @@ import { frameRotation } from '@/lib/smart-cube/holding';
 import { recordReplay, type StagePoint } from '@/lib/solve/mode-record';
 import { decodeSolveLink, encodeSolveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { expectWorkingBrowser } from './browser-state.mts';
 
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const BASE = (process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -423,6 +424,7 @@ for (const type of [chromium, webkit]) {
   const engine = type.name();
   if (option('browser') && option('browser') !== engine) continue;
   const browser = await type.launch();
+  await expectWorkingBrowser(browser);
   const runs: (() => Promise<void>)[] = [
     ...SIZES.map((size) => () => checkSeeking(browser, engine, size, SOLVE)),
     ...[TIMED, UNTIMED].flatMap((shown) => [SIZES[0], SIZES[3]].map((size) => () => checkSeeking(browser, engine, size, shown))),

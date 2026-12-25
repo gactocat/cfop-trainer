@@ -17,6 +17,7 @@
 // - lost on the way, it does so once the page has stayed.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Page, type Route } from 'playwright';
+import { expectWorkingBrowser } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
@@ -86,6 +87,7 @@ function fakeBluetooth() {
 }
 
 const browser = await chromium.launch();
+await expectWorkingBrowser(browser);
 // The service worker would answer /api/build itself; the check routes it.
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
 await context.addInitScript(fakeBluetooth);
@@ -182,6 +184,7 @@ await browser.close();
 /** A case's page whose 3D cube's code, asked for once the page has loaded, is held; and every page asked for. */
 async function openHeld(type: typeof chromium, silent: boolean) {
   const browser = await type.launch();
+  await expectWorkingBrowser(browser);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
   // iPhone's Safari has no such event.
   if (silent) await context.addInitScript(() => window.addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), true));

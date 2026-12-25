@@ -19,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type Locator, type Page } from 'playwright';
 import { faceAxes, FLAT_HALF, playerProjector, type Vec } from '@/lib/flat-cube';
+import { expectWorkingBrowser } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 type Gl = 'on' | 'refused' | 'dead' | 'lost' | 'lost-then-refused';
@@ -308,6 +309,7 @@ async function deadOnArrival(browser: Browser, name: string) {
 let checked = 0;
 for (const [name, type] of [['Chromium', chromium], ['WebKit', webkit]] as [string, BrowserType][]) {
   const browser = await type.launch();
+  await expectWorkingBrowser(browser);
   try {
     if (!await hasWebGL(browser)) {
       assert.notEqual(name, 'Chromium', 'Chromium has WebGL');

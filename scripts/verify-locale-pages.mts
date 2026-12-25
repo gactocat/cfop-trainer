@@ -26,6 +26,7 @@ import { indexedPaths } from '@/lib/site-pages';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
+import { expectWorkingBrowser } from './browser-state.mts';
 
 const args = process.argv.slice(2);
 const BASE = (args.find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -342,6 +343,7 @@ async function ordinaryMoves(browser: Browser, locale: PathLocale) {
 }
 
 const browser = await engine.launch();
+await expectWorkingBrowser(browser);
 try {
   // Side by side, each in contexts of its own, as CI has little time to spare;
   // a few at a time, as more on a busy machine make a move outlast its wait.
@@ -416,6 +418,7 @@ function shortLines(): string[] {
   return short;
 }
 const safari = await webkit.launch();
+await expectWorkingBrowser(safari);
 try {
   const page = await safari.newPage({ locale: 'ja-JP' });
   for (const path of ['/ja', '/ja/f2l/F2L-35']) {
