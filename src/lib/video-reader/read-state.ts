@@ -453,7 +453,7 @@ export function createStateReader(known: Uint8Array | null = null) {
     kept.push(frame);
     if (kept.length > FRAMES_KEPT) kept.shift();
     waiting.push(frame);
-    redOrange.look(facing, logs, hues);
+    redOrange.look(frame);
     const now = redOrange.border();
     if (now && (!border || Math.abs(now.border - border.border) > border.apart * MOVED)) {
       border = now;

@@ -7,7 +7,7 @@
 
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import type { FoundFace } from '@/lib/video-reader/find-faces';
-import { CELLS, COLOURS, MIRRORED_STANDING, mirrorFacelets } from '@/lib/video-reader/cube-tables';
+import { COLOURS, MIRRORED_STANDING, mirrorFacelets } from '@/lib/video-reader/cube-tables';
 import { cameraOf, createPoseTracker, MOST_SEEN, type SeenFace } from '@/lib/video-reader/face-pose';
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { createCubeFollower, createShownCube, solvedMistaken, stateKey, type Followed, type Mistaken, type SeenColours } from '@/lib/video-reader/follow-cube';
@@ -60,6 +60,7 @@ interface Reading {
   /** The faces read, by their corners, and their colours in that order. */
   read: Float64Array[];
   colours: Float32Array;
+  hues: Float32Array;
   /** The square to look in after it. */
   box: Box | null;
 }
@@ -88,7 +89,7 @@ export interface LiveLook {
 
 export interface LiveSolve extends Omit<ReadSolve, 'ms'> {
   ms: ReturnType<typeof solveOf>['ms'];
-  /** 2 when the first search fitted badly. */
+  /** 2 when red and orange were told anew too, twice as many when the first fitted badly. */
   searches: number;
 }
 
@@ -129,7 +130,7 @@ export function unmirrored(facing: Int8Array, { logs, hues }: SeenColours): { fa
   return {
     facing: facing.map((standing) => (standing < 0 ? standing : MIRRORED_STANDING[standing])),
     logs: logs.map((_, i) => logs[from(Math.floor(i / COLOURS)) * COLOURS + (i % COLOURS)]),
-    hues: hues.map((_, cell) => hues[from(cell)]),
+    hues: hues.map((_, i) => hues[from(i >> 1) * 2 + (i % 2)]),
   };
 }
 
@@ -179,7 +180,10 @@ export function createLiveReader(
   let unready = 0;
   let mirrored: boolean | null = null;
 
-  const readOne = async (picture: AnyPicture, faces: readonly SeenFace[], hues?: Float32Array) => ({ read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces, hues) });
+  const readOne = async (picture: AnyPicture, faces: readonly SeenFace[]) => {
+    const hues = new Float32Array(FRAME_HUES);
+    return { read: faces.map(({ corners }) => corners), colours: await readColours(networks, picture, faces, hues), hues };
+  };
 
   const matches = (as: typeof straight, facing: Int8Array, likelihoods: Float32Array, faces: number, index: number): boolean => {
     if (!as.frames) as.since = index;
@@ -303,12 +307,11 @@ export function createLiveReader(
         faces = ofCube.length;
         if (faces) size = sizeOf(ofCube);
         step('poses');
-        const hues = kept ? undefined : new Float32Array(FRAME_HUES);
-        const one = await readOne(picture, ofCube, hues);
+        const one = await readOne(picture, ofCube);
         step('colours');
         readings.push({ index, time, found, ...one, box: finder.following() });
         if (!kept) {
-          const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), colours = { logs: one.colours, hues: hues! }, likelihoods = follower.likelihoodsOf(facing, colours);
+          const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), colours = { logs: one.colours, hues: one.hues }, likelihoods = follower.likelihoodsOf(facing, colours);
           follow(facing, likelihoods, colours, faces, index, time);
           why = troubleOf(given, facing, likelihoods, faces, size);
         }
@@ -368,8 +371,8 @@ export function createLiveReader(
       const found = box ? (await finder.lookIn(picture, { ...box, x: box.x - corner.x, y: box.y - corner.y })).map(({ score, corners }) => ({ score, corners: shifted(corners, corner.x, corner.y) })) : [];
       // Which of the faces make a cube does not depend on the frame before.
       const cube = createPoseTracker(camera).next(found);
-      const { colours } = await readOne(picture, cube.faces.map(({ facing, corners }) => ({ facing, corners: shifted(corners, -corner.x, -corner.y) })));
-      readings.splice(at, 0, { index, time, found, read: cube.faces.map(({ corners }) => corners), colours, box });
+      const { colours, hues } = await readOne(picture, cube.faces.map(({ facing, corners }) => ({ facing, corners: shifted(corners, -corner.x, -corner.y) })));
+      readings.splice(at, 0, { index, time, found, read: cube.faces.map(({ corners }) => corners), colours, hues, box });
     },
 
     /** The solve, from every frame: how the cube stands is followed through them again, now that none is missing. */
@@ -378,23 +381,26 @@ export function createLiveReader(
       const tracker = createPoseTracker(camera);
       const facing = new Int8Array(readings.length * MOST_SEEN).fill(-1);
       const poses: (Mat3 | null)[] = [];
-      const colours: Float32Array[] = [];
-      const size = CELLS * COLOURS;
+      const colours: Float32Array[] = [], hues: Float32Array[] = [];
       let seen = 0;
-      readings.forEach(({ found, read, colours: theirs }, i) => {
+      readings.forEach(({ found, read, colours: theirs, hues: theirHues }, i) => {
         const cube = tracker.next(found);
-        const ours = new Float32Array(FRAME_COLOURS);
+        const ours = new Float32Array(FRAME_COLOURS), ourHues = new Float32Array(FRAME_HUES);
         cube.faces.forEach((face, place) => {
           const from = read.indexOf(face.corners);
           facing[i * MOST_SEEN + place] = face.facing;
-          ours.set(theirs.subarray(from * size, (from + 1) * size), place * size);
+          for (const [to, of] of [[ours, theirs], [ourHues, theirHues]]) {
+            const size = of.length / MOST_SEEN;
+            to.set(of.subarray(from * size, (from + 1) * size), place * size);
+          }
         });
         poses.push(cube.pose);
         colours.push(ours);
+        hues.push(ourHues);
         if (cube.faces.length) seen++;
       });
       const from = readings[0].time;
-      return solveOf(withGaps({ times: readings.map(({ time }) => time - from), facing, poses, colours, seen }), {
+      return solveOf(withGaps({ times: readings.map(({ time }) => time - from), facing, poses, colours, hues, seen }), {
         onProgress, leadFrames: LEAD_FRAMES, searchAgain: true, from: scrambled, lead: !!kept,
         ...(startedAt !== null && stoppedAt !== null && { hand: { from: startedAt - from, to: stoppedAt - from } }),
       });

@@ -40,16 +40,38 @@ search that keeps 4,000 (three times slower) on every frame of the check.
 A video must end with the cube solved. The numbers in seconds assume 15
 frames a second.
 
+### Red and orange
+
+On some cubes the colour network takes most reds for oranges or the other way
+round. Their hues still differ (`red-orange.ts`): the hues of the cells
+read as either fall into two groups, the border lies midway between their
+medians, and the share the network gave the two together is dealt out again by
+the side of it a cell's hue is on. The sum stays, so no other colour gains or loses. A cell much paler
+than the cube's own reds and oranges stays as the network read it: most of those
+are a finger, whose hue is an orange's.
+
+One border holds for the whole solve, so this is done after its last frame, and
+the search is then run both ways: with the network's own numbers and with these.
+The better score wins. Neither is right on every cube, so it is never one alone.
+Where the border moves hardly any of the reds and oranges (under 6 %,
+`HARDLY`) the second search is left out, as it would find the same: a cube the
+network reads well costs no more time than before, any other twice the search.
+
+A change of holding after the last turn is not part of the solve (the cube is
+put down) and is left out in `write-solve.ts`.
+
 ## Checking it
 
 ```sh
-node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--steps | --chain]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--steps | --chain | --red-orange]
 ```
 
 compares every step with the reference it was ported from, each on the
 reference's own input, then runs the whole chain on the video's frames and
 compares the solve. `--live`, `--live-behind` and `--live-mirrored` read the
-same frames live ([camera-solve.md](camera-solve.md)). The folder (networks, frames, the reference's arrays) is
+same frames live ([camera-solve.md](camera-solve.md)). `--red-orange` compares the
+border and the numbers made with it with the reference's, on solves whose reds the
+network takes for oranges. The folder (networks, frames, the reference's arrays) is
 private and stays out of the repository, so CI does not run this. The
 parts can run at the same time, one named in each run.
 

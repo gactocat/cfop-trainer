@@ -18,7 +18,8 @@ import { multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
-import { FRAME_COLOURS, readColours, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
+import { solveToldAnew } from '@/lib/video-reader/red-orange';
 import { leadOf, onlySeen, OTHER, otherEnds, searchBetween } from '@/lib/video-reader/search-between';
 import { ALWAYS, searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
 import { MORE_STATES } from '@/lib/video-reader/state-beam';
@@ -120,6 +121,8 @@ export interface FramesRead {
   poses: readonly (Mat3 | null)[];
   /** Each frame's colours (readColours). */
   colours: readonly Float32Array[];
+  /** Their hues, for red and orange to be told anew by. */
+  hues?: readonly Float32Array[];
   /** Frames with a face seen. */
   seen: number;
 }
@@ -130,17 +133,17 @@ export interface FramesRead {
  * more are searched no better.
  */
 const MOST_EMPTY = FRAMES_PER_SECOND;
-export function withGaps({ times, facing, poses, colours, seen }: FramesRead): FramesRead {
+export function withGaps({ times, facing, poses, colours, hues, seen }: FramesRead): FramesRead {
   const all: { time: number; from: number }[] = [];
   times.forEach((time, from) => {
     const before = all.at(-1)?.time ?? time, missing = Math.min(MOST_EMPTY, Math.round((time - before) * FRAMES_PER_SECOND) - 1);
     for (let i = 1; i <= missing; i++) all.push({ time: before + ((time - before) * i) / (missing + 1), from: -1 });
     all.push({ time, from });
   });
-  if (all.length === times.length) return { times, facing, poses, colours, seen };
-  const facings = new Int8Array(all.length * MOST_SEEN).fill(-1), none = new Float32Array(FRAME_COLOURS);
+  if (all.length === times.length) return { times, facing, poses, colours, hues, seen };
+  const facings = new Int8Array(all.length * MOST_SEEN).fill(-1), none = new Float32Array(FRAME_COLOURS), grey = new Float32Array(FRAME_HUES);
   all.forEach(({ from }, i) => { if (from >= 0) facings.set(facing.subarray(from * MOST_SEEN, (from + 1) * MOST_SEEN), i * MOST_SEEN); });
-  return { times: all.map(({ time }) => time), facing: facings, poses: all.map(({ from }) => poses[from] ?? null), colours: all.map(({ from }) => colours[from] ?? none), seen };
+  return { times: all.map(({ time }) => time), facing: facings, poses: all.map(({ from }) => poses[from] ?? null), colours: all.map(({ from }) => colours[from] ?? none), hues: hues && all.map(({ from }) => hues[from] ?? grey), seen };
 }
 
 export interface SolveOptions {
@@ -172,8 +175,25 @@ export interface SolveOptions {
 const RESTS = -1;
 const MADE = 2;
 
+/**
+ * Red and orange told anew (red-orange.ts) that change fewer of them than this
+ * are not searched with: the network knew them. Where it takes a cube's red
+ * for orange, a fifth of them change or more.
+ */
+const HARDLY = 0.06;
+const joinFrames = (frames: readonly Float32Array[], size: number) => {
+  const all = new Float32Array(frames.length * size);
+  frames.forEach((frame, i) => all.set(frame, i * size));
+  return all;
+};
+
+/** The colours as one way of telling red from orange has them: every way is searched with, and the best score is the solve. */
+interface Told { logs: Float32Array; likelihoods: Float32Array }
+type Found = FoundTurns & { told: Told };
+const better = (a: Found | null, b: Found): Found => (a && a.score >= b.score ? a : b);
+
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { onProgress, leadFrames = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
+export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRead, { onProgress, leadFrames = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -181,48 +201,53 @@ export function solveOf({ times, facing, poses, colours, seen }: FramesRead, { o
     ms[name] = now - since;
     since = now;
   };
-  const logs = new Float32Array(times.length * FRAME_COLOURS);
-  colours.forEach((frame, i) => logs.set(frame, i * FRAME_COLOURS));
-  if (!scrambled && !endsSolved(facing, logs)) throw new ReadError('not-solved');
-  const likelihoods = soften(logs);
+  const logs = joinFrames(colours, FRAME_COLOURS), anew = hues && solveToldAnew({ facing, logs, hues: joinFrames(hues, FRAME_HUES) });
+  const ways: Told[] = [logs, ...(anew && anew.changed >= HARDLY ? [anew.logs] : [])].map((logs) => ({ logs, likelihoods: soften(logs) }));
+  if (!scrambled && !ways.some((told) => endsSolved(facing, told.logs))) throw new ReadError('not-solved');
+  const unsolved = () => ways.every((told) => restsUnsolved(facing, told.logs));
   const turning = hand ? { from: Math.max(0, times.findIndex((time) => time > hand.from) - 1), to: Infinity } : ALWAYS;
-  const settle = (found: FoundTurns) => {
+  const settle = (found: Found) => {
     const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadFrames);
     const made = found.turns.subarray(from);
     const evidence: Evidence = {
-      facing: facing.subarray(from * MOST_SEEN), logs: logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
+      facing: facing.subarray(from * MOST_SEEN), logs: found.told.logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
     };
     const { turns, path } = movesAndHolds(made, evidence, poses.slice(from));
     const at = ({ frame }: FrameTurn, off: number) => times[Math.max(0, Math.min(times.length - 1, from + frame + off))] * 1000;
     return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)!, from: at(turns[0], RESTS), to: at(turns[turns.length - 1], MADE) };
   };
-  const progress = onProgress && ((part: number) => onProgress(asked ? part / 4 : part));
-  const between = (kept?: number) => searchBetween(facing, likelihoods, scrambled!, SOLVED_FACELETS, { kept, turning, onProgress: kept ? undefined : progress });
+  let searches = 0;
+  /** One search after another, each with its part of the progress. */
+  const eachWay = <T,>(search: (told: Told, progress?: (part: number) => void) => T): T[] => ways.map((told, i) => {
+    searches++;
+    return search(told, onProgress && ((part) => onProgress((i + part) / ways.length / (asked ? 4 : 1))));
+  });
+  const timed = (told: Told, found: FoundTurns): Found => ({ ...timeTurns(facing, told.likelihoods, found, turning), told });
   /** From the scramble to the solved cube, unless the frames say that it was another, or that it was not solved in the end. */
-  const joinedUp = (): { first: FoundTurns; joined: boolean } => {
-    let ways = between();
-    if (!ways.between) ways = between(MORE_STATES);
-    if (!ways.between) {
-      if (hand && restsUnsolved(facing, logs)) throw new ReadError('not-solved');
-      return { first: timeTurns(facing, likelihoods, ways.toEnd, turning), joined: false };
+  const joinedUp = (): { first: Found; joined: boolean } => {
+    const between = (kept?: number) => eachWay((told, progress) => ({ told, ways: searchBetween(facing, told.likelihoods, scrambled!, SOLVED_FACELETS, { kept, turning, onProgress: kept ? undefined : progress }) }));
+    let found = between();
+    if (!found.some(({ ways }) => ways.between)) found = between(MORE_STATES);
+    const first = found.reduce<Found | null>((best, { told, ways }) => (ways.between ? better(best, { ...onlySeen(facing, told.likelihoods, ways.between, turning), told }) : best), null);
+    const toEnd = () => found.map(({ told, ways }) => timed(told, ways.toEnd)).reduce(better);
+    if (!first) {
+      if (hand && unsolved()) throw new ReadError('not-solved');
+      return { first: toEnd(), joined: false };
     }
-    const first = onlySeen(facing, likelihoods, ways.between, turning);
     if (!hand) return { first, joined: true };
-    const other = otherEnds(facing, likelihoods, first, SOLVED_FACELETS, turning);
+    const other = otherEnds(facing, first.told.likelihoods, first, SOLVED_FACELETS, turning);
     // The last turns made fast can fit worse than a few others; then the cube at rest tells.
-    if (other.end > OTHER && restsUnsolved(facing, logs)) throw new ReadError('not-solved');
-    return other.start > OTHER ? { first: timeTurns(facing, likelihoods, ways.toEnd, turning), joined: false } : { first, joined: true };
+    if (other.end > OTHER && unsolved()) throw new ReadError('not-solved');
+    return other.start > OTHER ? { first: toEnd(), joined: false } : { first, joined: true };
   };
-  const search = (kept?: number) => timeTurns(facing, likelihoods, searchTurns(facing, likelihoods, kept, progress, turning), turning);
+  const search = (kept?: number) => eachWay((told, progress) => timed(told, searchTurns(facing, told.likelihoods, kept, progress, turning))).reduce(better);
   const { first, joined } = scrambled ? joinedUp() : { first: search(), joined: false };
-  const lead = joined && asked ? leadOf(facing, likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }) : undefined;
+  const lead = joined && asked ? leadOf(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }) : undefined;
   step('search');
   let settled = settle(first);
-  let searches = 1;
   if (!joined && searchAgain && settled.fit < DOUBTFUL_FIT) {
     const again = search(MORE_STATES);
     if (again.score > first.score) settled = settle(again);
-    searches = 2;
     ms.search += performance.now() - since;
     since = performance.now();
   }
@@ -241,7 +266,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
   const times: number[] = [];
   const facing: number[] = [];
   const poses: (Mat3 | null)[] = [];
-  const colours: Float32Array[] = [];
+  const colours: Float32Array[] = [], hues: Float32Array[] = [];
   let seen = 0;
   const ms: Record<ReadStep, number> = { faces: 0, poses: 0, colours: 0, search: 0, moves: 0, scramble: 0 };
   let since = 0;
@@ -259,7 +284,9 @@ export function createReader(networks: Networks, { width, height }: { width: num
       step('faces');
       const cube = tracker.next(faces);
       step('poses');
-      colours.push(await readColours(networks, picture, cube.faces));
+      const theirs = new Float32Array(FRAME_HUES);
+      colours.push(await readColours(networks, picture, cube.faces, theirs));
+      hues.push(theirs);
       step('colours');
       times.push(time);
       poses.push(cube.pose);
@@ -272,7 +299,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
     finish(onProgress?: (part: number) => void): ReadSolve {
       if (times.length < SHORTEST_VIDEO * FRAMES_PER_SECOND) throw new ReadError('too-short');
       if (seen < LEAST_SEEN) throw new ReadError('no-cube');
-      const { ms: after, ...solve } = solveOf({ times, facing: Int8Array.from(facing), poses, colours, seen }, { onProgress });
+      const { ms: after, ...solve } = solveOf({ times, facing: Int8Array.from(facing), poses, colours, hues, seen }, { onProgress });
       return { ...solve, ms: { ...ms, ...after } };
     },
   };

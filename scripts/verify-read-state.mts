@@ -39,7 +39,7 @@ import { createLikeliest } from '@/lib/video-reader/likeliest-cube';
 import { flipPicture, unmirrored } from '@/lib/video-reader/live-reader';
 import { openNetworks } from '@/lib/video-reader/networks';
 import { withHalf, type AnyPicture, type Box, type Layer, type Picture } from '@/lib/video-reader/picture';
-import { FRAME_COLOURS, FRAME_HUES, NO_HUE, readColours } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, readColours } from '@/lib/video-reader/read-colours';
 import { cubeStateOf, faceletsOf, scrambleTo } from '@/lib/video-reader/reader';
 import { UNKNOWN } from '@/lib/video-reader/read-state';
 import type * as ShownCube from './shown-cube.mts';
@@ -74,16 +74,16 @@ const golden = (name: string) => { const { dtype, file } = manifest.find((entry)
 async function seenAs(name: string): Promise<Seen> {
   if (name.startsWith('cube')) {
     // 30 frames a second; the app reads every other one.
-    const of = ['golden-red-orange', name.slice(4)], hsv = numbers('float32', ...of, 'hsv.bin'), size = hsv.length / (FRAME_HUES * 3), frames = size >> 1;
+    const of = ['golden-red-orange', name.slice(4)], hsv = numbers('float32', ...of, 'hsv.bin'), size = hsv.length / (MOST_SEEN * CELLS * 3), frames = size >> 1;
     const everyOther = <A extends Int8Array | Uint8Array | Float32Array>(values: A): A => { const each = values.length / size; return values.filter((_, i) => Math.floor(i / each) % 2 === 0).subarray(0, frames * each) as A; };
     return {
       facing: everyOther(numbers('int8', ...of, 'R.bin')), logs: everyOther(numbers('float32', ...of, 'lp.bin')),
-      hues: everyOther(Float32Array.from({ length: hsv.length / 3 }, (_, i) => (hsv[i * 3 + 1] >= 120 ? hsv[i * 3] : NO_HUE))),
+      hues: everyOther(hsv.filter((_, i) => i % 3 < 2).map((value, i) => (i % 2 ? value / 255 : value))),
       states: everyOther(numbers('uint8', ...of, 'state.bin')), frames, second: FRAMES_PER_SECOND,
     };
   }
   const states = golden('state') as Uint8Array, frames = states.length / FACELETS;
-  if (name === 'sample') return { facing: golden('R') as Int8Array, logs: golden('lp') as Float32Array, hues: new Float32Array(frames * FRAME_HUES).fill(NO_HUE), states, frames, second: FRAMES_PER_SECOND };
+  if (name === 'sample') return { facing: golden('R') as Int8Array, logs: golden('lp') as Float32Array, hues: new Float32Array(frames * FRAME_HUES), states, frames, second: FRAMES_PER_SECOND };
   return { ...await throughNetworks(name), states, frames, second: FRAMES_PER_SECOND };
 }
 
@@ -153,15 +153,15 @@ const spread = (values: number[]) => `${within(values, 0.5).toFixed(1)} s, 90 % 
 const { createShownCube } = await import(new URL('./shown-cube.mts', import.meta.url).href) as typeof ShownCube;
 const { LONG, runs, stateAt, sources, views, misread } = createShownCube({ facing, logs, states, frames, second }, { byLight: OF.startsWith('cube') || OF === 'red', long: OF.startsWith('cube') ? 1 : 1.5, misreads: Number(option('misreads') ?? 1), chance });
 type Shown = { facing: Int8Array; logs: Float32Array; hues: Float32Array };
-const NOTHING: Shown = { facing: new Int8Array(MOST_SEEN).fill(-1), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES).fill(NO_HUE) };
+const NOTHING: Shown = { facing: new Int8Array(MOST_SEEN).fill(-1), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES) };
 /** `state` as it would be read on that frame, tipped over by `tipped`. */
 function shownOn(frame: number, state: Uint8Array, tipped: number, salt: number): Shown {
-  const out: Shown = { facing: facing.slice(frame * MOST_SEEN, (frame + 1) * MOST_SEEN), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES).fill(NO_HUE) };
+  const out: Shown = { facing: facing.slice(frame * MOST_SEEN, (frame + 1) * MOST_SEEN), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES) };
   sources(frame, state, tipped, salt).forEach((from, cell) => {
     if (!from) return;
     const start = from[0] * FRAME_COLOURS + from[1] * COLOURS;
     out.logs.set(logs.subarray(start, start + COLOURS), cell * COLOURS);
-    out.hues[cell] = hues[from[0] * FRAME_HUES + from[1]];
+    out.hues.set(hues.subarray(from[0] * FRAME_HUES + from[1] * 2).subarray(0, 2), cell * 2);
   });
   return out;
 }

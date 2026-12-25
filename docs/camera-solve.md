@@ -122,7 +122,8 @@ corners held to the camera, in any order, show all of it.
   the screen goes on asking for the other sides.
 - **Red and orange** (`red-orange.ts`): on some cubes the network takes one for
   the other most of the time. Their two hues are then told apart by the cube's
-  own, and a second reading with these goes on beside the first. The one that
+  own ([video-solve.md](video-solve.md), Red and orange), and a second reading
+  with these goes on beside the first. The one that
   fits a cube better is taken, and nothing is told while they disagree. The
   follower goes on with the same border.
 - **The cube last known** is tried first: after a solve, with another scramble,
@@ -198,6 +199,12 @@ way up is taken once, when the camera opens.
 A mirrored picture is told by the cube's own colours: the scramble is looked
 for both as it is and turned left for right, and the frames are turned back
 when the second fits. Set for the first frames, never changed in a solve.
+
+Red and orange are told apart anew for the solve too, by its own cells, and the
+turns looked for both ways when that changes anything. Learning the two hues
+from the cube's known state before the start was tried: the border came out
+the same or a little worse, as often only a corner of the cube is seen then, with
+no red or orange on it, or a finger where one should be.
 
 ### Memory for a two-minute solve
 

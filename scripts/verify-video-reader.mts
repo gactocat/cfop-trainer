@@ -1,5 +1,5 @@
 // Run with Node 24:
-// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>]]
+// node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>] | --red-orange]
 //
 // The video reader (src/lib/video-reader) against the reference it was
 // ported from. The folder is Cube Researcher's hand-over, which holds a
@@ -29,10 +29,13 @@ import { crossMade, holdPath, solverView } from '@/lib/video-reader/how-held';
 import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
 import { cutBox, cutMapped, fourPointMap, type Box, type Layer, type LayeredPicture, type Picture } from '@/lib/video-reader/picture';
-import { FRAME_HUES, logLikelihoods, NO_HUE, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_HUES, logLikelihoods, soften } from '@/lib/video-reader/read-colours';
+import { solveToldAnew } from '@/lib/video-reader/red-orange';
 import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, solveOf, type ReadSolve } from '@/lib/video-reader/reader';
+import { netTurns } from '@/lib/video-reader/search-between';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
+import { ReadError } from '@/lib/video-reader/read-error';
 import { createLiveReader, flipPicture, type LiveCube } from '@/lib/video-reader/live-reader';
 import { createCubeTracker, MOVED } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
@@ -40,7 +43,7 @@ import { writeSolve } from '@/lib/video-reader/write-solve';
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith('--'));
 if (!folder) {
-  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>]]');
+  console.error('usage: verify-video-reader.mts <hand-over folder> [--steps | --chain | --live | --live-behind | --live-mirrored | --hand | --small[=<part>:<short side>] | --far[=<px>[:<width>x<height>]] | --guide | --guide-live[=<case>] | --red-orange]');
   process.exit(1);
 }
 const at = (...names: string[]) => join(resolve(folder), ...names);
@@ -483,6 +486,42 @@ async function hand() {
   }
 }
 
+/**
+ * Red and orange told anew, on five solves with a cube whose red mostly reads
+ * as orange (numbers only, 30 frames a second): the border and the logs of
+ * the reference's own, then the turns, from every other frame and from all.
+ */
+async function redOrange() {
+  const right: Record<string, number> = {};
+  for (const n of [1, 2, 3, 4, 5]) {
+    const numbers = <T extends keyof typeof TYPES>(name: string, dtype: T) => { const file = readFileSync(at('golden-red-orange', String(n), name)); return new TYPES[dtype](file.buffer.slice(file.byteOffset, file.byteOffset + file.length)) as InstanceType<(typeof TYPES)[T]>; };
+    const info = json<{ scramble: string; border: number }>('golden-red-orange', String(n), 'info.json'), facing = numbers('R.bin', 'int8'), logs = numbers('lp.bin', 'float32'), wantedLogs = numbers('lp_split.bin', 'float32'), move = numbers('move.bin', 'int8');
+    const hues = numbers('hsv.bin', 'float32').filter((_, i) => i % 3 < 2).map((value, i) => (i % 2 ? value / 255 : value)), frames = facing.length / 3;
+    const anew = solveToldAnew({ facing, logs, hues })!;
+    // Pale cells are the network's here, the reference tells them anew too.
+    let most = 0, told = 0;
+    for (let i = 0; i < logs.length; i++) if (anew.logs[i] !== logs[i]) [most, told] = [Math.max(most, Math.abs(anew.logs[i] - wantedLogs[i])), told + 0.5];
+    say('red', `${n}: the border at ${anew.border.toFixed(1)} (${info.border}), ${told} cells told anew, within ${small(most)} of the reference's; ${(anew.changed * 100).toFixed(0)} % of the reds and oranges change`);
+    assert.ok(Math.abs(anew.border - info.border) < 0.06 && most < 1e-4 && told > 1000);
+    const start = faceletsOf(applyFaceTurns(SOLVED, info.scramble));
+    for (const every of [2, 1]) for (const from of [undefined, start]) for (const both of [false, true]) {
+      const kept = Array.from({ length: Math.ceil(frames / every) }, (_, i) => i * every), rows = (values: Float32Array) => { const size = values.length / frames; return kept.map((frame) => values.subarray(frame * size, (frame + 1) * size)); };
+      const name = `${30 / every} frames, scramble ${from ? 'known' : 'not known'}, ${both ? 'told anew too' : 'as they were'}`;
+      right[name] ??= 0;
+      try {
+        const solve = solveOf({ times: kept.map((frame) => frame / 30), facing: Int8Array.from(kept.flatMap((frame) => [...facing.subarray(frame * 3, frame * 3 + 3)])), poses: kept.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as Mat3), colours: rows(logs), hues: both ? rows(hues) : undefined, seen: kept.length }, { from, searchAgain: !!from });
+        const same = netTurns(solve.turns.map(({ face, amount }) => FACELET_FACES.indexOf(face) * 3 + amount - 1)) === netTurns(move);
+        if (same) right[name]++;
+        else assert.ok(solve.fit < DOUBTFUL_FIT, `${n}, ${name}: other turns, and not said to be doubtful`);
+      } catch (error) {
+        assert.ok(error instanceof ReadError, String(error));
+      }
+    }
+  }
+  for (const [name, count] of Object.entries(right)) say('red', `${name}: every turn right in ${count} of 5`);
+  assert.ok(right['30 frames, scramble known, told anew too'] === 5 && right['15 frames, scramble known, told anew too'] >= 3);
+}
+
 // --- The scramble's guide, by the video played backwards: from solved to scrambled in 93 turns
 
 /** Its turns, and on which frame each was made, counted from the end of the video. */
@@ -585,7 +624,7 @@ function sayGuided(name: string, { at, late, lost, longest, found }: Awaited<Ret
 }
 
 /** What the state's reader goes by on a frame; the reference keeps no hues. */
-const rawLogs = golden('lp', 'float32'), noHues = new Float32Array(FRAME_HUES).fill(NO_HUE);
+const rawLogs = golden('lp', 'float32'), noHues = new Float32Array(FRAME_HUES);
 const coloursOn = (frame: number) => ({ logs: rawLogs.subarray(frame * 162, frame * 162 + 162), hues: noHues });
 
 /** The follower on the reference's own faces and colours, so many cases in a few seconds. */
@@ -754,6 +793,7 @@ const PARTS: Record<string, () => Promise<void>> = {
     const [, px, width, height] = (only?.match(/=(\d+)(?::(\d+)x(\d+))?/) ?? []).map(Number);
     for (const far of px ? [{ px, width: width || 1920, height: height || 1920 }] : FAR) await live(nets, { far });
   },
+  '--red-orange': redOrange,
   '--guide': guide,
   '--guide-live': async () => { for (const name of only?.includes('=') ? [only.split('=')[1]] : Object.keys(GUIDED)) await guideLive(nets, name); },
 };

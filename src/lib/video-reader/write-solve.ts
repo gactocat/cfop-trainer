@@ -133,8 +133,10 @@ export function writeSolve(turns: readonly FrameTurn[], path: readonly Hold[], t
   const seconds = (frame: number) => times[frame];
   const changes: HoldChange[] = [];
   for (let frame = 1; frame < path.length; frame++) if (path[frame] !== path[frame - 1]) changes.push({ frame, rotation: holdRotation(path[frame - 1], path[frame]) });
-  const rotations = [...changes];
-  const moves = movesOf(turns, rotations, path);
+  const own = [...changes];
+  const moves = movesOf(turns, own, path);
+  // After the last turn the cube is put down, which is no part of the solve.
+  const last = turns[turns.length - 1].frame, rotations = own.filter(({ frame }) => frame <= last), after = own.filter(({ frame }) => frame > last);
 
   // Each move's own stretch of time, none over the one before.
   const middles = moves.map((move) => move.turns.reduce((sum, turn) => sum + seconds(turn.frame), 0) / move.turns.length);
@@ -147,7 +149,7 @@ export function writeSolve(turns: readonly FrameTurn[], path: readonly Hold[], t
   });
 
   // The holds, in time: a move's own change in the middle of its stretch.
-  const left = [...changes];
+  const left = changes.filter((change) => !after.includes(change));
   const timed: { t: number; rotation: number }[] = [];
   moves.forEach((move, i) => {
     if (move.kind === 'turn') return;

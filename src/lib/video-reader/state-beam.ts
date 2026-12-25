@@ -42,8 +42,8 @@ function hashes() {
 /** Scores are ranked in bins this wide apart: 60 below the best is out of any search. */
 const BINS = 4096;
 const RANGE = 60;
-/** A score and a candidate's number in one float, so that numbers can be sorted: 2^18 candidates. */
-const NUMBER = 262144;
+/** A score and a candidate's number in one float, so that numbers can be sorted: 2^20 candidates, as many as 24,000 states have. */
+const NUMBER = 1048576;
 
 /** How each state kept came from the one before. */
 export interface BeamStep {
