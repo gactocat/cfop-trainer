@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { isNativeApp, nativeSessionStorage } from '@/lib/native';
+import { createRenewal, isRenewal } from '@/lib/session-renewal';
 
 export const isAuthConfigured = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 let client: SupabaseClient | null = null;
@@ -59,6 +60,12 @@ export async function forgetStoredSession(): Promise<void> {
   else try { window.localStorage.removeItem(sessionKey()); } catch { /* nothing to remove */ }
 }
 
+const supabaseFetch: typeof fetch = (input, init) => fetch(input, {
+  ...init, cache: 'no-store',
+  signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+});
+const renew = createRenewal();
+
 export function getSupabase(): SupabaseClient | null {
   if (!isAuthConfigured) return null;
   client ??= createClient(
@@ -72,10 +79,7 @@ export function getSupabase(): SupabaseClient | null {
         ...(isNativeApp() ? { storage: notedSessionStorage } : {}),
       },
       global: {
-        fetch: (input, init) => fetch(input, {
-          ...init, cache: 'no-store',
-          signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-        }),
+        fetch: (input, init) => (isRenewal(input) ? renew(() => supabaseFetch(input, init)) : supabaseFetch(input, init)),
       },
     },
   );

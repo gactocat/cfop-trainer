@@ -269,6 +269,12 @@ the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
   only when the server refuses it, so one still stored is still theirs, and
   storage that cannot be read says nothing about who is signed in.
   Nothing is sent until it is renewed.
+- **Only Auth ends a session.** Supabase's client also removes the stored
+  session when a renewal is answered "too many requests" (429), or refused by a
+  gateway on the way. `lib/session-renewal.ts` lets it see a refusal only when
+  Auth names one of its reasons for a session that is over; the rest it takes
+  for a server's trouble. The session stays, and is tried again, at most every
+  ten seconds and then after a minute.
 - **A good token refused.** On the first requests after a quiet time PostgREST
   now and then answers 401, `PGRST303`, to a token just renewed, while others
   with the same token pass in the same second. Most likely it is

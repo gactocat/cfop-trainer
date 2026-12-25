@@ -101,7 +101,11 @@ async function device() {
   const rows = new Map<string, Row | null>([[ANN.id, { data: { ...seed?.account }, revision: 1, writeId: '', updated_at: at() }], [BEN.id, null]]);
   const saves: { by: string; data: string }[] = [];
   const errors: string[] = [];
-  const server = { answers: true, refuses: false, refusesAfter: 0, gone: false, developer: false };
+  const server = {
+    answers: true, refuses: false, refusesAfter: 0, gone: false, developer: false,
+    /** Said to a renewal in place of Auth's own answer, and how often it was. */
+    notAuth: null as { status: number; body: object } | null, notRenewed: 0,
+  };
   /** How many more times a request is turned away though its token is good, by its name (is_developer, ...), as PostgREST does now and then after a quiet time. */
   const refusals: Record<string, number> = {};
   /** Documents loaded in the page open now. */
@@ -115,6 +119,7 @@ async function device() {
     const json = (value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
     if (pathname.startsWith('/auth/v1/token')) {
       if (server.refuses && server.refusesAfter) await new Promise((resolve) => { setTimeout(resolve, server.refusesAfter); });
+      if (server.notAuth && request.url().includes('grant_type=refresh_token')) { server.notRenewed++; return json(server.notAuth.body, server.notAuth.status); }
       if (server.refuses) return json({ code: 'refresh_token_not_found', error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }, 400);
       return json([ANN, BEN].find(({ id, user }) => [id, user.email].some((name) => request.postData()?.includes(name)))!.session());
     }
@@ -331,6 +336,25 @@ async function refused(d: Device, after = 0) {
   assert.equal(d.saves.filter(({ data }) => data.includes(String(kept.find((s) => s !== GUESTS)))).length, 0);
 }
 
+/** A renewal refused by something other than Auth's word that the session is over: she stays signed in, and what she changes is sent once it is renewed, by itself. */
+async function notRenewed(d: Device, status: number, body: object) {
+  await d.home();
+  d.server.notAuth = { status, body };
+  await d.visit(PAGES.case);
+  await looks(d.page, 'hers', 8000);
+  await until('the renewal is refused', () => d.server.notRenewed > 0);
+  await moved(d.page);
+  const starred = starredOn(d.data());
+  await star(d.page);
+  await until('the star is kept on the device', async () => (await d.copy())?.waits);
+  const asked = d.server.notRenewed;
+  d.server.notAuth = null;
+  await until('renewed, and the star sent', () => starredOn(d.data()) !== starred, 70_000);
+  await looks(d.page, 'hers');
+  assert.equal(await said(d.page), 0, 'nothing is said');
+  return `refused ${asked} times`;
+}
+
 const cases: Record<string, (d: Device) => Promise<string | void>> = {
   offline: (d) => practises(d, 'connection'),
   unanswered: (d) => practises(d, 'server'),
@@ -388,6 +412,9 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
   refused: (d) => refused(d),
   /** Refused after her page has shown and moved to its URL in her language. */
   refusedLate: (d) => refused(d, 1500),
+  /** Too many requests, and a gateway's 401 on the way to Auth. */
+  tooMany: (d) => notRenewed(d, 429, { code: 429, error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' }),
+  gateway: (d) => notRenewed(d, 401, { message: 'Unauthorized' }),
   /** The account was deleted on another device: found out with a session that has not ended. */
   async deleted(d) {
     await d.home(1800);

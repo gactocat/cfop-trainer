@@ -10,6 +10,7 @@ import { createSelectionPresetsStore } from '@/lib/selection-presets-store';
 import { getSnapshot as getLocale, setLocale } from '@/lib/locale-store';
 import type { AccountData } from '@/lib/account-data';
 import { DATA_KEYS, parseAccountData } from '@/lib/account-data';
+import { createRenewal } from '@/lib/session-renewal';
 
 const guest = new Map<string, string>();
 // Guest data is the account document's keys; device notes such as the solve
@@ -189,4 +190,42 @@ assert.deepEqual(guestData(guest), guestData(originalGuest));
 assert.throws(() => parseAccountData({ 'unrelated-secret': 'no' }));
 assert.throws(() => parseAccountData({ [key]: [] }));
 activateGuestStorage();
-console.log(`Verified guest/account isolation, import, locale/presets, offline guard, retries, serial writes, merged conflicts and stale responses (${saveCount} save attempts).`);
+
+// A renewal's answer. Only Auth's own word that the session is over is handed
+// on as a refusal; the rest is a server's trouble (503), which keeps it.
+for (const [what, status, body, handedOn] of [
+  ['renewed', 200, '{"access_token":"a"}', 200],
+  ['the token is gone', 400, '{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}', 400],
+  ['the same, as newer versions of the API name it', 400, '{"code":"refresh_token_already_used","message":"Already Used"}', 400],
+  ['the session ended', 400, '{"error_code":"session_expired"}', 400],
+  ['the user is gone', 403, '{"error_code":"user_not_found"}', 403],
+  ['banned', 400, '{"error_code":"user_banned"}', 400],
+  ['too many', 429, '{"code":429,"error_code":"over_request_rate_limit"}', 503],
+  ['two at once', 409, '{"code":409,"error_code":"conflict"}', 503],
+  ['a gateway', 401, '{"message":"Unauthorized"}', 503],
+  ['a gateway\'s page', 403, '<html>Forbidden</html>', 503],
+  ['no words', 401, '', 503],
+  ['a paused project', 540, '', 503],
+] as const) {
+  const answer = await createRenewal()(async () => new Response(body, { status }));
+  assert.equal(answer.status, handedOn, what);
+  if (handedOn !== 503) assert.equal(await answer.text(), body, `${what}: as it was said`);
+}
+{
+  // Asked again later, and seldom: not at each of the client's quick tries.
+  let now = 0, asked = 0, status = 429;
+  const renew = createRenewal(() => now);
+  const ask = async () => { asked++; return new Response('{}', { status }); };
+  // The client waits 0.2 s, then twice as long each time.
+  for (const at of [0, 200, 600, 1400, 3000, 6200, 12_600, 25_400]) { now = at; assert.equal((await renew(ask)).status, 503); }
+  assert.equal(asked, 3, 'eight tries, three requests');
+  now = 90_000; status = 200;
+  assert.equal((await renew(ask)).status, 200);
+  assert.equal((await renew(ask)).status, 200, 'no rest after an answer');
+  // A server's own trouble is tried again as before.
+  status = 500; asked = 0;
+  await renew(ask); await renew(ask);
+  assert.equal(asked, 2);
+  await assert.rejects(renew(async () => { throw new TypeError('Failed to fetch'); }), TypeError, 'no answer at all stays that');
+}
+console.log(`Verified guest/account isolation, import, locale/presets, offline guard, retries, serial writes, merged conflicts, stale responses and which refusals end a session (${saveCount} save attempts).`);
