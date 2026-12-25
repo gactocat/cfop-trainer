@@ -116,6 +116,11 @@ export function pageDrawn(href: string) {
   waiting?.();
 }
 
+/** The page shown gets another URL in place (its language's, LocaleUrl): the same entry, where it was scrolled. */
+export function pageRenamed(href: string) {
+  if (entries[index]) entries[index].href = href;
+}
+
 function onClick(event: MouseEvent) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.('a[href]');

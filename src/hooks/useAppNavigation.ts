@@ -2,7 +2,7 @@
 
 import { usePathname as useNextPathname, useRouter as useNextRouter } from 'next/navigation';
 import { useMemo } from 'react';
-import { useLocale } from '@/hooks/useLocale';
+import { useLinkLocale } from '@/hooks/useLinkLocale';
 import { appPath, localizeHref } from '@/lib/locale-path';
 
 // Next.js's usePathname and useRouter as the app's pages use them: the path
@@ -15,7 +15,7 @@ export function usePathname(): string {
 
 export function useRouter(): ReturnType<typeof useNextRouter> {
   const router = useNextRouter();
-  const { locale } = useLocale();
+  const locale = useLinkLocale();
   return useMemo(() => ({
     ...router,
     push: (href, options) => router.push(localizeHref(href, locale), options),

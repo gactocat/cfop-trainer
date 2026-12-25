@@ -19,6 +19,8 @@ let pageLocale: PathLocale | null = null;
 // nothing is chosen (the account whose choice it was signed out), that URL
 // says nothing of the reader's language. In memory only.
 let followingPath: string | null = null;
+// The language the links led to when the connection was last there. In memory only.
+let linkLocale: Locale | null = null;
 const listeners = new Set<() => void>();
 
 function isLocale(value: unknown): value is Locale {
@@ -129,6 +131,20 @@ export function notePublicPage(pathname: string, locale: PathLocale | null): voi
   listeners.forEach((l) => l());
 }
 
+/**
+ * Without a connection, the language the links lead to, or null: the one
+ * shown. The pages they lead to are on the device in the language they were
+ * in when the connection ended (Next.js fetches a link's page ahead), so a
+ * language chosen since changes the words, not the links.
+ */
+export const getLinkLocaleSnapshot = (): Locale | null => (navigator.onLine ? null : linkLocale);
+export const getServerLinkLocaleSnapshot = (): Locale | null => null;
+
+/** Notes the language the links lead to, while there is a connection (LocaleUrl). */
+export function noteLinkLocale(locale: Locale): void {
+  if (navigator.onLine) linkLocale = locale;
+}
+
 export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -150,3 +166,8 @@ subscribeData(() => {
   chosen = undefined;
   listeners.forEach((listener) => listener());
 });
+
+// The links and the URL go by the connection too.
+if (typeof window !== 'undefined') {
+  for (const change of ['online', 'offline']) window.addEventListener?.(change, () => { listeners.forEach((listener) => listener()); });
+}

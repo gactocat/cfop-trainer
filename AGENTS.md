@@ -78,9 +78,13 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), and `verify-locale-pages.mts` (the pages under /es,
+under the pointer), `verify-locale-pages.mts` (the pages under /es,
 /fr, /vi, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
-following the language shown; Japanese filling its lines).
+following the language shown; Japanese filling its lines), and
+`verify-language-change.mts` (after a change of language, in Chromium and
+WebKit: offline a link or a load gives the page asked for, or the top page, never one
+under another's URL; the URL follows after a press or once online, and the page
+stays where it was scrolled).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -242,7 +246,9 @@ nothing on this machine from a fault of the app.
   their `*_IDS` arrays.
 - `public/sw.js` — hand-written service worker (network-first navigations and
   Web Workers, stale-while-revalidate assets; RSC requests never cached, as an
-  earlier deploy's payload loads its modules, `docs/deploys.md`). Bump `CACHE_NAME` if you change what it caches.
+  earlier deploy's payload loads its modules, `docs/deploys.md`; offline a page
+  it lacks is redirected to its copy in another language, else to the top page,
+  `docs/i18n.md`). Bump `CACHE_NAME` if you change what it caches.
   It leaves `/_vercel/` and scripts outside `/_next/` (Web Analytics, served
   from a per-project path on cfop.app) to the network.
 - `src/components/WebAnalytics.tsx` — Vercel Web Analytics, page views only,

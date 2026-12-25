@@ -19,9 +19,32 @@
 // stays in the tab even after Next.js turns the payload down for its build
 // id. A page then ran an earlier deploy's PllDetail against the current
 // CaseDetail and threw (2026-12-11 on /oll/OLL-10, 2026-12-12 on /pll/Ua).
+//
+// Offline, a page that is not here is never answered with another page under
+// its URL. A public page has a copy in each language (docs/i18n.md), and only
+// the ones opened are here: another language's copy is redirected to (the app
+// shows it in the language chosen), else the top page, each at its own URL.
 
 const CACHE_NAME = 'pll-manager-v12';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
+// The languages' folders: PATH_SEGMENTS in src/i18n/path-locales.ts
+// (scripts/verify-language-change.mts compares the two).
+const LANGUAGE_FOLDERS = ['es', 'fr', 'vi', 'ja', 'zh-hans'];
+const IN_FOLDER = new RegExp(`^/(?:${LANGUAGE_FOLDERS.join('|')})(?=/|$)`);
+
+/** What a page opened offline gets from the cache; undefined with nothing here. */
+async function offlinePage(req, url) {
+  const cache = await caches.open(CACHE_NAME);
+  const kept = await cache.match(req);
+  if (kept) return kept;
+  const page = url.pathname.replace(IN_FOLDER, '') || '/';
+  for (const folder of ['', ...LANGUAGE_FOLDERS.map((name) => `/${name}`)]) {
+    const copy = `${folder}${page === '/' && folder ? '' : page}${url.search}`;
+    if ((await cache.match(copy))?.ok) return Response.redirect(copy);
+  }
+  const top = await cache.match('/');
+  return top && url.pathname !== '/' ? Response.redirect('/') : top;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -86,8 +109,8 @@ self.addEventListener('fetch', (event) => {
           cache.put(req, fresh.clone());
           return fresh;
         } catch {
-          const cache = await caches.open(CACHE_NAME);
-          return (await cache.match(req)) || (req.mode === 'navigate' ? await cache.match('/') : undefined) || Response.error();
+          const kept = req.mode === 'navigate' ? await offlinePage(req, url) : await (await caches.open(CACHE_NAME)).match(req);
+          return kept || Response.error();
         }
       })(),
     );

@@ -494,6 +494,30 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('used: the next one is sent', () => starredOn(d.data()) !== next);
     assert.equal(d.loads, 1, 'on the same page');
   },
+  /** Her language changed without a connection: the links lead to the pages the device has, in its words, and it reaches the account. The app has no URLs by language. */
+  async language(d) {
+    await d.home(86_400);
+    await d.visit('/');
+    await looks(d.page, 'hers');
+    if (!APP) await d.page.waitForURL(`${BASE}/es`);
+    const list = d.page.locator('main a[href*="/pll"]').first();
+    await d.page.waitForLoadState('networkidle');
+    const led = await list.getAttribute('href');
+    assert.equal(led, APP ? '/pll/' : '/es/pll');
+    await d.network(false);
+    await d.page.locator('[data-ui="Select"] select').first().selectOption('ja');
+    await d.page.waitForFunction(() => document.documentElement.lang === 'ja');
+    assert.equal(await list.getAttribute('href'), led, 'the links lead where they did');
+    await press(list);
+    await d.page.waitForURL(`${BASE}${led}`);
+    await d.page.waitForFunction(() => /[\u3040-\u30ff]/.test(document.querySelector('main h1')?.textContent ?? ''));
+    assert.ok(await d.page.locator('main a[href*="/pll/T"]').count() > 0, 'the list pressed');
+    await d.network(true);
+    if (!APP) await d.page.waitForURL(`${BASE}/ja/pll`);
+    await until('the language reaches the account', () => d.data()?.[LOCALE] === 'ja', 70_000);
+    assert.equal(d.page.url(), `${BASE}${APP ? '/pll/' : '/ja/pll'}`);
+    assert.equal(d.loads, 1, 'on the same page');
+  },
   /** The browser says offline: signing in is tried all the same. Without an answer the form says so, and with one she is in. */
   async saysOffline(d) {
     await d.put(null, seed!.guest);
