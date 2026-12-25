@@ -67,8 +67,8 @@ jobs:
           node scripts/verify-deploy-watch.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
           node scripts/verify-cube-look.mts http://localhost:3000
-          node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000
+          node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
       - run: npm run build:ios:web
