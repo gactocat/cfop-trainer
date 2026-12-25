@@ -67,7 +67,13 @@ new cache name drops what the earlier one kept.
 - A chunk that fails to load (`ChunkLoadError`) reloads the page, at most
   once per build in a tab (`sessionStorage`), and not while a solve is
   timed or a save is on its way. A connected cube does not hold it: the
-  page is broken, and loading it whole is the way out.
+  page is broken, and loading it whole is the way out. `/api/build` is asked
+  first. With a newer build the file is gone, and the page is loaded at once.
+  With the same one it was lost on the way, or Safari stopped it: Safari ends
+  all that a page still loads as soon as the person goes on to another page,
+  and tells the page so while the next one is awaited. A reload then took them
+  back. So the page is loaded only if it is still there five seconds later,
+  and never once `beforeunload` has come (iPhone's Safari does not send it).
 
 The iOS app carries its own files (`webDir: 'out'`, no `server.url`), so
 its code never mixes; nothing of this runs there, and `/api/build` is not

@@ -14,10 +14,16 @@
 // on its way or a smart cube is connected (lib/leave-guard.ts); the first
 // move after that is a full load.
 //
-// A chunk that fails to load (a newer deploy has removed it) reloads the
-// page once per build, unless a timed solve or a save holds (a cube does
-// not: the page is broken); the next move loads its page whole in any case. Nothing runs in the iOS app, which carries its
-// own files, or under `next dev`. See docs/deploys.md.
+// A chunk that fails to load reloads the page once per build, unless a timed
+// solve or a save holds (a cube does not: the page is broken); the next move
+// loads its page whole in any case. The build that is out is asked for
+// first. A newer one has removed the file: the page is loaded at once.
+// Otherwise the file is still there, and Safari may only have stopped it, as
+// it does with all a page still loads once the person goes on to another: a
+// reload then took them back. So the page is loaded only if it stays.
+//
+// Nothing runs in the iOS app, which carries its own files, or under
+// `next dev`. See docs/deploys.md.
 
 import { getTimerFocus } from '@/lib/timer-focus';
 import { leaveHeld, linkHeld } from '@/lib/leave-guard';
@@ -31,6 +37,8 @@ const USE_GAP_MS = 5 * 60_000;
 const RETURN_GAP_MS = 60_000;
 /** The longest a click waits for a check on its way. */
 const HOLD_MS = 1000;
+/** A page that lost a chunk no deploy removed is not being left if it is still here after this long. */
+const STAY_MS = 5000;
 /** The build a chunk error last reloaded, in this tab. */
 const CHUNK_RELOAD_KEY = 'pll-app:chunk-reload:v1';
 
@@ -38,21 +46,29 @@ let started = false;
 let stale = false;
 let lastCheck = 0;
 let checking: Promise<void> | null = null;
+/** A chunk was lost, and what to do about it is being found out. */
+let broken = false;
+/** Another page is on its way in place of this one (iPhone's Safari does not say). */
+let leaving = false;
 /** The page shown, as path and query, for back and forward. */
 let shown = '';
 /** A link clicked again after its check: let through. */
 let passing: Element | null = null;
 
+/** Whether a newer build is out; throws without an answer. */
+async function newerBuild(): Promise<boolean> {
+  const response = await fetch(ENDPOINT, { cache: 'no-store' });
+  // Anything but the id (an error page, an offline answer) says nothing.
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw new Error('no build id');
+  const id = (await response.text()).trim();
+  return id !== '' && id.length < 200 && id !== BUILD_ID;
+}
+
 function check(gap: number) {
   if (stale || checking || getTimerFocus() || performance.now() - lastCheck < gap) return;
   lastCheck = performance.now();
-  checking = fetch(ENDPOINT, { cache: 'no-store' })
-    .then(async (response) => {
-      // Anything but the id (an error page, an offline answer) says nothing.
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw new Error('no build id');
-      const id = (await response.text()).trim();
-      if (id && id.length < 200 && id !== BUILD_ID) stale = true;
-    })
+  checking = newerBuild()
+    .then((newer) => { if (newer) stale = true; })
     // No answer (the network not back yet after a sleep): the next use asks
     // again, rather than a few minutes of moves in a tab that may be old.
     .catch(() => { lastCheck = -Infinity; })
@@ -126,7 +142,16 @@ function onChunkError(reason: unknown) {
   if (!isChunkError(reason)) return;
   // The next move loads its page whole in any case.
   stale = true;
-  if (!mayReload()) return;
+  if (broken) return;
+  broken = true;
+  newerBuild().then((newer) => {
+    if (newer) reloadOnce();
+    else setTimeout(reloadOnce, STAY_MS);
+  }, () => { broken = false; });
+}
+
+function reloadOnce() {
+  if (leaving || !mayReload()) return;
   try {
     if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === BUILD_ID) return;
     sessionStorage.setItem(CHUNK_RELOAD_KEY, BUILD_ID);
@@ -156,6 +181,9 @@ export function startDeployWatch() {
   window.addEventListener('focus', () => check(RETURN_GAP_MS));
   window.addEventListener('pointerdown', () => check(USE_GAP_MS), { capture: true, passive: true });
   window.addEventListener('keydown', () => check(USE_GAP_MS), { capture: true, passive: true });
+  window.addEventListener('beforeunload', () => { leaving = true; });
+  // Come back to, kept as it was.
+  window.addEventListener('pageshow', () => { leaving = false; });
   window.addEventListener('error', (event) => onChunkError(event.error));
   window.addEventListener('unhandledrejection', (event) => onChunkError(event.reason));
 }

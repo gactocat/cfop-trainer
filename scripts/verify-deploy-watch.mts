@@ -9,8 +9,14 @@
 // - with a cube connected, a link and back stay client-side and the cube
 //   stays connected;
 // - after the cube is disconnected, the first link is a full load.
+// And a part of the page that fails to load, in Chromium and WebKit:
+// - going on to another page while it loads gets there (Safari stops it as
+//   the page is left, which is no file gone), also where nothing says that
+//   the page is being left, as on an iPhone;
+// - gone with a newer build, the page loads itself anew at once;
+// - lost on the way, it does so once the page has stayed.
 import assert from 'node:assert/strict';
-import { chromium, type Page } from 'playwright';
+import { chromium, webkit, type Page, type Route } from 'playwright';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
@@ -172,5 +178,64 @@ async function follow(page: Page, selector: string, to: string) {
 }
 
 await browser.close();
+
+/** A case's page whose 3D cube's code, asked for once the page has loaded, is held; and every page asked for. */
+async function openHeld(type: typeof chromium, silent: boolean) {
+  const browser = await type.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
+  // iPhone's Safari has no such event.
+  if (silent) await context.addInitScript(() => window.addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), true));
+  const own = await (await fetch(`${BASE}${CASE}`)).text();
+  const held: Route[] = [];
+  let holds = true;
+  await context.route('**/_next/static/chunks/*.js', (route) => {
+    if (!holds || own.includes(new URL(route.request().url()).pathname)) return route.continue();
+    held.push(route);
+  });
+  const pages: string[] = [];
+  const page = await context.newPage();
+  page.on('request', (request) => { if (request.isNavigationRequest()) pages.push(new URL(request.url()).pathname); });
+  await page.goto(`${BASE}${CASE}`, { waitUntil: 'commit' });
+  await until(() => held.length > 0, 'the 3D cube\'s code is asked for');
+  // The effects of the drawing that asked for it have all run.
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+  /** Every part held is answered so, and what is asked for from now on goes through. */
+  const answer = async (how: (route: Route) => Promise<void>) => { holds = false; await Promise.all(held.splice(0).map((route) => how(route).catch(() => {}))); };
+  return { browser, context, page, pages, answer };
+}
+const CASE = '/f2l/F2L-1';
+async function until(test: () => boolean, what: string) {
+  for (const end = Date.now() + 15_000; Date.now() < end; await new Promise((ok) => setTimeout(ok, 50))) if (test()) return;
+  assert.fail(`not within 15 s: ${what}`);
+}
+
+for (const type of [chromium, webkit]) {
+  const name = type.name();
+  for (const silent of [false, true]) {
+    const { browser, context, page, pages } = await openHeld(type, silent);
+    // The next page takes a second to answer, in which this one still runs.
+    await context.route(`${BASE}/oll`, async (route) => { await new Promise((ok) => setTimeout(ok, 1000)); await route.continue(); });
+    await page.evaluate(() => { location.href = '/oll'; });
+    await page.waitForURL(`${BASE}/oll`, { waitUntil: 'commit' }).catch(() => {});
+    assert.deepEqual(pages, [CASE, '/oll'], `${name}${silent ? ', as on an iPhone' : ''}: going on to /oll while a part loads`);
+    await browser.close();
+  }
+  {
+    const { browser, context, pages, answer } = await openHeld(type, false);
+    await context.route('**/api/build', (route) => route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'a-newer-build\n' }));
+    await answer((route) => route.fulfill({ status: 404, body: '' }));
+    await until(() => pages.length > 1, `${name}: a page whose part is gone with a newer build loads itself anew`);
+    assert.deepEqual(pages, [CASE, CASE]);
+    await browser.close();
+  }
+  {
+    const { browser, pages, answer } = await openHeld(type, false);
+    await answer((route) => route.abort());
+    await until(() => pages.length > 1, `${name}: a page whose part was lost on the way loads itself anew`);
+    assert.deepEqual(pages, [CASE, CASE]);
+    await browser.close();
+  }
+  console.log(`ok: ${name}, a part of the page that does not load`);
+}
 assert.deepEqual(errors, [], 'page errors');
 console.log('ok: no page errors');

@@ -62,7 +62,8 @@ frame by frame, the same after a link, back and forward as on a load), and
 translation swaps the text for `<font>`, as Chrome's does),
 `verify-sw-rsc.mts` (the service worker leaves RSC requests to the network),
 `verify-deploy-watch.mts` (after a deploy, a move is a full page load, but
-not while a smart cube is connected),
+not while a smart cube is connected; moving on while a page still loads gets
+there in Safari too, and a page whose part does not load loads itself anew),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-share-cube.mts` (the share images' cube is the page's 3D cube),
