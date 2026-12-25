@@ -32,6 +32,8 @@ const CENTRE = 4;
 const TOLD = { lead: 5.5, frames: 5 };
 const FEW_TURNS = 2;
 const TOLD_TURNED = { lead: 7, frames: 6 };
+/** With a turn in it, the cube told so soon explains what was seen this well besides: how far it is below what the pieces, each by itself, would. A turn there was none of leaves stickers over. */
+const LEFT_OVER = 1.5;
 /** Not told so soon after a turn (frames): which way it went is clear once it is over. */
 const RESTED = 6;
 /** Sides of which something must have been seen for that to be possible. */
@@ -294,7 +296,7 @@ function createReader() {
 
   const sidesOf = ({ looks }: Way) => Array.from({ length: COLOURS }, (_, face) => looks.subarray(face * CELLS, (face + 1) * CELLS).some((n, i) => i !== 4 && n >= 2)).filter(Boolean).length;
 
-  interface Likeliest { facelets: Uint8Array; lead: number; wrong: number; way: Way }
+  interface Likeliest { facelets: Uint8Array; lead: number; wrong: number; left: number; way: Way }
   let last: Likeliest | null = null, since = 0;
   /** The likeliest cube over every way followed, and how far it is above another. */
   const decide = (): Likeliest | null => {
@@ -327,13 +329,13 @@ function createReader() {
       if (best - second < needed) break;
       likely = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a)).facelets;
     }
-    const { facelets, way } = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a));
+    const { facelets, way, score } = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a));
     let wrong = 0;
     for (let i = 0; i < FACELETS; i++) {
       const own = way.own.subarray(i * COLOURS, (i + 1) * COLOURS);
       if (Math.max(...own) - own[facelets[i]] > CLEARLY) wrong += i % CELLS === 4 ? FACELETS : 1;
     }
-    return last = { facelets, lead: best - Math.max(second, bound), wrong, way };
+    return last = { facelets, lead: best - Math.max(second, bound), wrong, left: way.score + way.fit - score, way };
   };
 
   return {
@@ -348,7 +350,7 @@ function createReader() {
       if (unseen) certain = { few: 0, many: 0 };
       else {
         const good = answer !== null && answer.wrong <= MOST_WRONG && answer.way.rested >= RESTED ? answer.lead : -1;
-        certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
+        certain = { few: good >= TOLD.lead && (!answer!.way.turned || (answer!.way.turned <= FEW_TURNS && answer!.left <= LEFT_OVER)) ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
       }
       const told = certain.few >= TOLD.frames || certain.many >= TOLD_TURNED.frames;
       return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit, way, border: null };
@@ -360,7 +362,9 @@ function createReader() {
 const KNOWN_SIDES = 3;
 const KNOWN_CELLS = 18;
 const KNOWN_WRONG = 2;
-/** So far above the same cube a turn on, which may show on a few stickers only; for this many frames. */
+/** What was seen may speak against it by no more than this in all: a cube some turns on differs on a few stickers of a corner, some of them not seen clearly. */
+const KNOWN_AGAINST = 8;
+/** So far above the same cube a turn or two on, which may show on a few stickers only; for this many frames. */
 const KNOWN_LEAD = 9;
 const KNOWN_FRAMES = 5;
 /** Where each facelet comes to when the whole cube is tipped over, each of the 24 ways. */
@@ -381,20 +385,25 @@ function createRecogniser(known: Uint8Array) {
     for (let i = 0; i < FACELETS; i++) out[to[i]] = state[i];
     return out;
   });
-  const same = lying(known), turned = Array.from({ length: TURNS }, (_, turn) => lying(turnFacelets(known, turn))).flat();
+  const turns = Array.from({ length: TURNS }, (_, turn) => turn), once = turns.map((turn) => turnFacelets(known, turn));
+  // Two turns of one face are one; those of opposite faces come twice.
+  const twice = once.flatMap((state, first) => turns.filter((turn) => Math.floor(turn / 3) !== Math.floor(first / 3)).map((turn) => turnFacelets(state, turn)));
+  const same = lying(known), turned = [...once, ...twice].flatMap(lying);
   let frames = 0;
   return ({ own, looks }: Way): boolean => {
     const seen = Array.from({ length: FACELETS }, (_, i) => i).filter((i) => i % CELLS !== 4 && looks[i] >= 2);
     const fits = (state: Uint8Array) => seen.reduce((sum, i) => sum + own[i * COLOURS + state[i]], 0);
-    const best = same.reduce((a, b) => (fits(b) > fits(a) ? b : a)), lead = fits(best) - Math.max(...turned.map(fits));
-    let right = 0, wrong = 0;
+    const best = same.reduce((a, b) => (fits(b) > fits(a) ? b : a)), its = fits(best);
+    let right = 0, wrong = 0, against = 0;
     for (const i of seen) {
       const most = Math.max(...own.subarray(i * COLOURS, (i + 1) * COLOURS)), off = most - own[i * COLOURS + best[i]];
+      against += off;
       if (off > CLEARLY) wrong++;
       else if (!off && most > Math.log(SHOWN)) right++;
     }
     const sides = new Set(seen.map((i) => Math.floor(i / CELLS))).size;
-    frames = sides >= KNOWN_SIDES && right >= KNOWN_CELLS && wrong <= KNOWN_WRONG && lead >= KNOWN_LEAD ? frames + 1 : 0;
+    const may = sides >= KNOWN_SIDES && right >= KNOWN_CELLS && wrong <= KNOWN_WRONG && against <= KNOWN_AGAINST;
+    frames = may && turned.every((state) => its - fits(state) >= KNOWN_LEAD) ? frames + 1 : 0;
     return frames >= KNOWN_FRAMES;
   };
 }
