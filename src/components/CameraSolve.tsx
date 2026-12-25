@@ -30,7 +30,6 @@ import { handSolve, type SolveRecord } from '@/lib/solve/solve-record';
 import { solveScreenOf, timerFaceOf } from '@/lib/solve/solve-screen';
 import { setTimerFocus } from '@/lib/timer-focus';
 import type { LiveRun, LiveStage, LiveThread, LiveView } from '@/lib/video-reader/live-client';
-import { DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import type { LiveTrouble } from '@/lib/video-reader/live-reader';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
 import { cameraChosen, CameraChooser, CameraPicture, ChooseCameraButton } from './CameraChooser';
@@ -609,7 +608,7 @@ function Result({ over, solves, onNext, onAgain }: { over: StoppedSolve; solves:
  * What is read of the solve, in a place of one height. The time is in the
  * records before any of this, and every answer says that it stays there.
  */
-function Turns({ over: { reading, turns, otherScramble, fit, unsaved, frames } }: { over: StoppedSolve }) {
+function Turns({ over: { reading, turns, otherScramble, sure, fit, unsaved, frames } }: { over: StoppedSolve }) {
   const quiet = 'text-xs leading-5 text-zinc-500 dark:text-zinc-400', amber = 'text-sm font-medium leading-6 text-amber-800 dark:text-amber-200', plain = 'text-sm font-medium leading-6 text-zinc-800 dark:text-zinc-100';
   const say = (words: ReactNode, look: string, more: ReactNode = null) => (
     <>
@@ -617,7 +616,6 @@ function Turns({ over: { reading, turns, otherScramble, fit, unsaved, frames } }
       {more && <p className={`whitespace-pre-line ${quiet}`}>{more}</p>}
     </>
   );
-  const doubtful = fit !== null && fit < DOUBTFUL_FIT && <span className="font-medium text-amber-700 dark:text-amber-300"> 読めていないかもしれません</span>;
   return (
     <div data-ui="CameraSolve.turns" className="flex min-h-48 flex-col items-center justify-center gap-2">
       {unsaved ? (
@@ -637,7 +635,10 @@ function Turns({ over: { reading, turns, otherScramble, fit, unsaved, frames } }
             <button type="button" onClick={() => judgeTurns(false)} className={`${buttonClass('secondary', 'lg')} min-w-32`}>違う</button>
           </div>
           <p className={`whitespace-pre-line ${quiet}`}>{'「違う」で外すのは手順だけです。\nタイムは記録に残ります。'}</p>
-          <p className={quiet}>色の当てはまり <span translate="no" className="font-mono tabular-nums">{fit!.toFixed(2)}</span>{doubtful}</p>
+          <p className={quiet}>
+            色の当てはまり <span translate="no" className="font-mono tabular-nums">{fit!.toFixed(2)}</span> ・ {sure === null ? '確かさを調べています' : sure ? 'はっきり読めました'
+              : <span className="font-medium text-amber-700 dark:text-amber-300">未確認です</span>}
+          </p>
         </>
       ) : turns === 'right' ? say('手順も記録に残しました。', plain)
         : turns === 'wrong' ? say('手順だけを外しました。', plain, 'タイムは記録に残っています。')

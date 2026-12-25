@@ -72,20 +72,22 @@ export function KeptSolveRead({ name, thread, onBack }: { name: string; thread: 
 type Kept = 'counted' | 'camera';
 const SAVED: Record<Kept, string> = { counted: '記録に追加しました', camera: 'カメラのソルブとして残しました' };
 
-function Found({ found: { read, camera, counted, recordIds }, onBack }: { found: ReadAgain; onBack: () => void }) {
+function Found({ found: { read, camera, counted, sure, recordIds }, onBack }: { found: ReadAgain; onBack: () => void }) {
   const { solves } = useSolves('cfop');
   const filmed = useVideoSolves('cfop');
   const [saved, setSaved] = useState<Kept | 'failed' | null>(null);
   const done = saved && saved !== 'failed' ? saved : null;
   // Kept at its stop, it is in the records already: the turns are added to that one.
   const there = solves.find(({ id }) => recordIds.includes(id)), asCamera = filmed.some(({ id }) => id === camera.id);
-  const inRecords = !!there?.turns;
+  const inRecords = !!there?.turns && !there.turnsUnsure;
+  /** Its time is in the records, by hand: any turns can go there, marked where nobody is sure of them. One that is not there counts only when it was read for sure. */
+  const canCount = !!there || !!counted;
   const saving = useRef(false);
   const keep = async (kind: Kept) => {
     if (saving.current) return;
     saving.current = true;
     try {
-      await saveSolve(kind === 'camera' ? camera : there ? withReadTurns(measuredRecord(there), counted!) : counted!);
+      await saveSolve(kind === 'camera' ? camera : there ? withReadTurns(measuredRecord(there), camera, sure) : counted!);
       // Kept one way or the other, never both.
       if (kind === 'counted' && asCamera) await deleteSolve('cfop', camera);
       setSaved(kind);
@@ -97,7 +99,7 @@ function Found({ found: { read, camera, counted, recordIds }, onBack }: { found:
   };
   const said = done ? SAVED[done] : saved === 'failed' ? '記録に追加できませんでした。もう一度押してください。'
     : inRecords ? 'このソルブは記録に追加してあります。'
-      : there ? (counted ? 'タイムは記録にあります。追加すると、手順も加わります。' : 'スクランブルからそろうまで、はっきりとは読めませんでした。\nタイムは記録にあります。')
+      : there ? `${there.turns ? '記録の手順は未確認です。追加すると、この手順に替わります。' : 'タイムは記録にあります。追加すると、手順も加わります。'}${sure ? '' : '\nはっきりとは読めなかったので、未確認の印が付きます。'}`
         : counted ? '追加すると、Full Solve の記録と平均に数えます。'
           : 'スクランブルからそろうまで、はっきりとは読めませんでした。\n数えないソルブとしてだけ残せます。';
   return (
@@ -106,7 +108,7 @@ function Found({ found: { read, camera, counted, recordIds }, onBack }: { found:
         <div className="flex flex-col items-center gap-3 text-center">
           <p role="status" className="min-h-6 whitespace-pre-line text-sm font-medium leading-6 text-zinc-800 dark:text-zinc-100">{said}</p>
           {/* Pressed, they stay where they are: a second press must find nothing else there. */}
-          {counted && <button type="button" disabled={!!done || inRecords} onClick={() => void keep('counted')} className={`${buttonClass('primary', 'lg')} w-full max-w-72`}>記録に追加する</button>}
+          {canCount && <button type="button" disabled={!!done || inRecords} onClick={() => void keep('counted')} className={`${buttonClass('primary', 'lg')} w-full max-w-72`}>記録に追加する</button>}
           <div className="flex w-full max-w-72 flex-wrap justify-center gap-2">
             <button type="button" disabled={!!done || !!there || asCamera} onClick={() => void keep('camera')} className={`${buttonClass('secondary', 'lg')} grow`}>数えずに残す</button>
             <button type="button" onClick={onBack} className={`${buttonClass('secondary', 'lg')} grow`}>戻る</button>

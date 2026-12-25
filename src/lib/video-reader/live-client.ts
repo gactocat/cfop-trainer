@@ -152,19 +152,22 @@ export interface LiveThread {
   again(options: AgainOptions): { done: Promise<LiveSolve | null>; leave(): void };
   /** One more search with so many states, on the solve settled last: for what it takes. Null once another was begun. */
   measure(states: number): Promise<SearchMeasure | null>;
+  /** How far behind any other reading of the solve settled last is. Null where that cannot be told, or another was begun. */
+  lead(): Promise<number | null>;
   close(): void;
 }
 
-type Listener = (response: Exclude<LiveResponse, { type: 'open' }>) => void;
+type Listener = (response: Exclude<LiveResponse, { type: 'open' | 'lead' }>) => void;
 
 export function openLiveThread(): LiveThread {
   const worker = new Worker(new URL('./live-worker.ts', import.meta.url), { type: 'module' });
   const send = (request: LiveRequest, transfer: Transferable[] = []) => worker.postMessage(request, transfer);
   let solves = 0;
-  let listener: Listener | null = null, measuring: { solve: number; tell: (measure: SearchMeasure | null) => void } | null = null;
+  let listener: Listener | null = null, measuring: { solve: number; tell: (measure: SearchMeasure | null) => void } | null = null, leading: ((lead: number | null) => void) | null = null;
   const ready = new Promise<void>((resolve, reject) => {
     worker.addEventListener('message', ({ data }: MessageEvent<LiveResponse>) => {
       if (data.type === 'open') resolve();
+      else if (data.type === 'lead') leading?.(data.lead);
       else if (data.type === 'measured' || (data.type === 'failed' && measuring && data.solve === measuring.solve)) {
         // A fault may be that it was too much for the phone.
         measuring?.tell(data.type === 'measured' ? data.measure : null);
@@ -195,6 +198,10 @@ export function openLiveThread(): LiveThread {
     measure: (states) => new Promise((resolve) => {
       measuring = { solve: solves, tell: resolve };
       send({ type: 'measure', solve: solves, states });
+    }),
+    lead: () => new Promise((resolve) => {
+      leading = resolve;
+      send({ type: 'lead', solve: solves });
     }),
     close: () => worker.terminate(),
   };

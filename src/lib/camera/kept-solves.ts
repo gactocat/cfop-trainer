@@ -9,6 +9,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { countedId, countedSolve, filmedRecord } from '@/lib/solve/video-solve';
 import type { LiveMeasures, LiveStage, LiveThread } from '@/lib/video-reader/live-client';
 import type { LiveSolve } from '@/lib/video-reader/live-reader';
+import { sureOfTurns } from '@/lib/video-reader/sureness';
 import { focalOf } from './camera-view';
 import { createFrameKeeper, type FrameKeeper } from './frame-keeper';
 import { CameraFrames } from './native-camera';
@@ -69,15 +70,13 @@ function idOf(name: string, kind: 'counted' | 'camera'): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
-/** Another reading this far behind (search-between.ts), more than three turns' worth, leaves no doubt of the solve. */
-export const CLEAR_LEAD = 15;
-
 export interface ReadAgain {
   read: LiveSolve;
   /** As a solve from the camera, which is counted nowhere. */
   camera: SolveRecord;
-  /** As a Full Solve like any other: only where its turns join the scramble shown to the solved cube, and clearly. */
+  /** As a Full Solve like any other: only where its turns are sure (sureness.ts), as its time may be the camera's. */
   counted: SolveRecord | null;
+  sure: boolean;
   /** The Full Solve it may be in the records already, with its turns or without. */
   recordIds: readonly string[];
 }
@@ -112,9 +111,9 @@ export function readKept(name: string, thread: LiveThread, onProgress: (stage: L
     const at = about.solvedAt ? new Date(about.solvedAt) : keptAt(name) ?? new Date();
     const made = lead !== undefined ? filmedRecord({ ...solve, scramble, scrambleHolding }, at) : filmedRecord({ ...solve, scrambleHolding: { top: 'white', front: 'green' } }, at);
     if (!made) throw new Error('No record can be made of it');
-    const camera: SolveRecord = { ...made.record, id: idOf(name, 'camera'), videoFit: solve.fit, readFrom: 'camera' };
-    const sure = lead !== undefined && made.solved && !made.leftOut && lead >= CLEAR_LEAD;
-    return { read: solve, camera, counted: sure ? { ...countedSolve(camera), id } : null, recordIds: [id, countedId(camera.id)] };
+    const sure = made.solved && !made.leftOut && sureOfTurns(solve);
+    const camera: SolveRecord = { ...made.record, id: idOf(name, 'camera'), videoFit: solve.fit, readFrom: 'camera', ...(!sure && { turnsUnsure: true }) };
+    return { read: solve, camera, sure, counted: sure ? { ...countedSolve(camera), id } : null, recordIds: [id, countedId(camera.id)] };
   };
   return {
     done: read().catch((error) => { if (left) return null; throw error; }).finally(() => keeper.close()),

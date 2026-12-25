@@ -39,6 +39,8 @@ export type LiveRequest =
   /** After the stop: a frame left out, or the part of it from `corner` on. */
   | ({ type: 'fill'; solve: number; corner: { x: number; y: number } } & SentFrame)
   | { type: 'finish'; solve: number }
+  /** The solve just finished: how far behind any other reading of it is. Let go of once another is begun. */
+  | { type: 'lead'; solve: number }
   /** The solve just finished, before another is begun: one search with so many states, for its time. */
   | { type: 'measure'; solve: number; states: number };
 
@@ -49,12 +51,15 @@ export type LiveResponse =
   /** How far the search is, 0 to 1. */
   | { type: 'search'; solve: number; part: number }
   | { type: 'solved'; solve: number; read: LiveSolve }
+  | { type: 'lead'; solve: number; lead: number | null }
   /** Null when it cannot be told any more. */
   | { type: 'measured'; solve: number; measure: SearchMeasure | null }
   /** `solve` null: the networks could not be opened. */
   | { type: 'failed'; solve: number | null; problem: ReadProblem | null; message: string };
 
 const reply = (response: LiveResponse) => postMessage(response);
+/** The newest solve asked for, which may still wait its turn. */
+let newest = 0;
 
 let networks: Networks;
 /** Where the cube was last, and in how large a picture: the next solve begins to look there. */
@@ -72,6 +77,24 @@ async function answer(request: LiveRequest): Promise<void> {
   const { solve } = request;
   if (request.type === 'measure') {
     reply({ type: 'measured', solve, measure: finished?.solve === solve ? finished.reader.measure(request.states) : null });
+    return;
+  }
+  if (request.type === 'lead') {
+    let lead: number | null = null;
+    try {
+      const parts = finished?.solve === solve ? finished.reader.lead() : null;
+      // Another solve's frames do not wait for it: between two parts the thread hears of them.
+      for (let part = parts?.next(); part && newest === solve; part = parts!.next()) {
+        if (part.done) {
+          lead = part.value;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    } catch (error) {
+      console.warn('How sure the turns are could not be told', error);
+    }
+    reply({ type: 'lead', solve, lead });
     return;
   }
   if (request.type === 'solve') {
@@ -120,6 +143,7 @@ async function answer(request: LiveRequest): Promise<void> {
 // One at a time, in order.
 let turn = Promise.resolve();
 addEventListener('message', ({ data }: MessageEvent<LiveRequest>) => {
+  if (data.type === 'solve') newest = data.solve;
   turn = turn.then(() => answer(data)).catch((error) => {
     current = null;
     reply({ type: 'failed', solve: data.type === 'open' ? null : data.solve, problem: error instanceof ReadError ? error.problem : null, message: error instanceof Error ? error.message : String(error) });

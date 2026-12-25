@@ -189,14 +189,23 @@ const MOST_LEAD = 60;
  * and undone, or two opposite faces the other way round, are no other
  * reading: the frames can hardly tell them. As of 15 frames a second.
  */
-export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}, second = FRAMES_PER_SECOND): number {
+export function leadOf(...given: Parameters<typeof leadInParts>): number {
+  const parts = leadInParts(...given);
+  for (;;) {
+    const { done, value } = parts.next();
+    if (done) return value;
+  }
+}
+
+/** The same with a stop after each stretch, for a thread that may be wanted meanwhile. */
+export function* leadInParts(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}, second = FRAMES_PER_SECOND): Generator<void, number> {
   const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns);
   const stretches = [{ from: 0, to: frames }];
   for (let from = 0; stretches.length < 2 || stretches[stretches.length - 1].to < frames; from += (STRETCH * second) / 2) stretches.push({ from, to: Math.min(frames, from + STRETCH * second) });
   const all = stretches.reduce((sum, { from, to }) => sum + to - from, 0);
   const most = (MOST_LEAD * second) / FRAMES_PER_SECOND;
   let lead = most, done = 0;
-  stretches.forEach(({ from, to }) => {
+  for (const { from, to } of stretches) {
     onProgress?.(done / all);
     done += to - from;
     const joined = join(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], { kept, turning: { from: turning.from - from, to: turning.to - from } });
@@ -205,6 +214,7 @@ export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: Foun
     joined.pairs.forEach((pairs, frame) => {
       for (const pair of pairs) if (best - pair.score < lead && netTurns(wayThrough(joined, frame, pair).turns) !== same) lead = Math.max(0, best - pair.score);
     });
-  });
+    yield;
+  }
   return (lead * FRAMES_PER_SECOND) / second;
 }

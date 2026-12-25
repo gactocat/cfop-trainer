@@ -164,6 +164,7 @@ export function createLiveReader(
   let finder = createFaceFinder(networks, kept ? undefined : SEARCHED_AT_ONCE, near);
   let poseTracker = createPoseTracker(camera);
   let readings: Reading[] = [];
+  let leading: (() => Generator<void, number>) | null = null;
   let phase: LivePhase = kept ? 'running' : 'waiting';
   let startedAt = kept?.hand?.from ?? null, stoppedAt = kept?.hand?.to ?? null;
   let first = 0;
@@ -413,9 +414,12 @@ export function createLiveReader(
     finish(onProgress?: (part: number) => void): LiveSolve {
       if (readings.filter(({ read }) => read.length).length < LEAST_SEEN) throw new ReadError('no-cube');
       return solveOf(framesRead(), {
-        onProgress, leadSeconds: LEAD, searchAgain: true, from: scrambled, lead: !!kept, hand: handOf(),
+        onProgress, leadSeconds: LEAD, searchAgain: true, from: scrambled, lead: !!kept, hand: handOf(), onJoined: (parts) => { leading = parts; },
       });
     },
+
+    /** After it, where its turns join the scramble to the solved cube: how far behind any other reading is, a part at a time. */
+    lead: () => leading?.() ?? null,
 
     /** After it, the same search once with so many states: only to see what that takes. */
     measure(states: number): SearchMeasure | null {

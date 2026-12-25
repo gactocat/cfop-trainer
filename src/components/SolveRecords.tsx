@@ -39,7 +39,7 @@ const PAGE = 50;
  * readers and on hover. One read from a video or a camera (developer mode, in
  * Japanese only) says so.
  */
-export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit' | 'readFrom'> }) {
+export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer' | 'videoFit' | 'readFrom' | 'turnsUnsure'> }) {
   const { t } = useT();
   if (isFilmed(record)) return <MarkChip>{videoSolveMark(record)}</MarkChip>;
   const cube = record.timer === 'cube';

@@ -60,6 +60,25 @@ Where the border moves hardly any of the reds and oranges (under 6 %,
 `HARDLY`) the second search is left out, as it would find the same: a cube the
 network reads well costs no more time than before, any other twice the search.
 
+### How sure the turns are
+
+The fit alone does not tell a wrong reading from a right one: it is a mean over
+the whole solve, so a last layer read as another algorithm hardly shows in it,
+and a right one in odd light is worse. `sureOfTurns` (`sureness.ts`) is the one
+rule, for a solve in front of the camera, one kept and read again, and a video's:
+
+- the turns join the scramble shown to the solved cube, and any other reading is
+  15 behind (`leadOf`),
+- the fit is -0.75 or better,
+- where ten quarter turns were made quickest, each took 1.25 frames or more.
+  Made quicker, a wrong reading can lead as clearly as a right one.
+
+Without a scramble nothing is sure. The rule says only what is written beside the
+turns, never whether a solve counts. The limits lie between the readings at hand,
+right and wrong, and there are few of the wrong ones; solves read by hand from
+more cubes, rooms and hands may move them. `--red-orange` checks that no wrong
+reading of the reference's solves passes.
+
 A change of holding after the last turn is not part of the solve (the cube is
 put down) and is left out in `write-solve.ts`.
 

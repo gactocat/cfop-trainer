@@ -348,6 +348,8 @@ function standIn({ simulator }: { simulator: boolean }) {
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
         return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: w.phone ? { x: 400.4, y: 500.6, side: 200 } : null, trouble: null, cube: { phase: 'reading', facelets: null, turns: [], found: false, sure: false, read: null }, ms } });
       }
+      // How sure the turns are, asked for after them.
+      if (!this.real && message.type === 'lead') return answer({ type: 'lead', solve: (message as unknown as { solve: number }).solve, lead: w.lead ?? 30 });
       if (!this.real && message.type === 'finish') {
         const live = !this.kept && !!this.timed, { from, to } = this.hand;
         const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: live ? from * 1000 + 200 + i * 100 : 1000 + i * 400 }));
@@ -355,7 +357,7 @@ function standIn({ simulator }: { simulator: boolean }) {
         const { solve } = message as unknown as { solve?: number };
         // Read again, it joins the scramble to the solved cube: 1.5 s, well ahead of any other reading unless the check says else.
         const joined = this.kept ? { clock: { from: 800, to: 2300, byHand: false }, lead: w.keptLead ?? 30 } : live && { clock: { from: from * 1000, to: to * 1000, byHand: true } };
-        const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, frames: 1, seen: 1, start: [], ms, ...joined };
+        const read = { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, pace: 3, frames: 1, seen: 1, start: [], ms, ...joined };
         // In front of the camera: once the check lets it, or never.
         if (live && w.breaks === 'finish') return this.dispatchEvent(new ErrorEvent('error', { message: 'broken' }));
         if (live && w.breaks === 'unsolved') return answer({ type: 'failed', solve, problem: 'not-solved', message: '' });
@@ -375,11 +377,11 @@ function standIn({ simulator }: { simulator: boolean }) {
 const KEPT = '記録に追加しました';
 const NOT_KEPT = '記録に追加できませんでした';
 type Broken = 'look' | 'finish' | 'unsolved';
-interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
-async function openApp({ signedIn = true, simulator = false, kept = {}, slow, breaks, keepFrames, phone, camera, ...look }: AppOptions = {}) {
+interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; lead?: number; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
+async function openApp({ signedIn = true, simulator = false, kept = {}, slow, lead, breaks, keepFrames, phone, camera, ...look }: AppOptions = {}) {
   const app = await open({ ...look, withVideo: false, signedIn });
   app.context.setDefaultTimeout(8000);
-  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, breaks, phone });
+  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, lead, breaks, phone });
   // As this device had it before, once.
   if (keepFrames || camera) await app.context.addInitScript((settings) => { if (!localStorage.getItem('cfop:camera-solve:v1')) localStorage.setItem('cfop:camera-solve:v1', JSON.stringify(settings)); }, { ...(keepFrames && { keepFrames }), ...camera });
   await app.context.addInitScript(standIn, { simulator });
@@ -491,7 +493,7 @@ const ADDED = '記録に追加しました', ADD = '記録に追加する', UNCO
 /** Kept a moment after the third newest solve was made: its folder's name, and the time that says. */
 const KEPT_AT = new Date(Date.parse(real[2].recordedAt) + 1000).toISOString();
 const KEPT_NAME = KEPT_AT.replace(/[:.]/g, '-');
-type Counted = Row & { ms: number; timer: string; scramble: string; penalty?: string; favorite?: true; inspectionMs?: number; videoFit?: number; turns?: { t: number }[] };
+type Counted = Row & { ms: number; timer: string; scramble: string; penalty?: string; favorite?: true; inspectionMs?: number; videoFit?: number; turns?: { t: number }[]; turnsUnsure?: true };
 const counted = (app: App) => app.solves.filter((s) => s.event === 'cfop' && (s as Row & { readFrom?: string }).readFrom === 'camera') as Counted[];
 /** ao5 and ao12 of the newest, by hand: the middle three of five, the middle ten of twelve; as either screen may write them. */
 function averagesOf(solves: Row[]): string[][] {
@@ -574,6 +576,32 @@ const keeping: Record<string, () => Promise<void>> = {
       assert.equal((await theOne(app)).turns?.length, 3, 'the turns stay');
       await app.close();
     }));
+  },
+  async 'camera: its turns not sure'() {
+    const sure = await openApp();
+    await sure.solveLive();
+    await sure.page.getByText('はっきり読めました').waitFor();
+    await until('sure, nothing is said of it', () => counted(sure).length === 1 && counted(sure)[0].turns?.length === 3 && !counted(sure)[0].turnsUnsure);
+    await sure.close();
+    // Not sure, it counts as any other: only its turns carry the mark, until its solver says that they are right.
+    const app = await openApp({ lead: 14 });
+    await app.solveLive();
+    await app.page.getByText('未確認です').waitFor();
+    if (SHOTS) await app.page.screenshot({ path: join(SHOTS, 'camera-unsure.png'), fullPage: true });
+    const read = await theOne(app);
+    assert.deepEqual([read.turnsUnsure, read.turns?.length, read.penalty], [true, 3, undefined]);
+    await app.page.locator('[data-ui="ResultTime.averages"]').waitFor();
+    const { page } = app, records = await app.context.newPage();
+    await records.goto(`${BASE}/solve/cfop/records/`);
+    await records.locator(ROW, { hasText: `${CAMERA_MARK}・未確認` }).waitFor();
+    const shown = await averages(records);
+    for (const words of averagesOf([...real, read])) assert.ok(words.some((word) => shown.includes(word)), `${words.join(' or ')} with it`);
+    if (SHOTS) await records.screenshot({ path: join(SHOTS, 'records-unsure.png') });
+    await records.close();
+    await page.getByRole('button', { name: '合っている', exact: true }).click();
+    await until('its solver knows', () => counted(app).length === 1 && !counted(app)[0].turnsUnsure);
+    assert.equal(counted(app)[0].turns?.length, 3);
+    await app.close();
   },
   async 'camera: closed while it is read'() {
     const app = await openApp({ slow: true });

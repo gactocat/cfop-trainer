@@ -20,9 +20,10 @@ import type { Networks } from '@/lib/video-reader/networks';
 import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveToldAnew } from '@/lib/video-reader/red-orange';
-import { leadOf, onlySeen, OTHER, otherEnds, searchBetween } from '@/lib/video-reader/search-between';
+import { leadInParts, leadOf, onlySeen, OTHER, otherEnds, searchBetween } from '@/lib/video-reader/search-between';
 import { ALWAYS, searchTurns, timeTurns, type FoundTurns } from '@/lib/video-reader/search-turns';
 import { MORE_STATES } from '@/lib/video-reader/state-beam';
+import { paceOf } from '@/lib/video-reader/sureness';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
 /** The cube must be seen for a second in all, and within the first 20. */
@@ -38,6 +39,8 @@ export interface ReadSolve extends VideoSolve {
   start: Uint8Array;
   /** How well the solve explains the colours seen (colour-fit.ts). */
   fit: number;
+  /** Frames for each turn where they were made quickest (sureness.ts). */
+  pace: number;
   frames: number;
   /** Frames with a face seen. */
   seen: number;
@@ -164,6 +167,8 @@ export interface SolveOptions {
   hand?: { from: number; to: number };
   /** Say how far behind any other reading is: three times as long again as the search. */
   lead?: boolean;
+  /** Told where the turns join the scramble to the solved cube: `lead` can then be worked out later, a part at a time. */
+  onJoined?: (lead: () => Generator<void, number>) => void;
 }
 
 /**
@@ -195,7 +200,7 @@ type Found = FoundTurns & { told: Told };
 const better = (a: Found | null, b: Found): Found => (a && a.score >= b.score ? a : b);
 
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRead, { onProgress, leadSeconds = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
+export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRead, { onProgress, leadSeconds = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false, onJoined }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -246,6 +251,7 @@ export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRea
   const search = (kept?: number) => eachWay((told, progress) => timed(told, searchTurns(facing, told.likelihoods, kept, progress, turning))).reduce(better);
   const { first, joined } = scrambled ? joinedUp() : { first: search(), joined: false };
   const lead = joined && asked ? leadOf(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }, second) : undefined;
+  if (joined) onJoined?.(() => leadInParts(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning }, second));
   step('search');
   let settled = settle(first);
   if (!joined && searchAgain && settled.fit < DOUBTFUL_FIT) {
@@ -259,7 +265,7 @@ export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRea
   const clock = hand ? { from: hand.from * 1000, to: hand.to * 1000, byHand: true } : joined ? { from: settled.from, to: settled.to, byHand: false } : null;
   const scramble = scrambleTo(start);
   step('scramble');
-  return { ...settled.solve, scramble, start, fit: settled.fit, frames: times.length, seen, ...(clock && { clock }), ...(lead !== undefined && { lead }), searches, ms };
+  return { ...settled.solve, scramble, start, fit: settled.fit, pace: paceOf(settled.solve.turns, second), frames: times.length, seen, ...(clock && { clock }), ...(lead !== undefined && { lead }), searches, ms };
 }
 
 /** Reads one video. `width` and `height` are its frames'. */

@@ -97,11 +97,17 @@ export const countedId = (id: string) => (parseInt(id[0], 16) ^ 8).toString(16) 
 /** What reading adds to a solve timed by hand. */
 const READ = ['holding', 'scrambleHolding', 'crossColour', 'turns', 'holds', 'moveCount', 'split'] as const;
 
-/** A record timed by hand with the turns read, on the scramble they start from. Its time stays, and the last turn lasts until it. */
-export function withReadTurns(record: SolveRecord, read: SolveRecord): SolveRecord {
-  const last = read.turns!.length - 1;
+/**
+ * A record timed by hand with the turns read, on the scramble they start
+ * from. Its time stays, and the last turn lasts until it. Unless they are
+ * `sure` (video-reader/sureness.ts), it says so: nothing else differs, it
+ * counts as before.
+ */
+export function withReadTurns(record: SolveRecord, read: SolveRecord, sure: boolean): SolveRecord {
+  const last = read.turns!.length - 1, timed = { ...record };
+  delete timed.turnsUnsure;
   return {
-    ...record, scramble: read.scramble, ...Object.fromEntries(READ.filter((key) => read[key] !== undefined).map((key) => [key, read[key]])),
+    ...timed, ...(!sure && { turnsUnsure: true as const }), scramble: read.scramble, ...Object.fromEntries(READ.filter((key) => read[key] !== undefined).map((key) => [key, read[key]])),
     turns: read.turns!.map((turn, i) => ({ ...turn, t: i === last ? record.ms : Math.min(turn.t, record.ms) })),
   };
 }
@@ -109,14 +115,22 @@ export function withReadTurns(record: SolveRecord, read: SolveRecord): SolveReco
 /** The same without them again, on the scramble shown. */
 export function withoutReadTurns(record: SolveRecord, scramble: string): SolveRecord {
   const time = { ...record, scramble };
+  delete time.turnsUnsure;
   for (const key of READ) delete time[key];
   return time;
 }
 
+/** Its turns told to be right, by the reader or by who made them. */
+export function withSureTurns(record: SolveRecord): SolveRecord {
+  const sure = { ...record };
+  delete sure.turnsUnsure;
+  return sure;
+}
+
 /** Whether a solve is marked as read from a video or the camera, counted or not. */
 export const isFilmed = (record: Pick<SolveRecord, 'videoFit' | 'readFrom'>) => isVideoSolve(record) || record.readFrom === 'camera';
-/** Its mark in the records, in Japanese only as all of it is. */
-export const videoSolveMark = (record: Pick<SolveRecord, 'readFrom'>) => (record.readFrom === 'camera' ? 'カメラ' : '動画');
+/** Its mark in the records, and whether its turns are sure, in Japanese only as all of it is. */
+export const videoSolveMark = ({ readFrom, turnsUnsure }: Pick<SolveRecord, 'readFrom' | 'turnsUnsure'>) => `${readFrom === 'camera' ? 'カメラ' : '動画'}${turnsUnsure ? '・未確認' : ''}`;
 
 /** As it is kept: the record measured, under its own kind. */
 export const keptVideoSolve = (record: SolveRecord): VideoSolveRecord => ({ ...measuredRecord(record), event: VIDEO_EVENT });

@@ -9,9 +9,11 @@ import { isNativeApp, NativeBridge } from '@/lib/native';
 import { getSolvesSnapshot, saveSolve } from '@/lib/solve-store';
 import type { ColourHolding } from '@/lib/smart-cube/holding';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { filmedRecord, withoutReadTurns, withReadTurns } from '@/lib/solve/video-solve';
+import { filmedRecord, withoutReadTurns, withReadTurns, withSureTurns } from '@/lib/solve/video-solve';
+import type { LiveSolve } from '@/lib/video-reader/live-reader';
 import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread } from '@/lib/video-reader/live-client';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
+import { sureOfTurns } from '@/lib/video-reader/sureness';
 import { VideoFrames } from '@/lib/video-frames/native-frames';
 import { noteRun, noteWide, type WideSearch } from './camera-runs';
 import { getCameraSettings } from './camera-settings-store';
@@ -30,6 +32,8 @@ export interface StoppedSolve {
   turns: 'read' | 'right' | 'wrong' | ReadProblem | 'fault' | null;
   /** Read, but not from the scramble shown. */
   otherScramble: boolean;
+  /** Whether the turns read are told to be those made (sureness.ts), once that is worked out. */
+  sure: boolean | null;
   fit: number | null;
   /** The device could not keep it. */
   unsaved: boolean;
@@ -85,7 +89,7 @@ export function stopSolve(record: SolveRecord, scrambleHolding: ColourHolding, r
     console.warn('The solve could not be read', error);
     run = null;
   }
-  set({ record, reading: run && { stage: 'frames', part: 0 }, turns: run ? null : 'fault', otherScramble: false, fit: null, unsaved: false, frames: null });
+  set({ record, reading: run && { stage: 'frames', part: 0 }, turns: run ? null : 'fault', otherScramble: false, sure: null, fit: null, unsaved: false, frames: null });
 }
 
 export function readingSolve(stage: LiveStage, part: number): void {
@@ -106,7 +110,7 @@ function settled(record: SolveRecord, result: LiveResult, scrambleHolding: Colou
     shown = read && filmedRecord({ ...read, scramble, scrambleHolding }, at);
     made = read && (shown?.solved ? shown : filmedRecord({ ...read, scrambleHolding: { top: 'white', front: 'green' } }, at));
     const turns = made?.record;
-    if (turns) change(id, (now) => withReadTurns(now, turns));
+    if (turns) change(id, (now) => withReadTurns(now, turns, false));
   } catch (error) {
     console.warn('The turns could not be added', error);
     made = null;
@@ -116,7 +120,15 @@ function settled(record: SolveRecord, result: LiveResult, scrambleHolding: Colou
   if (!made) keepFrames(record, result, scrambleHolding);
   over(id, { turns: made ? 'read' : problem ?? 'fault', otherScramble: !!made && !shown?.solved, fit: made ? read!.fit : null });
   note();
-  void measured(result, made && !!shown?.solved, note);
+  void (made && read ? checked(record, read) : Promise.resolve()).then(() => measured(result, made && !!shown?.solved, note));
+}
+
+/** Whether its turns are sure is told after them: that takes longer than the search. Until then, and if it is not waited for, the record says that they are not. */
+async function checked(record: SolveRecord, read: LiveSolve) {
+  const lead = await thread?.lead() ?? undefined, sure = sureOfTurns({ ...read, lead }), here = solve?.record.id === record.id && solve.turns;
+  // Taken off meanwhile, or told to be right: nothing is left to say.
+  if (sure && here !== 'wrong') change(record.id, withSureTurns);
+  patch(record.id, { sure });
 }
 
 /** For the table of measurements and the log. */
@@ -164,7 +176,7 @@ export function judgeTurns(right: boolean): void {
   if (solve?.turns !== 'read' || !own) return;
   const { record } = solve, { result, scrambleHolding } = own;
   set({ ...solve, turns: right ? 'right' : 'wrong' });
-  if (!right) change(record.id, (now) => withoutReadTurns(now, record.scramble));
+  change(record.id, (now) => (right ? withSureTurns(now) : withoutReadTurns(now, record.scramble)));
   if (result && !right) keepFrames(record, result, scrambleHolding);
   else letGo();
 }
@@ -182,6 +194,8 @@ function letGo() {
 /** On to the next: what is still being read is left, and the record stays as it is. */
 export function leaveSolve(): void {
   own?.run?.leave();
+  // Turns that nobody is sure of can be read again, where the frames are wanted.
+  if (own?.result && solve?.turns === 'read' && !solve.sure) keepFrames(solve.record, own.result, own.scrambleHolding);
   letGo();
   own = null;
   if (solve) set(null);

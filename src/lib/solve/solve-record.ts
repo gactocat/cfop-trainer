@@ -83,6 +83,8 @@ export interface SolveRecord {
    * value not known here is kept as it is and taken for a file's.
    */
   readFrom?: 'camera';
+  /** Its turns were read, and may not be those made (video-reader/sureness.ts). It counts all the same: its time is the hand's. */
+  turnsUnsure?: true;
   moveCount?: number;
   split?: CfopSplit;
 }

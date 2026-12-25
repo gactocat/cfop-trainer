@@ -413,13 +413,14 @@ phone keep it up).
   done again after each solve with 1,500 and with 8,000 states: its time, how
   far the device's free memory fell (in a browser, the bytes of its tables), and
   the score. Nothing uses the 8,000 yet. The next solve's frames wait for it.
-- 色の当てはまり: `videoFit`. The nearer 0 the better; under -0.62 is doubtful.
+- 色の当てはまり: the fit. The nearer 0 the better. Whether the turns are sure is
+  told by more than that ([video-solve.md](video-solve.md), How sure the turns are).
 
 ## Frames of a solve that could not be read
 
 読めなかったソルブの映像を端末に残す is off by default, and nothing from the camera
 is then written anywhere. On, a solve that could not be read, or was answered
-違う, stays in the app's storage (`lib/camera/kept-solves.ts`), out of backups:
+違う, or left with turns that are not sure, stays in the app's storage (`lib/camera/kept-solves.ts`), out of backups:
 its frames (`00000.jpg` on, small copies, and `00000-near.jpg` the part round the cube, the only one of a frame between two of the 15 a second), their times (`times.json`) and what was read
 (`solve.json`). The screen shows the space they take and deletes them all.
 From a development build:
@@ -455,8 +456,10 @@ last frame at rest to the first with the cube solved. The stages add up to it.
 
 The result is saved only by a press. A solve stopped since they are kept at once
 has its record's id in `solve.json`: 記録に追加する then adds the turns to that
-record, its time as it is. For an older one, with both ends joined and a lead of
-15 or more (`CLEAR_LEAD`), it makes a Full Solve that counts; 数えずに残す, and
+record, its time as it is, with the mark 未確認 unless they are sure
+([video-solve.md](video-solve.md), How sure the turns are); the same for turns in
+the records that carry it. For an older one whose turns are sure
+it makes a Full Solve that counts; 数えずに残す, and
 the only choice otherwise, a solve that does not. Its id then comes from
 the folder's name, so read or pressed twice it is there once, and it is one
 kind or the other, never both. The frames stay until they are deleted.
@@ -473,6 +476,12 @@ well (marked 動画). One the hand had timed (kept since the first build that di
 `canBeCounted`) has 記録に数える on its page, which puts a `cfop` one in its place
 (`CountCameraSolve.tsx`); in earlier ones the camera decided the time. A value of
 `readFrom` that a version does not know stays as it is and is marked 動画.
+
+How sure its turns are is worked out after they are added, as it takes longer
+than the search (`lead` in `live-worker.ts`; the next solve's frames do not wait
+for it). Until then, and where they are not sure, the record has `turnsUnsure` and
+its mark reads カメラ・未確認. It counts like any other: its time is the hand's.
+合っている, or reading its kept frames again, takes the mark off.
 
 ## Only in builds with the networks
 

@@ -37,6 +37,7 @@ import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { createLiveReader, flipPicture, type LiveCube } from '@/lib/video-reader/live-reader';
+import { paceOf, sureOfTurns } from '@/lib/video-reader/sureness';
 import { createCubeTracker, MOVED } from '@/lib/video-reader/track-cube';
 import { writeSolve } from '@/lib/video-reader/write-solve';
 
@@ -242,6 +243,10 @@ async function steps(nets: Networks) {
   say('7 written', `${solve.turns.length} turns, ${solve.holds.length} holds, notation: all the same as solve-auto.json, to the millisecond`);
 
   const fit = colourFit(evidence)!;
+  // How sure the turns are: each limit, on either side of it.
+  const clear = { lead: 15, fit: -0.75, pace: 1.25 };
+  assert.deepEqual([clear, { ...clear, lead: 14.9 }, { ...clear, lead: undefined }, { ...clear, fit: -0.76 }, { ...clear, pace: 1.2 }].map(sureOfTurns), [true, false, false, false, false]);
+  assert.deepEqual([paceOf(Array.from({ length: 12 }, (_, i) => ({ t: i < 11 ? i * 50 : 2000 })), 30), paceOf([{ t: 0 }], 30)], [1.5, Infinity], 'the quickest ten turns');
   // The reference's own way of putting it, on its own arrays.
   const means = states.map((s, frame) => {
     const cells = Array.from({ length: 27 }, (_, i) => i).filter((i) => facing[frame * 3 + Math.floor(i / 9)] >= 0)
@@ -500,7 +505,7 @@ async function hand() {
  * the reference's own, then the turns, from every other frame and from all.
  */
 async function redOrange() {
-  const right: Record<string, number> = {};
+  const right: Record<string, number> = {}, sure: Record<string, number> = {};
   for (const n of [1, 2, 3, 4, 5]) {
     const numbers = <T extends keyof typeof TYPES>(name: string, dtype: T) => { const file = readFileSync(at('golden-red-orange', String(n), name)); return new TYPES[dtype](file.buffer.slice(file.byteOffset, file.byteOffset + file.length)) as InstanceType<(typeof TYPES)[T]>; };
     const info = json<{ scramble: string; border: number }>('golden-red-orange', String(n), 'info.json'), facing = numbers('R.bin', 'int8'), logs = numbers('lp.bin', 'float32'), wantedLogs = numbers('lp_split.bin', 'float32'), move = numbers('move.bin', 'int8');
@@ -517,8 +522,11 @@ async function redOrange() {
       const name = `${30 / every} frames, scramble ${from ? 'known' : 'not known'}, ${both ? 'told anew too' : 'as they were'}`;
       right[name] ??= 0;
       try {
-        const solve = solveOf({ times: kept.map((frame) => frame / 30), facing: Int8Array.from(kept.flatMap((frame) => [...facing.subarray(frame * 3, frame * 3 + 3)])), poses: kept.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as Mat3), colours: rows(logs), hues: both ? rows(hues) : undefined, seen: kept.length }, { from, searchAgain: !!from });
+        const solve = solveOf({ times: kept.map((frame) => frame / 30), facing: Int8Array.from(kept.flatMap((frame) => [...facing.subarray(frame * 3, frame * 3 + 3)])), poses: kept.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1] as unknown as Mat3), colours: rows(logs), hues: both ? rows(hues) : undefined, seen: kept.length }, { from, searchAgain: !!from, lead: !!from && both });
         const same = netTurns(solve.turns.map(({ face, amount }) => FACELET_FACES.indexOf(face) * 3 + amount - 1)) === netTurns(move);
+        const isSure = sureOfTurns(solve);
+        assert.ok(same || !isSure, `${n}, ${name}: other turns, and told to be sure`);
+        if (isSure) sure[name] = (sure[name] ?? 0) + 1;
         if (same) right[name]++;
         else assert.ok(solve.fit < DOUBTFUL_FIT, `${n}, ${name}: other turns, and not said to be doubtful`);
       } catch (error) {
@@ -526,7 +534,7 @@ async function redOrange() {
       }
     }
   }
-  for (const [name, count] of Object.entries(right)) say('red', `${name}: every turn right in ${count} of 5`);
+  for (const [name, count] of Object.entries(right)) say('red', `${name}: every turn right in ${count} of 5${sure[name] ? `, ${sure[name]} of them sure` : ''}`);
   assert.ok(right['30 frames, scramble known, told anew too'] === 5 && right['15 frames, scramble known, told anew too'] >= 3);
 }
 
