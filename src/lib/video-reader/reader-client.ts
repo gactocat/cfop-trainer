@@ -2,7 +2,7 @@
 // as they are read, gives the solves found in it, and reads one of them again
 // when its start, its end or its scramble is put right.
 
-import { type FrameSource } from '@/lib/video-frames/frame-source';
+import { MANY_A_SECOND, type FrameSource } from '@/lib/video-frames/frame-source';
 import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import { readerFiles } from '@/lib/video-reader/reader-files';
 import type { ReaderRequest, ReaderResponse, StepTimes } from '@/lib/video-reader/reader-worker';
@@ -15,6 +15,8 @@ export type ReadStage = 'frames' | 'search';
 
 export interface VideoRead {
   solves: VideoSolveFound[];
+  /** Until its last frame (s): some files say that they are twice as long. */
+  length: number;
   /** ms: loading the networks, waiting for frames with nothing to read, all of it, and each step's. */
   ms: { open: number; waited: number; total: number } & StepTimes;
   /** One of them again. Rejects as a ReadError where there is none in that range; one at a time. */
@@ -34,7 +36,7 @@ export function readVideo(source: FrameSource, { signal, onProgress }: { signal:
     const ms = { open: 0, waited: 0, total: 0 };
     const worker = new Worker(new URL('./reader-worker.ts', import.meta.url), { type: 'module' });
     const send = (request: ReaderRequest, transfer: Transferable[] = []) => worker.postMessage(request, transfer);
-    let ended = false, asking = false, unread = 0, read = 0;
+    let ended = false, asking = false, unread = 0, read = 0, length = 0;
     /** Since when the worker has had nothing to do. */
     let idle: number | null = null;
     /** Once the solves are found: who waits for one read again. */
@@ -65,6 +67,7 @@ export function readVideo(source: FrameSource, { signal, onProgress }: { signal:
             idle = null;
           }
           if (frame) {
+            length = frame.time + 1 / MANY_A_SECOND;
             unread++;
             const data = frame.data.buffer as ArrayBuffer;
             send({ type: 'frame', time: frame.time, width: frame.width, height: frame.height, data }, [data]);
@@ -97,7 +100,7 @@ export function readVideo(source: FrameSource, { signal, onProgress }: { signal:
         found = true;
         signal.removeEventListener('abort', abort);
         resolve({
-          solves: data.solves, ms: { ...ms, ...data.ms },
+          solves: data.solves, length, ms: { ...ms, ...data.ms },
           one: (one, onProgress) => new Promise((resolve, reject) => {
             asked = { resolve, reject, onProgress };
             send({ type: 'one', one });

@@ -38,6 +38,8 @@ const MOST_OF = 0.6;
 const LASTS = 0.2;
 /** Solved again within this many seconds, it was solved all along. */
 const SAME_REST = 3;
+/** Unless the faces were so much less of one colour at first: that was a last algorithm made in a blur, and the later is the solved cube. */
+const CLEARER = 0.5;
 
 /** The cube lying solved, in frames: `solved` is the end of the first stretch of it, `to` that of the last. */
 export interface SolvedRest { from: number; solved: number; to: number }
@@ -45,10 +47,16 @@ export interface SolvedRest { from: number; solved: number; to: number }
 /** Where a video shows the cube solved, two faces of it or more. `second`: frames in one. */
 export function solvedRests(facing: Int8Array, logs: Float32Array, second: number): SolvedRest[] {
   const frames = facing.length / MOST_SEEN, around = Math.max(3, Math.round(AROUND * second));
-  const looks = Array.from({ length: frames }, (_, frame) => {
-    const faces = oneColour(facing, logs, frame), worst = Math.min(...faces);
+  const faces = Array.from({ length: frames }, (_, frame) => oneColour(facing, logs, frame));
+  const looks = faces.map((faces) => {
+    const worst = Math.min(...faces);
     return faces.length >= 2 && (worst > ONE_COLOUR || (worst > BLURRED_COLOUR && Math.max(...faces) > SURE_COLOUR));
   });
+  /** The least of two faces or more on each frame, in the mean. */
+  const clearness = (from: number, to: number) => {
+    const worst = faces.slice(from, to).filter(({ length }) => length >= 2).map((faces) => Math.min(...faces));
+    return worst.reduce((sum, value) => sum + value, 0) / worst.length;
+  };
   const rests: SolvedRest[] = [];
   for (let frame = 0, from = -1; frame <= frames; frame++) {
     let count = 0;
@@ -58,8 +66,10 @@ export function solvedRests(facing: Int8Array, logs: Float32Array, second: numbe
     if (solved || from < 0) continue;
     const last = rests.at(-1);
     if (frame - from >= LASTS * second) {
-      if (last && from - last.to < SAME_REST * second) last.to = frame;
-      else rests.push({ from, solved: frame, to: frame });
+      if (last && from - last.to < SAME_REST * second) {
+        if (last.to === last.solved && clearness(from, frame) - clearness(last.from, last.solved) > CLEARER) Object.assign(last, { from, solved: frame });
+        last.to = frame;
+      } else rests.push({ from, solved: frame, to: frame });
     }
     from = -1;
   }

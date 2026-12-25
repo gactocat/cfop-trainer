@@ -275,7 +275,7 @@ function standIn({ simulator }: { simulator: boolean }) {
     'CameraFrames.note': (options) => { camera.notes.push(options); },
     'VideoFrames.test': () => ({ simulator, file: null }),
     'VideoFrames.pick': () => ({ path: 'video', bytes: 1, loadMs: 0, copyMs: 0 }),
-    'VideoFrames.open': () => ({ duration: w.found ? 122 : 10, expected: 1, width: 2, height: 2, filmed: null }),
+    'VideoFrames.open': () => ({ duration: w.found ? 244 : 20, expected: 1, width: 2, height: 2, filmed: null }),
     'VideoFrames.peakMemory': () => ({ appBytes: 0, deviceDropBytes: 0 }),
     'CameraFrames.test': () => ({ simulator, scramble: 'R U F', file: null }),
     'CameraFrames.device': () => ({ battery: 0.5, thermal: 'nominal' }),
@@ -313,7 +313,8 @@ function standIn({ simulator }: { simulator: boolean }) {
   const fetched = window.fetch.bind(window);
   let frames = 0;
   window.fetch = async (input, init) => {
-    if (String(input) === 'cfop-frames://next') return new Response(null, { status: 204 });
+    // One frame of the video, its last: the file says that it is twice as long.
+    if (String(input) === 'cfop-frames://next') return frames++ ? new Response(null, { status: 204 }) : new Response(new Uint8Array(2 * 2 * 4), { headers: { 'X-Time': String((w.found ? 122 : 10) - 1 / 30), 'X-Width': '2', 'X-Height': '2' } });
     if (!String(input).startsWith('cfop-camera://next')) return fetched(input, init);
     await new Promise((resolve) => setTimeout(resolve, 66));
     if (phone().length) {
@@ -364,6 +365,7 @@ function standIn({ simulator }: { simulator: boolean }) {
         answer({ type: 'search', part: 0.5 });
         return answer({ type: 'one', solve: { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, pace: 3, side: 180, score: -0.3, frames: 1, seen: 1, start: [], range, ...lead, ...(byHand && { clock: { from: range.from * 1000, to: range.to * 1000, byHand } }) } });
       }
+      if (!this.real && message.type === 'frame') return answer({ type: 'frame' });
       // How sure the turns are, asked for after them.
       if (!this.real && message.type === 'lead') return answer({ type: 'lead', solve: (message as unknown as { solve: number }).solve, lead: w.lead ?? 30 });
       if (!this.real && message.type === 'finish') {
@@ -1034,6 +1036,7 @@ const keeping: Record<string, () => Promise<void>> = {
     await one.getByRole('button', { name: '直す' }).click();
     const step = (by: string) => one.getByRole('button', { name: by, exact: true }).click(), set = (end: string) => one.getByRole('button', { name: new RegExp(`^ここを${end}に`) }).click();
     const readIt = one.getByRole('button', { name: 'この間を読む' });
+    assert.equal(await one.getByRole('slider', { name: '動画の位置' }).getAttribute('aria-valuemax'), '10', 'as long as its frames, not as its file says');
     for (let i = 0; i < 4; i++) await step('−1');
     await set('始まり');
     await step('+1');

@@ -69,7 +69,7 @@ export function VideoSolve() {
         throw signal.reason;
       }
       open.current = done;
-      const session = { read: done, info: source.info, path, memory: { app: memory.appBytes / 2 ** 20, device: memory.deviceDropBytes / 2 ** 20 } };
+      const session = { read: done, info: { ...source.info, duration: Math.min(source.info.duration, done.length) }, path, memory: { app: memory.appBytes / 2 ** 20, device: memory.deviceDropBytes / 2 ** 20 } };
       void NativeBridge.debugLog({ message: `video-solve ${JSON.stringify({ ms: done.ms, memory: session.memory, solves: done.solves.map(({ range, notation, fit, score }) => ({ range, notation, fit, score })) })}` });
       setScreen({ on: 'solves', session });
     } catch (error) {

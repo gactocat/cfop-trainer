@@ -322,15 +322,21 @@ check('first wide', YG, [['r', 0, -20], ['U', 300], ["r'", 600, 15]], "r U r'", 
   assert.deepEqual(framesOfOthers(many(300, 200, true), 30), [], 'the only one there');
 
   // Two faces a frame, each cell's colour certain: of one colour where solved.
-  const frames = 300, facing = new Int8Array(frames * 3).fill(-1), logs = new Float32Array(frames * 3 * 9 * 6).fill(-6);
-  const solved = (frame: number) => frame < 30 || (frame >= 120 && frame < 150) || (frame >= 180 && frame < 200) || frame >= 290;
+  const frames = 360, facing = new Int8Array(frames * 3).fill(-1), logs = new Float32Array(frames * 3 * 9 * 6).fill(-6);
+  const solved = (frame: number) => frame < 30 || (frame >= 120 && frame < 150) || (frame >= 180 && frame < 200) || frame >= 350;
   for (let frame = 0; frame < frames; frame++) for (const place of [0, 1]) {
     facing[frame * 3 + place] = place * 2;
     for (let cell = 0; cell < 9; cell++) logs[(frame * 27 + place * 9 + cell) * 6 + (solved(frame) ? place * 2 : cell % 6)] = -0.01;
   }
+  // A last algorithm in a blur, a second before the last rest: its faces look nearly of one colour, one of them for certain.
+  for (let frame = 310; frame < 324; frame++) for (const place of [0, 1]) for (let cell = 0; cell < 9; cell++) {
+    const at = (frame * 27 + place * 9 + cell) * 6;
+    logs.fill(-6, at, at + 6);
+    logs[at + place * 2] = place ? -0.01 : -1.2;
+  }
   const rests = solvedRests(facing, logs, 30);
   assert.equal(rests.length, 3, 'solved again within 3 seconds is the same rest');
-  assert.ok([[0, 30, 30], [120, 150, 200]].every((want, i) => [rests[i].from, rests[i].solved, rests[i].to].every((frame, k) => Math.abs(frame - want[k]) <= 3)), JSON.stringify(rests));
+  assert.ok([[0, 30, 30], [120, 150, 200], [350, 360, 360]].every((want, i) => [rests[i].from, rests[i].solved, rests[i].to].every((frame, k) => Math.abs(frame - want[k]) <= 3)), JSON.stringify(rests));
 }
 
 console.log(`ok: ${checked} solves with holds read, replayed, scaled and linked; storage, version 1 and hostile links checked`);

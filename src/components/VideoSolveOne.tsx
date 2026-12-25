@@ -188,6 +188,8 @@ function RangeEditor({ range, words, path, duration, going, busy, onRead }: {
     if (!element) return;
     if (element.seeking) asked.current = time;
     else element.currentTime = time;
+    // After a long video was read, iOS loads no picture of a paused one: played for a moment, it does.
+    if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) element.play().then(() => element.pause(), () => {});
   };
   const go = (time: number) => {
     latest.current = Math.max(0, Math.min(duration, time));
