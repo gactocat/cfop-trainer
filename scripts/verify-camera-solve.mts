@@ -129,7 +129,9 @@ async function run(name: Case, temporary: string) {
     if (fast > 1) await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ perSecond: 30, measureWide: true })), CAMERA);
     const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${what}.png`), fullPage: true }); };
     await page.goto(`${BASE}/camera-solve/?scramble=${encodeURIComponent(golden.scramble)}`);
-    const said = (words: string | RegExp, timeout: number) => page.getByText(words).first().waitFor({ timeout });
+    const said = (words: string | RegExp, timeout: number) => page.getByText(words).first().waitFor({ timeout }).catch(async (error) => {
+      throw new Error(`${name}: not "${words}" in ${timeout / 1000} s, but "${(await page.locator('[data-ui="CameraSolve.turns"], [role="status"]').allInnerTexts()).join(' | ').replaceAll('\n', ' ')}"; ${errors.join('; ')}`, { cause: error });
+    });
     const scramble = page.locator('[data-ui="ScrambleHead"]'), cube = page.locator('[data-ui="CameraSolve.cube"]');
     // The video begins as the camera is opened.
     await cube.waitFor({ timeout: 20_000 });
