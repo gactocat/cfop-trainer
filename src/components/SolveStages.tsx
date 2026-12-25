@@ -5,8 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
-import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
-import { cmllShortNames } from '@/lib/solve/cmll-case';
+import { isCaseStage, isPlainCase, plainShortNames, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -151,38 +150,39 @@ const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -m
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
-/** The least room between a CMLL case's name and its stage's time, in pixels. */
+/** The least room between a case's name with no page (a CMLL's, a ZBLL's, an XCross) and its stage's time, in pixels. */
 const CASE_GAP = 5;
 
 /**
- * Fits the table to its box. A CMLL case is written whole, else with its
- * set's letter (`data-case`), only where that neither widens the table past
- * the box nor reaches its time's
+ * Fits the table to its box. A case with no page (PlainCase) is written
+ * whole, else with its set's letter (the badge's own `data-case`), only
+ * where that neither widens the table past the box nor reaches its time's
  * figures (the empty start of their column is free to it), else as its set
  * alone, before anything else gives way. Then the
  * box is marked one step tighter (`data-fit` 1, then 2) while the table is
- * wider than it; unmarked when it fits as drawn. Wider even so, the set is
+ * wider than it; unmarked when it fits as drawn. Wider even so, each set is
  * its letter.
  */
 function fitTable(box: HTMLElement) {
   delete box.dataset.fit;
-  delete box.dataset.case;
-  const plain = box.querySelector('[data-ui="SolveStages.plainCase"]');
-  const time = plain?.closest('[role="row"]')?.querySelector('[role="cell"]');
-  if (plain && time) {
+  const plains = [...box.querySelectorAll<HTMLElement>('[data-ui="SolveStages.plainCase"]')];
+  for (const plain of plains) delete plain.dataset.case;
+  for (const plain of plains) {
+    const time = plain.closest('[role="row"]')?.querySelector('[role="cell"]');
+    if (!time) continue;
     const figures = document.createRange();
     figures.selectNodeContents(time);
     const fits = (name: string) => {
-      box.dataset.case = name;
+      plain.dataset.case = name;
       return box.scrollWidth <= box.clientWidth && plain.getBoundingClientRect().right + CASE_GAP <= figures.getBoundingClientRect().left;
     };
-    if (!fits('whole') && !fits('lettered')) delete box.dataset.case;
+    if (!fits('whole') && !fits('lettered')) delete plain.dataset.case;
   }
   for (const level of ['1', '2']) {
     if (box.scrollWidth <= box.clientWidth) return;
     box.dataset.fit = level;
   }
-  if (plain && box.scrollWidth > box.clientWidth) box.dataset.case = 'letter';
+  if (box.scrollWidth > box.clientWidth) for (const plain of plains) plain.dataset.case = 'letter';
 }
 
 /**
@@ -347,27 +347,27 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * The F2L (a pair's), OLL or PLL case the solve met, beside the stage's
  * name: its name as the app's lists give it in an outlined chip with a
  * chevron, leading to its page (LinkChip), or the skip as a dashed mark
- * that is not pressed (MarkChip; a press there is the row's). A CMLL case
- * has no page, so it is such a mark too: its set and name, shorter where the
- * table has no room for them (cmllShortNames, fitTable), whole for screen
- * readers.
+ * that is not pressed (MarkChip; a press there is the row's). A CMLL case,
+ * a ZBLL and an XCross have no page, so each is such a mark too: its set and
+ * name, shorter where the table has no room for them (plainShortNames,
+ * fitTable), whole for screen readers.
  */
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = `relative z-[1] ${CASE}`;
   if ('skip' in met) return <MarkChip className={CASE}>{t('solve.stage.skip')}</MarkChip>;
-  if (met.stage === 'cmll') {
+  if (isPlainCase(met)) {
     const name = stageCaseName(met);
-    const { lettered, set, letter } = cmllShortNames(met.id);
+    const { lettered, set, letter } = plainShortNames(met);
     return (
-      <span data-ui="SolveStages.plainCase" translate="no" title={name} className="inline-flex">
+      <span data-ui="SolveStages.plainCase" translate="no" title={name} className="group/case inline-flex">
         <MarkChip className={CASE}>
           <span className="sr-only">{name}</span>
-          <span aria-hidden className="hidden group-data-[case=whole]/stages:inline">{name}</span>
-          <span aria-hidden className="group-data-[case]/stages:hidden">{set}</span>
-          <span aria-hidden className="hidden group-data-[case=lettered]/stages:inline">{lettered}</span>
-          <span aria-hidden className="hidden group-data-[case=letter]/stages:inline">{letter}</span>
+          <span aria-hidden className="hidden group-data-[case=whole]/case:inline">{name}</span>
+          <span aria-hidden className="group-data-[case]/case:hidden">{set}</span>
+          <span aria-hidden className="hidden group-data-[case=lettered]/case:inline">{lettered}</span>
+          <span aria-hidden className="hidden group-data-[case=letter]/case:inline">{letter}</span>
         </MarkChip>
       </span>
     );
@@ -398,7 +398,8 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
 // row). F2L4, OLL, PLL and CMLL have a badge beside their names with the case the
-// solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one
+// solve met (stage-case.ts), a last layer done at once its ZBLL's name in
+// place of the OLL's, a cross with pairs in it XCross, F2L1 to F2L3 too when their pair stood as one
 // (Stuck when it stood as none, a piece of it in another slot);
 // each F2L pair has the two colours of its slot as a line under its name
 // (stage-colours.ts); the cross's colour is the figures' above, not here. With `onPlay`, a play button before each

@@ -1,5 +1,6 @@
 // Which case a recorded cube solve met at its F2L pairs, OLL and PLL (a Roux
-// solve's at its CMLL: cmll-case.ts), read
+// solve's at its CMLL: cmll-case.ts; a cross made with pairs and a last
+// layer made at once are named so, x-cross.ts and zbll.ts), read
 // from the cube as each stage began, so a case is named as the app's lists
 // name it (F2L 37, OLL 27, H Perm). A stage begun already done is a skip
 // (stage-skips.ts): the four pairs in for F2L4, the last layer oriented for
@@ -25,11 +26,14 @@ import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/c
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
-import { cmllCaseOf, type CmllId } from '@/lib/solve/cmll-case';
+import { cmllCaseOf, cmllShortNames, type CmllId } from '@/lib/solve/cmll-case';
+import { measuredRecord } from '@/lib/solve/measured-record';
 import { readModeRecord, recordStageStarts } from '@/lib/solve/mode-record';
 import { begunDone } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
-import type { SolveRecord } from '@/lib/solve/solve-record';
+import { replayRecord, type SolveRecord } from '@/lib/solve/solve-record';
+import { recordXCross, type XCross } from '@/lib/solve/x-cross';
+import { isZbll, zbllOf, type ZbllId } from '@/lib/solve/zbll';
 import { caseByAlgorithm, solvedButFor } from '@/lib/solver/cfop-solver';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
@@ -40,21 +44,37 @@ export type StageCase =
   | { stage: 'oll'; id: OLLId }
   | { stage: 'pll'; id: PllId }
   | { stage: 'cmll'; id: CmllId }
+  | { stage: 'cross'; id: XCross }
+  | { stage: 'oll'; id: ZbllId }
   | { stage: 'f2l4' | 'oll' | 'pll' | 'cmll'; skip: true };
 /** A case met, not a skip. */
 export type NamedCase = Exclude<StageCase, { skip: true }>;
-/** One with a page in the app: a CMLL case has none. */
-export type PagedCase = Exclude<NamedCase, { stage: 'cmll' }>;
+/** One with no page in the app: a CMLL case, an XCross, a ZBLL. */
+export type PlainCase = Extract<NamedCase, { stage: 'cmll' | 'cross' } | { id: ZbllId }>;
+/** One with a page in the app. */
+export type PagedCase = Exclude<NamedCase, PlainCase>;
+export const isPlainCase = (met: NamedCase): met is PlainCase => met.stage === 'cmll' || met.stage === 'cross' || isZbll(met.id);
 
 /** The stages a case is named for. */
 export type CaseStage = StageCase['stage'];
-export const isCaseStage = (stage: string): stage is CaseStage => /^f2l[1-4]$/.test(stage) || stage === 'oll' || stage === 'pll' || stage === 'cmll';
+export const isCaseStage = (stage: string): stage is CaseStage => /^f2l[1-4]$/.test(stage) || stage === 'oll' || stage === 'pll' || stage === 'cmll' || stage === 'cross';
 
-/** A case's name as the app's lists give it (F2L 37, OLL 27, H Perm, a CMLL's set and name), the same in every language. */
+/** A case's name as the app's lists give it (F2L 37, OLL 27, H Perm; a CMLL's set and name, XCross, ZBLL T), the same in every language. */
 export function stageCaseName(met: NamedCase): string {
-  if (met.stage === 'cmll') return met.id;
+  if (isPlainCase(met)) return met.id;
   if (met.stage === 'oll') return getOLLDefinition(met.id)?.name ?? met.id;
   return met.stage === 'pll' ? PLL_DEFINITIONS[met.id].name : `F2L ${F2L_DEFINITIONS[met.id].number}`;
+}
+
+/**
+ * A case with no page's shorter names, for where the whole one has no room,
+ * in the order they are tried (cmllShortNames' steps): a ZBLL without its
+ * type, an XCross only at the last, by its X's alone.
+ */
+export function plainShortNames({ stage, id }: { stage: string; id: string }): { lettered: string; set: string; letter: string } {
+  if (stage === 'cmll') return cmllShortNames(id);
+  if (isZbll(id)) return { lettered: id, set: 'ZBLL', letter: 'ZBLL' };
+  return { lettered: id, set: id, letter: id.replace('Cross', '') };
 }
 
 /** A case's page in the app. */
@@ -221,10 +241,51 @@ function recordCmllCase(record: SolveRecord, start: CubeState): StageCase | null
   return !id ? null : id === 'skip' ? { stage: 'cmll', skip: true } : { stage: 'cmll', id };
 }
 
+/** A stage made as another kind of it than usual: what it is called. */
+export interface StageKinds {
+  cross?: XCross;
+  oll?: ZbllId;
+}
+const kindsOf = new WeakMap<object, StageKinds>();
+
+/**
+ * The stages of a recorded cube solve that were more than their name says:
+ * a cross with pairs in it, an OLL that was a whole last layer. Their
+ * figures are compared with their own kind's only (solve-evaluation.ts,
+ * solve-analysis.ts). Read once per record measured.
+ */
+export function recordStageKinds(shown: SolveRecord): StageKinds {
+  const record = measuredRecord(shown);
+  const known = kindsOf.get(record);
+  if (known) return known;
+  const cross = recordXCross(record);
+  const oll = recordZbll(record);
+  const kinds: StageKinds = { ...(cross ? { cross } : {}), ...(oll ? { oll } : {}) };
+  kindsOf.set(record, kinds);
+  return kinds;
+}
+
+/** The ZBLL a recorded solve's last layer was; null for none, or two layers made a layer at a time. */
+function recordZbll(record: SolveRecord): ZbllId | null {
+  const reading = readModeRecord(record);
+  if (!reading || reading.roux || reading.layers || !record.turns) return null;
+  const { cross, ends } = reading.split;
+  const [from, to] = [ends[4], ends[5]];
+  if (to === undefined || to <= from) return null;
+  // Cheapest first: most last layers have a PLL.
+  const starts = recordStageStarts(record)?.starts;
+  if (!starts?.oll || !starts.pll || !begunDone('pll', starts.pll, cross)) return null;
+  const met = ollCaseOf(starts.oll, cross);
+  const replay = replayRecord(record);
+  if (met?.stage !== 'oll' || 'skip' in met || isZbll(met.id) || !replay) return null;
+  return zbllOf(met.id, record.turns.slice(from + 1, to + 1), replay.states.slice(from + 1, to + 1), cross, crossDownFrame(cross));
+}
+
 /**
  * The F2L pairs', OLL and PLL cases of a recorded cube solve, or a Roux
  * solve's CMLL case, for the stages it has; none for a solve that cannot be replayed. F2L1 to F2L3 have one
- * only when their pair stood as a case (pairCaseOf).
+ * only when their pair stood as a case (pairCaseOf), the cross only when
+ * pairs went in with it (an XCross); a ZBLL is named in place of its OLL.
  */
 export function recordStageCases(record: SolveRecord): Partial<Record<CaseStage, StageCase>> {
   const read = recordStageStarts(record);
@@ -242,7 +303,8 @@ export function recordStageCases(record: SolveRecord): Partial<Record<CaseStage,
     if (id) out[stage] = { stage, id };
   }
   const f2l4 = starts.f2l4 && lastSlotCaseOf(starts.f2l4, cross);
-  const oll = starts.oll && ollCaseOf(starts.oll, cross);
+  const kinds = recordStageKinds(record);
+  const oll: StageCase | null | undefined = kinds.oll ? { stage: 'oll', id: kinds.oll } : starts.oll && ollCaseOf(starts.oll, cross);
   const pll = starts.pll && pllCaseOf(starts.pll, cross);
-  return { ...out, ...(f2l4 ? { f2l4 } : {}), ...(oll ? { oll } : {}), ...(pll ? { pll } : {}) };
+  return { ...(kinds.cross ? { cross: { stage: 'cross', id: kinds.cross } } : {}), ...out, ...(f2l4 ? { f2l4 } : {}), ...(oll ? { oll } : {}), ...(pll ? { pll } : {}) };
 }

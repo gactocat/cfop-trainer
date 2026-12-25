@@ -258,7 +258,7 @@ async function planCube(browser: Browser, width: number, scheme: 'light' | 'dark
 
   // An X-cross in its fewest.
   await page.getByRole('button', { name: m()['trainer.noScramble.next'] }).first().dispatchEvent('click');
-  await page.getByRole('radio', { name: 'X-cross' }).click();
+  await page.getByRole('radio', { name: 'XCross' }).click();
   scramble = await scrambleAndReady(page);
   const x = stageOptimal({ stage: 'xcross', state: scrambleState(scramble, FRAME), frame: FRAME, colour: 'white' });
   await page.getByText(m()['drills.cross.target'].replace('{count}', String(x.fewest))).waitFor({ timeout: 15_000 });

@@ -29,6 +29,7 @@ import { scrambleState } from '@/lib/solve/scramble';
 import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { DEFAULT_MODE_CROSS } from '@/lib/solve/solve-modes';
+import { X_CROSSES } from '@/lib/solve/x-cross';
 import type { StageOptimalRequest, StageSolution } from '@/lib/solver/stage-optimal';
 import { applyTurn, type Amount, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { remainingGuide } from '@/lib/test-cube-hints';
@@ -373,7 +374,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     <div data-ui="CrossDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2">
       <div className="flex w-full justify-center">{badge}</div>
       <Segmented label={t('drills.cross.shape')} value={shape} onChange={(value: CrossShape) => setDrillSettings({ crossShape: value })}
-        options={[{ value: 'cross', label: 'Cross' }, { value: 'xcross', label: 'X-cross' }]} />
+        options={[{ value: 'cross', label: 'Cross' }, { value: 'xcross', label: X_CROSSES[0] }]} />
       <Segmented label={t('drills.cross.limit')} value={String(s.crossLimit)} onChange={(value) => setDrillSettings({ crossLimit: value === '0' ? 0 : 15 })}
         options={[{ value: '15', label: t('drills.cross.limit15') }, { value: '0', label: t('drills.cross.noLimit') }]} />
       <label className="inline-flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
@@ -428,7 +429,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
 /** The colour (or colours) to solve the cross in, a mark of each and its name, plain to see at the screen's top. */
 function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: CrossShape; way: NeutralWay; colours: readonly CubeColour[] }) {
   const { t } = useT();
-  const name = shape === 'xcross' ? 'X-cross' : 'Cross';
+  const name = shape === 'xcross' ? X_CROSSES[0] : 'Cross';
   return (
     <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100 ${drill === 'neutral' && way === 'given' ? 'text-base' : 'text-sm'}`}>
       <span className="flex gap-1">

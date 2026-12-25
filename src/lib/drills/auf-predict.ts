@@ -19,7 +19,7 @@ import { applyTurn, SOLVED, stateEquals, type CubeState, type Face } from '@/lib
 import { holdingOf, toFrame, type CubeColour, type CubeHolding, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { pllCaseOf } from '@/lib/solve/stage-case';
-import { matchedAlgorithm } from '@/lib/solve/stage-algorithm';
+import { matchedAlgorithm } from '@/lib/solve/known-algorithm';
 import { stopGap } from '@/lib/drills/alg-reps';
 import type { PllId } from '@/types/pll';
 

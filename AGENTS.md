@@ -184,7 +184,7 @@ following the language shown; Japanese filling its lines).
   random practice), CFOP stage splits (pairs, or LBL / M2L layers read from
   the turns, `two-layer-method.ts`; a solve made with Roux shows FB, SB, CMLL and
   LSE instead, `roux-method.ts`, its M and r turns read by where its blocks are,
-  `roux-holds.ts`, its CMLL case named by `cmll-case.ts`; in doubt CFOP),
+  `roux-holds.ts`, its CMLL case named by `cmll-case.ts`; in doubt CFOP; a cross with pairs in it named XCross, `x-cross.ts`, and a last layer made at once ZBLL T, `zbll.ts`, both judged and averaged apart),
   solve records, +2 / DNF, inspection and ao5 / ao12; `solve-library.ts`
   moves solves between the device (IndexedDB) and the account (the `solves`
   table, outside the account document), wired in `solve-store.ts`, which

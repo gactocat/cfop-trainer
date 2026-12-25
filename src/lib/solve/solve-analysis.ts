@@ -245,9 +245,10 @@ export interface StageSummary {
   /** Solves that reached it (a skip included). */
   count: number;
   /**
-   * Means of the stages that were no skip (StageFacts.skip): time (so it is
+   * Means of the stages that were no skip (StageFacts.skip) and no other
+   * kind (`apart`): time (so it is
    * recognition plus execution), recognition and execution, moves and TPS;
-   * null when every one was a skip.
+   * null when none was left.
    */
   ms: number | null;
   recognitionMs: number | null;
@@ -258,9 +259,11 @@ export interface StageSummary {
   share: number;
   /** That mean solve. */
   wholeMs: number;
-  /** Its fastest time of those that were no skip. */
+  /** Its fastest time of those the means are of. */
   bestMs: number | null;
   skips: number;
+  /** The crosses made with pairs in them, the OLLs that were a ZBLL (StageFacts.kind). */
+  apart: number;
 }
 
 export interface CaseSummary {
@@ -274,8 +277,10 @@ export interface CaseStats {
   /** Times the stage was met, a skip included. */
   met: number;
   skips: number;
-  /** Each case met, the slowest first. */
+  /** Each case met, the slowest first; none for an OLL met as a ZBLL alone. */
   cases: CaseSummary[];
+  /** How many different cases were met, a ZBLL's OLL too. */
+  seen: number;
 }
 
 export interface StageStats {
@@ -289,11 +294,12 @@ export interface StageStats {
   cross: {
     /** `share` of the solves with a cross. */
     colours: { colour: CubeColour; count: number; share: number }[];
-    moves: number;
+    /** Of the crosses alone, as every figure of their moves here (no XCross); null with none. */
+    moves: number | null;
     /** Mean moves over the fewest, of the solves whose fewest is known. */
     overFewest: number | null;
     /** Share of crosses in 8 moves or fewer. */
-    withinEight: number;
+    withinEight: number | null;
   } | null;
   f2l: {
     /** Mean moves of a pair (a skip left out). */
@@ -330,6 +336,7 @@ function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSumm
 function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | null {
   let met = 0;
   let skips = 0;
+  const seen = new Set<string>();
   const entries: { id: string; stage: StageFacts }[] = [];
   for (const { facts } of solves) {
     const figures = facts?.stages?.find((s) => s.stage === stage);
@@ -337,9 +344,11 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
     met++;
     if (figures.skip) skips++;
     const id = facts?.cases?.[stage];
-    if (id && id !== 'skip' && !figures.skip) entries.push({ id, stage: figures });
+    if (!id || id === 'skip' || figures.skip) continue;
+    seen.add(id);
+    if (!figures.kind) entries.push({ id, stage: figures });
   }
-  return met ? { met, skips, cases: byCase(entries) } : null;
+  return met ? { met, skips, cases: byCase(entries), seen: seen.size } : null;
 }
 
 /**
@@ -366,7 +375,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   }
   const stages = ORDER.filter((stage) => byStage.has(stage)).map((stage): StageSummary => {
     const all = byStage.get(stage)!;
-    const made = all.filter((s) => !s.skip);
+    const made = all.filter((s) => !s.skip && !s.kind);
     const tps = made.flatMap((s) => (s.tps === null ? [] : [s.tps]));
     const total = all.reduce((sum, s) => sum + s.ms, 0);
     const whole = wholes[isRouxStage(stage) ? 1 : 0];
@@ -381,7 +390,8 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       share: total / whole.count,
       wholeMs: whole.ms,
       bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,
-      skips: all.length - made.length,
+      skips: all.filter((s) => s.skip).length,
+      apart: all.filter((s) => !s.skip && s.kind).length,
     };
   });
   // Recognition's share of the whole time, as each solve's (recog-exec.ts): a PLL skip's look counts.
@@ -400,9 +410,10 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     const cross = s.facts!.stages!.find((st) => st.stage === 'cross');
     return cross ? [{ solve: s, cross }] : [];
   });
+  const alone = crosses.filter(({ cross }) => !cross.kind);
   const colourCounts = new Map<CubeColour, number>();
   for (const { solve } of crosses) if (solve.facts!.cross) colourCounts.set(solve.facts!.cross, (colourCounts.get(solve.facts!.cross) ?? 0) + 1);
-  const crossOver = crosses.flatMap(({ solve, cross }) => (solve.facts!.crossFewest === undefined ? [] : [cross.moves - solve.facts!.crossFewest]));
+  const crossOver = alone.flatMap(({ solve, cross }) => (solve.facts!.crossFewest === undefined ? [] : [cross.moves - solve.facts!.crossFewest]));
 
   const pairs = timed.flatMap((s) => s.facts!.stages!.filter((st) => (PAIRS as readonly string[]).includes(st.stage) && !st.skip).map((stage) => ({ solve: s, stage })));
   const pairOver = pairs.flatMap(({ solve, stage }) => {
@@ -423,9 +434,9 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     inspectionMs: mean(inspections),
     cross: crosses.length ? {
       colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count, share: count / crosses.length })).sort((a, b) => b.count - a.count),
-      moves: mean(crosses.map((c) => c.cross.moves))!,
+      moves: mean(alone.map((c) => c.cross.moves)),
       overFewest: mean(crossOver),
-      withinEight: crosses.filter((c) => c.cross.moves <= 8).length / crosses.length,
+      withinEight: alone.length ? alone.filter((c) => c.cross.moves <= 8).length / alone.length : null,
     } : null,
     f2l: twoLayers.length ? {
       pairMoves: mean(pairs.map((p) => p.stage.moves)) ?? 0,
