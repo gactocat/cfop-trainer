@@ -471,8 +471,8 @@ function SeenCubeView({ cube: { state, phase, read }, sure, move, frame }: { cub
       <div className={`h-full w-full transition-opacity duration-300 ${reading ? `opacity-0 ${phase === 'lost' ? 'delay-500' : ''}` : sure ? '' : 'opacity-35'}`}>
         <VirtualCube practice={null} holding={null} guide={guide} still className="h-full w-full" />
       </div>
-      {/* Lost for a moment only, it does not come. */}
-      <div aria-hidden={!reading} className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${reading ? (phase === 'lost' ? 'delay-500' : '') : 'opacity-0'}`}>
+      {/* Lost for a moment only, it does not come. Two cubes, so as wide as there is room beside the one's place. */}
+      <div aria-hidden={!reading} className={`pointer-events-none absolute inset-y-0 left-1/2 flex w-[min(200%,78vw)] -translate-x-1/2 items-center justify-center transition-opacity side:w-[120%] duration-300 ${reading ? (phase === 'lost' ? 'delay-500' : '') : 'opacity-0'}`}>
         <ReadCube read={read} frame={frame} />
       </div>
     </div>

@@ -35,6 +35,9 @@ const TOLD_TURNED = { lead: 7, frames: 6 };
 /** The cube told so soon explains what was seen this well besides: how far it is below what the pieces, each by itself, would. A turn there was none of, or a red taken for orange, leaves stickers over. */
 const LEFT_OVER = 3;
 const LEFT_OVER_TURNED = 1.5;
+/** What was seen fits the pieces badly from here on: colours are being mistaken, and a cube has to be that part of what is over it further above any other. */
+const POOR = 12;
+const POOR_PART = 0.3;
 /** Not told so soon after a turn (frames): which way it went is clear once it is over. */
 const RESTED = 6;
 /** Sides of which something must have been seen for that to be possible. */
@@ -363,7 +366,7 @@ function createReader() {
       // Nothing new is learnt where no face is seen.
       if (unseen) certain = { few: 0, many: 0 };
       else {
-        const good = answer !== null && answer.wrong <= MOST_WRONG && answer.way.rested >= RESTED ? answer.lead : -1;
+        const good = answer !== null && answer.wrong <= MOST_WRONG && answer.way.rested >= RESTED ? answer.lead - POOR_PART * Math.max(0, -answer.way.fit - POOR) : -1;
         certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS && answer!.left <= (answer!.way.turned ? LEFT_OVER_TURNED : LEFT_OVER) ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
       }
       const told = certain.few >= TOLD.frames || certain.many >= TOLD_TURNED.frames;
@@ -377,9 +380,9 @@ const KNOWN_SIDES = 3;
 const KNOWN_CELLS = 18;
 const KNOWN_WRONG = 2;
 /** What was seen may speak against it by no more than this in all: a cube some turns on differs on a few stickers of a corner, some of them not seen clearly. */
-const KNOWN_AGAINST = 8;
+const KNOWN_AGAINST = 5.5;
 /** So far above the same cube a turn or two on, which may show on a few stickers only; for this many frames. */
-const KNOWN_LEAD = 9;
+const KNOWN_LEAD = 6;
 const KNOWN_FRAMES = 5;
 /** Where each facelet comes to when the whole cube is tipped over, each of the 24 ways. */
 const TIPPED = Array.from({ length: STANDINGS }, (_, tipped) => {

@@ -10,7 +10,8 @@ reader's networks. Nothing from the camera leaves the phone.
 
 `components/CameraSolve.tsx`, in the frame of any solve (`SolveFrame`):
 
-1. The scramble, guided turn by turn once a solved cube was seen, the cube as
+1. The scramble, guided turn by turn from whatever state the cube is in, once
+   that was read, the cube as
    read in 3D, and under it the camera's picture, where it covers nothing of the
    cube (`SolveFrame`'s `deepFoot`). Seen scrambled as told, it says so, with a
    green ring round the picture; turned on from there, no longer. The picture
@@ -65,7 +66,12 @@ marks and its cube, told by the camera in place of Bluetooth
 (`lib/video-reader/camera-guide.ts`, `hooks/useCameraGuide.ts`). A wrong turn
 is asked back in red, or the rest is worked out again.
 
-`follow-cube.ts` follows the cube from a solved one with the live tracker's
+The cube need not be solved: its state is read first (below), and the guide
+begins as on a smart cube that is connected unsolved, with the way from there to
+the scramble in the scramble's place, its (i) saying so. The state it leads to is the
+scramble's, so nothing after it differs.
+
+`follow-cube.ts` follows the cube from there with the live tracker's
 beam. The guide's next states weigh a little more than others, so a turn asked
 for is told sooner; any other turn is possible.
 
@@ -77,10 +83,9 @@ for is told sooner; any other turn is possible.
   and after 1.5 s it says ほかの面も見せてください.
 - **Lost** (見失いました): the state followed no longer fits what is seen. The
   same look finds it again, on the plan after three sides, elsewhere after
-  five. A solved cube shown starts the scramble again. Scrambled on by hand, the
+  five; beside it the state is read as at the start, and whichever tells it
+  first, the guide goes on from there. Scrambled on by hand, the
   cube is still matched at the end, as without the guide.
-- **Not solved to begin with**: the guide waits and says to show a solved cube.
-  After a solve the next scramble goes on from the solved cube seen.
 
 The 3D cube is held as the scramble has it, not as the camera sees it: the
 marks and the next turn drawn on it are read that way. It is shown during the
@@ -95,6 +100,48 @@ the checks 2 of 4), the marks stop there. Somebody who turns on very fast after
 one can, seldom, be shown a wrong state (3 of about 70 made-up cases, at the
 speed of a solve).
 
+### Which cube it is
+
+`read-state.ts` reads the state with nothing known of it. Any two opposite
+corners held to the camera, in any order, show all of it.
+
+- The centres name the faces. Each cell read says how likely each colour is on
+  one facelet, counted as often as the network proved wrong at that sureness;
+  frames in a row are one look, not many. A sticker seen again with the cube held
+  another way is surer: a finger lies on another one then.
+- The cube may be turned meanwhile. What was gathered is moved with the turn:
+  up to 60 ways it may have been turned and held are followed, by how well what is
+  seen fits what was seen, so nothing begins again and two states are never
+  mixed.
+- `likeliest-cube.ts` finds the likeliest cube that can exist and the next one,
+  exactly: every piece once, twists, flips and parity as they can be. That fills
+  in what a finger hid, and most of a side not seen.
+- **Told** only when it is far enough above any other for five frames, hardly a
+  sticker was clearly seen in another colour and no centre was, what was seen is
+  explained, and no turn is being made. More is asked for after turns. Otherwise
+  the screen goes on asking for the other sides.
+- **Red and orange** (`red-orange.ts`): on some cubes the network takes one for
+  the other most of the time. Their two hues are then told apart by the cube's
+  own, and a second reading with these goes on beside the first. The one that
+  fits a cube better is taken, and nothing is told while they disagree. The
+  follower goes on with the same border.
+- **The cube last known** is tried first: after a solve, with another scramble,
+  the camera opened again or another one, the app left and come back to. Three
+  of its sides that agree tell it. It has to be above itself a turn or two on, and
+  any other cube is read as if nothing were known. `useCameraGuide.ts` keeps
+  it while the app runs.
+- A picture turned round is another cube, so it is read both ways until one is certain
+  (the web view's camera only).
+
+While it is read the cube on the screen is flat and shows two opposite corners
+(`ReadCube.tsx`): what was read in its colour, the rest grey. Under the
+scramble: キューブをカメラに見せてください。そろえなくても始められます。, then
+今の並びを読んでいます。ほかの面も見せてください。
+
+What makes it slow or keeps it from telling: sides not shown, a finger on the
+same sticker from every side, light that turns white yellow or red orange. It
+then asks on; in the checks it never told a cube that was not there.
+
 ## Taking frames and reading them
 
 | Module | What it does |
@@ -107,6 +154,7 @@ speed of a solve).
 | `lib/video-reader/live-client.ts` | the page's side: hands frames to the reader, holds the others |
 | `lib/video-reader/live-worker.ts`, `live-reader.ts` | the reader's side: what it sees now, then the solve |
 | `lib/video-reader/track-cube.ts`, `state-beam.ts` | follows the cube forwards: the scramble there, the cube shown during the solve |
+| `lib/video-reader/read-state.ts`, `likeliest-cube.ts`, `red-orange.ts` | which cube it is, from any state |
 | `lib/video-reader/follow-cube.ts`, `camera-guide.ts` | the scramble: the turns certainly made, and the guide by them |
 | `lib/camera/frame-keeper.ts` | frames held as JPEGs, made in a worker |
 
@@ -392,6 +440,8 @@ or that file is there.
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40]
 node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--far[=<px>[:<width>x<height>]]] [--guide] [--guide-live[=<case>]]
+node --import ./scripts/register-src-alias.mjs scripts/verify-read-state.mts <hand-over folder> [--of=<light>] [--shows=<n>] [--seed=<n>] [--only=<part>]
+node --import ./scripts/register-src-alias.mjs scripts/verify-camera-guide.mts <hand-over folder> [--of=<light>] [--view=<device>] [--only=again] [--shots=<dir>]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-view.mts
 ```
 
@@ -405,8 +455,13 @@ covered, the solve faster, another scramble shown and the press too early;
 `--guide`
 plays the reference's solve backwards as a scramble, with frames left out, the
 picture covered and a plan a turn off, and no state may be told that the cube
-was not in; `--guide-live` does so with the networks. The third
-has the cameras of an iPhone Duo and of made-up phones to choose from and needs
+was not in; `--guide-live` does so with the networks. The third reads the state
+of thousands of cubes: the video's frames with each sticker's reading taken from
+another of the video's (`shown-cube.mts`), so the fingers and mistakes are real ones; no cube may
+be told that is not there. The fourth has those as pictures for Chrome's camera
+and does what the screen says: an unsolved cube is read, the guide followed to
+the scramble with a wrong turn on the way, then the reference's solve timed,
+read and kept. The last has the cameras of an iPhone Duo and of made-up phones to choose from and needs
 nothing private; given a phone's own list it says what that phone would offer. The video is private, as the hand-over folder is.
 `scripts/verify-video-records.mts` keeps a camera solve in the app and looks
 at it in the records, and reads a kept one again (the reader stood in for).

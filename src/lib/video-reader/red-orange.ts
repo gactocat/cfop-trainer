@@ -19,7 +19,7 @@ const TOLD_ANEW = 0.5;
 const LOWEST = -30;
 const HIGHEST = 50;
 /** Two groups are two colours when this far apart, neither of them a few cells only, with hardly any between them. */
-const APART = 5;
+const APART = 8;
 const LEAST_SHARE = 0.12;
 const MOST_BETWEEN = 0.12;
 /** Never surer than this of one of them. */
