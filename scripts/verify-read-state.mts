@@ -29,7 +29,7 @@ import { toFrame } from '@/lib/smart-cube/holding';
 import { needsRoute, withRoute, type CubeSolveSession } from '@/lib/smart-cube/solve-session';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { followGuide, guideStates } from '@/lib/video-reader/camera-guide';
-import { CELL_FACELET, CELLS, COLOURS, COMPOSE, FACELET_FACES, FACELETS, SOLVED_FACELETS, STANDINGS, turnFacelets, TURNS } from '@/lib/video-reader/cube-tables';
+import { CELLS, COLOURS, FACELET_FACES, FACELETS, SOLVED_FACELETS, turnFacelets, TURNS } from '@/lib/video-reader/cube-tables';
 import { cameraOf, createPoseTracker, MOST_SEEN } from '@/lib/video-reader/face-pose';
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { createCubeFollower, type Followed } from '@/lib/video-reader/follow-cube';
@@ -37,9 +37,10 @@ import { createLikeliest } from '@/lib/video-reader/likeliest-cube';
 import { flipPicture } from '@/lib/video-reader/live-reader';
 import { openNetworks } from '@/lib/video-reader/networks';
 import { withHalf, type AnyPicture, type Box, type Layer, type Picture } from '@/lib/video-reader/picture';
-import { FRAME_COLOURS, FRAME_HUES, NO_HUE, readColours, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, NO_HUE, readColours } from '@/lib/video-reader/read-colours';
 import { cubeStateOf, faceletsOf, scrambleTo } from '@/lib/video-reader/reader';
 import { UNKNOWN } from '@/lib/video-reader/read-state';
+import type * as ShownCube from './shown-cube.mts';
 
 const args = process.argv.slice(2), option = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const folder = args.find((arg) => !arg.startsWith('--'));
@@ -134,84 +135,27 @@ async function fartherAway({ width, height, data }: Picture, px: number, box: Bo
   return { width: wide, height: tall, layers };
 }
 
-const seen = await seenAs(OF), { facing, logs, hues, states, frames, second } = seen;
-const PLACES = MOST_SEEN * CELLS, softened = soften(logs);
-const stateAt = (frame: number) => states.subarray(frame * FACELETS, (frame + 1) * FACELETS);
+const { facing, logs, hues, states, frames, second } = await seenAs(OF);
 const same = (a: Uint8Array, b: Uint8Array) => a.every((colour, i) => colour === b[i]);
-const facesOn = (frame: number) => facing.subarray(frame * MOST_SEEN, (frame + 1) * MOST_SEEN).filter((face) => face >= 0).length;
-const facelet = (standing: number, frame: number, cell: number) => CELL_FACELET[COMPOSE[standing * STANDINGS + facing[frame * MOST_SEEN + Math.floor(cell / CELLS)]] * CELLS + (cell % CELLS)];
-/** How the cube stood on each frame, by the true state; -1 without a face. */
-const stood = Int8Array.from({ length: frames }, (_, frame) => {
-  let best = -1, most = -Infinity;
-  if (facesOn(frame)) for (let standing = 0; standing < STANDINGS; standing++) {
-    let sum = 0;
-    for (let cell = 0; cell < PLACES; cell++) if (facing[frame * MOST_SEEN + Math.floor(cell / CELLS)] >= 0) sum += softened[frame * FRAME_COLOURS + cell * COLOURS + stateAt(frame)[facelet(standing, frame, cell)]];
-    if (sum > most) [best, most] = [standing, sum];
-  }
-  return best;
-});
 const within = (values: number[], part: number) => { const sorted = [...values].sort((a, b) => a - b); return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))] : NaN; };
 const spread = (values: number[]) => `${within(values, 0.5).toFixed(1)} s, 90 % within ${within(values, 0.9).toFixed(1)}`;
 
 // --- Frames of a cube in any state, made of the video's own
 
-/** The video's cells of each colour, by the frame they are on, and how many were read as another. */
-const cellsOf = Array.from({ length: COLOURS }, () => new Map<number, number[]>());
-let cells = 0, misread = 0;
-const likeliestOn = (frame: number, cell: number) => { const own = logs.subarray(frame * FRAME_COLOURS + cell * COLOURS, frame * FRAME_COLOURS + (cell + 1) * COLOURS); return own.indexOf(Math.max(...own)); };
-/** A colour taken for another by the light, not by what lies on it: then every cell of it is as good as another. */
-const byLight = OF.startsWith('cube') || OF === 'red';
-for (let frame = 0; frame < frames; frame++) if (stood[frame] >= 0) for (let cell = 0; cell < PLACES; cell++) {
-  if (facing[frame * MOST_SEEN + Math.floor(cell / CELLS)] < 0) continue;
-  const colour = stateAt(frame)[facelet(stood[frame], frame, cell)], right = likeliestOn(frame, cell) === colour;
-  cells++;
-  if (!right) misread++;
-  if (right || byLight) cellsOf[colour].set(frame, [...(cellsOf[colour].get(frame) ?? []), cell]);
-}
-/** Frames looked at from one side in one show, on which the cube stood the same way, or was not seen well for a moment. */
-const LONG = Math.round((OF.startsWith('cube') ? 1 : 1.5) * second);
-const runs = Array.from({ length: frames - LONG }, (_, from) => from).filter((from) => facesOn(from) >= 2 && Array.from({ length: LONG }, (_, i) => from + i).every((frame, i) => (facesOn(frame) >= 2 || i % 3) && (stood[frame] === stood[from] || facesOn(frame) < 2)));
-
+const { createShownCube } = await import(new URL('./shown-cube.mts', import.meta.url).href) as typeof ShownCube;
+const { LONG, runs, stateAt, sources, views, misread } = createShownCube({ facing, logs, states, frames, second }, { byLight: OF.startsWith('cube') || OF === 'red', long: OF.startsWith('cube') ? 1 : 1.5, chance });
 type Shown = { facing: Int8Array; logs: Float32Array; hues: Float32Array };
 const NOTHING: Shown = { facing: new Int8Array(MOST_SEEN).fill(-1), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES).fill(NO_HUE) };
-/** `state` as it would be on that frame, tipped over by `tipped`. */
+/** `state` as it would be read on that frame, tipped over by `tipped`. */
 function shownOn(frame: number, state: Uint8Array, tipped: number, salt: number): Shown {
   const out: Shown = { facing: facing.slice(frame * MOST_SEEN, (frame + 1) * MOST_SEEN), logs: new Float32Array(FRAME_COLOURS), hues: new Float32Array(FRAME_HUES).fill(NO_HUE) };
-  for (let cell = 0; cell < PLACES; cell++) {
-    if (out.facing[Math.floor(cell / CELLS)] < 0) continue;
-    const was = stateAt(frame)[facelet(stood[frame], frame, cell)], wanted = state[facelet(COMPOSE[tipped * STANDINGS + stood[frame]], frame, cell)];
-    let from = [frame, cell];
-    if (was !== wanted && (byLight || likeliestOn(frame, cell) === was)) for (let away = 0; ; away++) {
-      const near = [frame + away, frame - away].find((other) => cellsOf[wanted].has(other));
-      if (near === undefined) continue;
-      const theirs = cellsOf[wanted].get(near)!;
-      from = [near, theirs[(cell * 7 + salt) % theirs.length]];
-      break;
-    }
+  sources(frame, state, tipped, salt).forEach((from, cell) => {
+    if (!from) return;
     const start = from[0] * FRAME_COLOURS + from[1] * COLOURS;
     out.logs.set(logs.subarray(start, start + COLOURS), cell * COLOURS);
     out.hues[cell] = hues[from[0] * FRAME_HUES + from[1]];
-  }
+  });
   return out;
-}
-const sidesOf = (frame: number, tipped: number) => [0, 1, 2].filter((place) => facing[frame * MOST_SEEN + place] >= 0).map((place) => Math.floor(facelet(COMPOSE[tipped * STANDINGS + stood[frame]], frame, place * CELLS) / CELLS));
-/** One side of the cube after another, in any order, each after the next out of sight for a moment. */
-function* views() {
-  const shown = new Set<number>();
-  for (let salt = 0; ; salt++) {
-    const run = runs[pick(runs.length)], news = (tipped: number) => sidesOf(run, tipped).filter((side) => !shown.has(side)).length;
-    // As anyone does who is asked for the other sides.
-    const ways = Array.from({ length: STANDINGS }, (_, tipped) => tipped), most = salt % 2 ? Math.max(...ways.map(news)) : 0, may = ways.filter((tipped) => news(tipped) >= most), tipped = may[pick(may.length)];
-    for (let i = Math.round((0.2 + chance() * 0.4) * second); i > 0; i--) yield null;
-    for (let i = 0; i < LONG; i++) {
-      if (stood[run + i] < 0) {
-        yield null;
-        continue;
-      }
-      sidesOf(run + i, tipped).forEach((side) => shown.add(side));
-      yield { frame: run + i, tipped, salt, sides: shown.size, i };
-    }
-  }
 }
 const anyState = (): Uint8Array => { let state: Uint8Array = SOLVED_FACELETS; for (let i = 0; i < 25; i++) state = turnFacelets(state, pick(TURNS)); return state; };
 const look = (follower: ReturnType<typeof createCubeFollower>, { facing, logs, hues }: Shown) => follower.next(facing, follower.likelihoodsOf(facing, { logs, hues }), { logs, hues });
@@ -353,10 +297,10 @@ function guide(count: number) {
     };
     let index = 0;
     const all = views();
-    let { value: view } = all.next() as { value: { frame: number; tipped: number; salt: number } | null };
+    let { value: view } = all.next();
     for (; index < 60 * second; index++) {
       // Once it goes along, the sides change now and then, as a hand turns the cube.
-      if (!session || index % Math.round(1.5 * second) < LONG / 3 || index % 3) ({ value: view } = all.next() as { value: typeof view });
+      if (!session || index % Math.round(1.5 * second) < LONG / 3 || index % 3) ({ value: view } = all.next());
       const seen = look(follower, view ? shownOn(view.frame, state, view.tipped, view.salt) : NOTHING);
       if (seen.phase === 'lost' && !wasLost) lost++;
       wasLost = seen.phase === 'lost';
@@ -378,7 +322,7 @@ function guide(count: number) {
   say('guide', `${count} unsolved cubes guided to a scramble, ${turns} turns, each told ${spread(late)}; ${early} for a moment before they were whole; lost ${lost} times and found again; every route ended at the scramble`);
 }
 
-say('frames', `${frames}, ${((100 * misread) / cells).toFixed(0)} % of the cells read as another colour; ${runs.length} views for the shows`);
+say('frames', `${frames}, ${(100 * misread).toFixed(0)} % of the cells read as another colour; ${runs.length} views for the shows`);
 const PARTS: Record<string, () => void> = {
   cubes,
   shows: () => {

@@ -32,8 +32,9 @@ const CENTRE = 4;
 const TOLD = { lead: 5.5, frames: 5 };
 const FEW_TURNS = 2;
 const TOLD_TURNED = { lead: 7, frames: 6 };
-/** With a turn in it, the cube told so soon explains what was seen this well besides: how far it is below what the pieces, each by itself, would. A turn there was none of leaves stickers over. */
-const LEFT_OVER = 1.5;
+/** The cube told so soon explains what was seen this well besides: how far it is below what the pieces, each by itself, would. A turn there was none of, or a red taken for orange, leaves stickers over. */
+const LEFT_OVER = 3;
+const LEFT_OVER_TURNED = 1.5;
 /** Not told so soon after a turn (frames): which way it went is clear once it is over. */
 const RESTED = 6;
 /** Sides of which something must have been seen for that to be possible. */
@@ -350,7 +351,7 @@ function createReader() {
       if (unseen) certain = { few: 0, many: 0 };
       else {
         const good = answer !== null && answer.wrong <= MOST_WRONG && answer.way.rested >= RESTED ? answer.lead : -1;
-        certain = { few: good >= TOLD.lead && (!answer!.way.turned || (answer!.way.turned <= FEW_TURNS && answer!.left <= LEFT_OVER)) ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
+        certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS && answer!.left <= (answer!.way.turned ? LEFT_OVER_TURNED : LEFT_OVER) ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
       }
       const told = certain.few >= TOLD.frames || certain.many >= TOLD_TURNED.frames;
       return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit, way, border: null };
@@ -413,7 +414,7 @@ const FRAMES_KEPT = 90;
 const FRAMES_AGAIN = 4;
 /** A border this much further on, of the way between the two, is another one: what was told by the old one is told anew. */
 const MOVED = 0.2;
-/** Where the two readings differ, neither is told while the other is this sure. */
+/** Where the two readings differ, the one that fits better is not told while the other is this sure; the other one never. */
 const DOUBTED = 3;
 
 /**
@@ -450,7 +451,7 @@ export function createStateReader(known: Uint8Array | null = null) {
     if (waiting.length || !other) return one;
     const better = other.fit > one.fit ? other : one, worse = better === one ? other : one;
     const told = better.facelets ? better : worse.facelets ? worse : null, doubt = told === better ? worse : better;
-    if (!told || (doubt.likeliest && doubt.lead >= DOUBTED && String(doubt.likeliest) !== String(told.facelets))) return { ...better, facelets: null };
+    if (!told || (doubt.likeliest && (doubt === better || doubt.lead >= DOUBTED) && String(doubt.likeliest) !== String(told.facelets))) return { ...better, facelets: null };
     return told;
   };
   return {
