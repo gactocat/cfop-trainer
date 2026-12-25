@@ -76,13 +76,13 @@ const changeCosts = (cost: (from: Hold, to: Hold) => number) => Float64Array.fro
   return from === to ? 0 : cost(from, to);
 });
 
-/** What any change of hold costs while the solver's view is worked out. */
+/** What any change of hold costs while the solver's view is worked out, in frames of 15 a second. */
 const ROUGH_CHANGE = 6;
 const ROUNDS = 8;
 
 /** How the solver saw the cube, as a rotation from their axes to the camera's: settled on the average of the poses. */
-export function solverView(poses: readonly (Mat3 | null)[]): Mat3 {
-  const change = changeCosts(() => ROUGH_CHANGE);
+export function solverView(poses: readonly (Mat3 | null)[], second = FRAMES_PER_SECOND): Mat3 {
+  const change = changeCosts(() => (ROUGH_CHANGE * second) / FRAMES_PER_SECOND);
   let view = FIRST_VIEW;
   for (let round = 0; round < ROUNDS; round++) {
     const path = cheapestPath(poseCosts(poses, view), () => change);
@@ -137,7 +137,7 @@ function turnAndLean(pose: Mat3, view: Mat3, hold: Hold) {
  * under it, which is no change of hold: until `crossEnd` a new top costs
  * seconds, a lean little, and the side opposite the cross is taken to be up.
  */
-export function holdPath(poses: readonly (Mat3 | null)[], view: Mat3, crossEnd: number, crossFace: number): Hold[] {
+export function holdPath(poses: readonly (Mat3 | null)[], view: Mat3, crossEnd: number, crossFace: number, second = FRAMES_PER_SECOND): Hold[] {
   const costs = poseCosts(poses, view);
   const topAsMade = ROTATION.map((_, hold) => faceOnSide(hold, 0) === OPPOSITE[crossFace]);
   const upright = topAsMade.indexOf(true);
@@ -153,8 +153,8 @@ export function holdPath(poses: readonly (Mat3 | null)[], view: Mat3, crossEnd: 
   if (leans.length && median(leans) < UPSIDE_DOWN) {
     for (let frame = 0; frame < Math.min(crossEnd, poses.length); frame++) topAsMade.forEach((kept, hold) => { if (!kept) costs[frame * STANDINGS + hold] = NEVER; });
   }
-  const during = changeCosts((from, to) => (AXIS_TURN[holdRotation(from, to)]?.axis === 1 ? CROSS_Y : CROSS_OTHER) * FRAMES_PER_SECOND);
-  const after = changeCosts(() => LATER * FRAMES_PER_SECOND);
+  const during = changeCosts((from, to) => (AXIS_TURN[holdRotation(from, to)]?.axis === 1 ? CROSS_Y : CROSS_OTHER) * second);
+  const after = changeCosts(() => LATER * second);
   return cheapestPath(costs, (frame) => (frame < crossEnd ? during : after));
 }
 

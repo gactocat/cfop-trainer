@@ -37,8 +37,11 @@ The search keeps 1,500 states. `timeTurns` then puts the turns it found on
 their likeliest frames, trying every way: about 0.1 s, and the answer of a
 search that keeps 4,000 (three times slower) on every frame of the check.
 
-A video must end with the cube solved. The numbers in seconds assume 15
-frames a second.
+A video must end with the cube solved.
+
+One whose solve fits badly (`DOUBTFUL_FIT`) is read once more at 30 frames a
+second, which tell fast turns apart, and the better fit is taken
+(`reader-client.ts`). That takes twice as long again, so no other video is.
 
 ### Red and orange
 

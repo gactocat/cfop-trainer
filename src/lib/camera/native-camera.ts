@@ -70,7 +70,7 @@ function byCamera(kind: CameraKind, opening: number, { seconds, size, trouble }:
   }));
 }
 
-/** The next frame; `?x=&y=&side=` in the whole picture's pixels says where the cube is looked for, from the next frame taken on. */
+/** The next frame; `?x=&y=&side=` in the whole picture's pixels says where the cube is looked for, `more=` (MoreFrames) that those between the 15 a second are wanted, from the next frame taken on. */
 const FRAME_URL = 'cfop-camera://next';
 /** The short side of the copy of a whole picture: enough to find the cube by, and for the eye. */
 const SMALL_SIDE = 720;
@@ -115,28 +115,32 @@ export async function openNativeCamera(chosen: { camera: CameraKind | null } & O
     const { shape, fov } = shapeOfFrame(its ?? undefined, across, down) ?? { shape: known.shape ?? null, fov: known.fov };
     return { shape, focal: focalOf(across, fov) };
   };
-  let opened: OpenedCamera | null = null, followed = '';
+  let opened: OpenedCamera | null = null, followed: Record<string, string> = {}, asked = {};
   return {
     way: 'native',
     facing,
     preview,
     clock: () => 'taken',
     opened: () => opened,
-    follow(box) { followed = box ? `?x=${box.x.toFixed(0)}&y=${box.y.toFixed(0)}&side=${box.side.toFixed(0)}` : ''; },
+    follow(box) { followed = box ? { x: box.x.toFixed(0), y: box.y.toFixed(0), side: box.side.toFixed(0) } : {}; },
+    more(which) { asked = { more: which }; },
     note(name, value) {
       void CameraFrames.note({ opening, name, value }).catch(() => {});
       if (name === 'guide' && kind) void CameraFrames.note({ opening, name: 'byCamera', value: byCamera(kind, opening, value as ScrambleReport) }).catch(() => {});
     },
     async next() {
       if (closed) return null;
-      const response = await fetch(FRAME_URL + followed);
+      const response = await fetch(`${FRAME_URL}?${new URLSearchParams({ ...followed, ...asked })}`);
       if (closed || response.status === 204) return null;
       if (!response.ok) throw new CameraError('failed', await response.text());
       const header = (name: string) => (response.headers.get(name) ?? '').split(',').map(Number);
       const [width] = header('X-Width'), [height] = header('X-Height'), bytes = await response.arrayBuffer(), length = width * height * 4;
       const data = new Uint8ClampedArray(bytes.slice(0, length));
-      if (preview.width !== width || preview.height !== height) Object.assign(preview, { width, height });
-      context.putImageData(new ImageData(data, width, height), 0, 0);
+      const extra = response.headers.has('X-Extra');
+      if (!extra) {
+        if (preview.width !== width || preview.height !== height) Object.assign(preview, { width, height });
+        context.putImageData(new ImageData(data, width, height), 0, 0);
+      }
       // Only a larger picture's.
       const larger = response.headers.has('X-Whole'), [across, down] = larger ? header('X-Whole') : [width, height];
       const [x, y, scale, partWidth, partHeight] = response.headers.has('X-Part') ? header('X-Part') : [];
@@ -149,7 +153,7 @@ export async function openNativeCamera(chosen: { camera: CameraKind | null } & O
         onNews({ opened });
       }
       return {
-        time: header('X-Time')[0], width, height, data, ...(focal !== null && { focal }),
+        time: header('X-Time')[0], width, height, data, ...(focal !== null && { focal }), ...(extra && { extra }),
         ...(larger && { whole: { width: across, height: down } }),
         ...(scale && { part: { x, y, scale, width: partWidth, height: partHeight, data: new Uint8ClampedArray(bytes.slice(length)) } }),
       };

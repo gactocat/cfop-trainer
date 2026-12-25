@@ -12,7 +12,8 @@ interface VideoFramesPlugin {
   next(): Promise<{ end?: boolean; time: number; width: number; height: number; data: string }>;
   close(): Promise<void>;
   discard(): Promise<void>;
-  startMemory(): Promise<void>;
+  /** `goingOn`: from here on, but against what was free at the last start. */
+  startMemory(options?: { goingOn: boolean }): Promise<void>;
   peakMemory(): Promise<{ appBytes: number; deviceDropBytes: number }>;
   /** The simulator's launch arguments; `simulator` false on a device. */
   test(): Promise<{ simulator: boolean; file?: string | null; ways?: string | null; dump?: boolean }>;
@@ -24,9 +25,9 @@ export const VideoFrames = registerPlugin<VideoFramesPlugin>('VideoFrames');
 
 const FRAME_URL = 'cfop-frames://next';
 
-/** `shortSide` 0 for the video's own size; `bridge` to get the bytes as base64 over Capacitor's bridge instead. */
-export async function openNative(path: string, { shortSide = SHORT_SIDE, bridge = false } = {}): Promise<FrameSource> {
-  const info = await VideoFrames.open({ path, fps: FRAMES_PER_SECOND, shortSide });
+/** `perSecond` 15 or 30 frames; `shortSide` 0 for the video's own size; `bridge` to get the bytes as base64 over Capacitor's bridge instead. */
+export async function openNative(path: string, { perSecond = FRAMES_PER_SECOND, shortSide = SHORT_SIDE, bridge = false } = {}): Promise<FrameSource> {
+  const info = await VideoFrames.open({ path, fps: perSecond, shortSide });
   return { info, next: bridge ? nextFromBridge : nextFromScheme, close: () => VideoFrames.close() };
 }
 

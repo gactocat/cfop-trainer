@@ -32,6 +32,9 @@ final class VideoFrameReader {
         /// Of a larger picture this is a small copy (the camera's only): its own size, and a part of it as it is.
         var whole: (width: Int, height: Int)?
         var part: Part?
+        /// Between two of the 15 a second (the camera's only).
+        var extra = false
+        var bytes: Int { rgba.count + (part?.rgba.count ?? 0) }
     }
 
     /// A square of a larger picture: its corner there, and how many of the picture's pixels one of its own is wide.

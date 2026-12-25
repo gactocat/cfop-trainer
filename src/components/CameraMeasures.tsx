@@ -3,7 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import type { OpenedCamera } from '@/lib/camera/camera-source';
 import { focalOf, seenAlong, widestOf, type CameraLens, type PhoneCamera } from '@/lib/camera/camera-view';
-import { getCameraRuns, getServerCameraRuns, subscribeCameraRuns } from '@/lib/camera/camera-runs';
+import { getCameraRuns, getServerCameraRuns, subscribeCameraRuns, type CameraRun } from '@/lib/camera/camera-runs';
 import type { ThermalState } from '@/lib/camera/native-camera';
 import type { Spread } from '@/lib/video-reader/live-measures';
 import { CARD } from './ui';
@@ -59,7 +59,8 @@ export function CameraMeasures() {
           ['追う', spread(m.reading.track)],
           ['合計', spread(m.reading.all)],
           ['届いてから', spread(m.late)],
-          ['後で読んだコマ', `${m.left}${m.held.bytes ? ` (${megabytes(m.held.bytes)})` : ''}`],
+          ['後で読んだコマ', `${m.left + (m.between?.held ?? 0)}${m.held.bytes ? ` (${megabytes(m.held.bytes)})` : ''}`],
+          ...(m.between ? [['30 にして増えた / 失ったコマ', `${m.between.held} / ${m.between.lost}`] as const] : []),
         ]} />
         <Rows title="スクランブルの案内" rows={[
           ['そろったキューブを見つけるまで', m.scrambling.foundAfter === null ? '-' : seconds(m.scrambling.foundAfter)],
@@ -77,6 +78,7 @@ export function CameraMeasures() {
           ['スクランブル', last.asShown === null ? '-' : last.asShown ? '画面と同じ' : '画面と違う'],
         ]} />
       </div>
+      {last.wide && <div className="mt-4"><Rows title="候補の数による違い (時間 ・ メモリ ・ 点)" rows={wideRows(last.wide)} /></div>}
       {m.opened && m.opened.cameras.length > 0 && <Cameras opened={m.opened} upright={m.width < m.height} />}
       <table translate="no" className="mt-4 w-full border-t border-zinc-200 text-right text-[11px] tabular-nums dark:border-zinc-800">
         <thead className="text-zinc-500 dark:text-zinc-400">
@@ -99,6 +101,14 @@ export function CameraMeasures() {
       </table>
     </section>
   );
+}
+
+/** One search with each number of states: its time, the memory it took (what the device lost, else what its tables come to), and its score, to be compared. */
+function wideRows({ asked, done }: NonNullable<CameraRun['wide']>) {
+  const rows = done.map(({ states, measure }) => [
+    `候補 ${states.toLocaleString('en')}`, measure ? `${seconds(measure.ms)} ・ ${megabytes(measure.memory ?? measure.bytes)} ・ ${measure.score?.toFixed(1) ?? 'x'}` : 'できませんでした',
+  ] as const);
+  return done.length < asked ? [...rows, ['測っています', ''] as const] : rows;
 }
 
 /** Every camera of the phone with the widest it could give, held as the solve was. */

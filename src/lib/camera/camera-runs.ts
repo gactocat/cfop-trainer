@@ -2,6 +2,7 @@
 // opened: the measurements' lines (CameraMeasures.tsx). In memory only.
 
 import type { LiveMeasures } from '@/lib/video-reader/live-client';
+import type { SearchMeasure } from '@/lib/video-reader/live-reader';
 import type { ThermalState } from './native-camera';
 
 export interface CameraRun {
@@ -19,7 +20,11 @@ export interface CameraRun {
   /** How often it was done. */
   searches: number;
   measures: LiveMeasures;
+  /** Its search once more with fewer and with many more states, where that is asked for; the last one is being done while there is one fewer than asked. */
+  wide?: { asked: number; done: WideSearch[] };
 }
+/** What one search took: null bytes where the phone does not tell, null altogether where it could not be done. */
+export interface WideSearch { states: number; measure: (SearchMeasure & { memory: number | null }) | null }
 export interface CameraRunRow extends CameraRun { number: number }
 
 const NONE: readonly CameraRunRow[] = [];
@@ -37,4 +42,9 @@ export function noteRun(run: CameraRun): CameraRunRow {
   runs = [...runs, row];
   listeners.forEach((listener) => listener());
   return row;
+}
+
+export function noteWide(number: number, wide: NonNullable<CameraRun['wide']>): void {
+  runs = runs.map((run) => (run.number === number ? { ...run, wide } : run));
+  listeners.forEach((listener) => listener());
 }

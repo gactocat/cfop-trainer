@@ -10,6 +10,7 @@
 import { FACELETS, inverseTurn, OPPOSITE, STANDINGS, turnFace, turnFacelets, turnQuarters } from '@/lib/video-reader/cube-tables';
 import { statesOf, turnsOf, undoneTurns } from '@/lib/video-reader/drop-turns';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
+import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { FRAME_COLOURS } from '@/lib/video-reader/read-colours';
 import { ALWAYS, timeTurns, type FoundTurns, type Turning } from '@/lib/video-reader/search-turns';
 import { COST, createBeam, KEPT_STATES, STANDING_COST, type BeamStep } from '@/lib/video-reader/state-beam';
@@ -22,6 +23,9 @@ interface Marked extends BeamStep {
 /** A state kept by both on one frame: its place in each, and the best that a way through it scores. */
 interface Pair { on: number; back: number; score: number }
 interface Joined { on: Marked[]; back: Marked[]; pairs: Pair[][] }
+
+/** What the two passes' tables take. */
+export const bytesOfWays = (frames: number, kept = KEPT_STATES) => frames * kept * 2 * (4 + 1 + 1 + 4 + 8);
 
 export interface SearchOptions {
   /** States kept on each frame. */
@@ -114,12 +118,13 @@ export function searchBetween(facing: Int8Array, likelihoods: Float32Array, star
  * without it, in the unit of the likelihoods. In a pause, a cube tilted for a
  * moment can look nearly as if one was made, on one side of 0 or the other by
  * no more than how the pictures were unpacked; one really made gains about
- * this on each frame it stays.
+ * this on each frame it stays. At 15 frames a second: twice as many show
+ * either twice as long.
  */
 const MADE_AND_UNDONE = 10;
 
 /** The reading, each turn on its likeliest frame, without the turns made and undone that the frames do not clearly show. */
-export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, turning = ALWAYS): FoundTurns {
+export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, turning = ALWAYS, second = FRAMES_PER_SECOND): FoundTurns {
   let best = timeTurns(facing, likelihoods, found, turning);
   for (let again = true; again;) {
     again = false;
@@ -127,7 +132,7 @@ export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: Fo
       const turns = best.turns.slice();
       for (const { frame } of stretch) turns[frame] = -1;
       const without = timeTurns(facing, likelihoods, { ...best, turns }, turning);
-      if (best.score - without.score >= MADE_AND_UNDONE) continue;
+      if (best.score - without.score >= (MADE_AND_UNDONE * second) / FRAMES_PER_SECOND) continue;
       best = without;
       again = true;
       break;
@@ -139,13 +144,13 @@ export function onlySeen(facing: Int8Array, likelihoods: Float32Array, found: Fo
 /**
  * Another start or end this much better than the known one is what happened:
  * the cube was not scrambled as shown, or not solved at the stop. One turn
- * off with two frames of the cube at rest gives 13.
+ * off with two frames of the cube at rest gives 13. At 15 frames a second.
  */
 export const OTHER = 8;
 
 /** How much better the first and the last 5 s fit with the cube beginning, or ending, any other way than known, up to the state the reading has there. */
-export function otherEnds(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, turning = ALWAYS): { start: number; end: number } {
-  const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns), length = Math.min(frames, STRETCH / 2);
+export function otherEnds(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, turning = ALWAYS, second = FRAMES_PER_SECOND): { start: number; end: number } {
+  const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns), length = Math.min(frames, (STRETCH * second) / 2);
   const part = (from: number, last: Uint8Array) => searchBetween(
     facing.subarray(from * MOST_SEEN, (from + length) * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, (from + length) * FRAME_COLOURS),
     states[from], last, { turning: { from: turning.from - from, to: turning.to - from } },
@@ -172,8 +177,8 @@ export function netTurns(turns: Iterable<number>): string {
   return out.map(({ face, quarters }) => `${face}${quarters}`).join(' ');
 }
 
-/** The stretches looked at one by one, each from the state the reading has there to the one it has at its end: 10 s, half of it shared with the next. */
-const STRETCH = 150;
+/** The stretches looked at one by one, each from the state the reading has there to the one it has at its end (seconds), half of it shared with the next. */
+const STRETCH = 10;
 /** Further behind than this is not looked for. */
 const MOST_LEAD = 60;
 
@@ -182,23 +187,24 @@ const MOST_LEAD = 60;
  * the likelihoods (a turn costs 4.5): over the whole of it and over each
  * stretch, which finds what the whole search has no room to keep. Turns made
  * and undone, or two opposite faces the other way round, are no other
- * reading: the frames can hardly tell them.
+ * reading: the frames can hardly tell them. As of 15 frames a second.
  */
-export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}): number {
+export function leadOf(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}, second = FRAMES_PER_SECOND): number {
   const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns);
   const stretches = [{ from: 0, to: frames }];
-  for (let from = 0; stretches.length < 2 || stretches[stretches.length - 1].to < frames; from += STRETCH / 2) stretches.push({ from, to: Math.min(frames, from + STRETCH) });
+  for (let from = 0; stretches.length < 2 || stretches[stretches.length - 1].to < frames; from += (STRETCH * second) / 2) stretches.push({ from, to: Math.min(frames, from + STRETCH * second) });
   const all = stretches.reduce((sum, { from, to }) => sum + to - from, 0);
-  let lead = MOST_LEAD, done = 0;
+  const most = (MOST_LEAD * second) / FRAMES_PER_SECOND;
+  let lead = most, done = 0;
   stretches.forEach(({ from, to }) => {
     onProgress?.(done / all);
     done += to - from;
     const joined = join(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], { kept, turning: { from: turning.from - from, to: turning.to - from } });
     const same = netTurns(found.turns.subarray(from, to - 1));
-    const best = joined.pairs.reduce((most, pairs) => pairs.reduce((m, { score }) => Math.max(m, score), most), -Infinity);
+    const best = joined.pairs.reduce((top, pairs) => pairs.reduce((m, { score }) => Math.max(m, score), top), -Infinity);
     joined.pairs.forEach((pairs, frame) => {
       for (const pair of pairs) if (best - pair.score < lead && netTurns(wayThrough(joined, frame, pair).turns) !== same) lead = Math.max(0, best - pair.score);
     });
   });
-  return lead;
+  return (lead * FRAMES_PER_SECOND) / second;
 }

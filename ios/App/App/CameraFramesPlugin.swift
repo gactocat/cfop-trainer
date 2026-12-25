@@ -620,15 +620,20 @@ final class FrameMaker {
     private let whole = Copy(crops: false), part = Copy(crops: true)
     init(_ size: Size) { self.size = size }
 
-    func make(_ image: CVPixelBuffer, time: Double, near square: FrameSquare?) -> VideoFrameReader.Frame? {
+    /// `partOnly`: no copy of all of a larger picture, and nothing when it is not known where the cube is.
+    func make(_ image: CVPixelBuffer, time: Double, near square: FrameSquare?, partOnly: Bool = false) -> VideoFrameReader.Frame? {
         let width = CVPixelBufferGetWidth(image), height = CVPixelBufferGetHeight(image), short = min(width, height)
+        let parts = size.parts && Double(short) > Double(size.shortSide) * Self.larger
         let scale = min(1, Double(size.shortSide) / Double(short))
         let even = { (length: Int) in Int((Double(length) * scale / 2).rounded()) * 2 }
-        guard let rgba = whole.of(image, width: even(width), height: even(height)) else { return nil }
-        var frame = VideoFrameReader.Frame(time: time, width: even(width), height: even(height), rgba: rgba)
-        guard size.parts, Double(short) > Double(size.shortSide) * Self.larger else { return frame }
+        var frame = VideoFrameReader.Frame(time: time, width: 0, height: 0, rgba: Data())
+        if !(partOnly && parts) {
+            guard let rgba = whole.of(image, width: even(width), height: even(height)) else { return nil }
+            frame = VideoFrameReader.Frame(time: time, width: even(width), height: even(height), rgba: rgba)
+        }
+        guard parts else { return frame }
         frame.whole = (width, height)
-        guard let square else { return frame }
+        guard let square else { return partOnly ? nil : frame }
         let side = min(short, max(Self.least, Int(square.side * Self.room))) / 2 * 2, out = min(side, Self.most)
         let corner = { (middle: Double, length: Int) in Int(max(0, min(Double(length - side), middle - Double(side) / 2))) / 2 * 2 }
         let x = corner(square.x, width), y = corner(square.y, height)
@@ -643,7 +648,7 @@ final class FrameMaker {
             else { CVBufferRemoveAttachment(image, kCVImageBufferCleanApertureKey) }
         }
         frame.part = part.of(image, width: out, height: out).map { .init(x: x, y: y, scale: Double(side) / Double(out), side: out, rgba: $0) }
-        return frame
+        return partOnly && frame.part == nil ? nil : frame
     }
 
     /// One size of copies: 8-bit RGBA without padding.
@@ -678,7 +683,7 @@ final class FrameMaker {
     }
 }
 
-/// The camera: 15 frames a second of its 30, upright, of the size asked
+/// The camera: 15 frames a second of its 30, or all where asked for, upright, of the size asked
 /// for (FrameMaker), not mirrored, 8-bit SDR, each with the time it was
 /// taken. A few wait here while the page is busy.
 final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
@@ -710,14 +715,18 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
     private var ready: [VideoFrameReader.Frame] = []
     private var stopped = false
     private var due = -Double.infinity
+    private var taken = -Double.infinity
     /// When the last frame was taken, and those dropped in a row since the page took none.
     private var previous: Double?
     private var dropped = 0
     /// Width to height of the shape asked for, and until when frames of another are passed over: it comes a few frames late.
     private var proportion: Double?
     private var patience: Double?
-    /// Where the cube is looked for.
+    /// Where the cube is looked for, and whether the frames between the 15 a second are wanted.
     private var square: FrameSquare?
+    private var more: MoreFrames?
+    /// Of those, how many the page was too slow for.
+    private var lost = 0
     /// Before anything else is done with a frame: its size as it comes, for the report.
     private var came: (width: Int, height: Int)?
     private var started = 0.0
@@ -874,18 +883,27 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         }
         if let previous, time - previous > 0.3 { CameraReport.shared.step("the camera stood still for \(Int((time - previous) * 1000)) ms", opening: opening) }
         previous = time
-        // One for each 1/15 s, as createFramePicker (camera-source.ts).
-        guard time >= due - 1 / 60, let image = CMSampleBufferGetImageBuffer(sample) else { return }
+        // One for each 1/15 s and one between, as createFramePicker (camera-source.ts).
+        let extra = time < due - 1 / 60
+        let (square, more) = lock.withLock { (self.square, self.more) }
+        guard !extra || (more != nil && time - taken >= 1 / 45), let image = CMSampleBufferGetImageBuffer(sample) else { return }
         if let proportion {
             let until = patience ?? time + 2
             patience = until
             if time < until, abs(Double(CVPixelBufferGetWidth(image)) / Double(CVPixelBufferGetHeight(image)) / proportion - 1) > 0.02 { return }
             self.proportion = nil
         }
-        due = max(due + 1 / Self.fps, time + 0.5 / Self.fps)
-        guard let frame = maker.make(image, time: time, near: lock.withLock { square }) else { return }
+        // Those between never take the room of the others, nor the time while the page is behind.
+        if extra, lock.withLock({ bytesWaiting > Self.mostWaiting / 4 }) {
+            lost += 1
+            return
+        }
+        taken = time
+        if !extra { due = max(due + 1 / Self.fps, time + 0.5 / Self.fps) }
+        guard var frame = maker.make(image, time: time, near: square, partOnly: extra && more == .part) else { return }
+        frame.extra = extra
         lock.lock()
-        let room = (ready.count + 1) * (frame.rgba.count + (frame.part?.rgba.count ?? 0)) <= Self.mostWaiting, before = dropped
+        let room = bytesWaiting + frame.bytes <= Self.mostWaiting, before = dropped
         if !stopped, room { ready.append(frame) }
         dropped = room || stopped ? 0 : dropped + 1
         lock.broadcast()
@@ -913,6 +931,8 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         defer { lock.unlock() }
         return stopped
     }
+    /// The lock must be held.
+    private var bytesWaiting: Int { ready.reduce(0) { $0 + $1.bytes } }
 
     func stop() {
         lock.lock()
@@ -928,6 +948,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         watching = []
         output.setSampleBufferDelegate(nil, queue: nil)
         session.stopRunning()
+        if lost > 0 { CameraReport.shared.step("\(lost) frames between the 15 a second dropped, the page was behind", opening: opening) }
         session.beginConfiguration()
         session.inputs.forEach(session.removeInput)
         session.outputs.forEach(session.removeOutput)
@@ -935,7 +956,7 @@ final class CameraFeed: NSObject, CameraSupply, AVCaptureVideoDataOutputSampleBu
         CameraReport.shared.step("closed", opening: opening)
     }
 
-    func follow(_ square: FrameSquare?) { lock.withLock { self.square = square } }
+    func follow(_ square: FrameSquare?, more: MoreFrames?) { lock.withLock { (self.square, self.more) = (square, more) } }
 }
 
 #if DEBUG && targetEnvironment(simulator)
@@ -952,6 +973,7 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     private var last: CVPixelBuffer?
     private let maker: FrameMaker
     private var square: FrameSquare?
+    private var more: MoreFrames?
     private var stopped = false
     /// How many are open: never more than one.
     private static var open = 0
@@ -964,7 +986,7 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
         let ready = DispatchSemaphore(value: 0)
         let made = Made()
         Task.detached {
-            made.reader = await Result { try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 15, shortSide: nil) }
+            made.reader = await Result { try await VideoFrameReader(url: URL(fileURLWithPath: path), fps: 30, shortSide: nil) }
             ready.signal()
         }
         ready.wait()
@@ -980,17 +1002,23 @@ final class VideoAsCamera: CameraSupply, @unchecked Sendable {
     private final class Made: @unchecked Sendable { var reader: Result<VideoFrameReader, Error>? }
 
     func take() -> FrameFeed.Next {
-        let at = Double(given) / 15
-        given += 1
         if last == nil, case .frame(let first) = feed.take() { last = Self.image(of: first) }
-        if at >= Self.still, case .frame(let next) = feed.take() { last = Self.image(of: next) }
+        // Those between two of the 15 a second are passed over where they are not wanted.
+        var at = 0.0, extra = false
+        repeat {
+            at = Double(given) / 30
+            extra = given % 2 != 0
+            given += 1
+            if at >= Self.still, case .frame(let next) = feed.take() { last = Self.image(of: next) }
+        } while extra && (more == nil || square == nil)
         let wait = started + at - ProcessInfo.processInfo.systemUptime
         if wait > 0 { Thread.sleep(forTimeInterval: wait) }
-        guard !stopped, let last, let frame = maker.make(last, time: started + at, near: square) else { return .end }
+        guard !stopped, let last, var frame = maker.make(last, time: started + at, near: square, partOnly: extra && more == .part) else { return .end }
+        frame.extra = extra
         return .frame(frame)
     }
 
-    func follow(_ square: FrameSquare?) { self.square = square }
+    func follow(_ square: FrameSquare?, more: MoreFrames?) { (self.square, self.more) = (square, more) }
 
     /// As a camera gives it.
     private static func image(of frame: VideoFrameReader.Frame) -> CVPixelBuffer? {

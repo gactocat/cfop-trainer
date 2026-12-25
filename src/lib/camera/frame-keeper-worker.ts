@@ -49,11 +49,14 @@ function canvasOf(width: number, height: number): OffscreenCanvas {
 const reply = (response: KeeperResponse, transfer: Transferable[] = []) => (postMessage as (message: unknown, transfer: Transferable[]) => void)(response, transfer);
 
 async function jpegOf({ width, height, data }: Size & { data: ArrayBuffer }, part: FramePart): Promise<ArrayBuffer> {
+  // Of a frame between two only the part round the cube came.
+  if (!data.byteLength) return data;
   const on = canvasOf(part.width, part.height);
   context.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), -part.x, -part.y);
   return (await on.convertToBlob({ type: 'image/jpeg', quality: part.width * part.height > LARGE ? LARGE_QUALITY : QUALITY })).arrayBuffer();
 }
 async function pictureOf(jpeg: ArrayBuffer): Promise<Size & { data: ArrayBuffer }> {
+  if (!jpeg.byteLength) return { width: 0, height: 0, data: jpeg.slice(0) };
   const image = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' }));
   const { width, height } = image;
   canvasOf(width, height);
@@ -103,6 +106,7 @@ let turn = Promise.resolve();
 addEventListener('message', (event: MessageEvent<KeeperRequest>) => {
   turn = turn.then(() => answer(event.data)).catch((error) => {
     console.warn('A frame could not be kept', error);
+    if (event.data.type === 'keep') reply({ type: 'size', frames: held.size, bytes });
     if ('id' in event.data) reply({ type: 'answer', id: event.data.id, value: null });
   });
 });

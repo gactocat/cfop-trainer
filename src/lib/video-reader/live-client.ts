@@ -9,10 +9,10 @@ import type { CameraClock, CameraFacing, CameraSource, CameraWay, OpenedCamera }
 import { createFrameKeeper, type FrameKeeper } from '@/lib/camera/frame-keeper';
 import type { FramePart } from '@/lib/camera/frame-keeper-worker';
 import type { CubeState } from '@/lib/smart-cube/cube-state';
-import type { VideoFrameData } from '@/lib/video-frames/frame-source';
+import { FRAMES_PER_SECOND, MANY_A_SECOND, type VideoFrameData } from '@/lib/video-frames/frame-source';
 import { cameraMeasures, readingMeasures, spreadOf, type CameraMeasures, type ReadingMeasures, type Spread } from '@/lib/video-reader/live-measures';
 import { createScrambleLog, type ScrambleReport, type ScramblingMeasures } from '@/lib/video-reader/scramble-log';
-import type { LiveCube, LiveLook, LivePhase, LiveSolve, LiveTrouble } from '@/lib/video-reader/live-reader';
+import type { LiveCube, LiveLook, LivePhase, LiveSolve, LiveTrouble, SearchMeasure } from '@/lib/video-reader/live-reader';
 import type { LiveRequest, LiveResponse } from '@/lib/video-reader/live-worker';
 import type { Box } from '@/lib/video-reader/picture';
 import { createSolveLog } from '@/lib/video-reader/solve-log';
@@ -36,6 +36,13 @@ const PART_STEP = 64;
 const HELD_BEFORE = 150;
 /** Seconds before the start whose frames are kept: the cube at rest, as scrambled. */
 const BEFORE_START = 1;
+/**
+ * Frames between the 15 a second (camera-source.ts `more`) are held while less
+ * than this is, a minute and a half of them, and while they become JPEGs as
+ * fast as they come. The others are lost, which the solve can do without.
+ */
+const MOST_BYTES = 200e6;
+const MOST_BEHIND = 8;
 /** Seconds without a frame before the screen says so, and without one, or with none but errors, before a solve is given up. */
 const STILL = 0.7;
 const GIVEN_UP = 60;
@@ -67,8 +74,10 @@ export interface LiveMeasures {
   reading: ReadingMeasures;
   /** From the page having a frame to its being read. */
   late: Spread;
-  /** Frames left for after the stop. */
+  /** Of the 15 a second, those left for after the stop. */
   left: number;
+  /** Those between them, all read after the stop, where 30 a second were asked for: how many were held, and how many of what there should be were not. */
+  between: { held: number; lost: number } | null;
   /** Bytes held for later at most, and a frame. */
   held: { bytes: number; perFrame: number };
   /** Before the solve. */
@@ -116,6 +125,8 @@ export interface LiveOptions {
   known: CubeState | null;
   /** Hold every frame, for a solve that cannot be read. */
   holdAll: boolean;
+  /** Take 30 frames a second while the clock runs, asked at the start: those between the 15 are read after the stop. */
+  many: () => boolean;
   onView(view: LiveView): void;
   /** The cube as followed, on every frame that says something new of it. */
   onCube(cube: LiveCube, phase: LivePhase): void;
@@ -139,17 +150,26 @@ export interface LiveThread {
   run(options: LiveOptions): LiveRun;
   /** Reads a solve's kept frames again, every one of them, from its scramble on. Null when it was left; rejects as a ReadError or a fault. */
   again(options: AgainOptions): { done: Promise<LiveSolve | null>; leave(): void };
+  /** One more search with so many states, on the solve settled last: for what it takes. Null once another was begun. */
+  measure(states: number): Promise<SearchMeasure | null>;
   close(): void;
 }
+
+type Listener = (response: Exclude<LiveResponse, { type: 'open' }>) => void;
 
 export function openLiveThread(): LiveThread {
   const worker = new Worker(new URL('./live-worker.ts', import.meta.url), { type: 'module' });
   const send = (request: LiveRequest, transfer: Transferable[] = []) => worker.postMessage(request, transfer);
   let solves = 0;
-  let listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null = null;
+  let listener: Listener | null = null, measuring: { solve: number; tell: (measure: SearchMeasure | null) => void } | null = null;
   const ready = new Promise<void>((resolve, reject) => {
     worker.addEventListener('message', ({ data }: MessageEvent<LiveResponse>) => {
       if (data.type === 'open') resolve();
+      else if (data.type === 'measured' || (data.type === 'failed' && measuring && data.solve === measuring.solve)) {
+        // A fault may be that it was too much for the phone.
+        measuring?.tell(data.type === 'measured' ? data.measure : null);
+        measuring = null;
+      }
       else if (data.solve === null) reject(new Error(data.type === 'failed' ? data.message : ''));
       else if (data.solve === solves) listener?.(data);
     });
@@ -172,6 +192,10 @@ export function openLiveThread(): LiveThread {
       const solve = ++solves;
       return readAgain(options, solve, send, (next) => { listener = next; });
     },
+    measure: (states) => new Promise((resolve) => {
+      measuring = { solve: solves, tell: resolve };
+      send({ type: 'measure', solve: solves, states });
+    }),
     close: () => worker.terminate(),
   };
 }
@@ -179,7 +203,7 @@ export function openLiveThread(): LiveThread {
 function readAgain(
   { scrambled, flipped, hand, frames, frame, onProgress }: AgainOptions, solve: number,
   send: (request: LiveRequest, transfer?: Transferable[]) => void,
-  listen: (listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null) => void,
+  listen: (listener: Listener | null) => void,
 ) {
   let left = false, looked: (() => void) | null = null;
   let resolve!: (read: LiveSolve | null) => void, reject!: (error: unknown) => void;
@@ -234,15 +258,18 @@ export function partHeld(box: Box | null, { width, height }: { width: number; he
 }
 
 function runSolve(
-  { source, scrambled, known, holdAll, onView, onCube, onSettling }: LiveOptions, solve: number,
+  { source, scrambled, known, holdAll, many, onView, onCube, onSettling }: LiveOptions, solve: number,
   send: (request: LiveRequest, transfer?: Transferable[]) => void,
-  listen: (listener: ((response: Exclude<LiveResponse, { type: 'open' }>) => void) | null) => void,
+  listen: (listener: Listener | null) => void,
 ): LiveRun {
   const keeper = createFrameKeeper();
   /** By a frame's index: its own time (s), when the page had it, how late it was read and what that took. */
-  const times: number[] = [], got: number[] = [], late: number[] = [], looks: LiveLook['ms'][] = [], sizes: number[] = [];
+  const times: number[] = [], got: number[] = [], lates: number[] = [], looks: LiveLook['ms'][] = [], sizes: number[] = [];
   const waiting: Taken[] = [];
-  const left = new Set<number>();
+  const left = new Set<number>(), extras = new Set<number>(), between = new Set<number>();
+  /** Of the 15 a second, left out since the last one the reader got. */
+  let skipped = 0;
+  let rate = FRAMES_PER_SECOND;
   let size = { width: 0, height: 0 };
   let withReader = 0;
   let box: Box | null = null;
@@ -290,7 +317,11 @@ function runSolve(
   });
   const sendFrame = (type: 'look' | 'fill', { index, frame, corner = { x: 0, y: 0 } }: Taken) => {
     const { frame: sent, buffers } = handedOver(frame);
-    send({ type, solve, index, corner, ...sent }, buffers);
+    if (type === 'fill') send({ type, solve, index, corner, ...sent }, buffers);
+    else {
+      send({ type, solve, index, left: skipped, ...sent }, buffers);
+      skipped = 0;
+    }
   };
 
   const pump = () => {
@@ -298,6 +329,7 @@ function runSolve(
     // before the start there is nothing to miss.
     while (waiting.length > MOST_WAITING) {
       const taken = waiting.shift()!;
+      skipped++;
       if (phase !== 'running') {
         scramble.missed();
         continue;
@@ -309,6 +341,14 @@ function runSolve(
       withReader++;
       sendFrame('look', waiting.shift()!);
     }
+  };
+
+  /** One between two of the 15 a second: never for the reader now, and left out before any of those is. */
+  const hold = (index: number, frame: VideoFrameData) => {
+    if (keeper.most().bytes > MOST_BYTES || keeper.behind() >= MOST_BEHIND) return;
+    keeper.keep(index, frame, holdAll || frame.whole ? null : partHeld(box, frame));
+    left.add(index);
+    between.add(index);
   };
 
   /** Tells the reader of the start, by the frames' clock. */
@@ -339,7 +379,13 @@ function runSolve(
       const now = performance.now() / 1000;
       offset = Math.min(offset, now - frame.time);
       times[index] = frame.time;
-      got[index] = came = now;
+      came = now;
+      if (frame.extra) {
+        extras.add(index);
+        hold(index, frame);
+        continue;
+      }
+      got[index] = now;
       log.frame(frame.time, now, phase === 'running');
       size = frame.whole ?? { width: frame.width, height: frame.height };
       if (holdAll) {
@@ -356,7 +402,7 @@ function runSolve(
   const looked = (look: LiveLook) => {
     withReader--;
     if (end) return;
-    late[look.index] = performance.now() / 1000 - got[look.index];
+    lates[look.index] = performance.now() / 1000 - got[look.index];
     looks[look.index] = look.ms;
     if (look.size !== null) sizes[look.index] = look.size;
     ({ box } = look);
@@ -407,18 +453,22 @@ function runSolve(
 
   const resultOf = (read: LiveSolve | null, problem: ReadProblem | null): LiveResult => {
     const { index: last, at } = end!;
-    log.settled({ left: left.size, heldBytes: keeper.most().bytes, seconds: Math.round((performance.now() - at) / 100) / 10, problem: read ? null : problem ?? 'fault' }, read);
-    const range = <T,>(values: T[]) => values.slice(first, last + 1).filter((value) => value !== undefined);
+    const inside = (indices: Set<number>) => [...indices].filter((index) => index >= first && index <= last).length;
+    const late = left.size - inside(between);
+    const seconds = (at - startedAt!) / 1000, asked = rate > FRAMES_PER_SECOND ? { held: inside(between), lost: Math.max(0, Math.round(seconds * (rate - FRAMES_PER_SECOND)) - inside(between)) } : null;
+    log.settled({ rate, between: asked, left: late, heldBytes: keeper.most().bytes, seconds: Math.round((performance.now() - at) / 100) / 10, problem: read ? null : problem ?? 'fault' }, read);
+    const range = <T,>(values: (T | undefined)[]) => values.slice(first, last + 1).filter((value) => value !== undefined);
     return {
       read, problem, mirrored,
       ms: at - startedAt!,
       hand: { from: framesTime(startedAt!), to: framesTime(at) },
       measures: {
         way: source.way, facing: source.facing, clock: source.clock(), ...size, opened: source.opened?.() ?? null, size: sizesOf(range(sizes)),
-        camera: cameraMeasures(range(times)),
+        camera: cameraMeasures(range(times.map((time, index) => (extras.has(index) ? undefined : time)))),
         reading: readingMeasures(range(looks)),
-        late: spreadOf(range(late).map((s) => s * 1000)),
-        left: left.size,
+        late: spreadOf(range(lates).map((s) => s * 1000)),
+        left: late,
+        between: asked,
         held: keeper.most(),
         scrambling: scramble.measures(),
         after: { frames: framesDone - at, all: performance.now() - at },
@@ -432,6 +482,7 @@ function runSolve(
     else if (response.type === 'filled') filled?.();
     else if (response.type === 'search') onSettling('search', response.part);
     else if (response.type === 'solved') end_(() => resolveDone(resultOf(response.read, null)), holdAll);
+    else if (response.type === 'measured') return;
     else if (end) {
       if (!response.problem) console.warn('The solve could not be settled', response.message);
       end_(() => resolveDone(resultOf(null, response.problem)), holdAll);
@@ -459,6 +510,11 @@ function runSolve(
       if (times.length) begun(at);
       phase = 'running';
       startedAt = at;
+      // Not before: the scramble is followed as ever, and stays as quick.
+      if (source.more && many()) {
+        rate = MANY_A_SECOND;
+        source.more(holdAll ? 'whole' : 'part');
+      }
       const from = times.findIndex((time) => time >= framesTime(at) - BEFORE_START);
       first = from < 0 ? times.length : from;
       if (holdAll) keeper.forget(first);

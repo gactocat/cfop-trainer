@@ -33,7 +33,7 @@ export async function openPageCamera(facing: CameraFacing): Promise<CameraSource
   let closed = false;
   let clock: CameraClock = 'taken';
   let last = -Infinity;
-  let take = createFramePicker();
+  let take = createFramePicker(), more = false;
 
   const timeOf = (now: number, metadata: VideoFrameCallbackMetadata): number => {
     if (clock === 'taken' && metadata.captureTime === undefined) clock = 'stream';
@@ -49,11 +49,12 @@ export async function openPageCamera(facing: CameraFacing): Promise<CameraSource
     video.requestVideoFrameCallback(onFrame);
     const time = timeOf(now, metadata);
     last = time;
-    if (!take(time) || ready.length >= MOST_WAITING) return;
+    const picked = take(time);
+    if (!picked || (picked === 'between' && !more) || ready.length >= (picked === 'due' ? MOST_WAITING : MOST_WAITING / 2)) return;
     const { width, height } = outputSize(video.videoWidth, video.videoHeight);
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     context.drawImage(video, 0, 0, width, height);
-    const frame = { time, width, height, data: context.getImageData(0, 0, width, height).data as Uint8ClampedArray };
+    const frame = { time, width, height, data: context.getImageData(0, 0, width, height).data as Uint8ClampedArray, ...(picked === 'between' && { extra: true as const }) };
     if (waiting) {
       waiting(frame);
       waiting = null;
@@ -77,6 +78,7 @@ export async function openPageCamera(facing: CameraFacing): Promise<CameraSource
     facing,
     preview: video,
     clock: () => clock,
+    more() { more = true; },
     next: () => (closed ? Promise.resolve(null) : ready.length ? Promise.resolve(ready.shift()!) : new Promise((resolve) => { waiting = resolve; })),
     close,
   };

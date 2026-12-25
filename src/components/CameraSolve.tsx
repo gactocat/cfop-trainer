@@ -18,7 +18,7 @@ import { getCameraSettings, getServerCameraSettings, setCameraSettings, subscrib
 import { CameraFrames, openNativeCamera, type CameraNews, type KeptSolves } from '@/lib/camera/native-camera';
 import { openPageCamera } from '@/lib/camera/page-camera';
 import {
-  enterCamera, getServerStoppedSolve, getStoppedSolve, judgeTurns, keepAgain, leaveCamera, leaveSolve, readingSolve, stopSolve, subscribeStoppedSolve, type StoppedSolve,
+  enterCamera, getServerStoppedSolve, getStoppedSolve, judgeTurns, keepAgain, leaveCamera, leaveSolve, readingSolve, stopSolve, subscribeStoppedSolve, type Note, type StoppedSolve,
 } from '@/lib/camera/stopped-solve';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { useT } from '@/hooks/useT';
@@ -159,7 +159,7 @@ function Solves({ given }: { given: string | null }) {
   }, []);
 
   const { spend } = feed;
-  const stop = useCallback((record: SolveRecord, run: LiveRun | null, at: number, note: () => void) => {
+  const stop = useCallback((record: SolveRecord, run: LiveRun | null, at: number, note: Note) => {
     stopSolve(record, { top, front }, run, at, note);
     // Solved: the screen opened again later shows a new scramble.
     spend(record.scramble);
@@ -196,7 +196,7 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   inspectionSeconds: InspectionSeconds | null;
   onNewScramble?: () => void;
   /** With the reader that has the solve from its start, when there is one, and what to write for the phone's report once it is read. */
-  onStop: (record: SolveRecord, run: LiveRun | null, at: number, note: () => void) => void;
+  onStop: (record: SolveRecord, run: LiveRun | null, at: number, note: Note) => void;
   onReadAgain: (name: string) => void;
 }) {
   const visible = useSyncExternalStore(subscribeInFront, inFront, () => true);
@@ -211,8 +211,8 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
   const [start, setStart] = useState(0);
   const run = useRef<LiveRun | null>(null);
   /** The one that was told of the start, and what to write once it is read. */
-  const begun = useRef<{ run: LiveRun; note: () => void } | null>(null);
-  const opening = useRef<(() => void) | null>(null);
+  const begun = useRef<{ run: LiveRun; note: Note } | null>(null);
+  const opening = useRef<Note | null>(null);
   useWarmCube();
   const { screen, cube, see, forget } = useCameraGuide(scramble, frame, useCallback((states) => run.current?.expect(states), []));
   /** The scramble to be read now: another one does not open the camera again. */
@@ -261,15 +261,15 @@ function Solve({ scramble, failed, frame, thread, settings, inspectionSeconds, o
         if (!here) return;
         setLoaded(true);
         const live = thread.run({
-          source: opened, scrambled: scrambleState(asked.current!, frame), known: lastKnownCube(), holdAll: native && keepFrames,
+          source: opened, scrambled: scrambleState(asked.current!, frame), known: lastKnownCube(), holdAll: native && keepFrames, many: () => getCameraSettings().perSecond > 15,
           onView: (now) => { if (here) setView(now); },
           onCube: (now, phase) => { if (here) latest.current.see(now, phase); },
           onSettling: readingSolve,
         });
         run.current = live;
-        opening.current = () => {
+        opening.current = (more) => {
           opened.note?.('guide', live.scrambling());
-          void noteSolve(opened, live.solving());
+          void noteSolve(opened, { ...live.solving(), ...more });
         };
         latest.current.forget();
         // Once stopped, what becomes of it is no longer this screen's (stopSolve).
@@ -484,6 +484,7 @@ function SeenCubeView({ cube: { state, phase, read }, sure, move, frame }: { cub
 /** The phone's own report of how the scramble was followed is written this often (ms). */
 const NOTE_EVERY = 5000;
 
+const RATES = [{ value: '15', label: '15' }, { value: '30', label: '30' }] as const;
 const WAYS: readonly { value: CameraWay; label: string }[] = [{ value: 'native', label: 'アプリ' }, { value: 'page', label: 'ウェブ' }];
 
 function Settings({ settings, native, camera, onChoose, onReadAgain }: {
@@ -525,6 +526,16 @@ function Settings({ settings, native, camera, onChoose, onReadAgain }: {
           <Segmented label="取り込み方" value={settings.way} options={WAYS} onChange={(way) => setCameraSettings({ way })} />
         </SettingRow>
       )}
+      <SettingRow label="1 秒のコマ数" detail="30 は速いソルブ用で、結果まで長くかかります。" wrapDetail>
+        <Segmented label="1 秒のコマ数" value={`${settings.perSecond}`} options={RATES} onChange={(rate) => setCameraSettings({ perSecond: rate === '30' ? 30 : 15 })} />
+      </SettingRow>
+      <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
+        <div className="min-w-0">
+          <p id="camera-wide" className="text-sm font-medium">候補 8,000 の探索も測る</p>
+          <p className="whitespace-pre-line text-xs leading-5 text-zinc-500 dark:text-zinc-400">{'止めたあとに 1,500 と 8,000 で探します。\n終わるまで次のソルブは読めません。'}</p>
+        </div>
+        <Switch checked={settings.measureWide} onChange={(measureWide) => setCameraSettings({ measureWide })} labelledBy="camera-wide" />
+      </div>
       {native && (
         <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
           <div className="min-w-0">

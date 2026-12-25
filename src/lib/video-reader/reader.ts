@@ -7,7 +7,7 @@ import { stateFromArrays, type CubeState } from '@/lib/smart-cube/cube-state';
 import { toKociembaFacelets } from '@/lib/smart-cube/gan-gen4';
 import { cubieFromFacelets } from '@/lib/smart-cube/facelets';
 import { invertMoves, movesToString, solveTwoPhase } from '@/lib/solver/two-phase';
-import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
+import { FRAMES_PER_SECOND, framesASecond } from '@/lib/video-frames/frame-source';
 import { colourFit, DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
 import { CELLS, COLOURS, FACELET_FACES, ROTATION, SOLVED_FACELETS } from '@/lib/video-reader/cube-tables';
 import { dropUnseenTurns, statesOf, turnsOf, type Evidence, type FrameTurn } from '@/lib/video-reader/drop-turns';
@@ -26,8 +26,8 @@ import { MORE_STATES } from '@/lib/video-reader/state-beam';
 import { writeSolve, type VideoSolve } from '@/lib/video-reader/write-solve';
 
 /** The cube must be seen for a second in all, and within the first 20. */
-const LEAST_SEEN = FRAMES_PER_SECOND;
-const FIRST_SEEN = 20 * FRAMES_PER_SECOND;
+const LEAST_SEEN = 1;
+const FIRST_SEEN = 20;
 
 export type ReadStep = 'faces' | 'poses' | 'colours' | 'search' | 'moves' | 'scramble';
 
@@ -53,14 +53,14 @@ export interface ReadSolve extends VideoSolve {
   ms: Record<ReadStep, number>;
 }
 
-/** Steps 5 to 7, from the search's answer: the turns that were seen, and how the cube was held. */
-export function movesAndHolds(turns: Int8Array, evidence: Evidence, poses: readonly (Mat3 | null)[]): { turns: FrameTurn[]; path: Hold[] } {
-  const kept = dropUnseenTurns(turnsOf(turns), evidence);
+/** Steps 5 to 7, from the search's answer: the turns that were seen, and how the cube was held. `second`: frames in one. */
+export function movesAndHolds(turns: Int8Array, evidence: Evidence, poses: readonly (Mat3 | null)[], second = FRAMES_PER_SECOND): { turns: FrameTurn[]; path: Hold[] } {
+  const kept = dropUnseenTurns(turnsOf(turns), evidence, second);
   if (!kept.length) throw new ReadError('no-turns');
   // From how the tracked frame stood to how the cube's own did.
   const cubePoses = poses.map((pose, frame) => pose && multiply3(pose, transpose3(ROTATION[evidence.standings[frame]])));
   const cross = crossMade(evidence.states[0], kept);
-  const path = holdPath(cubePoses, solverView(cubePoses), kept[cross.turns]?.frame ?? poses.length, cross.face);
+  const path = holdPath(cubePoses, solverView(cubePoses, second), kept[cross.turns]?.frame ?? poses.length, cross.face, second);
   return { turns: kept, path };
 }
 
@@ -95,20 +95,19 @@ function oneColour(facing: Int8Array, logs: Float32Array, frame: number): number
   return faces;
 }
 /** Whether the cube is solved where the video last shows it (the faces seen in its last second of seeing them). */
-export function endsSolved(facing: Int8Array, logs: Float32Array): boolean {
+export function endsSolved(facing: Int8Array, logs: Float32Array, second = FRAMES_PER_SECOND): boolean {
   const faces: number[] = [];
-  for (let frame = facing.length / MOST_SEEN - 1, frames = 0; frame >= 0 && frames < FRAMES_PER_SECOND; frame--) {
+  for (let frame = facing.length / MOST_SEEN - 1, frames = 0; frame >= 0 && frames < second; frame--) {
     if (facing[frame * MOST_SEEN] < 0) continue;
     frames++;
     faces.push(...oneColour(facing, logs, frame));
   }
   return faces.sort((a, b) => a - b)[faces.length >> 1] > ONE_COLOUR;
 }
-/** Stopped by hand, whether the very last frames show a cube that is not solved: a quarter of its faces are mixed. Nothing seen of it says nothing. */
-const LAST_FRAMES = 5;
-function restsUnsolved(facing: Int8Array, logs: Float32Array): boolean {
+/** Stopped by hand, whether the very last frames (a third of a second) show a cube that is not solved: a quarter of its faces are mixed. Nothing seen of it says nothing. */
+function restsUnsolved(facing: Int8Array, logs: Float32Array, second: number): boolean {
   const frames = facing.length / MOST_SEEN;
-  const faces = Array.from({ length: LAST_FRAMES }, (_, i) => oneColour(facing, logs, Math.max(0, frames - 1 - i))).flat().sort((a, b) => a - b);
+  const faces = Array.from({ length: Math.round(second / 3) }, (_, i) => oneColour(facing, logs, Math.max(0, frames - 1 - i))).flat().sort((a, b) => a - b);
   return faces.length > 0 && faces[faces.length >> 2] < ONE_COLOUR;
 }
 
@@ -149,11 +148,11 @@ export function withGaps({ times, facing, poses, colours, hues, seen }: FramesRe
 export interface SolveOptions {
   onProgress?: (part: number) => void;
   /**
-   * Frames kept before the first turn once it is known. The solver's own view
+   * Seconds kept before the first turn once it is known. The solver's own view
    * of the cube is an average over the frames, which a long look at the cube
    * before the start would pull at.
    */
-  leadFrames?: number;
+  leadSeconds?: number;
   /**
    * Look once more among more states when the solve found fits the colours
    * badly: seen small, the right one can be dropped on the way.
@@ -170,7 +169,7 @@ export interface SolveOptions {
 /**
  * A turn is found between two frames, and takes about two: the frame before
  * the first of them is the last at rest for certain, and the one after the
- * second the first with it made for certain.
+ * second the first with it made for certain. Of 15 frames a second.
  */
 const RESTS = -1;
 const MADE = 2;
@@ -181,11 +180,14 @@ const MADE = 2;
  * for orange, a fifth of them change or more.
  */
 const HARDLY = 0.06;
-const joinFrames = (frames: readonly Float32Array[], size: number) => {
+export const joinFrames = (frames: readonly Float32Array[], size: number) => {
   const all = new Float32Array(frames.length * size);
   frames.forEach((frame, i) => all.set(frame, i * size));
   return all;
 };
+
+/** No turn before the hand's start. */
+export const turningBy = (times: readonly number[], hand?: { from: number }) => (hand ? { from: Math.max(0, times.findIndex((time) => time > hand.from) - 1), to: Infinity } : ALWAYS);
 
 /** The colours as one way of telling red from orange has them: every way is searched with, and the best score is the solve. */
 interface Told { logs: Float32Array; likelihoods: Float32Array }
@@ -193,7 +195,7 @@ type Found = FoundTurns & { told: Told };
 const better = (a: Found | null, b: Found): Found => (a && a.score >= b.score ? a : b);
 
 /** Steps 4 to 8 on the frames read; whether there are enough of them is the caller's to say. */
-export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRead, { onProgress, leadFrames = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
+export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRead, { onProgress, leadSeconds = Infinity, searchAgain = false, from: scrambled, hand, lead: asked = false }: SolveOptions = {}): Omit<ReadSolve, 'ms'> & { ms: Pick<ReadSolve['ms'], 'search' | 'moves' | 'scramble'>; searches: number } {
   const ms = { search: 0, moves: 0, scramble: 0 };
   let since = performance.now();
   const step = (name: keyof typeof ms) => {
@@ -201,19 +203,20 @@ export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRea
     ms[name] = now - since;
     since = now;
   };
+  const second = framesASecond(times), each = second / FRAMES_PER_SECOND;
   const logs = joinFrames(colours, FRAME_COLOURS), anew = hues && solveToldAnew({ facing, logs, hues: joinFrames(hues, FRAME_HUES) });
   const ways: Told[] = [logs, ...(anew && anew.changed >= HARDLY ? [anew.logs] : [])].map((logs) => ({ logs, likelihoods: soften(logs) }));
-  if (!scrambled && !ways.some((told) => endsSolved(facing, told.logs))) throw new ReadError('not-solved');
-  const unsolved = () => ways.every((told) => restsUnsolved(facing, told.logs));
-  const turning = hand ? { from: Math.max(0, times.findIndex((time) => time > hand.from) - 1), to: Infinity } : ALWAYS;
+  if (!scrambled && !ways.some((told) => endsSolved(facing, told.logs, second))) throw new ReadError('not-solved');
+  const unsolved = () => ways.every((told) => restsUnsolved(facing, told.logs, second));
+  const turning = turningBy(times, hand);
   const settle = (found: Found) => {
-    const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadFrames);
+    const from = Math.max(0, found.turns.findIndex((turn) => turn >= 0) - leadSeconds * second);
     const made = found.turns.subarray(from);
     const evidence: Evidence = {
       facing: facing.subarray(from * MOST_SEEN), logs: found.told.logs.subarray(from * FRAME_COLOURS), standings: found.standings.subarray(from), states: statesOf(found.start, made),
     };
-    const { turns, path } = movesAndHolds(made, evidence, poses.slice(from));
-    const at = ({ frame }: FrameTurn, off: number) => times[Math.max(0, Math.min(times.length - 1, from + frame + off))] * 1000;
+    const { turns, path } = movesAndHolds(made, evidence, poses.slice(from), second);
+    const at = ({ frame }: FrameTurn, off: number) => times[Math.max(0, Math.min(times.length - 1, from + frame + off * each))] * 1000;
     return { found, solve: writeSolve(turns, path, times.slice(from)), fit: colourFit(evidence)!, from: at(turns[0], RESTS), to: at(turns[turns.length - 1], MADE) };
   };
   let searches = 0;
@@ -228,21 +231,21 @@ export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRea
     const between = (kept?: number) => eachWay((told, progress) => ({ told, ways: searchBetween(facing, told.likelihoods, scrambled!, SOLVED_FACELETS, { kept, turning, onProgress: kept ? undefined : progress }) }));
     let found = between();
     if (!found.some(({ ways }) => ways.between)) found = between(MORE_STATES);
-    const first = found.reduce<Found | null>((best, { told, ways }) => (ways.between ? better(best, { ...onlySeen(facing, told.likelihoods, ways.between, turning), told }) : best), null);
+    const first = found.reduce<Found | null>((best, { told, ways }) => (ways.between ? better(best, { ...onlySeen(facing, told.likelihoods, ways.between, turning, second), told }) : best), null);
     const toEnd = () => found.map(({ told, ways }) => timed(told, ways.toEnd)).reduce(better);
     if (!first) {
       if (hand && unsolved()) throw new ReadError('not-solved');
       return { first: toEnd(), joined: false };
     }
     if (!hand) return { first, joined: true };
-    const other = otherEnds(facing, first.told.likelihoods, first, SOLVED_FACELETS, turning);
+    const other = otherEnds(facing, first.told.likelihoods, first, SOLVED_FACELETS, turning, second);
     // The last turns made fast can fit worse than a few others; then the cube at rest tells.
-    if (other.end > OTHER && unsolved()) throw new ReadError('not-solved');
-    return other.start > OTHER ? { first: toEnd(), joined: false } : { first, joined: true };
+    if (other.end > OTHER * each && unsolved()) throw new ReadError('not-solved');
+    return other.start > OTHER * each ? { first: toEnd(), joined: false } : { first, joined: true };
   };
   const search = (kept?: number) => eachWay((told, progress) => timed(told, searchTurns(facing, told.likelihoods, kept, progress, turning))).reduce(better);
   const { first, joined } = scrambled ? joinedUp() : { first: search(), joined: false };
-  const lead = joined && asked ? leadOf(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }) : undefined;
+  const lead = joined && asked ? leadOf(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }, second) : undefined;
   step('search');
   let settled = settle(first);
   if (!joined && searchAgain && settled.fit < DOUBTFUL_FIT) {
@@ -292,13 +295,14 @@ export function createReader(networks: Networks, { width, height }: { width: num
       poses.push(cube.pose);
       for (let place = 0; place < MOST_SEEN; place++) facing.push(cube.faces[place]?.facing ?? -1);
       if (cube.faces.length) seen++;
-      if (!seen && times.length >= FIRST_SEEN) throw new ReadError('no-cube');
+      if (!seen && time - times[0] >= FIRST_SEEN) throw new ReadError('no-cube');
     },
 
     /** After the last frame: the solve. */
     finish(onProgress?: (part: number) => void): ReadSolve {
-      if (times.length < SHORTEST_VIDEO * FRAMES_PER_SECOND) throw new ReadError('too-short');
-      if (seen < LEAST_SEEN) throw new ReadError('no-cube');
+      const second = framesASecond(times);
+      if (times.length < SHORTEST_VIDEO * second) throw new ReadError('too-short');
+      if (seen < LEAST_SEEN * second) throw new ReadError('no-cube');
       const { ms: after, ...solve } = solveOf({ times, facing: Int8Array.from(facing), poses, colours, hues, seen }, { onProgress });
       return { ...solve, ms: { ...ms, ...after } };
     },

@@ -38,7 +38,7 @@ export function createSolveLog() {
     stopped(time: number) {
       report.ms = Math.round((time - (started ?? time)) * 1000);
     },
-    settled(more: { left: number; heldBytes: number; seconds: number; problem: ReadProblem | 'fault' | null }, read: LiveSolve | null) {
+    settled(more: { rate: number; between: { held: number; lost: number } | null; left: number; heldBytes: number; seconds: number; problem: ReadProblem | 'fault' | null }, read: LiveSolve | null) {
       Object.assign(report, more, read && { read: { ms: read.turns.length ? read.turns.at(-1)!.t - read.turns[0].t : null, fit: read.fit, turns: read.turns.length, searches: read.searches } });
     },
     report: () => ({ ...report, frames }),

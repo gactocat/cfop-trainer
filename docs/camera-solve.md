@@ -206,6 +206,41 @@ from the cube's known state before the start was tried: the border came out
 the same or a little worse, as often only a corner of the cube is seen then, with
 no red or orange on it, or a finger where one should be.
 
+### 30 frames a second
+
+A solve in 30 s or more is read from 15 frames a second. One made twice or three
+times as fast has turns closer than two of those. 1 秒のコマ数 under the camera's
+row (15 unless changed) takes 30 while the clock runs:
+
+- The reader still gets the 15, at the same pace, and the scramble is followed
+  and guided from 15 as ever: 30 are asked for at the start (`CameraSource.more`).
+- The frames between them (`VideoFrameData.extra`) are held as JPEGs, of the
+  app's large picture only the part round the cube, and read after the stop. So
+  the result comes later; the solve is in the records from the stop on.
+- They are left out first: by the app when a quarter of the room for waiting
+  frames is taken, by the page when the JPEGs are not made as fast as the frames
+  come or 200 MB are held. A frame of the 15 is never lost for them.
+
+What the reader counts is a part of a second, whatever the rate
+(`framesASecond`): the stretches, the waits, how near a hold is to a turn. The
+gain asked of a turn made and undone, and of another start or end, is twice as
+much with twice the frames. A solve kept as frames has all 30, and is read again
+from them.
+
+The check's video at three times its speed is not read from
+15 frames and every turn is right from 30; at twice its speed both are right.
+At four times neither is, with the states the search keeps. On a Mac,
+where a frame takes as long as on an iPhone:
+
+| Solve | Read after the stop | Until the result | Held |
+| --- | --- | --- | --- |
+| 47 s at 15 | nothing | 6 s | nothing |
+| 25 s at 30 | 382 frames | 17 to 21 s | 46 to 52 MB |
+| 47 s at 30 | 716 frames | 30 s | about 90 MB |
+
+So about 20 s for a solve of 30 s and 40 s for one of 60 s, with 120 to 140 KB
+held for each frame between.
+
 ### Memory for a two-minute solve
 
 1,800 frames. What is read of them is about 1 KB each, 2 MB. Frames held as
@@ -304,8 +339,9 @@ often and how long, the cube's size each time, and what was in the way.
 written every 5 s and when the solve is settled or left (`left`): whether the
 scramble had been read (`scrambled`), the picture's gaps over 0.3 s (`taken` by
 the camera's clock, `came` by the page's, `failed` where the camera gave none),
-what was in the way (`troubles`), frames left for later and
-the bytes held, how hot the phone is, and the result: fit, turns, searches. The
+what was in the way (`troubles`), the frames a second asked for (`rate`), those
+between the 15 that were held and lost (`between`), frames left for later and
+the bytes held, the two searches measured (`wide`), how hot the phone is, and the result: fit, turns, searches. The
 camera's own side of a gap is among `steps`: that it stood still, that the page
 took no frames, that memory was short.
 
@@ -332,7 +368,7 @@ comes as two (`FrameMaker`, `LayeredPicture` in `picture.ts`): all of the pictur
 with 720 px on the short side, for the eye and to find the cube by, and a square
 of it with its own pixels, 2.6 times the one the cube is looked for in, at least
 480 and at most 640 px of its own. The page says where with each frame it asks
-for (`cfop-camera://next?x=&y=&side=`), and frames taken from then on have it;
+for (`cfop-camera://next?x=&y=&side=`, with `more=part` or `whole` for 30 a second), and frames taken from then on have it;
 places and sizes are the whole picture's everywhere. Together they are 3 to 5 MB
 where 1440 x 1440 was 8, and a frame costs the reader the same 25 to 30 ms on a
 Mac as one of 540 px.
@@ -370,6 +406,13 @@ phone keep it up).
   67 ms and the phone does not keep up: 後で読んだコマ then grows, and 残りのコマ, the
   time they take after the stop. 届いてから includes the wait.
 - スクランブルの案内: how the last scramble was followed (above).
+- 30 にして増えた / 失ったコマ: with 30 frames a second, those between the 15 that
+  were held and read after the stop, and those that should have been.
+  後で読んだコマ counts them too, 1 秒のコマ and 抜けたコマ do not.
+- 候補の数による違い: with 候補 8,000 の探索も測る on, the search between the two ends
+  done again after each solve with 1,500 and with 8,000 states: its time, how
+  far the device's free memory fell (in a browser, the bytes of its tables), and
+  the score. Nothing uses the 8,000 yet. The next solve's frames wait for it.
 - 色の当てはまり: `videoFit`. The nearer 0 the better; under -0.62 is doubtful.
 
 ## Frames of a solve that could not be read
@@ -447,8 +490,8 @@ or that file is there.
 
 ```sh
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40]
-node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--far[=<px>[:<width>x<height>]]] [--guide] [--guide-live[=<case>]]
+node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--many] [--small-80] [--small-65] [--small-50] [--small-40]
+node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--many] [--hand] [--small[=<part>:<short side>]] [--far[=<px>[:<width>x<height>]]] [--guide] [--guide-live[=<case>]]
 node --import ./scripts/register-src-alias.mjs scripts/verify-read-state.mts <hand-over folder> [--of=<light>] [--shows=<n>] [--seed=<n>] [--misreads=<share>] [--only=<part>]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-guide.mts <hand-over folder> [--of=<light>] [--view=<device>] [--only=again] [--shots=<dir>]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-view.mts
@@ -458,7 +501,8 @@ The first plays a video to Chrome's camera and uses the whole screen, pressing,
 letting go and pressing again as a hand does: the solve kept must be the
 reference's with the hand's time, also mirrored, with the reader too slow for
 the frames, and started before the scramble was read; cut in the middle, it must
-say that the cube was not solved. `--small` shrinks
+say that the cube was not solved. `--many` plays it twice as fast at 30 frames a
+second. `--small` shrinks
 it in a larger picture. The second does the same without a browser; `--hand` has the start and the end
 covered, the solve faster, another scramble shown and the press too early;
 `--guide`

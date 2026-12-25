@@ -6,6 +6,7 @@ import {
   CELL_FACELET, CELLS, COLOURS, compose, OPPOSITE, turnFace, turnFacelets, turnIndex, turnQuarters,
 } from '@/lib/video-reader/cube-tables';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
+import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { FRAME_COLOURS } from '@/lib/video-reader/read-colours';
 
 /** A turn made between `frame` and the next one. */
@@ -24,7 +25,7 @@ export interface Evidence {
   states: readonly Uint8Array[];
 }
 
-/** Undone within this many frames, a turn cannot be told from a misreading. */
+/** Undone within this many frames of 15 a second, a turn cannot be told from a misreading. */
 const SHORTEST = 2;
 /** The evidence each differing cell must give, as a log of likelihoods' ratio. */
 const PER_CELL = 1.5;
@@ -96,8 +97,8 @@ function evidenceFor(face: number, quarters: number, from: number, to: number, {
 /** The stretches of turns that come to nothing: a turn made and undone, with no other in between but the opposite face's. */
 export const undoneTurns = (turns: readonly FrameTurn[]): FrameTurn[][] => runsOf(turns).flatMap(undone);
 
-/** The turns without those that were undone and hardly seen. */
-export function dropUnseenTurns(turns: readonly FrameTurn[], evidence: Evidence): FrameTurn[] {
+/** The turns without those that were undone and hardly seen. `second`: frames in one. */
+export function dropUnseenTurns(turns: readonly FrameTurn[], evidence: Evidence, second = FRAMES_PER_SECOND): FrameTurn[] {
   const dropped = new Set<FrameTurn>();
   for (const run of runsOf(turns)) {
     for (const stretch of undone(run)) {
@@ -109,7 +110,7 @@ export function dropUnseenTurns(turns: readonly FrameTurn[], evidence: Evidence)
         gain += found.gain;
         cells += found.cells;
       }
-      if (stretch[stretch.length - 1].frame - stretch[0].frame <= SHORTEST || gain < PER_CELL * cells) stretch.forEach((turn) => dropped.add(turn));
+      if (stretch[stretch.length - 1].frame - stretch[0].frame <= (SHORTEST * second) / FRAMES_PER_SECOND || gain < PER_CELL * cells) stretch.forEach((turn) => dropped.add(turn));
     }
   }
   return turns.filter((turn) => !dropped.has(turn));

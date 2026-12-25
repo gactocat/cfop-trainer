@@ -11,7 +11,7 @@ import type { FrameTurn } from '@/lib/video-reader/drop-turns';
 import { FACE_COLOUR, type ColourHolding } from '@/lib/smart-cube/holding';
 import type { Hold as HeldFrom } from '@/lib/smart-cube/holds';
 import type { Face } from '@/lib/smart-cube/cube-state';
-import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
+import { framesASecond } from '@/lib/video-frames/frame-source';
 import { faceOnSide, holdRotation, type Hold } from '@/lib/video-reader/how-held';
 
 export interface VideoTurn {
@@ -29,8 +29,8 @@ export interface VideoSolve {
   notation: string;
 }
 
-/** A change of hold this many frames from a turn can be the turn's own, and opposite turns this near each other a slice: a fifth of a second. */
-const NEAR = Math.round(0.2 * FRAMES_PER_SECOND);
+/** A change of hold this near a turn (seconds) can be the turn's own, and opposite turns this near each other a slice. */
+const NEAR = 0.2;
 
 /** One motion of the hands: a face turn, a wide turn (the opposite face stays in the hands) or a slice (both outer layers do). */
 interface Move {
@@ -49,12 +49,13 @@ interface HoldChange {
 const SIDE_AXIS = [{ axis: 1, positive: true }, { axis: 0, positive: true }, { axis: 2, positive: true }, { axis: 1, positive: false }, { axis: 0, positive: false }, { axis: 2, positive: false }];
 
 /** The turns as motions, each change of hold that belongs to one taken out of `changes`. */
-function movesOf(turns: readonly FrameTurn[], changes: HoldChange[], path: readonly Hold[]): Move[] {
+function movesOf(turns: readonly FrameTurn[], changes: HoldChange[], path: readonly Hold[], second: number): Move[] {
+  const near = Math.round(NEAR * second);
   const takeChange = (first: number, last: number, rotation: number) => {
     const middle = (first + last) / 2;
     let best = -1;
     changes.forEach((change, i) => {
-      if (change.rotation !== rotation || change.frame < first - NEAR || change.frame > last + NEAR) return;
+      if (change.rotation !== rotation || change.frame < first - near || change.frame > last + near) return;
       if (best < 0 || Math.abs(change.frame - middle) < Math.abs(changes[best].frame - middle)) best = i;
     });
     if (best >= 0) changes.splice(best, 1);
@@ -67,7 +68,7 @@ function movesOf(turns: readonly FrameTurn[], changes: HoldChange[], path: reado
     const { axis, positive } = SIDE_AXIS[carriedTo(path[Math.max(turn.frame - 1, 0)], face)];
     // The layer turned against the centres by staying in the hands: they turn the other way.
     const carries = wholeTurn(axis, positive ? 4 - quarters : quarters);
-    const isPair = after && after.frame - turn.frame <= NEAR
+    const isPair = after && after.frame - turn.frame <= near
       && turnFace(after.turn) === OPPOSITE[face] && (quarters + turnQuarters(after.turn)) % 4 === 0;
     if (isPair && takeChange(turn.frame, after.frame, carries)) {
       moves.push({ kind: 'slice', turns: [turn, after], carries });
@@ -134,7 +135,7 @@ export function writeSolve(turns: readonly FrameTurn[], path: readonly Hold[], t
   const changes: HoldChange[] = [];
   for (let frame = 1; frame < path.length; frame++) if (path[frame] !== path[frame - 1]) changes.push({ frame, rotation: holdRotation(path[frame - 1], path[frame]) });
   const own = [...changes];
-  const moves = movesOf(turns, own, path);
+  const moves = movesOf(turns, own, path, framesASecond(times));
   // After the last turn the cube is put down, which is no part of the solve.
   const last = turns[turns.length - 1].frame, rotations = own.filter(({ frame }) => frame <= last), after = own.filter(({ frame }) => frame > last);
 

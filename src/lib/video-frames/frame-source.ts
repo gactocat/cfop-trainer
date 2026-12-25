@@ -4,6 +4,13 @@
 
 export const FRAMES_PER_SECOND = 15;
 export const SHORT_SIDE = 540;
+/** For a fast solve: turns closer than two frames of 15 apart are told by these. */
+export const MANY_A_SECOND = 30;
+/** How many a second frames came, by their times: the frames counted in the reader are a part of a second. */
+export function framesASecond(times: readonly number[]): number {
+  const steps = times.slice(1).map((time, i) => time - times[i]).sort((a, b) => a - b);
+  return steps[steps.length >> 1] < 1.5 / MANY_A_SECOND ? MANY_A_SECOND : FRAMES_PER_SECOND;
+}
 
 export interface VideoFrameData {
   /** The frame's own time in the video, seconds. */
@@ -16,6 +23,8 @@ export interface VideoFrameData {
   whole?: { width: number; height: number };
   /** Then also the part of it where the cube is looked for, with more of its pixels. */
   part?: FrameCut;
+  /** Between two of the 15 a second (MANY_A_SECOND): for after the solve. Only `part` may be there, `data` empty. */
+  extra?: true;
   /** The camera's focal length in the picture's pixels (the whole one's), where it is known. */
   focal?: number;
 }

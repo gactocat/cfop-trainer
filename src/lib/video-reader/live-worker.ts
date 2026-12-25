@@ -3,7 +3,7 @@
 
 import type { CubeState } from '@/lib/smart-cube/cube-state';
 import type { FrameCut } from '@/lib/video-frames/frame-source';
-import { createLiveReader, type LiveLook, type LiveSolve } from '@/lib/video-reader/live-reader';
+import { createLiveReader, type LiveLook, type LiveSolve, type SearchMeasure } from '@/lib/video-reader/live-reader';
 import { openNetworks, type Networks } from '@/lib/video-reader/networks';
 import type { AnyPicture, Box } from '@/lib/video-reader/picture';
 import { ReadError, type ReadProblem } from '@/lib/video-reader/read-error';
@@ -19,7 +19,7 @@ const pictureOf = ({ width, height, data, whole, part }: SentFrame): AnyPicture 
   return {
     ...whole,
     layers: [
-      { x: 0, y: 0, scale: whole.width / width, picture },
+      ...(width ? [{ x: 0, y: 0, scale: whole.width / width, picture }] : []),
       ...(part ? [{ x: part.x, y: part.y, scale: part.scale, picture: { width: part.width, height: part.height, data: new Uint8Array(part.data) } }] : []),
     ],
   };
@@ -32,13 +32,15 @@ export type LiveRequest =
   /** Before the solve: another scramble, and the states to be made on the way to it. */
   | { type: 'aim'; solve: number; scrambled: CubeState }
   | { type: 'expect'; solve: number; states: readonly CubeState[] }
-  /** The newest frame. */
-  | ({ type: 'look'; solve: number } & SentFrame)
+  /** The newest frame, and how many of the 15 a second were left out since the last one (all between them where it is not told). */
+  | ({ type: 'look'; solve: number; left?: number } & SentFrame)
   | { type: 'begin'; solve: number; time: number }
   | { type: 'stop'; solve: number; time: number }
   /** After the stop: a frame left out, or the part of it from `corner` on. */
   | ({ type: 'fill'; solve: number; corner: { x: number; y: number } } & SentFrame)
-  | { type: 'finish'; solve: number };
+  | { type: 'finish'; solve: number }
+  /** The solve just finished, before another is begun: one search with so many states, for its time. */
+  | { type: 'measure'; solve: number; states: number };
 
 export type LiveResponse =
   | { type: 'open' }
@@ -47,6 +49,8 @@ export type LiveResponse =
   /** How far the search is, 0 to 1. */
   | { type: 'search'; solve: number; part: number }
   | { type: 'solved'; solve: number; read: LiveSolve }
+  /** Null when it cannot be told any more. */
+  | { type: 'measured'; solve: number; measure: SearchMeasure | null }
   /** `solve` null: the networks could not be opened. */
   | { type: 'failed'; solve: number | null; problem: ReadProblem | null; message: string };
 
@@ -56,6 +60,8 @@ let networks: Networks;
 /** Where the cube was last, and in how large a picture: the next solve begins to look there. */
 let lastSeen: { box: Box; width: number; height: number } | null = null;
 let current: { solve: number; scrambled: Uint8Array; mirrors: boolean; known: Uint8Array | null; kept?: { flipped: boolean; hand?: { from: number; to: number } }; expected: readonly Uint8Array[]; width: number; height: number; running: boolean; reader: ReturnType<typeof createLiveReader> | null } | null = null;
+/** The last one settled, for `measure`. */
+let finished: { solve: number; reader: ReturnType<typeof createLiveReader> } | null = null;
 
 async function answer(request: LiveRequest): Promise<void> {
   if (request.type === 'open') {
@@ -64,7 +70,12 @@ async function answer(request: LiveRequest): Promise<void> {
     return;
   }
   const { solve } = request;
+  if (request.type === 'measure') {
+    reply({ type: 'measured', solve, measure: finished?.solve === solve ? finished.reader.measure(request.states) : null });
+    return;
+  }
   if (request.type === 'solve') {
+    finished = null;
     current = { solve, scrambled: faceletsOf(request.scrambled), mirrors: request.mirrors, known: request.known ? faceletsOf(request.known) : null, kept: request.kept, expected: [], width: 0, height: 0, running: false, reader: null };
     return;
   }
@@ -82,7 +93,7 @@ async function answer(request: LiveRequest): Promise<void> {
       await current.reader!.fill(picture, index, time, request.corner);
       reply({ type: 'filled', solve });
     } else {
-      const look = await current.reader!.look(picture, index, time);
+      const look = await current.reader!.look(picture, index, time, request.left);
       current.running = look.phase === 'running';
       if (look.cube.sure && look.cube.facelets) current.known = look.cube.facelets;
       if (look.box) lastSeen = { box: look.box, width, height };
@@ -100,6 +111,7 @@ async function answer(request: LiveRequest): Promise<void> {
   } else if (request.type === 'stop') current.reader?.stop(request.time);
   else {
     if (!current.reader) throw new ReadError('no-cube');
+    finished = { solve, reader: current.reader };
     reply({ type: 'solved', solve, read: current.reader.finish((part) => reply({ type: 'search', solve, part })) });
     current = null;
   }

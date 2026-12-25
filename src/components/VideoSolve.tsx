@@ -66,20 +66,14 @@ export function VideoSolve() {
     await NativeBridge.keepAwake({ enabled: true });
     await VideoFrames.startMemory();
     try {
-      const source = await openNative(path);
-      try {
-        const result = await readVideo(source, { signal, onProgress: (part, stage) => setScreen({ on: 'reading', part, stage }) });
-        const memory = await VideoFrames.peakMemory();
-        const { info } = source;
-        const made = filmedRecord({ ...result.solve, scrambleHolding: { top: 'white', front: 'green' } }, filmedAt(info));
-        if (!made) throw new Error('The solve read is none');
-        const record = { ...made.record, videoFit: result.solve.fit };
-        const done = { record, link: solveLink(record, SITE), read: result, info, memory: { app: memory.appBytes / 2 ** 20, device: memory.deviceDropBytes / 2 ** 20 } };
-        void NativeBridge.debugLog({ message: `video-solve ${JSON.stringify({ ms: result.ms, steps: result.solve.ms, frames: result.solve.frames, memory: done.memory, notation: result.solve.notation, fit: result.solve.fit, link: done.link })}` });
-        setScreen({ on: 'done', done });
-      } finally {
-        await source.close();
-      }
+      const { info, ...result } = await readVideo((perSecond) => openNative(path, { perSecond }), { signal, onProgress: (part, stage) => setScreen({ on: 'reading', part, stage }) });
+      const memory = await VideoFrames.peakMemory();
+      const made = filmedRecord({ ...result.solve, scrambleHolding: { top: 'white', front: 'green' } }, filmedAt(info));
+      if (!made) throw new Error('The solve read is none');
+      const record = { ...made.record, videoFit: result.solve.fit };
+      const done = { record, link: solveLink(record, SITE), read: result, info, memory: { app: memory.appBytes / 2 ** 20, device: memory.deviceDropBytes / 2 ** 20 } };
+      void NativeBridge.debugLog({ message: `video-solve ${JSON.stringify({ ms: result.ms, steps: result.solve.ms, frames: result.solve.frames, memory: done.memory, notation: result.solve.notation, fit: result.solve.fit, link: done.link })}` });
+      setScreen({ on: 'done', done });
     } catch (error) {
       if (signal.reason === LEFT) return;
       if (!signal.aborted && !(error instanceof ReadError)) console.warn('The video could not be read', error);
@@ -161,10 +155,12 @@ function Words({ title, live = false, children }: { title: string; live?: boolea
   );
 }
 
+const STAGES: Record<ReadStage, string> = { frames: 'キューブを読んでいます', search: '手順を探しています', again: '2 倍のコマで読み直しています' };
+
 /** Waiting for the video from Photos (it may have to come from iCloud), then for it to be read. */
 function Waiting({ screen, onCancel }: { screen: Extract<Screen, { on: 'receiving' | 'reading' }>; onCancel: () => void }) {
   const reading = screen.on === 'reading';
-  const title = !reading ? '動画を受け取っています' : screen.stage === 'frames' ? 'キューブを読んでいます' : '手順を探しています';
+  const title = !reading ? '動画を受け取っています' : STAGES[screen.stage];
   const percent = Math.round((screen.part ?? 0) * 100);
   return (
     <>

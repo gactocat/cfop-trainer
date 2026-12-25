@@ -1,6 +1,6 @@
 // Run with Node 24:
 //   CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
-//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--many] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]
 //
 // A solve in front of the camera (docs/camera-solve.md), the whole screen in
 // Chrome with a video for its camera: the reference's own (SDR, upright), its
@@ -15,7 +15,8 @@
 // solved, and the time stays alone), `--unready` starts before the
 // scramble was read, by Space and with the inspection (on by default), and
 // `--slow` lets the reader through 10 frames a second, so the others are
-// left for after the stop. `--small-<n>` shrinks it to n % of the picture, its
+// left for after the stop. `--many` plays the solve twice as fast and takes 30
+// frames a second, then also measures the search with many more states. `--small-<n>` shrinks it to n % of the picture, its
 // edges drawn out, as a wider view shows it. With none named, all of them, two
 // at a time; for the times a frame takes, run --plain alone. Needs ffmpeg. The video and what is read
 // from it are private: nothing of it is written but screenshots, where asked.
@@ -34,7 +35,7 @@ const shotsAt = args.indexOf('--shots');
 const SHOTS = shotsAt >= 0 ? args[shotsAt + 1] : undefined;
 const [folder, video] = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--shots');
 if (!folder || !video) {
-  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]');
+  console.error('usage: verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--many] [--small-80] [--small-65] [--small-50] [--small-40] [--shots <dir>]');
   process.exit(1);
 }
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -67,21 +68,24 @@ const CUT = 20;
 const LONG = 47.5;
 /** Full Solve's settings (lib/practice-settings-store.ts). */
 const SETTINGS = 'pll-app:practice-settings:v1';
+/** How the camera takes it (lib/camera/camera-settings-store.ts). */
+const CAMERA = 'cfop:camera-solve:v1';
 /** The video in the middle of a picture as large, its edges drawn out. */
 function smaller(part: number): string {
   const width = Math.round(135 * part) * 4, height = Math.round(240 * part) * 4, left = (540 - width) / 2, top = (960 - height) / 2;
   return `scale=${width}:${height},pad=540:960:${left}:${top},fillborders=${left}:${left}:${top}:${top}:smear,`;
 }
 const CASES = {
-  plain: { filter: '', cut: false, slow: 0 },
-  mirrored: { filter: 'hflip,', cut: false, slow: 0 },
-  cut: { filter: '', cut: true, slow: 0 },
-  slow: { filter: '', cut: false, slow: 100 },
-  unready: { filter: '', cut: false, slow: 0 },
-  'small-80': { filter: smaller(0.8), cut: false, slow: 0 },
-  'small-65': { filter: smaller(0.65), cut: false, slow: 0 },
-  'small-50': { filter: smaller(0.5), cut: false, slow: 0 },
-  'small-40': { filter: smaller(0.4), cut: false, slow: 0 },
+  plain: { filter: '', cut: false, slow: 0, fast: 1 },
+  mirrored: { filter: 'hflip,', cut: false, slow: 0, fast: 1 },
+  cut: { filter: '', cut: true, slow: 0, fast: 1 },
+  slow: { filter: '', cut: false, slow: 100, fast: 1 },
+  unready: { filter: '', cut: false, slow: 0, fast: 1 },
+  many: { filter: 'setpts=PTS/2,', cut: false, slow: 0, fast: 2 },
+  'small-80': { filter: smaller(0.8), cut: false, slow: 0, fast: 1 },
+  'small-65': { filter: smaller(0.65), cut: false, slow: 0, fast: 1 },
+  'small-50': { filter: smaller(0.5), cut: false, slow: 0, fast: 1 },
+  'small-40': { filter: smaller(0.4), cut: false, slow: 0, fast: 1 },
 };
 type Case = keyof typeof CASES;
 
@@ -98,7 +102,7 @@ function merged(turns: NonNullable<SolveRecord['turns']>): string {
 }
 
 async function run(name: Case, temporary: string) {
-  const { filter, cut, slow } = CASES[name];
+  const { filter, cut, slow, fast } = CASES[name];
   const file = join(temporary, `${name}.mjpeg`);
   execFileSync('ffmpeg', ['-v', 'error', ...(cut ? ['-t', String(CUT)] : []), '-i', video, '-an', '-vf', `${filter}scale=540:-2,fps=30,tpad=start_mode=clone:start_duration=${STILL}:stop_mode=clone:stop_duration=${AFTER}`, '-q:v', '2', file]);
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`] });
@@ -122,6 +126,7 @@ async function run(name: Case, temporary: string) {
       } as never;
     }, slow);
     if (name !== 'unready') await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ solves: { cfop: { inspection: false } } })), SETTINGS);
+    if (fast > 1) await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ perSecond: 30, measureWide: true })), CAMERA);
     const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${what}.png`), fullPage: true }); };
     await page.goto(`${BASE}/camera-solve/?scramble=${encodeURIComponent(golden.scramble)}`);
     const said = (words: string | RegExp, timeout: number) => page.getByText(words).first().waitFor({ timeout });
@@ -163,7 +168,7 @@ async function run(name: Case, temporary: string) {
     const startedAt = performance.now();
     await page.waitForTimeout(3000);
     await shot('running');
-    await at(STILL + (cut ? CUT + 1 : LONG + 1));
+    await at(STILL + (cut ? CUT + 1 : LONG / fast + 1));
     assert.equal(await page.getByText(/残りのコマを読んでいます|手順を探しています/).count(), 0, 'nothing but a hand stops it');
     if (name === 'unready') await page.keyboard.press('Space');
     else await page.mouse.down();
@@ -199,6 +204,15 @@ async function run(name: Case, temporary: string) {
     if (!cut) {
       assert.equal(cell('スクランブル'), '画面と同じ');
       if (slow) assert.ok(parseInt(cell('後で読んだコマ')) > 0, 'frames were left for after the stop');
+      if (fast > 1) {
+        const [held, lost] = cell('30 にして増えた / 失ったコマ').split(' / ').map(Number);
+        say(`${held} frames more, ${lost} lost`);
+        assert.ok(held > lost * 4, 'most of the frames between were held and read');
+        await said('候補 8,000', 120_000);
+        await page.getByText('測っています').waitFor({ state: 'detached', timeout: 120_000 });
+        say((await page.locator('[data-ui="CameraMeasures"] dl > div', { hasText: '候補' }).allInnerTexts()).join(' | ').replaceAll('\n', ' '));
+        await shot('measured');
+      }
       await page.getByRole('button', { name: '合っている' }).click();
       await said('手順も記録に残しました。', 5000);
     }

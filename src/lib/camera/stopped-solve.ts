@@ -12,9 +12,14 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { filmedRecord, withoutReadTurns, withReadTurns } from '@/lib/solve/video-solve';
 import { openLiveThread, type LiveResult, type LiveRun, type LiveStage, type LiveThread } from '@/lib/video-reader/live-client';
 import type { ReadProblem } from '@/lib/video-reader/read-error';
-import { noteRun } from './camera-runs';
+import { VideoFrames } from '@/lib/video-frames/native-frames';
+import { noteRun, noteWide, type WideSearch } from './camera-runs';
+import { getCameraSettings } from './camera-settings-store';
 import { keepSolve } from './kept-solves';
 import { CameraFrames } from './native-camera';
+
+/** Writes what came of a solve, and more, into the phone's own report. */
+export type Note = (more?: object) => void;
 
 export interface StoppedSolve {
   /** As it was kept at the stop. What it is now, its turns and penalty with it, the records say (useSolves). */
@@ -66,7 +71,7 @@ function change(id: string, edit: (record: SolveRecord) => SolveRecord): void {
 }
 
 /** Keeps the solve just stopped, and has its turns read by `run`, stopped `at` the same moment (performance.now()); without one, the time is all there is. */
-export function stopSolve(record: SolveRecord, scrambleHolding: ColourHolding, run: LiveRun | null, at: number, note: () => void): void {
+export function stopSolve(record: SolveRecord, scrambleHolding: ColourHolding, run: LiveRun | null, at: number, note: Note): void {
   void keep(record);
   leaveSolve();
   own = { run, result: null, scrambleHolding };
@@ -92,7 +97,7 @@ function over(id: string, outcome: Partial<StoppedSolve>) {
   if (!screens) tidy();
 }
 
-function settled(record: SolveRecord, result: LiveResult, scrambleHolding: ColourHolding, note: () => void) {
+function settled(record: SolveRecord, result: LiveResult, scrambleHolding: ColourHolding, note: Note) {
   const { read, problem } = result, { id, scramble } = record, at = new Date(record.recordedAt);
   // On the scramble shown when its turns solve that, else on the one read.
   type Filmed = ReturnType<typeof filmedRecord>;
@@ -111,17 +116,34 @@ function settled(record: SolveRecord, result: LiveResult, scrambleHolding: Colou
   if (!made) keepFrames(record, result, scrambleHolding);
   over(id, { turns: made ? 'read' : problem ?? 'fault', otherScramble: !!made && !shown?.solved, fit: made ? read!.fit : null });
   note();
-  void measured(result, made && !!shown?.solved);
+  void measured(result, made && !!shown?.solved, note);
 }
 
 /** For the table of measurements and the log. */
-async function measured({ ms, read, problem, mirrored, measures }: LiveResult, asShown: boolean | null) {
+async function measured({ ms, read, problem, mirrored, measures }: LiveResult, asShown: boolean | null, note: Note) {
   const device = isNativeApp() ? await CameraFrames.device().catch(() => null) : null;
   const row = noteRun({
     ms, read: asShown !== null, asShown, fit: read?.fit ?? null, mirrored,
     battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures,
   });
   void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem, notation: read?.notation })}` }).catch(() => {});
+  if (getCameraSettings().measureWide) await searchWide(row.number, note);
+}
+
+/** Compared for a use to come: the search as it is, and with states enough for the fastest solves. */
+const WIDE = [1500, 8000];
+/** The same search on the solve just stopped, read or not, once with each: how long, and how much less memory the device had free at most than before the first. The next solve's frames wait for it. */
+async function searchWide(number: number, note: Note) {
+  const done: WideSearch[] = [], native = isNativeApp();
+  for (const states of WIDE) {
+    noteWide(number, { asked: WIDE.length, done: [...done] });
+    if (native) await VideoFrames.startMemory({ goingOn: done.length > 0 }).catch(() => {});
+    const measure = await thread?.measure(states) ?? null;
+    const memory = native ? (await VideoFrames.peakMemory().catch(() => null))?.deviceDropBytes ?? null : null;
+    done.push({ states, measure: measure && { ...measure, memory } });
+  }
+  noteWide(number, { asked: WIDE.length, done });
+  note({ wide: done });
 }
 
 function keepFrames(record: SolveRecord, result: LiveResult, scrambleHolding: ColourHolding) {

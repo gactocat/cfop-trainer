@@ -7,7 +7,7 @@
 
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import type { FoundFace } from '@/lib/video-reader/find-faces';
-import { COLOURS, MIRRORED_STANDING, mirrorFacelets } from '@/lib/video-reader/cube-tables';
+import { COLOURS, MIRRORED_STANDING, mirrorFacelets, SOLVED_FACELETS } from '@/lib/video-reader/cube-tables';
 import { cameraOf, createPoseTracker, MOST_SEEN, type SeenFace } from '@/lib/video-reader/face-pose';
 import { createFaceFinder } from '@/lib/video-reader/find-faces';
 import { createCubeFollower, createShownCube, solvedMistaken, stateKey, type Followed, type Mistaken, type SeenColours } from '@/lib/video-reader/follow-cube';
@@ -15,9 +15,10 @@ import type { Mat3 } from '@/lib/video-reader/linear';
 import type { Networks } from '@/lib/video-reader/networks';
 import { isLayered, withHalf, type AnyPicture, type Box } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
-import { FRAME_COLOURS, FRAME_HUES, readColours } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
 import { createStateReader } from '@/lib/video-reader/read-state';
-import { solveOf, withGaps, type ReadSolve } from '@/lib/video-reader/reader';
+import { joinFrames, solveOf, turningBy, withGaps, type FramesRead, type ReadSolve } from '@/lib/video-reader/reader';
+import { bytesOfWays, searchBetween } from '@/lib/video-reader/search-between';
 import { createCubeTracker, looksSolved, MOVED, SOLVED_FACES } from '@/lib/video-reader/track-cube';
 
 /** Waiting for the scramble, scrambled as told, being solved, and over. */
@@ -32,8 +33,8 @@ const UNREADY_FRAMES = 15;
 const BEFORE_START = 1;
 /** Squares looked at a frame while the cube is not known. */
 const SEARCHED_AT_ONCE = 2;
-/** Frames before the first turn that go into the solve: a second. */
-const LEAD_FRAMES = FRAMES_PER_SECOND;
+/** Seconds before the first turn that go into the solve. */
+const LEAD = 1;
 /** Frames with a face that a solve needs. */
 const LEAST_SEEN = 15;
 
@@ -92,6 +93,9 @@ export interface LiveSolve extends Omit<ReadSolve, 'ms'> {
   /** 2 when red and orange were told anew too, twice as many when the first fitted badly. */
   searches: number;
 }
+
+/** One search between the two ends: its time, the bytes its tables take, and what it found (the score to be compared, null with no way between them). */
+export interface SearchMeasure { states: number; frames: number; ms: number; bytes: number; score: number | null; turns: number }
 
 /** A picture turned left for right, in place. */
 export function flipPicture(picture: AnyPicture): void {
@@ -259,9 +263,9 @@ export function createLiveReader(
     return cube.phase === 'following' ? cube.sure && stateKey(cube.facelets!) !== stateKey(scrambled) : unready >= UNREADY_FRAMES;
   };
 
-  const follow = (facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, faces: number, index: number, time: number) => {
+  const follow = (facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, faces: number, index: number, time: number, left = index - last - 1) => {
     // Those left out, or that never came: then only the time tells.
-    const missed = last < 0 ? 0 : Math.max(index - last - 1, Math.round((time - lastTime) * FRAMES_PER_SECOND) - 1);
+    const missed = last < 0 ? 0 : Math.max(left, Math.round((time - lastTime) * FRAMES_PER_SECOND) - 1);
     [last, lastTime] = [index, time];
     if (phase === 'waiting') {
       if (guide(facing, likelihoods, colours, faces, missed)) return;
@@ -287,9 +291,39 @@ export function createLiveReader(
     cube = { phase: 'following', turns: [], found: false, read: null, ...shown.next(best, standing, ahead, facing, likelihoods) };
   };
 
+  /** By the clock of the frames kept. */
+  const handOf = () => (startedAt !== null && stoppedAt !== null ? { from: startedAt - readings[0].time, to: stoppedAt - readings[0].time } : undefined);
+
+  /** All that was read: how the cube stands is followed through the frames again, now that none is missing. */
+  const framesRead = (): FramesRead => {
+    const tracker = createPoseTracker(camera);
+    const facing = new Int8Array(readings.length * MOST_SEEN).fill(-1);
+    const poses: (Mat3 | null)[] = [];
+    const colours: Float32Array[] = [], hues: Float32Array[] = [];
+    let seen = 0;
+    readings.forEach(({ found, read, colours: theirs, hues: theirHues }, i) => {
+      const cube = tracker.next(found);
+      const ours = new Float32Array(FRAME_COLOURS), ourHues = new Float32Array(FRAME_HUES);
+      cube.faces.forEach((face, place) => {
+        const from = read.indexOf(face.corners);
+        facing[i * MOST_SEEN + place] = face.facing;
+        for (const [to, of] of [[ours, theirs], [ourHues, theirHues]]) {
+          const size = of.length / MOST_SEEN;
+          to.set(of.subarray(from * size, (from + 1) * size), place * size);
+        }
+      });
+      poses.push(cube.pose);
+      colours.push(ours);
+      hues.push(ourHues);
+      if (cube.faces.length) seen++;
+    });
+    const from = readings[0].time;
+    return withGaps({ times: readings.map(({ time }) => time - from), facing, poses, colours, hues, seen });
+  };
+
   return {
-    /** The newest frame. Frames may be left out (read later, `fill`), never out of order. */
-    async look(given: AnyPicture, index: number, time: number): Promise<LiveLook> {
+    /** The newest frame. Frames may be left out (read later, `fill`), never out of order; `left`: how many of the 15 a second were since the last one, all between them where it is not told. */
+    async look(given: AnyPicture, index: number, time: number, left?: number): Promise<LiveLook> {
       const ms: Record<LiveStep, number> = { faces: 0, poses: 0, colours: 0, track: 0 };
       let since = performance.now();
       const step = (name: LiveStep) => {
@@ -312,7 +346,7 @@ export function createLiveReader(
         readings.push({ index, time, found, ...one, box: finder.following() });
         if (!kept) {
           const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), colours = { logs: one.colours, hues: one.hues }, likelihoods = follower.likelihoodsOf(facing, colours);
-          follow(facing, likelihoods, colours, faces, index, time);
+          follow(facing, likelihoods, colours, faces, index, time, left);
           why = troubleOf(given, facing, likelihoods, faces, size);
         }
         step('track');
@@ -375,35 +409,21 @@ export function createLiveReader(
       readings.splice(at, 0, { index, time, found, read: cube.faces.map(({ corners }) => corners), colours, hues, box });
     },
 
-    /** The solve, from every frame: how the cube stands is followed through them again, now that none is missing. */
+    /** The solve, from every frame. */
     finish(onProgress?: (part: number) => void): LiveSolve {
       if (readings.filter(({ read }) => read.length).length < LEAST_SEEN) throw new ReadError('no-cube');
-      const tracker = createPoseTracker(camera);
-      const facing = new Int8Array(readings.length * MOST_SEEN).fill(-1);
-      const poses: (Mat3 | null)[] = [];
-      const colours: Float32Array[] = [], hues: Float32Array[] = [];
-      let seen = 0;
-      readings.forEach(({ found, read, colours: theirs, hues: theirHues }, i) => {
-        const cube = tracker.next(found);
-        const ours = new Float32Array(FRAME_COLOURS), ourHues = new Float32Array(FRAME_HUES);
-        cube.faces.forEach((face, place) => {
-          const from = read.indexOf(face.corners);
-          facing[i * MOST_SEEN + place] = face.facing;
-          for (const [to, of] of [[ours, theirs], [ourHues, theirHues]]) {
-            const size = of.length / MOST_SEEN;
-            to.set(of.subarray(from * size, (from + 1) * size), place * size);
-          }
-        });
-        poses.push(cube.pose);
-        colours.push(ours);
-        hues.push(ourHues);
-        if (cube.faces.length) seen++;
+      return solveOf(framesRead(), {
+        onProgress, leadSeconds: LEAD, searchAgain: true, from: scrambled, lead: !!kept, hand: handOf(),
       });
-      const from = readings[0].time;
-      return solveOf(withGaps({ times: readings.map(({ time }) => time - from), facing, poses, colours, hues, seen }), {
-        onProgress, leadFrames: LEAD_FRAMES, searchAgain: true, from: scrambled, lead: !!kept,
-        ...(startedAt !== null && stoppedAt !== null && { hand: { from: startedAt - from, to: stoppedAt - from } }),
-      });
+    },
+
+    /** After it, the same search once with so many states: only to see what that takes. */
+    measure(states: number): SearchMeasure | null {
+      if (!readings.length) return null;
+      const { times, facing, colours } = framesRead(), turning = turningBy(times, handOf());
+      const likelihoods = soften(joinFrames(colours, FRAME_COLOURS)), since = performance.now();
+      const { between } = searchBetween(facing, likelihoods, scrambled, SOLVED_FACELETS, { kept: states, turning });
+      return { states, frames: times.length, ms: performance.now() - since, bytes: bytesOfWays(times.length, states), score: between?.score ?? null, turns: between?.turns.filter((turn) => turn >= 0).length ?? 0 };
     },
   };
 }

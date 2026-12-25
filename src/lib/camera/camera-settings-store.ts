@@ -14,9 +14,13 @@ export interface CameraSettings extends OldView {
   way: CameraWay;
   /** Keep the frames of a solve that could not be read on the device. Off until its owner turns it on. */
   keepFrames: boolean;
+  /** Frames a second while the clock runs: 30 for fast solves, those between read after the stop. */
+  perSecond: 15 | 30;
+  /** Search each solve again with many more states, for what that takes on this phone. */
+  measureWide: boolean;
 }
 
-const DEFAULT: CameraSettings = { camera: null, facing: 'front', way: 'native', view: 'wide', keepFrames: false };
+const DEFAULT: CameraSettings = { camera: null, facing: 'front', way: 'native', view: 'wide', keepFrames: false, perSecond: 15, measureWide: false };
 
 let cached: CameraSettings | null = null;
 const listeners = new Set<() => void>();
@@ -24,7 +28,7 @@ const listeners = new Set<() => void>();
 function decode(raw: string | null): CameraSettings {
   const saved = raw === null ? null : JSON.parse(raw) as Partial<CameraSettings> | null;
   const camera = CAMERA_KINDS.find((kind) => kind === saved?.camera) ?? null, view = typeof saved?.view === 'string' ? saved.view : DEFAULT.view;
-  return { camera, view, facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', keepFrames: saved?.keepFrames === true };
+  return { camera, view, facing: saved?.facing === 'back' ? 'back' : 'front', way: saved?.way === 'page' ? 'page' : 'native', keepFrames: saved?.keepFrames === true, perSecond: saved?.perSecond === 30 ? 30 : 15, measureWide: saved?.measureWide === true };
 }
 
 export function getCameraSettings(): CameraSettings {

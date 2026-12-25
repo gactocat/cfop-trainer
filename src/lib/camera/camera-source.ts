@@ -45,10 +45,14 @@ export interface CameraSource {
   follow?: (box: { x: number; y: number; side: number } | null) => void;
   /** Something for the phone's own report of this opening, by its name; the last of a name counts. */
   note?: (name: string, value: object) => void;
+  /** From now on the frames between the 15 a second too, marked `extra`: of a large picture the part round the cube, or all of it. They are the first to be left out where the phone does not keep up. */
+  more?: (which: MoreFrames) => void;
   /** The next frame, waiting for it; null once closed. */
   next(): Promise<VideoFrameData | null>;
   close(): void;
 }
+
+export type MoreFrames = 'part' | 'whole';
 
 export type CameraProblem = 'denied' | 'none' | 'failed';
 
@@ -64,13 +68,20 @@ export class CameraError extends Error {
 const STEP = 1 / FRAMES_PER_SECOND;
 /** Half of a 30 fps camera's step: the frame nearest each 1/15 s is taken. */
 const EARLY = 1 / 60;
+/** A frame between two is this far from the last (s): a camera of 60 a second gives one of its three. */
+const BETWEEN = 1 / 45;
 
-/** Which of a camera's frames to keep, asked in time order: one for each 1/15 s, whatever its own rate. As CameraFeed.swift does. */
+/** Which of a camera's frames to keep, asked in time order: one `due` for each 1/15 s, whatever its own rate, and one `between` two of those. As CameraFeed.swift does. */
 export function createFramePicker() {
-  let due = -Infinity;
-  return (time: number): boolean => {
-    if (time < due - EARLY) return false;
+  let due = -Infinity, last = -Infinity;
+  return (time: number): 'due' | 'between' | null => {
+    if (time < due - EARLY) {
+      if (time - last < BETWEEN) return null;
+      last = time;
+      return 'between';
+    }
     due = Math.max(due + STEP, time + STEP / 2);
-    return true;
+    last = time;
+    return 'due';
   };
 }

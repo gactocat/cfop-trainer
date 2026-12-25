@@ -142,7 +142,7 @@ public class VideoFramesPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
     }
 
     @objc func startMemory(_ call: CAPPluginCall) {
-        memory.start()
+        memory.start(goingOn: call.getBool("goingOn") ?? false)
         call.resolve()
     }
 
@@ -189,9 +189,19 @@ protocol FrameSupply: AnyObject, Sendable {
     func take() -> FrameFeed.Next
     func stop()
     /// Where the page looks for the cube next: from now on frames come with more of the picture's pixels there.
-    func follow(_ square: FrameSquare?)
+    func follow(_ square: FrameSquare?, more: MoreFrames?)
 }
-extension FrameSupply { func follow(_ square: FrameSquare?) {} }
+extension FrameSupply { func follow(_ square: FrameSquare?, more: MoreFrames?) {} }
+
+/// The frames between the 15 a second too: only the part round the cube, or all of each.
+enum MoreFrames: String {
+    case part, whole
+
+    init?(_ url: URL) {
+        guard let asked = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "more" })?.value else { return nil }
+        self.init(rawValue: asked)
+    }
+}
 
 /// A square of the picture, by its centre and side in the picture's pixels.
 struct FrameSquare {
@@ -302,9 +312,9 @@ final class FrameScheme: NSObject, WKURLSchemeHandler {
         let id = ObjectIdentifier(task)
         waiting.insert(id)
         let feed = self.feed
-        feed?.follow(FrameSquare(url))
+        feed?.follow(FrameSquare(url), more: MoreFrames(url))
         DispatchQueue.global(qos: .userInitiated).async {
-            var headers = ["Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Time, X-Width, X-Height, X-Whole, X-Part", "Cache-Control": "no-store"]
+            var headers = ["Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Time, X-Width, X-Height, X-Whole, X-Part, X-Extra", "Cache-Control": "no-store"]
             var status = 204
             var body: Data?
             switch feed?.take() ?? .end {
@@ -314,6 +324,7 @@ final class FrameScheme: NSObject, WKURLSchemeHandler {
                 headers["X-Time"] = String(frame.time)
                 headers["X-Width"] = String(frame.width)
                 headers["X-Height"] = String(frame.height)
+                if frame.extra { headers["X-Extra"] = "1" }
                 var bytes = frame.rgba
                 if let whole = frame.whole { headers["X-Whole"] = "\(whole.width),\(whole.height)" }
                 if let part = frame.part {
@@ -352,12 +363,13 @@ final class MemoryWatch {
     private var freeAtStart: UInt64 = 0
     private var leastFree = UInt64.max
 
-    func start() {
+    /// `goingOn`: the highest from here on, but still against what was free at the last start.
+    func start(goingOn: Bool = false) {
         queue.sync {
             timer?.cancel()
             peak = Self.footprint()
-            freeAtStart = Self.free()
-            leastFree = freeAtStart
+            leastFree = Self.free()
+            if !goingOn { freeAtStart = leastFree }
             let timer = DispatchSource.makeTimerSource(queue: queue)
             timer.schedule(deadline: .now(), repeating: .milliseconds(50))
             timer.setEventHandler { [weak self] in
