@@ -77,8 +77,10 @@ const TURN = 4;
 
 /** However often a facelet was looked at, it may have been a finger all along. */
 const MISTAKEN = 0.05;
-/** Ways whose likeliest cubes are worked out on one frame (2 ms each). */
-const MOST_TRIED = 6;
+/** Ways whose likeliest cubes are worked out on one frame (2 ms each); with a lead below `FAR`, every third frame. */
+const MOST_WORKED = 6;
+const FAR = 2;
+const FAR_FRAMES = 3;
 
 const VALUES = FACELETS * COLOURS;
 
@@ -139,9 +141,9 @@ function fitOf(own: Float32Array): number {
   return sum;
 }
 
-/** No cube but `cube` can score more than this: at least two pieces of any other lie otherwise. */
-function mostOfAnother(own: Float32Array, cube: Uint8Array): number {
-  let sum = 0, least = Infinity, next = Infinity;
+/** How well one cube fits, and what no other can be above: at least two pieces of any other lie otherwise. */
+function beside(own: Float32Array, cube: Uint8Array): { its: number; another: number } {
+  let all = 0, sum = 0, least = Infinity, next = Infinity;
   for (const { place, colours } of LYING) {
     let its = 0, other = -Infinity;
     for (const i of place) its += own[i * COLOURS + cube[i]];
@@ -153,12 +155,13 @@ function mostOfAnother(own: Float32Array, cube: Uint8Array): number {
       }
       if (!same && score > other) other = score;
     }
+    all += its;
     sum += Math.max(its, other);
     const gap = Math.max(0, its - other);
     if (gap < least) [least, next] = [gap, least];
     else if (gap < next) next = gap;
   }
-  return sum - least - next;
+  return { its: all, another: sum - least - next };
 }
 
 /** What it looks like: ways that would read the same are one. */
@@ -285,40 +288,46 @@ function createReader(known: Uint8Array | null = null) {
 
   const sidesOf = ({ looks }: Way) => Array.from({ length: COLOURS }, (_, face) => looks.subarray(face * CELLS, (face + 1) * CELLS).some((n, i) => i !== 4 && n >= 2)).filter(Boolean).length;
 
+  interface Likeliest { facelets: Uint8Array; lead: number; wrong: number; way: Way }
+  let last: Likeliest | null = null, since = 0;
   /** The likeliest cube over every way followed, and how far it is above another. */
-  const decide = (): { facelets: Uint8Array; lead: number; wrong: number; way: Way; own: number } | null => {
+  const decide = (): Likeliest | null => {
     if (sidesOf(ways[0]) < (known ? LEAST_KNOWN : LEAST_SIDES)) return null;
+    // Far from being told, it is not looked at on every frame.
+    if (last && last.lead < FAR && ++since < FAR_FRAMES) return last;
+    since = 0;
     const found = new Map<string, { facelets: Uint8Array; score: number; way: Way }>();
-    let best = -Infinity, second = -Infinity;
-    let tried = 0, likeliestCube: Uint8Array | null = null;
+    let likely = last && last.facelets, worked = 0, best = -Infinity, second = -Infinity, bound = -Infinity;
+    const add = (facelets: Uint8Array, score: number, way: Way) => {
+      const key = String.fromCharCode(...facelets), was = found.get(key);
+      if (!was || was.score < score) found.set(key, { facelets, score, way });
+      [best, second = -Infinity] = [...found.values()].map((one) => one.score).sort((a, b) => b - a);
+    };
     for (const way of ways) {
       if (way.score + way.fit < best - LEAD) break;
-      if (likeliestCube) {
-        const another = way.score + mostOfAnother(way.own, likeliestCube);
-        if (another < best - LEAD) {
-          second = Math.max(second, another);
+      if (likely) {
+        const { its, another } = beside(way.own, likely);
+        if (way.score + another < Math.max(best, way.score + its) - LEAD) {
+          add(likely, way.score + its, way);
+          bound = Math.max(bound, way.score + another);
           continue;
         }
       }
-      if (++tried > MOST_TRIED) {
-        second = Math.max(second, way.score + way.fit);
+      if (++worked > MOST_WORKED) {
+        bound = Math.max(bound, way.score + way.fit);
         break;
       }
-      for (const { facelets, score } of likeliest(way.own)) {
-        const key = String.fromCharCode(...facelets), total = score + way.score, is = found.get(key);
-        if (!is || is.score < total) found.set(key, { facelets, score: total, way });
-      }
-      [best, second] = [...found.values()].map(({ score }) => score).sort((a, b) => b - a);
+      for (const { facelets, score } of likeliest(way.own)) add(facelets, way.score + score, way);
       if (best - second < LEAD) break;
-      likeliestCube ??= [...found.values()].reduce((a, b) => (b.score > a.score ? b : a)).facelets;
+      likely = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a)).facelets;
     }
-    const top = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a));
+    const { facelets, way } = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a));
     let wrong = 0;
     for (let i = 0; i < FACELETS; i++) {
-      const own = top.way.own.subarray(i * COLOURS, (i + 1) * COLOURS);
-      if (Math.max(...own) - own[top.facelets[i]] > CLEARLY) wrong++;
+      const own = way.own.subarray(i * COLOURS, (i + 1) * COLOURS);
+      if (Math.max(...own) - own[facelets[i]] > CLEARLY) wrong++;
     }
-    return { facelets: top.facelets, lead: best - second, wrong, way: top.way, own: top.score - top.way.score };
+    return last = { facelets, lead: best - Math.max(second, bound), wrong, way };
   };
 
   return {
@@ -336,9 +345,8 @@ function createReader(known: Uint8Array | null = null) {
         certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS ? certain.few + 1 : 0, many: good >= TOLD_TURNED.lead ? certain.many + 1 : 0 };
       }
       const told = certain.few >= TOLD.frames || certain.many >= TOLD_TURNED.frames;
-      return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit, answer } as StateReading;
+      return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit };
     },
-    debug: () => ({ ways, decide }),
   };
 }
 
@@ -399,7 +407,5 @@ export function createStateReader(known: Uint8Array | null = null) {
       if (facing.some((face) => face >= 0) && ++guessed > GUESSED_FRAMES) guess = null;
       return answer;
     },
-    debug: () => first.debug(),
-    border: () => border,
   };
 }
