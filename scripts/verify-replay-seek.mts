@@ -325,15 +325,20 @@ async function checkSeeking(browser: Browser, engine: string, size: Size, shown:
   const heldAt = await checkAt(page, shown, box, x(0.4), 'mouse drag', `${where}: held while playing`);
   await page.waitForTimeout(250);
   assert.equal((await read(page, shown)).clock, heldAt.clock, `${where}: runs while it is held`);
-  const clocks = page.evaluate(() => new Promise<{ first: number; ms: number }>((done) => {
+  const clocks = page.evaluate(() => new Promise<{ first: number; ms: number; frame: number }>((done) => {
     const clock = () => Number([...document.querySelectorAll('[data-ui="ReplayClock"] [data-ui="TimerDigits"]')].find((e) => !e.closest('.invisible'))!.textContent) * 1000;
     window.addEventListener('pointerup', () => {
       const from = performance.now();
       let first = NaN;
+      let frame = 0;
+      let before = from;
       const look = () => {
+        const now = performance.now();
+        frame = Math.max(frame, now - before);
+        before = now;
         if (Number.isNaN(first)) first = clock();
-        if (performance.now() - from < 500) return requestAnimationFrame(look);
-        done({ first, ms: clock() - (performance.now() - from) });
+        if (now - from < 500) return requestAnimationFrame(look);
+        done({ first, ms: clock() - (now - from), frame });
       };
       requestAnimationFrame(look);
     }, { once: true });
@@ -341,8 +346,10 @@ async function checkSeeking(browser: Browser, engine: string, size: Size, shown:
   await page.evaluate(() => {});
   await page.mouse.up();
   const ran = await clocks;
-  assert.ok(ran.first >= heldAt.clock - 1 && ran.first < heldAt.clock + 250, `${where}: let go while playing, the clock read ${ran.first}, not ${heldAt.clock}`);
-  assert.ok(Math.abs(ran.ms - heldAt.clock) < 120, `${where}: it does not play on from where it was let go (${ran.ms.toFixed(0)}, not ${heldAt.clock})`);
+  // The clock is drawn a frame at a time, so it reads up to two frames late: long ones on a busy machine.
+  const late = 60 + 2 * ran.frame;
+  assert.ok(ran.first >= heldAt.clock - 1 && ran.first < heldAt.clock + late, `${where}: let go while playing, the clock read ${ran.first}, not ${heldAt.clock}`);
+  assert.ok(ran.ms > heldAt.clock - late && ran.ms < heldAt.clock + 60, `${where}: it does not play on from where it was let go (${ran.ms.toFixed(0)}, not ${heldAt.clock}; frames to ${ran.frame.toFixed(0)} ms)`);
   // To its end by a drag: it stops there.
   await page.mouse.click(x(0.999), y);
   await drawn(page);
