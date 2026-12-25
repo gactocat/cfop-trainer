@@ -37,9 +37,17 @@ export interface SearchOptions {
 /** 48 bits of a state's key and, in the five below, how it stands: as many as a number holds. */
 const numberOf = ([a, b]: Marked['keys'], i: number, standing: number) => a[i] * 0x200000 + (b[i] & 0xffff) * 32 + standing;
 
-function join(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, { kept = KEPT_STATES, turning = ALWAYS, onProgress }: SearchOptions): Joined {
+const join = (...given: Parameters<typeof joinInParts>): Joined => allOf(joinInParts(...given));
+/** Runs what is done in parts through. */
+function allOf<T>(parts: Generator<void, T>): T {
+  for (;;) {
+    const { done, value } = parts.next();
+    if (done) return value;
+  }
+}
+function* joinInParts(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, end: Uint8Array, { kept = KEPT_STATES, turning = ALWAYS, onProgress }: SearchOptions): Generator<void, Joined> {
   const frames = facing.length / MOST_SEEN;
-  const pass = (from: Uint8Array, backwards: boolean): Marked[] => {
+  const pass = function* (from: Uint8Array, backwards: boolean): Generator<void, Marked[]> {
     const beam = createBeam(from, kept), marked = new Array<Marked>(frames);
     for (let i = 0; i < frames; i++) {
       const frame = backwards ? frames - 1 - i : i;
@@ -48,11 +56,13 @@ function join(facing: Int8Array, likelihoods: Float32Array, start: Uint8Array, e
       const step = beam.step(facing, likelihoods, frame, { still: i === 0 || turned < turning.from || turned >= turning.to });
       const { score, keys, count } = beam.kept();
       marked[frame] = { ...step, score: score.slice(0, count), keys: [keys[0].slice(0, count), keys[1].slice(0, count)] };
-      if (onProgress && i % 30 === 0) onProgress((i / frames + (backwards ? 1 : 0)) / 2);
+      if (i % 30) continue;
+      onProgress?.((i / frames + (backwards ? 1 : 0)) / 2);
+      yield;
     }
     return marked;
   };
-  const on = pass(start, false), back = pass(end, true);
+  const on = yield* pass(start, false), back = yield* pass(end, true);
 
   /** What a state is worth on its own frame, which both its scores count. */
   const own = (frame: number, i: number) => {
@@ -190,14 +200,10 @@ const MOST_LEAD = 60;
  * reading: the frames can hardly tell them. As of 15 frames a second.
  */
 export function leadOf(...given: Parameters<typeof leadInParts>): number {
-  const parts = leadInParts(...given);
-  for (;;) {
-    const { done, value } = parts.next();
-    if (done) return value;
-  }
+  return allOf(leadInParts(...given));
 }
 
-/** The same with a stop after each stretch, for a thread that may be wanted meanwhile. */
+/** The same with a stop every tenth of a second or so, for a thread that may be wanted meanwhile. */
 export function* leadInParts(facing: Int8Array, likelihoods: Float32Array, found: FoundTurns, end: Uint8Array, { kept, turning = ALWAYS, onProgress }: SearchOptions = {}, second = FRAMES_PER_SECOND): Generator<void, number> {
   const frames = facing.length / MOST_SEEN, states = statesOf(found.start, found.turns);
   const stretches = [{ from: 0, to: frames }];
@@ -208,13 +214,13 @@ export function* leadInParts(facing: Int8Array, likelihoods: Float32Array, found
   for (const { from, to } of stretches) {
     onProgress?.(done / all);
     done += to - from;
-    const joined = join(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], { kept, turning: { from: turning.from - from, to: turning.to - from } });
+    const joined = yield* joinInParts(facing.subarray(from * MOST_SEEN, to * MOST_SEEN), likelihoods.subarray(from * FRAME_COLOURS, to * FRAME_COLOURS), states[from], to === frames ? end : states[to - 1], { kept, turning: { from: turning.from - from, to: turning.to - from } });
     const same = netTurns(found.turns.subarray(from, to - 1));
     const best = joined.pairs.reduce((top, pairs) => pairs.reduce((m, { score }) => Math.max(m, score), top), -Infinity);
-    joined.pairs.forEach((pairs, frame) => {
+    for (const [frame, pairs] of joined.pairs.entries()) {
       for (const pair of pairs) if (best - pair.score < lead && netTurns(wayThrough(joined, frame, pair).turns) !== same) lead = Math.max(0, best - pair.score);
-    });
-    yield;
+      if (frame % 15 === 0) yield;
+    }
   }
   return (lead * FRAMES_PER_SECOND) / second;
 }

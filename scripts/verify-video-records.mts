@@ -1003,7 +1003,7 @@ const keeping: Record<string, () => Promise<void>> = {
     await page.getByRole('button', { name: '動画を選ぶ' }).click();
     const rows = page.locator('[data-ui="VideoSolve.solve"]');
     await rows.first().waitFor();
-    assert.deepEqual((await rows.allTextContents()).map((text) => text.replace(/\s/g, '')), ['1回目未確認1.0〜1.8秒0.80', '2回目未確認5.0〜5.8秒0.80']);
+    assert.deepEqual((await rows.allTextContents()).map((text) => text.replace(/\s/g, '')), ['1回目未確認1.0〜1.8秒0.800', '2回目未確認5.0〜5.8秒0.800']);
     await rows.nth(1).click();
     const one = page.locator('[data-ui="VideoSolveOne"]'), copy = page.locator('[data-ui="VideoSolveOne.copy"]');
     const linked = async () => { await copy.click(); await app.says('コピーしました'); return decodeSolveLink(new URL(await page.evaluate(() => navigator.clipboard.readText())).searchParams.get('d')!)!; };

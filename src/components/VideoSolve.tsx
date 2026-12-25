@@ -7,6 +7,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { isNativeApp, NativeBridge } from '@/lib/native';
 import { MANY_A_SECOND, type VideoFrameInfo } from '@/lib/video-frames/frame-source';
 import { openNative, VideoFrames } from '@/lib/video-frames/native-frames';
+import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { ReadError } from '@/lib/video-reader/read-error';
 import { readVideo, type ReadStage, type VideoRead } from '@/lib/video-reader/reader-client';
 import { guessedDirection } from '@/lib/video-reader/several';
@@ -211,7 +212,7 @@ function Solves({ session, words, onOther }: { session: Session; words: VideoSol
                       <span className="flex items-center gap-2 text-sm font-medium">{words.nth(i + 1)}{!isConfirmed(item) && <MarkChip>{words.unconfirmed}</MarkChip>}</span>
                       <span className="mt-0.5 block text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{words.range(secondsText(item.range.from), secondsText(item.range.to))}</span>
                     </span>
-                    <span translate="no" className="font-mono text-base font-semibold tabular-nums">{(item.range.to - item.range.from).toFixed(2)}</span>
+                    <span translate="no" className="font-mono text-base font-semibold tabular-nums">{formatSolveTime((item.range.to - item.range.from) * 1000)}</span>
                     <ChevronIcon className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
                   </button>
                 </li>

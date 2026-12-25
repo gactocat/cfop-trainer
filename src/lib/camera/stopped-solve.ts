@@ -120,7 +120,7 @@ function settled(record: SolveRecord, result: LiveResult, scrambleHolding: Colou
   if (!made) keepFrames(record, result, scrambleHolding);
   over(id, { turns: made ? 'read' : problem ?? 'fault', otherScramble: !!made && !shown?.solved, fit: made ? read!.fit : null });
   note();
-  void (made && read ? checked(record, read) : Promise.resolve()).then(() => measured(result, made && !!shown?.solved, note));
+  void measured(result, made && !!shown?.solved, note, made && read ? checked(record, read) : null);
 }
 
 /** Whether its turns are sure is told after them: that takes longer than the search. Until then, and if it is not waited for, the record says that they are not. */
@@ -131,14 +131,15 @@ async function checked(record: SolveRecord, read: LiveSolve) {
   patch(record.id, { sure });
 }
 
-/** For the table of measurements and the log. */
-async function measured({ ms, read, problem, mirrored, measures }: LiveResult, asShown: boolean | null, note: Note) {
+/** For the table of measurements and the log. The searches compared wait until the reader's thread has said how sure the turns are. */
+async function measured({ ms, read, problem, mirrored, measures }: LiveResult, asShown: boolean | null, note: Note, sure: Promise<void> | null) {
   const device = isNativeApp() ? await CameraFrames.device().catch(() => null) : null;
   const row = noteRun({
     ms, read: asShown !== null, asShown, fit: read?.fit ?? null, mirrored,
     battery: device?.battery ?? null, thermal: device?.thermal ?? null, search: read?.ms.search ?? null, searches: read?.searches ?? 0, measures,
   });
   void NativeBridge.debugLog({ message: `camera-solve ${JSON.stringify({ ...row, problem, notation: read?.notation })}` }).catch(() => {});
+  await sure;
   if (getCameraSettings().measureWide) await searchWide(row.number, note);
 }
 
