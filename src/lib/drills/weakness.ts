@@ -76,8 +76,8 @@ export function solveWeakFacts(record: SolveRecord): SolveWeakFacts | null {
   if (record.event !== 'cfop' || !bySmartCube(record) || record.penalty === 'dnf' || !record.turns) return null;
   const reading = readModeRecord(record);
   const stages = modeRecordStages(record);
-  // Pair by pair only (LBL and M2L have no pairs to read), the whole solve read.
-  if (!reading || !stages || reading.layers || reading.split.ends.length < 7) return null;
+  // Pair by pair only (LBL, M2L and Roux have no pairs to read), the whole solve read.
+  if (!reading || !stages || reading.layers || reading.roux || reading.split.ends.length < 7) return null;
   const turns = record.turns;
   const [crossEnd, , , , f2lEnd] = reading.split.ends;
   let f2lStops = 0;

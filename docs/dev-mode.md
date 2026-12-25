@@ -91,7 +91,8 @@ stats formatters built on it, which scale every time by Exec's percent:
   (`runningShownMs`), so at its last turn it shows the result's time. A
   solve timed by hand runs at Exec's. One read a layer at a time (LBL, M2L)
   splits its first two layers only once they are done, so its clock can
-  move by the difference as the result shows.
+  move by the difference as the result shows; so does a Roux solve's, read
+  as Roux from the end of its corners on.
 
 The inspection and the dates are not scaled. The share image is drawn from
 a payload made from the solve shown and scaled on the device

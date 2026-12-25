@@ -6,6 +6,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
 import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
+import { cmllShortNames } from '@/lib/solve/cmll-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -37,9 +38,13 @@ export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   m2l2: 'solve.stage.m2l2',
   oll: 'solve.stage.oll',
   pll: 'solve.stage.pll',
+  fb: 'solve.stage.fb',
+  sb: 'solve.stage.sb',
+  cmll: 'solve.stage.cmll',
+  lse: 'solve.stage.lse',
 };
 
-/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs (or the layers) green, OLL yellow, PLL red. */
+/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs (or the layers) green, OLL yellow, PLL red; Roux's four the same in order. */
 export const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue,
   f2l1: STICKER_COLOURS.green,
@@ -52,6 +57,10 @@ export const STAGE_COLOUR: Record<SolveStage, string> = {
   m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow,
   pll: STICKER_COLOURS.red,
+  fb: STICKER_COLOURS.blue,
+  sb: STICKER_COLOURS.green,
+  cmll: STICKER_COLOURS.yellow,
+  lse: STICKER_COLOURS.red,
 };
 
 /**
@@ -142,13 +151,38 @@ const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -m
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
-/** Marks the box one step tighter (`data-fit` 1, then 2) while the table is wider than it; unmarked when it fits as drawn. */
+/** The least room between a CMLL case's name and its stage's time, in pixels. */
+const CASE_GAP = 5;
+
+/**
+ * Fits the table to its box. A CMLL case is written whole, else with its
+ * set's letter (`data-case`), only where that neither widens the table past
+ * the box nor reaches its time's
+ * figures (the empty start of their column is free to it), else as its set
+ * alone, before anything else gives way. Then the
+ * box is marked one step tighter (`data-fit` 1, then 2) while the table is
+ * wider than it; unmarked when it fits as drawn. Wider even so, the set is
+ * its letter.
+ */
 function fitTable(box: HTMLElement) {
   delete box.dataset.fit;
+  delete box.dataset.case;
+  const plain = box.querySelector('[data-ui="SolveStages.plainCase"]');
+  const time = plain?.closest('[role="row"]')?.querySelector('[role="cell"]');
+  if (plain && time) {
+    const figures = document.createRange();
+    figures.selectNodeContents(time);
+    const fits = (name: string) => {
+      box.dataset.case = name;
+      return box.scrollWidth <= box.clientWidth && plain.getBoundingClientRect().right + CASE_GAP <= figures.getBoundingClientRect().left;
+    };
+    if (!fits('whole') && !fits('lettered')) delete box.dataset.case;
+  }
   for (const level of ['1', '2']) {
     if (box.scrollWidth <= box.clientWidth) return;
     box.dataset.fit = level;
   }
+  if (plain && box.scrollWidth > box.clientWidth) box.dataset.case = 'letter';
 }
 
 /**
@@ -313,13 +347,31 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * The F2L (a pair's), OLL or PLL case the solve met, beside the stage's
  * name: its name as the app's lists give it in an outlined chip with a
  * chevron, leading to its page (LinkChip), or the skip as a dashed mark
- * that is not pressed (MarkChip; a press there is the row's).
+ * that is not pressed (MarkChip; a press there is the row's). A CMLL case
+ * has no page, so it is such a mark too: its set and name, shorter where the
+ * table has no room for them (cmllShortNames, fitTable), whole for screen
+ * readers.
  */
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = `relative z-[1] ${CASE}`;
   if ('skip' in met) return <MarkChip className={CASE}>{t('solve.stage.skip')}</MarkChip>;
+  if (met.stage === 'cmll') {
+    const name = stageCaseName(met);
+    const { lettered, set, letter } = cmllShortNames(met.id);
+    return (
+      <span data-ui="SolveStages.plainCase" translate="no" title={name} className="inline-flex">
+        <MarkChip className={CASE}>
+          <span className="sr-only">{name}</span>
+          <span aria-hidden className="hidden group-data-[case=whole]/stages:inline">{name}</span>
+          <span aria-hidden className="group-data-[case]/stages:hidden">{set}</span>
+          <span aria-hidden className="hidden group-data-[case=lettered]/stages:inline">{lettered}</span>
+          <span aria-hidden className="hidden group-data-[case=letter]/stages:inline">{letter}</span>
+        </MarkChip>
+      </span>
+    );
+  }
   return <LinkChip href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</LinkChip>;
 }
 
@@ -345,7 +397,7 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
-// row). F2L4, OLL and PLL have a badge beside their names with the case the
+// row). F2L4, OLL, PLL and CMLL have a badge beside their names with the case the
 // solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one
 // (Stuck when it stood as none, a piece of it in another slot);
 // each F2L pair has the two colours of its slot as a line under its name
@@ -437,8 +489,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
               // A row with its moves under its figures: two lines or more.
               const lines = !stage.skipped && !!stage.notation;
-              // A pair's slot, under its name.
-              const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
+              // A pair's slot, or a Roux block's side and bottom, under its name.
+              const slot = !stage.skipped && stage.stage !== 'cross' && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
@@ -480,7 +532,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span>
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
-                        const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;
+                        const read = stage.stage === 'oll' || stage.stage === 'pll' || stage.stage === 'cmll' ? lastLayer[stage.stage] : undefined;
                         const hint = onOptimal && optimal?.has(stage.stage);
                         // One of the case's algorithms: as good as the shortest (a check).
                         const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;

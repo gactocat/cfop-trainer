@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { F2LDetail } from '@/components/F2LDetail';
-import type { PathLocale } from '@/i18n/path-locales';
+import { segmentLocale, type PathSegment } from '@/i18n/path-locales';
 import { caseMetadata } from '@/lib/page-metadata';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 
@@ -13,12 +13,12 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 interface PageProps {
-  params: Promise<{ locale: PathLocale; id: string }>;
+  params: Promise<{ locale: PathSegment; id: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, id } = await params;
-  return caseMetadata('f2l', id, locale);
+  return caseMetadata('f2l', id, segmentLocale(locale));
 }
 
 export default async function LocaleF2LCasePage({ params }: PageProps) {

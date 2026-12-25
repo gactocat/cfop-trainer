@@ -3,9 +3,7 @@
 import type { ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { keepTerms } from '@/lib/ja-phrases';
-import { GuideBand } from '../GuideBand';
-import { Phrases } from '../Phrases';
+import { GuideBand, keepTerms } from '../GuideBand';
 
 // A drill's few words on how it is used (or how its result reads), folded
 // into one band at the top of the screen, the same on every drill: the
@@ -81,7 +79,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
           {steps.map((step, i) => (
             <li key={i} className="flex gap-2">
               <span className="w-4 shrink-0 text-right font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}.</span>
-              <span className="min-w-0"><Phrases text={keepTerms(step)} /></span>
+              <span className="min-w-0">{keepTerms(step)}</span>
             </li>
           ))}
         </ol>
@@ -99,7 +97,7 @@ function Row({ row, wide }: { row: GuideRow; wide: boolean }): ReactNode {
   return (
     <div className={`grid grid-cols-subgrid ${wide ? 'col-span-2' : 'sm:col-span-2'}`}>
       <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm`}>{row.label}</dt>
-      <dd className="min-w-0"><Phrases text={keepTerms(row.text)} /></dd>
+      <dd className="min-w-0">{keepTerms(row.text)}</dd>
     </div>
   );
 }

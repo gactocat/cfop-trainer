@@ -64,7 +64,7 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
     facts.moves = modeMoveCount(record);
     const skips = recordSkips(record);
     facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => ({ stage, ms, recognitionMs, executionMs, moves, tps, skipped, skip: skips.has(stage) }));
-    facts.cross = FACE_COLOUR[reading.split.cross];
+    if (!reading.roux) facts.cross = FACE_COLOUR[reading.split.cross];
     if (reading.layers) facts.layers = reading.layers.method;
     return facts;
   }

@@ -82,7 +82,7 @@ export function drillParts(record: SolveRecord, moves: readonly DrillMove[], rea
   const missed = metronome ? metronome.beats.filter((_, i) => metronome.missed[i]) : [];
   const stops = new Map(reading.stops.map((stop) => [stop.to, stop]));
 
-  const stages = stageEnds(read.split, read.layers).filter((s) => modeHasStage(record.event, s.stage));
+  const stages = stageEnds(read.split, read).filter((s) => modeHasStage(record.event, s.stage));
   if (stages.length === 0) return null;
   const parts: DrillPart[] = [];
   let next = 0;

@@ -25,9 +25,11 @@ import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { readTurns } from '@/lib/smart-cube/slice-moves';
 import {
   cfopLevel, cfopMoveCount, cfopStages, CFOP_STAGES, stageEnds,
-  type CfopSplit, type SolveStage, type StageResult, type TimedTurn, type TwoLayers,
+  type CfopSplit, type SolveMethod, type SolveStage, type StageResult, type TimedTurn,
 } from '@/lib/solve/cfop-split';
 import { solvedCrosses } from '@/lib/solve/solve-goal';
+import { rouxHolds } from '@/lib/solve/roux-holds';
+import { readRoux } from '@/lib/solve/roux-method';
 import { DEFAULT_MODE_CROSS, modeHasStage, SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { readTwoLayers } from '@/lib/solve/two-layer-method';
 import { measuredRecord } from '@/lib/solve/measured-record';
@@ -124,25 +126,34 @@ export function readModeRecord(record: ReadableRecord): RecordReading | null {
   const reading = record.event === 'cfop' ? readRecord(record)
     : record.turns && record.split ? withHolds({ split: record.split, frame: recordFrame(record) }, record) : null;
   if (!reading) return null;
-  const layers = recordLayers(record, reading.split);
-  return layers ? { ...reading, layers } : reading;
+  const method = recordMethod(record, reading.split);
+  if (!method) return reading;
+  // Holds say how the cube was held; without them, a Roux solve's blocks do.
+  return method.held && !reading.held ? { ...reading, ...method, frame: method.held.frames[0] } : { ...reading, ...method, held: reading.held };
 }
 
-const layerReadings = new WeakMap<object, TwoLayers | null>();
+const methods = new WeakMap<object, SolveMethod & Pick<RecordReading, 'held'> | null>();
 
 /**
- * How a cube solve made its first two layers when a layer at a time (LBL,
- * M2L; two-layer-method.ts), read from its turns replayed; null for pairs,
- * or turns that do not replay to its stages.
+ * How a cube solve was made when not pair by pair, read from its turns
+ * replayed: with Roux (Full Solve only; roux-method.ts), with how it was
+ * held turn by turn (roux-holds.ts), or its first two layers a layer at a
+ * time (LBL, M2L; two-layer-method.ts). Null for pairs, or turns that do
+ * not replay to its stages.
  */
-function recordLayers(shown: ReadableRecord, split: CfopSplit): TwoLayers | null {
+function recordMethod(shown: ReadableRecord, split: CfopSplit): SolveMethod & Pick<RecordReading, 'held'> | null {
   const record = measuredRecord(shown);
-  if (layerReadings.has(record)) return layerReadings.get(record)!;
+  const known = methods.get(record);
+  if (known !== undefined) return known;
   const replay = replayRecord(record);
-  const layers = replay && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends)
-    ? readTwoLayers(replay.start, replay.states, split) : null;
-  layerReadings.set(record, layers);
-  return layers;
+  let method: ReturnType<typeof recordMethod> = null;
+  if (replay && record.turns && sameEnds(splitMode(record.event, replay.start, replay.states, split.cross).ends, split.ends)) {
+    const roux = record.event === 'cfop' ? readRoux(replay.start, replay.states, split.ends[4]) : null;
+    const layers = roux ? null : readTwoLayers(replay.start, replay.states, split);
+    method = roux ? { roux, held: rouxHolds(record.turns, roux) } : layers && { layers };
+  }
+  methods.set(record, method);
+  return method;
 }
 
 /**
@@ -152,7 +163,7 @@ function recordLayers(shown: ReadableRecord, split: CfopSplit): TwoLayers | null
  * are left out.
  */
 export function modeStages(mode: SolveMode, turns: readonly TimedTurn[], reading: RecordReading): StageResult[] {
-  return cfopStages(turns, reading.split, reading.frame, reading.layers, reading.held).filter((stage) => modeHasStage(mode, stage.stage));
+  return cfopStages(turns, reading.split, reading.frame, reading, reading.held).filter((stage) => modeHasStage(mode, stage.stage));
 }
 
 /** The stages of a recorded cube solve of any kind (its event); null for a solve timed by hand. */
@@ -165,8 +176,8 @@ export function modeRecordStages(record: ReadableRecord): StageResult[] | null {
 /** Moves of a recorded solve of any kind as the screens count them (slices once); undefined for a solve timed by hand. */
 export function modeMoveCount(record: ReadableRecord & Pick<SolveRecord, 'moveCount'>): number | undefined {
   const reading = readModeRecord(record);
-  if (!reading?.layers) return record.event === 'cfop' ? recordMoveCount(record) : record.turns && record.split ? cfopMoveCount(record.turns, record.split, null, reading?.held) : record.moveCount;
-  return cfopMoveCount(record.turns!, reading.split, reading.layers, reading.held);
+  if (!reading?.layers && !reading?.roux) return record.event === 'cfop' ? recordMoveCount(record) : record.turns && record.split ? cfopMoveCount(record.turns, record.split, {}, reading?.held) : record.moveCount;
+  return cfopMoveCount(record.turns!, reading.split, reading, reading.held);
 }
 
 /** The cube at one point of a stage: its state and how it was held. */
@@ -201,7 +212,7 @@ function stageMoves(record: ReadableRecord): StageMoves[] | null {
   const stateAt = (turn: number) => (turn < 0 ? states!.start : states!.states[turn]);
   // The frame each stage began in: the solve's, turned by the slices before it.
   let frame = reading.frame;
-  const ends = stageEnds(split, reading.layers);
+  const ends = stageEnds(split, reading);
   return ends.map(({ stage, end }, i): StageMoves => {
     const from = i === 0 ? -1 : ends[i - 1].end;
     const read = readTurns(turns.slice(from + 1, end + 1), frame, { held: reading.held && { plan: reading.held, offset: from + 1 } });

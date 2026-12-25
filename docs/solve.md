@@ -462,8 +462,8 @@ It is read on display from the turns, replayed from the scramble (as the
 cross colour is), so records and share links made before read the same
 way; nothing is stored and neither format changed. A record whose turns do
 not replay to its stages stays F2L1-4. The F2L-only mode reads the same.
-The developer cube makes such solves with its First two layers setting
-(F2L, LBL, M2L; developer mode only): LBL and M2L put in one piece at a
+The developer cube makes such solves with its Method setting
+(F2L, LBL, M2L, Roux; developer mode only): LBL and M2L put in one piece at a
 time, the shortest that keeps the cross and the pieces in (`solveSlotPiece`
 in `lib/solver/cfop-solver.ts`).
 
@@ -472,6 +472,108 @@ F2L-only, plain and human-like paced), 231 and 237 read as made; the rest
 had two edges (corners) or more in when the corners (edges) were, by
 chance, and read as F2L as the rule says. All 240 F2L solves (plain, mild
 and strong) read as F2L.
+
+### Roux: FB, SB, CMLL and LSE
+
+A solve made with Roux shows Roux's own stages in place of CFOP's seven:
+
+- **FB**, the first block: a 1x2x3 on one side of the bottom.
+- **SB**, the second block: the same on the other side.
+- **CMLL**: the last four corners, right but for a turn of the top. That
+  turn (the AUF) belongs to LSE.
+- **LSE**: the last six edges and the centres, one stage.
+
+They have the figures every stage has and the colours of CFOP's in order (the
+cross, F2L, OLL, PLL). Everything that shows the stages follows: the table and
+its play buttons, the replay's line and stage buttons, the records' bar, the
+share image and the link's card. The names are not translated. It is read on
+display from the turns, replayed from the scramble, as LBL and M2L are:
+nothing is stored, the link's format is as it was, old solves follow, and an
+app from before goes on showing the CFOP reading, which is still what a
+record keeps. Full Solve only.
+
+How it is read (`lib/solve/roux-method.ts`): the cube reports against its own
+centres, and M and wide turns move the middle slice's centres in the hands.
+So a block counts as made when its five pieces are in place but for the same
+quarter turns of its side, both blocks when they are turned alike as held, and
+the corners when they sit over both. It is Roux only when
+
+- both blocks were made, then the four corners;
+- up to the end of SB the blocks' bottom colour never had its cross;
+- up to the end of CMLL no colour had its first two layers.
+
+The last is what keeps CFOP out: a CFOP, LBL or M2L solve has its first two
+layers before its last corners. In doubt a solve is CFOP, so a Roux solve that
+had them early by chance stays CFOP, as does one stopped before CMLL's end.
+
+How the turns are written (`lib/solve/roux-holds.ts`): how far the blocks are
+turned from the centres says how the cube was held as each stage ended. From
+that each turn of a side alone is read as the side's own (L) or as the wide
+turn a cube reports as it (r), and the moves are given to the reader that
+solves with holds use. M, M2 and r each count as one move.
+
+- FB is always written at the left. A solver who builds it at the right makes
+  the same turns seen from behind (M' for M), and the cube does not say which.
+- In FB nothing tells r from L, so it is written L, and the moves before it
+  are written turned about the left-right axis. A last L turn that only sets
+  the block down counts in SB.
+- In SB a turn of the left side alone is r, as L would take FB away.
+- In CMLL the likelier reading is taken: an algorithm with L turns may have
+  some written r. The count is the same either way.
+- In LSE only M and U are made and no side turns alone, so both faces of an M
+  belong together however far apart they came, and time is not used. M, a
+  pause and another M is M2, as two U turns are U2. Everywhere else, and in
+  CFOP, the 60 ms window stands.
+- A U reported between an M's two faces cannot come from a solve that ends
+  solved: the turns do not commute, so replayed they give another cube.
+
+CMLL's case is named beside it, as OLL's and PLL's are (`data/cmll-cases.ts`,
+`lib/solve/cmll-case.ts`): one of 42, in seven sets and O, "Pi Right Bar" or
+"Sune Columns". The names are Kian Mansour's, as
+[Ruwix](https://ruwix.com/the-rubiks-cube/different-rubiks-cube-solving-methods/roux-method/)
+gives his list, with S and As written out, the same in every language; one of
+its algorithms for each case ties the name to a state, and none is shown.
+[Trevor Scheopner's list](https://www.scheopner.com/cube/cmll.php) names many of
+them otherwise; its algorithms were used only to check the sets. The case is
+read from the top's four corners alone, the blocks turned back to the centres
+first, and is the same after any turn of the top before or after, so neither
+the hold, the colours, the slice nor the edges matter. FB, SB and LSE have no
+names solvers use for the whole stage, so they get none. CMLL's corners right
+as it begins is a skip, shown as an OLL skip is.
+
+A CMLL case has no page, so its mark is a `MarkChip`: no chevron, no press. The
+table (`fitTable` in `SolveStages.tsx`) writes the set and the name where they
+leave the time 5 px and do not widen the table; else Sune and Antisune by the
+list's letters ("S Left Bar", "As Right Bar"); else the set alone ("Sune",
+"Pi"), and its letter where even that would make a slow solve's table scroll.
+Of the 42, with stages under 10 s, 10 name the case at 320 px, 25 at 390 and
+all at 430 and 1280. Screen readers always get the whole name. The share
+image does the same by a width estimated from the letters.
+
+What a Roux solve leaves out: the cross's colour (the figures, the records'
+rows, the share image), the shortest solutions, and the drills'
+advice (`weakness.ts`). FB and SB have two colours under their names, the
+block's side and the bottom. CMLL marks a face turned more than needed, as OLL
+and PLL do. Best, Fast and Slow compare a stage with the same stage of earlier
+Roux solves only. On Stats its four stages have rows and a bar of their own,
+and a stage's share is of the solves of its own method, so CFOP's figures are
+as they were; the mean time counts every solve.
+
+The developer cube solves this way with its Method set to Roux
+(`lib/solver/roux-solver.ts`, developer mode only): FB with any face, M and r,
+SB with U, R, r and M, both the shortest; CMLL by the app's OLL and PLL
+algorithms, which keep both blocks; LSE in three steps (the edges oriented, UL
+and UR, the middle slice). About 6, 10, 11 and 18 moves.
+
+Of 240 such solves (24 pairs of a bottom and a first side, plain and
+human-like) all read as Roux; in larger runs about 1 in 400 reads as CFOP. Of
+240 CFOP, 240 LBL and 240 M2L solves none reads as Roux, nor do X-crosses,
+both blocks in before the cross, last layers ending in M turns, a skipped OLL
+or PLL, solves stopped halfway or random turns, nor any of 80 past Full Solves
+of a CFOP solver. Reading a CFOP solve for the first time takes about 0.13 ms
+against 0.12 before, a Roux one 0.2 (Node on a Mac); it is then kept.
+
+### Other ways tried for the cross's colour
 
 Taking the face whose two layers were done first, as an earlier version
 did, fails when the last layer is skipped: when the last pair ends with,
@@ -526,7 +628,7 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   out, ties no Best, never the first), judged as of the solve.
 - Recognition's share, against the last 50 cube solves with stages: green
   ring and figure in the lowest fifth, the figure tagged Fast.
-- Each CFOP stage (not LBL / M2L layers): Time in the fastest tenth or TPS
+- Each CFOP or Roux stage, against the same stage (not LBL / M2L layers): Time in the fastest tenth or TPS
   in the highest green and tagged Fast; Time or Recog in the slowest tenth
   orange and tagged Slow. A green figure that beats every earlier cube
   solve with stages of that stage (Time faster, TPS higher, strictly, DNFs
@@ -662,7 +764,9 @@ Progress and Top 5, Stages across):
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
   moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest
   F2L cases; OLL and PLL skips, cases not met yet and the slowest cases
-  (each to its page); the last layer's time and share.
+  (each to its page); the last layer's time and share. A stage's share,
+  and its bar, are of its own method's mean solve: Roux's stages beside
+  CFOP's change none of CFOP's figures.
 
 What the page needs of a solve is read from its turns in a worker
 (`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a
@@ -941,7 +1045,7 @@ not indexed, and its Open Graph and X card image is `/api/solve-card?d=…&v=…
 the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
 English and the dark theme: the scramble across the top, the cube beside
 the time, its figures and the stages' times as a band (the four pairs as
-one F2L, the two layers as one LBL or M2L). The same address gives the same image, so it is cached for a year
+one F2L, the two layers as one LBL or M2L, Roux's four each its own). The same address gives the same image, so it is cached for a year
 (`immutable`). `v` is the drawing's version, a hash of `lib/share-image/`,
 the images' fonts, cube and logo taken at each build (`next.config.ts`,
 `card-address.ts`), so a changed drawing has a new address and no cache
@@ -1350,6 +1454,26 @@ three pieces of a layer then pairs, a slot lifted out and put back on the
 way; the stages, moves and replay with the layers in place of the pairs;
 a share link of an LBL and an M2L solve read back the same; and the share
 image's stages by these names and by the ones apps from before send.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-roux-method.mts [roux|cfop|layers|traps|shown]
+```
+
+Roux read as made (see Roux): 240 developer cube solves, every bottom colour
+with every side first, their SB and LSE written as made; 240 each of CFOP,
+LBL and M2L and the traps never read as Roux; M turned slowly in LSE; what a
+Roux solve shows and leaves out, its link and share image, and Stats with
+Roux solves among CFOP's. In CI, about 20 s; a part runs alone by its name.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-cmll-case.mts
+```
+
+CMLL's cases: the 42 algorithms and the solved corners are all 43 states there
+are (648 but for turns of the top), each set turned one way, the names in a
+mirror as the algorithms are; read alike for every bottom colour and side, from
+either end and with the slice turned anywhere; 300 Roux solves each with a name
+or a skip, and CFOP solves as before. In CI, about 10 s.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts

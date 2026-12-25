@@ -476,17 +476,6 @@ html[data-theme="dark"] [data-ui="ResultTime.judged"][data-look="best"] {
   .eval-glow, .eval-pop { animation: none; }
 }
 
-/* A Japanese sentence wraps between its phrases (components/Phrases.tsx). A
-   browser that finds them itself (Chrome, word-break: auto-phrase) does so
-   as if the marks were not there; any other breaks at the marks, spaces and
-   punctuation, and inside a phrase only where one is longer than the line. */
-@supports (word-break: auto-phrase) {
-  .phrases wbr { display: none; }
-}
-@supports not (word-break: auto-phrase) {
-  .phrases { word-break: keep-all; overflow-wrap: anywhere; }
-}
-
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while
    it is held. It is drawn a step darker (lighter in dark) as a tint over
    its own fill, so every control's colours, hover included, go one step

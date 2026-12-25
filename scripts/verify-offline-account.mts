@@ -99,7 +99,9 @@ async function device() {
   const rows = new Map<string, Row | null>([[ANN.id, { data: { ...seed?.account }, revision: 1, writeId: '', updated_at: at() }], [BEN.id, null]]);
   const saves: { by: string; data: string }[] = [];
   const errors: string[] = [];
-  const server = { answers: true, refuses: false, gone: false };
+  const server = { answers: true, refuses: false, gone: false, developer: false };
+  /** How many more times a request is turned away though its token is good, by its name (is_developer, ...), as PostgREST does now and then after a quiet time. */
+  const refusals: Record<string, number> = {};
   let page = await context.newPage();
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
@@ -119,7 +121,12 @@ async function device() {
     if (pathname === '/auth/v1/user') return server.gone ? json({ code: 'user_not_found', error_code: 'user_not_found', msg: 'User not found' }, 403) : json([ANN, BEN].find(({ id }) => id === who)!.user);
     const body = JSON.parse(request.postData() ?? '{}') as { p_data: Data; p_revision: number; p_write_id: string; p_expected_user_id?: string };
     if (body.p_expected_user_id && body.p_expected_user_id !== who) return json({ code: '28000', message: 'Account session changed' }, 403);
-    if (pathname.endsWith('/is_developer')) return json(false);
+    const name = pathname.split('/').at(-1)!;
+    if (refusals[name]) {
+      refusals[name]--;
+      return json({ code: 'PGRST303', message: 'JWT issued at future' }, 401);
+    }
+    if (name === 'is_developer') return json(server.developer);
     if (pathname.endsWith('/save_account_data')) {
       const row = rows.get(who);
       if (server.gone) return json({ code: '23503', message: 'no such user' }, 409);
@@ -193,7 +200,7 @@ async function device() {
   };
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${APP ? 'app' : 'web'}-${name}.png` }); };
   const data = (who = ANN) => rows.get(who.id)?.data;
-  return { context, rows, saves, errors, server, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, close: () => context.close() };
+  return { context, rows, saves, errors, server, refusals, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, close: () => context.close() };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -406,6 +413,15 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('the star is sent when she is back', () => starredOn(d.data()) !== starredOn(seed!.account));
     assert.equal(secondsOf(d.data()).length, 3);
     assert.equal(await d.copy(BEN), null);
+  },
+  /** The question whether the account is a developer's is turned away twice: asked again by itself, on a page left as it is. */
+  async developer(d) {
+    d.server.developer = true;
+    d.refusals.is_developer = 2;
+    await d.put(ANN.session());
+    await d.visit('/console');
+    await d.page.locator('[data-ui="DevModeSettings.notes"]').waitFor();
+    assert.equal(d.refusals.is_developer, 0, 'after both');
   },
   /** Two tabs at once, without a connection. */
   async tabs(d) {

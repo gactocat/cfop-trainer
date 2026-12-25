@@ -127,11 +127,11 @@ used before, except what a first visit writes by itself:
 A key the app starts writing by itself on a first visit must be added to
 that list. `scripts/verify-visitor-type.mts` checks the cases.
 
-Pages under `/ja`, `/vi` and `/fr` (`docs/i18n.md`): the public pages read
-in Japanese (from 2026-12-22), Vietnamese and French (from 2026-12-25) have
-their own URL, `/ja/pll` for `/pll`, so everything that is a page's address
-carries the language for them (a Japanese browser that opens `/pll` is moved
-to `/ja/pll` too):
+Pages under `/es`, `/fr`, `/vi`, `/ja` and `/zh-hans` (`docs/i18n.md`): the
+public pages read in Japanese (from 2026-12-22), Vietnamese, French, Spanish
+and Simplified Chinese (from 2026-12-25) have their own URL, `/ja/pll` for
+`/pll`, so everything that is a page's address carries the language for them (a
+Japanese browser that opens `/pll` is moved to `/ja/pll` too):
 
 - PostHog's `$pathname`, `$current_url`, `$referrer`,
   `$session_entry_pathname`, `$session_entry_url`, `$prev_pageview_pathname`
@@ -144,14 +144,14 @@ to `/ja/pll` too):
 
 To count a page in every language, drop the leading language (`/ja` alone is
 `/`), for example in HogQL
-`replaceRegexpOne(properties.$pathname, '^/(ja|vi|fr)(/|$)', '/')`; the language
-of the page read is that prefix, or none for English, Spanish and Chinese. The
-languages are `PATH_LOCALES` in `src/i18n/path-locales.ts`; one added there is
-added to the pattern. The events' own properties never carry it: `screen` on
-`smart_cube_connected` and `cube_perf` is read from the English path
-(`appPath`). Pages of someone's own data (records, Stats, practice) have no
-prefix, but a solve's records and one solve of them do
-(`/ja/solve/cfop/records`).
+`replaceRegexpOne(properties.$pathname, '^/(es|fr|vi|ja|zh-hans)(/|$)', '/')`;
+the language of the page read is that prefix, or none for English (which
+browsers in Traditional Chinese read too). The folders are `PATH_SEGMENTS` in
+`src/i18n/path-locales.ts`; one added there is added to the pattern. The
+events' own properties never carry it: `screen` on `smart_cube_connected` and
+`cube_perf` is read from the English path (`appPath`). Pages of someone's own
+data (records, Stats, practice) have no prefix, but a solve's records and one
+solve of them do (`/ja/solve/cfop/records`).
 
 What this gives: page views and paths between pages, unique visitors and
 sessions as PostHog's cookieless mode counts them, the events below, browser,

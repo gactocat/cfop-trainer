@@ -1,6 +1,6 @@
 import { DISPLAY_HINT_KEY, LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
 import { LOCALES } from '@/i18n/messages';
-import { PATH_LOCALES } from '@/i18n/path-locales';
+import { PATH_LOCALES, PATH_SEGMENTS } from '@/i18n/path-locales';
 
 // Guest settings as the browser keeps them (practice-settings-store and
 // locale-store), read only when no hint has been written yet, i.e. on the
@@ -49,7 +49,8 @@ const GUEST_LIST_KEYS = {
  */
 export const DISPLAY_INIT_SCRIPT = `(function () {
   var d = document.documentElement;
-  var prefix = /^\\/(${PATH_LOCALES.join('|')})(?=\\/|$)/.exec(location.pathname);
+  var folders = ${JSON.stringify(Object.fromEntries(PATH_LOCALES.map((locale) => [PATH_SEGMENTS[locale], locale])))};
+  var prefix = /^\\/(${PATH_LOCALES.map((locale) => PATH_SEGMENTS[locale]).join('|')})(?=\\/|$)/.exec(location.pathname);
   var path = prefix ? location.pathname.slice(prefix[0].length) || '/' : location.pathname;
   function browserLocale() {
     var lang = (navigator.language || '').toLowerCase();
@@ -65,7 +66,7 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     d.setAttribute('data-theme', dark ? 'dark' : 'light');
     var locales = ${JSON.stringify(LOCALES)};
-    var page = prefix ? prefix[1] : 'en';
+    var page = prefix ? folders[prefix[1]] : 'en';
     var locale = prefix ? null : hint.locale;
     if (locales.indexOf(locale) < 0) { try { locale = localStorage.getItem(${JSON.stringify(GUEST_LOCALE_KEY)}); } catch (e) {} }
     if (prefix && locales.indexOf(locale) < 0) {

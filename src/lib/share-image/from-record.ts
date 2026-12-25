@@ -8,9 +8,9 @@ import { FACES, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { facelets, solveTps } from '@/lib/solve/cfop-split';
 import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseName, STUCK } from '@/lib/solve/stage-case';
-import { modeMoveCount, modeRecordStages, readModeRecord, recordScrambled } from '@/lib/solve/mode-record';
+import { modeMoveCount, modeRecordStages, recordScrambled } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { recordStageColours } from '@/lib/solve/stage-colours';
+import { recordStageColours, shownCross } from '@/lib/solve/stage-colours';
 import { linkSolution } from '@/lib/practice-link';
 import { movePauses, pauseLevel, type PracticeReplay } from '@/lib/practice-replay';
 import { letterOfColour, type PracticeSharePayload, type SharePayload } from './payload';
@@ -89,7 +89,6 @@ export function practiceFigure(practice: 'pll' | 'oll' | 'f2l', state: CubeState
 export function sharePayload(record: SolveRecord, fallback: Frame, locale: Locale, theme: SharePayload['theme']): SharePayload {
   const at = new Date(record.recordedAt);
   const moves = modeMoveCount(record);
-  const reading = readModeRecord(record);
   const scrambled = recordScrambled(record, fallback);
   const cases = recordStageCases(record);
   const stuck = recordStuckPairs(record);
@@ -108,8 +107,8 @@ export function sharePayload(record: SolveRecord, fallback: Frame, locale: Local
       tps: stage.tps,
       notation: stage.notation,
       case: name,
-      // An F2L pair's slot only; the cross's colour is the figures' (`cross`).
-      colours: stage.stage.startsWith('f2l') ? [...(colours[stage.stage] ?? [])] : [],
+      // An F2L pair's slot or a Roux block's colours only; the cross's colour is the figures' (`cross`).
+      colours: stage.stage !== 'cross' ? [...(colours[stage.stage] ?? [])] : [],
     };
   });
   return {
@@ -123,7 +122,7 @@ export function sharePayload(record: SolveRecord, fallback: Frame, locale: Local
     moves: moves ?? null,
     tps: moves === undefined ? null : solveTps(moves, record.ms),
     inspectionMs: record.inspectionMs ?? null,
-    cross: record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross],
+    cross: shownCross(record),
     scramble: record.scramble,
     cube: scrambled ? viewedStickers(scrambled.state, scrambled.frame) : null,
     stages,

@@ -14,7 +14,8 @@
 // is read as a slice too. A wide turn reports only its opposite face (r as
 // L), so it cannot be seen and leaves the frame as it was, as do rotations.
 //
-// A solve whose holding over time is known (holds.ts, read from a video) is
+// A solve whose holding over time is known (holds.ts, read from a video, or
+// roux-holds.ts, from where a Roux solve's blocks are) is
 // read with it instead of the window: its changes of holding make wide
 // turns, slices and rotations (`held`).
 
@@ -25,9 +26,9 @@ import type { HoldPlan } from '@/lib/smart-cube/holds';
 /**
  * Two quarter turns of opposite faces at most this far apart (cube clock, ms)
  * make a slice. A slice turns both faces against the centres in one motion,
- * so they should come within a few milliseconds of each other; turns made one
- * after the other came 37 ms apart at the closest in a recording of T perms
- * on a GAN i4, overlapping at speed.
+ * so they come within a few milliseconds of each other: 0 to 48 ms in 72 real
+ * slice quarters. Turns made one after the other came 37 ms apart at the
+ * closest in a recording of T perms on a GAN i4, overlapping at speed.
  */
 export const SLICE_WINDOW_MS = 60;
 

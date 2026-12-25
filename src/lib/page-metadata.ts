@@ -22,8 +22,8 @@ import type { Practice } from '@/types/practice';
 // Each page's title, description and canonical URL, for search engines and
 // shared links, in its language: English, or one with pages of its own
 // (lib/locale-path.ts), the words in i18n/page-words.ts. A public page's
-// copies all name each other (hreflang, English the default); the other
-// languages share the English URL. A page with only someone's own data on it is
+// copies all name each other (hreflang, English the default); one
+// without pages of its own would share the English URL. A page with only someone's own data on it is
 // `index: false`. The share image stays the app's (app/opengraph-image.png,
 // app/twitter-image.png), named here as a page's own openGraph and twitter
 // drop the layout's.

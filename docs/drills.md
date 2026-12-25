@@ -248,7 +248,7 @@ on. It reads only what is already kept: this device's or the account's smart
 cube Full Solves of the last 30 days (100 at most, DNFs left out), the
 practice times of each case, and nothing new is recorded or sent.
 
-From at least 5 solves (LBL and M2L solves have no pairs and are left out):
+From at least 5 solves (LBL, M2L and Roux solves have no pairs and are left out):
 
 | Drill | Figure | Gain a solve |
 | --- | --- | --- |

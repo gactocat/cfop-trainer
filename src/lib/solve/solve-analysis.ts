@@ -9,7 +9,7 @@
 // - Moves and TPS are a smart cube's solves', not DNFs'; TPS is the whole
 //   solve's moves over its time, as a records row gives it.
 
-import { isTwoLayerStage, LAYER_STAGES, solveTps, type SolveStage } from '@/lib/solve/cfop-split';
+import { isRouxStage, isTwoLayerStage, LAYER_STAGES, ROUX_STAGES, solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import type { RecordFacts, StageFacts } from '@/lib/solve/record-facts';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
@@ -254,8 +254,10 @@ export interface StageSummary {
   executionMs: number | null;
   moves: number | null;
   tps: number | null;
-  /** Its time per solve of all those counted, a skip as it took (0, or a PLL skip's AUF), so the stages add up to the mean solve. */
+  /** Its time per solve made with its method (Roux, or CFOP and the layers), a skip as it took (0, or a PLL skip's AUF), so the stages add up to that method's mean solve. */
   share: number;
+  /** That mean solve. */
+  wholeMs: number;
   /** Its fastest time of those that were no skip. */
   bestMs: number | null;
   skips: number;
@@ -285,7 +287,8 @@ export interface StageStats {
   recognitionPct: number | null;
   inspectionMs: number | null;
   cross: {
-    colours: { colour: CubeColour; count: number }[];
+    /** `share` of the solves with a cross. */
+    colours: { colour: CubeColour; count: number; share: number }[];
     moves: number;
     /** Mean moves over the fewest, of the solves whose fewest is known. */
     overFewest: number | null;
@@ -296,7 +299,7 @@ export interface StageStats {
     /** Mean moves of a pair (a skip left out). */
     pairMoves: number;
     overFewest: number | null;
-    /** Solves made a layer at a time. */
+    /** Share of these solves made a layer at a time. */
     lbl: number;
     m2l: number;
     cases: CaseSummary[];
@@ -306,7 +309,7 @@ export interface StageStats {
 }
 
 const PAIRS = ['f2l1', 'f2l2', 'f2l3', 'f2l4'] as const;
-const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', ...LAYER_STAGES, 'oll', 'pll'];
+const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', ...LAYER_STAGES, 'oll', 'pll', ...ROUX_STAGES];
 
 /** A stage's solves by case: how many, their mean time and recognition, slowest first. */
 function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSummary[] {
@@ -348,6 +351,12 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   const timed = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf');
   if (timed.length === 0) return null;
   const byStage = new Map<SolveStage, StageFacts[]>();
+  // Each method's solves by themselves, so a stage's share is of the solves that have it.
+  const isRoux = (s: Solve) => s.facts!.stages!.some((st) => isRouxStage(st.stage));
+  const wholes = [false, true].map((roux) => {
+    const own = timed.filter((s) => isRoux(s) === roux);
+    return { count: own.length, ms: mean(own.map((s) => s.facts!.stages!.reduce((sum, st) => sum + st.ms, 0))) ?? 0 };
+  });
   for (const { facts } of timed) {
     for (const stage of facts!.stages!) {
       const group = byStage.get(stage.stage);
@@ -360,6 +369,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     const made = all.filter((s) => !s.skip);
     const tps = made.flatMap((s) => (s.tps === null ? [] : [s.tps]));
     const total = all.reduce((sum, s) => sum + s.ms, 0);
+    const whole = wholes[isRouxStage(stage) ? 1 : 0];
     return {
       stage,
       count: all.length,
@@ -368,7 +378,8 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       executionMs: mean(made.map((s) => s.executionMs)),
       moves: mean(made.map((s) => s.moves)),
       tps: mean(tps),
-      share: total / timed.length,
+      share: total / whole.count,
+      wholeMs: whole.ms,
       bestMs: made.length ? Math.min(...made.map((s) => s.ms)) : null,
       skips: all.length - made.length,
     };
@@ -407,11 +418,11 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
   return {
     solves: timed.length,
     stages,
-    totalMs: stages.reduce((sum, s) => sum + s.share, 0),
+    totalMs: (wholes[0].ms * wholes[0].count + wholes[1].ms * wholes[1].count) / timed.length,
     recognitionPct: recognition > 0 ? Math.round((recognition / (recognition + execution)) * 100) : null,
     inspectionMs: mean(inspections),
     cross: crosses.length ? {
-      colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count })).sort((a, b) => b.count - a.count),
+      colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count, share: count / crosses.length })).sort((a, b) => b.count - a.count),
       moves: mean(crosses.map((c) => c.cross.moves))!,
       overFewest: mean(crossOver),
       withinEight: crosses.filter((c) => c.cross.moves <= 8).length / crosses.length,
@@ -419,8 +430,8 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     f2l: twoLayers.length ? {
       pairMoves: mean(pairs.map((p) => p.stage.moves)) ?? 0,
       overFewest: mean(pairOver),
-      lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length,
-      m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length,
+      lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length / twoLayers.length,
+      m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length / twoLayers.length,
       cases: byCase(pairCases),
     } : null,
     oll: caseStats(timed, 'oll'),

@@ -12,8 +12,8 @@ import { disconnect } from '@/lib/smart-cube-store';
 import {
   connectTestCube, faultTestCube, resetGrip, runTestCube, runTestCubeHint, solveTestCubeWithCfop, stopRun, turnTestCube, type CfopCross,
 } from '@/lib/test-cube-store';
-import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel, setStagePace, setTwoLayerMethod, TPS_RANGE, type PacePreset } from '@/lib/test-cube-pace-store';
-import { HUMAN_LEVELS, PACE_STAGES, TWO_LAYER_METHODS, type HumanLevel, type PaceStage, type TwoLayerMethod } from '@/lib/solver/cfop-solver';
+import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel, setStagePace, setTestCubeMethod, TEST_CUBE_METHODS, TPS_RANGE, type PacePreset, type TestCubeMethod } from '@/lib/test-cube-pace-store';
+import { HUMAN_LEVELS, PACE_STAGES, type HumanLevel, type PaceStage } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { INPUT_SM, Segmented } from './ui';
@@ -27,6 +27,8 @@ const PACE_LABEL: Record<PaceStage, MessageKey> = {
   oll: 'smartCube.test.pace.oll',
   pll: 'smartCube.test.pace.pll',
 };
+/** With Roux, the stage that takes each pace. */
+const ROUX_PACE_LABEL: Record<PaceStage, MessageKey> = { cross: 'solve.stage.fb', f2l: 'solve.stage.sb', oll: 'solve.stage.cmll', pll: 'solve.stage.lse' };
 const HINT_LABEL: Record<TestCubeHintKind, MessageKey> = {
   setup: 'smartCube.test.hint.setup',
   solution: 'smartCube.test.hint.solution',
@@ -58,6 +60,7 @@ export function TestCubePanel() {
   const [cfopCross, setCfopCross] = useState<CfopCross>('auto');
   const pace = useTestCubePace();
   const preset = presetOf(pace);
+  const paceLabel = pace.method === 'roux' ? ROUX_PACE_LABEL : PACE_LABEL;
   const box = useRef<HTMLElement | null>(null);
 
   // Pages and the practice screen leave this much room at the bottom, so the
@@ -151,7 +154,7 @@ export function TestCubePanel() {
         <span className="relative inline-flex">
           <button type="button" disabled={run !== null || solving} aria-busy={solving} className={offered}
             onClick={() => void solveTestCubeWithCfop(cfopCross, pace)}>
-            {t('smartCube.test.cfop')}
+            {t(pace.method === 'roux' ? 'smartCube.test.rouxSolve' : 'smartCube.test.cfop')}
           </button>
           <InfoTip help="dev.testCubeCfop" className="ml-1" />
           {unsolvable && (
@@ -163,7 +166,7 @@ export function TestCubePanel() {
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <label className="flex items-center gap-1">
-          {t('smartCube.test.cfop.cross')}
+          {t(pace.method === 'roux' ? 'smartCube.test.rouxBottom' : 'smartCube.test.cfop.cross')}
           <select value={cfopCross} onChange={(event) => setCfopCross(event.target.value as CfopCross)} className={select}>
             <option value="auto">{t('smartCube.test.cfop.auto')}</option>
             {CUBE_COLOURS.map((colour) => <option key={colour} value={colour}>{t(`solve.colour.${colour}`)}</option>)}
@@ -173,15 +176,15 @@ export function TestCubePanel() {
       <div data-ui="TestCubePanel.pace" role="group" aria-label={t('smartCube.test.pace')}
         className="mt-1.5 grid grid-cols-[auto_repeat(4,minmax(0,1fr))] items-center gap-x-1.5 gap-y-1 text-xs">
         <span />
-        {PACE_STAGES.map((stage) => <span key={stage} className="text-center font-medium text-zinc-600 dark:text-zinc-300">{t(PACE_LABEL[stage])}</span>)}
+        {PACE_STAGES.map((stage) => <span key={stage} className="text-center font-medium text-zinc-600 dark:text-zinc-300">{t(paceLabel[stage])}</span>)}
         <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.pace.tps')}</span>
         {PACE_STAGES.map((stage) => (
-          <PaceField key={stage} label={`${t(PACE_LABEL[stage])} ${t('smartCube.test.pace.tps')}`} value={pace[stage].tps}
+          <PaceField key={stage} label={`${t(paceLabel[stage])} ${t('smartCube.test.pace.tps')}`} value={pace[stage].tps}
             min={TPS_RANGE.min} max={TPS_RANGE.max} onCommit={(tps) => setStagePace(stage, { tps })} />
         ))}
         <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.pace.recog')}</span>
         {PACE_STAGES.map((stage) => (
-          <PaceField key={stage} label={`${t(PACE_LABEL[stage])} ${t('smartCube.test.pace.recog')}`} value={pace[stage].recogMs / 1000}
+          <PaceField key={stage} label={`${t(paceLabel[stage])} ${t('smartCube.test.pace.recog')}`} value={pace[stage].recogMs / 1000}
             min={RECOG_RANGE_MS.min / 1000} max={RECOG_RANGE_MS.max / 1000} onCommit={(seconds) => setStagePace(stage, { recogMs: Math.round(seconds * 1000) })} />
         ))}
       </div>
@@ -189,8 +192,8 @@ export function TestCubePanel() {
         options={(Object.keys(PACE_PRESETS) as PacePreset[]).map((name) => ({ value: name, label: t(`smartCube.test.pace.${name}`) }))} />
       <div data-ui="TestCubePanel.method" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.method')}</span>
-        <Segmented<TwoLayerMethod> label={t('smartCube.test.method')} value={pace.method} onChange={setTwoLayerMethod}
-          options={TWO_LAYER_METHODS.map((method) => ({ value: method, label: t(`smartCube.test.method.${method}`) }))} />
+        <Segmented<TestCubeMethod> label={t('smartCube.test.method')} value={pace.method} onChange={setTestCubeMethod}
+          options={TEST_CUBE_METHODS.map((method) => ({ value: method, label: t(`smartCube.test.method.${method}`) }))} />
       </div>
       <div data-ui="TestCubePanel.human" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('smartCube.test.human')}</span>

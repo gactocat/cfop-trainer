@@ -97,10 +97,11 @@ async function check(name: 'chromium' | 'webkit') {
   };
   const copy = (page: Page) => page.locator('[data-ui="SolveShare.link"]').click();
   /** Where everything in the dialog is, and what it says; not the words for a screen reader alone (1 px). */
-  const look = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-ui="SolveShare.choice"] > *')].map((e) => {
+  const drawn = () => [...document.querySelectorAll('[role="dialog"], [data-ui="SolveShare.choice"] > *')].map((e) => {
     const { x, y, width, height } = e.getBoundingClientRect();
     return [Math.round(x), Math.round(y), Math.round(width), Math.round(height), width > 1 ? (e as HTMLElement).innerText : ''];
-  }));
+  });
+  const look = (page: Page) => page.evaluate(drawn);
 
   // --- The dialog, for a solve of its own each
   await Promise.all([
@@ -163,19 +164,40 @@ async function check(name: 'chromium' | 'webkit') {
     })(),
   ]);
 
-  // Slow: 900 ms, then 3.5 s.
+  // Slow: an answer 0.4 s after the press, then one after 3.5 s.
   {
-    database.delay(900);
     const { context, page } = await open();
     const solve = cubes[2];
+    // The answer is held in the page and let go there too, so a busy machine
+    // cannot make it early, nor later than the second Copy link waits.
+    await page.addInitScript(() => {
+      const ask = window.fetch;
+      const held = new Promise<void>((resolve) => { (window as unknown as { letGo: () => void }).letGo = resolve; });
+      window.fetch = async (...args) => {
+        const response = await ask(...args);
+        if (response.url.endsWith('/api/share-link')) {
+          (window as unknown as { answered: boolean }).answered = true;
+          await held;
+        }
+        return response;
+      };
+    });
     await solvePage(page, solve);
     await share(page);
+    await page.waitForFunction(() => (window as unknown as { answered?: boolean }).answered);
     const before = await look(page);
     assert.equal((await post(page))[1], long(solve), 'the long link until the short one is there');
-    await copy(page);
-    await page.waitForTimeout(400);
-    assert.deepEqual(await look(page), before, 'nothing moves while it waits');
-    assert.equal(await page.evaluate(() => (window as unknown as { copied: string[] }).copied.length), 0, 'still waiting');
+    await page.evaluate(`window.drawn = ${drawn}`);
+    const waiting = await page.evaluate(async () => {
+      const at = window as unknown as { drawn: () => (string | number)[][]; letGo: () => void; copied: string[] };
+      document.querySelector<HTMLElement>('[data-ui="SolveShare.link"]')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const seen = { drawn: at.drawn(), copied: at.copied.length };
+      at.letGo();
+      return seen;
+    });
+    assert.deepEqual(waiting.drawn, before, 'nothing moves while it waits');
+    assert.equal(waiting.copied, 0, 'still waiting');
     assert.deepEqual(await copied(page), [short(solve)], 'Copy link waited for it');
     await posted(page, short(solve));
     assert.deepEqual(await look(page), before, 'nothing moves when it is there');

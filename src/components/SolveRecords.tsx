@@ -9,8 +9,8 @@ import { useT } from '@/hooks/useT';
 import type { SolveRecordsOrder } from '@/lib/solve-records-view-store';
 import { declineSolveImport, importDeviceSolves, retrySolveSync } from '@/lib/solve-store';
 import { solveTps } from '@/lib/solve/cfop-split';
-import { FACE_COLOUR } from '@/lib/smart-cube/holding';
-import { modeMoveCount, modeRecordStages, readModeRecord } from '@/lib/solve/mode-record';
+import { shownCross } from '@/lib/solve/stage-colours';
+import { modeMoveCount, modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
@@ -91,18 +91,17 @@ export function RecordLead({ record, star = true }: { record: SolveRecord; star?
  * What a records row shows of a cube solve beyond its time: its stages (the
  * bar, of two stages or more), recognition's share (none for a DNF or a solve without recognition,
  * as the stages panel's head), the cross's colour (not for the last layer,
- * whose cross was there before) as the solve's figures give it. Nothing of
+ * whose cross was there before, nor for Roux, which has none) as the solve's figures give it. Nothing of
  * a solve timed by hand.
  */
 function useRowStages(record: SolveRecord) {
   return useMemo(() => {
-    const reading = readModeRecord(record);
-    const stages = reading ? modeRecordStages(record) : null;
+    const stages = modeRecordStages(record);
     return {
       // A lone stage (a cross solve's) would fill the bar with one colour, saying nothing.
       stages: stages && stages.length > 1 ? stages : null,
       recog: stages && record.penalty !== 'dnf' ? recogExec(stages) : null,
-      cross: reading && record.event !== 'll' ? FACE_COLOUR[reading.split.cross] : null,
+      cross: shownCross(record),
     };
   }, [record]);
 }

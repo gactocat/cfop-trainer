@@ -6,6 +6,7 @@ import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import type { Frame } from '@/lib/smart-cube/holding';
+import { solveRoux, type RouxSolution } from '@/lib/solver/roux-solver';
 import { solveCfop, type CfopSolution, type HumanLevel, type TwoLayerMethod } from '@/lib/solver/cfop-solver';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import { PLL_IDS, type PllId } from '@/types/pll';
@@ -28,6 +29,17 @@ export interface CfopRequest {
 /** Each case's algorithms: the starred one, then the presets, once each. */
 function cases<Id extends string>(ids: readonly Id[], starred: Partial<Record<Id, string>>, presets: Readonly<Record<Id, readonly string[]>>): string[][] {
   return ids.map((id) => [...new Set([starred[id], ...(presets[id] ?? [])].filter((alg): alg is string => !!alg && alg.trim() !== ''))]);
+}
+
+/** A Roux solve asked of the worker: the cube's state and the bottom colour's face, the first block on whichever side is shortest. */
+export interface RouxRequest {
+  state: CubeState;
+  bottom: Face;
+}
+
+/** Its corners by the app's OLL and PLL presets, which keep both blocks. */
+export function solveRouxRequest({ state, bottom }: RouxRequest): RouxSolution | null {
+  return solveRoux(state, { bottom, algorithms: [...Object.values(OLL_PRESET_ALGORITHMS), ...Object.values(PRESET_ALGORITHMS)].flat() });
 }
 
 export function solveCfopRequest(request: CfopRequest): CfopSolution | null {

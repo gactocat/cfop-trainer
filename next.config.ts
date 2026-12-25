@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
-import { PATH_LOCALES } from "./src/i18n/path-locales";
+import { PATH_LOCALES, PATH_SEGMENTS } from "./src/i18n/path-locales";
 
 // The commit the app is built from, for developer mode's notes: Vercel's,
 // else the checkout's (iOS builds), marked under `next dev`, whose code may
@@ -85,7 +85,7 @@ export default function nextConfig(phase: string): NextConfig {
         },
         // The public pages' copies in other languages (lib/locale-path.ts), whose
         // HTML keeps the root layout's lang="en" (app/[locale]/layout.web.tsx).
-        ...PATH_LOCALES.flatMap((locale) => [`/${locale}`, `/${locale}/:path*`].map((source) => ({ source, headers: [{ key: 'Content-Language', value: locale }] })))];
+        ...PATH_LOCALES.flatMap((locale) => [`/${PATH_SEGMENTS[locale]}`, `/${PATH_SEGMENTS[locale]}/:path*`].map((source) => ({ source, headers: [{ key: 'Content-Language', value: locale }] })))];
       },
       // A solve's stages had pages of their own, under the result and under
       // the solve's page in the records; the solve's page now takes the cube

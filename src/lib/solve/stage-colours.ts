@@ -2,11 +2,12 @@
 // cross's colour, and for each F2L pair the two colours of the slot it went
 // into (the faces either side of it), read from the cube as each stage began
 // and ended. A solve timed by hand has none; one whose turns do not replay
-// to its stages, only the cross's; a layer (LBL, M2L) none. Pure.
+// to its stages, only the cross's; a layer (LBL, M2L)
+// none. A Roux solve has its blocks' instead. Pure.
 
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import { FACE_COLOUR, type CubeColour } from '@/lib/smart-cube/holding';
-import { slotsInPlace, type SolveStage } from '@/lib/solve/cfop-split';
+import { OPPOSITE, slotsInPlace, type SolveStage } from '@/lib/solve/cfop-split';
 import { readModeRecord, recordStageSpans } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 
@@ -47,14 +48,26 @@ export function recordStageSlots(record: SolveRecord): { cross: Face; slots: Par
   return { cross, slots };
 }
 
+/** The cross's colour as a solve's figures give it; null for one without (by hand, the last layer alone, Roux). */
+export function shownCross(record: SolveRecord): CubeColour | null {
+  const reading = readModeRecord(record);
+  return !reading || reading.roux || record.event === 'll' ? null : FACE_COLOUR[reading.split.cross];
+}
+
 /**
  * The cross's colour, and each F2L stage's slot colours (left, right, with
- * the cross at the bottom), as recordStageSlots finds the slot.
+ * the cross at the bottom), as recordStageSlots finds the slot. For Roux,
+ * each block's side and bottom.
  */
 export function recordStageColours(record: SolveRecord): StageColours {
   const reading = readModeRecord(record);
   if (!reading) return {};
   // The cross's colour as the solve's figures give it, whether or not its turns replay.
+  if (reading.roux) {
+    // Each block's side, then the bottom they share.
+    const { left, bottom } = reading.roux;
+    return { fb: [FACE_COLOUR[left], FACE_COLOUR[bottom]], sb: [FACE_COLOUR[OPPOSITE[left]], FACE_COLOUR[bottom]] };
+  }
   const out: StageColours = { cross: [FACE_COLOUR[reading.split.cross]] };
   const slots = recordStageSlots(record)?.slots ?? {};
   for (const stage of F2L_STAGES) {

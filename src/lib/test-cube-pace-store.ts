@@ -4,13 +4,18 @@
 // stages had their own pace: 6 TPS, half a second before each stage after
 // the cross. `human` mixes in a person's unevenness and wasted moves
 // (cfop-solver.ts), off by default. `method` makes the first two layers pair
-// by pair (F2L, the default) or a layer at a time (LBL, M2L).
+// by pair (F2L, the default) or a layer at a time (LBL, M2L), or solves with
+// Roux, whose stages take CFOP's paces in order (FB the cross's, and so on).
 
 import {
-  HUMAN_LEVELS, PACE_STAGES, TWO_LAYER_METHODS, type CfopPace, type HumanLevel, type PaceStage, type StagePace, type TwoLayerMethod,
+  HUMAN_LEVELS, PACE_STAGES, TWO_LAYER_METHODS, type CfopPace, type HumanLevel, type PaceStage, type StagePace,
 } from '@/lib/solver/cfop-solver';
 
-export type TestCubePace = CfopPace & { human: HumanLevel; method: TwoLayerMethod };
+export type TestCubePace = CfopPace & { human: HumanLevel; method: TestCubeMethod };
+
+/** How the developer cube solves: CFOP with its first two layers one of three ways, or Roux. */
+export const TEST_CUBE_METHODS = [...TWO_LAYER_METHODS, 'roux'] as const;
+export type TestCubeMethod = (typeof TEST_CUBE_METHODS)[number];
 
 export const TEST_CUBE_PACE_KEY = 'cfop:test-cube-pace:v1';
 
@@ -36,7 +41,7 @@ function normalize(value: unknown): TestCubePace {
   const fallback = PACE_PRESETS.default;
   const stored = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<PaceStage, Partial<StagePace>>> & { human?: unknown; method?: unknown };
   const human = HUMAN_LEVELS.find((level) => level === stored.human) ?? 'off';
-  const method = TWO_LAYER_METHODS.find((m) => m === stored.method) ?? 'f2l';
+  const method = TEST_CUBE_METHODS.find((m) => m === stored.method) ?? 'f2l';
   const stages = Object.fromEntries(PACE_STAGES.map((stage) => {
     const { tps, recogMs } = stored[stage] ?? {};
     return [stage, {
@@ -85,8 +90,8 @@ export function setStagePace(stage: PaceStage, patch: Partial<StagePace>) {
 
 export const applyPacePreset = (preset: PacePreset) => save({ ...PACE_PRESETS[preset], human: getSnapshot().human, method: getSnapshot().method });
 
-/** Set how the first two layers are made. */
-export const setTwoLayerMethod = (method: TwoLayerMethod) => save({ ...getSnapshot(), method });
+/** Set how the cube solves. */
+export const setTestCubeMethod = (method: TestCubeMethod) => save({ ...getSnapshot(), method });
 
 /** Set how human-like the solve is. */
 export const setHumanLevel = (human: HumanLevel) => save({ ...getSnapshot(), human });

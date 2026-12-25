@@ -19,6 +19,7 @@ import { LEDGE_RIM_OF_GAP, stripLedge } from '@/lib/ll-strip-ledge';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
+import { cmllShortNames } from '@/lib/solve/cmll-case';
 import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
 import {
@@ -70,11 +71,13 @@ const STAGE_COLOUR: Record<SolveStage, string> = {
   f2l4: STICKER_COLOURS.green, lbl1: STICKER_COLOURS.green, lbl2: STICKER_COLOURS.green,
   m2l1: STICKER_COLOURS.green, m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
+  fb: STICKER_COLOURS.blue, sb: STICKER_COLOURS.green, cmll: STICKER_COLOURS.yellow, lse: STICKER_COLOURS.red,
 };
 const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4', lbl1: 'solve.stage.lbl1', lbl2: 'solve.stage.lbl2',
   m2l1: 'solve.stage.m2l1', m2l2: 'solve.stage.m2l2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
+  fb: 'solve.stage.fb', sb: 'solve.stage.sb', cmll: 'solve.stage.cmll', lse: 'solve.stage.lse',
 };
 
 /**
@@ -184,8 +187,8 @@ function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: n
   );
 }
 
-/** An F2L pair's two slot colours, which go under its name; none for a skipped stage. */
-const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage.startsWith('f2l') && stage.colours.length === 2 ? stage.colours : null);
+/** An F2L pair's two slot colours (a Roux block's side and bottom), which go under its name; none for a skipped stage. */
+const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage !== 'cross' && stage.colours.length === 2 ? stage.colours : null);
 
 /** Two colours as a 3 px line under a name, left half and right half, in the colour squares' frame (the app's ColourUnderline). */
 function SlotLine({ colours }: { colours: readonly CubeColour[] }) {
@@ -257,6 +260,9 @@ const CUBE_HEIGHT = 176;
 const FOOTER = 8 + 28;
 /** The stages' names' width (a longer name, M2L1, takes what it needs), and the gap between the table's columns. */
 const NAME_WIDTH = 46;
+/** A case's badge: its letters' size and its padding. */
+const CASE_SIZE = 10;
+const CASE_PAD = 5;
 const GAP = 8;
 /** The width the card's parts can take, inside its padding. */
 const INNER = 720 - PAD * 2;
@@ -318,6 +324,15 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
   );
 }
 
+/** About how wide Geist 500 writes a case's name, in ems: a few hundredths over, never under by a letter (the server measures no text). */
+const nameWidth = (name: string) => [...name].reduce((sum, c) => sum + (/[ilj ]/.test(c) ? 0.26 : /[rtf]/.test(c) ? 0.38 : /[mw]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.68 : 0.6), 0);
+/** A stage's case as written in `room`: a CMLL's shorter where its whole name does not fit, in the steps the app's table takes. */
+function caseIn(stage: ShareStage, name: string, room: number): string {
+  if (stage.stage !== 'cmll') return name;
+  const { lettered, set, letter } = cmllShortNames(name);
+  return [name, lettered, set].find((n) => nameWidth(n) * CASE_SIZE + CASE_PAD * 2 <= room) ?? letter;
+}
+
 /** The stages as a narrow table: the name (a pair's slot colours under it), its case, then the figures close by; the moves under them, wrapped. */
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
@@ -328,6 +343,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
   const heads = [text['solve.time'], text['solve.moves'], 'TPS', text['solve.stage.recognition'], text['solve.stage.execution']];
   const widths = heads.map((head, i) => Math.max(head.length * 11 * 0.6, ...stages.filter((s) => !s.skipped).map((s) => cells(s)[i].length * (i === 0 ? 14 : 12) * MONO_ADVANCE)));
   const inner = width - 34;
+  const caseRoom = inner - 2 - NAME_WIDTH - widths.reduce((sum, w) => sum + w + GAP, 0);
   // The moves' size: the largest whose lines all fit the panel's height.
   const fixed = 34 + 32 + 18 + 22;
   const note = [13, 12, 11, 10].find((size) => fixed + stages.reduce((sum, s) => {
@@ -372,8 +388,8 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                 </div>
                 <div style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
                   {!stage.skipped && stage.case && (
-                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(5)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(10) }}>
-                      {stage.case}
+                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(CASE_PAD)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(CASE_SIZE) }}>
+                      {caseIn(stage, stage.case, caseRoom)}
                     </div>
                   )}
                 </div>

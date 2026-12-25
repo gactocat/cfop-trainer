@@ -6,7 +6,7 @@
 // refused. Pure, shared by the app and the server.
 
 import { LOCALES, type Locale } from '@/i18n/messages';
-import { CFOP_STAGES, LAYER_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
+import { CFOP_STAGES, LAYER_STAGES, ROUX_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
 /** The image's size in pixels with stages: square, so X and Instagram show it whole. */
@@ -39,7 +39,7 @@ export interface ShareStage {
   tps: number | null;
   /** Its moves, in the solver's notation. */
   notation: string;
-  /** The OLL or PLL case met, as the app's lists name it (OLL 27, Ub Perm), or Skip. */
+  /** The case met, as the app's lists name it (OLL 27, Ub Perm; a CMLL's set and name), or Skip. */
   case: string | null;
   /** An F2L pair's slot's two colours; none for another stage. */
   colours: CubeColour[];
@@ -73,14 +73,14 @@ export interface SharePayload {
   pb?: string | null;
 }
 
-const STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...LAYER_STAGES];
-/** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs). */
+const STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...LAYER_STAGES, ...ROUX_STAGES];
+/** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs, Roux has four). */
 const MOST_STAGES = 7;
 const COLOURS = Object.values(CUBE_COLOUR_LETTERS) as CubeColour[];
 const DAY_MS = 86_400_000;
 /** Moves as written: letters, figures, primes, brackets and single spaces. */
 const MOVES = /^[A-Za-z0-9'()]+(?: [A-Za-z0-9'()]+)*$|^$/;
-const CASE = /^[A-Za-z0-9 ]{1,16}$/;
+const CASE = /^[A-Za-z0-9 ]{1,32}$/;
 /** A PB's words as pbLabel writes them. */
 const PB = /^PB(?: (?:single|ao5|ao12)(?: · (?:ao5|ao12)){0,2})?$/;
 const pbOf = (v: unknown): string | null | false => (v === undefined || v === null ? null : typeof v === 'string' && PB.test(v) ? v : false);

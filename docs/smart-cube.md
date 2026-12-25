@@ -529,6 +529,10 @@ where they were made (a person's rotation is not seen by the cube, and the
 moves after it are misread). Slices stay slices, both faces of each quarter
 together.
 
+Its Method can also be a layer at a time (LBL, M2L) or Roux (on Full Solve;
+elsewhere F2L; the button then says "Solve with Roux" and the colour is the
+bottom's), see `docs/solve.md`.
+
 Auto takes the cross the cube has furthest along (an F2L or last-layer
 solve's, a practice case's), else the screen's colour: on a solve page the
 top colour of the scramble orientation, which goes to the bottom to solve
@@ -548,9 +552,11 @@ Turns are read as moves (`lib/smart-cube/slice-moves.ts`). The cube reports
 outer faces only, relative to its centres, so a slice arrives as its two
 outer faces turning the same way about their axis: M as R and L', M' as R'
 and L, E as U and D', S as F' and B, in either order. Both faces turn
-against the centres in one motion, so they should come within a few
-milliseconds (no recording of a slice on an i4 was at hand; in one of T perms,
-turns made one after the other came 37 ms apart at the closest). An M2 comes
+against the centres in one motion, so they come within a few
+milliseconds: in 43 real M and M2 turns of 13 solves the two faces of
+each of the 72 quarters came 0 to 48 ms apart, half of them within 10, and
+the next closest pair of opposite turns, two moves, 253. (In a recording of T
+perms, turns made one after the other came 37 ms apart at the closest.) An M2 comes
 as two such quarters and was seen recorded as "L R2 L" (L R' then R' L from
 yellow on top). Two quarter turns of opposite faces like that within 60 ms
 (`SLICE_WINDOW_MS`, cube clock) with no turn on another axis between them

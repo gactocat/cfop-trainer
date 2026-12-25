@@ -33,6 +33,8 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
       - run: node scripts/video-models.mjs
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-roux-method.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-cmll-case.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
@@ -79,7 +81,6 @@ jobs:
           node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
-          node --import ./scripts/register-src-alias.mjs scripts/verify-ja-phrases.mts http://localhost:3000
       - run: npm run build:ios:web
 
   # Solves and accounts, on a build with a stand-in Supabase (in the

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { OLLDetail } from '@/components/OLLDetail';
-import type { PathLocale } from '@/i18n/path-locales';
+import { segmentLocale, type PathSegment } from '@/i18n/path-locales';
 import { caseMetadata } from '@/lib/page-metadata';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 
@@ -13,12 +13,12 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 interface PageProps {
-  params: Promise<{ locale: PathLocale; id: string }>;
+  params: Promise<{ locale: PathSegment; id: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, id } = await params;
-  return caseMetadata('oll', id, locale);
+  return caseMetadata('oll', id, segmentLocale(locale));
 }
 
 export default async function LocaleOLLCasePage({ params }: PageProps) {

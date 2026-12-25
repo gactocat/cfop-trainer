@@ -7,7 +7,6 @@ import { flagsUrl, internalsUrl, macGuideEnvironment, type MacGuideWay } from '@
 import { trackConnectStep } from '@/lib/smart-cube-store';
 import { GuideBand } from './GuideBand';
 import { AddressBarFigure, FlagFigure, InternalsFigure, RelaunchFigure, figureCube } from './MacGuideFigures';
-import { Phrases } from './Phrases';
 import { CopyText, Segmented } from './ui';
 
 /** One numbered step, its text and anything to copy under it. */
@@ -54,48 +53,48 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
       }}>
       {/* The tabs are ways to the same MAC, any one of them, not steps in turn. */}
       <div data-ui="SmartCubeMacGuide.ways" className="space-y-1.5">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400"><Phrases text={t('smartCube.mac.guide.pick', { count: env.ways.length })} /></p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.guide.pick', { count: env.ways.length })}</p>
         <Segmented label={t('smartCube.mac.guide.pick', { count: env.ways.length })} value={way} onChange={choose}
           options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
       </div>
       {way === 'internals' && (
         <ol data-ui="SmartCubeMacGuide.internals" className="space-y-1.5">
           <Step n={1}>
-            <p><Phrases text={t('smartCube.mac.step.paste')} /></p>
+            <p>{t('smartCube.mac.step.paste')}</p>
             <CopyText text={internalsUrl(env.browser)} />
-            <p><Phrases text={t('smartCube.mac.scan.start')} /></p>
+            <p>{t('smartCube.mac.scan.start')}</p>
             <InternalsFigure url={internalsUrl(env.browser)} mark="scan" cube={drawn} />
           </Step>
           <Step n={2}>
-            <p><Phrases text={t('smartCube.mac.scan.copy', { name: cubeName })} /></p>
+            <p>{t('smartCube.mac.scan.copy', { name: cubeName })}</p>
             <InternalsFigure url={internalsUrl(env.browser)} mark="copy" cube={drawn} />
           </Step>
         </ol>
       )}
       {way === 'internals' && env.os === 'android' && (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400"><Phrases text={t('smartCube.mac.scan.nrf')} /></p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.mac.scan.nrf')}</p>
       )}
       {way === 'flag' && (
         <div data-ui="SmartCubeMacGuide.flag" className="space-y-1.5">
-          <p><Phrases text={t('smartCube.mac.auto.intro', { browser })} /></p>
+          <p>{t('smartCube.mac.auto.intro', { browser })}</p>
           <ol className="space-y-1.5">
             <Step n={1}>
-              <p><Phrases text={t('smartCube.mac.step.paste')} /></p>
+              <p>{t('smartCube.mac.step.paste')}</p>
               <CopyText text={flagsUrl(env.browser)} />
               <AddressBarFigure url={flagsUrl(env.browser)} />
             </Step>
             <Step n={2}>
-              <p><Phrases text={t('smartCube.mac.step.enable')} /></p>
+              <p>{t('smartCube.mac.step.enable')}</p>
               <FlagFigure url={flagsUrl(env.browser)} />
             </Step>
             <Step n={3}>
-              <p><Phrases text={t('smartCube.mac.step.restart', { browser })} /></p>
+              <p>{t('smartCube.mac.step.restart', { browser })}</p>
               <RelaunchFigure url={flagsUrl(env.browser)} />
             </Step>
           </ol>
         </div>
       )}
-      {way === 'app' && <p data-ui="SmartCubeMacGuide.app"><Phrases text={t('smartCube.mac.app.text')} /></p>}
+      {way === 'app' && <p data-ui="SmartCubeMacGuide.app">{t('smartCube.mac.app.text')}</p>}
     </GuideBand>
   );
 }

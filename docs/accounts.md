@@ -269,6 +269,14 @@ the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
   only when the server refuses it, so one still stored is still theirs, and
   storage that cannot be read says nothing about who is signed in.
   Nothing is sent until it is renewed.
+- **A good token refused.** On the first requests after a quiet time PostgREST
+  now and then answers 401, `PGRST303`, to a token just renewed, while others
+  with the same token pass in the same second. Most likely it is
+  [a known bug of its older releases](https://supabase.com/kb/troubleshooting/postgrest-error-pgrst303-jwt-issued-at-future-dc3630)
+  ("JWT issued at future"), fixed in 14.18. Such an answer is a failure like
+  any other, never the end of a session: the document, saves, the lists of
+  solves and the question whether the account is a developer's are each tried
+  again by themselves, after 2 s, then longer, up to once a minute.
 - **No restart.** The session coming back, a load and a merge keep the page as
   it is. On the practice, solve and drill pages what came from elsewhere is
   merged and sent but shown only once the page is left (`holdAccountChanges`).

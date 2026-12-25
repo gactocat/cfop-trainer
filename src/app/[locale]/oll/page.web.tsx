@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { OLLHome } from '@/components/OLLHome';
-import type { PathLocale } from '@/i18n/path-locales';
+import { segmentLocale, type PathSegment } from '@/i18n/path-locales';
 import { listMetadata } from '@/lib/page-metadata';
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: PathLocale }> }): Promise<Metadata> {
-  return listMetadata('oll', (await params).locale);
+export async function generateMetadata({ params }: { params: Promise<{ locale: PathSegment }> }): Promise<Metadata> {
+  return listMetadata('oll', segmentLocale((await params).locale));
 }
 
 export default function LocaleOLLListPage() {
