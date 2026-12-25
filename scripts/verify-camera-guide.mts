@@ -293,10 +293,9 @@ try {
     assert.equal(others.length, 0);
     assert.deepEqual([record.event, record.timer, record.readFrom, record.scramble], ['cfop', 'hand', 'camera', golden.scramble]);
     assert.ok(Math.abs(record.ms - byHand) < 200, "the hand's time");
-    const order = (turns: NonNullable<SolveRecord['turns']>) => turns.map(({ face, amount }) => `${face}${amount}`).join(' ');
     const ends = (turns: NonNullable<SolveRecord['turns']>) => turns.reduce((its, { face, amount }) => turned(its, `${face}${['', '', '2', "'"][amount]}`), target);
     assert.ok(same(ends(record.turns!), SOLVED_FACELETS), 'its turns solve the scramble');
-    say(`in the records: ${(record.ms / 1000).toFixed(2)} s, ${record.turns!.length} turns (${wanted.turns!.length}), the same: ${order(record.turns!) === order(wanted.turns!)}`);
+    say(`in the records: ${(record.ms / 1000).toFixed(2)} s, ${record.turns!.length} turns, the video's ${wanted.turns!.length}`);
   }
 
   // On to the next: the cube is solved, and known to be.

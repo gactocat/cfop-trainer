@@ -832,7 +832,8 @@ const keeping: Record<string, () => Promise<void>> = {
   },
   async 'camera: one kept before they counted'() {
     const app = await openApp(), id = (n: number) => VIDEO_ID.replace(/.$/, String(n));
-    const timed = { ...video, id: id(1), readFrom: 'camera', recordedAt: '2026-12-25T00:00:00.000Z', penalty: 'plus2' };
+    // After the others, which are made up as of now: so it has averages.
+    const timed = { ...video, id: id(1), readFrom: 'camera', recordedAt: new Date().toISOString(), penalty: 'plus2' };
     app.solves.push(timed, { ...timed, id: id(2), recordedAt: '2026-12-24T12:00:00.000Z' }, { ...timed, id: id(3), readFrom: undefined } as Row);
     const show = async (id: string) => {
       await app.reopen(`/solve/cfop/records/detail/?id=${id}`);
