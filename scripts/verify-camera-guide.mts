@@ -16,7 +16,7 @@
 // `--of`: `warm`, `yellow` (white near it), `red` (near orange), `dim`,
 // `mirrored`; in the first three a cube need not be read, but then it is said
 // what helps. `--view`: `iphone`, `duo-closed`, `duo-open`, `ipad`. The
-// pictures are private: nothing is written but screenshots, where asked.
+// pictures are private: nothing is written but screenshots, where asked, the camera's picture blurred.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -160,7 +160,8 @@ const showing = async (): Promise<Pixels> => {
   coming = view;
   return NOTHING;
 };
-const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${what}-${VIEW}-${DARK ? 'dark' : 'light'}.png`) }); };
+// The picture is somebody's home: blurred.
+const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${what}-${VIEW}-${DARK ? 'dark' : 'light'}.png`), style: '[data-ui="CameraSolve.picture"] video { filter: blur(5px); }' }); };
 const status = () => page.locator('[data-ui="StatusLine"]').first().innerText().catch(() => '');
 /** The panel's next turn, or the one to take back. */
 const wants = () => page.evaluate(() => {
@@ -191,7 +192,10 @@ async function goAlong(mistakes: boolean): Promise<string[]> {
     await page.waitForTimeout(250);
     if (await wants() !== turn) continue;
     looked = turn;
-    if (n === 1) await shot('guided');
+    if (n === 1) {
+      await page.waitForTimeout(400);
+      await shot('guided');
+    }
     if (mistakes && n === 4) {
       // The wrong one: the panel must ask for it back.
       const wrong = turn[0] === 'R' ? 'U' : 'R';
