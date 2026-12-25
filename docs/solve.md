@@ -932,8 +932,22 @@ a time on the way does not read as the result. Before the replay is first
 used, and at its end, it shows the time recorded, in its own colour. The
 recorded time is laid under it unseen, so the digits keep its width and
 place. A time with +2 or DNF, a solve timed by hand and a shortest cross
-on the cube (no times) keep the time recorded. The line lights up to where the replay is and, pressed, takes
-the cube to the move made then. The names are centred over their stages,
+on the cube (no times) keep the time recorded. The line lights up to where the replay is, and all of it, the names' row
+too, is pressed and dragged, by a mouse, a finger or a pen
+(`hooks/useReplaySeek.ts`, `lib/replay-seek.ts`): the knob goes under the
+pointer (the last 6 px at each end are the end), the clock to the time
+there and the cube to how it was then, its last move made, and they follow
+it, outside the line too, until it is let go. A replay that was playing
+waits while it is held and plays on from there; one at rest stays. A finger
+seeks once it moves along the line, rests on it or lifts; moving up or down
+first, it scrolls the page, and a touch the page or a swipe from the
+screen's edge takes over leaves the replay as it was. A pointer is measured
+against the line's drawn width: a result is grown by CSS `zoom`, which
+`clientWidth` does not count. The time sought is kept outside React's state
+(`HeldPlace`), so a drag draws only the line and the clock each frame. The
+line is a slider for the keyboard and a screen reader (Home and End, up and
+down; left and right are the step buttons' keys). `scripts/verify-replay-seek.mts`
+checks all of it (CI). The names are centred over their stages,
 kept inside the line; where they would touch, the four pairs share one F2L
 (the two layers one LBL or M2L, by the one made first), and where even that does not fit, the shortest stages' names are left out.
 The stage the cube is in has its name darker, as its row is lit in the
@@ -1068,7 +1082,8 @@ sag; gray, the part played in the clock's colour over it. Each pause's
 time (as the stages table writes it, 0.4s) is in its gap where it fits.
 Each run's moves are written over its block as buttons (a press goes to
 the move, the one the cube is at is darker, a move not in the algorithm
-amber); a press on the band goes to the move nearest it. The words stay on
+amber); a press or a drag anywhere else on the timeline goes to the time
+under the pointer, as on a solve's line. The words stay on
 one row: each as near its block's middle as it can be (the least squared
 shift, WORD_GAP 8 px apart, inside the line) while still covering 12 px
 of its block (or all of a narrower block), in the first of 12 px, 11 px,
@@ -1079,8 +1094,8 @@ long to write even so has its runs as a wrapped paragraph over the band.
 
 Without a smart cube the moves are only spread evenly over the time, so
 it is one line with no moves on it, lit in the case's colour up to where
-the replay is, the solve's knob there; a press or a drag on it goes to
-the move nearest. The algorithm in the panel lights the move the cube is
+the replay is, the solve's knob there, pressed and dragged as a solve's
+line. The algorithm in the panel lights the move the cube is
 at instead.
 
 Play starts after the solve's short lead on

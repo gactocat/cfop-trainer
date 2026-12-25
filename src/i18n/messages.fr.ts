@@ -651,6 +651,7 @@ export const fr: TranslatedMessages = {
   "solve.steps.prevStage": "Étape précédente",
   "solve.steps.nextStage": "Étape suivante",
   "solve.steps.speed": "Vitesse de lecture",
+  "solve.steps.timeline": "Position de lecture",
   "practice.result.algorithm": "Algorithme",
   "solve.steps.play": "Lire",
   "solve.steps.pause": "Pause",

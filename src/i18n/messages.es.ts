@@ -659,6 +659,7 @@ export const es: TranslatedMessages = {
   'solve.steps.prevStage': 'Etapa anterior',
   'solve.steps.nextStage': 'Etapa siguiente',
   'solve.steps.speed': 'Velocidad de reproducción',
+  'solve.steps.timeline': 'Posición de reproducción',
   'practice.result.algorithm': 'Algoritmo',
   'solve.steps.play': 'Reproducir',
   'solve.steps.pause': 'Pausa',

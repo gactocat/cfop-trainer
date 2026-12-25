@@ -69,7 +69,10 @@ lit on a GPU, flat and unlit on a software renderer, each shader compiled
 once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
 move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
-stays, drawing nothing, where its algorithm ends or is stopped), and `verify-ja-pages.mts` (the pages under /ja: Japanese
+stays, drawing nothing, where its algorithm ends or is stopped),
+`verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
+swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
+under the pointer), and `verify-ja-pages.mts` (the pages under /ja: Japanese
 in their HTML, hreflang and the sitemap, and the URL following the language
 shown).
 
@@ -118,7 +121,10 @@ shown).
   newer at the right, its order and favourites filter, no wrapping round;
   `RecordNeighbours`, `SolveNeighbours`). Links to an item's neighbours all
   carry `NeighbourIcon` (`ui.tsx`), used for nothing else. A solve's
-  3D cube is stepped with `CubeSteps` (`StepButtons`). Every cube has one
+  3D cube is stepped with `CubeSteps` (`StepButtons`), and a replay's timeline
+  is pressed and dragged through `useReplaySeek` / `useSeekGesture`
+  (`lib/replay-seek.ts`; measure a pointer against `getBoundingClientRect()`,
+  never `clientWidth`: results are drawn with CSS `zoom`). Every cube has one
   look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
   WebGL; an F2L case in the 3D player's view, `playerProjector`; `scripts/verify-flat-cube.mts` checks it reads algorithms as
   cubing.js does), and every 3D cube is set in the same look by `drawOnPage`

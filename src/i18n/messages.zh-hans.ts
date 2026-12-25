@@ -659,6 +659,7 @@ export const zhHans: TranslatedMessages = {
   'solve.steps.prevStage': '上一阶段',
   'solve.steps.nextStage': '下一阶段',
   'solve.steps.speed': '播放速度',
+  'solve.steps.timeline': '播放位置',
   'practice.result.algorithm': '公式',
   'solve.steps.play': '播放',
   'solve.steps.pause': '暂停',

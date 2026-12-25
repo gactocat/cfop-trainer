@@ -6,19 +6,22 @@
 // (TPS) as a faint area over it with a round pace or two marked, each run's moves written over its block
 // and each pause's time in its gap when there is room. The run's moves are
 // buttons: a press goes to that move, the one the cube is at is lit, a
-// move not in the algorithm is amber. A press on the band goes to the move
-// nearest it.
+// move not in the algorithm is amber. A press or a drag anywhere else goes
+// to the time under the pointer, as on a solve's line (useReplaySeek).
 //
 // The words stay on one row over the band: shifted along it as little as
 // they can be while each still covers its block, else written a little
 // smaller and closer; only when even that does not fit do every other
 // run's words go under the band, a thin line from their block to them.
 
-import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useSeekGesture } from '@/hooks/useReplaySeek';
+import { useT } from '@/hooks/useT';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { movesInRuns, paceLine, placeRuns, runScale, smoothPath, type PlacedRun, type Run, type RunScale, type RunText } from '@/lib/practice-runs';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
-import { moveTone, PLAY_LEAD_MS, PRACTICE_COLOUR, type Player } from './PracticeResult';
+import { timelineSlider } from './CubeSteps';
+import { moveTone, PRACTICE_COLOUR, useLineProgress, type Player } from './PracticeResult';
 
 /** Rows, px: the runs' moves, the pace's area, the band, the moves dropped under it. */
 const WORDS_TOP = 2;
@@ -26,27 +29,6 @@ const WORDS_HEIGHT = 16;
 const AREA_TOP = 22;
 const BAND_TOP = 60;
 const BELOW_TOP = 72;
-
-/** How far the band is lit, and how long to take getting there (on to the next move while it plays). */
-function progressOf(player: Player, scale: RunScale) {
-  const { replay, step, last, live, pace } = player;
-  const at = (s: number) => (s === 0 ? scale.start : replay.moves[s - 1].t);
-  if (!live || step >= last) return { share: scale.share(at(step)), ms: 150, ease: 'ease-out' };
-  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / pace;
-  return { share: scale.share(replay.moves[step].t), ms, ease: 'linear' };
-}
-
-/** The move nearest a press on the band (its block's middle), as the step after it. */
-function stepAt(x: number, width: number, scale: RunScale): number {
-  if (x < 4) return 0;
-  const ms = scale.start + (x / Math.max(1, width)) * scale.span;
-  const middle = (i: number) => (scale.blocks[i].from + scale.blocks[i].to) / 2;
-  let best = 0;
-  scale.blocks.forEach((_, i) => {
-    if (Math.abs(middle(i) - ms) < Math.abs(middle(best) - ms)) best = i;
-  });
-  return best + 1;
-}
 
 interface Fit {
   width: number;
@@ -99,7 +81,8 @@ function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement
 /** The band (as a solve's line): a block a run in the practice's colour, lit up to where the replay is, the solve's knob there. */
 function Band({ player, practice, scale, runs }: { player: Player; practice: TrainerPractice; scale: RunScale; runs: readonly Run[] }) {
   const colour = PRACTICE_COLOUR[practice];
-  const { share, ms, ease } = progressOf(player, scale);
+  const { t } = useT();
+  const { share, ms, ease, at, end, knob } = useLineProgress(player);
   const layer = (lit: boolean) => (
     <span aria-hidden className={`absolute inset-x-0 h-1.5 ${lit ? '' : 'opacity-25 dark:opacity-40'}`}
       style={{ top: BAND_TOP, ...(lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` } : {}) }}>
@@ -113,8 +96,11 @@ function Band({ player, practice, scale, runs }: { player: Player; practice: Tra
     <>
       {layer(false)}
       {layer(true)}
-      <span aria-hidden className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
-        style={{ top: BAND_TOP + 3, left: `${share * 100}%`, opacity: (player.touched || player.live) && player.step > 0 ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
+      {/* The keyboard's and a screen reader's slider; presses are the whole timeline's, whose moves are buttons. */}
+      <span {...timelineSlider({ label: t('solve.steps.timeline'), at, from: scale.start, to: end, step: player.step, last: player.last, go: player.go })}
+        className="absolute -inset-x-1 h-4 rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600" style={{ top: BAND_TOP - 5 }} />
+      <span aria-hidden data-ui="PracticeResult.knob" className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
+        style={{ top: BAND_TOP + 3, left: `${share * 100}%`, opacity: knob ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
     </>
   );
 }
@@ -132,7 +118,7 @@ function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; w
     const pace = paceLine(replay.moves, scale, width, height);
     return { line: smoothPath(pace.points, 0, height), ticks: pace.ticks };
   }, [replay, scale, width, height]);
-  const { share, ms, ease } = progressOf(player, scale);
+  const { share, ms, ease } = useLineProgress(player);
   const area = `${line} L${width},${height} L0,${height} Z`;
   const svg = (lit: boolean) => (
     <svg aria-hidden width={width} height={height} className="absolute inset-0 overflow-visible">
@@ -166,7 +152,7 @@ function RunMoves({ player, run }: { player: Player; run: Run }) {
     return (
       <span key={i}>
         {k > 0 && ' '}
-        <button type="button" title={`${m.move} · ${formatStageTime(m.dt)}`} onClick={(event) => { event.stopPropagation(); player.go(i + 1); }}
+        <button type="button" title={`${m.move} · ${formatStageTime(m.dt)}`} onClick={() => player.go(i + 1)}
           className={`press-dim transition-colors ${moveTone(player, i)}`}>{m.move}</button>
       </span>
     );
@@ -183,8 +169,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
   const fit = useFit(box, probe, runs, scale, text, replay.moves);
   const below = fit?.placed?.some((p) => p.below) ?? false;
   const words = fit ? { fontSize: fit.text.size, wordSpacing: `${fit.text.spacing}em` } : undefined;
-  const seek = (event: MouseEvent<HTMLDivElement>) =>
-    player.go(stepAt(event.clientX - event.currentTarget.getBoundingClientRect().left, event.currentTarget.clientWidth, scale));
+  useSeekGesture(box, player.seek);
   return (
     <div data-ui="PracticeResult.timeline" className="w-full wide:max-w-md select-none">
       {/* Too long for the line however written: the runs as a paragraph over it, a wider gap between two. */}
@@ -193,7 +178,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
           {runs.map((run, k) => <span key={run.from} className={k > 0 ? 'ml-3' : ''}><RunMoves player={player} run={run} /></span>)}
         </p>
       )}
-      <div ref={box} className="relative w-full cursor-pointer" onClick={seek}
+      <div ref={box} className="relative w-full cursor-pointer touch-pan-y"
         style={{ height: below ? BELOW_TOP + WORDS_HEIGHT + 2 : BAND_TOP + 14, marginTop: fit && !fit.placed ? -AREA_TOP + 4 : 0 }}>
         <span ref={probe} aria-hidden className="invisible absolute font-mono" />
         {fit && <PaceArea player={player} scale={scale} width={fit.width} />}

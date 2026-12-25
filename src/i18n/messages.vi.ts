@@ -651,6 +651,7 @@ export const vi: TranslatedMessages = {
   "solve.steps.prevStage": "Giai đoạn trước",
   "solve.steps.nextStage": "Giai đoạn sau",
   "solve.steps.speed": "Tốc độ phát",
+  "solve.steps.timeline": "Vị trí phát",
   "practice.result.algorithm": "Công thức",
   "solve.steps.play": "Phát",
   "solve.steps.pause": "Tạm dừng",
