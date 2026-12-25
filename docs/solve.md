@@ -573,6 +573,47 @@ or PLL, solves stopped halfway or random turns, nor any of 80 past Full Solves
 of a CFOP solver. Reading a CFOP solve for the first time takes about 0.13 ms
 against 0.12 before, a Roux one 0.2 (Node on a Mac); it is then kept.
 
+### XCross and ZBLL
+
+Two stages can be more than their name says, and are then named beside it, as
+a CMLL case is (a `MarkChip`: neither has a page). Read on display from the
+turns, nothing stored, so solves from before and shared links have them too.
+Full Solves made pair by pair only: never LBL, M2L or Roux.
+
+- **XCross, XXCross, XXXCross** on the Cross row (`lib/solve/x-cross.ts`): one,
+  two or three pairs finished on the cross's last turn, whose rows show SKIP.
+  All four at once is not told: the only solves found so were Roux ones read
+  as CFOP. The cross drill's shape has the same name (`X_CROSSES`).
+- **ZBLL** with its corners' set, "ZBLL T", on the OLL row in place of its OLL
+  (`lib/solve/zbll.ts`): the PLL was a skip, the OLL was 21 to 27 (H, Pi, U,
+  T, L, AS, S), its turns are none of that case's OLL algorithms nor a COLL's
+  (`data/coll-algorithms.ts`, SpeedCubeDB's, used only for this and shown
+  nowhere), and the first two layers were not whole again on the way, as
+  between two algorithms. Which of the 472 cases it was is not said.
+
+In doubt it is an OLL and a PLL skip. How often each is told, by
+simulation (generated solves, not people's):
+
+- Of 6000 CFOP solves by the developer cube's solver, which never aims for a
+  pair, 57 had an XCross by luck (1 in 105) and none a bigger one. The turns
+  cannot tell luck from a plan; it is named all the same, as a skip is.
+- Of those, and 1500 each of LBL, M2L and Roux, none had a ZBLL.
+- A last layer by OLL algorithms on none of the app's lists is taken for a
+  ZBLL about once in 645, one by a COLL on no list once in 108.
+- A beginner's corners twisted last always end without a PLL: 5 of 5000 are
+  taken for a ZBLL, 465 without the rule about the two layers.
+- Of SpeedCubeDB's ZBLL algorithms 1420 of 1807 are told (349 of the 472
+  cases' first ones). The rest are a COLL's too, or put the two layers back
+  on the way. One made in two parts, the edges placed first, is not told.
+
+Neither is judged by the ordinary stage's measure: no shortest moves (no hint
+mark on the row, and no part in the drills' cross advice), and Best, Fast,
+Slow and Stats keep them apart (see A result judged, Stats).
+
+The table shortens them as it does a CMLL case (`fitTable`): "ZBLL AS", then
+"ZBLL"; "XXCross", then "XX". At 320 px both are whole but in a solve with
+stages over 10 s. The share image has them; the link's card names no cases.
+
 ### Other ways tried for the cross's colour
 
 Taking the face whose two layers were done first, as an earlier version
@@ -638,7 +679,9 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   did, or an F2L4, OLL or PLL begun done, a PLL skip's AUF too) is never
   marked and never compared with: a stage's 20 are of the last 50 cube
   solves with stages that had it as no skip, and its best is the fastest
-  of those. The tags
+  of those. An XCross is compared with earlier ones of its own name only, a
+  ZBLL with those of its set, and an ordinary Cross or OLL with neither
+  (`recordStageKinds`), so with fewer than 20 of a kind it has no word. The tags
   (English in every language) sit on the figure's upper right within its
   row, a size smaller under 360 px, and pop in one after another, top to
   bottom, after the time's moment (`STAGE_TAG_LOOK`), still on a record
@@ -763,7 +806,10 @@ Progress and Top 5, Stages across):
   Exec, a row of skips alone `-`; each stage's share beside its name and
   the bar count a skip as it took (0, or a PLL skip's AUF) so they add up
   to the mean solve; its best and skip share under; Recog's
-  share and its trend; the inspection; the cross's colours, its moves over
+  share and its trend; an XCross and a ZBLL are, like a skip, out of their
+  stage's means and best and counted under its row ("XCross 9%"), out of the
+  cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
+  inspection; the cross's colours, its moves over
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
   moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest
   F2L cases; OLL and PLL skips, cases not met yet and the slowest cases
@@ -1474,6 +1520,17 @@ are (648 but for turns of the top), each set turned one way, the names in a
 mirror as the algorithms are; read alike for every bottom colour and side, from
 either end and with the slice turned anywhere; 300 Roux solves each with a name
 or a skip, and CFOP solves as before. In CI, about 10 s.
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-x-cross-zbll.mts
+```
+
+XCross and ZBLL: one to three pairs on the cross's last turn named in every
+colour, four not; ZBLLs of every set named from every side and after any AUF;
+none for every OLL preset and COLL followed by a PLL skip, two algorithms in a
+row, or a beginner's corners twisted last; 120 solves of each method with no
+ZBLL; what such a solve shows, its link and share image; and its figures apart
+from the ordinary ones'. In CI, about 25 s.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts

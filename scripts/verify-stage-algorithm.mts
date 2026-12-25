@@ -16,7 +16,7 @@ import type { Face } from '@/lib/smart-cube/cube-state';
 import { colourFrame, type Frame } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { markSlips } from '@/lib/smart-cube/slice-moves';
-import { matchedAlgorithm } from '@/lib/solve/stage-algorithm';
+import { matchedAlgorithm } from '@/lib/solve/known-algorithm';
 
 let checks = 0;
 const eq = (actual: unknown, expected: unknown, message: string) => { assert.deepEqual(actual, expected, message); checks++; };

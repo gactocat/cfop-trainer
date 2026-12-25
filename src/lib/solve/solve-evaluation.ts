@@ -13,6 +13,7 @@ import { CFOP_STAGES, ROUX_STAGES, solveTps, type SolveStage } from '@/lib/solve
 import { modeMoveCount, modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { recordStageKinds } from '@/lib/solve/stage-case';
 import { recordSkips } from '@/lib/solve/stage-skips';
 import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
 import { solvePersonalBest } from '@/lib/personal-best';
@@ -150,6 +151,8 @@ interface StageFigures {
   ms: number;
   tps: number | null;
   recognitionMs: number;
+  /** An XCross's or a ZBLL's name (recordStageKinds): compared with the same only, a cross alone and an OLL with none. */
+  kind?: string;
 }
 interface SolveFigures {
   stages: Partial<Record<SolveStage, StageFigures>>;
@@ -167,9 +170,10 @@ function solveFigures(record: SolveRecord): SolveFigures | null {
     const split = recogExec(stages);
     // A skip (a PLL's AUF alone too) is no figure of its stage's: never marked, never compared with.
     const skips = recordSkips(record);
+    const kinds: Partial<Record<SolveStage, string>> = recordStageKinds(record);
     figures = {
       stages: Object.fromEntries(stages.filter((s) => !skips.has(s.stage) && JUDGED_STAGES.includes(s.stage))
-        .map((s) => [s.stage, { ms: s.ms, tps: s.tps, recognitionMs: s.recognitionMs }])),
+        .map((s) => [s.stage, { ms: s.ms, tps: s.tps, recognitionMs: s.recognitionMs, kind: kinds[s.stage] }])),
       recogShare: split ? split.recognitionMs / (split.recognitionMs + split.executionMs) : null,
     };
   }
@@ -283,7 +287,8 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
   for (const stage of JUDGED_STAGES) {
     const mine = own.stages[stage];
     if (!mine) continue;
-    const others = staged.map((f) => f.stages[stage]).filter((s): s is StageFigures => !!s);
+    const sameKind = (f: SolveFigures) => { const s = f.stages[stage]; return s?.kind === mine.kind ? s : undefined; };
+    const others = staged.map(sameKind).filter((s): s is StageFigures => !!s);
     if (others.length < EVALUATION.minimum) continue;
     const judge = (measure: StageMeasure, value: number | null, values: (number | null)[], lower: boolean, tone: 'good' | 'bad', end: PlacingEnd) => {
       const compared = values.filter((v): v is number => v !== null);
@@ -295,7 +300,7 @@ export function evaluateSolve(solves: readonly SolveRecord[], record: SolveRecor
         // (now: as good as every other solve's, later ones too; the marks shown are still chosen as then).
         let stillNow: boolean | undefined;
         if (tone === 'good') {
-          const figure = (f: SolveFigures) => { const s = f.stages[stage]; return s ? (measure === 'tps' ? s.tps : s.ms) : null; };
+          const figure = (f: SolveFigures) => { const s = sameKind(f); return s ? (measure === 'tps' ? s.tps : s.ms) : null; };
           if (figureBest(value, everStaged.map(figure), measure === 'tps')) mark.best = true;
           if (now) stillNow = stillBest(value, otherStaged.map(figure), measure === 'tps');
         }

@@ -10,10 +10,11 @@ import { FACES } from '@/lib/smart-cube/cube-state';
 import { FACE_COLOUR, type CubeColour } from '@/lib/smart-cube/holding';
 import type { SolveStage } from '@/lib/solve/cfop-split';
 import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay } from '@/lib/solve/mode-record';
-import { recordStageCases, type CaseStage } from '@/lib/solve/stage-case';
+import { recordStageCases, recordStageKinds, type CaseStage } from '@/lib/solve/stage-case';
 import { recordSkips } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, type F2LStage } from '@/lib/solve/stage-colours';
 import { stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
+import { isZbll, zbllOll } from '@/lib/solve/zbll';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { crossDistances } from '@/lib/solver/optimal-cross';
 import { shortestPairs } from '@/lib/solver/optimal-f2l';
@@ -30,6 +31,8 @@ export interface StageFacts {
   skipped: boolean;
   /** A skip as the stages table marks it (recordSkips): skipped, or begun done (a PLL's AUF alone too). */
   skip: boolean;
+  /** What it is called when it was more than its stage (XCross, ZBLL T): apart from the stage's means and bests. */
+  kind?: string;
 }
 
 export interface RecordFacts {
@@ -42,9 +45,9 @@ export interface RecordFacts {
   cross?: CubeColour;
   /** The first two layers made a layer at a time. */
   layers?: 'lbl' | 'm2l';
-  /** The case each stage met (its id, as the lists name them), or 'skip'. */
+  /** The case each stage met (its id, as the lists name them; a ZBLL's is the OLL it began as), or 'skip'. */
   cases?: Partial<Record<CaseStage, string>>;
-  /** Fewest moves to the solve's cross from the scrambled cube. */
+  /** Fewest moves to the solve's cross from the scrambled cube; absent for an XCross, which did more. */
   crossFewest?: number;
   /** Fewest moves for each pair from the cube as its stage began. */
   pairFewest?: Partial<Record<F2LStage, number>>;
@@ -63,7 +66,11 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
   if (level === 'figures') {
     facts.moves = modeMoveCount(record);
     const skips = recordSkips(record);
-    facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => ({ stage, ms, recognitionMs, executionMs, moves, tps, skipped, skip: skips.has(stage) }));
+    const kinds = recordStageKinds(record);
+    facts.stages = stages.map(({ stage, ms, recognitionMs, executionMs, moves, tps, skipped }) => {
+      const kind = stage === 'cross' || stage === 'oll' ? kinds[stage] : undefined;
+      return { stage, ms, recognitionMs, executionMs, moves, tps, skipped, skip: skips.has(stage), ...(kind ? { kind } : {}) };
+    });
     if (!reading.roux) facts.cross = FACE_COLOUR[reading.split.cross];
     if (reading.layers) facts.layers = reading.layers.method;
     return facts;
@@ -71,13 +78,13 @@ export function recordFacts(record: SolveRecord, level: FactsLevel): RecordFacts
   if (level === 'cases') {
     if (stages.some((s) => s.stage.startsWith('f2l') || s.stage === 'oll' || s.stage === 'pll')) {
       const cases = recordStageCases(record);
-      facts.cases = Object.fromEntries(Object.entries(cases).map(([stage, met]) => [stage, 'skip' in met ? 'skip' : met.id]));
+      facts.cases = Object.fromEntries(Object.entries(cases).map(([stage, met]) => [stage, 'skip' in met ? 'skip' : isZbll(met.id) ? zbllOll(met.id) : met.id]));
     }
     return facts;
   }
   const replay = recordReplay(record);
   if (!replay) return facts;
-  if (stages.some((s) => s.stage === 'cross')) {
+  if (stages.some((s) => s.stage === 'cross') && !recordStageKinds(record).cross) {
     facts.crossFewest = crossDistances(replay.points[0].state)[FACES.indexOf(reading.split.cross)];
   }
   const pairFewest: Partial<Record<F2LStage, number>> = {};
