@@ -8,20 +8,21 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC, with a copy on the device until sign-out so
 the app opens and works offline (`docs/accounts.md`).
-Next.js has seven API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has eight API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
 `/api/inquiry`, which saves the contact form's inquiry and tells a webhook
 (`docs/support.md`; the form shows only with `NEXT_PUBLIC_INQUIRY_FORM=1`),
 `/api/share-image`, which draws a solve's share image,
-`/api/solve-card`, a shared solve link's card image, `/api/reports`, the
+`/api/solve-card`, a shared solve link's card image, `/api/share-link`, which keeps
+a long share link so a short one is given (`docs/share-links.md`), `/api/reports`, the
 admin console's daily reports and release pages (and their images) read from
 a private GitHub repository (developers only, `docs/reports.md`), and `/api/build`, the
 deployed build's id, which turns an open tab's next move into a full page
 load after a deploy (`lib/deploy-watch.ts`, `docs/deploys.md`). Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
 Stack: Next.js (App Router, every page prerendered at build time but a shared
-solve's `/s`), React 19,
+solve's `/s` and `/s/<id>`), React 19,
 TypeScript strict, Tailwind CSS v4, cubing.js for 3D / LL visualisation.
 Capacitor 8 packages a separate static export for iOS 18+. See `docs/ios.md`.
 Native guest data uses Preferences; session credentials use the Keychain.
@@ -50,7 +51,8 @@ There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
-`verify-offline-account.mts` (also on the iOS web files) on builds with a
+`verify-offline-account.mts` (also on the iOS web files) and
+`verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
 stand-in Supabase, and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' Select and
 Random in the header, opened directly and from the top page),
@@ -63,18 +65,22 @@ translation swaps the text for `<font>`, as Chrome's does),
 not while a smart cube is connected),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
+`verify-share-cube.mts` (the share images' cube is the page's 3D cube),
 `verify-tap-after-back.mts --quick` (a press as a move starts ends it
 without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
-once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
+once, and the picture shown before it in its colours, in Chromium and
+WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
 move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
-stays, drawing nothing, where its algorithm ends or is stopped),
+stays, drawing nothing, where its algorithm ends or is stopped, and no frame
+is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), and `verify-locale-pages.mts` (the pages under /ja, /vi
+under the pointer), `verify-locale-pages.mts` (the pages under /ja, /vi
 and /fr: their language in their HTML, hreflang and the sitemap, and the URL
-following the language shown).
+following the language shown), and `verify-ja-phrases.mts` (Japanese sentences
+wrap between phrases in WebKit, and no mark falls inside a word).
 
 ## Layout
 
@@ -95,14 +101,15 @@ following the language shown).
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
-  drawn on request so its card shows the solve), `manifest.ts`. A practice and a solve are their route's layout
+  drawn on request so its card shows the solve; `/s/<id>` is the same page for
+  a short link, `lib/share-link/`), `manifest.ts`. A practice and a solve are their route's layout
   (`KeptScreen`), so they stay as they are behind those pages. Detail routes use
   `generateStaticParams`. The top page's groups and entries are data in
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
-  `/api/share-image`, `/api/solve-card`, `/api/reports`, `/api/build`) and
-  `page.web.tsx` (`/s`, `/reports`)
+  `/api/share-image`, `/api/solve-card`, `/api/share-link`, `/api/reports`, `/api/build`) and
+  `page.web.tsx` (`/s`, `/s/[id]`, `/reports`)
   everywhere but the iOS static export, `page.video.tsx` only in an iOS
   export made with the video reader's networks.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
@@ -112,7 +119,8 @@ following the language shown).
   scramble), the timer and the result, built from `SolveScreens`
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
-  row's play button turns in place into a 3D cube playing that algorithm,
+  row's play button turns in place into a 3D cube playing that algorithm
+  (what is on show stays until the new cube is drawn, then goes in one frame),
   which stays where it ends or is stopped (`CasePlayback`; cubing.js's own
   control panel is never shown). Between the
   case and its algorithms, links to the cases before and after, drawn small, step through the list's
@@ -135,7 +143,12 @@ following the language shown).
   flat and unlit on a software renderer, and on half of PowerVR's page loads
   while the two looks are compared in the field, `POWERVR_LOOK`; cubing is pinned to the version it
   was written against, `scripts/verify-cube-look.mts`); a share image's
-  cube follows the flat look (`lib/share-image/card.tsx`).
+  cube is that 3D cube too, put together on the server from pieces drawn
+  once with WebGL (`lib/share-image/cube-pieces.ts`, `src/images/share-cube/`),
+  seen as the app's icon is, a solve's with its top layer turned like the
+  icon's and an F2L case's in line, both on purpose:
+  after a change to the look, the colours or the angle, make them again
+  (`scripts/make-share-cube.mts`, `docs/solve.md`).
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.
@@ -189,7 +202,10 @@ following the language shown).
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into
-  the URL (no database; format in `docs/solve.md`).
+  the URL (format in `docs/solve.md`); one over 60 characters is kept in the
+  database and given as `/s/<id>`, the long one wherever that fails
+  (`lib/share-link/`, `docs/share-links.md`). A short link's id never goes to
+  analytics (`withoutShareLinkIds`).
   A record may also carry `holds`, how the cube was held in the hands (read
   from a video, `lib/smart-cube/holds.ts`): its
   turns are then read by them as wide turns, slices and rotations, the
@@ -390,8 +406,10 @@ following the language shown).
   view transitions): the header and the side strip stay, the main element's
   content fades and shifts a little (forward from the right, back from the
   left), a case's picture grows from its card (`CaseMorph`; an F2L page
-  shows the card's drawing until its 3D cube, made after the move, is
-  drawn: `flatUntilDrawn`), and
+  shows the card's drawing in the 3D cubes' light (`lib/lit-cube.ts`), so the
+  flat card takes the light as it grows, until its 3D cube, made after the
+  move, is drawn and fades in over it: `flatUntilDrawn`; flat where 3D cubes
+  are, `cubesLit` in `lib/cube-look.ts`, which keeps that on the device), and
   a solve's result takes its time from the timer's place
   (`lib/result-arrival.ts`). Nothing moves while timing, with Reduce Motion
   or without view transitions. A link that leads up (back, home) carries
@@ -430,6 +448,9 @@ following the language shown).
   top of `messages.ts`; shorten a translation that does not fit), no
   language calls the cube by a trademark (Rubik's or its local name), and an
   algorithm is what the language's cubers call it (Vietnamese: công thức).
+  A Japanese sentence of a line or more is rendered with `<Phrases text=…>`
+  (`components/Phrases.tsx`), so it wraps between phrases in Safari too
+  (`docs/i18n.md`).
   French puts a no-break space before : ; ? ! and inside « ». Never put
   user-facing strings in
   components: add a key to `src/i18n/messages.ts` (every locale) and read it

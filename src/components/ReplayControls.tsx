@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useSeekGesture, type ReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
-import { isTwoLayerStage, type SolveStage } from '@/lib/solve/cfop-split';
+import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveReplay } from '@/lib/solve/mode-record';
 import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { REPLAY_STEP_GAP, StepButtons, timelineSlider } from './CubeSteps';
@@ -127,8 +127,7 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
     if (!line || !row || !context) return;
     const own = spans.map((s) => ({ text: t(STAGE_LABEL[s.stage]), stages: [s.stage], from: s.from, to: s.to }));
     const pairs = spans.filter((s) => isTwoLayerStage(s.stage));
-    // The layers in the order made: Layer 1 first is LBL, Layer 2 first M2L.
-    const joined = pairs[0]?.stage === 'layer1' ? 'solve.stage.lbl' : pairs[0]?.stage === 'layer2' ? 'solve.stage.m2l' : 'solve.stage.f2l';
+    const joined = pairs[0] && isLayerStage(pairs[0].stage) ? `solve.stage.${layerMethod(pairs[0].stage)}` as const : 'solve.stage.f2l';
     const grouped = pairs.length < 2 ? own : [
       ...own.filter((n) => !isTwoLayerStage(n.stages[0])),
       { text: t(joined), stages: pairs.map((s) => s.stage), from: pairs[0].from, to: pairs[pairs.length - 1].to },

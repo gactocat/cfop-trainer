@@ -55,10 +55,10 @@ export function F2LDetail({ f2lId, view }: F2LDetailProps) {
       presets={uniquePresets(F2L_PRESET_ALGORITHMS[f2lId].map(splitF2LAuf))}
       presetsPending={records.length === 0 && presetsUnlisted()}
       // F2L is drawn in 3D in its list as well: its pieces sit on the sides, which a view from above would hide.
-      // Flat, as its card is, until the 3D cube is drawn: the card's picture grows into it (CaseMorph).
+      // Its card's picture, grown (CaseMorph) and in the 3D cube's light, until the 3D cube is drawn over it.
       figure={<F2L3DPlayer algorithm={shown.algorithm} setupAlg={def.setupAlg} auf={shown.auf} className="size-full" flatUntilDrawn />}
-      player={(record, onPlayer) => (
-        <F2L3DPlayer algorithm={record.algorithm} setupAlg={def.setupAlg} auf={record.auf} className="size-full" onPlayer={onPlayer} />
+      player={(record, onPlayer, onDrawn) => (
+        <F2L3DPlayer algorithm={record.algorithm} setupAlg={def.setupAlg} auf={record.auf} className="size-full" onPlayer={onPlayer} onDrawn={onDrawn} />
       )}
       neighbours={<CaseNeighbours practice="f2l" caseId={f2lId} selected={selection.ready ? selection.selected : null} figure={(id) => {
         const d = getF2LDefinition(id as F2LId);

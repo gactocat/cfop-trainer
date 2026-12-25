@@ -22,7 +22,7 @@
 //   (moves · TPS, 4m 11s), result tags and marks (Best, Fast, Slow, Wasted,
 //   Stuck, Skip), the solve kinds (Full Solve, Cross Solve..., and the top
 //   page's lowercase captions), stage and method names, notation and case
-//   names (Cross, F2L1, OLL, PLL, LBL, M2L, AUF, ao5, PB, T Perm).
+//   names (Cross, F2L1, OLL, PLL, LBL1, M2L1, AUF, ao5, PB, T Perm).
 // A string is one or the other as a whole: a measured name is not half
 // translated (Mean Time, not 平均 Time), a button is not half English.
 // Where a translated header, button or title does not fit, shorten the
@@ -38,18 +38,23 @@ import { fr } from './messages.fr';
 import { vi } from './messages.vi';
 import { zhHans } from './messages.zh-hans';
 
-export type Locale = 'en' | 'ja' | 'es' | 'zh-Hans' | 'vi' | 'fr';
+export type Locale = 'en' | 'es' | 'fr' | 'vi' | 'ja' | 'zh-Hans';
 
-export const LOCALES: readonly Locale[] = ['en', 'ja', 'es', 'zh-Hans', 'vi', 'fr'];
+// In the order every list of the languages shows them (the settings, Help
+// texts): English first, then those written in the Latin alphabet by their
+// own names (Español, Français, Tiếng Việt), then the other scripts by their
+// codes (ja, zh-Hans). A new language takes its place by the same rule;
+// nothing may depend on a language's position.
+export const LOCALES: readonly Locale[] = ['en', 'es', 'fr', 'vi', 'ja', 'zh-Hans'];
 
 // Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'English',
-  ja: '日本語',
   es: 'Español',
-  'zh-Hans': '简体中文',
-  vi: 'Tiếng Việt',
   fr: 'Français',
+  vi: 'Tiếng Việt',
+  ja: '日本語',
+  'zh-Hans': '简体中文',
 };
 
 const en = {
@@ -67,7 +72,7 @@ const en = {
   "privacy.operator.title": "Who operates this app",
   "privacy.operator.body": "CFOP Trainer is operated by gactocat. Contact gactocat@gmail.com for privacy questions or requests about your data.",
   "privacy.data.title": "Data we use",
-  "privacy.data.body": "Without an account, your settings, algorithms, selections and solve times stay in this browser or app installation.\nIf you create an account, Supabase processes your email address and password for authentication. Your account ID, settings, algorithms, selections and solve times are stored on the server. Session credentials are stored on your device to keep you signed in; the iOS app uses the Keychain. While you are signed in, a copy of your settings, algorithms, selections and practice times is also kept on your device, so the app opens and works without a connection. Signing out or deleting your account removes the copy. Changes that have not been sent yet stay on the device, under your account, until you sign in again and they are sent.\nIf you sign in with Google or Apple, that service confirms who you are and sends Supabase your email address and an identifier for your account with it, and, depending on the service, your name and profile picture. If you use Apple’s Hide My Email, we receive only the relay address Apple creates. An existing account with the same confirmed email address is signed in to, rather than a new one created. Google and Apple receive no settings, algorithms or times; their own privacy policies apply to the sign-in itself.\nIf you connect a smart cube, Bluetooth is used only to communicate with the cube. The cube’s identifiers (such as its MAC address) and the last cube connected stay on this device and are not sent. Solve records and case practice attempts made while signed in, including the turns a smart cube read, are saved to your account like your other solve times.\nIf you share a solve as a link, the link itself contains that solve: its scramble, the turns made and their timing, and its time. A practice attempt shared as a link contains the case, the algorithm, its time and recognition and, with a smart cube, the turns made and their timing. Anyone who has the link can see what it contains. The link is not stored on our server, so once shared it cannot be withdrawn.\nOur hosting and authentication providers process technical information, including IP addresses and request logs, to operate and protect the service. If you email support, we receive your address and the information you include. If you send a message with the contact form, we store what you write, its topic, the reply address you give (when signed in, your account’s address), your account ID when signed in, and the device and app details shown on the form unless you leave them out (app version or build, system and browser, device model, language, theme, screen size, whether you are signed in, a connected smart cube’s brand and model, recent error messages and the pages you were on). We use it only to reply to you and to fix problems. To limit misuse, a short hash of your connection’s IP address is kept for about an hour.\nThe website also sends how it is used to analytics services, as described under Analytics on the website. The iOS app does not use analytics.",
+  "privacy.data.body": "Without an account, your settings, algorithms, selections and solve times stay in this browser or app installation.\nIf you create an account, Supabase processes your email address and password for authentication. Your account ID, settings, algorithms, selections and solve times are stored on the server. Session credentials are stored on your device to keep you signed in; the iOS app uses the Keychain. While you are signed in, a copy of your settings, algorithms, selections and practice times is also kept on your device, so the app opens and works without a connection. Signing out or deleting your account removes the copy. Changes that have not been sent yet stay on the device, under your account, until you sign in again and they are sent.\nIf you sign in with Google or Apple, that service confirms who you are and sends Supabase your email address and an identifier for your account with it, and, depending on the service, your name and profile picture. If you use Apple’s Hide My Email, we receive only the relay address Apple creates. An existing account with the same confirmed email address is signed in to, rather than a new one created. Google and Apple receive no settings, algorithms or times; their own privacy policies apply to the sign-in itself.\nIf you connect a smart cube, Bluetooth is used only to communicate with the cube. The cube’s identifiers (such as its MAC address) and the last cube connected stay on this device and are not sent. Solve records and case practice attempts made while signed in, including the turns a smart cube read, are saved to your account like your other solve times.\nIf you share a solve as a link, the link opens that solve: its scramble, the turns made and their timing, and its time. A practice attempt shared as a link contains the case, the algorithm, its time and recognition and, with a smart cube, the turns made and their timing. Anyone who has the link can see this. If the link would be longer than 60 characters, pressing Share stores this content, and when it was shared, on our server and gives you a short link instead. We do not store who shared it, so deleting your account does not delete it. To have a short link deleted, send it to us through Contact. A link that is not shortened holds the content itself and is not stored on our server, so once shared it cannot be withdrawn.\nOur hosting and authentication providers process technical information, including IP addresses and request logs, to operate and protect the service. If you email support, we receive your address and the information you include. If you send a message with the contact form, we store what you write, its topic, the reply address you give (when signed in, your account’s address), your account ID when signed in, and the device and app details shown on the form unless you leave them out (app version or build, system and browser, device model, language, theme, screen size, whether you are signed in, a connected smart cube’s brand and model, recent error messages and the pages you were on). We use it only to reply to you and to fix problems. To limit misuse of the form and of short links, a short hash of your connection’s IP address is kept for about an hour.\nThe website also sends how it is used to analytics services, as described under Analytics on the website. The iOS app does not use analytics.",
   "privacy.data.vercelPolicy": "Vercel privacy policy",
   "privacy.analytics.posthogPolicy": "PostHog privacy policy",
   "privacy.analytics.title": "Analytics on the website",
@@ -75,9 +80,9 @@ const en = {
   "privacy.purpose.title": "How we use data",
   "privacy.purpose.body": "We use data to provide practice features, authenticate you, synchronize your account, send account confirmation and password reset emails, answer support requests, maintain security, and understand how the website is used. Analytics runs only on the website, with Vercel Web Analytics and PostHog as described under Analytics on the website; the iOS app does not include analytics. Neither the website nor the app includes advertising, and we do not track you across other apps or websites. We do not sell your personal information.",
   "privacy.providers.title": "Service providers",
-  "privacy.providers.body": "Vercel hosts the website and provides its Web Analytics. PostHog provides the website’s product analytics. Supabase provides authentication, the account database (which also keeps contact form messages) and account deletion processing. Email services process account and support messages. These providers process data as needed to deliver their services, potentially outside your country. Account data is hosted in the Supabase Tokyo region. Google and Apple provide sign-in when you choose to use them.",
+  "privacy.providers.body": "Vercel hosts the website and provides its Web Analytics. PostHog provides the website’s product analytics. Supabase provides authentication, the account database (which also keeps contact form messages and short links) and account deletion processing. Email services process account and support messages. These providers process data as needed to deliver their services, potentially outside your country. Account data is hosted in the Supabase Tokyo region. GitHub keeps the encrypted daily backups of the database, which may be stored outside Japan. Google and Apple provide sign-in when you choose to use them.",
   "privacy.retention.title": "Storage and deletion",
-  "privacy.retention.body": "We keep account data while your account exists. In Account, choose Delete account and confirm your password (or, for an account that signs in with Google or Apple, sign in with it again) to permanently delete your authentication account and associated server data. For an account that uses Sign in with Apple, we also ask Apple to revoke the app’s access when it is deleted. Deletion cannot be undone. Separate guest records are not deleted. Technical logs and any provider backups may remain for their retention periods and are not available through the app. Support messages, by email or the contact form, are kept only as needed to handle your request and follow-up. Contact form messages sent while signed in are deleted with your account, and we delete any message on request.",
+  "privacy.retention.body": "We keep account data while your account exists. In Account, choose Delete account and confirm your password (or, for an account that signs in with Google or Apple, sign in with it again) to permanently delete your authentication account and associated server data. For an account that uses Sign in with Apple, we also ask Apple to revoke the app’s access when it is deleted. Deletion cannot be undone. Separate guest records are not deleted. Technical logs, and any backups the providers make for themselves, may remain for the providers’ own retention periods and are not available through the app. Support messages, by email or the contact form, are kept only as needed to handle your request and follow-up. Contact form messages sent while signed in are deleted with your account, and we delete any message on request.\nOnce a day we make a backup of the database, in case data is lost. It contains accounts (email address, hashed password, and what Google or Apple sent at sign-in), settings, algorithms, selections, solves and practice times, contact form messages and short links. It does not contain sign-in sessions. The backup is encrypted, and GitHub keeps it for 30 days, then deletes it. Only we can open it, and we use it only to put lost data back. What is deleted, such as your account or a short link you ask us to delete, is gone from these backups within 30 days of its deletion.",
   "privacy.choices.title": "Your choices",
   "privacy.choices.body": "You can use practice features without creating an account. To remove guest records, clear this website’s stored data or delete the iOS app and its data. To request access to or correction of your personal data, contact gactocat@gmail.com. Do not send your password.",
   "privacy.changes.title": "Policy updates",
@@ -864,6 +869,8 @@ const en = {
   'solve.share.copyFailed': 'The link could not be copied',
   'solve.link.name': 'Shared solve',
   'solve.link.broken': 'This link to a solve could not be read. It may have been cut short when it was copied.',
+  'solve.link.unavailable': 'This link could not be opened just now. Please try again in a moment.',
+  'solve.link.reload': 'Try again',
   'solve.link.home': 'Open CFOP Trainer',
   'practice.session.attempts': 'Attempts',
   'practice.link.name': 'Shared practice',
@@ -886,8 +893,10 @@ const en = {
   'solve.stage.f2l2': 'F2L2',
   'solve.stage.f2l3': 'F2L3',
   'solve.stage.f2l4': 'F2L4',
-  'solve.stage.layer1': 'Layer 1',
-  'solve.stage.layer2': 'Layer 2',
+  'solve.stage.lbl1': 'LBL1',
+  'solve.stage.lbl2': 'LBL2',
+  'solve.stage.m2l1': 'M2L1',
+  'solve.stage.m2l2': 'M2L2',
   'solve.stage.lbl': 'LBL',
   'solve.stage.m2l': 'M2L',
   'solve.stage.oll': 'OLL',
@@ -1013,7 +1022,7 @@ const en = {
   "help.dev.timeScale": "Shows times scaled for screenshots, recognition (**Recog**) and execution (**Exec**) each by its own percentage: results, records, averages, Stats, stages, the timer while it runs, replays, share images, shared links and posts to X.\n- **A stage**: its Recog and Exec each by theirs, its time the two added; a solve's time is its stages' added. The recognition's share, TPS and averages are worked out from the times shown.\n- **Practice**: the recognition by Recog, the time (first move to last) and its timeline by Exec.\n- **A time not split in two** (a solve timed by hand, practice without recognition) goes by **Exec**.\n- **Shared links and posts to X** give the times as shown, as the image does; a link opened shows its times as they are, whoever opens it.\n- **The records do not change**: they keep the times measured. The inspection and the dates stay as they are.\n- It works only while developer mode is on; turned off, times show at 100 %. Kept on this device only.",
   "help.dev.reset": "Deletes everything the app keeps, so it opens as for someone visiting for the first time. It cannot be undone.\n- **On this device**: settings (theme, language, holding, practice and solve settings, AUF display), algorithms and stars, practice and solve records, smart cube solves and the cubes it remembers, developer mode, the sign-in and the offline cache.\n- **Signed in**: the account's solves, settings, algorithms and stars and practice records are deleted first, then it is signed out. The account itself stays.",
   "help.dev.testCube": "A smart cube made in software, to try the smart cube screens without one.\nConnect it, and a panel appears to turn it with buttons, keys or a sequence of moves.",
-  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **First two layers**: **F2L** as above; **LBL** the four corners, then the four edges; **M2L** the edges, then the corners. LBL and M2L put in a piece at a time, the shortest that keeps the cross and the pieces in, with no wasted moves.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. **Human-like** makes it less even, as a person's solve: each stage's Recog and TPS drawn around the set ones (each pair differently, now and then one seen ahead), short hitches, fast triggers, and wasted moves (an extra U before a pair, a slot lifted out first, an AUF tried the wrong way); the averages stay near the set values. **Strong** strays further. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
+  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **First two layers**: **F2L** as above; **LBL** the four corners (LBL1), then the four edges (LBL2); **M2L** the edges (M2L1), then the corners (M2L2). LBL and M2L put in a piece at a time, the shortest that keeps the cross and the pieces in, with no wasted moves.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. **Human-like** makes it less even, as a person's solve: each stage's Recog and TPS drawn around the set ones (each pair differently, now and then one seen ahead), short hitches, fast triggers, and wasted moves (an extra U before a pair, a slot lifted out first, an AUF tried the wrong way); the averages stay near the set values. **Strong** strays further. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
   "stats.activity": "Activity",
   "stats.summary": "Summary",
   "stats.records": "Records",
@@ -1416,7 +1425,7 @@ const ja: Messages = {
   "privacy.operator.title": "運営者",
   "privacy.operator.body": "CFOP Trainer は gactocat が運営しています。プライバシーやデータに関するお問い合わせは gactocat@gmail.com までご連絡ください。",
   "privacy.data.title": "取り扱うデータ",
-  "privacy.data.body": "未ログインの場合、設定・アルゴリズム・選択ケース・タイムは、お使いのブラウザーまたはアプリ内に保存されます。\nアカウントを作成すると、認証のために Supabase がメールアドレスとパスワードを処理します。アカウント ID・設定・アルゴリズム・選択ケース・タイムはサーバーに保存されます。ログインを維持するため、認証情報を端末に保存します。iOS アプリでは Keychain を使用します。ログイン中は、オフラインでも使えるよう、設定・アルゴリズム・選択ケース・練習のタイムの控えを端末にも保存します。控えは、ログアウトまたはアカウントの削除で消えます。まだ送っていない変更は、次にログインして送るまで、そのアカウントのものとして端末に残ります。\nGoogle または Apple でログインすると、そのサービスが本人を確認し、メールアドレスとそのサービスでのアカウントの識別子、サービスによっては名前とプロフィール画像を Supabase に送ります。Apple の「メールを非公開」を使うと、Apple が作る中継用のアドレスだけを受け取ります。確認済みの同じメールアドレスのアカウントがすでにある場合は、新しく作らずにそのアカウントにログインします。Google と Apple には設定・アルゴリズム・タイムを送りません。ログインそのものには、各社のプライバシーポリシーが適用されます。\nスマートキューブをつないだとき、Bluetooth はキューブとの通信にだけ使います。キューブの識別子 (MAC アドレスなど)・前回つないだキューブは端末の中にだけ保存し、送信しません。ログイン中に記録したソルブとケースの練習の記録は、キューブが読み取った回転を含め、ほかのタイムと同じくアカウントに保存します。\nソルブをリンクで共有すると、リンクそのものにソルブの中身 (スクランブル、回した手順とその時間、タイム) が入ります。練習の 1 回分をリンクで共有すると、ケース、アルゴリズム、タイムと認識時間、スマートキューブを使ったときは回した手順とその時間が入ります。リンクを知っている人は誰でもその中身を見られます。リンクはサーバーに保存しないため、一度共有したリンクを取り消すことはできません。\nホスティング・認証サービスは、運用と安全性の確保のため、IP アドレスやアクセスログなどの技術情報を処理します。サポートへのメールには、送信元アドレスとお送りいただいた内容が含まれます。お問い合わせのフォームで送ると、書いた内容・種類・返信先のメールアドレス (ログイン中はアカウントのアドレス)・ログイン中はアカウント ID と、フォームに表示した端末とアプリの情報 (外さなかった場合。アプリの版またはビルド、OS とブラウザー、端末の機種、言語、テーマ、画面の大きさ、ログインしているか、つないでいるスマートキューブのブランドと機種、直近のエラーの文言、直前に開いていたページ) を保存し、返信と不具合の修正にだけ使います。送りすぎを防ぐため、接続元の IP アドレスから作った短いハッシュを 1 時間ほど保存します。\nWeb サイトでは、利用状況を計測サービスに送ります。内容は「Web サイトの利用状況の計測 (外部送信)」のとおりです。iOS アプリでは計測しません。",
+  "privacy.data.body": "未ログインの場合、設定・アルゴリズム・選択ケース・タイムは、お使いのブラウザーまたはアプリ内に保存されます。\nアカウントを作成すると、認証のために Supabase がメールアドレスとパスワードを処理します。アカウント ID・設定・アルゴリズム・選択ケース・タイムはサーバーに保存されます。ログインを維持するため、認証情報を端末に保存します。iOS アプリでは Keychain を使用します。ログイン中は、オフラインでも使えるよう、設定・アルゴリズム・選択ケース・練習のタイムのコピーを端末にも保存します。このコピーは、ログアウトまたはアカウントの削除で消えます。まだ送っていない変更は、次にログインして送るまで、そのアカウントのものとして端末に残ります。\nGoogle または Apple でログインすると、そのサービスが本人を確認し、メールアドレスとそのサービスでのアカウントの識別子、サービスによっては名前とプロフィール画像を Supabase に送ります。Apple の「メールを非公開」を使うと、Apple が作る中継用のアドレスだけを受け取ります。確認済みの同じメールアドレスのアカウントがすでにある場合は、新しく作らずにそのアカウントにログインします。Google と Apple には設定・アルゴリズム・タイムを送りません。ログインそのものには、各社のプライバシーポリシーが適用されます。\nスマートキューブをつないだとき、Bluetooth はキューブとの通信にだけ使います。キューブの識別子 (MAC アドレスなど)・前回つないだキューブは端末の中にだけ保存し、送信しません。ログイン中に記録したソルブとケースの練習の記録は、キューブが読み取った回転を含め、ほかのタイムと同じくアカウントに保存します。\nソルブをリンクで共有すると、リンクからソルブの中身 (スクランブル、回した手順とその時間、タイム) を見られます。練習の 1 回分をリンクで共有すると、ケース、アルゴリズム、タイムと認識時間、スマートキューブを使ったときは回した手順とその時間が入ります。リンクを知っている人は誰でもその中身を見られます。リンクが 60 文字を超えるときは、「共有」を押した時点でこの中身と共有した日時をサーバーに保存し、代わりに短いリンクを渡します。誰が共有したかは保存しないため、アカウントを削除しても消えません。短いリンクの削除を希望するときは、「問い合わせ」からそのリンクをお送りください。短くしないリンクは、中身がリンクそのものに入り、サーバーには保存しないため、一度共有すると取り消せません。\nホスティング・認証サービスは、運用と安全性の確保のため、IP アドレスやアクセスログなどの技術情報を処理します。サポートへのメールには、送信元アドレスとお送りいただいた内容が含まれます。お問い合わせのフォームで送ると、書いた内容・種類・返信先のメールアドレス (ログイン中はアカウントのアドレス)・ログイン中はアカウント ID と、フォームに表示した端末とアプリの情報 (外さなかった場合。アプリの版またはビルド、OS とブラウザー、端末の機種、言語、テーマ、画面の大きさ、ログインしているか、つないでいるスマートキューブのブランドと機種、直近のエラーの文言、直前に開いていたページ) を保存し、返信と不具合の修正にだけ使います。フォームと短いリンクの使いすぎを防ぐため、接続元の IP アドレスから作った短いハッシュを 1 時間ほど保存します。\nWeb サイトでは、利用状況を計測サービスに送ります。内容は「Web サイトの利用状況の計測 (外部送信)」のとおりです。iOS アプリでは計測しません。",
   "privacy.data.vercelPolicy": "Vercel のプライバシーポリシー",
   "privacy.analytics.posthogPolicy": "PostHog のプライバシーポリシー",
   "privacy.analytics.title": "Web サイトの利用状況の計測 (外部送信)",
@@ -1424,9 +1433,9 @@ const ja: Messages = {
   "privacy.purpose.title": "利用目的",
   "privacy.purpose.body": "練習機能の提供、本人認証、アカウントの同期、登録確認・パスワード再設定メールの送信、お問い合わせ対応、安全性の維持、Web サイトの利用状況の把握に利用します。アクセス解析は、「Web サイトの利用状況の計測 (外部送信)」のとおり Web サイトで Vercel Web Analytics と PostHog により行い、iOS アプリでは行いません。広告は組み込んでおらず、他のアプリやサイトをまたぐ追跡は行いません。個人情報を販売しません。",
   "privacy.providers.title": "利用するサービス",
-  "privacy.providers.body": "Web サイトの配信とアクセス解析には Vercel、Web サイトの操作の計測には PostHog、認証・アカウントデータ (お問い合わせのフォームの内容を含みます) の保存・削除処理には Supabase を利用します。アカウントやサポートに関するメールはメールサービスを通じて処理されます。サービス提供に必要な範囲で、居住国以外でデータが処理される場合があります。アカウントデータの保存先は Supabase の東京リージョンです。Google または Apple でのログインを選んだ場合は、そのサービスがログインを提供します。",
+  "privacy.providers.body": "Web サイトの配信とアクセス解析には Vercel、Web サイトの操作の計測には PostHog、認証・アカウントデータ (お問い合わせのフォームの内容と短いリンクを含みます) の保存・削除処理には Supabase を利用します。アカウントやサポートに関するメールはメールサービスを通じて処理されます。サービス提供に必要な範囲で、居住国以外でデータが処理される場合があります。アカウントデータの保存先は Supabase の東京リージョンです。毎日作る暗号化したデータベースのバックアップは GitHub に保存し、保存場所は日本国外になる場合があります。Google または Apple でのログインを選んだ場合は、そのサービスがログインを提供します。",
   "privacy.retention.title": "保存と削除",
-  "privacy.retention.body": "アカウントが存在する間、アカウントデータを保存します。「アカウント」の「アカウントを削除」からパスワードを確認すると (Google または Apple でログインするアカウントでは、もう一度そのサービスでログインすると)、認証アカウントと関連するサーバーデータを完全に削除します。Sign in with Apple を使うアカウントを削除するときは、Apple にもアプリのアクセスの取り消しを依頼します。削除は取り消せません。別途保存された未ログイン時のデータは削除されません。技術ログやサービス提供者のバックアップは、それぞれの保持期間中に残る場合があり、アプリからは利用できません。お問い合わせ (メールとフォーム) は、対応とその後の確認に必要な期間のみ保持します。ログイン中にフォームで送った内容はアカウントの削除とともに削除し、ご依頼があればいつでも削除します。",
+  "privacy.retention.body": "アカウントが存在する間、アカウントデータを保存します。「アカウント」の「アカウントを削除」からパスワードを確認すると (Google または Apple でログインするアカウントでは、もう一度そのサービスでログインすると)、認証アカウントと関連するサーバーデータを完全に削除します。Sign in with Apple を使うアカウントを削除するときは、Apple にもアプリのアクセスの取り消しを依頼します。削除は取り消せません。別途保存された未ログイン時のデータは削除されません。技術ログや、サービス提供者が独自に作るバックアップは、それぞれの保持期間中に残る場合があり、アプリからは利用できません。お問い合わせ (メールとフォーム) は、対応とその後の確認に必要な期間のみ保持します。ログイン中にフォームで送った内容はアカウントの削除とともに削除し、ご依頼があればいつでも削除します。\nデータが失われたときに備えて、1 日に 1 回、データベースのバックアップを作ります。バックアップには、アカウント (メールアドレス、ハッシュ化したパスワード、ログイン時に Google や Apple から受け取った情報)、設定、アルゴリズム、選択ケース、ソルブと練習のタイム、お問い合わせのフォームの内容、短いリンクが入ります。ログイン状態を保つための情報は入りません。バックアップは暗号化して GitHub に 30 日間保存し、その後削除します。開けるのは運営者だけで、失われたデータを元に戻すためにだけ使います。アカウントや、ご依頼で削除した短いリンクなど、削除したデータは、削除から 30 日以内にバックアップからもなくなります。",
   "privacy.choices.title": "利用者の選択",
   "privacy.choices.body": "アカウントを作成せずに練習機能を利用できます。未ログイン時の記録を削除するには、このサイトの保存データを消去するか、iOS アプリをデータごと削除してください。個人情報の確認や訂正については gactocat@gmail.com にご連絡ください。パスワードは送らないでください。",
   "privacy.changes.title": "ポリシーの変更",
@@ -1547,7 +1556,7 @@ const ja: Messages = {
   "account.choose": "アカウントの利用を始める方法を選んでください。",
   "account.offline": "オフラインで、端末の保存領域も使えないため、つながるまで閲覧のみです。",
   "account.offline.kept": "オフラインです。変更は端末に保存し、つながったら送ります。",
-  "account.error.load": "アカウントを読み込めませんでした。この端末にはまだ控えがありません。つながると自動で読み込みます。",
+  "account.error.load": "アカウントを読み込めませんでした。この端末にはまだデータのコピーがありません。つながると自動で読み込みます。",
   "account.stalled": "まだアカウントに保存できていません。保存をやり直しているので、このページを開いたままにしてください。",
   "account.stalled.kept": "まだアカウントに保存できていません。変更は端末にあり、保存をやり直しています。",
   "account.error.session": "ログイン状態を復元できませんでした。再ログインするか、ログアウトして未ログインでご利用ください。",
@@ -2120,6 +2129,8 @@ const ja: Messages = {
   'solve.share.copyFailed': 'リンクをコピーできませんでした',
   'solve.link.name': '共有されたソルブ',
   'solve.link.broken': 'このソルブのリンクを読み取れませんでした。コピーしたときに途中で切れた可能性があります。',
+  'solve.link.unavailable': 'いまこのリンクを開けませんでした。少し待ってから、もう一度お試しください。',
+  'solve.link.reload': 'もう一度試す',
   'solve.link.home': 'CFOP Trainer を開く',
   'practice.session.attempts': '各回の記録',
   'practice.link.name': '共有された練習',
@@ -2142,8 +2153,10 @@ const ja: Messages = {
   'solve.stage.f2l2': 'F2L2',
   'solve.stage.f2l3': 'F2L3',
   'solve.stage.f2l4': 'F2L4',
-  'solve.stage.layer1': 'Layer 1',
-  'solve.stage.layer2': 'Layer 2',
+  'solve.stage.lbl1': 'LBL1',
+  'solve.stage.lbl2': 'LBL2',
+  'solve.stage.m2l1': 'M2L1',
+  'solve.stage.m2l2': 'M2L2',
   'solve.stage.lbl': 'LBL',
   'solve.stage.m2l': 'M2L',
   'solve.stage.oll': 'OLL',
@@ -2269,7 +2282,7 @@ const ja: Messages = {
   "help.dev.timeScale": "スクリーンショット用に、タイムを認識 (**Recog**) と実行 (**Exec**) に分けて、それぞれの % で表示します。結果、記録、平均、Stats、段階、計測中の時計、再生、共有画像、共有リンク、X への投稿が対象です。\n- **段階**: Recog と Exec をそれぞれの % で変え、Time はその和にします。ソルブのタイムは段階の合計です。Recog の割合、TPS、平均は表示する時間で計算し直します。\n- **練習**: Recog は Recog の %、タイム (最初の手から最後の手まで) とタイムラインは Exec の % です。\n- **Recog と Exec に分けられないタイム** (手で計ったソルブ、Recog を計っていない練習) は **Exec** の % で変えます。\n- **共有リンクと X への投稿**も、共有画像と同じく表示する時間で作ります。リンクを開いたページは、見る人の設定によらず、リンクの時間をそのまま出します。\n- **記録は変えません**。測ったタイムのままです。Inspection と日時も変えません。\n- 開発者モードがオンのときだけ効き、オフにすると 100 % で表示します。この端末だけに保存します。",
   "help.dev.reset": "アプリが保存しているものをすべて消し、初めて来た人と同じ状態にします。元に戻せません。\n- **この端末**: 設定 (テーマ、言語、持ち方、練習とソルブの設定、AUF の表示)、アルゴリズムと ★、練習とソルブの記録、スマートキューブのソルブと覚えているキューブ、開発者モード、ログイン、オフライン用のキャッシュ。\n- **ログイン中**: 先にアカウントのソルブの記録、設定、アルゴリズムと ★、練習の記録を消し、サインアウトします。アカウント自体は残ります。",
   "help.dev.testCube": "本物がなくてもスマートキューブの画面を試せる、ソフトウェアのスマートキューブです。\n接続すると、ボタン、キーボード、手順の入力で回せるパネルが出ます。",
-  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **First two layers**: **F2L** は上のとおりです。**LBL** は 1 段目のコーナー 4 つ、次に 2 段目のエッジ 4 つ、**M2L** はエッジが先でコーナーが後です。LBL と M2L は 1 つずつ、十字とそろったピースを崩さない最短の手順で入れ、無駄な手は混ぜません。\n- **OLL、PLL**: スター付きのアルゴリズム (なければアプリのアルゴリズム) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
+  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **First two layers**: **F2L** は上のとおりです。**LBL** は 1 段目のコーナー 4 つ (LBL1)、次に 2 段目のエッジ 4 つ (LBL2)、**M2L** はエッジ (M2L1) が先でコーナー (M2L2) が後です。LBL と M2L は 1 つずつ、十字とそろったピースを崩さない最短の手順で入れ、無駄な手は混ぜません。\n- **OLL、PLL**: スター付きのアルゴリズム (なければアプリのアルゴリズム) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
   "stats.activity": "練習量",
   "stats.summary": "概要",
   "stats.records": "記録",

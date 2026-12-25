@@ -36,12 +36,12 @@ const APP_ORIGINS = ['capacitor://localhost'];
 const BODY_MAX = 32 * 1024;
 const TIMEOUT_MS = 10000;
 
-/** The connection's address as 16 hex digits, changing every day; null without one. */
-export async function senderHash(request: Request, now: Date): Promise<string | null> {
+/** The connection's address as 16 hex digits, changing every day and by what it is `for`; null without one. */
+export async function senderHash(request: Request, now: Date, scope = 'cfop-inquiry'): Promise<string | null> {
   const address = request.headers.get('x-real-ip')?.trim() || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   if (!address) return null;
   const day = now.toISOString().slice(0, 10);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`cfop-inquiry:${day}:${address}`));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${scope}:${day}:${address}`));
   return [...new Uint8Array(digest).slice(0, 8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 

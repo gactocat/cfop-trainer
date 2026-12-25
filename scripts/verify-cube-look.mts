@@ -12,11 +12,14 @@
 //   edges, their materials lit (the program `cube-look`, compiled without
 //   an error), the floating hints flat and unlit, no shader compiled twice,
 //   and the body repainted when the theme turns dark; an F2L case's cube has
-//   its ignored stickers in the ignored grey, lit;
+//   its ignored stickers in the ignored grey, lit, and the picture shown
+//   until it is drawn (lib/lit-cube.ts) in the same colours, in both themes;
 // - on a software renderer (SwiftShader's name), the same cubes flat and
 //   unlit, as the look called A2;
 // - on PowerVR (its name), with the page load's even pick stood in, e or A2
 //   as above, and no program of the other look (Chromium only).
+// The picture before an F2L case's cube is lit where the cube will be: on a
+// software renderer it is flat from the second page load on (cubesLit).
 // In Chromium and in WebKit (the iOS app's engine) where it has WebGL.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type Page } from 'playwright';
@@ -54,6 +57,12 @@ function standIn([name, pick]: [string, number | null]) {
     const create = proto.createProgram;
     proto.createProgram = function (this: WebGLRenderingContext) { w.__programsMade++; return create.call(this); };
   }
+  // The first picture shown in place of a case's 3D cube.
+  const seen = window as unknown as { __picture?: string };
+  new MutationObserver((_, observer) => {
+    const svg = document.querySelector('[data-ui="CaseDetail.cube"] [data-case-morph] svg');
+    if (svg) { seen.__picture = svg.outerHTML; observer.disconnect(); }
+  }).observe(document, { childList: true, subtree: true });
   const devtools = new EventTarget();
   devtools.addEventListener('observe', (event) => {
     const detail = (event as CustomEvent).detail;
@@ -146,6 +155,54 @@ const bodiesIn = (page: Page, hex: string) => page.evaluate(async ([hex, zRangeS
   return [...colours].join(' ');
 }, [hex, zRange.toString()] as const);
 
+/**
+ * How far the picture shown before a case's 3D cube is from the cube as
+ * drawn (levels of 255): at the middle of its stickers the most, and over
+ * the whole of it on average.
+ */
+async function pictureOff(page: Page): Promise<{ stickers: number; mean: number }> {
+  const figure = page.locator('[data-ui="CaseDetail.cube"] [data-case-morph]');
+  const cube = (await figure.screenshot()).toString('base64');
+  const centres = await figure.evaluate((host) => {
+    const over = document.createElement('div');
+    over.id = 'picture-over';
+    over.innerHTML = (window as unknown as { __picture: string }).__picture;
+    const box = host.getBoundingClientRect();
+    over.style.cssText = `position:fixed;left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
+    document.body.append(over);
+    (host as HTMLElement).style.opacity = '0';
+    // The stickers are the filled shapes after the piece edges' stroke.
+    const paths = [...over.querySelectorAll('path')];
+    const from = paths.findIndex((path) => path.getAttribute('fill') === 'none') + 1;
+    return paths.slice(from, from + 27).map((path) => {
+      const { x, y, width, height } = path.getBoundingClientRect();
+      return [Math.round(x + width / 2 - box.x), Math.round(y + height / 2 - box.y)];
+    });
+  });
+  const picture = (await figure.screenshot()).toString('base64');
+  const off = await page.evaluate(async ([a, b, centres]) => {
+    const pixels = async (png: string) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height);
+    };
+    const [one, two] = [await pixels(a), await pixels(b)];
+    const at = (i: number) => Math.max(...[0, 1, 2].map((c) => Math.abs(one.data[i + c] - two.data[i + c])));
+    let sum = 0;
+    for (let i = 0; i < one.data.length; i += 4) sum += at(i);
+    return { stickers: Math.max(...centres.map(([x, y]) => at((y * one.width + x) * 4))), mean: sum / (one.data.length / 4) };
+  }, [cube, picture, centres] as const);
+  await page.evaluate(() => {
+    document.getElementById('picture-over')?.remove();
+    document.querySelector<HTMLElement>('[data-ui="CaseDetail.cube"] [data-case-morph]')!.style.opacity = '';
+  });
+  return off;
+}
+const pictureLit = (page: Page) => page.evaluate(() => (window as unknown as { __picture?: string }).__picture?.includes('data-lit') ?? null);
+
 async function open(browser: Browser, renderer: Renderer, path: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block' });
   await context.addInitScript(standIn, [RENDERERS[renderer], PICK[renderer] ?? null] as [string, number | null]);
@@ -172,7 +229,9 @@ async function check(type: BrowserType, renderer: Renderer) {
 
     // A PLL case: Play turns its picture into a 3D cube with the hidden top rows' hints.
     const pll = await open(browser, renderer, '/pll/T');
-    await pll.page.locator('[data-ui="AlgorithmRow.play"]').first().click();
+    // By its own click: Playwright's WebKit finds the page's root over it.
+    await pll.page.locator('a[data-ui="CaseDetail.practice"]').waitFor();
+    await pll.page.locator('[data-ui="AlgorithmRow.play"]').first().evaluate((play) => (play as HTMLElement).click());
     const t = await cubeFacts(pll.page, '#babac1');
     assert.deepEqual(pll.errors, [], `${where} /pll/T: errors`);
     assert.ok(t.stickers.count >= 54, `${where}: stickers ${t.stickers.count}`);
@@ -210,6 +269,18 @@ async function check(type: BrowserType, renderer: Renderer) {
     assert.ok(f.ignored.count >= 9, `${where}: the ignored stickers in the ignored grey (${f.ignored.count})`);
     assert.ok(f.ignored.lit.every((on) => on === lit), `${where}: the ignored stickers ${lit ? 'lit' : 'unlit'}`);
     assert.equal(f.stickers.maxZ, lit ? STICKER_HEIGHT : 0, `${where}: F2L stickers`);
+    // The picture before it: in the cube's colours.
+    if (lit) for (const theme of ['light', 'dark']) {
+      await f2l.page.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, theme);
+      await f2l.page.waitForTimeout(500);
+      const off = await pictureOff(f2l.page);
+      console.log(`  ${where}: ${theme}, the picture before the cube off by ${off.stickers} at a sticker's middle at most, ${off.mean.toFixed(1)} on average`);
+      assert.ok(off.stickers <= 10 && off.mean <= 5, `${where}: ${theme}, the picture before the cube is not in its colours`);
+    }
+    // On the next page load it is lit only where the cube is.
+    assert.equal(await f2l.page.evaluate(() => localStorage.getItem('cfop:cube-unlit:v1')), renderer === 'gpu' ? null : renderer === 'software' ? 'flat' : 'powervr', `${where}: what the device keeps`);
+    await f2l.page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await pictureLit(f2l.page), lit, `${where}: the picture before the next page load's cube ${lit ? 'lit' : 'flat'}`);
     await f2l.context.close();
     console.log(`  ${where}: ${lit ? 'lit, raised stickers, crisp pieces, flat unlit hints' : 'A2, flat and unlit'}; ${t.programs.made} programs on the PLL cube`);
     programsBy[where] = t.programs.keys.toSorted().join(' ');

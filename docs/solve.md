@@ -424,15 +424,18 @@ scramble orientation (only a solve decided in one turn gets that far).
 
 Many solvers do not pair up. LBL (layer by layer) puts the four corners
 round the cross in first, then the four edges between the layers; M2L
-(the middle layer first) the edges first, then the corners. Such a solve shows two stages in place of F2L1 to F2L4: Layer 1
-(the corners) and Layer 2 (the edges), in the order made, so LBL is
-Layer 1, Layer 2 and M2L Layer 2, Layer 1. They are green as the pairs
+(the middle layer first) the edges first, then the corners. Such a solve
+shows two stages in place of F2L1 to F2L4, numbered in the order made as
+the pairs are: LBL1 (the corners) and LBL2 (the edges), or M2L1 (the
+edges) and M2L2 (the corners). They are green as the pairs
 are, and have no slot colours under their names. Everything that shows
 the stages follows: the table (its rows, play, the share under the time),
 the replay's line and its names (where the names would touch, the two
 share one LBL or M2L in place of F2L), the stage buttons, the share image
 and the link's card (its band's F2L reads LBL or M2L). The names are not
-translated.
+translated. They were Layer 1 (the corners) and Layer 2 (the edges) before;
+the server still reads `layer1` and `layer2` in a share image's request, as
+installed apps send them (`withLayerNames` in `lib/share-image/payload.ts`).
 
 How it is read (`lib/solve/two-layer-method.ts`): between the end of the
 cross and the end of the first two layers, the first state with the cross
@@ -699,8 +702,10 @@ dialog (`AppModal`) of three, on every device.
 Post to X, on every device, opens X's post with its text filled in and
 nothing else: no share sheet and no wait for the image. The text is the
 time as the big timer writes it and the solve's link on the next line
-(`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app/s?d=…`, see
-Share link below; the site's address for a record that has no link), in
+(`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app/s/ab3dE9xK`,
+or `https://cfop.app/s?d=…` where the link is short enough or no short one
+could be had, see Share link below; the site's address for a record that
+has no link), in
 every language; X counts the link as 23 characters however long it is,
 and shows its card (the solve's image, 1.91:1) under the post. The option
 is a link to `https://x.com/intent/post?text=…` opened in a new tab, so the
@@ -735,7 +740,8 @@ link, a computer's Share went straight to the share sheet or a download,
 with no dialog.
 
 Copy link, on both, copies the solve's link; its icon turns to a check for
-a moment and the dialog stays, so nothing moves.
+a moment and the dialog stays, so nothing moves. Pressed while the short link
+is on its way, it waits for it a second at most, then copies the long one.
 
 The server draws the image (`POST /api/share-image`, `lib/share-image/`),
 so it is the same from every device and window: an image drawn on the
@@ -751,10 +757,10 @@ nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
 most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
 stages' columns as wide as their widest figure, and the moves' lines
 counted so seven stages fit (a smaller size for very long moves). The
-cube is drawn flat in the app icon's shape with its three layers in line
-(the icon turns its top layer a little; here the thin gaps would read
-as a jagged step), in the icon's own frame (`public/logo.svg`'s
-viewBox, so its proportions stay the icon's), as Satori has no WebGL. The
+cube is the page's own 3D cube, its light and rims, seen as the app's icon
+is (The cube on the images, below); an OLL's or PLL's image has none, its
+case drawn from above as the lists draw it, as a cube would hide the back
+and left strips a PLL is told by. The
 time's thousandths stand on the whole seconds' line: each part is a box of
 its own size, set down by what it lacks of the full size, as Satori lines
 up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
@@ -766,6 +772,42 @@ JP or SC for the few Japanese and Chinese characters the image can have
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows
 `capacitor://localhost`).
+
+#### The cube on the images
+
+Satori has no WebGL, but the 3D cube's camera and light never change, so a
+sticker of one colour in one place always looks the same. The cube is
+drawn once with real WebGL, for each theme with no stickers and with every
+sticker in one colour (the six and the ignored grey), as
+`src/images/share-cube/{solve,f2l}-{dark,light}.png` (615 x 600 a cube, about
+550 KB a file; an image reads the one it needs), and the server copies each
+of the 27 stickers in view from the cube of its colour (`cube-pieces.ts`;
+`png.ts` reads and writes the PNGs with Node's zlib). The picture is then made smaller to the very pixels its
+place on the image takes, by averaging, so Satori draws it as it is: 233
+high on a solve's image with stages, 291 on one timed by hand, 254 on a
+link's card (222 with a scramble of two lines), 85 on an F2L attempt's
+image and 198 on its card. These are the heights of the logo's frame,
+which the picture has: the cube stands in it as high as the flat drawing
+before it did, and is seen from the icon's angle, 24 degrees from above
+and 52.5 round from the front, with little perspective.
+
+A solve's cube has its top layer turned 15 degrees, as the icon's is; an
+F2L case's is not turned (`TOP_TURN`), as its pair must line up with its
+slot to be read. The flat drawing's turn looked jagged and was taken out on
+2026-12-09; drawn in 3D it reads as a turning layer, and the owner chose it
+for solves on 2026-12-25: do not line it up again.
+
+`scripts/make-share-cube.mts` makes the pieces from a running app, on a
+machine with a GPU: run it again when the 3D cube's look, colours or angle
+change (`cube-look.ts`, `cube-shader-patch.ts`, `cube-colors.ts`, the view in
+`scripts/share-cube-render.mts`), and look at the files.
+`scripts/verify-share-cube.mts` (CI) fails until that is done: it sets the
+page's cube to scrambles, solved cubes, F2L and OLL cases in several holdings and both themes, a solve's
+with its top layer turned, draws it by WebGL and compares it with the cube
+made of pieces at three sizes, then looks for that cube, pixel for pixel,
+in the images the server draws. It also runs on a software renderer (CI's), told to the app as a GPU, as the
+app would draw its cube flat there; `--gpu` uses the machine's own and
+`--out <dir>` keeps the pairs.
 
 On a phone the image goes to the Web Share API with the file where the
 browser takes files, and is saved (downloaded) where it does not, or where
@@ -779,8 +821,12 @@ for a few seconds, over what is below, so nothing moves.
 ### Share link
 
 A solve's link, `https://cfop.app/s?d=<data>`, carries the solve itself,
-so whoever opens it sees it without an account and without any database:
-nothing is stored when a link is made, and a link cannot be taken back.
+so whoever opens it sees it without an account and without any database,
+and such a link cannot be taken back. One over 60 characters (a smart
+cube's) is kept in the database when Share is pressed and given as a short
+one, `https://cfop.app/s/ab3dE9xK`, which opens the same page:
+[Short share links](share-links.md). What follows is the long form, which
+both are made of.
 `lib/solve/solve-link.ts` writes and reads it (`encodeSolveLink`,
 `decodeSolveLink`). The data is bits, most significant first, made into
 bytes (the last filled with zeros) and then base64url without padding. It
@@ -891,12 +937,18 @@ kind (CFOP, Cross, F2L, LL), read from the link. A link that cannot be
 read shows a short note and the way to the top page. The page is drawn on
 request (the one page not prerendered), so its metadata carries the solve:
 its title is the kind and the time (`CFOP 12.345 — CFOP Trainer`), it is
-not indexed, and its Open Graph and X card image is `/api/solve-card?d=…`,
+not indexed, and its Open Graph and X card image is `/api/solve-card?d=…&v=…`,
 the share image's card laid out 1200 x 630 (1.91:1, X's large card) in
 English and the dark theme: the scramble across the top, the cube beside
 the time, its figures and the stages' times as a band (the four pairs as
-one F2L, the two layers as one LBL or M2L). The same data gives the same image, so it is cached for a year
-(`immutable`). `robots.txt` disallows `/api/` but allows `/api/solve-card`:
+one F2L, the two layers as one LBL or M2L). The same address gives the same image, so it is cached for a year
+(`immutable`). `v` is the drawing's version, a hash of `lib/share-image/`,
+the images' fonts, cube and logo taken at each build (`next.config.ts`,
+`card-address.ts`), so a changed drawing has a new address and no cache
+gives the old picture for it; an address with no version or another is led
+to the current one (307, not cached). That is also how the Share dialog
+asks for the card ahead, so an app from before asks for the right one. What
+X and others keep of a post already made stays as it was. `robots.txt` disallows `/api/` but allows `/api/solve-card`:
 X's crawler obeys it, and shows the card without its image otherwise
 (`scripts/verify-card-images.mts`, CI). Both are web only (`.web.tsx`, `.web.ts`); the app's links
 point at https://cfop.app.
@@ -1296,7 +1348,8 @@ solves of each, every cross colour, CFOP and F2L-only, plain and human-like;
 a pair first, two or three pairs first then a layer at a time, two or
 three pieces of a layer then pairs, a slot lifted out and put back on the
 way; the stages, moves and replay with the layers in place of the pairs;
-and a share link of an LBL and an M2L solve read back the same.
+a share link of an LBL and an M2L solve read back the same; and the share
+image's stages by these names and by the ones apps from before send.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts
@@ -1326,7 +1379,7 @@ own. Each goes as a CFOP solve does: the scramble makes the cube as it would
 be just before that part, and the solve ends when that part is done. Their
 pages are CFOP's (`ModeSolve` with the mode): the same three screens,
 settings (per mode), smart cube guide and test cube. The result lists the
-mode's stages only (Cross; F2L1-4, or Layer 1 and 2; OLL and PLL) with the cross colour's
+mode's stages only (Cross; F2L1-4, or LBL1-2 or M2L1-2; OLL and PLL) with the cross colour's
 figure for the cross and F2L (not for the last layer, whose cross was
 there before), and the records (a page under it) are the mode's.
 

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,18 +49,24 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-review-prompt.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-errors.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-inquiry.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-share-link.mts
+      - name: Verify the short share links' migration in PGlite, installed outside the app
+        run: |
+          npm install --prefix /tmp/pglite --no-save @electric-sql/pglite@0.6.4
+          node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-db.mts /tmp/pglite
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
       - run: npm run build
       - run: node scripts/video-models.mjs .next/static .next/server public
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the card images, the list pages', solve pages' headers, the header logo, a translated page, the service worker, a press as a move starts, the cubes' look, a replay's timeline and the flat cube without WebGL against the built app
+      - name: Verify the card images and their cube, the list pages', solve pages' headers, the header logo, a translated page, the service worker, a press as a move starts, the cubes' look, a replay's timeline and the flat cube without WebGL against the built app
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
           curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
           node --import ./scripts/register-src-alias.mjs scripts/verify-card-images.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-share-cube.mts http://localhost:3000
           node scripts/verify-list-header.mts http://localhost:3000
           node scripts/verify-solve-header.mts http://localhost:3000
           node scripts/verify-header-logo.mts http://localhost:3000
@@ -69,10 +75,11 @@ jobs:
           node scripts/verify-deploy-watch.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
           node scripts/verify-cube-look.mts http://localhost:3000
-          node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000
+          node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-ja-phrases.mts http://localhost:3000
       - run: npm run build:ios:web
 
   # Solves and accounts, on a build with a stand-in Supabase (in the
@@ -91,14 +98,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, and practising offline
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, and short share links
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
           curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
           node scripts/verify-solves-reach-account.mts http://localhost:3000
           node scripts/verify-offline-account.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
       - run: npm run build:ios:web
       - name: Verify practising offline while signed in with the iOS app's web files
         run: node scripts/verify-offline-account.mts out

@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/share-link/route.web.ts": { "regions": ["hnd1"] },
+    "src/app/s/*/page.web.tsx": { "regions": ["hnd1"] }
+  },
   "crons": [
     { "path": "/api/supabase-keepalive", "schedule": "0 0 * * *" },
     { "path": "/api/supabase-keepalive", "schedule": "0 8 * * *" },

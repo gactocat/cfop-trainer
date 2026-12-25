@@ -11,15 +11,19 @@
 // browser, for each language: the URL follows the language shown (its browser
 // moves to its copy, one chosen in the settings moves there or out of it),
 // links stay in it, and a browser in another language is offered its own
-// once. A language without pages of its own stays on the English URL.
+// once. A language without pages of its own stays on the English URL. Before
+// all that, without the app: no case's caption names a colour, in any language.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { caseCaption } from '@/i18n/case-captions';
-import { MESSAGES } from '@/i18n/messages';
+import { LOCALES, MESSAGES, type Locale } from '@/i18n/messages';
 import { PAGE_WORDS } from '@/i18n/page-words';
 import { PATH_LOCALES, type PathLocale } from '@/i18n/path-locales';
 import { localePath, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { indexedPaths } from '@/lib/site-pages';
+import { F2L_IDS } from '@/types/f2l';
+import { OLL_IDS } from '@/types/oll';
+import { PLL_IDS } from '@/types/pll';
 
 const args = process.argv.slice(2);
 const BASE = (args.find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -34,7 +38,24 @@ const OWN: Record<PathLocale, RegExp> = {
 };
 const TAG: Record<PathLocale, string> = { ja: 'ja-JP', vi: 'vi-VN', fr: 'fr-FR' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
+const spaced = (text: string) => text.replace(/\u00a0/g, ' ');
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+/** A cube's colours, and the word colour, in each language. */
+const COLOURS: Record<Locale, RegExp> = {
+  en: /\b(?:colou?r|white|yellow|red|orange|blue|green|black)/i,
+  ja: /[色白黄赤橙青緑黒]|オレンジ/,
+  es: /(?<!\p{L})(?:color|blanc|amarill|roj|naranja|azul|verde|negr)/iu,
+  'zh-Hans': /[色白黄红橙蓝绿黑]/,
+  vi: /(?<!\p{L})(?:màu|trắng|vàng|đỏ|cam|xanh|đen)(?!\p{L})/iu,
+  fr: /(?<!\p{L})(?:couleur|blanc|jaune|rouge|orange|bleu|vert|noir)/iu,
+};
+for (const [practice, ids] of [['pll', PLL_IDS], ['oll', OLL_IDS], ['f2l', F2L_IDS]] as const) {
+  for (const id of ids) for (const locale of LOCALES) {
+    const caption = caseCaption(practice, id, locale);
+    assert.ok(caption && !COLOURS[locale].test(caption), `${practice} ${id} ${locale}: a caption names a colour: ${caption}`);
+  }
+}
 
 const problems: string[] = [];
 const paths = indexedPaths();
@@ -62,7 +83,9 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   const [, list, id] = /^\/(pll|oll|f2l)\/(.+)$/.exec(path) ?? [];
   if (list) {
     const caption = caseCaption(list as 'pll', decodeURIComponent(id), locale);
-    if (!caption || !unescape(html).includes(`>${caption}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
+    // Japanese is marked where it may wrap (components/Phrases.tsx).
+    const text = unescape(html).replace(/<span role="text" class="phrases">|<wbr\/>/g, '').replace(/(?<=。)<\/span><\/p>/g, '</p>');
+    if (!caption || !spaced(text).includes(`>${spaced(caption)}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
   }
   if (locale === 'en') {
     for (const [language, own] of Object.entries(OWN)) if (own.test(title + description)) problems.push(`${page}: ${language} in the English page's title or description`);

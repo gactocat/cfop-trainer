@@ -2,6 +2,7 @@
 
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import { Phrases } from './Phrases';
 import { Icon, Panel } from './ui';
 
 /** The book the page intros and the drills' guide bands are marked with. */
@@ -21,7 +22,7 @@ export function PageIntro({ title, text }: { title: string; text: MessageKey }) 
     <div data-ui="PageIntro" data-timer-hide="">
       <Panel title={title} icon={BOOK_ICON}>
         <div className="max-w-3xl space-y-1.5 px-1 text-pretty text-sm leading-6 text-zinc-600 [word-break:auto-phrase] dark:text-zinc-400">
-          {t(text).split('\n').map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+          {t(text).split('\n').map((paragraph, i) => <p key={i}><Phrases text={paragraph} /></p>)}
         </div>
       </Panel>
     </div>

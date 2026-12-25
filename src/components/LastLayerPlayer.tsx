@@ -24,13 +24,15 @@ interface LastLayerPlayerProps {
   holding?: CubeHolding;
   /** Told the player once it is on the page (and null when it is gone), to be played (CasePlayback). */
   onPlayer?: (player: PlayedPlayer | null) => void;
+  /** Told once a 3D cube has been drawn (without WebGL, drawn flat), so it can take the place of what stood for it. */
+  onDrawn?: () => void;
 }
 
 // Lists draw the last layer flat (FlatCase), no WebGL; cubing.js is loaded
 // for a 3D cube, or a 2D case the flat drawing cannot read (a player's own
 // notation). cubing.js's own controls are never shown.
 export function LastLayerPlayer({
-  practice, setupAlg, algorithm = '', size, className, view = '2d', holding: held, onPlayer,
+  practice, setupAlg, algorithm = '', size, className, view = '2d', holding: held, onPlayer, onDrawn,
 }: LastLayerPlayerProps) {
   const { t } = useT();
   const listHolding = useCaseHolding(practice);
@@ -38,7 +40,8 @@ export function LastLayerPlayer({
   const hostRef = useRef<HTMLDivElement>(null);
   // Read through a ref, so a new callback does not make a new player.
   const tell = useRef(onPlayer);
-  useEffect(() => { tell.current = onPlayer; });
+  const tellDrawn = useRef(onDrawn);
+  useEffect(() => { tell.current = onPlayer; tellDrawn.current = onDrawn; });
   // A player that stays empty on screen is made again (usePlayerWatch).
   const { generation, watch } = usePlayerWatch('LastLayerPlayer', () => ({ practice, setupAlg, algorithm, view, holding }));
   const [unread, setUnread] = useState<string | null>(null);
@@ -74,7 +77,7 @@ export function LastLayerPlayer({
       player.style.height = '100%';
       const shown = player;
       // A player told to its caller is played at once (CasePlayback): its first frame is never held.
-      unwatch = drawOnPage(shown, { view, atOnce: !!tell.current });
+      unwatch = drawOnPage(shown, { view, atOnce: !!tell.current, ...(tellDrawn.current && { onDrawn: () => tellDrawn.current?.() }) });
       // The 3D case shows the hidden top rows (back and left) beside it.
       if (view === '3d') unfollow = showHiddenTopRows(shown, mask ?? null);
       host.appendChild(player);

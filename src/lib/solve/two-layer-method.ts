@@ -2,7 +2,7 @@
 // (F2L), or a layer at a time. Many solvers do not pair up: LBL puts the
 // four corners round the cross first, then the four edges between the
 // layers; M2L the edges first, then the corners. Such a solve is shown as
-// Layer 1 and Layer 2 (in the order made) in place of F2L1 to F2L4.
+// LBL1 and LBL2, or M2L1 and M2L2, in place of F2L1 to F2L4.
 //
 // Between the end of the cross and the end of the first two layers, it
 // looks for the first state with the cross and all four corners in place

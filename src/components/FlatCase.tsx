@@ -16,6 +16,7 @@ import {
   type Face, type Sticker, type Vec,
 } from '@/lib/flat-cube';
 import { DEFAULT_HOLDING, FACE_COLOUR, holdingFrame, type CubeHolding } from '@/lib/smart-cube/holding';
+import { LIT_BODY, LIT_EDGE, LIT_FACES, LIT_IGNORED, LIT_SEAM, litColour, litGeometry } from '@/lib/lit-cube';
 import { LEDGE_RIM_OF_GAP, roundedRect, stripLedge } from '@/lib/ll-strip-ledge';
 
 /**
@@ -78,12 +79,15 @@ const CORNERS: Vec[] = [-1.5, 1.5].flatMap((x) => [-1.5, 1.5].flatMap((y) => [-1
  * front), as cubing.js's after its `x2`; the cube is drawn held `holding`,
  * in the 3D player's view (playerProjector).
  */
-export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label, onFail }: {
+export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label, onFail, lit = false }: {
   setup: string; holding?: CubeHolding; className?: string; label: string; onFail: () => void;
+  /** In the 3D cubes' light (lib/lit-cube.ts), as a case's page shows it until its 3D cube is drawn. */
+  lit?: boolean;
 }) {
   const state = useCase(setup, onFail);
   if (!state) return null;
   const colours = palette(holding);
+  if (lit) return <LitF2L state={state} colours={colours} className={className} label={label} />;
   const project = playerProjector(F2L_HALF);
   // The player's pieces are rounded a little (cube-look.ts), its outline as well.
   const shapes: Shape[] = [{ d: roundedHull(CORNERS.map(project), 0.07), className: BODY }];
@@ -98,6 +102,24 @@ export function FlatF2LCase({ setup, holding = DEFAULT_HOLDING, className, label
     }
   }
   return <Shapes shapes={shapes} half={F2L_HALF} className={className} label={label} />;
+}
+
+/** The same case in the 3D cubes' light. */
+function LitF2L({ state, colours, className, label }: { state: Sticker[]; colours: Record<Face, string>; className?: string; label: string }) {
+  const { outline, body, edges, stickers, rims } = litGeometry();
+  return (
+    <svg viewBox={`${-F2L_HALF} ${-F2L_HALF} ${2 * F2L_HALF} ${2 * F2L_HALF}`} className={className} data-lit=""
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
+      <path d={outline} className={LIT_SEAM} />
+      {LIT_FACES.map(([face]) => <path key={face} d={body[face]} className={LIT_BODY[face]} />)}
+      <path d={edges} fill="none" strokeWidth={0.024} strokeLinecap="round" className={LIT_EDGE} />
+      {stickers.map(({ face, pos, normal, d }, i) => {
+        const sticker = stickerAt(state, pos, normal);
+        return sticker.ll ? <path key={i} d={d} className={LIT_IGNORED[face]} /> : <path key={i} d={d} fill={litColour(face, colours[sticker.face])} />;
+      })}
+      {rims.map(({ d, stroke, opacity }, i) => <path key={`rim${i}`} d={d} fill="none" stroke={stroke} strokeOpacity={opacity} strokeWidth={0.018} strokeLinecap="round" />)}
+    </svg>
+  );
 }
 
 /**

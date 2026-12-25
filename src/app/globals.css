@@ -382,6 +382,12 @@ html[data-timer-focus] body > footer {
     opacity: calc(1 - var(--i) * 0.17);
   }
 }
+
+/* A last layer case's 3D cube as it takes the place of the case seen from above (CaseDetail). */
+@keyframes case-cube-in {
+  from { transform: scale(0.94); }
+}
+
 /* A Loader that waits a moment before it shows, so a short wait shows nothing. */
 @keyframes loader-in {
   from { opacity: 0; }
@@ -468,6 +474,17 @@ html[data-theme="dark"] [data-ui="ResultTime.judged"][data-look="best"] {
 @media (prefers-reduced-motion: reduce) {
   .eval-moment { display: none; }
   .eval-glow, .eval-pop { animation: none; }
+}
+
+/* A Japanese sentence wraps between its phrases (components/Phrases.tsx). A
+   browser that finds them itself (Chrome, word-break: auto-phrase) does so
+   as if the marks were not there; any other breaks at the marks, spaces and
+   punctuation, and inside a phrase only where one is longer than the line. */
+@supports (word-break: auto-phrase) {
+  .phrases wbr { display: none; }
+}
+@supports not (word-break: auto-phrase) {
+  .phrases { word-break: keep-all; overflow-wrap: anywhere; }
 }
 
 /* A press (lib/press-feedback.ts): whatever acts carries data-pressed while

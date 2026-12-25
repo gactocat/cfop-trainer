@@ -22,6 +22,7 @@ import { getDevModeSnapshot, subscribeDevMode } from '@/lib/dev-mode/dev-mode-se
 import { getDeveloperSnapshot, subscribeDeveloper } from '@/lib/dev-mode/developer-store';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
 import { getSnapshot as getCubeSettings } from '@/lib/smart-cube-settings-store';
+import { withoutShareLinkIds } from '@/lib/share-link/share-link';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { SITE_URL } from '@/lib/site-metadata';
 import { firstVisit, type FirstVisit } from '@/lib/visitor-type';
@@ -96,11 +97,12 @@ export interface AnalyticsEvents {
   solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean } & SmartCubeKind;
   solve_record_viewed: { mode: SolveMode };
   stats_opened: Record<string, never>;
-  share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link' }
-    | { kind: 'practice'; practice: Practice; from: 'result' | 'session' | 'record'; target: 'x' | 'image' | 'link' };
+  /** `short_link`: whether the link given was a short one (share-link/); none with `image`, which gives no link. */
+  share_image: { mode: SolveMode; from: From; target?: 'x' | 'image' | 'link'; short_link?: boolean }
+    | { kind: 'practice'; practice: Practice; from: 'result' | 'session' | 'record'; target: 'x' | 'image' | 'link'; short_link?: boolean };
   stage_optimal_opened: { stage: 'cross' | 'f2l' | 'oll' | 'pll'; moves_over_optimal: number };
   try_again: { mode: SolveMode; from: From | 'link' };
-  solve_link_viewed: { mode: SolveMode } | { kind: 'practice'; practice: Practice };
+  solve_link_viewed: ({ mode: SolveMode } | { kind: 'practice'; practice: Practice }) & { short_link: boolean };
   practice_attempt_viewed: { practice: Practice; scope: Scope };
   practice_time_viewed: { practice: Practice; cube: boolean };
   case_detail_viewed: { practice: Practice; case_id: string };
@@ -238,14 +240,15 @@ function flush() {
   }
 }
 
-/** URLs are sent as origin and path: queries carry record IDs, and the account page's hash sign-in tokens. */
+/** URLs are sent as origin and path: queries carry record IDs, and the account page's hash sign-in tokens. A short link's page is /s, in a path alone too ($pathname). */
 export function bare(value: unknown): unknown {
-  if (typeof value !== 'string' || !/^https?:\/\//.test(value)) return value;
+  if (typeof value !== 'string') return value;
+  if (!/^https?:\/\//.test(value)) return withoutShareLinkIds(value);
   try {
     const url = new URL(value);
     url.search = '';
     url.hash = '';
-    return url.href;
+    return withoutShareLinkIds(url.href);
   } catch {
     return value;
   }
@@ -263,9 +266,9 @@ export function knownCubeWords(): string[] {
   return [...Object.keys(macs), ...Object.values(macs), lastCube?.name ?? ''].filter((word) => word.length >= 4);
 }
 
-/** An error's text without an email address, an ID, or a smart cube's name or MAC. */
+/** An error's text without an email address, an ID, a short link's id, or a smart cube's name or MAC. */
 export function redact(text: string, cubeWords: readonly string[]): string {
-  let out = text;
+  let out = withoutShareLinkIds(text);
   for (const word of cubeWords) out = out.split(word).join('[cube]');
   return out.replace(EMAIL, '[email]').replace(UUID, '[id]').replace(MAC, '[mac]').replace(CUBE_NAME, '[cube]');
 }
@@ -292,11 +295,11 @@ export function scrub(properties: Record<string, unknown> | undefined) {
   }
   // Links in autocaptured clicks.
   if (typeof properties.$elements_chain === 'string') {
-    properties.$elements_chain = properties.$elements_chain.replace(/href="([^"]*)"/g, (_, href: string) => `href="${href.replace(/[?#].*$/, '')}"`);
+    properties.$elements_chain = properties.$elements_chain.replace(/href="([^"]*)"/g, (_, href: string) => `href="${withoutShareLinkIds(href.replace(/[?#].*$/, ''))}"`);
   }
   if (Array.isArray(properties.$elements)) {
     for (const element of properties.$elements as Record<string, unknown>[]) {
-      if (typeof element.attr__href === 'string') element.attr__href = element.attr__href.replace(/[?#].*$/, '');
+      if (typeof element.attr__href === 'string') element.attr__href = withoutShareLinkIds(element.attr__href.replace(/[?#].*$/, ''));
     }
   }
   // Heatmaps: points are kept per page URL.

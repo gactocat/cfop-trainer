@@ -5,6 +5,7 @@ import { useT } from '@/hooks/useT';
 import { startAccountSession } from '@/lib/account-session';
 import { holdAccountChanges, isWritable, reloadAccount } from '@/lib/persistence';
 import { practicePageOf } from '@/lib/practice-pages';
+import { isSharedPage } from '@/lib/share-link/share-link';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { BusyLabel, buttonClass, LoaderArea } from './ui';
@@ -59,12 +60,27 @@ export function WritableArea({ children, preview = false }: { children: ReactNod
   }}>{children}</fieldset>;
 }
 const NATIVE = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
+/** Only a build with the video reader has its pages. */
+const READER = process.env.NEXT_PUBLIC_VIDEO_READER === '1';
 // /pll/T, /oll/OLL-23, /f2l/F2L-20; not the random practice.
 const CASE_PAGE = /^\/(pll|oll|f2l)\/(?!random\/?$)[^/]+\/?$/;
 // /pll, /oll, /f2l.
 const LIST_PAGE = /^\/(pll|oll|f2l)\/?$/;
 
 export function AccountBoundary({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // Public pages remain available even when account access fails. /account is
+  // the top page with the account dialog open. Solves from a scramble keep
+  // their records on the device, so they never wait for the account either.
+  // One in front of the camera is as those from a scramble.
+  // A shared link's page waits by itself (SharedSolvePage), so the server
+  // reaches the page and can answer 404 for a link that is not there.
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || (READER && pathname.startsWith('/camera-solve')) || isSharedPage(pathname)) return children;
+  return <AccountGate>{children}</AccountGate>;
+}
+
+/** What waits until the session is known and the account has loaded. */
+export function AccountGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const state = usePersistence();
   const { t } = useT();
@@ -73,9 +89,6 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // while the account loads, the page waits with the Loader, shown only
   // after a moment; the sign-in link is for an account that needs attention.
   const pending = !state.error && (state.mode === 'boot' || state.mode === 'loading');
-  // Public pages remain available even when account access fails. /account is
-  // the top page with the account dialog open. Solves from a scramble keep
-  // their records on the device, so they never wait for the account either.
   // A case's page is drawn before the session is known, as a new list shows
   // it (CaseDetail), so its algorithms are in the prerendered HTML. The head
   // script hides it, and shows the Loader instead, on a device with data of
@@ -84,9 +97,8 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // The first session keeps the same tree (no remount, so nothing is drawn
   // again); the iOS app waits as before.
   const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
-  // A solve is read from a video, and kept, offline too (VideoSolve); one in front of the camera is as those from a scramble.
-  const reader = process.env.NEXT_PUBLIC_VIDEO_READER === '1', offlineToo = reader && pathname.startsWith('/video-solve');
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || (reader && pathname.startsWith('/camera-solve'))) return children;
+  // A solve is read from a video, and kept, offline too (VideoSolve).
+  const offlineToo = READER && pathname.startsWith('/video-solve');
   return <>
     <StorageStatus floating />
     <Fragment key={Math.max(state.generation, 1)}>

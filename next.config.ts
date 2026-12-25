@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { PATH_LOCALES } from "./src/i18n/path-locales";
@@ -34,6 +34,19 @@ function cardImageVersion(): string {
   return hash.digest('hex').slice(0, 12);
 }
 
+/** The folders of what draws a shared solve's card and what it is drawn from. */
+const CARD_FOLDERS = ['src/lib/share-image', 'src/fonts/share', 'src/images/share-cube'];
+
+// How shared links' cards are drawn, for their address
+// (lib/share-image/card-address.ts): a changed drawing gets a new one.
+function solveCardVersion(): string {
+  const hash = createHash('sha256');
+  const read = (path: string) => hash.update(readFileSync(`${import.meta.dirname}/${path}`));
+  for (const folder of CARD_FOLDERS) for (const name of readdirSync(`${import.meta.dirname}/${folder}`).sort()) if (!name.startsWith('.')) read(`${folder}/${name}`);
+  read('public/logo.svg');
+  return hash.digest('hex').slice(0, 8);
+}
+
 export default function nextConfig(phase: string): NextConfig {
   const nativeApp = process.env.CAPACITOR_BUILD === '1';
   // An iOS build given the video reader's networks (scripts/build-ios-web.mjs).
@@ -52,14 +65,14 @@ export default function nextConfig(phase: string): NextConfig {
       ...(videoReader ? ['video.tsx'] : []),
       'tsx', 'ts', 'jsx', 'js',
     ],
-    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), NEXT_PUBLIC_VIDEO_READER: videoReader ? '1' : '' },
+    env: { NEXT_PUBLIC_APP_VERSION: appVersion(phase), NEXT_PUBLIC_BUILD_ID: buildId(phase), CARD_IMAGE_VERSION: cardImageVersion(), SOLVE_CARD_VERSION: solveCardVersion(), NEXT_PUBLIC_VIDEO_READER: videoReader ? '1' : '' },
     ...(nativeApp ? {
       output: 'export',
       trailingSlash: true,
       images: { unoptimized: true },
     } : {
-      // The share image's fonts and logo, read from disk when it is drawn.
-      outputFileTracingIncludes: Object.fromEntries(['/api/share-image', '/api/solve-card'].map((route) => [route, ['./src/fonts/share/*', './public/logo.svg']])),
+      // The share image's fonts, logo and cube, read from disk when it is drawn.
+      outputFileTracingIncludes: Object.fromEntries(['/api/share-image', '/api/solve-card'].map((route) => [route, ['./src/fonts/share/*', './src/images/share-cube/*', './public/logo.svg']])),
       // The versions the iOS app asks for (docs/app-store/updates.md): read
       // by the app from its own origin, and changed within minutes.
       async headers() {

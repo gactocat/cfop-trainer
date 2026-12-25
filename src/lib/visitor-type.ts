@@ -35,6 +35,7 @@ const IGNORED = new Set([
   'cfop:diagnostics:v1',
   'cfop:left-solves:v1', // when a version that looks for solves left behind first ran (solve-import.ts)
   'cfop:cube-shaders:v1', // a cube drawn once, so its shaders are in the browser's cache (cube-look.ts)
+  'cfop:cube-unlit:v1', // a device whose 3D cubes are, or may be, drawn flat (cube-look.ts)
 ]);
 /** Algorithm lists, written with the preset algorithms when a list is first shown. */
 const ALGORITHM_KEYS = new Set(['pll-app:algorithms:v1', 'pll-app:f2l-algorithms:v1', 'pll-app:oll-algorithms:v1']);

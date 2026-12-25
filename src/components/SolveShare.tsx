@@ -8,6 +8,7 @@ import { track } from '@/lib/analytics';
 import type { PracticeResult } from '@/lib/practice-log';
 import { attemptOf, resultSharePayload } from '@/lib/practice-share';
 import { practiceLink } from '@/lib/practice-link';
+import { copyText, knownShortLink, shortLink } from '@/lib/share-link/short-link';
 import { SITE, type AnySharePayload } from '@/lib/share-image/payload';
 import { sharePayload } from '@/lib/share-image/from-record';
 import { shownSharePayload } from '@/lib/share-image/shown';
@@ -51,6 +52,9 @@ const CHECK_ICON = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-
 /** How long a failure's note stays, and a copied link's check. */
 const NOTE_MS = 4000;
 const COPIED_MS = 1500;
+/** The longest Copy link waits for the short link, and how long before the wait shows. */
+const SHORT_WAIT_MS = 1000;
+const SHOW_WAIT_MS = 300;
 
 /** The image's file name, from when the solve was recorded: cfop-trainer-20261130-2114.png. */
 function fileName(recordedAt: string | number): string {
@@ -92,7 +96,10 @@ function warmCard(link: string) {
  * Where sharing is a share sheet (the app, a phone's or tablet's browser),
  * Share image gives it the image; on a computer, Save image saves it. Copy
  * link, on both, copies the solve's link (its icon a check for a moment,
- * so nothing moves). The image is asked of the server as the dialog opens
+ * so nothing moves). A long link is asked for a short one as the dialog
+ * opens (lib/share-link): Post to X and Copy link give the long one until it
+ * is there, Copy link after waiting a second for it at most, and for good
+ * where it cannot be had. The image is asked of the server as the dialog opens
  * where it goes to a sheet, so it is mostly there by the choice, and the
  * share runs from that tap (a browser shares only soon after one); on a
  * computer when Save is chosen. The link's card is asked for as the dialog
@@ -121,7 +128,7 @@ export function ShareButton({ record, from, size = 'md', className = '', pb = nu
       fileName: fileName(record.recordedAt),
       time: formatShareTime(linked),
       pb,
-      track: (target) => track('share_image', { mode: record.event, from, target }),
+      track: (target, short) => track('share_image', { mode: record.event, from, target, ...(short !== undefined ? { short_link: short } : {}) }),
     }} />
   );
 }
@@ -149,7 +156,7 @@ export function PracticeShareButton({ result, practice, holding, from, size = 'm
       fileName: fileName(result.at),
       time: formatShareTime({ ms: attempt.ms }),
       pb,
-      track: (target) => track('share_image', { kind: 'practice', practice, from, target }),
+      track: (target, short) => track('share_image', { kind: 'practice', practice, from, target, ...(short !== undefined ? { short_link: short } : {}) }),
     }} />
   );
 }
@@ -162,19 +169,24 @@ interface ShareSubject {
   time: string;
   /** A personal best's words, after the time in the post. */
   pb?: string | null;
-  track: (target: Target) => void;
+  /** `short`: whether the link given is a short one; none for the image. */
+  track: (target: Target, short?: boolean) => void;
 }
 
 function ShareDialogButton({ subject, size, className }: { subject: ShareSubject; size: 'md' | 'sm'; className: string }) {
   const { t, locale } = useT();
   const [note, setNote] = useState<MessageKey | null>(null);
-  /** The dialog, open: whether it shares to a sheet, and the solve's link (null when it has none). */
-  const [choosing, setChoosing] = useState<{ sheet: boolean; link: string | null } | null>(null);
+  /** The dialog, open: whether it shares to a sheet, the solve's link (null when it has none) and its short one once there. */
+  const [choosing, setChoosing] = useState<{ sheet: boolean; link: string | null; short: string | null } | null>(null);
   const [chosen, setChosen] = useState<Target | null>(null);
   const [copied, setCopied] = useState(false);
   const made = useRef<{ key: string; file: Promise<File> } | null>(null);
-  /** The choice waiting for the image. */
+  /** The choice waiting for the image, or for the short link. */
   const waiting = useRef<Target | null>(null);
+  /** The short link's answer while it is on its way; null once it is in, or where none was asked for. */
+  const shortening = useRef<Promise<string | null> | null>(null);
+  /** The dialog open now, counted, so an answer for an earlier one is let go. */
+  const opened = useRef(0);
 
   useEffect(() => {
     if (!note) return;
@@ -212,6 +224,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
   const postText = (link: string | null) => `${subject.time}${subject.pb ? ` · ${subject.pb}` : ''}\n${link ?? SITE}`;
 
   const close = () => {
+    opened.current++;
     waiting.current = null;
     setChosen(null);
     setCopied(false);
@@ -222,30 +235,59 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
     setNote(null);
     const sheet = sharesToSheet();
     const link = subject.link();
-    setChoosing({ sheet, link });
+    setChoosing({ sheet, link, short: link && knownShortLink(link) });
     if (link && navigator.onLine !== false) warmCard(link);
+    const dialog = ++opened.current;
+    const answer = link ? shortLink(link) : null;
+    shortening.current = answer;
+    void answer?.then((short) => {
+      if (opened.current !== dialog) return;
+      shortening.current = null;
+      if (short) setChoosing((now) => now && { ...now, short });
+    });
     // Asked for now where the share must follow the tap closely; a failure shows when it is chosen.
     if (sheet && navigator.onLine !== false) image().catch(() => {});
   };
 
-  const copy = (link: string) => {
-    subject.track('link');
-    navigator.clipboard.writeText(link).then(() => setCopied(true), (error) => {
-      close();
+  /** Copies the short link, waiting for it a moment where it is still on its way, else the long one. */
+  const copy = async (link: string, known: string | null) => {
+    const dialog = opened.current;
+    const pending = shortening.current;
+    waiting.current = 'link';
+    const showWait = setTimeout(() => setChosen('link'), SHOW_WAIT_MS);
+    try {
+      let short = known;
+      if (known || !pending) await navigator.clipboard.writeText(known ?? link);
+      else {
+        const late = new Promise<null>((resolve) => { setTimeout(() => resolve(null), SHORT_WAIT_MS); });
+        const answer = Promise.race([pending, late]);
+        await copyText(answer.then((got) => got ?? link));
+        short = await answer;
+      }
+      subject.track('link', short !== null);
+      if (opened.current === dialog) setCopied(true);
+    } catch (error) {
+      if (opened.current === dialog) close();
       failed(error, 'The link could not be copied');
-    });
+    } finally {
+      clearTimeout(showWait);
+      if (opened.current === dialog) {
+        waiting.current = null;
+        setChosen(null);
+      }
+    }
   };
 
   /** Post to X: the link opens X as the tap's own navigation; the dialog closes after it has gone. */
   const post = () => {
-    subject.track('x');
+    subject.track('x', !!choosing?.short);
     setTimeout(close);
   };
 
   const choose = async (target: Exclude<Target, 'x'>) => {
     if (!choosing || waiting.current) return;
     const { sheet } = choosing;
-    if (target === 'link') return choosing.link && copy(choosing.link);
+    if (target === 'link') return choosing.link ? copy(choosing.link, choosing.short) : undefined;
     waiting.current = target;
     setChosen(target);
     let file: File;
@@ -288,7 +330,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
         <AppModal title={t('solve.share.title')} onClose={close}>
           <div data-ui="SolveShare.choice" className="flex flex-col gap-2">
             {/* A link, not a button: a tap on one is what hands x.com to X's app (a universal / app link). */}
-            <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
+            <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.short ?? choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
               className={`${buttonClass('secondary', 'lg')} w-full justify-start`}>
               <span className="inline-flex size-4 items-center justify-center">{X_LOGO}</span>
               {t('solve.share.x')}

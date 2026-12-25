@@ -496,6 +496,29 @@ drop table public.solves;
 The app then goes back to keeping signed-in users' solves on the device.
 Changes waiting in a device's outbox stay there until the table exists again.
 
+## Shared links tables
+
+`share_links` and its helper table keep short share links, tied to no
+account: deleting an account leaves them. See
+[Short share links](share-links.md).
+
+## Backup
+
+Supabase's Free plan keeps no backup. Once a day a workflow in the private
+repository `cfop-reports` copies the database (accounts and every table of
+`public`, without sign-in sessions), checks the copy by restoring it, encrypts
+it, and keeps it there for 30 days. How it works and how to restore, all of it
+or one account, is in that repository (`backup/README.md`,
+`backup/RESTORE.md`). Before putting back a row of `account_data`, read
+[Restoring a row by hand](#restoring-a-row-by-hand).
+
+The privacy policy states what is in it, the 30 days and that GitHub keeps it
+(`privacy.retention.body`, `privacy.providers.body`): change them together. What
+was deleted on purpose must not come back with a restore.
+
+A new table in `public` is included by itself. One that holds something new
+about people needs a word in the policy.
+
 ## Developer notes tables
 
 Developer mode keeps its notes in `public.dev_notes`, and who is a developer

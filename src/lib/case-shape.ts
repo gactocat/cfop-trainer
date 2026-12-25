@@ -16,13 +16,13 @@ export interface PllShape { practice: 'pll'; corners: number[]; edges: number[] 
 /** What an OLL starts from: the top's oriented edges, and how many corners are left to orient. */
 export interface OllShape { practice: 'oll'; edges: 'cross' | 'none' | 'line' | 'l'; corners: number }
 
-/** Where an F2L case's corner and edge are; each piece's own state is null where it does not say anything. */
+/** Where an F2L case's corner and edge are, and how they stand there. */
 export interface F2lShape {
   practice: 'f2l';
   corner: 'top' | 'slot';
   edge: 'top' | 'slot';
-  /** Where the corner's white faces. */
-  white: 'up' | 'side' | 'down';
+  /** The corner is in the slot, turned the wrong way. */
+  twisted: boolean;
   /** The edge is in the slot the wrong way round. */
   flipped: boolean;
   /** Both in the top layer: side by side, ready to be paired, or apart. */
@@ -48,7 +48,6 @@ function cycles(at: number[]): number[] {
 const UP: Vec = [0, 1, 0];
 const same = (a: Vec, b: Vec) => a.every((v, i) => v === b[i]);
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const negate = (v: Vec): Vec => [-v[0], -v[1], -v[2]];
 
 function ollShape(setup: string): OllShape {
   const top = applyAlg(solved(), setup).filter((st) => same(st.normal, UP));
@@ -70,15 +69,15 @@ function f2lShape(setup: string, category: string): F2lShape {
   // The cube's down and front, from its centres (an r or M in the setup moves them).
   const down = at([0, -1, 0], 'D').normal;
   const front = at([0, 0, 1], 'F').normal;
-  const white = at([1, -1, 1], 'D');
+  const corner = at([1, -1, 1], 'D');
   const edge = at([1, 0, 1], 'F');
-  const cornerUp = dot(white.pos, down) === -1;
+  const cornerUp = dot(corner.pos, down) === -1;
   const edgeUp = dot(edge.pos, down) === -1;
   return {
     practice: 'f2l',
     corner: cornerUp ? 'top' : 'slot',
     edge: edgeUp ? 'top' : 'slot',
-    white: same(white.normal, negate(down)) ? 'up' : same(white.normal, down) ? 'down' : 'side',
+    twisted: !cornerUp && !same(corner.normal, down),
     flipped: !edgeUp && !same(edge.normal, front),
     pair: !cornerUp || !edgeUp ? null : category === 'connected' || category === 'easy' ? category : 'apart',
   };

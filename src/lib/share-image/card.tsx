@@ -19,7 +19,7 @@ import { LEDGE_RIM_OF_GAP, stripLedge } from '@/lib/ll-strip-ledge';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
-import type { SolveStage } from '@/lib/solve/cfop-split';
+import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
 import {
   CARD_MARGIN, colourOfLetter, isPracticePayload, LINK_CARD_MARGIN, LINK_IMAGE, PRACTICE_SHARE_IMAGE, SHARE_IMAGE, shareImageSize, SITE,
@@ -67,19 +67,19 @@ type Text = Record<ShareTextKey, string>;
 
 const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue, f2l1: STICKER_COLOURS.green, f2l2: STICKER_COLOURS.green, f2l3: STICKER_COLOURS.green,
-  f2l4: STICKER_COLOURS.green, layer1: STICKER_COLOURS.green, layer2: STICKER_COLOURS.green,
+  f2l4: STICKER_COLOURS.green, lbl1: STICKER_COLOURS.green, lbl2: STICKER_COLOURS.green,
+  m2l1: STICKER_COLOURS.green, m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
 };
 const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
-  f2l4: 'solve.stage.f2l4', layer1: 'solve.stage.layer1', layer2: 'solve.stage.layer2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
+  f2l4: 'solve.stage.f2l4', lbl1: 'solve.stage.lbl1', lbl2: 'solve.stage.lbl2',
+  m2l1: 'solve.stage.m2l1', m2l2: 'solve.stage.m2l2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
 /**
- * A sticker's fill: its colour, or grey for one a practice's case leaves out
- * (x). The cube is drawn in the app's look (lib/cube-look.ts): a zinc body
- * for the theme, its ignored stickers a step lighter in the dark and darker
- * in the light, thin gaps and rounded corners.
+ * A sticker's fill in a last layer drawn from above (LastLayer): its colour,
+ * or the theme's grey for one a practice's case leaves out (x).
  */
 const stickerFill = (letter: string) => (letter === 'x' ? T.cubeIgnored : STICKER_COLOURS[colourOfLetter(letter)]);
 
@@ -220,65 +220,28 @@ function Figures({ payload, text, width }: { payload: SharePayload; text: Record
   );
 }
 
-/**
- * A sticker's corners, drawn as a stroke of its own colour with round joins
- * (Satori draws no rounded polygon), and the edge it is set in from its
- * cell's, in the icon's units: what shows is a thin gap round it.
- */
-const STICKER_ROUND = 14;
-const STICKER_INSET = 10;
+/** public/logo.svg's shape: the room kept for the cube, `height` high, is as wide as the logo's. */
+const CUBE_ROOM = 384.8 / 375.3;
 
-/** A face's stickers, `stickers.length / 3` rows of them, from `origin` along `across` and `down` (the face's edges, in pixels). */
-function facePaths(origin: readonly [number, number], across: readonly [number, number], down: readonly [number, number], stickers: string) {
-  const at = (a: number, d: number) => `${(origin[0] + across[0] * a + down[0] * d).toFixed(1)},${(origin[1] + across[1] * a + down[1] * d).toFixed(1)}`;
-  const quad = (a0: number, d0: number, a1: number, d1: number) => `M${at(a0, d0)}L${at(a1, d0)}L${at(a1, d1)}L${at(a0, d1)}Z`;
-  const rows = stickers.length / 3;
-  // The inset as shares of a sticker's cell, along each edge.
-  const gapA = (STICKER_INSET * 3) / Math.hypot(...across);
-  const gapD = (STICKER_INSET * rows) / Math.hypot(...down);
-  return {
-    body: quad(0, 0, 1, 1),
-    stickers: [...stickers].map((letter, i) => {
-      const r = Math.floor(i / 3);
-      const c = i % 3;
-      return { d: quad((c + gapA) / 3, (r + gapD) / rows, (c + 1 - gapA) / 3, (r + 1 - gapD) / rows), fill: stickerFill(letter) };
-    }),
-  };
-}
-
-type Point = readonly [number, number];
-const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1]];
-
-/** public/logo.svg's viewBox, and so its shape: the cube is drawn in the icon's own frame. */
-const LOGO_VIEW = { x: 63.6, y: 68.4, w: 384.8, h: 375.3 } as const;
+/** Draws the cube of `stickers` (U, F and R, a letter each) that many pixels high, as an image's address (render.tsx, from cube-pieces.ts). */
+export type CubeDrawer = (stickers: string, height: number) => { src: string; width: number; height: number };
+/** The image's cube drawer. Set as T is, by shareCard and linkCard. */
+let drawCube: CubeDrawer;
 
 /**
- * The scrambled cube, drawn flat in the app's icon's frame (public/logo.svg,
- * from its corners) but square: its three layers in line, where the icon
- * turns its top layer a little. The top, the front on the left and the
- * right side on the right, in the app's colours. `height` is the drawing's;
- * its width follows the icon's.
+ * The scrambled cube, in the page's 3D cube's look and light, seen from
+ * where the logo's is: the top, the front and the right side, a solve's top
+ * layer turned a little, put together from pieces drawn once
+ * (cube-pieces.ts). Its picture has the logo's frame, so it fills its room.
+ * Made at whole pixels, so Satori draws it as it is.
  */
 function Cube({ stickers, height }: { stickers: string; height: number }) {
-  const [top, front, side] = [stickers.slice(0, 9), stickers.slice(9, 18), stickers.slice(18, 27)];
-  // The icon's lower layers' corners, a layer's height above its middle layer's top: the top's near, left, right and back corners.
-  const layer = 69.05;
-  const near: Point = [235, 286.7 - layer];
-  const left: Point = [96.8, 212.9 - layer];
-  const right: Point = [415.2, 230.1 - layer];
-  const back: Point = [277, 156.2 - layer];
-  const down = [0, layer * 3] as const;
-  const faces = [
-    facePaths(left, minus(near, left), down, front),
-    facePaths(near, minus(right, near), down, side),
-    // U row by row from the back, left to right.
-    facePaths(back, minus(right, back), minus(left, back), top),
-  ];
+  const cube = drawCube(stickers, Math.round(u(height)));
   return (
-    <svg width={u(height * (LOGO_VIEW.w / LOGO_VIEW.h))} height={u(height)} viewBox={`${LOGO_VIEW.x} ${LOGO_VIEW.y} ${LOGO_VIEW.w} ${LOGO_VIEW.h}`}>
-      {faces.map((face, i) => <path key={`b${i}`} d={face.body} fill={T.cubeBody} stroke={T.cubeBody} strokeWidth="12" strokeLinejoin="round" />)}
-      {faces.flatMap((face, i) => face.stickers.map((s, j) => <path key={`s${i}-${j}`} d={s.d} fill={s.fill} stroke={s.fill} strokeWidth={STICKER_ROUND} strokeLinejoin="round" />))}
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: u(height * CUBE_ROOM), height: u(height) }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- drawn by Satori */}
+      <img src={cube.src} width={cube.width} height={cube.height} alt="" />
+    </div>
   );
 }
 
@@ -292,7 +255,7 @@ const LEFT = 264;
 const CUBE_HEIGHT = 176;
 /** The foot's height: the logo's, and a little room over it. */
 const FOOTER = 8 + 28;
-/** The stages' names' width (a longer name, Layer 1, takes what it needs), and the gap between the table's columns. */
+/** The stages' names' width (a longer name, M2L1, takes what it needs), and the gap between the table's columns. */
 const NAME_WIDTH = 46;
 const GAP = 8;
 /** The width the card's parts can take, inside its padding. */
@@ -464,7 +427,7 @@ function StagedCard({ payload, text }: { payload: SharePayload; text: Text }) {
         {/* The cube, then the time with its figures, spaced evenly. */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: u(LEFT), height: '100%', gap: u(12) }}>
           {spring}
-          {payload.cube ? <Cube stickers={payload.cube} height={CUBE_HEIGHT} /> : <div style={{ display: 'flex', width: u(CUBE_HEIGHT * (LOGO_VIEW.w / LOGO_VIEW.h)), height: u(CUBE_HEIGHT) }} />}
+          {payload.cube ? <Cube stickers={payload.cube} height={CUBE_HEIGHT} /> : <div style={{ display: 'flex', width: u(CUBE_HEIGHT * CUBE_ROOM), height: u(CUBE_HEIGHT) }} />}
           {spring}
           {/* A DNF a size smaller, as its time goes under it. */}
           <Time payload={payload} size={Math.min(payload.penalty === 'dnf' ? 72 : 96, (LEFT - 16) / timeWidth(payload))} />
@@ -508,16 +471,16 @@ function HandCard({ payload, text }: { payload: SharePayload; text: Text }) {
 
 /**
  * The stages' times, the four pairs as one F2L (the two layers as one LBL
- * or M2L, by the one made first): a band in the stages' colours, each part
+ * or M2L): a band in the stages' colours, each part
  * as long as its time, its name and time under it.
  */
 function StageBand({ payload, text, width }: { payload: SharePayload; text: Text; width: number }) {
   const groups: { key: string; label: string; colour: string; ms: number }[] = [];
   for (const stage of payload.stages) {
-    const pair = stage.stage.startsWith('f2l') || stage.stage.startsWith('layer');
+    const pair = isTwoLayerStage(stage.stage);
     const last = groups[groups.length - 1];
     const ms = stage.skipped ? 0 : stage.ms;
-    const joined = stage.stage === 'layer1' ? text['solve.stage.lbl'] : stage.stage === 'layer2' ? text['solve.stage.m2l'] : 'F2L';
+    const joined = isLayerStage(stage.stage) ? text[`solve.stage.${layerMethod(stage.stage)}`] : 'F2L';
     if (pair && last?.key === 'f2l') last.ms += ms;
     else groups.push({ key: pair ? 'f2l' : stage.stage, label: pair ? joined : text[STAGE_LABEL[stage.stage]], colour: STAGE_COLOUR[stage.stage], ms });
   }
@@ -901,14 +864,19 @@ function expand(node: ReactNode): ReactNode {
   return cloneElement(node as ReactElement<{ children?: ReactNode }>, undefined, expand(props.children));
 }
 
-/** The share image's drawing for `payload`, in its theme, ready for Satori. `logo` is public/logo.svg as a data URL. */
-export function shareCard(payload: AnySharePayload, logo: string): ReactNode {
+/** What a card is drawn with besides its payload: public/logo.svg as a data URL, and the image's cube. */
+export interface CardAssets { logo: string; cube: CubeDrawer }
+
+/** The share image's drawing for `payload`, in its theme, ready for Satori. */
+export function shareCard(payload: AnySharePayload, { logo, cube }: CardAssets): ReactNode {
   T = LOOKS[payload.theme].palette;
+  drawCube = cube;
   return expand(<ShareCard payload={payload} logo={logo} />);
 }
 
 /** A share link's card (LINK_IMAGE), for its page's Open Graph and X card. */
-export function linkCard(payload: AnySharePayload, logo: string): ReactNode {
+export function linkCard(payload: AnySharePayload, { logo, cube }: CardAssets): ReactNode {
   T = LOOKS[payload.theme].palette;
+  drawCube = cube;
   return expand(<ShareCard payload={payload} logo={logo} link />);
 }

@@ -30,7 +30,7 @@ export interface ReplayOptions {
   redact: (text: string, words: readonly string[]) => string;
   /** The names and MACs of the cubes this device has connected. */
   cubeWords: () => string[];
-  /** A URL as origin and path. */
+  /** A URL as origin and path, a short share link's page as /s (in a path alone too). */
   bare: (url: string) => string;
 }
 
@@ -82,7 +82,7 @@ function bareSnapshot(data: unknown, bare: (url: string) => string) {
     const payload = item.data.payload as Record<string, unknown> | undefined;
     if (payload && typeof payload === 'object') {
       for (const [key, value] of Object.entries(payload)) {
-        if (typeof value === 'string' && /^https?:\/\//.test(value)) payload[key] = bare(value);
+        if (typeof value === 'string') payload[key] = bare(value);
       }
     }
   }
@@ -147,8 +147,8 @@ export async function startReplay(posthog: PostHog, options: ReplayOptions) {
     before_send: (event) => {
       if (!event || event.event !== '$snapshot' || !open()) return null;
       const properties = event.properties as Record<string, unknown>;
-      for (const name of ['$current_url', '$referrer', '$initial_referrer', '$initial_current_url']) {
-        if (typeof properties[name] === 'string') properties[name] = bare(properties[name] as string);
+      for (const [name, value] of Object.entries(properties)) {
+        if (typeof value === 'string') properties[name] = bare(value);
       }
       bareSnapshot(properties.$snapshot_data, bare);
       return event;
