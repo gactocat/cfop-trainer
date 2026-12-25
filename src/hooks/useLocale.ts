@@ -5,7 +5,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/messages';
 import { appPath, hasLocalePages, pathLocale } from '@/lib/locale-path';
 import {
-  getChosenSnapshot, getPageLocaleSnapshot, getServerChosenSnapshot, getServerPageLocaleSnapshot,
+  getChosenSnapshot, getFollowingPathSnapshot, getPageLocaleSnapshot, getServerChosenSnapshot,
+  getServerFollowingPathSnapshot, getServerPageLocaleSnapshot,
   getServerSnapshot, getSnapshot, setLocale as chooseLocale, subscribe,
 } from '@/lib/locale-store';
 
@@ -28,7 +29,9 @@ export function useLocale(): UseLocaleResult {
   const chosen = useSyncExternalStore(subscribe, getChosenSnapshot, getServerChosenSnapshot);
   const fallback = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const remembered = useSyncExternalStore(subscribe, getPageLocaleSnapshot, getServerPageLocaleSnapshot);
-  const fromUrl = pathLocale(pathname);
+  const following = useSyncExternalStore(subscribe, getFollowingPathSnapshot, getServerFollowingPathSnapshot);
+  // A URL that only followed a choice does not outlive it (an account's, signed out).
+  const fromUrl = pathname === following ? null : pathLocale(pathname);
   const fromPage = fromUrl ?? (pathname && !hasLocalePages(appPath(pathname)) ? remembered : null);
   const locale = chosen ?? fromPage ?? fallback;
   const setLocale = useCallback((next: Locale) => { if (next !== locale) chooseLocale(next); }, [locale]);

@@ -230,11 +230,126 @@ async function language(browser: Browser, locale: PathLocale) {
   await page.context().close();
 }
 
+/** The move to the copy never costs the page: a solve begun while it is on its way goes on, whether it is answered or fails. */
+async function solveBegun(browser: Browser, how: 'answered' | 'failed') {
+  const context = await browser.newContext({ locale: TAG.es, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let asked = () => {};
+  const moving = new Promise<void>((resolve) => { asked = resolve; });
+  await context.route((to) => to.pathname === '/es/solve/cfop' && to.searchParams.has('_rsc'), async (route) => {
+    asked();
+    await held;
+    await (how === 'failed' ? route.abort() : route.continue());
+  });
+  await page.goto(`${BASE}/solve/cfop`);
+  await moving;
+  await mark(page);
+  const timing = () => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus'));
+  // The first press may only start the inspection.
+  for (let attempt = 0; attempt < 3 && !await timing(); attempt++) {
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(300);
+  }
+  assert.ok(await timing(), 'the solve did not begin');
+  release();
+  await page.waitForTimeout(1500);
+  assert.ok(await marked(page), `the move ${how}: the page was loaded again during a solve`);
+  assert.ok(await timing(), `the move ${how}: the solve was lost`);
+  assert.equal(at(page), '/solve/cfop');
+  await context.close();
+}
+
+/** Opened without a connection, a page the service worker has stays, in the language chosen. */
+async function opensOffline(browser: Browser) {
+  const context = await browser.newContext({ locale: TAG.es });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/pll`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.goto(`${BASE}/pll`, { waitUntil: 'networkidle' });
+  await context.setOffline(true);
+  await page.goto(`${BASE}/pll`);
+  await page.waitForFunction(() => document.documentElement.lang === 'es');
+  await page.waitForTimeout(1500);
+  assert.equal(at(page), '/pll', 'moved without a connection');
+  assert.equal(await heading(page), listHeading('es'), 'another page in its place without a connection');
+  await context.close();
+}
+
+/** The moves people make every day load no document again, and only a page about to move asks for its copy. */
+async function ordinaryMoves(browser: Browser, locale: PathLocale) {
+  const own = `/${PATH_SEGMENTS[locale]}`;
+  const watch = (page: Page) => {
+    const seen = { documents: 0, asked: [] as string[] };
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) seen.documents++;
+      if (request.method() === 'HEAD') seen.asked.push(new URL(request.url()).pathname);
+    });
+    return seen;
+  };
+  // The first visit on an English URL: one document, its copy asked for once.
+  let context = await browser.newContext({ locale: TAG[locale], viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
+  let page = await context.newPage();
+  let seen = watch(page);
+  await page.goto(`${BASE}/pll`, { waitUntil: 'networkidle' });
+  await page.waitForURL(`${BASE}${own}/pll`);
+  assert.deepEqual(seen, { documents: 1, asked: [`${own}/pll`] }, `${locale}: the first visit`);
+  // A link, back and forward: already in the language, so nothing is asked for.
+  await page.locator(`a[href="${own}/pll/T"]`).first().click();
+  await page.waitForURL(`${BASE}${own}/pll/T`);
+  await page.goBack();
+  await page.waitForURL(`${BASE}${own}/pll`);
+  await page.waitForFunction((text) => document.querySelector('main h1')?.textContent === text, listHeading(locale));
+  await page.goForward();
+  await page.waitForURL(`${BASE}${own}/pll/T`);
+  await page.waitForTimeout(500);
+  assert.deepEqual(seen, { documents: 1, asked: [`${own}/pll`] }, `${locale}: a link, back and forward`);
+  await context.close();
+
+  // A copy opened by its own URL, and an English page read in English, ask for nothing.
+  for (const [tag, path] of [[TAG[locale], `${own}/pll`], ['en-US', '/pll']]) {
+    context = await browser.newContext({ locale: tag, serviceWorkers: 'block' });
+    page = await context.newPage();
+    seen = watch(page);
+    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+    assert.deepEqual(seen, { documents: 1, asked: [] }, `${tag} on ${path}`);
+    assert.equal(at(page), path);
+    await context.close();
+  }
+
+  // The copy answers too late: the page stays, in the language, and its links lead to the copies.
+  context = await browser.newContext({ locale: TAG[locale], viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
+  page = await context.newPage();
+  seen = watch(page);
+  await context.route((to) => to.pathname === `${own}/pll` && !to.search, async (route) => {
+    if (route.request().method() === 'HEAD') await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.continue().catch(() => { /* Given up by the page. */ });
+  });
+  await page.goto(`${BASE}/pll`);
+  await page.waitForFunction((value) => document.documentElement.lang === value, locale);
+  await page.waitForTimeout(5000);
+  assert.equal(at(page), '/pll', `${locale}: moved long after the page opened`);
+  assert.equal(await heading(page), listHeading(locale));
+  await page.locator(`a[href="${own}/pll/T"]`).first().click();
+  await page.waitForURL(`${BASE}${own}/pll/T`);
+  assert.equal(seen.documents, 1, `${locale}: a slow answer loaded the page again`);
+  await context.close();
+}
+
 const browser = await engine.launch();
 try {
   // Side by side, each in contexts of its own, as CI has little time to spare;
   // a few at a time, as more on a busy machine make a move outlast its wait.
   const checks: (() => Promise<void>)[] = PATH_LOCALES.map((locale) => () => language(browser, locale));
+  checks.push(...PATH_LOCALES.map((locale) => () => ordinaryMoves(browser, locale)));
+  checks.push(() => solveBegun(browser, 'answered'), () => solveBegun(browser, 'failed'));
+  // Playwright gives only Chromium's contexts service workers.
+  if (engine === chromium) checks.push(() => opensOffline(browser));
 
   // Traditional Chinese (none of the app's languages) and a language the app
   // lacks: the English URL, in English, is not left, and no copy is offered

@@ -60,6 +60,8 @@ const ANN = person('ann', 1), BEN = person('ben', 2);
 const HOUR_OLD = -3600;
 const recordsOf = (data: Data | undefined) => JSON.parse(data?.[ALGORITHMS] ?? '[]') as Algorithm[];
 const secondsOf = (data: Data | undefined) => recordsOf(data).flatMap((r) => r.times.map((t) => t.seconds));
+/** Whether a copy's text has her time of 1.22 s. The bare digits are also in a clock's 09:00:31.225. */
+const hasHers = (text = '') => /seconds\\*":1\.22[,}]/.test(text);
 /** Someone else's time, made on the device without an account. */
 const GUESTS = 9.99;
 
@@ -99,9 +101,11 @@ async function device() {
   const rows = new Map<string, Row | null>([[ANN.id, { data: { ...seed?.account }, revision: 1, writeId: '', updated_at: at() }], [BEN.id, null]]);
   const saves: { by: string; data: string }[] = [];
   const errors: string[] = [];
-  const server = { answers: true, refuses: false, gone: false, developer: false };
+  const server = { answers: true, refuses: false, refusesAfter: 0, gone: false, developer: false };
   /** How many more times a request is turned away though its token is good, by its name (is_developer, ...), as PostgREST does now and then after a quiet time. */
   const refusals: Record<string, number> = {};
+  /** Documents loaded in the page open now. */
+  let loads = 0;
   let page = await context.newPage();
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
@@ -110,6 +114,7 @@ async function device() {
     const { pathname } = new URL(request.url());
     const json = (value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
     if (pathname.startsWith('/auth/v1/token')) {
+      if (server.refuses && server.refusesAfter) await new Promise((resolve) => { setTimeout(resolve, server.refusesAfter); });
       if (server.refuses) return json({ code: 'refresh_token_not_found', error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }, 400);
       return json([ANN, BEN].find(({ id, user }) => [id, user.email].some((name) => request.postData()?.includes(name)))!.session());
     }
@@ -151,6 +156,8 @@ async function device() {
   };
   const open = async (path: string) => {
     const next = await context.newPage();
+    loads = 0;
+    next.on('request', (request) => { if (request.isNavigationRequest() && request.frame() === next.mainFrame()) loads++; });
     // WebKit reports as errors of the page a request to cfop.app that CORS stops here, and a layout that settles a frame later.
     next.on('pageerror', (error) => { if (!/due to access control checks|^ResizeObserver loop/.test(error.message)) errors.push(error.message); });
     await next.goto(`${BASE}${path}`);
@@ -170,7 +177,10 @@ async function device() {
     server.answers = on;
     await context.unroute(`${BASE}/**`);
     if (!on) await context.route(`${BASE}/**`, async (route) => {
-      if (!APP && route.request().url().includes('_rsc=')) return route.abort();
+      // public/sw.js leaves these two to the network: anything but GET, and the
+      // router's requests. This stand-in used to answer the first, so a HEAD
+      // was answered here without a connection, as it never is on a device.
+      if (!APP && (route.request().method() !== 'GET' || route.request().url().includes('_rsc='))) return route.abort();
       const answer = await fetch(route.request().url());
       await route.fulfill({ status: answer.status, contentType: answer.headers.get('content-type') ?? undefined, body: Buffer.from(await answer.arrayBuffer()) });
     });
@@ -200,7 +210,7 @@ async function device() {
   };
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${APP ? 'app' : 'web'}-${name}.png` }); };
   const data = (who = ANN) => rows.get(who.id)?.data;
-  return { context, rows, saves, errors, server, refusals, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, close: () => context.close() };
+  return { context, rows, saves, errors, server, refusals, visit, open, put, network, guest, copy, home, shot, data, get page() { return page; }, get loads() { return loads; }, close: () => context.close() };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -239,6 +249,8 @@ async function practise(page: Page) {
     try { await end(page); return; } catch (error) { if (tries === 3) throw error; }
   }
 }
+/** With a connection the website moves her page to its URL in Spanish and mounts it again: a press as that happens finds a row that is gone. Pressed once it is there. */
+const moved = async (page: Page) => { if (!APP) await page.waitForURL((url) => url.pathname.startsWith('/es/')); };
 /** Star the first algorithm that is not. */
 const star = (page: Page) => press(page.locator('[data-ui="AlgorithmRow"]').filter({ hasNot: page.locator('[data-ui="AlgorithmRow"] [role="img"]') }).nth(1).getByRole('button').first());
 const starredOn = (data: Data | undefined) => recordsOf(data).filter((r) => r.pllId === 'T' && r.isStarred).map((r) => r.id).join();
@@ -258,6 +270,7 @@ async function practises(d: Device, down: 'connection' | 'server') {
   }
   await d.shot(`${down}-case`);
   const starred = starredOn(d.data());
+  if (down === 'server') await moved(d.page);
   await star(d.page);
   await until('the star is kept on the device', async () => (await d.copy())?.waits);
   await d.visit(PAGES.practice);
@@ -279,9 +292,43 @@ async function practises(d: Device, down: 'connection' | 'server') {
   assert.ok(secondsOf(d.data()).includes(7.77), 'with the other device\'s time');
   assert.notEqual(starredOn(d.data()), starred, 'and the star');
   assert.equal(await d.page.evaluate(() => (document.querySelector('main fieldset') as unknown as { mark?: boolean }).mark), true, 'the page was not drawn anew');
+  assert.equal(d.loads, 1, 'nor loaded again');
   assert.deepEqual(await d.guest(), before, 'nothing of hers in the device\'s own data');
   assert.ok(d.saves.every(({ by }) => by === ANN.id));
   return `shown in ${took.map((ms) => (ms / 1000).toFixed(1)).join(', ')} s`;
+}
+
+/** The server refuses the session: nothing of hers is shown, her language neither, and what waits is asked about, once. */
+async function refused(d: Device, after = 0) {
+  await d.home();
+  await d.network(false);
+  await d.visit(PAGES.practice);
+  await looks(d.page, 'hers', 8000);
+  await practise(d.page);
+  await until('kept', async () => (await d.copy())?.waits);
+  // The practice page is closed first: open, it could be the one that is refused, and the notice shows only there.
+  await d.visit('/icon.svg');
+  d.server.refuses = true;
+  d.server.refusesAfter = after;
+  await d.network(true);
+  await d.visit(PAGES.list);
+  if (after) await moved(d.page);
+  const notice = d.page.locator('[data-ui="AccountWaiting"]');
+  await notice.waitFor();
+  await d.shot('refused');
+  const left = (await d.copy())!;
+  assert.deepEqual([left.left, left.waits, hasHers(left.text)], [true, true, false], 'only the changes stay on the device');
+  assert.ok(!(await d.page.evaluate(() => document.querySelector('main')!.textContent))!.includes('1.11'), 'and nothing of hers is on the page');
+  await press(d.page.locator('[data-ui="AccountWaiting.deleted"]'));
+  await d.page.locator('[data-ui="AccountWaiting.keep"]').waitFor();
+  await d.shot('deleted');
+  await press(d.page.locator('[data-ui="AccountWaiting.keep"]'));
+  await notice.waitFor({ state: 'detached' });
+  await looks(d.page, 'theirs');
+  const kept = secondsOf(await d.guest());
+  assert.ok(kept.includes(GUESTS) && kept.length === 2 && !kept.includes(1.11), `the change is the device's now, and only it (${kept})`);
+  assert.equal(await d.copy(), null);
+  assert.equal(d.saves.filter(({ data }) => data.includes(String(kept.find((s) => s !== GUESTS)))).length, 0);
 }
 
 const cases: Record<string, (d: Device) => Promise<string | void>> = {
@@ -338,34 +385,9 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await d.page.waitForFunction(() => document.documentElement.lang === 'fr');
     return `ran ${mine.toFixed(0)} s`;
   },
-  /** The server refuses the session: nothing of hers is shown, and what waits is asked about, once. */
-  async refused(d) {
-    await d.home();
-    await d.network(false);
-    await d.visit(PAGES.practice);
-    await looks(d.page, 'hers', 8000);
-    await practise(d.page);
-    await until('kept', async () => (await d.copy())?.waits);
-    d.server.refuses = true;
-    await d.network(true);
-    await d.visit(PAGES.list);
-    const notice = d.page.locator('[data-ui="AccountWaiting"]');
-    await notice.waitFor();
-    await d.shot('refused');
-    const left = (await d.copy())!;
-    assert.deepEqual([left.left, left.waits, left.text.includes('1.22')], [true, true, false], 'only the changes stay on the device');
-    assert.ok(!(await d.page.evaluate(() => document.querySelector('main')!.textContent))!.includes('1.11'), 'and nothing of hers is on the page');
-    await press(d.page.locator('[data-ui="AccountWaiting.deleted"]'));
-    await d.page.locator('[data-ui="AccountWaiting.keep"]').waitFor();
-    await d.shot('deleted');
-    await press(d.page.locator('[data-ui="AccountWaiting.keep"]'));
-    await notice.waitFor({ state: 'detached' });
-    await looks(d.page, 'theirs');
-    const kept = secondsOf(await d.guest());
-    assert.ok(kept.includes(GUESTS) && kept.length === 2 && !kept.includes(1.11), `the change is the device's now, and only it (${kept})`);
-    assert.equal(await d.copy(), null);
-    assert.equal(d.saves.filter(({ data }) => data.includes(String(kept.find((s) => s !== GUESTS)))).length, 0);
-  },
+  refused: (d) => refused(d),
+  /** Refused after her page has shown and moved to its URL in her language. */
+  refusedLate: (d) => refused(d, 1500),
   /** The account was deleted on another device: found out with a session that has not ended. */
   async deleted(d) {
     await d.home(1800);
@@ -398,7 +420,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('signed out', async () => (await d.copy())?.left);
     await d.visit(PAGES.case);
     await looks(d.page, 'theirs');
-    assert.deepEqual([secondsOf(await d.guest()), (await d.copy())!.text.includes('1.22')], [[GUESTS], false], 'the guest\'s own data, and none of hers left');
+    assert.deepEqual([secondsOf(await d.guest()), hasHers((await d.copy())!.text)], [[GUESTS], false], 'the guest\'s own data, and none of hers left');
     await d.network(true);
     await d.put(BEN.session());
     await d.visit('/account');
@@ -606,7 +628,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     }), ANN.id);
     for (const path of [PAGES.case, PAGES.list]) { await d.visit(path); await looks(d.page, 'hers', 8000); await d.page.waitForTimeout(1200); }
     assert.deepEqual([d.saves.length, secondsOf(d.data()).length], [0, 3], 'nothing is sent');
-    await until('and the copy is whole again', async () => (await d.copy())?.text.includes('1.22'));
+    await until('and the copy is whole again', async () => hasHers((await d.copy())?.text));
     // A copy from before its writes had marks is brought up to date like any other.
     await d.page.evaluate((id) => new Promise<void>((resolve) => {
       const request = indexedDB.open('cfop-account');
@@ -618,6 +640,7 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     }), ANN.id);
     await d.visit(PAGES.case);
     await looks(d.page, 'hers', 8000);
+    await moved(d.page);
     await star(d.page);
     await until('a copy without marks is written again', async () => { const now = await d.copy(); return now && now.marks?.length && !now.waits; });
     assert.equal(starredOn(d.data()) !== starredOn(seed!.account), true, 'and the star is sent');

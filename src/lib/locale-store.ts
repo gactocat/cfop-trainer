@@ -15,6 +15,10 @@ let chosen: Locale | null | undefined;
 // (a public page: /pll or /ja/pll), null for English; a page with no copy
 // of its own reads in it when nothing is chosen. In memory only.
 let pageLocale: PathLocale | null = null;
+// The public page shown whose URL only follows a chosen language. Once
+// nothing is chosen (the account whose choice it was signed out), that URL
+// says nothing of the reader's language. In memory only.
+let followingPath: string | null = null;
 const listeners = new Set<() => void>();
 
 function isLocale(value: unknown): value is Locale {
@@ -110,10 +114,18 @@ export function getServerChosenSnapshot(): Locale | null {
 export const getPageLocaleSnapshot = (): PathLocale | null => pageLocale;
 export const getServerPageLocaleSnapshot = (): PathLocale | null => null;
 
-/** Notes the language of a public page just shown (LocaleUrl). */
-export function notePageLocale(locale: PathLocale | null): void {
-  if (locale === pageLocale) return;
-  pageLocale = locale;
+export const getFollowingPathSnapshot = (): string | null => followingPath;
+export const getServerFollowingPathSnapshot = (): string | null => null;
+
+/** Notes the public page shown (LocaleUrl): its language, or only that its URL follows a choice. */
+export function notePublicPage(pathname: string, locale: PathLocale | null): void {
+  const following = getChosenSnapshot() !== null;
+  // The choice is gone, and its page still shown: as noted then.
+  if (!following && followingPath === pathname) return;
+  const [nextLocale, nextPath] = following ? [null, pathname] : [locale, null];
+  if (nextLocale === pageLocale && nextPath === followingPath) return;
+  pageLocale = nextLocale;
+  followingPath = nextPath;
   listeners.forEach((l) => l());
 }
 
