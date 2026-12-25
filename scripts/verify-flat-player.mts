@@ -197,6 +197,8 @@ async function askedOnce(browser: Browser, name: string) {
   // three.js's one renderer asks at most twice (with its settings, then without).
   const asked = await page.evaluate(() => (window as unknown as { __asked: number }).__asked);
   assert.ok(asked >= 1 && asked <= 2, `${name}: WebGL asked for ${asked} times by the first cube`);
+  // Kept for the next page load, whose first picture is then not lit in place of a flat cube (cube-look.ts's cubesLit).
+  assert.equal(await page.evaluate(() => localStorage.getItem('cfop:cube-unlit:v1')), 'flat', `${name}: the device keeps that its cubes are flat`);
 
   await page.waitForTimeout(700);
   await press(page.locator('[data-ui="AlgorithmRow.play"]').nth(1));

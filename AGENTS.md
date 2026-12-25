@@ -69,7 +69,8 @@ and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-tap-after-back.mts --quick` (a press as a move starts ends it
 without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
-once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
+once, and the picture shown before it in its colours, in Chromium and
+WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
 move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
 stays, drawing nothing, where its algorithm ends or is stopped),
@@ -371,8 +372,10 @@ following the language shown).
   view transitions): the header and the side strip stay, the main element's
   content fades and shifts a little (forward from the right, back from the
   left), a case's picture grows from its card (`CaseMorph`; an F2L page
-  shows the card's drawing until its 3D cube, made after the move, is
-  drawn: `flatUntilDrawn`), and
+  shows the card's drawing in the 3D cubes' light (`lib/lit-cube.ts`), so the
+  flat card takes the light as it grows, until its 3D cube, made after the
+  move, is drawn and fades in over it: `flatUntilDrawn`; flat where 3D cubes
+  are, `cubesLit` in `lib/cube-look.ts`, which keeps that on the device), and
   a solve's result takes its time from the timer's place
   (`lib/result-arrival.ts`). Nothing moves while timing, with Reduce Motion
   or without view transitions. A link that leads up (back, home) carries

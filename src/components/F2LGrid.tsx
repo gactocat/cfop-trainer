@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_F2LS, F2L_CATEGORY_ORDER } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
@@ -12,6 +12,7 @@ import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
 import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
+import { warmLitCube } from '@/lib/lit-cube';
 import { f2lSelectionPresets } from '@/lib/f2l-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
@@ -56,6 +57,8 @@ export function F2LGrid() {
   const presets = useSelectionPresets(f2lSelectionPresets);
   const { t } = useT();
   const mounted = useMounted();
+  // A case's page draws its card's picture in the light at once (F2L3DPlayer's flatUntilDrawn).
+  useEffect(warmLitCube, []);
   const [selectionMode, setSelectionMode] = useState(false);
   // Checkboxes only render in selection mode (and after mount so SSR/hydration
   // markup matches — the store returns "all selected" only on the client).

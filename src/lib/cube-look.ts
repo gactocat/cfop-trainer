@@ -388,17 +388,67 @@ function noteRenderer(renderer: Obj) {
     softwareGL = false;
   }
   look = softwareGL ? 'A2' : gpuClass === 'powervr' ? powerVrLook() : 'e';
+  keepUnlit(softwareGL ? 'flat' : gpuClass === 'powervr' ? 'powervr' : null);
+}
+
+/**
+ * Device-only (never sent, synced or exported, and not earlier use in
+ * visitor-type.ts): `flat` where the last page load's first cube was refused
+ * WebGL or drawn on the CPU, `powervr` where the look is picked per page
+ * load; no entry anywhere else.
+ */
+const UNLIT_KEY = 'cfop:cube-unlit:v1';
+type Unlit = 'flat' | 'powervr';
+
+function keptUnlit(): string | null {
+  try {
+    return window.localStorage.getItem(UNLIT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function keepUnlit(unlit: Unlit | null) {
+  if (keptUnlit() === unlit) return;
+  try {
+    if (unlit) window.localStorage.setItem(UNLIT_KEY, unlit);
+    else window.localStorage.removeItem(UNLIT_KEY);
+  } catch {
+    // Storage blocked or full: the next page load's first picture is lit, then fades to its flat cube.
+  }
+}
+
+/**
+ * Whether a 3D cube on this page is drawn in the light, for the picture that
+ * stands in for one (F2L3DPlayer's flatUntilDrawn). Before the page's first
+ * cube it goes by what the device kept from the last page load: WebGL is
+ * never asked for ahead of a cube (webgl-fallback.ts).
+ */
+export function cubesLit(): boolean {
+  if (webglRefused()) return false;
+  if (look) return lit();
+  const kept = keptUnlit();
+  return kept === 'powervr' ? powerVrLook() === 'e' : kept !== 'flat';
+}
+
+/** WebGL was refused (webgl-fallback.ts); kept for the next page load when no cube had been drawn with it. */
+function refuse(error: unknown) {
+  if (!look) keepUnlit('flat');
+  noteRefusal(error);
 }
 
 /** POWERVR_LOOK's look for this page load (`split`: either, at even odds). */
 function powerVrLook(): CubeLook {
   if (POWERVR_LOOK !== 'split') return POWERVR_LOOK;
+  if (powerVrPick) return powerVrPick;
   try {
-    return crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'A2' : 'e';
+    powerVrPick = crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'A2' : 'e';
   } catch {
-    return Math.random() < 0.5 ? 'A2' : 'e';
+    powerVrPick = Math.random() < 0.5 ? 'A2' : 'e';
   }
+  return powerVrPick;
 }
+let powerVrPick: CubeLook | null = null;
 
 async function redraw(player: Player) {
   for (const vantage of await player.experimentalCurrentVantages()) vantage.scheduleRender();
@@ -667,7 +717,7 @@ function hookRefusal(vantage: Obj) {
       return renderer.call(this).catch((error: unknown) => {
         if (!isRefusal(error)) throw error;
         dead.add(this);
-        noteRefusal(error);
+        refuse(error);
         return new Promise(noop);
       });
     };
@@ -740,7 +790,7 @@ export function hookCubeScenes() {
     } catch (error) {
       if (!isRefusal(error)) throw error;
       dead.add(this);
-      noteRefusal(error);
+      refuse(error);
     }
   };
 }
