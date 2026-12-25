@@ -10,7 +10,7 @@ import { STICKER_COLOURS } from '@/lib/cube-colors';
 import { faceAxes, FLAT_HALF, FLAT_STICKER, playerProjector, roundedHull, roundedSquare, toPath, type Vec } from '@/lib/flat-cube';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { CELLS, FACELET_AT, FACELET_FACES } from '@/lib/video-reader/cube-tables';
-import { UNKNOWN } from '@/lib/video-reader/read-state';
+import { sidesRead, UNKNOWN } from '@/lib/video-reader/read-state';
 
 const SIDES = [[0, 1, 0], [0, 0, 1], [1, 0, 0]] as const satisfies readonly Vec[];
 const CORNERS: Vec[] = [-1.5, 1.5].flatMap((x) => [-1.5, 1.5].flatMap((y) => [-1.5, 1.5].map((z): Vec => [x, y, z])));
@@ -42,7 +42,7 @@ export function ReadCube({ read, frame, className = '' }: { read: Uint8Array | n
     const own = (v: Vec): Vec => [0, 1, 2].map((i) => x[i] * v[0] + y[i] * v[1] + z[i] * v[2] || 0) as Vec;
     return STICKERS.map((view) => view.map(({ d, cubie, normal }) => ({ d, facelet: facelets.get(String([own(cubie), own(normal)]))! })));
   }, [frame]);
-  const sides = read ? Array.from({ length: 6 }, (_, face) => read.subarray(face * CELLS, (face + 1) * CELLS)).filter((cells) => cells.filter((colour) => colour !== UNKNOWN).length > CELLS / 2).length : 0;
+  const sides = read ? sidesRead(read) : 0;
   return (
     <svg data-ui="ReadCube" data-sides={sides} role="img" aria-label={`読み取った並び。6 面のうち ${sides} 面。`} viewBox={`${-FLAT_HALF} ${-FLAT_HALF} ${4 * FLAT_HALF} ${2 * FLAT_HALF}`} className={`max-h-full w-full ${className}`}>
       {views.map((view, i) => (

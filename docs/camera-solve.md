@@ -136,7 +136,9 @@ corners held to the camera, in any order, show all of it.
 While it is read the cube on the screen is flat and shows two opposite corners
 (`ReadCube.tsx`): what was read in its colour, the rest grey. Under the
 scramble: キューブをカメラに見せてください。そろえなくても始められます。, then
-今の並びを読んでいます。ほかの面も見せてください。
+今の並びを読んでいます。ほかの面も見せてください。 Eight seconds after all six sides
+were read and still no cube is certain, it says what may help:
+まだ決められません。指をどけるか、白い光の下で見せてください。
 
 What makes it slow or keeps it from telling: sides not shown, a finger on the
 same sticker from every side, light that turns white yellow or red orange. It

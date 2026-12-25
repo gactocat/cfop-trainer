@@ -193,6 +193,8 @@ function keyOf({ shares, standing }: Way): string {
 
 /** A facelet whose colour is not known. */
 export const UNKNOWN = 6;
+/** How many sides were read, most of each. */
+export const sidesRead = (seen: Uint8Array): number => Array.from({ length: COLOURS }, (_, face) => seen.subarray(face * CELLS, (face + 1) * CELLS)).filter((cells) => cells.filter((colour) => colour !== UNKNOWN).length > CELLS / 2).length;
 
 export interface StateReading {
   /** The cube, once it is certain. */

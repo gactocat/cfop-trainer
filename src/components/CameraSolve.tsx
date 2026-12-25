@@ -443,6 +443,8 @@ async function noteSolve(camera: CameraSource, solve: object) {
 const SHOW = 'キューブをカメラに見せてください。\nそろえなくても始められます。';
 const READ = '今の並びを読んでいます。\nほかの面も見せてください。';
 const LOST = '見失いました。今の並びを読んでいます。\nほかの面も見せてください。';
+/** Every side was seen, and still it is not certain: fingers, or the light. */
+const UNSURE = 'まだ決められません。指をどけるか、\n白い光の下で見せてください。';
 
 type Translate = ReturnType<typeof useT>['t'];
 /** The line under the scramble while it is made: nothing while the turns go as shown, as a smart cube's. */
@@ -451,7 +453,7 @@ function guided(view: LiveView, screen: ReturnType<typeof useCameraGuide>['scree
   if (view.still) return STANDS;
   if (cube.phase === 'reading' && (!view.seen || view.trouble === 'absent')) return <span className="whitespace-pre-line">{view.trouble === 'dark' ? TROUBLE.dark : SHOW}</span>;
   if (view.trouble && !(following && (view.trouble === 'one-side' || view.trouble === 'small'))) return <span className="whitespace-pre-line">{troubleText(view.trouble)}</span>;
-  if (cube.phase !== 'following') return <span className="whitespace-pre-line">{cube.phase === 'lost' ? LOST : READ}</span>;
+  if (cube.phase !== 'following') return <span className="whitespace-pre-line">{cube.stuck ? UNSURE : cube.phase === 'lost' ? LOST : READ}</span>;
   if (cube.stuck) return 'ほかの面も見せてください。';
   if (screen?.phase === 'ready') return 'スクランブルを確かめています';
   const status = cubeSolveStatus(screen, true);

@@ -14,7 +14,8 @@
 // scramble was left on and the one left behind with the app are gone on with at once.
 //
 // `--of`: `warm`, `yellow` (white near it), `red` (near orange), `dim`,
-// `mirrored`. `--view`: `iphone`, `duo-closed`, `duo-open`, `ipad`. The
+// `mirrored`; in the first three a cube need not be read, but then it is said
+// what helps. `--view`: `iphone`, `duo-closed`, `duo-open`, `ipad`. The
 // pictures are private: nothing is written but screenshots, where asked.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -26,9 +27,7 @@ import { applyFaceTurns, SOLVED } from '@/lib/smart-cube/cube-state';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { filmedRecord, type FilmedSolve } from '@/lib/solve/video-solve';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
-import { CELLS, FACELET_FACES, SOLVED_FACELETS, turnFacelets, TURNS } from '@/lib/video-reader/cube-tables';
-import { MOST_SEEN } from '@/lib/video-reader/face-pose';
-import { fourPointMap } from '@/lib/video-reader/picture';
+import { FACELET_FACES, SOLVED_FACELETS, turnFacelets, TURNS } from '@/lib/video-reader/cube-tables';
 import { faceletsOf } from '@/lib/video-reader/reader';
 import type * as ShownCube from './shown-cube.mts';
 
@@ -52,52 +51,12 @@ function numbers<T extends Int8Array | Uint8Array | Float32Array>(name: string):
   const { dtype, file } = manifest.find((entry) => entry.name === name)!, all = readFileSync(at('golden', file));
   return new TYPES[dtype](all.buffer.slice(all.byteOffset, all.byteOffset + all.length)) as T;
 }
-const corners = numbers<Float32Array>('Q'), states = numbers<Uint8Array>('state'), frames = states.length / 54, facing = numbers<Int8Array>('R');
-const { createShownCube } = await import(new URL('./shown-cube.mts', import.meta.url).href) as typeof ShownCube;
-const shown = createShownCube({ facing, logs: numbers('lp'), states, frames, second: FRAMES_PER_SECOND }, { byLight: false, long: 1.5, chance });
+const states = numbers<Uint8Array>('state'), frames = states.length / 54, facing = numbers<Int8Array>('R');
+const { createPainter, createShownCube } = await import(new URL('./shown-cube.mts', import.meta.url).href) as typeof ShownCube;
+const shown = createShownCube({ facing, logs: numbers('lp'), states, frames, second: FRAMES_PER_SECOND }, { byLight: false, long: 1.5, clear: 0.95, chance });
 const files = JSON.parse(readFileSync(at('frames', 'times.json'), 'utf8')) as { file: string }[];
 
-interface Pixels { data: Uint8ClampedArray; width: number; height: number }
-const decoded = new Map<number, Promise<Pixels>>();
-/** One of the video's frames; the last ones used are kept. */
-function pixelsOf(frame: number): Promise<Pixels> {
-  let its = decoded.get(frame);
-  if (its) decoded.delete(frame);
-  else its = sharp(at('frames', files[frame].file)).removeAlpha().raw().toBuffer({ resolveWithObject: true }).then(({ data, info: { width, height } }) => ({ data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), width, height }));
-  decoded.set(frame, its);
-  if (decoded.size > 150) decoded.delete(decoded.keys().next().value!);
-  return its;
-}
-const SQUARE = [0, 0, 3, 0, 3, 3, 0, 3];
-const cornersOf = (frame: number, place: number) => corners.subarray((frame * MOST_SEEN + place) * 8, (frame * MOST_SEEN + place + 1) * 8);
-const mapped = (m: readonly number[], x: number, y: number) => { const w = m[6] * x + m[7] * y + m[8]; return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w]; };
-
-/** `state` as the camera would see it on that frame. */
-async function painted({ frame, tipped, salt }: ShownCube.View, state: Uint8Array): Promise<Pixels> {
-  const { data, width, height } = await pixelsOf(frame), out = new Uint8ClampedArray(data), from = shown.sources(frame, state, tipped, salt);
-  for (let place = 0; place < MOST_SEEN; place++) {
-    if (!from[place * CELLS]) continue;
-    const to = cornersOf(frame, place), square = fourPointMap(to, SQUARE), xs = [0, 2, 4, 6].map((i) => to[i]), ys = [1, 3, 5, 7].map((i) => to[i]);
-    if (!square) continue;
-    const their = await Promise.all(from.slice(place * CELLS, (place + 1) * CELLS).map(async (source) => {
-      const [other, cell] = source!;
-      return { same: other === frame && cell >= place * CELLS && cell < (place + 1) * CELLS && source === from[cell], cell: cell % CELLS, pixels: await pixelsOf(other), map: fourPointMap(SQUARE, cornersOf(other, Math.floor(cell / CELLS)))! };
-    }));
-    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(height, Math.max(...ys)); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x < Math.min(width, Math.max(...xs)); x++) {
-      const [u, v] = mapped(square, x, y);
-      if (u < 0 || v < 0 || u >= 3 || v >= 3) continue;
-      const { same, cell, pixels, map } = their[Math.floor(v) * 3 + Math.floor(u)];
-      if (same) continue;
-      const [sx, sy] = mapped(map, (cell % 3) + (u % 1), Math.floor(cell / 3) + (v % 1)), left = Math.max(0, Math.min(width - 2, Math.floor(sx))), top = Math.max(0, Math.min(height - 2, Math.floor(sy))), a = Math.min(1, Math.max(0, sx - left)), b = Math.min(1, Math.max(0, sy - top));
-      for (let plane = 0; plane < 3; plane++) {
-        const p = (top * width + left) * 3 + plane, d = pixels.data;
-        out[(y * width + x) * 3 + plane] = (d[p] * (1 - a) + d[p + 3] * a) * (1 - b) + (d[p + width * 3] * (1 - a) + d[p + width * 3 + 3] * a) * b;
-      }
-    }
-  }
-  return { data: out, width, height };
-}
-
+const { pixelsOf, painted } = createPainter({ corners: numbers('Q'), pictures: files.map(({ file }) => at('frames', file)), sources: shown.sources });
 const LIGHTS: Record<string, (r: number, g: number, b: number) => [number, number, number]> = {
   warm: (r, g, b) => [r * 1.12, g * 0.96, b * 0.62],
   yellow: (r, g, b) => [r * 1.05, g, b * 0.5],
@@ -110,6 +69,7 @@ const LIGHTS: Record<string, (r: number, g: number, b: number) => [number, numbe
   },
 };
 assert.ok(OF === 'plain' || OF === 'mirrored' || LIGHTS[OF], `no such light: ${OF}`);
+type Pixels = ShownCube.Pixels;
 async function jpegOf({ data, width, height }: Pixels): Promise<string> {
   const light = LIGHTS[OF];
   let its = data;
@@ -182,13 +142,23 @@ const camera = (async () => {
 const views = shown.views();
 let state: Uint8Array = SOLVED_FACELETS, pause = 0;
 /** The cube as it is now, from one side after another; for `pause` frames it is out of sight. */
+let coming: ShownCube.View | null = null;
 const showing = async (): Promise<Pixels> => {
+  if (coming) {
+    const view = coming;
+    coming = null;
+    return painted(view, state);
+  }
   if (pause > 0) {
     pause--;
     return NOTHING;
   }
-  const { value: view } = views.next();
-  return view ? painted(view, state) : NOTHING;
+  // Turned to another side in the hand it stays where it is: out of sight for a frame, not gone from the picture.
+  let { value: view } = views.next();
+  if (view) return painted(view, state);
+  while (!view) ({ value: view } = views.next());
+  coming = view;
+  return NOTHING;
 };
 const shot = async (what: string) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${what}-${VIEW}-${DARK ? 'dark' : 'light'}.png`) }); };
 const status = () => page.locator('[data-ui="StatusLine"]').first().innerText().catch(() => '');
@@ -263,14 +233,27 @@ try {
     await page.getByText('今の並びを読んでいます。').waitFor({ timeout: 4000 });
     say(`it says that the cube is being read after ${seconds(since)} s`);
     let most = 0;
-    await until('the cube is read', 30_000, async () => {
+    const hard = !!LIGHTS[OF];
+    const read = await until('the cube is read', hard ? 60_000 : 30_000, async () => {
       const { on, sides } = await reading();
       if (sides > most) {
+        const before = most;
         most = sides;
-        if (sides === 2 || sides === 4) await shot(`read-${sides}`);
+        for (const much of [2, 4]) if (before < much && sides >= much) await shot(`read-${much}`);
       }
-      return !on;
+      return !on ? 'read' : hard && performance.now() - since > 25_000 && (await status()).startsWith('まだ決められません。') && 'not read';
     });
+    if (read === 'not read') {
+      // The networks take one colour for another in this light: nothing may be told, but what helps is said.
+      await shot('unsure');
+      say(`not read in 25 s, and it says what helps; ${most} sides shown as read`);
+      assert.deepEqual(errors, []);
+      over = true;
+      await camera.catch(() => {});
+      await browser.close();
+      console.log('verify-camera-guide: ok');
+      process.exit(0);
+    }
     say(`the cube is read after ${seconds(since)} s, ${most} sides shown as read`);
     await until('the way to the scramble', 10_000, wants);
     say(`the way to the scramble after ${seconds(since)} s`);

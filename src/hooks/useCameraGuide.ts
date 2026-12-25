@@ -7,6 +7,7 @@ import { SolveHolder, type CubeSolveScreen } from '@/lib/smart-cube/solve-holder
 import { startCubeSolve } from '@/lib/smart-cube/solve-session';
 import { followGuide, guideStates, statesLeft } from '@/lib/video-reader/camera-guide';
 import type { LiveCube, LivePhase } from '@/lib/video-reader/live-reader';
+import { sidesRead } from '@/lib/video-reader/read-state';
 import { cubeStateOf } from '@/lib/video-reader/reader';
 
 const serverScreen = () => null;
@@ -16,7 +17,7 @@ export interface SeenCube {
   state: CubeState;
   sure: boolean;
   phase: LiveCube['phase'];
-  /** Followed, but not certain for some time: seeing its other sides would tell. */
+  /** Followed, but not certain for some time: seeing its other sides would tell. Not known yet: all of them were seen, and still it is not. */
   stuck: boolean;
   /** While it is not known: its colours as far as they were read. */
   read: Uint8Array | null;
@@ -24,6 +25,7 @@ export interface SeenCube {
 const UNSEEN: SeenCube = { state: SOLVED, sure: false, phase: 'reading', stuck: false, read: null };
 /** ms after which it is said: turns and fingers pass sooner. */
 const STUCK = 1500;
+const UNTOLD = 8000;
 
 /** The cube as it was last known, kept while the app runs: after a solve, or with the camera opened again, it most likely still is. */
 let last: CubeState | null = null;
@@ -47,6 +49,8 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
   const [cube, setCube] = useState<SeenCube>(UNSEEN);
   /** The states the reader was last told. */
   const sent = useRef<readonly CubeState[] | null>(null);
+  /** Since when every side was read, while the cube is not known. */
+  const allSeen = useRef<number | null>(null);
 
   const expect = useCallback(() => {
     if (!scramble) return;
@@ -78,7 +82,10 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
       last = session.state;
     }
     const state = session ? session.state : SOLVED;
-    setCube((was) => (was.state === state && was.sure === now.sure && was.phase === now.phase && was.read === now.read ? was : { state, sure: now.sure, phase: now.phase, stuck: false, read: now.read }));
+    if (now.phase === 'following') allSeen.current = null;
+    else if (now.read && sidesRead(now.read) === 6) allSeen.current ??= performance.now();
+    const stuck = allSeen.current !== null && performance.now() - allSeen.current > UNTOLD;
+    setCube((was) => (was.state === state && was.sure === now.sure && was.phase === now.phase && was.read === now.read ? was : { state, sure: now.sure, phase: now.phase, stuck, read: now.read }));
   }, [holder, scramble, frame]);
   useEffect(() => {
     if (cube.phase !== 'following' || cube.sure || cube.stuck) return;
@@ -87,6 +94,7 @@ export function useCameraGuide(scramble: string | null, frame: Frame, onExpect: 
   }, [cube]);
   const forget = useCallback(() => {
     sent.current = null;
+    allSeen.current = null;
     setCube(UNSEEN);
     expect();
   }, [expect]);
