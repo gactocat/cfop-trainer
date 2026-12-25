@@ -424,15 +424,18 @@ scramble orientation (only a solve decided in one turn gets that far).
 
 Many solvers do not pair up. LBL (layer by layer) puts the four corners
 round the cross in first, then the four edges between the layers; M2L
-(the middle layer first) the edges first, then the corners. Such a solve shows two stages in place of F2L1 to F2L4: Layer 1
-(the corners) and Layer 2 (the edges), in the order made, so LBL is
-Layer 1, Layer 2 and M2L Layer 2, Layer 1. They are green as the pairs
+(the middle layer first) the edges first, then the corners. Such a solve
+shows two stages in place of F2L1 to F2L4, numbered in the order made as
+the pairs are: LBL1 (the corners) and LBL2 (the edges), or M2L1 (the
+edges) and M2L2 (the corners). They are green as the pairs
 are, and have no slot colours under their names. Everything that shows
 the stages follows: the table (its rows, play, the share under the time),
 the replay's line and its names (where the names would touch, the two
 share one LBL or M2L in place of F2L), the stage buttons, the share image
 and the link's card (its band's F2L reads LBL or M2L). The names are not
-translated.
+translated. They were Layer 1 (the corners) and Layer 2 (the edges) before;
+the server still reads `layer1` and `layer2` in a share image's request, as
+installed apps send them (`withLayerNames` in `lib/share-image/payload.ts`).
 
 How it is read (`lib/solve/two-layer-method.ts`): between the end of the
 cross and the end of the first two layers, the first state with the cross
@@ -1342,7 +1345,8 @@ solves of each, every cross colour, CFOP and F2L-only, plain and human-like;
 a pair first, two or three pairs first then a layer at a time, two or
 three pieces of a layer then pairs, a slot lifted out and put back on the
 way; the stages, moves and replay with the layers in place of the pairs;
-and a share link of an LBL and an M2L solve read back the same.
+a share link of an LBL and an M2L solve read back the same; and the share
+image's stages by these names and by the ones apps from before send.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-replay-home.mts
@@ -1372,7 +1376,7 @@ own. Each goes as a CFOP solve does: the scramble makes the cube as it would
 be just before that part, and the solve ends when that part is done. Their
 pages are CFOP's (`ModeSolve` with the mode): the same three screens,
 settings (per mode), smart cube guide and test cube. The result lists the
-mode's stages only (Cross; F2L1-4, or Layer 1 and 2; OLL and PLL) with the cross colour's
+mode's stages only (Cross; F2L1-4, or LBL1-2 or M2L1-2; OLL and PLL) with the cross colour's
 figure for the cross and F2L (not for the last layer, whose cross was
 there before), and the records (a page under it) are the mode's.
 

@@ -8,17 +8,19 @@
 // as made; a pair or a piece in by chance, a piece taken out and put back,
 // and solves that mix the two read as the rules say; the stages, moves and
 // replay with the layers in place of the pairs; a share link of one read
-// back the same.
+// back the same, and its share image's stages by these names and the earlier.
 import assert from 'node:assert/strict';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { applyTurn, type CubeState, type Face } from '@/lib/smart-cube/cube-state';
-import { colourFace, colourFrame, CUBE_COLOURS, turnedDown, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
+import { colourFace, colourFrame, CUBE_COLOURS, holdingFrame, turnedDown, type ColourHolding, type CubeColour } from '@/lib/smart-cube/holding';
 import { type TestCubeTurn } from '@/lib/smart-cube/test-cube';
 import { cfopLevel, isTwoLayerStage } from '@/lib/solve/cfop-split';
 import { modeCubeSolve, modeMoveCount, modeRecordStages, readModeRecord, recordReplay } from '@/lib/solve/mode-record';
 import { decodeSolveLink, encodeSolveLink } from '@/lib/solve/solve-link';
 import type { SolveRecord } from '@/lib/solve/solve-record';
+import { sharePayload } from '@/lib/share-image/from-record';
+import { parseSharePayload } from '@/lib/share-image/payload';
 import { layerPieces } from '@/lib/solve/two-layer-method';
 import { scrambleState } from '@/lib/solve/scramble';
 import { paceSolution, solveCfop, type CfopPace, type CfopSolution, type HumanLevel, type TwoLayerMethod } from '@/lib/solver/cfop-solver';
@@ -123,12 +125,12 @@ for (const method of ['f2l', 'lbl', 'm2l'] as const) {
       // The stages: the cross, then two layers in the order made (or the four pairs), each ending where the reading says.
       const stages = modeRecordStages(record)!;
       const names = stages.map((s) => s.stage).filter(isTwoLayerStage);
-      eq(names, method === 'f2l' ? ['f2l1', 'f2l2', 'f2l3', 'f2l4'] : method === 'lbl' ? ['layer1', 'layer2'] : ['layer2', 'layer1'], `${key} ${i}: its stages`);
+      eq(names, method === 'f2l' ? ['f2l1', 'f2l2', 'f2l3', 'f2l4'] : method === 'lbl' ? ['lbl1', 'lbl2'] : ['m2l1', 'm2l2'], `${key} ${i}: its stages`);
       eq(stages.reduce((n, s) => n + s.moves, 0) , modeMoveCount(record), `${key} ${i}: the moves add up to the solve's`);
       const replay = recordReplay(record);
       ok(!!replay && replay.stages.map((s) => s.stage).join() === stages.map((s) => s.stage).join(), `${key} ${i}: the replay in the same stages`);
       if (method !== 'f2l') {
-        const layer = replay!.stages.find((s) => s.stage === (method === 'lbl' ? 'layer1' : 'layer2'))!;
+        const layer = replay!.stages.find((s) => s.stage === `${method}1`)!;
         const at = layerPieces(replay!.points[layer.to].state, colourFace(cross))!;
         ok(method === 'lbl' ? at.corners === 4 : at.edges === 4, `${key} ${i}: the first layer's stage ends with it done`);
         ok(!stages.some((s) => s.skipped && isTwoLayerStage(s.stage)), `${key} ${i}: neither layer skipped`);
@@ -225,6 +227,15 @@ for (const method of ['lbl', 'm2l'] as const) {
   ok(!!shared, `${method}: a share link`);
   eq(modeRecordStages(shared!)!.map((s) => [s.stage, s.moves, s.notation]), modeRecordStages(record)!.map((s) => [s.stage, s.moves, s.notation]), `${method}: its link shows the same stages`);
   eq(methodOf(shared!), method, `${method}: read from the link as made`);
+
+  // The share image's stages, sent as an app from before the names LBL1 to M2L2 sends them too.
+  const payload = sharePayload(record, holdingFrame('white-green'), 'en', 'dark');
+  const names = ['cross', `${method}1`, `${method}2`];
+  eq(payload.stages.slice(0, 3).map((x) => x.stage as string), names, `${method}: the share image's stages`);
+  eq(parseSharePayload(JSON.parse(JSON.stringify(payload)))!.stages, payload.stages, `${method}: read by the server as sent`);
+  const before = method === 'lbl' ? ['cross', 'layer1', 'layer2'] : ['cross', 'layer2', 'layer1'];
+  const old = { ...payload, stages: payload.stages.map((x, i) => ({ ...x, stage: before[i] ?? x.stage })) };
+  eq(parseSharePayload(JSON.parse(JSON.stringify(old)))!.stages, payload.stages, `${method}: an earlier app's names read as these`);
 }
 
 console.log(Object.entries(tally).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n'));

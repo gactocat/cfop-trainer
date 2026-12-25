@@ -16,7 +16,7 @@
 
 import type { MessageKey } from '@/i18n/messages';
 import type { CubeColour } from '@/lib/smart-cube/holding';
-import type { CfopStage, SolveStage } from '@/lib/solve/cfop-split';
+import { isLayerStage, type CfopStage, type SolveStage } from '@/lib/solve/cfop-split';
 import type { SolveEvent } from '@/lib/solve/solve-record';
 
 export type SolveMode = SolveEvent;
@@ -83,6 +83,6 @@ export const isSolveMode = (value: unknown): value is SolveMode => SOLVE_MODES.i
 /** The mode a page's slug names, or null. */
 export const modeOfSlug = (slug: string): SolveMode | null => SOLVE_MODES.find((mode) => SOLVE_MODE[mode].slug === slug) ?? null;
 
-/** A stage is one of the mode's: its own, or a layer (layer1, layer2) where it has the pairs. */
+/** A stage is one of the mode's: its own, or a layer (LBL1 to M2L2) where it has the pairs. */
 export const modeHasStage = (mode: SolveMode, stage: SolveStage): boolean =>
-  (SOLVE_MODE[mode].stages as readonly SolveStage[]).includes(stage) || (stage.startsWith('layer') && SOLVE_MODE[mode].stages.includes('f2l1'));
+  (SOLVE_MODE[mode].stages as readonly SolveStage[]).includes(stage) || (isLayerStage(stage) && SOLVE_MODE[mode].stages.includes('f2l1'));

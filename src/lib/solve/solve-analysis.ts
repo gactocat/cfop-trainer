@@ -9,8 +9,7 @@
 // - Moves and TPS are a smart cube's solves', not DNFs'; TPS is the whole
 //   solve's moves over its time, as a records row gives it.
 
-import type { SolveStage } from '@/lib/solve/cfop-split';
-import { solveTps } from '@/lib/solve/cfop-split';
+import { isTwoLayerStage, LAYER_STAGES, solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import type { RecordFacts, StageFacts } from '@/lib/solve/record-facts';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
@@ -307,7 +306,7 @@ export interface StageStats {
 }
 
 const PAIRS = ['f2l1', 'f2l2', 'f2l3', 'f2l4'] as const;
-const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'layer1', 'layer2', 'oll', 'pll'];
+const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', ...LAYER_STAGES, 'oll', 'pll'];
 
 /** A stage's solves by case: how many, their mean time and recognition, slowest first. */
 function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSummary[] {
@@ -399,7 +398,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     const fewest = solve.facts!.pairFewest?.[stage.stage as (typeof PAIRS)[number]];
     return fewest === undefined ? [] : [stage.moves - fewest];
   });
-  const twoLayers = timed.filter((s) => s.facts!.stages!.some((st) => st.stage === 'f2l1' || st.stage === 'layer1'));
+  const twoLayers = timed.filter((s) => s.facts!.stages!.some((st) => isTwoLayerStage(st.stage)));
   const pairCases = pairs.flatMap(({ solve, stage }) => {
     const id = solve.facts!.cases?.[stage.stage as (typeof PAIRS)[number]];
     return id && id !== 'skip' ? [{ id, stage }] : [];

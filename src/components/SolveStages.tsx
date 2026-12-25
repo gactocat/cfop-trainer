@@ -31,8 +31,10 @@ export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   f2l2: 'solve.stage.f2l2',
   f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4',
-  layer1: 'solve.stage.layer1',
-  layer2: 'solve.stage.layer2',
+  lbl1: 'solve.stage.lbl1',
+  lbl2: 'solve.stage.lbl2',
+  m2l1: 'solve.stage.m2l1',
+  m2l2: 'solve.stage.m2l2',
   oll: 'solve.stage.oll',
   pll: 'solve.stage.pll',
 };
@@ -44,8 +46,10 @@ export const STAGE_COLOUR: Record<SolveStage, string> = {
   f2l2: STICKER_COLOURS.green,
   f2l3: STICKER_COLOURS.green,
   f2l4: STICKER_COLOURS.green,
-  layer1: STICKER_COLOURS.green,
-  layer2: STICKER_COLOURS.green,
+  lbl1: STICKER_COLOURS.green,
+  lbl2: STICKER_COLOURS.green,
+  m2l1: STICKER_COLOURS.green,
+  m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow,
   pll: STICKER_COLOURS.red,
 };
@@ -60,7 +64,7 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
 
 /**
  * One table for every row: the stage's name as wide as the longest (Cross, or
- * Layer 1 and 2 for a solve made a layer at a time),
+ * M2L1 and M2L2 for a solve made a layer at a time),
  * then the case beside it, starting at one place in every row;
  * the number columns at least as wide as their widest figure (a stage over
  * 10 s or a minute included) and never closer than the gap (a little less

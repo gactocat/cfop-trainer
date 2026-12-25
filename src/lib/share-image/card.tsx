@@ -19,7 +19,7 @@ import { LEDGE_RIM_OF_GAP, stripLedge } from '@/lib/ll-strip-ledge';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
-import type { SolveStage } from '@/lib/solve/cfop-split';
+import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
 import {
   CARD_MARGIN, colourOfLetter, isPracticePayload, LINK_CARD_MARGIN, LINK_IMAGE, PRACTICE_SHARE_IMAGE, SHARE_IMAGE, shareImageSize, SITE,
@@ -67,12 +67,14 @@ type Text = Record<ShareTextKey, string>;
 
 const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue, f2l1: STICKER_COLOURS.green, f2l2: STICKER_COLOURS.green, f2l3: STICKER_COLOURS.green,
-  f2l4: STICKER_COLOURS.green, layer1: STICKER_COLOURS.green, layer2: STICKER_COLOURS.green,
+  f2l4: STICKER_COLOURS.green, lbl1: STICKER_COLOURS.green, lbl2: STICKER_COLOURS.green,
+  m2l1: STICKER_COLOURS.green, m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
 };
 const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
-  f2l4: 'solve.stage.f2l4', layer1: 'solve.stage.layer1', layer2: 'solve.stage.layer2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
+  f2l4: 'solve.stage.f2l4', lbl1: 'solve.stage.lbl1', lbl2: 'solve.stage.lbl2',
+  m2l1: 'solve.stage.m2l1', m2l2: 'solve.stage.m2l2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
 };
 
 /**
@@ -253,7 +255,7 @@ const LEFT = 264;
 const CUBE_HEIGHT = 176;
 /** The foot's height: the logo's, and a little room over it. */
 const FOOTER = 8 + 28;
-/** The stages' names' width (a longer name, Layer 1, takes what it needs), and the gap between the table's columns. */
+/** The stages' names' width (a longer name, M2L1, takes what it needs), and the gap between the table's columns. */
 const NAME_WIDTH = 46;
 const GAP = 8;
 /** The width the card's parts can take, inside its padding. */
@@ -469,16 +471,16 @@ function HandCard({ payload, text }: { payload: SharePayload; text: Text }) {
 
 /**
  * The stages' times, the four pairs as one F2L (the two layers as one LBL
- * or M2L, by the one made first): a band in the stages' colours, each part
+ * or M2L): a band in the stages' colours, each part
  * as long as its time, its name and time under it.
  */
 function StageBand({ payload, text, width }: { payload: SharePayload; text: Text; width: number }) {
   const groups: { key: string; label: string; colour: string; ms: number }[] = [];
   for (const stage of payload.stages) {
-    const pair = stage.stage.startsWith('f2l') || stage.stage.startsWith('layer');
+    const pair = isTwoLayerStage(stage.stage);
     const last = groups[groups.length - 1];
     const ms = stage.skipped ? 0 : stage.ms;
-    const joined = stage.stage === 'layer1' ? text['solve.stage.lbl'] : stage.stage === 'layer2' ? text['solve.stage.m2l'] : 'F2L';
+    const joined = isLayerStage(stage.stage) ? text[`solve.stage.${layerMethod(stage.stage)}`] : 'F2L';
     if (pair && last?.key === 'f2l') last.ms += ms;
     else groups.push({ key: pair ? 'f2l' : stage.stage, label: pair ? joined : text[STAGE_LABEL[stage.stage]], colour: STAGE_COLOUR[stage.stage], ms });
   }

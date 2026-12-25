@@ -22,7 +22,7 @@
 //   (moves · TPS, 4m 11s), result tags and marks (Best, Fast, Slow, Wasted,
 //   Stuck, Skip), the solve kinds (Full Solve, Cross Solve..., and the top
 //   page's lowercase captions), stage and method names, notation and case
-//   names (Cross, F2L1, OLL, PLL, LBL, M2L, AUF, ao5, PB, T Perm).
+//   names (Cross, F2L1, OLL, PLL, LBL1, M2L1, AUF, ao5, PB, T Perm).
 // A string is one or the other as a whole: a measured name is not half
 // translated (Mean Time, not 平均 Time), a button is not half English.
 // Where a translated header, button or title does not fit, shorten the
@@ -888,8 +888,10 @@ const en = {
   'solve.stage.f2l2': 'F2L2',
   'solve.stage.f2l3': 'F2L3',
   'solve.stage.f2l4': 'F2L4',
-  'solve.stage.layer1': 'Layer 1',
-  'solve.stage.layer2': 'Layer 2',
+  'solve.stage.lbl1': 'LBL1',
+  'solve.stage.lbl2': 'LBL2',
+  'solve.stage.m2l1': 'M2L1',
+  'solve.stage.m2l2': 'M2L2',
   'solve.stage.lbl': 'LBL',
   'solve.stage.m2l': 'M2L',
   'solve.stage.oll': 'OLL',
@@ -1015,7 +1017,7 @@ const en = {
   "help.dev.timeScale": "Shows times scaled for screenshots, recognition (**Recog**) and execution (**Exec**) each by its own percentage: results, records, averages, Stats, stages, the timer while it runs, replays, share images, shared links and posts to X.\n- **A stage**: its Recog and Exec each by theirs, its time the two added; a solve's time is its stages' added. The recognition's share, TPS and averages are worked out from the times shown.\n- **Practice**: the recognition by Recog, the time (first move to last) and its timeline by Exec.\n- **A time not split in two** (a solve timed by hand, practice without recognition) goes by **Exec**.\n- **Shared links and posts to X** give the times as shown, as the image does; a link opened shows its times as they are, whoever opens it.\n- **The records do not change**: they keep the times measured. The inspection and the dates stay as they are.\n- It works only while developer mode is on; turned off, times show at 100 %. Kept on this device only.",
   "help.dev.reset": "Deletes everything the app keeps, so it opens as for someone visiting for the first time. It cannot be undone.\n- **On this device**: settings (theme, language, holding, practice and solve settings, AUF display), algorithms and stars, practice and solve records, smart cube solves and the cubes it remembers, developer mode, the sign-in and the offline cache.\n- **Signed in**: the account's solves, settings, algorithms and stars and practice records are deleted first, then it is signed out. The account itself stays.",
   "help.dev.testCube": "A smart cube made in software, to try the smart cube screens without one.\nConnect it, and a panel appears to turn it with buttons, keys or a sequence of moves.",
-  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **First two layers**: **F2L** as above; **LBL** the four corners, then the four edges; **M2L** the edges, then the corners. LBL and M2L put in a piece at a time, the shortest that keeps the cross and the pieces in, with no wasted moves.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. **Human-like** makes it less even, as a person's solve: each stage's Recog and TPS drawn around the set ones (each pair differently, now and then one seen ahead), short hitches, fast triggers, and wasted moves (an extra U before a pair, a slot lifted out first, an AUF tried the wrong way); the averages stay near the set values. **Strong** strays further. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
+  "help.dev.testCubeCfop": "Solves the cube from where it is, as a person would with CFOP.\n- **Cross**: the shortest. **Auto** takes the cross furthest along, else the top colour of the scramble orientation.\n- **F2L**: a pair at a time, the shortest that keeps the cross and the pairs in, turning only U and the pair's slot.\n- **First two layers**: **F2L** as above; **LBL** the four corners (LBL1), then the four edges (LBL2); **M2L** the edges (M2L1), then the corners (M2L2). LBL and M2L put in a piece at a time, the shortest that keeps the cross and the pieces in, with no wasted moves.\n- **OLL, PLL**: your starred algorithms (else the app's), each after the AUF it needs.\nEach stage waits its **Recog** (seconds), then makes its moves at its **TPS**, the gaps a little uneven as a hand's; the four pairs share **F2L**'s. The wait before **Cross** comes before the timer starts. The presets fill in typical paces. **Human-like** makes it less even, as a person's solve: each stage's Recog and TPS drawn around the set ones (each pair differently, now and then one seen ahead), short hitches, fast triggers, and wasted moves (an extra U before a pair, a slot lifted out first, an AUF tried the wrong way); the averages stay near the set values. **Strong** strays further. On a solve page it stops where the page does. Rotations and wide turns are made as the face turns they come to.",
   "stats.activity": "Activity",
   "stats.summary": "Summary",
   "stats.records": "Records",
@@ -2146,8 +2148,10 @@ const ja: Messages = {
   'solve.stage.f2l2': 'F2L2',
   'solve.stage.f2l3': 'F2L3',
   'solve.stage.f2l4': 'F2L4',
-  'solve.stage.layer1': 'Layer 1',
-  'solve.stage.layer2': 'Layer 2',
+  'solve.stage.lbl1': 'LBL1',
+  'solve.stage.lbl2': 'LBL2',
+  'solve.stage.m2l1': 'M2L1',
+  'solve.stage.m2l2': 'M2L2',
   'solve.stage.lbl': 'LBL',
   'solve.stage.m2l': 'M2L',
   'solve.stage.oll': 'OLL',
@@ -2273,7 +2277,7 @@ const ja: Messages = {
   "help.dev.timeScale": "スクリーンショット用に、タイムを認識 (**Recog**) と実行 (**Exec**) に分けて、それぞれの % で表示します。結果、記録、平均、Stats、段階、計測中の時計、再生、共有画像、共有リンク、X への投稿が対象です。\n- **段階**: Recog と Exec をそれぞれの % で変え、Time はその和にします。ソルブのタイムは段階の合計です。Recog の割合、TPS、平均は表示する時間で計算し直します。\n- **練習**: Recog は Recog の %、タイム (最初の手から最後の手まで) とタイムラインは Exec の % です。\n- **Recog と Exec に分けられないタイム** (手で計ったソルブ、Recog を計っていない練習) は **Exec** の % で変えます。\n- **共有リンクと X への投稿**も、共有画像と同じく表示する時間で作ります。リンクを開いたページは、見る人の設定によらず、リンクの時間をそのまま出します。\n- **記録は変えません**。測ったタイムのままです。Inspection と日時も変えません。\n- 開発者モードがオンのときだけ効き、オフにすると 100 % で表示します。この端末だけに保存します。",
   "help.dev.reset": "アプリが保存しているものをすべて消し、初めて来た人と同じ状態にします。元に戻せません。\n- **この端末**: 設定 (テーマ、言語、持ち方、練習とソルブの設定、AUF の表示)、アルゴリズムと ★、練習とソルブの記録、スマートキューブのソルブと覚えているキューブ、開発者モード、ログイン、オフライン用のキャッシュ。\n- **ログイン中**: 先にアカウントのソルブの記録、設定、アルゴリズムと ★、練習の記録を消し、サインアウトします。アカウント自体は残ります。",
   "help.dev.testCube": "本物がなくてもスマートキューブの画面を試せる、ソフトウェアのスマートキューブです。\n接続すると、ボタン、キーボード、手順の入力で回せるパネルが出ます。",
-  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **First two layers**: **F2L** は上のとおりです。**LBL** は 1 段目のコーナー 4 つ、次に 2 段目のエッジ 4 つ、**M2L** はエッジが先でコーナーが後です。LBL と M2L は 1 つずつ、十字とそろったピースを崩さない最短の手順で入れ、無駄な手は混ぜません。\n- **OLL、PLL**: スター付きのアルゴリズム (なければアプリのアルゴリズム) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
+  "help.dev.testCubeCfop": "今の状態から、人が CFOP で解くようにキューブを解きます。\n- **十字**: 最短の手順です。**自動** はいちばん進んでいる十字、なければスクランブルの向きで上の色です。\n- **F2L**: 1 組ずつ、十字とそろった組を崩さない最短の手順で、U 面とその組のスロットの面だけを回します。\n- **First two layers**: **F2L** は上のとおりです。**LBL** は 1 段目のコーナー 4 つ (LBL1)、次に 2 段目のエッジ 4 つ (LBL2)、**M2L** はエッジ (M2L1) が先でコーナー (M2L2) が後です。LBL と M2L は 1 つずつ、十字とそろったピースを崩さない最短の手順で入れ、無駄な手は混ぜません。\n- **OLL、PLL**: スター付きのアルゴリズム (なければアプリのアルゴリズム) を、必要な AUF のあとに回します。\n各段階は **Recog** (秒) だけ止まってから、その **TPS** で手を回します。手の間隔は人の手のように少しばらつきます。4 つの組は **F2L** の値を使います。**Cross** の前に止まる時間は、タイマーが始まる前です。典型の速さはワンタップで入れられます。**Human-like** は人のソルブのようにばらつかせます。各段階の Recog と TPS を設定値のまわりで変え (組ごとに違い、ときどき先読みで止まらない組もあります)、短い詰まりや速いトリガー、無駄な手 (組の前の余分な U、別のスロットを一度抜く、AUF の迷い) を混ぜます。平均は設定値の近くです。**強め** はもっとばらつきます。ソルブのページでは、そのページの終わりで止まります。持ち替えとワイドムーブは、それに当たる面の回転で回します。",
   "stats.activity": "練習量",
   "stats.summary": "概要",
   "stats.records": "記録",

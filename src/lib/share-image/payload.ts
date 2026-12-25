@@ -6,7 +6,7 @@
 // refused. Pure, shared by the app and the server.
 
 import { LOCALES, type Locale } from '@/i18n/messages';
-import type { SolveStage } from '@/lib/solve/cfop-split';
+import { CFOP_STAGES, LAYER_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
 /** The image's size in pixels with stages: square, so X and Instagram show it whole. */
@@ -73,7 +73,7 @@ export interface SharePayload {
   pb?: string | null;
 }
 
-const STAGES: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'layer1', 'layer2', 'oll', 'pll'];
+const STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...LAYER_STAGES];
 /** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs). */
 const MOST_STAGES = 7;
 const COLOURS = Object.values(CUBE_COLOUR_LETTERS) as CubeColour[];
@@ -101,6 +101,17 @@ function parseStage(v: unknown): ShareStage | null {
   return { stage: stage as SolveStage, skipped, ms, recognitionMs, executionMs, moves: count, tps, notation, case: met, colours };
 }
 
+/**
+ * The layers by the names apps and open tabs from before LBL1 to M2L2 send
+ * them: layer1 the corners, layer2 the edges, in the order made.
+ */
+function withLayerNames(stages: readonly unknown[]): unknown[] {
+  const old = stages.flatMap((s) => (isObject(s) && (s.stage === 'layer1' || s.stage === 'layer2') ? [s.stage] : []));
+  if (old.length === 0) return [...stages];
+  const names: Record<string, SolveStage> = old[0] === 'layer1' ? { layer1: 'lbl1', layer2: 'lbl2' } : { layer2: 'm2l1', layer1: 'm2l2' };
+  return stages.map((s) => (isObject(s) && typeof s.stage === 'string' && Object.hasOwn(names, s.stage) ? { ...s, stage: names[s.stage] } : s));
+}
+
 /** The request's body as a payload, or null when anything in it is not as it should be. */
 export function parseSharePayload(v: unknown): SharePayload | null {
   if (!isObject(v) || v.v !== 1) return null;
@@ -118,7 +129,7 @@ export function parseSharePayload(v: unknown): SharePayload | null {
   if (!moves(scramble, 200)) return null;
   if (!(cube === null || (typeof cube === 'string' && /^[wygbro]{27}$/.test(cube)))) return null;
   if (!Array.isArray(stages) || stages.length > MOST_STAGES) return null;
-  const parsed = stages.map(parseStage);
+  const parsed = withLayerNames(stages).map(parseStage);
   if (parsed.some((s) => s === null)) return null;
   return {
     v: 1, locale: locale as Locale, theme: theme ?? 'dark', ms, penalty, at: [year, month, day, hour, minute], timer,

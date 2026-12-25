@@ -26,11 +26,18 @@ import { countMoves, readTurns } from '@/lib/smart-cube/slice-moves';
 export const CFOP_STAGES = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'] as const;
 export type CfopStage = (typeof CFOP_STAGES)[number];
 
-/** The first two layers a layer at a time (two-layer-method.ts): the corners round the cross, the edges between. */
-export const LAYER_STAGES = ['layer1', 'layer2'] as const;
+/**
+ * The first two layers a layer at a time (two-layer-method.ts), numbered in
+ * the order made: LBL1 the corners round the cross, LBL2 the edges between;
+ * M2L1 the edges, M2L2 the corners.
+ */
+export const LAYER_STAGES = ['lbl1', 'lbl2', 'm2l1', 'm2l2'] as const;
 export type LayerStage = (typeof LAYER_STAGES)[number];
 /** A stage as the screens show it: CFOP's, or a layer in place of the four pairs. */
 export type SolveStage = CfopStage | LayerStage;
+export const isLayerStage = (stage: SolveStage): stage is LayerStage => (LAYER_STAGES as readonly SolveStage[]).includes(stage);
+/** The method a layer's stage is of. */
+export const layerMethod = (stage: LayerStage): TwoLayers['method'] => (stage === 'lbl1' || stage === 'lbl2' ? 'lbl' : 'm2l');
 /** The stages in place of the four pairs: the pairs, or the layers. */
 export const isTwoLayerStage = (stage: SolveStage) => stage !== 'cross' && stage !== 'oll' && stage !== 'pll';
 
@@ -48,8 +55,7 @@ export interface TwoLayers {
 export function stageEnds(split: CfopSplit, layers?: TwoLayers | null): { stage: SolveStage; end: number }[] {
   const ends = split.ends.map((end, i) => ({ stage: CFOP_STAGES[i] as SolveStage, end }));
   if (!layers || ends.length < 5) return ends;
-  const order: SolveStage[] = layers.method === 'lbl' ? ['layer1', 'layer2'] : ['layer2', 'layer1'];
-  return [ends[0], { stage: order[0], end: layers.end }, { stage: order[1], end: ends[4].end }, ...ends.slice(5)];
+  return [ends[0], { stage: `${layers.method}1`, end: layers.end }, { stage: `${layers.method}2`, end: ends[4].end }, ...ends.slice(5)];
 }
 
 /** Where each stage ended. */

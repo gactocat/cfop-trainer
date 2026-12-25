@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { evaluationFixtures } from './evaluation-solves.mjs';
 import { EVALUATION, evaluateSolve, placingPercent, previewEvaluation } from '@/lib/solve/solve-evaluation';
 import { modeHandSolve, modeMoveCount } from '@/lib/solve/mode-record';
-import { solveTps } from '@/lib/solve/cfop-split';
+import { isLayerStage, solveTps } from '@/lib/solve/cfop-split';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 
 const { cfop, cross, ids } = evaluationFixtures();
@@ -58,7 +58,7 @@ assert.ok(stages.recogShare, 'a low recognition share');
 for (const id of Object.values(ids)) {
   const marks = judge(id).stages;
   assert.ok(marks.filter((m) => m.tone === 'good').length <= 2 && marks.filter((m) => m.tone === 'bad').length <= 2, `${id}: at most 2 and 2`);
-  assert.ok(marks.every((m) => !m.stage.startsWith('layer')), 'CFOP stages only');
+  assert.ok(marks.every((m) => !isLayerStage(m.stage)), 'CFOP stages only');
 }
 
 // A stage's best so far (Best rather than Fast): a good time faster, or a
