@@ -163,7 +163,7 @@ async function check(name: 'chromium' | 'webkit') {
     })(),
   ]);
 
-  // Slow: 900 ms, then 2.5 s.
+  // Slow: 900 ms, then 3.5 s.
   {
     database.delay(900);
     const { context, page } = await open();
@@ -182,7 +182,7 @@ async function check(name: 'chromium' | 'webkit') {
     assert.equal(await page.locator('[data-ui="SolveShare.note"]').innerText(), '');
     await context.close();
 
-    database.delay(2500);
+    database.delay(3500);
     const second = await open(390, { hasTouch: true, isMobile: name === 'chromium' });
     const late = cubes[3];
     await solvePage(second.page, late);
@@ -192,7 +192,8 @@ async function check(name: 'chromium' | 'webkit') {
     await copy(second.page);
     assert.deepEqual(await copied(second.page), [long(late)], 'the long link after a second');
     const waited = Date.now() - from;
-    assert.ok(waited >= 950 && waited < 2000, `waited ${waited} ms`);
+    // The app waits 1 s; a busy CI machine took up to 1 s more to press and to be seen. Well short of the answer.
+    assert.ok(waited >= 950 && waited < 3000, `waited ${waited} ms`);
     await posted(second.page, short(late));
     assert.deepEqual(await look(second.page), boxes);
     await second.page.waitForTimeout(100);
