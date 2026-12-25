@@ -227,15 +227,29 @@ export function MiniBars({ series, unit, label, date, height = 22 }: { series: S
   );
 }
 
-/** Labelled bars, longest first as given: a breakdown (languages, countries, days since the first visit). */
+/** A label's words and the brackets at its end ("cube (shown 1200, 6.5th)"), which hold its figures. */
+const LABEL_END = /^(.*\S)(\s*)([(（][^()（）]*[)）])$/;
+
+/** A row's label in full: over lines when long, its brackets moved to the next line whole rather than broken. */
+function BreakdownLabel({ label }: { label: string }) {
+  const parts = LABEL_END.exec(label);
+  if (!parts) return label;
+  return <>{parts[1]}{parts[2]}<span className="inline-block">{parts[3]}</span></>;
+}
+
+/**
+ * Labelled bars, longest first as given: a breakdown (languages, countries,
+ * search words, days since the first visit). The labels' column is as wide
+ * as they need, up to 10rem or 60% of the row; a longer label wraps.
+ */
 export function BreakdownBars({ rows, unit }: { rows: { label: string; value: number }[]; unit: string }) {
   const figure = useFigure();
   const most = Math.max(0, ...rows.map((row) => row.value));
   return (
-    <dl data-ui="Reports.breakdownBars" className="grid grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-2.5 gap-y-1.5 text-[13px]">
+    <dl data-ui="Reports.breakdownBars" className="grid grid-cols-[fit-content(max(10rem,60%))_minmax(1.5rem,1fr)_max-content] items-center gap-x-2.5 gap-y-1.5 text-[13px]">
       {rows.map((row, i) => (
         <div key={i} className="contents">
-          <dt className="max-w-40 truncate text-zinc-700 dark:text-zinc-300">{row.label}</dt>
+          <dt className="wrap-anywhere text-zinc-700 dark:text-zinc-300"><BreakdownLabel label={row.label} /></dt>
           <dd className="h-2.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800" title={`${row.label}: ${figure(row.value, unit)}`}>
             <div className={`h-full rounded-full ${ACCENT_BG}`} style={{ width: most > 0 ? `${Math.max(row.value > 0 ? 2 : 0, (row.value / most) * 100)}%` : 0 }} />
           </dd>

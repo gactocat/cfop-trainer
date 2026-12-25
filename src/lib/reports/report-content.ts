@@ -230,7 +230,8 @@ function readBreakdowns(value: unknown, fallbackUnit: string): ReportBreakdown[]
     title: text(breakdown?.title, 120),
     rows: list(breakdown?.rows, 30).flatMap((row) => {
       const figure = number(row?.value);
-      return figure === null ? [] : [{ label: text(row?.label, 80), value: figure }];
+      // Long enough for a search's words with the figures after them, which a cut would lose.
+      return figure === null ? [] : [{ label: text(row?.label, 300), value: figure }];
     }),
     // A breakdown is of the visitors unless it says otherwise.
     unit: text(breakdown?.unit, 12).trim() || fallbackUnit,

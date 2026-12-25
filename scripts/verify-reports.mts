@@ -226,5 +226,8 @@ assert.deepEqual(older2.metrics.map((metric) => [metric.label, metric.unit, metr
 ]);
 assert.deepEqual(older2.funnel.map((step) => step.unit), ['人', '人']);
 assert.equal(older2.breakdowns[0].unit, '人');
+// A long search keeps the figures at its end.
+const search = `${'sample words '.repeat(10)}(表示 12345、23.4 位)`;
+assert.equal(readReportContent({ version: 2, breakdowns: [{ title: '検索語', rows: [{ label: search, value: 1 }] }] }).breakdowns[0].rows[0].label, search);
 
 console.log('reports: route checks passed');

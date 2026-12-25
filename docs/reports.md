@@ -53,7 +53,9 @@ with `better: "none"`. The pointer over it shows the change in percent.
   accent), the value, and the differences. A `level: 1` row is indented
   under the row above it. The exact values are also in a folded table.
 - The funnel: one band per step, as wide as its share of the first step.
-- A breakdown: labelled bars, in the order given.
+- A breakdown: labelled bars, in the order given. A label is never cut
+  short: a long one wraps, and the brackets at its end (a search's
+  impressions and position) go to the next line whole.
 - The smart cube's attempts: one bar of how they ended (connected in the
   accent, failed in orange, left in grey), then a row each: the time, the
   device (a Web or iOS app mark, OS and browser), the cube, how far it went
