@@ -440,7 +440,7 @@ or that file is there.
 CFOP_VIDEO_MODELS=<hand-over folder>/models npm run build:ios:web
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-solve.mts <hand-over folder> <video> [--plain] [--mirrored] [--cut] [--slow] [--unready] [--small-80] [--small-65] [--small-50] [--small-40]
 node --import ./scripts/register-src-alias.mjs scripts/verify-video-reader.mts <hand-over folder> [--live] [--live-behind] [--live-mirrored] [--hand] [--small[=<part>:<short side>]] [--far[=<px>[:<width>x<height>]]] [--guide] [--guide-live[=<case>]]
-node --import ./scripts/register-src-alias.mjs scripts/verify-read-state.mts <hand-over folder> [--of=<light>] [--shows=<n>] [--seed=<n>] [--only=<part>]
+node --import ./scripts/register-src-alias.mjs scripts/verify-read-state.mts <hand-over folder> [--of=<light>] [--shows=<n>] [--seed=<n>] [--misreads=<share>] [--only=<part>]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-guide.mts <hand-over folder> [--of=<light>] [--view=<device>] [--only=again] [--shots=<dir>]
 node --import ./scripts/register-src-alias.mjs scripts/verify-camera-view.mts
 ```

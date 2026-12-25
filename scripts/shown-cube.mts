@@ -14,8 +14,8 @@ export interface View { frame: number; tipped: number; salt: number; sides: numb
 
 const PLACES = MOST_SEEN * CELLS;
 
-/** `byLight`: a colour is taken for another by the light, not by what lies on it, so every cell of it is as good as another. `long`: seconds a side is looked at. */
-export function createShownCube({ facing, logs, states, frames, second }: Filmed, { byLight, long, chance }: { byLight: boolean; long: number; chance: () => number }) {
+/** `byLight`: a colour is taken for another by the light, not by what lies on it, so every cell of it is as good as another. `long`: seconds a side is looked at. `misreads`: the share of the misread cells that stay so (1), as many as a fast solve has; fewer lie under a finger on a cube held up to be seen. */
+export function createShownCube({ facing, logs, states, frames, second }: Filmed, { byLight, long, misreads = 1, chance }: { byLight: boolean; long: number; misreads?: number; chance: () => number }) {
   const softened = soften(logs), pick = (n: number) => Math.floor(chance() * n);
   const stateAt = (frame: number) => states.subarray(frame * FACELETS, (frame + 1) * FACELETS);
   const facesOn = (frame: number) => facing.subarray(frame * MOST_SEEN, (frame + 1) * MOST_SEEN).filter((face) => face >= 0).length;
@@ -45,7 +45,8 @@ export function createShownCube({ facing, logs, states, frames, second }: Filmed
   const sources = (frame: number, state: Uint8Array, tipped: number, salt: number) => Array.from({ length: PLACES }, (_, cell): [frame: number, cell: number] | null => {
     if (facing[frame * MOST_SEEN + Math.floor(cell / CELLS)] < 0) return null;
     const was = stateAt(frame)[facelet(stood[frame], frame, cell)], wanted = state[facelet(COMPOSE[tipped * STANDINGS + stood[frame]], frame, cell)];
-    if (was === wanted || (!byLight && likeliestOn(frame, cell) !== was)) return [frame, cell];
+    const right = byLight || likeliestOn(frame, cell) === was;
+    if (right ? was === wanted : ((cell * 7919 + salt * 40503) % 997) / 997 < misreads) return [frame, cell];
     for (let away = 0; ; away++) {
       const near = [frame + away, frame - away].find((other) => cellsOf[wanted].has(other));
       if (near === undefined) continue;
