@@ -15,7 +15,7 @@ import type { Mat3 } from '@/lib/video-reader/linear';
 import type { Networks } from '@/lib/video-reader/networks';
 import { isLayered, withHalf, type AnyPicture, type Box } from '@/lib/video-reader/picture';
 import { ReadError } from '@/lib/video-reader/read-error';
-import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_COLOURS, FRAME_HUES, readColours } from '@/lib/video-reader/read-colours';
 import { createStateReader } from '@/lib/video-reader/read-state';
 import { solveOf, withGaps, type ReadSolve } from '@/lib/video-reader/reader';
 import { createCubeTracker, looksSolved, MOVED, SOLVED_FACES } from '@/lib/video-reader/track-cube';
@@ -303,13 +303,13 @@ export function createLiveReader(
         faces = ofCube.length;
         if (faces) size = sizeOf(ofCube);
         step('poses');
-        const hues = kept || phase === 'running' ? undefined : new Float32Array(FRAME_HUES);
+        const hues = kept ? undefined : new Float32Array(FRAME_HUES);
         const one = await readOne(picture, ofCube, hues);
         step('colours');
         readings.push({ index, time, found, ...one, box: finder.following() });
         if (!kept) {
-          const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), likelihoods = soften(one.colours);
-          follow(facing, likelihoods, { logs: one.colours, hues: hues ?? new Float32Array(FRAME_HUES) }, faces, index, time);
+          const facing = Int8Array.from({ length: MOST_SEEN }, (_, place) => ofCube[place]?.facing ?? -1), colours = { logs: one.colours, hues: hues! }, likelihoods = follower.likelihoodsOf(facing, colours);
+          follow(facing, likelihoods, colours, faces, index, time);
           why = troubleOf(given, facing, likelihoods, faces, size);
         }
         step('track');

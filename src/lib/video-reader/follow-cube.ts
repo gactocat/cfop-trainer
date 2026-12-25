@@ -11,7 +11,9 @@
 import { CELL_FACELET, CELLS, COLOURS, COMPOSE, FACELETS, SOLVED_FACELETS, STANDINGS, TURN_FROM, turnFace, turnFacelets, turnQuarters, TURNS } from '@/lib/video-reader/cube-tables';
 import { FRAMES_PER_SECOND } from '@/lib/video-frames/frame-source';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
+import { soften } from '@/lib/video-reader/read-colours';
 import { createStateReader } from '@/lib/video-reader/read-state';
+import { tellAnew, type RedOrange } from '@/lib/video-reader/red-orange';
 import { createBeam, type KeptStates } from '@/lib/video-reader/state-beam';
 import { looksSolved, SOLVED_FACES } from '@/lib/video-reader/track-cube';
 
@@ -302,6 +304,8 @@ export function createCubeFollower(was: Uint8Array | null = null) {
   let mistaken: Mistaken | null = null;
   /** While the cube is not known: its state read from nothing. */
   let reader = createStateReader(was), read: Uint8Array | null = null;
+  /** Red and orange as this cube has them, where the network takes one for the other. */
+  let border: RedOrange | null = null;
 
   /** The last one told is `path`: from there on the plan goes. */
   const tell = (path: Path) => {
@@ -357,12 +361,15 @@ export function createCubeFollower(was: Uint8Array | null = null) {
       search = null;
       mistaken = null;
       reader = createStateReader();
+      border = null;
       if (state) from(pathFrom(state));
     },
+    /** A frame's colours as the cube is followed by. */
+    likelihoodsOf: (facing: Int8Array, colours: SeenColours): Float32Array => soften(border ? tellAnew({ facing, ...colours }, border) : colours.logs),
     /** A colour taken for another on the cube followed; for one not yet known, `solvedMistaken`. */
     mistaken: () => mistaken,
 
-    /** The next frame, as createCubeTracker's. */
+    /** The next frame, as createCubeTracker's; `likelihoods` are `likelihoodsOf` it. */
     next(facing: Int8Array, likelihoods: Float32Array, colours: SeenColours, missed = 0): Followed {
       const seen = facesIn(facing);
       frame += 1 + missed;
@@ -397,6 +404,7 @@ export function createCubeFollower(was: Uint8Array | null = null) {
         const near = found && (found.sides >= SIDES || (onPlan.has(stateKey(found.facelets)) && found.sides >= PLAN_SIDES)) ? found.facelets : null;
         const facelets = near ?? reading.facelets;
         if (!facelets) return answer([], false, false);
+        if (!near) ({ border } = reading);
         from(pathFrom(facelets));
         return answer([], true, true);
       }

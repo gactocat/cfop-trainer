@@ -8,10 +8,10 @@
 // turn: each way it may have been turned is followed, by how well what is seen
 // fits what was seen before, as the states are in state-beam.ts. Pure.
 
-import { CELL_FACELET, CELLS, COLOURS, COMPOSE, FACELETS, STANDINGS, TURN_FROM, TURNS } from '@/lib/video-reader/cube-tables';
+import { CELL_FACELET, CELLS, COLOURS, COMPOSE, FACELETS, STANDINGS, TURN_FROM, turnFacelets, TURNS } from '@/lib/video-reader/cube-tables';
 import { MOST_SEEN } from '@/lib/video-reader/face-pose';
 import { createLikeliest, PIECES } from '@/lib/video-reader/likeliest-cube';
-import { createRedOrange, tellAnew } from '@/lib/video-reader/red-orange';
+import { createRedOrange, tellAnew, type RedOrange } from '@/lib/video-reader/red-orange';
 import { STANDING_COST } from '@/lib/video-reader/state-beam';
 
 /** Ways followed: what was seen, moved by some turns, in one standing. */
@@ -32,14 +32,13 @@ const CENTRE = 4;
 const TOLD = { lead: 5.5, frames: 5 };
 const FEW_TURNS = 2;
 const TOLD_TURNED = { lead: 7, frames: 6 };
-const LEAD = TOLD_TURNED.lead;
+/** Not told so soon after a turn (frames): which way it went is clear once it is over. */
+const RESTED = 6;
 /** Sides of which something must have been seen for that to be possible. */
 const LEAST_SIDES = 4;
-/** The same where it is the cube last known: no other cube anyone makes of that looks like it from a corner. */
-const LEAST_KNOWN = 3;
 /** A facelet's colour is taken for known, to be shown, from here. */
 const SHOWN = 0.8;
-/** Facelets the likeliest cube may have in another colour than the one seen there clearly. */
+/** Facelets the likeliest cube may have in another colour than the one seen there clearly; no centre. */
 const MOST_WRONG = 3;
 const CLEARLY = 1.5;
 
@@ -95,10 +94,12 @@ interface Way {
   standing: number;
   /** How well each look fitted those before it, in the likelihoods' unit. */
   score: number;
-  /** How well the colours fit the pieces there are, each place by itself: no cube's own is above it. */
+  /** How well the colours fit the pieces there are, each place by itself: no cube's own is above it. The centres' part of it, which is every cube's: they alone tell a cube from the same one tipped over. */
   fit: number;
-  /** Turns since the reading began. */
+  centres: number;
+  /** Turns since the reading began, and frames since the last. */
   turned: number;
+  rested: number;
 }
 
 function share({ logs, shares, own }: Way, facelet: number) {
@@ -112,13 +113,12 @@ function share({ logs, shares, own }: Way, facelet: number) {
   }
 }
 
-/** Nothing seen yet; all that is thought of it are its centres, or what it was when it was last `known`. */
-function begin(standing: number, known: Uint8Array | null = null): Way {
-  const way: Way = { logs: new Float32Array(VALUES), looks: new Float32Array(FACELETS), shares: new Float32Array(VALUES), own: new Float32Array(VALUES), standing, score: 0, fit: 0, turned: 0 };
+/** Nothing seen yet; all that is known of it are its centres. */
+function begin(standing: number): Way {
+  const way: Way = { logs: new Float32Array(VALUES), looks: new Float32Array(FACELETS), shares: new Float32Array(VALUES), own: new Float32Array(VALUES), standing, score: 0, fit: 0, centres: 0, turned: 0, rested: RESTED };
   for (let face = 0; face < COLOURS; face++) way.logs[(face * CELLS + 4) * COLOURS + face] = CENTRE;
-  if (known) for (let i = 0; i < FACELETS; i++) way.logs[i * COLOURS + known[i]] = CENTRE;
   for (let i = 0; i < FACELETS; i++) share(way, i);
-  way.fit = fitOf(way.own);
+  fitOf(way);
   return way;
 }
 
@@ -127,8 +127,11 @@ const LYING = PIECES.map((place) => ({
   place,
   colours: PIECES.filter(({ length }) => length === place.length).flatMap((piece) => piece.map((_, way) => piece.map((__, i) => Math.floor(piece[(i + way) % piece.length] / CELLS)))),
 }));
-function fitOf(own: Float32Array): number {
-  let sum = 0;
+function fitOf(way: Way): void {
+  const { own } = way;
+  way.centres = 0;
+  for (let face = 0; face < COLOURS; face++) way.centres += own[(face * CELLS + 4) * COLOURS + face];
+  let sum = way.centres;
   for (const { place, colours } of LYING) {
     let best = -Infinity;
     for (const piece of colours) {
@@ -138,7 +141,7 @@ function fitOf(own: Float32Array): number {
     }
     sum += best;
   }
-  return sum;
+  way.fit = sum;
 }
 
 /** How well one cube fits, and what no other can be above: at least two pieces of any other lie otherwise. */
@@ -187,12 +190,15 @@ export interface StateReading {
   likeliest: Uint8Array | null;
   lead: number;
   fit: number;
+  /** What it goes by. */
+  way: Way;
+  /** Where red ends and orange begins, when they had to be told anew for this. */
+  border: RedOrange | null;
 }
 
-/** `known`: a cube to begin with in place of none; whoever gives one looks whether it is that. */
-function createReader(known: Uint8Array | null = null) {
-  const likeliest = createLikeliest();
-  let ways = Array.from({ length: STANDINGS }, (_, standing) => begin(standing, known));
+function createReader() {
+  const likeliest = createLikeliest(), needed = TOLD_TURNED.lead;
+  let ways = Array.from({ length: STANDINGS }, (_, standing) => begin(standing));
   let certain = { few: 0, many: 0 }, unseen = 0;
 
   const cells = new Int32Array(MOST_SEEN * CELLS), facelet = new Int32Array(STANDINGS * MOST_SEEN * CELLS);
@@ -266,7 +272,7 @@ function createReader(known: Uint8Array | null = null) {
         }
         return out;
       };
-      const way: Way = { logs: moved(from.logs, COLOURS), looks: moved(from.looks, 1), shares: moved(from.shares, COLOURS), own: moved(from.own, COLOURS), standing, score, fit: 0, turned: from.turned + Number(turn >= 0) };
+      const way: Way = { logs: moved(from.logs, COLOURS), looks: moved(from.looks, 1), shares: moved(from.shares, COLOURS), own: moved(from.own, COLOURS), standing, score, fit: 0, centres: 0, turned: from.turned + Number(turn >= 0), rested: turn >= 0 ? 0 : from.rested + 1 };
       const at = standing * MOST_SEEN * CELLS;
       for (let k = 0; k < seen; k++) {
         const i = facelet[at + k];
@@ -278,7 +284,7 @@ function createReader(known: Uint8Array | null = null) {
       const key = keyOf(way);
       if (known.has(key)) continue;
       known.add(key);
-      way.fit = fitOf(way.own);
+      fitOf(way);
       next.push(way);
     }
     ways = next.sort((a, b) => b.score + b.fit - a.score - a.fit);
@@ -292,7 +298,7 @@ function createReader(known: Uint8Array | null = null) {
   let last: Likeliest | null = null, since = 0;
   /** The likeliest cube over every way followed, and how far it is above another. */
   const decide = (): Likeliest | null => {
-    if (sidesOf(ways[0]) < (known ? LEAST_KNOWN : LEAST_SIDES)) return null;
+    if (sidesOf(ways[0]) < LEAST_SIDES) return null;
     // Far from being told, it is not looked at on every frame.
     if (last && last.lead < FAR && ++since < FAR_FRAMES) return last;
     since = 0;
@@ -304,12 +310,12 @@ function createReader(known: Uint8Array | null = null) {
       [best, second = -Infinity] = [...found.values()].map((one) => one.score).sort((a, b) => b - a);
     };
     for (const way of ways) {
-      if (way.score + way.fit < best - LEAD) break;
+      if (way.score + way.fit < best - needed) break;
       if (likely) {
-        const { its, another } = beside(way.own, likely);
-        if (way.score + another < Math.max(best, way.score + its) - LEAD) {
-          add(likely, way.score + its, way);
-          bound = Math.max(bound, way.score + another);
+        const { its, another } = beside(way.own, likely), so = way.score + way.centres;
+        if (so + another < Math.max(best, so + its) - needed) {
+          add(likely, so + its, way);
+          bound = Math.max(bound, so + another);
           continue;
         }
       }
@@ -317,15 +323,15 @@ function createReader(known: Uint8Array | null = null) {
         bound = Math.max(bound, way.score + way.fit);
         break;
       }
-      for (const { facelets, score } of likeliest(way.own)) add(facelets, way.score + score, way);
-      if (best - second < LEAD) break;
+      for (const { facelets, score } of likeliest(way.own)) add(facelets, way.score + way.centres + score, way);
+      if (best - second < needed) break;
       likely = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a)).facelets;
     }
     const { facelets, way } = [...found.values()].reduce((a, b) => (b.score > a.score ? b : a));
     let wrong = 0;
     for (let i = 0; i < FACELETS; i++) {
       const own = way.own.subarray(i * COLOURS, (i + 1) * COLOURS);
-      if (Math.max(...own) - own[facelets[i]] > CLEARLY) wrong++;
+      if (Math.max(...own) - own[facelets[i]] > CLEARLY) wrong += i % CELLS === 4 ? FACELETS : 1;
     }
     return last = { facelets, lead: best - Math.max(second, bound), wrong, way };
   };
@@ -341,12 +347,55 @@ function createReader(known: Uint8Array | null = null) {
       // Nothing new is learnt where no face is seen.
       if (unseen) certain = { few: 0, many: 0 };
       else {
-        const good = answer !== null && answer.wrong <= MOST_WRONG ? answer.lead : -1;
-        certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS ? certain.few + 1 : 0, many: good >= TOLD_TURNED.lead ? certain.many + 1 : 0 };
+        const good = answer !== null && answer.wrong <= MOST_WRONG && answer.way.rested >= RESTED ? answer.lead : -1;
+        certain = { few: good >= TOLD.lead && answer!.way.turned <= FEW_TURNS ? certain.few + 1 : 0, many: good >= needed ? certain.many + 1 : 0 };
       }
       const told = certain.few >= TOLD.frames || certain.many >= TOLD_TURNED.frames;
-      return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit };
+      return { facelets: told ? answer!.facelets : null, seen, likeliest: answer?.facelets ?? null, lead: answer?.lead ?? 0, fit: way.fit, way, border: null };
     },
+  };
+}
+
+/** The cube last known is told again when this much of it was seen: sides, stickers clearly in its colours, and hardly one in another. */
+const KNOWN_SIDES = 3;
+const KNOWN_CELLS = 18;
+const KNOWN_WRONG = 2;
+/** So far above the same cube a turn on, which may show on a few stickers only; for this many frames. */
+const KNOWN_LEAD = 9;
+const KNOWN_FRAMES = 5;
+/** Where each facelet comes to when the whole cube is tipped over, each of the 24 ways. */
+const TIPPED = Array.from({ length: STANDINGS }, (_, tipped) => {
+  const to = new Uint8Array(FACELETS);
+  for (let i = 0; i < STANDINGS * CELLS; i++) to[CELL_FACELET[i]] = CELL_FACELET[COMPOSE[tipped * STANDINGS + Math.floor(i / CELLS)] * CELLS + (i % CELLS)];
+  return to;
+});
+
+/**
+ * Whether what was seen is a cube already known. That is known on every side,
+ * so one look at a corner is enough, and how it stands is told by all of its
+ * stickers and not by the centres alone.
+ */
+function createRecogniser(known: Uint8Array) {
+  const lying = (state: Uint8Array) => TIPPED.map((to) => {
+    const out = new Uint8Array(FACELETS);
+    for (let i = 0; i < FACELETS; i++) out[to[i]] = state[i];
+    return out;
+  });
+  const same = lying(known), turned = Array.from({ length: TURNS }, (_, turn) => lying(turnFacelets(known, turn))).flat();
+  let frames = 0;
+  return ({ own, looks }: Way): boolean => {
+    const seen = Array.from({ length: FACELETS }, (_, i) => i).filter((i) => i % CELLS !== 4 && looks[i] >= 2);
+    const fits = (state: Uint8Array) => seen.reduce((sum, i) => sum + own[i * COLOURS + state[i]], 0);
+    const best = same.reduce((a, b) => (fits(b) > fits(a) ? b : a)), lead = fits(best) - Math.max(...turned.map(fits));
+    let right = 0, wrong = 0;
+    for (const i of seen) {
+      const most = Math.max(...own.subarray(i * COLOURS, (i + 1) * COLOURS)), off = most - own[i * COLOURS + best[i]];
+      if (off > CLEARLY) wrong++;
+      else if (!off && most > Math.log(SHOWN)) right++;
+    }
+    const sides = new Set(seen.map((i) => Math.floor(i / CELLS))).size;
+    frames = sides >= KNOWN_SIDES && right >= KNOWN_CELLS && wrong <= KNOWN_WRONG && lead >= KNOWN_LEAD ? frames + 1 : 0;
+    return frames >= KNOWN_FRAMES;
   };
 }
 
@@ -357,8 +406,6 @@ const FRAMES_AGAIN = 4;
 const MOVED = 0.2;
 /** Where the two readings differ, neither is told while the other is this sure. */
 const DOUBTED = 3;
-/** Frames with a face after which the cube is not taken for the one last known any more. */
-const GUESSED_FRAMES = 150;
 
 /**
  * The reader: once the picture's own red and orange are known apart, a second
@@ -368,12 +415,11 @@ const GUESSED_FRAMES = 150;
  */
 export function createStateReader(known: Uint8Array | null = null) {
   const first = createReader(), redOrange = createRedOrange();
-  let second: ReturnType<typeof createReader> | null = null, border: { border: number; apart: number } | null = null;
+  let second: ReturnType<typeof createReader> | null = null, border: RedOrange | null = null;
   let waiting: { facing: Int8Array; logs: Float32Array; hues: Float32Array }[] = [];
   const kept: typeof waiting = [];
   let other: StateReading | null = null;
-  // Beside them: whether it is still the cube last known. What is not seen of it is taken from that, so no other cube is believed from it, not even a turn on.
-  let guess = known && createReader(known), guessed = 0;
+  const recognises = known && createRecogniser(known);
   const read = (facing: Int8Array, logs: Float32Array, hues: Float32Array): StateReading => {
     const one = first.next(facing, logs), frame = { facing: facing.slice(), logs: logs.slice(), hues: hues.slice() };
     kept.push(frame);
@@ -391,7 +437,7 @@ export function createStateReader(known: Uint8Array | null = null) {
       waiting = [];
       return one;
     }
-    for (const again of waiting.splice(0, FRAMES_AGAIN)) other = second.next(again.facing, tellAnew(again, border));
+    for (const again of waiting.splice(0, FRAMES_AGAIN)) other = { ...second.next(again.facing, tellAnew(again, border)), border };
     if (waiting.length || !other) return one;
     const better = other.fit > one.fit ? other : one, worse = better === one ? other : one;
     const told = better.facelets ? better : worse.facelets ? worse : null, doubt = told === better ? worse : better;
@@ -401,11 +447,8 @@ export function createStateReader(known: Uint8Array | null = null) {
   return {
     next(facing: Int8Array, logs: Float32Array, hues: Float32Array): StateReading {
       const answer = read(facing, logs, hues);
-      if (!guess || answer.facelets) return answer;
-      const { facelets } = guess.next(facing, border ? tellAnew({ facing, logs, hues }, border) : logs);
-      if (facelets && String(facelets) === String(known)) return { ...answer, facelets };
-      if (facing.some((face) => face >= 0) && ++guessed > GUESSED_FRAMES) guess = null;
-      return answer;
+      if (answer.facelets || !recognises || facing.every((face) => face < 0)) return answer;
+      return recognises(answer.way) ? { ...answer, facelets: known } : answer;
     },
   };
 }

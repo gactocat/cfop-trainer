@@ -346,7 +346,7 @@ function standIn({ simulator }: { simulator: boolean }) {
         if (w.breaks === 'look' && this.timed) return answer({ type: 'failed', solve, problem: null, message: 'broken' });
         const phase = this.timed || (index < 5 || w.keptName ? 'waiting' : 'ready');
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
-        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: w.phone ? { x: 400.4, y: 500.6, side: 200 } : null, trouble: null, cube: { phase: 'unsolved', facelets: null, turns: [], found: false, sure: false }, ms } });
+        return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: w.phone ? { x: 400.4, y: 500.6, side: 200 } : null, trouble: null, cube: { phase: 'reading', facelets: null, turns: [], found: false, sure: false, read: null }, ms } });
       }
       if (!this.real && message.type === 'finish') {
         const live = !this.kept && !!this.timed, { from, to } = this.hand;

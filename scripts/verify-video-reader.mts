@@ -29,7 +29,7 @@ import { crossMade, holdPath, solverView } from '@/lib/video-reader/how-held';
 import { angleBetween, multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { FACE_SIDE, FIND_SIDE, openNetworks, type Networks } from '@/lib/video-reader/networks';
 import { cutBox, cutMapped, fourPointMap, type Box, type Layer, type LayeredPicture, type Picture } from '@/lib/video-reader/picture';
-import { logLikelihoods, soften } from '@/lib/video-reader/read-colours';
+import { FRAME_HUES, logLikelihoods, NO_HUE, soften } from '@/lib/video-reader/read-colours';
 import { createReader, cubeStateOf, endsSolved, faceletsOf, scrambleTo, solveOf, type ReadSolve } from '@/lib/video-reader/reader';
 import { searchTurns, timeTurns } from '@/lib/video-reader/search-turns';
 import { KEPT_STATES } from '@/lib/video-reader/state-beam';
@@ -523,14 +523,14 @@ async function guided(name: string, { plan, look, expect, turns, until = T + AFT
   // Halves of a half turn count for the turn begun.
   const reached = Array<number | null>(states.length).fill(null);
   let session: CubeSolveSession | null = null, sent: readonly CubeState[] | null = null, asked: number | null = null;
-  let at = 0, lost = 0, away = 0, longest = 0, was = 'unsolved', found: number | null = null, sure = 0, undone: number | null = null, most = 0;
+  let at = 0, lost = 0, away = 0, longest = 0, was = 'reading', found: number | null = null, sure = 0, undone: number | null = null, most = 0;
   const tell = () => {
     const now = guideStates(session!);
     if (sent && statesLeft(sent, now)) return;
     sent = now;
     expect(now);
   };
-  session = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true }, scramble, holding);
+  session = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true, read: null }, scramble, holding);
   tell();
   session = null;
   const last = Math.min(T + AFTER, until);
@@ -584,6 +584,10 @@ function sayGuided(name: string, { at, late, lost, longest, found }: Awaited<Ret
   say(name, `${at} of ${turns} turns marked, none wrong; late ${late?.median} ms, ${late?.most} at most; lost ${lost} times${lost ? `, ${longest} ms at most` : ''}; the cube found on frame ${found}${more}`);
 }
 
+/** What the state's reader goes by on a frame; the reference keeps no hues. */
+const rawLogs = golden('lp', 'float32'), noHues = new Float32Array(FRAME_HUES).fill(NO_HUE);
+const coloursOn = (frame: number) => ({ logs: rawLogs.subarray(frame * 162, frame * 162 + 162), hues: noHues });
+
 /** The follower on the reference's own faces and colours, so many cases in a few seconds. */
 function followed(facing: Int8Array, softened: Float32Array, turns: ReturnType<typeof scrambling>, name: string, { plan, out = 0, seed = 1, cover, until }: { plan?: string[]; out?: number; seed?: number; cover?: [number, number]; until?: number } = {}) {
   const follower = createCubeFollower();
@@ -599,7 +603,7 @@ function followed(facing: Int8Array, softened: Float32Array, turns: ReturnType<t
       }
       const missed = left;
       left = 0;
-      return follower.next(hidden ? new Int8Array(3).fill(-1) : facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), missed);
+      return follower.next(hidden ? new Int8Array(3).fill(-1) : facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), coloursOn(frame), missed);
     },
   });
 }
@@ -654,7 +658,7 @@ async function wrongTurns(facing: Int8Array, softened: Float32Array, turns: Retu
       const upTo = turns.slice(0, i + 1).reduce((state, { name }) => applyFaceTurns(state, name), SOLVED), from = applyFaceTurns(upTo, other(names[i]));
       const been = Array.from({ length: i + 2 }, (_, k) => names.slice(0, k).reduce((state, name) => applyFaceTurns(state, name), SOLVED));
       const follower = createCubeFollower();
-      let session: CubeSolveSession | null = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true }, plan.join(' '), holding);
+      let session: CubeSolveSession | null = followGuide(null, { phase: 'following', facelets: SOLVED_FACELETS, turns: [], found: true, sure: true, read: null }, plan.join(' '), holding);
       const tell = () => follower.expect(guideStates(session!).map(faceletsOf));
       tell();
       session = null;
@@ -663,7 +667,7 @@ async function wrongTurns(facing: Int8Array, softened: Float32Array, turns: Retu
       const turnedAt = BEFORE + turns[i].at, backAt = BEFORE + here + 30 + (here - turns[i].at);
       let saidAt: number | null = null, backFrom: number | null = null;
       for (const [index, at] of frames.entries()) {
-        const frame = T - 1 - at, cube = follower.next(facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), 0);
+        const frame = T - 1 - at, cube = follower.next(facing.subarray(frame * 3, frame * 3 + 3), softened.subarray(frame * 162, frame * 162 + 162), coloursOn(frame));
         const next = followGuide(session, cube, plan.join(' '), holding);
         if (!next || next === session) continue;
         session = next;
