@@ -182,7 +182,8 @@ async function open(browser: Browser, size: Size, shown: Shown, way: Way = 'webg
   }
   const page = await context.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (error) => { if (!/Transition was|WebGL/i.test(error.message)) errors.push(error.message); });
+  // Not an error: WebKit's notice that a box resized again as it was measured (the page's fonts coming in).
+  page.on('pageerror', (error) => { if (!/Transition was|WebGL|ResizeObserver loop/i.test(error.message)) errors.push(error.message); });
   await page.goto(BASE + shown.path, { waitUntil: 'load' });
   await page.locator('[data-ui="VirtualCube"] twisty-player').first().waitFor({ state: 'attached' });
   await page.evaluate(() => document.fonts.ready.then(() => {}));
