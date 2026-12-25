@@ -494,6 +494,23 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('used: the next one is sent', () => starredOn(d.data()) !== next);
     assert.equal(d.loads, 1, 'on the same page');
   },
+  /** The browser says offline: signing in is tried all the same. Without an answer the form says so, and with one she is in. */
+  async saysOffline(d) {
+    await d.put(null, seed!.guest);
+    await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }); });
+    d.server.answers = false;
+    await d.visit('/account');
+    await d.page.locator('#account-email').fill(ANN.user.email);
+    await d.page.locator('#account-password').fill('password');
+    const signIn = d.page.locator('#account-signIn button').last();
+    await press(signIn);
+    await d.page.getByText('The account server could not complete the request. Check your connection').waitFor();
+    await d.shot('sign-in-no-answer');
+    d.server.answers = true;
+    await press(signIn);
+    await looks(d.page, 'hers');
+    await until('a copy of her data', async () => (await d.copy())?.left === false);
+  },
   /** Two tabs at once, without a connection. */
   async tabs(d) {
     await d.home();

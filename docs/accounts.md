@@ -287,7 +287,8 @@ the IndexedDB database `cfop-account`, `lib/persistence.ts` decides about it.
   miss that the connection is back, and a browser can say there is none where
   there is one. While it says so, and only then, Supabase is asked as the page
   opens, is shown again or is used (`lookAgain` in `account-session.ts`). Any
-  answer means there is a connection, and what waits is sent.
+  answer means there is a connection, and what waits is sent. The sign-in form
+  can be sent all the while: without an answer it says so.
 - **No restart.** The session coming back, a load and a merge keep the page as
   it is. On the practice, solve and drill pages what came from elsewhere is
   merged and sent but shown only once the page is left (`holdAccountChanges`).
