@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { chromium, type Browser, type Page } from 'playwright';
 import { decodePng, type Pixels } from '@/lib/share-image/png';
+import { moveTimeAt } from '@/lib/smart-cube/guide-cube';
 
 export type Theme = 'dark' | 'light';
 
@@ -64,16 +65,75 @@ export async function setTheme(page: Page, theme: Theme) {
   await page.waitForTimeout(300);
 }
 
-/** The page's cube set to a state, as an algorithm from solved (white top, green front) and which pieces are grey. */
-export async function setCube(page: Page, alg: string, mask: object) {
-  await page.evaluate(async ([alg, mask]) => {
+/**
+ * The page's cube set to a state, as an algorithm from solved (white top,
+ * green front) and which pieces are grey, its top layer then turned `turn`
+ * degrees the way the app's icon turns it: the start of a U' as cubing.js
+ * plays it, so the layer's own pieces turn.
+ */
+export async function setCube(page: Page, alg: string, mask: object, turn = 0) {
+  await page.evaluate(async ([alg, mask, at]) => {
     const { player } = (window as any).__cube;
-    player.setAttribute('alg', '');
+    player.pause();
     player.setAttribute('experimental-setup-alg', alg);
+    player.setAttribute('alg', at > 0 ? "U'" : '');
     player.experimentalStickeringMaskOrbits = mask;
+    const { start, end } = await player.experimentalModel.timeRange.get();
+    player.experimentalModel.timestampRequest.set(start + at * (end - start));
     await player.experimentalCurrentThreeJSPuzzleObject();
     await new Promise((resolve) => setTimeout(resolve, 250));
-  }, [alg, mask] as const);
+  }, [alg, mask, moveTimeAt(turn / 90)] as const);
+}
+
+/** Where the cube is seen from, its middle in the middle: degrees from above and round from the front to the right, and how many times the cube's side away; `zoom` makes it larger. */
+export interface View { latitude: number; longitude: number; distance: number; zoom: number }
+
+/** Looks at the page's cube from `view` from now on (cubing.js's own camera until then). */
+export async function setView(page: Page, view: View) {
+  await page.evaluate(({ latitude, longitude, distance, zoom }) => {
+    const { camera } = (window as any).__cube;
+    const [lat, lon] = [latitude, longitude].map((d) => (d * Math.PI) / 180);
+    camera.position.set(distance * Math.cos(lat) * Math.sin(lon), distance * Math.sin(lat), distance * Math.cos(lat) * Math.cos(lon));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(0, 0, 0);
+    camera.zoom = zoom;
+    camera.far = distance + 10;
+    camera.updateProjectionMatrix();
+  }, view);
+}
+
+/**
+ * Each sticker in view as its square on the canvas, `half` of a sticker's
+ * place to each side (a sticker takes 0.49): U, F and R, row by row as seen,
+ * wherever a top layer turned `turn` degrees has taken them.
+ */
+export function stickerSquares(page: Page, size: number, turn: number, half: number): Promise<[number, number][][]> {
+  return page.evaluate(([size, turn, half]) => {
+    const { scene, camera } = (window as any).__cube;
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    const times = (m: number[], [x, y, z, w]: number[]) => [0, 1, 2, 3].map((r) => m[r] * x + m[r + 4] * y + m[r + 8] * z + m[r + 12] * w);
+    const back = (-turn * Math.PI) / 180;
+    const squares: [number, number][][] = [];
+    scene.traverse((n: any) => {
+      if (!n.isMesh || !n.material?.color || n.material.side === 1) return;
+      const p = n.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) < -0.4) return;
+      const e: number[] = n.matrixWorld.elements;
+      // Its place and face with the top layer turned back, in pieces.
+      const home = (v: number[]) => (e[13] > 1 / 6 ? [v[0] * Math.cos(back) + v[2] * Math.sin(back), v[1], v[2] * Math.cos(back) - v[0] * Math.sin(back)] : v);
+      const [x, y, z] = home([e[12], e[13], e[14]]).map((v) => Math.max(-1, Math.min(1, Math.round(v * 3))));
+      const normal = home([e[8], e[9], e[10]]);
+      const face = [normal[1], normal[2], normal[0]].findIndex((v) => v > 0.9 * Math.hypot(...normal));
+      if (face < 0) return;
+      const [row, column] = [[z + 1, x + 1], [1 - y, x + 1], [1 - y, 1 - z]][face];
+      squares[face * 9 + row * 3 + column] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+        const c = times(camera.projectionMatrix.elements, times(camera.matrixWorldInverse.elements, times(e, [u * half, v * half, 0.009, 1])));
+        return [((c[0] / c[3] + 1) * size) / 2, ((1 - c[1] / c[3]) * size) / 2];
+      });
+    });
+    return squares;
+  }, [size, turn, half] as const);
 }
 
 /** What to draw: the cube as the player has it, with no stickers, or with every sticker of one of the scene's colours. */
