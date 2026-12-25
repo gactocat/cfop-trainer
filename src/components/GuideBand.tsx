@@ -1,10 +1,16 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { keepTerms } from '@/lib/ja-phrases';
 import { BOOK_ICON } from './PageIntro';
-import { Phrases } from './Phrases';
 import { ChevronIcon } from './ui';
+
+/**
+ * In Chinese, a term in Latin letters or digits stays on one line with the
+ * word after it (15 秒): the space between them does not break, so a line
+ * never starts with a counter. Japanese (told by its kana) fills its lines
+ * instead (docs/i18n.md).
+ */
+export const keepTerms = (text: string) => (/[぀-ヿ]/.test(text) ? text : text.replace(/([A-Za-z0-9)%]) (?=[㐀-鿿])/g, '$1\u00a0'));
 
 /**
  * A few words on how something is used, folded into one band: the band says
@@ -53,12 +59,12 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
             {summary && <span className={`min-w-0 truncate text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{summary}</span>}
           </span>
         ) : (
-          <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-5 [word-break:auto-phrase] sm:line-clamp-1">
+          <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-5 sm:line-clamp-1">
             <span className="mr-2 inline-flex items-center gap-1.5 align-top font-semibold text-zinc-700 dark:text-zinc-300">
               <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>
               {title}
             </span>
-            {summary && <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}><Phrases text={keepTerms(summary)} /></span>}
+            {summary && <span className={`text-zinc-600 dark:text-zinc-400 ${summaryHidden}`}>{keepTerms(summary)}</span>}
           </span>
         )}
         <ChevronIcon className={`size-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none dark:text-zinc-400 ${shown ? '-rotate-90' : 'rotate-90'}`} />
@@ -66,7 +72,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
       <div id={body} data-ui={`${ui}.body`} inert={!shown}
         className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-pretty text-zinc-700 [word-break:auto-phrase] sm:px-4 sm:pb-4 dark:text-zinc-300">
+          <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-pretty text-zinc-700 [&:lang(ja)]:text-wrap sm:px-4 sm:pb-4 dark:text-zinc-300">
             {children}
           </div>
         </div>

@@ -12,7 +12,9 @@
 // moves to its copy, one chosen in the settings moves there or out of it),
 // links stay in it, and a browser in another language is offered its own
 // once. A browser in Traditional Chinese, or a language the app lacks, stays on
-// the English URL in English and is offered English elsewhere. Before all that, without the app: no case's caption names a colour, in any language.
+// the English URL in English and is offered English elsewhere. In WebKit,
+// Japanese fills its lines (docs/i18n.md, Where Japanese wraps). Before all that,
+// without the app: no case's caption names a colour, in any language.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { caseCaption } from '@/i18n/case-captions';
@@ -40,7 +42,6 @@ const OWN: Record<PathLocale, RegExp> = {
 };
 const TAG: Record<PathLocale, string> = { es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', ja: 'ja-JP', 'zh-Hans': 'zh-CN' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
-const spaced = (text: string) => text.replace(/\u00a0/g, ' ');
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 /** A cube's colours, and the word colour, in each language. */
@@ -85,9 +86,7 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   const [, list, id] = /^\/(pll|oll|f2l)\/(.+)$/.exec(path) ?? [];
   if (list) {
     const caption = caseCaption(list as 'pll', decodeURIComponent(id), locale);
-    // Japanese is marked where it may wrap (components/Phrases.tsx).
-    const text = unescape(html).replace(/<span role="text" class="phrases">|<wbr\/>/g, '').replace(/(?<=。)<\/span><\/p>/g, '</p>');
-    if (!caption || !spaced(text).includes(`>${spaced(caption)}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
+    if (!caption || !unescape(html).includes(`>${caption}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
   }
   if (locale === 'en') {
     for (const [language, own] of Object.entries(OWN)) if (own.test(title + description)) problems.push(`${page}: ${language} in the English page's title or description`);
@@ -276,3 +275,38 @@ try {
   await browser.close();
 }
 console.log('ok: the URL follows the language shown');
+
+/** The lines of a page's Japanese sentences that end though what comes next would fit. */
+function shortLines(): string[] {
+  const short: string[] = [];
+  const range = document.createRange();
+  for (const sentence of document.querySelectorAll('[data-ui="PageIntro"] p, [data-ui="CaseDetail.summary"]')) {
+    const node = sentence.firstChild as Text;
+    const box = (from: number, to: number) => { range.setStart(node, from); range.setEnd(node, to); return range.getBoundingClientRect(); };
+    const style = getComputedStyle(sentence);
+    const room = sentence.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    let start = 0;
+    for (let i = 1; i < node.data.length; i++) {
+      if (box(i, i + 1).top < box(i - 1, i).top + 8) continue;
+      // What cannot be parted from the next line's first letter: the rest of a Latin word, and what may not start a line.
+      const next = /^(?:[A-Za-z0-9]+|.)[、。・：」）)ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]*/.exec(node.data.slice(i))![0].length;
+      if (box(start, i).width + box(i, i + next).width < room - 1) short.push(node.data.slice(start, i));
+      start = i;
+    }
+  }
+  return short;
+}
+const safari = await webkit.launch();
+try {
+  const page = await safari.newPage({ locale: 'ja-JP' });
+  for (const path of ['/ja', '/ja/f2l/F2L-35']) {
+    await page.goto(`${BASE}${path}`);
+    for (const width of [320, 382, 669]) {
+      await page.setViewportSize({ width, height: 819 });
+      assert.deepEqual(await page.evaluate(shortLines), [], `${path} at ${width}: lines end early`);
+    }
+  }
+} finally {
+  await safari.close();
+}
+console.log('ok: Japanese fills its lines');

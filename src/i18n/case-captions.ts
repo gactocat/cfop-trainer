@@ -173,8 +173,8 @@ const fr: Words = {
 
 const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, vi, fr };
 
-/** A number stays on its word's line ("2 つ", "4 góc"), and French's colon on the word's before it. */
-const kept = (text: string) => text.replace(/(\d) (つ|組|cặp|góc|cạnh)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');
+/** A number stays on its word's line ("4 góc"; not in Japanese, whose lines are filled: docs/i18n.md), and French's colon on the word's before it. */
+const kept = (text: string) => text.replace(/(\d) (cặp|góc|cạnh)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');
 
 /** The case's caption in a language: one sentence on where it starts and what it takes, or null for no such case. */
 export function caseCaption(practice: Practice, caseId: string, locale: Locale): string | null {

@@ -2,7 +2,6 @@
 
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
-import { Phrases } from './Phrases';
 import { Icon, Panel } from './ui';
 
 /** The book the page intros and the drills' guide bands are marked with. */
@@ -14,15 +13,16 @@ export const BOOK_ICON = <Icon><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.
  * (CFOP, PLL, ...: notation, English in every language), so the page says so in its
  * HTML (for search engines too) in the same look as the rest of the page.
  * It steps aside while timing, as the footer does. A line break in the text
- * starts a new paragraph, a short step below.
+ * starts a new paragraph, a short step below. Japanese fills each line and
+ * wraps where it is full (docs/i18n.md).
  */
 export function PageIntro({ title, text }: { title: string; text: MessageKey }) {
   const { t } = useT();
   return (
     <div data-ui="PageIntro" data-timer-hide="">
       <Panel title={title} icon={BOOK_ICON}>
-        <div className="max-w-3xl space-y-1.5 px-1 text-pretty text-sm leading-6 text-zinc-600 [word-break:auto-phrase] dark:text-zinc-400">
-          {t(text).split('\n').map((paragraph, i) => <p key={i}><Phrases text={paragraph} /></p>)}
+        <div className="max-w-3xl space-y-1.5 px-1 text-pretty text-sm leading-6 text-zinc-600 [&:lang(ja)]:text-wrap dark:text-zinc-400">
+          {t(text).split('\n').map((paragraph, i) => <p key={i}>{paragraph}</p>)}
         </div>
       </Panel>
     </div>

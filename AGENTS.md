@@ -77,10 +77,9 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-locale-pages.mts` (the pages under /es,
+under the pointer), and `verify-locale-pages.mts` (the pages under /es,
 /fr, /vi, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
-following the language shown), and `verify-ja-phrases.mts` (Japanese sentences
-wrap between phrases in WebKit, and no mark falls inside a word).
+following the language shown; Japanese filling its lines).
 
 ## Layout
 
@@ -418,9 +417,6 @@ wrap between phrases in WebKit, and no mark falls inside a word).
   top of `messages.ts`; shorten a translation that does not fit), no
   language calls the cube by a trademark (Rubik's or its local name), and an
   algorithm is what the language's cubers call it (Vietnamese: công thức).
-  A Japanese sentence of a line or more is rendered with `<Phrases text=…>`
-  (`components/Phrases.tsx`), so it wraps between phrases in Safari too
-  (`docs/i18n.md`).
   French puts a no-break space before : ; ? ! and inside « ». Never put
   user-facing strings in
   components: add a key to `src/i18n/messages.ts` (every locale) and read it
