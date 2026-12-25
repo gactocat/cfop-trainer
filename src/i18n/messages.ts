@@ -38,18 +38,23 @@ import { fr } from './messages.fr';
 import { vi } from './messages.vi';
 import { zhHans } from './messages.zh-hans';
 
-export type Locale = 'en' | 'ja' | 'es' | 'zh-Hans' | 'vi' | 'fr';
+export type Locale = 'en' | 'es' | 'fr' | 'vi' | 'ja' | 'zh-Hans';
 
-export const LOCALES: readonly Locale[] = ['en', 'ja', 'es', 'zh-Hans', 'vi', 'fr'];
+// In the order every list of the languages shows them (the settings, Help
+// texts): English first, then those written in the Latin alphabet by their
+// own names (Español, Français, Tiếng Việt), then the other scripts by their
+// codes (ja, zh-Hans). A new language takes its place by the same rule;
+// nothing may depend on a language's position.
+export const LOCALES: readonly Locale[] = ['en', 'es', 'fr', 'vi', 'ja', 'zh-Hans'];
 
 // Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'English',
-  ja: '日本語',
   es: 'Español',
-  'zh-Hans': '简体中文',
-  vi: 'Tiếng Việt',
   fr: 'Français',
+  vi: 'Tiếng Việt',
+  ja: '日本語',
+  'zh-Hans': '简体中文',
 };
 
 const en = {
