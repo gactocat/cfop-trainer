@@ -24,6 +24,10 @@
 // its URL. A public page has a copy in each language (docs/i18n.md), and only
 // the ones opened are here: another language's copy is redirected to (the app
 // shows it in the language chosen), else the top page, each at its own URL.
+//
+// The pages people start from offline are kept ahead, whole, in a cache of
+// their own (keepNext below, docs/offline.md): lib/offline-pages.ts says
+// when, once the page is quiet, and each word from it fetches one file at most.
 
 const CACHE_NAME = 'pll-manager-v12';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
@@ -32,18 +36,160 @@ const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
 const LANGUAGE_FOLDERS = ['es', 'fr', 'vi', 'ja', 'zh-hans'];
 const IN_FOLDER = new RegExp(`^/(?:${LANGUAGE_FOLDERS.join('|')})(?=/|$)`);
 
-/** What a page opened offline gets from the cache; undefined with nothing here. */
-async function offlinePage(req, url) {
-  const cache = await caches.open(CACHE_NAME);
-  const kept = await cache.match(req);
-  if (kept) return kept;
-  const page = url.pathname.replace(IN_FOLDER, '') || '/';
-  for (const folder of ['', ...LANGUAGE_FOLDERS.map((name) => `/${name}`)]) {
-    const copy = `${folder}${page === '/' && folder ? '' : page}${url.search}`;
-    if ((await cache.match(copy))?.ok) return Response.redirect(copy);
+// --- Pages kept ahead -----------------------------------------------------
+//
+// A page is written only once every file it needs is on the device: what its
+// own HTML names, and what those files load later (the scramble worker, the
+// 3D cube), which the build lists (src/lib/offline-files.ts). Files are named
+// by their content, so a page kept from an earlier deploy goes on with that
+// deploy's files, and only the changed ones are fetched for a newer one.
+
+const PAGES_CACHE = 'cfop-offline-pages-v1';
+const FILES_LIST = '/_next/static/offline-files.json';
+/** A kept page is fetched again for a newer build after this long, not at each deploy. */
+const KEEP_MS = 24 * 60 * 60 * 1000;
+/** The page being gathered: its HTML, and its files not looked at yet. */
+let draft = null;
+let filesList = null;
+let fetching = null;
+
+/** The files an HTML names: scripts, styles, fonts. Not the ones for browsers without modules. */
+function filesOf(html) {
+  // The router's data comes in pieces that can part a name.
+  const text = html.replaceAll('"])</script><script>self.__next_f.push([1,"', '').replace(/<script[^>]*\bnomodule\b[^>]*>/gi, '');
+  return [...new Set([...text.matchAll(/\/_next\/static\/[\w.~/-]+\.(?:js|css|woff2)/g)].map(([name]) => name))];
+}
+
+const has = async (name) => {
+  for (const cache of [PAGES_CACHE, CACHE_NAME]) if (await (await caches.open(cache)).match(name)) return true;
+  return false;
+};
+
+/** Fetches one file for keeping, behind everything the page itself asks for; null when it is not to be had. */
+async function fetchKept(name, type) {
+  fetching = new AbortController();
+  const from = performance.now();
+  try {
+    const response = await fetch(name, { priority: 'low', signal: fetching.signal, credentials: 'same-origin' });
+    if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes(type)) return null;
+    const body = await response.arrayBuffer();
+    return { type: response.headers.get('content-type'), body, told: { bytes: body.byteLength, ms: performance.now() - from } };
+  } finally {
+    fetching = null;
   }
+}
+
+/**
+ * Goes on keeping `pages` (addresses) for the build `build` by one request at
+ * most. Answers 'more', 'done', or 'stop' when it cannot go on now, and what
+ * the request brought in which time. `fonts` are the ones the page shown uses
+ * beyond its HTML's (Vietnamese letters have a file of their own).
+ */
+async function keepNext({ pages, build, fonts }) {
+  const kept = await caches.open(PAGES_CACHE);
+  for (const page of pages) {
+    const before = await kept.match(page);
+    if (before && (before.headers.get('x-build') === build || Date.now() - Number(before.headers.get('x-at')) < KEEP_MS)) continue;
+    if (!filesList) {
+      const list = await fetchKept(`${FILES_LIST}?${encodeURIComponent(build)}`, 'json');
+      if (!list) return { next: 'stop' };
+      filesList = JSON.parse(new TextDecoder().decode(list.body));
+      return { next: 'more', ...list.told };
+    }
+    if (draft?.page !== page) {
+      const html = await fetchKept(page, 'text/html');
+      if (!html) return { next: 'stop' };
+      const text = new TextDecoder().decode(html.body);
+      const named = filesOf(text);
+      // Another deploy came between the list and the page: from the start, next time.
+      if (named.some((name) => /\.(?:js|css)$/.test(name) && !filesList.all.includes(name))) {
+        filesList = null;
+        return { next: 'stop' };
+      }
+      const files = [...new Set(named.flatMap((name) => [name, ...(filesList.later[name] ?? [])]).concat(fonts))];
+      draft = { page, text, files, left: [...files] };
+      return { next: 'more', ...html.told };
+    }
+    while (draft.left.length > 0) {
+      const name = draft.left[0];
+      if (!await has(name)) {
+        const file = await fetchKept(name, name.endsWith('.js') ? 'javascript' : name.endsWith('.css') ? 'css' : 'font');
+        if (!file) {
+          draft = null;
+          filesList = null;
+          return { next: 'stop' };
+        }
+        await kept.put(name, new Response(file.body, { headers: { 'content-type': file.type } }));
+        draft.left.shift();
+        return { next: 'more', ...file.told };
+      }
+      draft.left.shift();
+    }
+    await kept.put(page, new Response(draft.text, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-build': build, 'x-at': String(Date.now()), 'x-files': JSON.stringify(draft.files) } }));
+    draft = null;
+  }
+  await dropUnused(kept, pages);
+  return { next: 'done' };
+}
+
+/** Another language's pages, and an earlier build's files no kept page has any more. */
+async function dropUnused(kept, pages) {
+  const used = new Set(pages);
+  for (const page of pages) for (const name of JSON.parse((await kept.match(page))?.headers.get('x-files') ?? '[]')) used.add(name);
+  for (const request of await kept.keys()) {
+    const { pathname } = new URL(request.url);
+    if (!used.has(pathname)) await kept.delete(request);
+  }
+}
+
+let keeping = Promise.resolve();
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'hold-pages') fetching?.abort();
+  if (event.data?.type !== 'keep-pages') return;
+  // One at a time, also with several tabs.
+  keeping = keeping.then(() => keepNext(event.data)).catch(() => ({ next: 'held' }));
+  event.waitUntil(keeping.then((answer) => event.ports[0]?.postMessage(answer)));
+});
+
+// --- Answers without a connection -----------------------------------------
+
+/** A page at an address as it was last loaded, if all its files are here, or as it was kept ahead: the later one. */
+async function pageHere(address) {
+  const kept = await (await caches.open(PAGES_CACHE)).match(address);
+  const loaded = await (await caches.open(CACHE_NAME)).match(address);
+  if (!loaded?.ok || (kept && !(Date.parse(loaded.headers.get('date')) >= Number(kept.headers.get('x-at'))))) return kept;
+  const names = filesOf(await loaded.clone().text());
+  return (await Promise.all(names.map(has))).every(Boolean) ? loaded : kept;
+}
+
+/** What a page opened offline gets; undefined with nothing here. */
+async function offlinePage(req, url) {
+  const address = `${url.pathname}${url.search}`;
+  const here = await pageHere(address);
+  if (here) return here;
+  const page = url.pathname.replace(IN_FOLDER, '') || '/';
+  const copies = (path, search) => ['', ...LANGUAGE_FOLDERS.map((name) => `/${name}`)].map((folder) => `${folder}${path === '/' && folder ? '' : path}${search}`);
+  for (const copy of copies(page, url.search)) if (copy !== address && await pageHere(copy)) return Response.redirect(copy);
+  // Loaded, but some of its files did not come.
+  const cache = await caches.open(CACHE_NAME);
+  const loaded = await cache.match(req);
+  if (loaded) return loaded;
+  if (url.pathname !== '/') for (const top of copies('/', '')) if (top !== address && await pageHere(top)) return Response.redirect(top);
   const top = await cache.match('/');
   return top && url.pathname !== '/' ? Response.redirect('/') : top;
+}
+
+/**
+ * A worker's loader. The worker reads its files' names after the '#' of the
+ * URL it was answered from, and a cached answer has the one of the page that
+ * loaded it: without a URL of its own, the page's asking is taken.
+ */
+async function offlineWorker(req) {
+  for (const name of [CACHE_NAME, PAGES_CACHE]) {
+    const kept = await (await caches.open(name)).match(req);
+    if (kept) return new Response(await kept.arrayBuffer(), { headers: { 'content-type': kept.headers.get('content-type') ?? 'text/javascript' } });
+  }
+  return undefined;
 }
 
 self.addEventListener('install', (event) => {
@@ -61,7 +207,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)),
+          keys.filter((k) => k !== CACHE_NAME && k !== PAGES_CACHE).map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -72,7 +218,7 @@ function staleWhileRevalidate(event) {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(event.request);
+      const cached = await cache.match(event.request) ?? await (await caches.open(PAGES_CACHE)).match(event.request);
       const fetchPromise = fetch(event.request)
         .then((response) => {
           if (response && response.ok && response.type === 'basic') {
@@ -80,7 +226,7 @@ function staleWhileRevalidate(event) {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached ?? Response.error());
       return cached || fetchPromise;
     })(),
   );
@@ -109,7 +255,7 @@ self.addEventListener('fetch', (event) => {
           cache.put(req, fresh.clone());
           return fresh;
         } catch {
-          const kept = req.mode === 'navigate' ? await offlinePage(req, url) : await (await caches.open(CACHE_NAME)).match(req);
+          const kept = req.mode === 'navigate' ? await offlinePage(req, url) : await offlineWorker(req);
           return kept || Response.error();
         }
       })(),
