@@ -17,6 +17,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
 import { AppUpdate } from '@/components/AppUpdate';
 import { PageTransition } from '@/components/PageTransition';
+import { LanguageLinksSample } from '@/components/LanguageLinksSample';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
@@ -107,6 +108,7 @@ export default function RootLayout({
         <TestCubePanel />
         <DevMode />
         <AppFooter />
+        <LanguageLinksSample />
       </body>
     </html>
   );

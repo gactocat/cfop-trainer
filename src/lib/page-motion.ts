@@ -123,6 +123,11 @@ function onClick(event: MouseEvent) {
   if (link.origin !== location.origin) return;
   keepPlace();
   restoreTo = null;
+  // The same page in another language (LanguageLinks): changed in place, as from the settings.
+  if (link.dataset.nav === 'stay') {
+    mark = null;
+    return;
+  }
   mark = { move: drawn(link.dataset.nav === 'back' ? 'back' : 'forward'), at: performance.now() };
 }
 

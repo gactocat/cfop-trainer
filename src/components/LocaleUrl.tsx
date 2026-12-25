@@ -2,9 +2,11 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { useChooseLanguage } from '@/hooks/useChooseLanguage';
 import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
+import { openedByLanguageLink } from '@/lib/language-link';
 import { appPath, hasLocalePages, localePath, pathLocale } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, notePublicPage, subscribe } from '@/lib/locale-store';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
@@ -32,6 +34,7 @@ export function LocaleUrl(): null {
   const pathname = usePathname();
   const router = useRouter();
   const { locale } = useLocale();
+  const choose = useChooseLanguage();
   const chosen = useSyncExternalStore(subscribe, getChosenSnapshot, getServerChosenSnapshot);
   const mounted = useMounted();
   const { mode } = usePersistence();
@@ -43,6 +46,11 @@ export function LocaleUrl(): null {
     notePublicPage(pathname, pathLocale(pathname));
     if (!loaded) return;
     const target = localePath(path, locale);
+    // A language link opened in a new tab, another language being shown here: chosen, as when pressed.
+    if (target !== pathname && openedByLanguageLink(pathname)) {
+      choose(pathLocale(pathname) ?? 'en');
+      return;
+    }
     if (target === pathname || !navigator.onLine || getTimerFocus()) return;
     const asking = new AbortController();
     const timeout = setTimeout(() => asking.abort(), ANSWER_MS);
@@ -72,6 +80,6 @@ export function LocaleUrl(): null {
       window.removeEventListener('keydown', stay, true);
       unsubscribe();
     };
-  }, [pathname, router, locale, chosen, mounted, loaded]);
+  }, [pathname, router, locale, choose, chosen, mounted, loaded]);
   return null;
 }

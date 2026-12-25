@@ -45,6 +45,11 @@ export function hasLocalePages(path: string): boolean {
   return variants.has(normalize(path));
 }
 
+/** Whether a page ends with links to itself in each language (LanguageLinks): the public ones, but where a solve is timed. */
+export function hasLanguageLinks(path: string): boolean {
+  return !native && hasLocalePages(path) && !path.startsWith('/solve/');
+}
+
 /** A page's path in a language: under its folder where it has pages of its own and this is one of them. */
 export function localePath(path: string, locale: Locale): string {
   const app = appPath(path);

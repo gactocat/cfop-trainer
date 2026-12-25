@@ -13,7 +13,7 @@ import { openSmartCubeDialog } from '@/lib/smart-cube-store';
 import { WritableArea } from './AccountBoundary';
 import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
-import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
+import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, LanguageIcon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
 
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
@@ -43,9 +43,8 @@ export const SECTION_ICON = {
 
 export const CUBE_ICON = <SmartCubeIcon />;
 const ACCOUNT_ICON = <Icon><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></Icon>;
-// Two scripts for the language; a palette for the theme, so its row does not
-// look like one of the theme's own choices (a screen, a sun, a moon).
-const LANGUAGE_ICON = <Icon><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></Icon>;
+// A palette for the theme, so its row does not look like one of the theme's
+// own choices (a screen, a sun, a moon).
 const THEME_ICON = (
   <Icon>
     <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
@@ -95,7 +94,7 @@ export function HomeSettings() {
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         <WritableArea>
           <SettingsGroup>
-            <SettingRow icon={LANGUAGE_ICON} label={t('settings.language.title')}><LocaleSelect /></SettingRow>
+            <SettingRow icon={<LanguageIcon />} label={t('settings.language.title')}><LocaleSelect /></SettingRow>
             <SettingRow icon={THEME_ICON} label={t('settings.theme')}><ThemeToggle /></SettingRow>
           </SettingsGroup>
         </WritableArea>

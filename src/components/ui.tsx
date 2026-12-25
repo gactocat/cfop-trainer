@@ -153,6 +153,9 @@ export const EditIcon = () => <Icon><path d="M12 20h9" /><path d="M16.4 3.6a2.1 
 /** A bin: delete (a list item, or all of a list). */
 export const DeleteIcon = () => <Icon><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></Icon>;
 
+/** Two scripts: the language (its setting, the links at a public page's foot). */
+export const LanguageIcon = ({ className }: { className?: string }) => <Icon className={className}><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></Icon>;
+
 /** A star: an algorithm's starred one, a favourite solve; filled when it is one. */
 export const StarIcon = ({ filled, className = 'size-4' }: { filled: boolean; className?: string }) => (
   <Icon className={`${className} ${filled ? 'fill-current' : ''}`}>
@@ -349,7 +352,8 @@ export const ReplayIcon = ({ className = 'size-4' }: { className?: string }) => 
 export const CopyIcon = ({ className = 'size-4' }: { className?: string }) => (
   <Icon className={className}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></Icon>
 );
-const CheckIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M20 6 9 17l-5-5" /></Icon>;
+/** A check: copied, the one chosen in a list. */
+export const CheckIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M20 6 9 17l-5-5" /></Icon>;
 /** How long a copy's check stays. */
 const COPIED_MS = 1500;
 
