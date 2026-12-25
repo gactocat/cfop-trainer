@@ -80,15 +80,11 @@ is empty as one takes the figure's or another's place),
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-locale-pages.mts` (the pages under /es,
 /fr, /vi, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
-following the language shown; Japanese filling its lines),
+following the language shown; Japanese filling its lines), and
 `verify-language-change.mts` (after a change of language, in Chromium and
 WebKit: offline a link or a load gives the page asked for, or the top page, never one
 under another's URL; the URL follows after a press or once online, and the page
-stays where it was scrolled), and
-`verify-offline-pages.mts` (after one page opened online, in Chromium and
-WebKit: offline a new tab opens the top page, the timers, the lists and the
-random practices and they work, a deploy in between never mixing two builds;
-what is fetched for it, and when).
+stays where it was scrolled).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -252,10 +248,7 @@ nothing on this machine from a fault of the app.
   Web Workers, stale-while-revalidate assets; RSC requests never cached, as an
   earlier deploy's payload loads its modules, `docs/deploys.md`; offline a page
   it lacks is redirected to its copy in another language, else to the top page,
-  `docs/i18n.md`). It also keeps the pages people start from ahead of a visit,
-  once the page shown is quiet (`lib/offline-pages.ts`, `lib/offline-paths.ts`,
-  the files they load later listed by the build, `lib/offline-files.ts`;
-  `docs/offline.md`). Bump `CACHE_NAME` if you change what it caches.
+  `docs/i18n.md`). Bump `CACHE_NAME` if you change what it caches.
   It leaves `/_vercel/` and scripts outside `/_next/` (Web Analytics, served
   from a per-project path on cfop.app) to the network.
 - `src/components/WebAnalytics.tsx` — Vercel Web Analytics, page views only,

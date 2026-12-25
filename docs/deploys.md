@@ -34,11 +34,6 @@ modules stay until a full load). `public/sw.js` now leaves RSC requests to
 the network and never caches them (`scripts/verify-sw-rsc.mts`), and its
 new cache name drops what the earlier one kept.
 
-The pages kept ahead for offline use may be an earlier build's, up to a day
-or until the next visit. Each has all its own files, and offline a link is a
-full page load, so they do not mix with the current ones either
-(`docs/offline.md`, After a deploy).
-
 ## What the app does
 
 `lib/deploy-watch.ts`, started by `components/DeployWatch.tsx`:

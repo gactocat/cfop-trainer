@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { PATH_LOCALES, PATH_SEGMENTS } from "./src/i18n/path-locales";
-import { writeOfflineFiles } from "./src/lib/offline-files";
 
 // The commit the app is built from, for developer mode's notes: Vercel's,
 // else the checkout's (iOS builds), marked under `next dev`, whose code may
@@ -68,8 +67,6 @@ export default function nextConfig(phase: string): NextConfig {
       trailingSlash: true,
       images: { unoptimized: true },
     } : {
-      // What the pages kept for offline use load later (public/sw.js).
-      compiler: { runAfterProductionCompile: async ({ distDir }: { distDir: string }) => { writeOfflineFiles(distDir); } },
       // The share image's fonts, logo and cube, read from disk when it is drawn.
       outputFileTracingIncludes: Object.fromEntries(['/api/share-image', '/api/solve-card'].map((route) => [route, ['./src/fonts/share/*', './src/images/share-cube/*', './public/logo.svg']])),
       // The versions the iOS app asks for (docs/app-store/updates.md): read
