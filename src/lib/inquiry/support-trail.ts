@@ -3,6 +3,8 @@
 // only, for this page load; nothing is stored or sent unless the person
 // sends an inquiry with the device details on (the form shows them first).
 
+import { withoutShareLinkIds } from '@/lib/share-link/share-link';
+
 const ERRORS_KEPT = 5;
 const PAGES_KEPT = 4;
 const errors: string[] = [];
@@ -29,9 +31,9 @@ export function startSupportTrail() {
   window.addEventListener('unhandledrejection', (event) => keep(errorText(event.reason)));
 }
 
-/** The page shown, as a path (no query or hash: they can carry record IDs and tokens). */
+/** The page shown, as a path (no query or hash: they can carry record IDs and tokens; no short link's id). */
 export function notePage(path: string) {
-  const page = path.replace(/[?#].*$/, '').replace(/(.)\/+$/, '$1');
+  const page = withoutShareLinkIds(path.replace(/[?#].*$/, '').replace(/(.)\/+$/, '$1'));
   if (!page || pages.at(-1) === page) return;
   pages.push(page);
   if (pages.length > PAGES_KEPT) pages.shift();

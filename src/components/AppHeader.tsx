@@ -3,13 +3,15 @@
 import Link from '@/components/LocaleLink';
 import { useSearchParams } from 'next/navigation';
 import { usePathname, useRouter } from '@/hooks/useAppNavigation';
-import { Suspense, useCallback, useEffect, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { useT } from '@/hooks/useT';
 import { caseTimesPath, practicePageOf, practicePathOf, TIME_SEGMENT, TIMES_SEGMENT } from '@/lib/practice-pages';
 import { SOLVE_MODE, SOLVE_MODES } from '@/lib/solve/solve-modes';
 import { decodePracticeLink } from '@/lib/practice-link';
-import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
+import { getOpenedLink, getOpenedLinkServer, subscribeOpenedLink } from '@/lib/share-link/opened-link';
+import { isSharedPage } from '@/lib/share-link/share-link';
+import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
 import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
@@ -50,8 +52,9 @@ function caseName(stage: Stage, id: string, t: Translate): string | undefined {
 // own: it keeps the title of the page it is under. Null where no page is
 // known (back then leads to the top page). A shared solve's page (/s) is
 // titled by its kind, read from the query (`search`, known in the browser
-// only), with none for a link that cannot be read.
-function pageFor(pathname: string, t: Translate, search: string): Page | null {
+// only) or, on a short link (/s/<id>), from what its page has read (`opened`),
+// with none for a link that cannot be read.
+function pageFor(pathname: string, t: Translate, search: string, opened: string | null = null): Page | null {
   const [first, id, under, below] = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   const home = { href: '/', label: HOME };
   const practice = practicePageOf(pathname);
@@ -69,8 +72,8 @@ function pageFor(pathname: string, t: Translate, search: string): Page | null {
     const name = caseName(practice.practice, practice.caseId, t);
     return name ? { title: name, up: { href: `/${practice.practice}/${encodeURIComponent(practice.caseId)}`, label: name } } : null;
   }
-  if (`/${first}` === SOLVE_LINK_PATH && !id) {
-    const data = new URLSearchParams(search).get(SOLVE_LINK_PARAM);
+  if (isSharedPage(pathname)) {
+    const data = id ? opened : new URLSearchParams(search).get(SOLVE_LINK_PARAM);
     const event = decodeSolveLink(data)?.event;
     if (event) return { title: SOLVE_MODE[event].label, up: home };
     // A practice attempt's link: its case's name.
@@ -186,7 +189,8 @@ function BackLink({ pathname, search, className }: { pathname: string; search: s
 /** The page's title, cut short (…) rather than pushing the page's icons off the row. */
 function PageTitle({ pathname, search }: { pathname: string; search: string }) {
   const { t } = useT();
-  const page = pageFor(pathname, t, search);
+  const opened = useSyncExternalStore(subscribeOpenedLink, getOpenedLink, getOpenedLinkServer);
+  const page = pageFor(pathname, t, search, opened);
   return page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>;
 }
 

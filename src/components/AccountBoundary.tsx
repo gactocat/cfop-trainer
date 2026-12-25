@@ -5,6 +5,7 @@ import { useT } from '@/hooks/useT';
 import { startAccountSession } from '@/lib/account-session';
 import { holdAccountChanges, isWritable, reloadAccount } from '@/lib/persistence';
 import { practicePageOf } from '@/lib/practice-pages';
+import { isSharedPage } from '@/lib/share-link/share-link';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { BusyLabel, buttonClass, LoaderArea } from './ui';
@@ -66,6 +67,18 @@ const LIST_PAGE = /^\/(pll|oll|f2l)\/?$/;
 
 export function AccountBoundary({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // Public pages remain available even when account access fails. /account is
+  // the top page with the account dialog open. Solves from a scramble keep
+  // their records on the device, so they never wait for the account either.
+  // A shared link's page waits by itself (SharedSolvePage), so the server
+  // reaches the page and can answer 404 for a link that is not there.
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || isSharedPage(pathname)) return children;
+  return <AccountGate>{children}</AccountGate>;
+}
+
+/** What waits until the session is known and the account has loaded. */
+export function AccountGate({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const state = usePersistence();
   const { t } = useT();
   const ready = state.mode === 'guest' || state.mode === 'account';
@@ -73,9 +86,6 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // while the account loads, the page waits with the Loader, shown only
   // after a moment; the sign-in link is for an account that needs attention.
   const pending = !state.error && (state.mode === 'boot' || state.mode === 'loading');
-  // Public pages remain available even when account access fails. /account is
-  // the top page with the account dialog open. Solves from a scramble keep
-  // their records on the device, so they never wait for the account either.
   // A case's page is drawn before the session is known, as a new list shows
   // it (CaseDetail), so its algorithms are in the prerendered HTML. The head
   // script hides it, and shows the Loader instead, on a device with data of
@@ -84,7 +94,6 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // The first session keeps the same tree (no remount, so nothing is drawn
   // again); the iOS app waits as before.
   const preview = !NATIVE && pending && state.mode === 'boot' && (CASE_PAGE.test(pathname) || LIST_PAGE.test(pathname));
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/')) return children;
   return <>
     <StorageStatus floating />
     <Fragment key={Math.max(state.generation, 1)}>

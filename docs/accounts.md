@@ -496,6 +496,12 @@ drop table public.solves;
 The app then goes back to keeping signed-in users' solves on the device.
 Changes waiting in a device's outbox stay there until the table exists again.
 
+## Shared links tables
+
+`share_links` and its helper table keep short share links, tied to no
+account: deleting an account leaves them. See
+[Short share links](share-links.md).
+
 ## Developer notes tables
 
 Developer mode keeps its notes in `public.dev_notes`, and who is a developer

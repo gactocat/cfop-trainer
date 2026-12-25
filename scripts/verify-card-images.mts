@@ -83,7 +83,7 @@ const closed = pages.filter((path) => { const { longest, first } = allowed(path)
 assert.deepEqual(closed, [], 'pages robots.txt disallows');
 const blocked = [...images].filter(([image]) => { const { longest, first } = allowed(image); return !longest || !first; });
 assert.deepEqual(blocked.map(([image, where]) => `${where}: ${image}`), [], 'card images robots.txt disallows');
-for (const path of ['/api/share-image', '/api/inquiry', '/api/build']) {
+for (const path of ['/api/share-image', '/api/share-link', '/api/inquiry', '/api/build']) {
   assert.deepEqual(allowed(path), { longest: false, first: false }, `robots.txt lets crawlers fetch ${path}`);
 }
 console.log(`ok: ${images.size} card images named by ${pages.length + shared.length} pages, all open to crawlers`);

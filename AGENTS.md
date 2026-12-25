@@ -8,20 +8,21 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
 Auth and an ownership-checked RPC, with a copy on the device until sign-out so
 the app opens and works offline (`docs/accounts.md`).
-Next.js has seven API routes: `/api/supabase-keepalive`, a read-only request
+Next.js has eight API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
 `/api/inquiry`, which saves the contact form's inquiry and tells a webhook
 (`docs/support.md`; the form shows only with `NEXT_PUBLIC_INQUIRY_FORM=1`),
 `/api/share-image`, which draws a solve's share image,
-`/api/solve-card`, a shared solve link's card image, `/api/reports`, the
+`/api/solve-card`, a shared solve link's card image, `/api/share-link`, which keeps
+a long share link so a short one is given (`docs/share-links.md`), `/api/reports`, the
 admin console's daily reports and release pages (and their images) read from
 a private GitHub repository (developers only, `docs/reports.md`), and `/api/build`, the
 deployed build's id, which turns an open tab's next move into a full page
 load after a deploy (`lib/deploy-watch.ts`, `docs/deploys.md`). Account deletion uses a Supabase Edge Function. Deployed on Vercel from `main` (https://cfop.app), installable as a PWA.
 
 Stack: Next.js (App Router, every page prerendered at build time but a shared
-solve's `/s`), React 19,
+solve's `/s` and `/s/<id>`), React 19,
 TypeScript strict, Tailwind CSS v4, cubing.js for 3D / LL visualisation.
 Capacitor 8 packages a separate static export for iOS 18+. See `docs/ios.md`.
 Native guest data uses Preferences; session credentials use the Keychain.
@@ -50,7 +51,8 @@ There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
-`verify-offline-account.mts` (also on the iOS web files) on builds with a
+`verify-offline-account.mts` (also on the iOS web files) and
+`verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
 stand-in Supabase, and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' Select and
 Random in the header, opened directly and from the top page),
@@ -95,14 +97,15 @@ following the language shown).
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a
   solve shared as a link (`/s?d=<the solve>`, `lib/solve/solve-link.ts`,
-  drawn on request so its card shows the solve), `manifest.ts`. A practice and a solve are their route's layout
+  drawn on request so its card shows the solve; `/s/<id>` is the same page for
+  a short link, `lib/share-link/`), `manifest.ts`. A practice and a solve are their route's layout
   (`KeptScreen`), so they stay as they are behind those pages. Detail routes use
   `generateStaticParams`. The top page's groups and entries are data in
   `src/data/home-entries.ts`. Extra extensions limit where a route exists
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
-  `/api/share-image`, `/api/solve-card`, `/api/reports`, `/api/build`) and
-  `page.web.tsx` (`/s`, `/reports`)
+  `/api/share-image`, `/api/solve-card`, `/api/share-link`, `/api/reports`, `/api/build`) and
+  `page.web.tsx` (`/s`, `/s/[id]`, `/reports`)
   everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,
@@ -188,7 +191,10 @@ following the language shown).
   the share sheet) is drawn by the server (`/api/share-image`,
   `lib/share-image/`, Satori) from what `components/SolveShare.tsx` sends.
   Its Share dialog also copies the solve's link, which packs the solve into
-  the URL (no database; format in `docs/solve.md`).
+  the URL (format in `docs/solve.md`); one over 60 characters is kept in the
+  database and given as `/s/<id>`, the long one wherever that fails
+  (`lib/share-link/`, `docs/share-links.md`). A short link's id never goes to
+  analytics (`withoutShareLinkIds`).
   A record may also carry `holds`, how the cube was held in the hands (read
   from a video; none the app makes yet, `lib/smart-cube/holds.ts`): its
   turns are then read by them as wide turns, slices and rotations, the

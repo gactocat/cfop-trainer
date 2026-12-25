@@ -699,8 +699,10 @@ dialog (`AppModal`) of three, on every device.
 Post to X, on every device, opens X's post with its text filled in and
 nothing else: no share sheet and no wait for the image. The text is the
 time as the big timer writes it and the solve's link on the next line
-(`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app/s?d=…`, see
-Share link below; the site's address for a record that has no link), in
+(`12.345`, `14.345+` with +2, `DNF`, then `https://cfop.app/s/ab3dE9xK`,
+or `https://cfop.app/s?d=…` where the link is short enough or no short one
+could be had, see Share link below; the site's address for a record that
+has no link), in
 every language; X counts the link as 23 characters however long it is,
 and shows its card (the solve's image, 1.91:1) under the post. The option
 is a link to `https://x.com/intent/post?text=…` opened in a new tab, so the
@@ -735,7 +737,8 @@ link, a computer's Share went straight to the share sheet or a download,
 with no dialog.
 
 Copy link, on both, copies the solve's link; its icon turns to a check for
-a moment and the dialog stays, so nothing moves.
+a moment and the dialog stays, so nothing moves. Pressed while the short link
+is on its way, it waits for it a second at most, then copies the long one.
 
 The server draws the image (`POST /api/share-image`, `lib/share-image/`),
 so it is the same from every device and window: an image drawn on the
@@ -779,8 +782,12 @@ for a few seconds, over what is below, so nothing moves.
 ### Share link
 
 A solve's link, `https://cfop.app/s?d=<data>`, carries the solve itself,
-so whoever opens it sees it without an account and without any database:
-nothing is stored when a link is made, and a link cannot be taken back.
+so whoever opens it sees it without an account and without any database,
+and such a link cannot be taken back. One over 60 characters (a smart
+cube's) is kept in the database when Share is pressed and given as a short
+one, `https://cfop.app/s/ab3dE9xK`, which opens the same page:
+[Short share links](share-links.md). What follows is the long form, which
+both are made of.
 `lib/solve/solve-link.ts` writes and reads it (`encodeSolveLink`,
 `decodeSolveLink`). The data is bits, most significant first, made into
 bytes (the last filled with zeros) and then base64url without padding. It

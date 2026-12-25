@@ -17,6 +17,7 @@
 
 import { track, type AnalyticsEvents } from '@/lib/analytics';
 import { appPath } from '@/lib/locale-path';
+import { isSharedPage } from '@/lib/share-link/share-link';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 export type CubeScreen = AnalyticsEvents['cube_perf']['screen'];
@@ -90,7 +91,7 @@ let unsubscribeTimer: (() => void) | null = null;
 export function screenOf(path: string): CubeScreen {
   const p = appPath(path);
   if (p.startsWith('/drills/')) return 'drill';
-  if (p === '/s' || /\/(records|times)\/detail\/?$/.test(p)) return 'replay';
+  if (isSharedPage(p) || /\/(records|times)\/detail\/?$/.test(p)) return 'replay';
   if (p.startsWith('/solve/')) return 'solve';
   if (/^\/(pll|oll|f2l)\/(random|[^/]+\/practice)(\/|$)/.test(p)) return 'practice';
   if (/^\/(pll|oll|f2l)\/[^/]+\/?$/.test(p)) return 'case';

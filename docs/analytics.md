@@ -65,8 +65,11 @@ browsers included).
 - `before_send` drops everything while sending is not allowed, and cuts every
   URL (`$current_url`, `$referrer`, links in clicks) to origin and path: the
   query carries record IDs and a shared solve's whole data (`/s?d=…`), and
-  the account page's hash carries sign-in tokens. Heatmap points are kept by
-  page the same way. An error's message, stack and the rest of `$exception_*`
+  the account page's hash carries sign-in tokens. A short share link's page
+  (`/s/<id>`) is sent as `/s`, in URLs, paths (`$pathname`) and errors
+  (`withoutShareLinkIds`), so it counts as the long link's and its id is
+  never sent; Vercel Web Analytics gets `/s` as its page and route too.
+  Heatmap points are kept by page the same way. An error's message, stack and the rest of `$exception_*`
   go through `redact`: email addresses, UUIDs (account and record IDs), MAC
   addresses, smart cube names (by the advertised prefixes in `protocols.ts`,
   and the names and MACs this device's settings remember) become `[email]`,
@@ -188,9 +191,9 @@ table in step with them.
 | `practice_time_viewed` | One of a case's times is opened from its times | `practice`, `cube` (whether a smart cube's record of the attempt is shown) |
 | `solve_record_viewed` | One solve of the records is opened | `mode` |
 | `stats_opened` | The Stats page (Full Solve's figures) is opened (`/stats`), from the top page's Timer panel or Full Solve's records | none |
-| `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer |
-| `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session; `record`: a time opened from the case's times), `target` (as for a solve) |
-| `solve_link_viewed` | A share link is opened and read (`/s`) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice` |
+| `share_image` | A solve is shared from its Share dialog | `mode`, `from` (`result`, `record`), `target` (`x`: Post to X, X's post with the time and the link on every device (before 2026-12-03, the image to the share sheet on a phone or tablet); `image`: Share image, or Save image on a computer; `link`: Copy link). Events from before the dialog came to computers have no `target` from a computer. `short_link` (from the release of [short share links](share-links.md)): whether the link given was a short one; not with `image` |
+| `share_image` (practice) | A practice attempt is shared from its Share dialog | `kind` (`practice`), `practice`, `from` (`result`: the practice's result; `session`: an attempt opened from the session; `record`: a time opened from the case's times), `target` and `short_link` (as for a solve) |
+| `solve_link_viewed` | A share link is opened and read (`/s`, long or short) | A solve's: `mode`. A practice attempt's: `kind` (`practice`), `practice`. Both: `short_link` (whether it was `/s/<id>`; not on events before short links) |
 | `stage_optimal_opened` | A stage's shortest moves are opened from its row in Stages (a solve's result, a record, a shared solve), sent once its answer is shown | `stage` (`cross`, `f2l`: any of the four pairs, `oll`, `pll`), `moves_over_optimal` (the stage's moves less the fewest for its goal: the solve's cross colour, its pair, or the fewest of the case's preset algorithms for OLL and PLL; 0 when it was already the fewest) |
 | `try_again` | Try again on a result, a record or a shared solve | `mode`, `from` (`result`, `record`, `link`) |
 | `case_detail_viewed` | A case page is opened | `practice`, `case_id` |

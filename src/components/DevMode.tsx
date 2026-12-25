@@ -4,15 +4,13 @@ import { usePathname } from '@/hooks/useAppNavigation';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
+import { isSharedPage } from '@/lib/share-link/share-link';
 import { setShownScales } from '@/lib/shown-time';
 import { disconnect, getSnapshot as getCubeSnapshot } from '@/lib/smart-cube-store';
 
 // Loaded only for a developer with developer mode on, so nobody else
 // downloads the note tools (or the screenshot library).
 const DevNoteLayer = lazy(() => import('./DevNoteLayer'));
-
-/** A shared link's page (solve-link.ts's SOLVE_LINK_PATH, not imported so every page does not load the link's code). */
-const LINK_PAGE = '/s';
 
 /** Developer mode's pen and note tools, over every page while it is on. */
 export function DevMode() {
@@ -24,7 +22,7 @@ export function DevMode() {
   // hydration, so the first render matches the prerendered page. Never on a
   // shared link's page: it shows the link's times as they are (a link made
   // scaled carries them so, shown-link.ts), whoever looks.
-  const onLink = usePathname() === LINK_PAGE;
+  const onLink = isSharedPage(usePathname());
   const scaled = (known ? active : enabled) && !onLink;
   const { recog, exec } = timePercents;
   useEffect(() => { setShownScales(scaled ? { recog: recog / 100, exec: exec / 100 } : { recog: 1, exec: 1 }); }, [scaled, recog, exec]);

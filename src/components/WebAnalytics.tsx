@@ -2,17 +2,20 @@
 
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/next';
 import { useEffect } from 'react';
+import { usePathname } from '@/hooks/useAppNavigation';
 import { startAnalytics } from '@/lib/analytics';
+import { isSharedPage, SHARED_PAGE, withoutShareLinkIds } from '@/lib/share-link/share-link';
 
 // Page views only, reported as origin and path. The query and hash are
 // dropped: the account page receives sign-in tokens in its hash, and the
-// script otherwise sends location.href as it is.
+// script otherwise sends location.href as it is. A short share link's page
+// is /s, as the long one's is.
 function pageViewWithoutQuery(event: BeforeSendEvent): BeforeSendEvent | null {
   if (event.type !== 'pageview') return null;
   const url = new URL(event.url);
   url.search = '';
   url.hash = '';
-  return { ...event, url: url.href };
+  return { ...event, url: withoutShareLinkIds(url.href) };
 }
 
 // Vercel Web Analytics for the website: cookie-less page views. The iOS
@@ -21,8 +24,10 @@ function pageViewWithoutQuery(event: BeforeSendEvent): BeforeSendEvent | null {
 // sending them. PostHog (lib/analytics.ts) starts here too, on the website
 // only, and decides itself whether it may send.
 export function WebAnalytics() {
+  // Its page and route as the long link's: the library sends the route (/s/[id]) beside the address.
+  const shared = isSharedPage(usePathname());
   if (process.env.NEXT_PUBLIC_NATIVE_APP === '1') return null;
-  return <><Analytics beforeSend={pageViewWithoutQuery} /><ProductAnalytics /></>;
+  return <><Analytics beforeSend={pageViewWithoutQuery} {...(shared ? { route: SHARED_PAGE, path: SHARED_PAGE } : {})} /><ProductAnalytics /></>;
 }
 
 function ProductAnalytics() {
