@@ -88,13 +88,18 @@ async function checkPages() {
     };
 
     // Played the moment its row takes a press, the saved list not read yet: it plays on as the saved record.
+    // Pressed until its handler is called (before React has taken the page over a press reaches nothing), then never again.
     const early = await context.newPage();
     await early.addInitScript(() => {
+      let taken = false;
       const timer = setInterval(() => {
-        const play = document.querySelector('[data-ui="AlgorithmRow.play"]');
-        if (!play || !Object.keys(play).some((key) => key.startsWith('__reactProps'))) return;
-        clearInterval(timer);
-        (play as HTMLElement).click();
+        const play = document.querySelector('[data-ui="AlgorithmRow.play"]') as (HTMLElement & Record<string, { onClick(...args: unknown[]): void }>) | null;
+        const key = play && Object.keys(play).find((name) => name.startsWith('__reactProps'));
+        if (!play || !key) return;
+        const props = play[key];
+        Object.assign(play, { [key]: { ...props, onClick: (...args: unknown[]) => { taken = true; props.onClick(...args); } } });
+        play.click();
+        if (taken) clearInterval(timer);
       });
     });
     await early.goto(BASE + path);
