@@ -866,6 +866,7 @@ export const vi: TranslatedMessages = {
   "drillGuide.lookahead.gap": "Khoảng thời gian dài nhất giữa hai bước",
   "drillGuide.lookahead.f2l": "Từ bước đầu đến khi xong F2L",
   "drillGuide.lookahead.moves": "Các bước của từng cặp, ghi theo cách cầm {bottom} ở dưới, {front} ở trước; không nhận biết được khi xoay cả cube",
+  "drillGuide.lookahead.stop": "Nhấn vào số giây để xem cube lúc đó; góc và cạnh có viền là cặp được đưa vào tiếp theo",
   "drillGuide.tps": "Số bước mỗi giây",
   "drillGuide.session": "Một phiên gồm 10 lần, mỗi lần một cột",
   "drillGuide.twoSide.result": "Correct: tỉ lệ đoán đúng",

@@ -13,7 +13,9 @@
 // run, then turned back move by move at the metronome's beats as the page
 // lights them (on the beat: passed), with two beats left out (missed beats,
 // not passed), and without a metronome, steadily with one long pause (one
-// stop). PLL two-side, with two cases picked: a quiz answered wrong (the
+// stop). A stop pressed shows its cube under the moves, which stay where they
+// are; pressed again it closes, another one changes it, and Space still goes on.
+// PLL two-side, with two cases picked: a quiz answered wrong (the
 // case it was is shown, Next goes on) and then right, and the session's
 // summary; then on the developer cube, a wrong PLL turned (read as that
 // case) and the case's own solution (right), each after its setup.
@@ -226,6 +228,51 @@ async function movesByPair(page: Page, figures: Record<string, string>) {
   if (read.stops.length) assert.ok(read.stops.includes(figures['Longest gap']), `the longest gap among the stops: ${read.stops}`);
 }
 
+/** The stops pressed: the cube opens, changes and closes under the moves, by pointer and by key, with nothing above it moved. */
+async function stopsPressed(page: Page) {
+  const stops = page.locator('button[data-ui="DrillMoves.stop"]');
+  const scene = page.locator('[data-ui="DrillMoves.scene"]');
+  const list = page.locator('[data-ui="DrillMoves"]');
+  // The rows, moves, bars and stops themselves; the pressed one's chevron turns in its place.
+  const places = () => list.evaluate((el) => [el, ...el.querySelectorAll('[data-ui]')].map((x) => { const r = x.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height].map((v) => Math.round(v)).join(); }).join(' '));
+  const count = await stops.count();
+  assert.ok(count >= 2, `two stops to press: ${count}`);
+  assert.equal(await scene.count(), 0, 'no cube before a press');
+  const before = await places();
+  const expanded = () => stops.evaluateAll((all) => all.map((x) => x.getAttribute('aria-expanded')));
+  const only = (open: number) => Array.from({ length: count }, (_, i) => String(i === open));
+  const heads: string[] = [];
+  for (const i of [0, 1]) {
+    // Dispatched where the developer cube's panel lies over the page; a pointer's press carries a click count.
+    await stops.nth(i).dispatchEvent('click', { detail: 1 });
+    await scene.waitFor();
+    assert.deepEqual(await expanded(), only(i), 'one stop open');
+    heads.push((await scene.locator('p').innerText()).replace(/\s+/g, ' '));
+    assert.ok(heads[i].includes((await stops.nth(i).innerText()).match(/[\d.:]+s/)![0]), `the stop named: ${heads[i]}`);
+    assert.equal(await scene.locator('svg[role="img"]').count(), 2, 'both views');
+    const marked = (await scene.locator('figure').evaluateAll((all) => all.map((x) => (x as HTMLElement).dataset.marked ?? ''))).join(' ').split(' ').filter(Boolean);
+    assert.deepEqual([...new Set(marked)].map((place) => place.length).sort(), [2, 3], `a corner and an edge, each in a view: ${marked}`);
+    assert.equal(await places(), before, 'the moves stay where they are');
+  }
+  assert.ok(await scene.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the cubes fit');
+  await page.waitForFunction(() => { const r = document.querySelector('[data-ui="DrillMoves.scene"]')!.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 });
+  await shot(page, 'f2l-result-stop');
+  await stops.nth(1).dispatchEvent('click', { detail: 1 });
+  assert.equal(await scene.count(), 0, 'pressed again: closed');
+  assert.equal(await places(), before, 'and the moves where they were');
+  // By key: Enter and Space press the stop, not Next.
+  await stops.first().focus();
+  await page.keyboard.press('Space');
+  await scene.waitFor();
+  await page.keyboard.press('Enter');
+  assert.equal(await scene.count(), 0, 'opened by Space, closed by Enter');
+  // After a pointer's press Space is Next's again.
+  await stops.first().dispatchEvent('click', { detail: 1 });
+  await scene.waitFor();
+  await page.keyboard.press('Space');
+  await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { state: 'detached', timeout: 10_000 });
+}
+
 async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dark', full: boolean) {
   const { context, page } = await open(browser, 'developer', { width, scheme, drills: { lookaheadMode: 'metronome', bpm: 90 } });
   await page.goto(`${BASE}/drills/f2l-lookahead`);
@@ -257,7 +304,7 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   await page.getByRole('button', { name: ja['drills.lookahead.useTempo'].replace('{bpm}', '95') }).dispatchEvent('click');
   await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
   scramble = await scrambleAndReady(page, ja['drillGuide.lookahead.metronome.summary']);
-  await turnOnBeats(page, invertAlg(scramble).split(' '), [5, 6]);
+  await turnOnBeats(page, invertAlg(scramble).split(' '), [5, 6, 12, 13]);
   await page.waitForSelector('[data-ui="LookaheadDrill.result"]', { timeout: 60_000 });
   figures = await readFigures(page);
   console.log('two beats left out:', figures);
@@ -268,9 +315,9 @@ async function lookahead(browser: Browser, width: number, scheme: 'light' | 'dar
   // The session keeps its first tempo in its name; the attempt at 95 names its own.
   await sessionPanel(page, `${ja['drills.session']} · 90 BPM`, 2, ['', '95']);
   await shot(page, 'f2l-result-missed');
+  await stopsPressed(page);
 
   // No metronome: steady, with one pause of 1.6 s.
-  await page.getByRole('button', { name: ja['trainer.noScramble.next'] }).first().dispatchEvent('click');
   await page.getByRole('radio', { name: ja['drills.lookahead.flow'] }).click();
   scramble = await scrambleAndReady(page, ja['drillGuide.lookahead.flow.summary']);
   await steadyTurns(page, invertAlg(scramble).split(' '), 350, 4, 1600);

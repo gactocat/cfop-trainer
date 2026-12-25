@@ -94,6 +94,19 @@ which colours are at the bottom and in front. A cube reports no rotation,
 so a y on the way is not seen and the moves after it are written from the
 first holding. An attempt left before F2L is done has no result.
 
+A stop among the moves is pressed (its chevron says so) to see the cube as it
+stood then (`stopScene`, `StopCube`), to tell where to have looked: the turns
+replayed from the scramble up to the stop, worked out on the press. It is
+drawn flat (`lib/flat-state.ts`), so no 3D cube is made, held as the moves are
+written, in two views that show each side once between them: the app's usual
+one, and one from the corner opposite, from below. The pair that went in next
+(the one being made, for a stop inside a pair) has a line round its corner and
+edge and the rest is faint; a piece without a line in the front view was out
+of sight. A layer made piece by piece (LBL, M2L) shows the cube with no pair
+marked. The cube is under all the rows, in one place, so the moves stay where
+they are as stops are opened, changed and closed. An attempt whose turns do
+not replay to its stages keeps its stops as plain seconds.
+
 Ten attempts make a session; the eleventh starts a new one, and so does choosing the other way of drilling, so a session is all of one way.
 Its panel names the session's tempo (the first attempt's: "Session · 90
 BPM") and shows its attempts side by side, numbered 1 to 10, one measure a

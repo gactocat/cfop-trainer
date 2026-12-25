@@ -874,6 +874,7 @@ export const zhHans: TranslatedMessages = {
   "drillGuide.lookahead.gap": "两步之间最长的时间",
   "drillGuide.lookahead.f2l": "从第一步到 F2L 完成",
   "drillGuide.lookahead.moves": "每个配对的步骤，按{bottom}在下、{front}在前的握法书写；中途转动整个魔方无法识别",
+  "drillGuide.lookahead.stop": "点按秒数可查看当时的魔方；带边框的角块和棱块就是接下来放入的配对",
   "drillGuide.tps": "每秒步数",
   "drillGuide.session": "一组 10 次，每次一根柱",
   "drillGuide.twoSide.result": "Correct：答对的比例",
