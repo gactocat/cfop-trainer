@@ -5,7 +5,8 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
-import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, stageCaseShort, STUCK, type StageCase } from '@/lib/solve/stage-case';
+import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
+import { cmllSetOf } from '@/lib/solve/cmll-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -150,25 +151,34 @@ const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -m
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
+/** The least room between a CMLL case's name and its stage's time, in pixels. */
+const CASE_GAP = 5;
+
 /**
  * Fits the table to its box. A CMLL case is written whole (`data-case`) only
- * where that neither widens the table past the box nor runs out of its
- * column, else as its set alone, before anything else gives way. Then the
+ * where that neither widens the table past the box nor reaches its time's
+ * figures (the empty start of their column is free to it), else as its set
+ * alone, before anything else gives way. Then the
  * box is marked one step tighter (`data-fit` 1, then 2) while the table is
- * wider than it; unmarked when it fits as drawn.
+ * wider than it; unmarked when it fits as drawn. Wider even so, the set is
+ * its letter.
  */
 function fitTable(box: HTMLElement) {
   delete box.dataset.fit;
   delete box.dataset.case;
-  const cell = box.querySelector('[data-ui="SolveStages.plainCase"]')?.parentElement;
-  if (cell) {
+  const plain = box.querySelector('[data-ui="SolveStages.plainCase"]');
+  const time = plain?.closest('[role="row"]')?.querySelector('[role="cell"]');
+  if (plain && time) {
     box.dataset.case = 'whole';
-    if (box.scrollWidth > box.clientWidth || cell.scrollWidth > cell.clientWidth) delete box.dataset.case;
+    const figures = document.createRange();
+    figures.selectNodeContents(time);
+    if (box.scrollWidth > box.clientWidth || plain.getBoundingClientRect().right + CASE_GAP > figures.getBoundingClientRect().left) delete box.dataset.case;
   }
   for (const level of ['1', '2']) {
     if (box.scrollWidth <= box.clientWidth) return;
     box.dataset.fit = level;
   }
+  if (plain && box.scrollWidth > box.clientWidth) box.dataset.case = 'letter';
 }
 
 /**
@@ -335,7 +345,8 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * chevron, leading to its page (LinkChip), or the skip as a dashed mark
  * that is not pressed (MarkChip; a press there is the row's). A CMLL case
  * has no page, so it is such a mark too: its set and name, or the set alone
- * where the table has no room for both (fitTable), whole for screen readers.
+ * where the table has no room for both (its letter where not even that
+ * fits: fitTable), whole for screen readers.
  */
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
@@ -344,12 +355,14 @@ function CaseBadge({ met }: { met: StageCase }) {
   if ('skip' in met) return <MarkChip className={CASE}>{t('solve.stage.skip')}</MarkChip>;
   if (met.stage === 'cmll') {
     const name = stageCaseName(met);
+    const { set: short, letter } = cmllSetOf(met.id);
     return (
       <span data-ui="SolveStages.plainCase" translate="no" title={name} className="inline-flex">
         <MarkChip className={CASE}>
           <span className="sr-only">{name}</span>
           <span aria-hidden className="hidden group-data-[case=whole]/stages:inline">{name}</span>
-          <span aria-hidden className="group-data-[case=whole]/stages:hidden">{stageCaseShort(met)}</span>
+          <span aria-hidden className="group-data-[case]/stages:hidden">{short}</span>
+          <span aria-hidden className="hidden group-data-[case=letter]/stages:inline">{letter}</span>
         </MarkChip>
       </span>
     );

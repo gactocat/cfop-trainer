@@ -24,7 +24,7 @@ import { cmllCaseOf, cmllCases, cmllSetOf, topCornersKey } from '@/lib/solve/cml
 import { modeCubeSolve, modeRecordStages, readModeRecord } from '@/lib/solve/mode-record';
 import { rouxFrame } from '@/lib/solve/roux-method';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { isCaseStage, recordStageCases, stageCaseName, stageCaseShort } from '@/lib/solve/stage-case';
+import { isCaseStage, recordStageCases, stageCaseName } from '@/lib/solve/stage-case';
 import { recordSkips } from '@/lib/solve/stage-skips';
 import { paceSolution, solveCfop, type CfopPace } from '@/lib/solver/cfop-solver';
 import { paceRoux, solveRoux } from '@/lib/solver/roux-solver';
@@ -150,7 +150,7 @@ for (let i = 0; i < MADE; i++) {
   eq(skip, modeRecordStages(record)!.find((s) => s.stage === 'cmll')!.skipped, `${i}: a skip where the table shows one`);
   eq(recordSkips(record).has('cmll'), skip, `${i}: and where the figures leave one out`);
   const name = 'id' in cmll! ? stageCaseName(cmll) : 'Skip';
-  if ('id' in cmll!) eq(stageCaseShort(cmll), cmllSetOf(name), `${i}: its set alone`);
+  if ('id' in cmll!) ok(name.startsWith(`${cmllSetOf(name).set} `), `${i}: its set alone`);
   met.set(name, (met.get(name) ?? 0) + 1);
 }
 ok(solves > MADE - 5, `${solves} read as Roux`);

@@ -25,7 +25,7 @@ import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/c
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
-import { cmllCaseOf, cmllSetOf, type CmllId } from '@/lib/solve/cmll-case';
+import { cmllCaseOf, type CmllId } from '@/lib/solve/cmll-case';
 import { readModeRecord, recordStageStarts } from '@/lib/solve/mode-record';
 import { begunDone } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
@@ -56,9 +56,6 @@ export function stageCaseName(met: NamedCase): string {
   if (met.stage === 'oll') return getOLLDefinition(met.id)?.name ?? met.id;
   return met.stage === 'pll' ? PLL_DEFINITIONS[met.id].name : `F2L ${F2L_DEFINITIONS[met.id].number}`;
 }
-
-/** A shorter name for where the whole one has no room: a CMLL case's set. Null for the others, which always fit. */
-export const stageCaseShort = (met: NamedCase): string | null => (met.stage === 'cmll' ? cmllSetOf(met.id) : null);
 
 /** A case's page in the app. */
 export const stageCaseHref = (met: PagedCase) => `/${met.stage === 'oll' || met.stage === 'pll' ? met.stage : 'f2l'}/${met.id}`;

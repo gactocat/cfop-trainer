@@ -19,8 +19,11 @@ import type { RouxSplit } from '@/lib/solve/roux-method';
 
 /** A case's set and name ("Pi Right Bar"), as shown and the same in every language. */
 export type CmllId = string;
-/** A case's set alone ("Pi"), where its whole name has no room. */
-export const cmllSetOf = (id: CmllId): string => id.slice(0, id.indexOf(' '));
+/** A case's set alone ("Pi", "Antisune"), where its whole name has no room, and as the list letters it ("As"). */
+export function cmllSetOf(id: CmllId): { set: string; letter: string } {
+  const set = id.slice(0, id.indexOf(' '));
+  return { set, letter: set === 'Sune' ? 'S' : set === 'Antisune' ? 'As' : set };
+}
 
 const rings = new Map<Face, number[]>();
 /** The four corner places round `top`, in the order a turn of it moves them. */
