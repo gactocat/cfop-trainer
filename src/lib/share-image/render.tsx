@@ -1,10 +1,12 @@
 // The server's side of a share image (POST /api/share-image, a web-only
 // route): the body checked (payload.ts), then drawn (card.tsx) as a PNG
-// with the app's fonts (src/fonts/share, scripts/share-image-fonts.py) and
-// logo. Nothing is stored and no secret is used. The iOS app calls the
+// with the app's fonts (src/fonts/share, scripts/share-image-fonts.py),
+// logo and cube (src/images/share-cube, scripts/make-share-cube.mts).
+// Nothing is stored and no secret is used. The iOS app calls the
 // website's, from capacitor://localhost. A share link's card (GET
-// /api/solve-card?d=…) is drawn the same way from the solve in the link
-// (solve-link.ts), the same image for the same link, so it is cached.
+// /api/solve-card?d=…&v=…, card-address.ts) is drawn the same way from the
+// solve in the link (solve-link.ts), the same image for the same address,
+// so it is cached.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -14,9 +16,12 @@ import { holdingFrame } from '@/lib/smart-cube/holding';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { sharedSharePayload } from '@/lib/practice-share';
 import { decodeSolveLink, SOLVE_LINK_PARAM } from '@/lib/solve/solve-link';
-import { linkCard, shareCard } from './card';
+import { CARD_VERSION, CARD_VERSION_PARAM, solveCardPath } from './card-address';
+import { linkCard, shareCard, type CardAssets, type CubeDrawer } from './card';
+import { cubePicture } from './cube-pieces';
 import { sharePayload } from './from-record';
-import { anyShareImageSize, LINK_IMAGE, parseAnySharePayload, SHARE_PAYLOAD_MAX, type AnySharePayload } from './payload';
+import { anyShareImageSize, isPracticePayload, LINK_IMAGE, parseAnySharePayload, SHARE_PAYLOAD_MAX, type AnySharePayload } from './payload';
+import { decodePng, encodePng } from './png';
 
 const APP_ORIGINS = ['capacitor://localhost'];
 
@@ -46,6 +51,23 @@ function loadAssets() {
   return assets;
 }
 
+/** Each theme's cube, its pieces read the first time an image in the theme shows one. */
+const cubes: Partial<Record<AnySharePayload['theme'], Promise<CubeDrawer>>> = {};
+function loadCube(theme: AnySharePayload['theme']): Promise<CubeDrawer> {
+  const loaded = cubes[theme] ??= readFile(join(process.cwd(), 'src/images/share-cube', `${theme}.png`)).then((file) => {
+    const sheet = decodePng(file);
+    return (stickers, height) => {
+      const picture = cubePicture(sheet, stickers, height);
+      return { src: `data:image/png;base64,${encodePng(picture).toString('base64')}`, width: picture.width, height: picture.height };
+    };
+  });
+  loaded.catch(() => { delete cubes[theme]; });
+  return loaded;
+}
+/** An OLL's or PLL's image has no cube: its case is drawn from above. */
+const showsCube = (payload: AnySharePayload) => (isPracticePayload(payload) ? payload.practice === 'f2l' : payload.cube !== null);
+const noCube: CubeDrawer = () => { throw new Error('an image without a cube drew one'); };
+
 export async function handleShareImage(request: Request): Promise<Response> {
   const origin = request.headers.get('Origin');
   const cors: Record<string, string> = origin && APP_ORIGINS.includes(origin)
@@ -71,7 +93,7 @@ export async function handleShareImage(request: Request): Promise<Response> {
   if (!payload) return fail(400, 'payload');
 
   try {
-    const png = await draw(payload, (logo) => shareCard(payload, logo), anyShareImageSize(payload));
+    const png = await draw(payload, (assets) => shareCard(payload, assets), anyShareImageSize(payload));
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', ...cors } });
   } catch (error) {
     console.error('share image', error);
@@ -80,9 +102,9 @@ export async function handleShareImage(request: Request): Promise<Response> {
 }
 
 /** The PNG of a card for `payload`, with its language's fonts. Drawn here, so a failure is thrown rather than sent as a broken stream. */
-async function draw(payload: AnySharePayload, card: (logo: string) => unknown, size: { width: number; height: number }): Promise<ArrayBuffer> {
-  const { fonts, logo } = await loadAssets();
-  const image = new ImageResponse(card(logo) as ReactElement, {
+async function draw(payload: AnySharePayload, card: (assets: CardAssets) => unknown, size: { width: number; height: number }): Promise<ArrayBuffer> {
+  const [{ fonts, logo }, cube] = await Promise.all([loadAssets(), showsCube(payload) ? loadCube(payload.theme) : noCube]);
+  const image = new ImageResponse(card({ logo, cube }) as ReactElement, {
     ...size,
     fonts: fonts.filter((f) => !f.locale || f.locale === payload.locale).map(({ name, data, weight }) => ({ name, data, weight, style: 'normal' as const })),
   });
@@ -92,18 +114,22 @@ async function draw(payload: AnySharePayload, card: (logo: string) => unknown, s
 /**
  * A share link's card: the solve (or practice attempt) in its `d`, drawn in English and the dark
  * theme (no viewer's settings are known), a solve timed by hand held white
- * top, green front. The same data always gives the same image, so browsers
- * and the CDN keep it.
+ * top, green front. The same address always gives the same image, so
+ * browsers and the CDN keep it; one without this drawing's version is led to
+ * the one with it (card-address.ts), so a link's card asked for ahead by an
+ * app from before is still there when X reads it.
  */
 export async function handleSolveCard(request: Request): Promise<Response> {
-  const data = new URL(request.url).searchParams.get(SOLVE_LINK_PARAM);
+  const { searchParams } = new URL(request.url);
+  const data = searchParams.get(SOLVE_LINK_PARAM);
   const record = decodeSolveLink(data);
   // Or a practice attempt's link (practice-link.ts), drawn as its share image is.
   const attempt = record ? null : decodePracticeLink(data);
   const payload = record ? sharePayload(record, holdingFrame('white-green'), 'en', 'dark') : attempt && sharedSharePayload(attempt, 'en', 'dark');
-  if (!payload) return new Response('Not a solve', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
+  if (!payload || !data) return new Response('Not a solve', { status: 404, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
+  if (searchParams.get(CARD_VERSION_PARAM) !== CARD_VERSION) return new Response(null, { status: 307, headers: { Location: solveCardPath(data), 'Cache-Control': 'no-store' } });
   try {
-    const png = await draw(payload, (logo) => linkCard(payload, logo), LINK_IMAGE);
+    const png = await draw(payload, (assets) => linkCard(payload, assets), LINK_IMAGE);
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable' } });
   } catch (error) {
     console.error('solve card', error);

@@ -5,7 +5,8 @@
 // twitter:image, with its size and alt text), the app's or the solve's, that
 // robots.txt lets a crawler fetch: X obeys it, and shows a card without its
 // picture when the image is disallowed. The pages themselves, in every
-// language, are open. The rest of /api/ stays disallowed. Plain requests, no browser.
+// language, are open. The rest of /api/ stays disallowed. A shared link's card is at its
+// drawing's version, and an address without one leads there. Plain requests, no browser.
 import assert from 'node:assert/strict';
 import { PATH_LOCALES } from '@/i18n/path-locales';
 import { localePath } from '@/lib/locale-path';
@@ -77,6 +78,17 @@ for (const image of images.keys()) {
   assert.equal(response.status, 200, `${image} answered ${response.status}`);
   assert.equal(response.headers.get('content-type'), 'image/png', `${image} is not a PNG`);
   await response.arrayBuffer();
+}
+
+// A shared link's card carries its drawing's version, and an address without it leads to that one.
+const cards = [...images.keys()].filter((image) => image.startsWith('/api/solve-card'));
+assert.equal(cards.length, shared.length, 'a card for each shared link');
+for (const card of cards) {
+  assert.match(card, /&v=[0-9a-f]{8}$/, `${card} has no version`);
+  for (const old of [card.replace(/&v=.*/, ''), card.replace(/v=.*/, 'v=old')]) {
+    const response = await fetch(`${BASE}${old}`, { redirect: 'manual' });
+    assert.deepEqual([response.status, response.headers.get('location'), response.headers.get('cache-control')], [307, card, 'no-store'], `${old} does not lead to its card`);
+  }
 }
 
 const closed = pages.filter((path) => { const { longest, first } = allowed(path); return !longest || !first; });

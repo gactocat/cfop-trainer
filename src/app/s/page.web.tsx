@@ -3,6 +3,7 @@ import { SharedSolvePage } from '@/components/SharedSolvePage';
 import { OPEN_GRAPH, SITE_NAME } from '@/lib/site-metadata';
 import { decodePracticeLink } from '@/lib/practice-link';
 import { caseNameOf } from '@/lib/practice-share';
+import { solveCardPath } from '@/lib/share-image/card-address';
 import { decodeSolveLink, SOLVE_LINK_PARAM, SOLVE_LINK_PATH } from '@/lib/solve/solve-link';
 import { SOLVE_MODE } from '@/lib/solve/solve-modes';
 import { formatShareTime } from '@/lib/solve/solve-stats';
@@ -35,7 +36,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const description = record
     ? record.turns ? 'Watch this solve turn by turn, at the speed it was made.' : 'See this solve and try the same scramble.'
     : attempt!.cube ? 'Watch this algorithm turn by turn, at the speed it was made.' : 'See this algorithm and practise the case.';
-  const image = { url: `/api/solve-card?${SOLVE_LINK_PARAM}=${data}`, width: 1200, height: 630, alt: title };
+  const image = { url: solveCardPath(data), width: 1200, height: 630, alt: title };
   return {
     title,
     description,
