@@ -110,8 +110,9 @@ cannot be taken back.
 
 ## Backup
 
-None yet: the database's Free plan keeps no backup, and one of the whole
-database is planned.
+The links are in the [daily backup of the database](accounts.md#backup). A
+deleted link is gone from the backups 30 days later, as the privacy policy says.
+After restoring one, delete again the links deleted since it was made.
 
 ## Applying to production
 
