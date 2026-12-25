@@ -19,10 +19,16 @@ import type { RouxSplit } from '@/lib/solve/roux-method';
 
 /** A case's set and name ("Pi Right Bar"), as shown and the same in every language. */
 export type CmllId = string;
-/** A case's set alone ("Pi", "Antisune"), where its whole name has no room, and as the list letters it ("As"). */
-export function cmllSetOf(id: CmllId): { set: string; letter: string } {
-  const set = id.slice(0, id.indexOf(' '));
-  return { set, letter: set === 'Sune' ? 'S' : set === 'Antisune' ? 'As' : set };
+/**
+ * A case's shorter names, for where the whole one has no room, in the order
+ * they are tried: with Sune or Antisune as the list letters them ("As Right
+ * Bar"; the other sets as they are), the set alone ("Antisune", "Pi"), and
+ * the set's letter ("As").
+ */
+export function cmllShortNames(id: CmllId): { lettered: string; set: string; letter: string } {
+  const [set, ...name] = id.split(' ');
+  const letter = set === 'Sune' ? 'S' : set === 'Antisune' ? 'As' : set;
+  return { lettered: [letter, ...name].join(' '), set, letter };
 }
 
 const rings = new Map<Face, number[]>();

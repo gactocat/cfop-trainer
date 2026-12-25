@@ -19,6 +19,7 @@ import { LEDGE_RIM_OF_GAP, stripLedge } from '@/lib/ll-strip-ledge';
 import { TRAINER_CAP, TRAINER_GLYPHS, trainerLayout } from '@/components/BrandName';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { CubeColour } from '@/lib/smart-cube/holding';
+import { cmllShortNames } from '@/lib/solve/cmll-case';
 import { isLayerStage, isTwoLayerStage, layerMethod, type SolveStage } from '@/lib/solve/cfop-split';
 import { formatInspection, formatStageTime, formatTimerTime, timerParts } from '@/lib/solve/solve-stats';
 import {
@@ -325,8 +326,12 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
 
 /** About how wide Geist 500 writes a case's name, in ems: a few hundredths over, never under by a letter (the server measures no text). */
 const nameWidth = (name: string) => [...name].reduce((sum, c) => sum + (/[ilj ]/.test(c) ? 0.26 : /[rtf]/.test(c) ? 0.38 : /[mw]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.68 : 0.6), 0);
-/** A stage's case as written in `room`: a CMLL's set alone where its whole name does not fit, as the app's table does. */
-const caseIn = (stage: ShareStage, name: string, room: number) => (stage.stage === 'cmll' && nameWidth(name) * CASE_SIZE + CASE_PAD * 2 > room ? name.split(' ')[0] : name);
+/** A stage's case as written in `room`: a CMLL's shorter where its whole name does not fit, in the steps the app's table takes. */
+function caseIn(stage: ShareStage, name: string, room: number): string {
+  if (stage.stage !== 'cmll') return name;
+  const { lettered, set, letter } = cmllShortNames(name);
+  return [name, lettered, set].find((n) => nameWidth(n) * CASE_SIZE + CASE_PAD * 2 <= room) ?? letter;
+}
 
 /** The stages as a narrow table: the name (a pair's slot colours under it), its case, then the figures close by; the moves under them, wrapped. */
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {

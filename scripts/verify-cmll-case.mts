@@ -20,7 +20,7 @@ import { colourFace, colourFrame, turnedDown, type ColourHolding } from '@/lib/s
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import type { TestCubeTurn } from '@/lib/smart-cube/test-cube';
 import { OPPOSITE } from '@/lib/solve/cfop-split';
-import { cmllCaseOf, cmllCases, cmllSetOf, topCornersKey } from '@/lib/solve/cmll-case';
+import { cmllCaseOf, cmllCases, cmllShortNames, topCornersKey } from '@/lib/solve/cmll-case';
 import { modeCubeSolve, modeRecordStages, readModeRecord } from '@/lib/solve/mode-record';
 import { rouxFrame } from '@/lib/solve/roux-method';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -48,6 +48,10 @@ const all = CMLL_SETS.flatMap((set) => Object.entries(CMLL_CASES[set]).map(([nam
 // --- The list is whole
 eq(CMLL_SETS.map((set) => Object.keys(CMLL_CASES[set]).length), [2, 4, 6, 6, 6, 6, 6, 6], 'two in O, four in H, six in each other set');
 eq(cmllCases().size, 42, '42 algorithms, 42 states');
+eq(cmllShortNames('Antisune Right Bar'), { lettered: 'As Right Bar', set: 'Antisune', letter: 'As' }, 'Antisune shorter');
+eq(cmllShortNames('Sune Left Bar'), { lettered: 'S Left Bar', set: 'Sune', letter: 'S' }, 'Sune shorter');
+eq(cmllShortNames('Pi X Checkerboard'), { lettered: 'Pi X Checkerboard', set: 'Pi', letter: 'Pi' }, 'the other sets have no letter of their own');
+eq(new Set(all.map(({ id }) => cmllShortNames(id).lettered)).size, 42, 'lettered, still 42 names');
 const states = new Set<number>();
 let ways = 0;
 const places = [0, 1, 2, 3];
@@ -150,7 +154,7 @@ for (let i = 0; i < MADE; i++) {
   eq(skip, modeRecordStages(record)!.find((s) => s.stage === 'cmll')!.skipped, `${i}: a skip where the table shows one`);
   eq(recordSkips(record).has('cmll'), skip, `${i}: and where the figures leave one out`);
   const name = 'id' in cmll! ? stageCaseName(cmll) : 'Skip';
-  if ('id' in cmll!) ok(name.startsWith(`${cmllSetOf(name).set} `), `${i}: its set alone`);
+  if ('id' in cmll!) ok(name.startsWith(`${cmllShortNames(name).set} `), `${i}: its set alone`);
   met.set(name, (met.get(name) ?? 0) + 1);
 }
 ok(solves > MADE - 5, `${solves} read as Roux`);

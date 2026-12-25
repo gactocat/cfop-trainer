@@ -543,10 +543,11 @@ as it begins is a skip, shown as an OLL skip is.
 
 A CMLL case has no page, so its mark is a `MarkChip`: no chevron, no press. The
 table (`fitTable` in `SolveStages.tsx`) writes the set and the name where they
-leave the time 5 px and do not widen the table, else the set alone ("Pi"), and
-S or As for Sune or Antisune where even that would make a slow solve's table
-scroll. Of the 42, with stages under 10 s, 9 are whole at 320 px, 20 at 390,
-38 at 430 and at 1280. Screen readers always get the whole name. The share
+leave the time 5 px and do not widen the table; else Sune and Antisune by the
+list's letters ("S Left Bar", "As Right Bar"); else the set alone ("Sune",
+"Pi"), and its letter where even that would make a slow solve's table scroll.
+Of the 42, with stages under 10 s, 10 name the case at 320 px, 25 at 390 and
+all at 430 and 1280. Screen readers always get the whole name. The share
 image does the same by a width estimated from the letters.
 
 What a Roux solve leaves out: the cross's colour (the figures, the records'
