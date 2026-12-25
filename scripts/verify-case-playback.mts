@@ -5,7 +5,8 @@
 // algorithm played turns it into a 3D cube that stays, drawing nothing more,
 // where it ends or is stopped, however long. Played again from its row it
 // starts from the first move; the first step shows the case as it was, also
-// asked for as a play is about to begin; made
+// asked for as a play is about to begin; a press as the page opens is kept;
+// made
 // again (scrolled away and back) it comes back at rest, not playing; and
 // leaving the page takes it away. With WebGL, refused it, and with Reduce Motion.
 import assert from 'node:assert/strict';
@@ -86,7 +87,22 @@ async function checkPages() {
       return from;
     };
 
+    // Played the moment its row takes a press, the saved list not read yet: it plays on as the saved record.
+    const early = await context.newPage();
+    await early.addInitScript(() => {
+      const timer = setInterval(() => {
+        const play = document.querySelector('[data-ui="AlgorithmRow.play"]');
+        if (!play || !Object.keys(play).some((key) => key.startsWith('__reactProps'))) return;
+        clearInterval(timer);
+        (play as HTMLElement).click();
+      });
+    });
+    await early.goto(BASE + path);
+    await until(`${where}: played as the page opens`, async () => await moving(early) && await early.locator(PLAYED).count() > 0 && (await stands(early)).at > 0);
+    await early.close();
+
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
+    await page.locator('a[data-ui="CaseDetail.practice"]').waitFor(); // The saved list is shown.
     await page.waitForTimeout(800);
     assert.equal(await page.locator(PLAYED).count(), 0, `${where}: opened with its figure`);
     await shot('0-opened');
@@ -146,14 +162,22 @@ async function checkPages() {
       await until(`${where}: plays after Home`, async () => await moving(page, 1) && (await stands(page)).at > 0);
     }
 
-    // And before the cube has read its algorithm, on a slow device: another one, read late.
+    // And on a slow device, its algorithm read late: before it is, and as it
+    // is, its play asked for but the page not drawn again yet.
     await page.evaluate(() => {
+      const w = window as unknown as { __homeAsRead: boolean };
       const append = Element.prototype.appendChild;
       Element.prototype.appendChild = function <T extends Node>(this: Element, node: T): T {
         if ((node as unknown as Element).localName === 'twisty-player') {
           const { indexer } = (node as unknown as { experimentalModel: { indexer: { addFreshListener(listener: unknown): void } } }).experimentalModel;
           const listen = indexer.addFreshListener.bind(indexer);
-          indexer.addFreshListener = (listener) => { setTimeout(() => listen(listener), 900); };
+          indexer.addFreshListener = (listener) => {
+            setTimeout(() => listen((value: unknown) => {
+              (listener as (value: unknown) => void)(value);
+              if (w.__homeAsRead) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+              w.__homeAsRead = false;
+            }), 900);
+          };
         }
         return append.call(this, node) as T;
       };
@@ -164,6 +188,10 @@ async function checkPages() {
     await page.keyboard.press('Home');
     await page.waitForTimeout(2000);
     assert.deepEqual([(await stands(page)).at, await moving(page)], [0, false], `${where}: Home before the cube is ready`);
+    await page.evaluate(() => { (window as unknown as { __homeAsRead: boolean }).__homeAsRead = true; });
+    await row(page, 1).click();
+    await page.waitForTimeout(2500);
+    assert.deepEqual([(await stands(page)).at, await moving(page, 1)], [0, false], `${where}: Home as the cube reads its algorithm`);
 
     // The next case: its figure. The cube is gone.
     await page.locator('[data-ui="CaseNeighbours"] a').last().click();

@@ -102,16 +102,21 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const [lastId, setLastId] = useState<string | null>(null);
   const [played, setPlayed] = useState<PlayedPlayer | null>(null);
   const star = records.find((r) => r.isStarred) ?? null;
-  const playing = records.find((r) => r.id === active?.id) ?? null;
-  const target = playing ?? records.find((r) => r.id === lastId) ?? star ?? records[0] ?? null;
+  // One played while the page showed the presets (preview) goes on as the saved record of the same algorithm.
+  const recordOf = (id: string | null | undefined) => {
+    const found = records.find((r) => r.id === id);
+    const preset = found ? null : shownPresets.find((r) => r.id === id);
+    return found ?? (preset && records.find((r) => r.algorithm === preset.algorithm && r.auf === preset.auf)) ?? null;
+  };
+  const playing = recordOf(active?.id);
+  const target = playing ?? recordOf(lastId) ?? star ?? records[0] ?? null;
   // Kept as it stands, so a cube made again (scrolled away and back) comes back so and does not play again by itself.
   const onStand = useCallback((begin: PlaybackStart) => {
     setActive((value) => (value && value.begin !== begin ? { ...value, begin } : value));
   }, []);
   const playback = useCasePlayback(playing && played, active?.begin ?? 'play', onStand, useCallback(() => setActive(null), []));
   const open = (id: string, begin: PlaybackStart) => { setActive({ id, begin }); setLastId(id); };
-  // With no cube played the moves are not counted yet: the next step, the last or play opens the target's
-  // (one on its way, its algorithm not read yet, then begins so).
+  // With no cube played the moves are not counted yet: the next step, the last or play opens the target's.
   const stepping = playing !== null && playback.ready;
   const moving = stepping ? playback.playing : active?.begin === 'play';
   // A row's play, or its stop while it plays: stopped where it stands (not drawn yet, the figure is still there).
@@ -191,11 +196,11 @@ export function CaseDetail<R extends CaseAlgorithm>({
             )}
           </div>
           <StepButtons step={stepping ? playback.step : 0} last={stepCount} ends
-            go={(to) => { if (stepping) playback.go(to); else if (target) open(target.id, to); }}
+            go={(to) => { if (playing) playback.go(to); else if (target) open(target.id, to); }}
             play={{
               playing: stepping && playback.playing,
               disabled: !target,
-              toggle: () => { if (stepping) playback.toggle(); else if (target) open(target.id, 'play'); },
+              toggle: () => { if (playing) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
           {/* The case in one sentence, in Japanese only for now (its page under /ja, i18n/ja-pages.ts), as the cube's caption. */}
           {summary && <p data-ui="CaseDetail.summary" className="max-w-md px-1 text-center text-pretty text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400">{summary}</p>}
