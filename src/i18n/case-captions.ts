@@ -5,7 +5,8 @@ import type { Practice } from '@/types/practice';
 // A case in one sentence, the caption under its cube on its page, so the
 // page says something of its own beside notation. The same facts in every
 // language (lib/case-shape.ts), each written as its cubers say it, with the
-// words of messages.<locale>.ts; never the case's name, which its page has.
+// words of messages.<locale>.ts; never the case's name, which its page has,
+// nor a colour, as not everyone solves with white at the bottom.
 // Every case's sentence in every language: scripts/case-captions.mts.
 
 interface Words {
@@ -33,15 +34,14 @@ const en: Words = {
     const left = [edges === 'cross' ? '' : edges === 'none' ? 'all four edges' : 'the other two edges', corners === 0 ? '' : corners === 4 ? 'all four corners' : `${EN[corners]} corners`];
     return `An OLL case with ${state}: ${left.filter(Boolean).join(' and ')} are left to orient.`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `white facing ${white === 'up' ? 'up' : 'sideways'}`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = [white === 'side' ? 'the corner twisted' : '', flipped ? 'the edge flipped' : ''].filter(Boolean).join(' and ');
+      const wrong = [twisted ? 'the corner twisted' : '', flipped ? 'the edge flipped' : ''].filter(Boolean).join(' and ');
       return `An F2L case with both pieces in the slot but ${wrong}: take them out, then put them back in correctly.`;
     }
-    const state = edge === 'slot' ? `the edge ${flipped ? 'flipped' : 'placed correctly'} in the slot and the corner in the top layer (${facing})`
-      : corner === 'slot' ? `the corner ${white === 'down' ? 'placed correctly' : 'twisted'} in the slot and the edge in the top layer`
-        : `the corner (${facing}) and the edge ${pair === 'connected' ? 'connected' : pair === 'easy' ? 'ready to pair' : 'apart'} in the top layer`;
+    const state = edge === 'slot' ? `the edge ${flipped ? 'flipped' : 'placed correctly'} in the slot and the corner in the top layer`
+      : corner === 'slot' ? `the corner ${twisted ? 'twisted' : 'placed correctly'} in the slot and the edge in the top layer`
+        : `the corner and the edge ${pair === 'connected' ? 'connected' : pair === 'easy' ? 'ready to pair' : 'apart'} in the top layer`;
     return `An F2L case with ${state}: pair them up, then insert them.`;
   },
 };
@@ -56,15 +56,14 @@ const ja: Words = {
     const what = [edges === 'cross' ? '' : edges === 'none' ? 'エッジ 4 つ' : '残りのエッジ 2 つ', corners > 0 ? `コーナー ${corners} つ` : ''].filter(Boolean).join('と');
     return `${state}状態から、${what}の向きをそろえる OLL です。`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `白が${white === 'up' ? '上' : '横'}向き`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = white === 'down' ? 'エッジが逆向き' : flipped ? 'コーナーの白が横向きで、エッジも逆向き' : 'コーナーの白が横向き';
-      return `コーナーとエッジがどちらもスロットに入っているが、${wrong}の状態から、2 つを正しく入れ直す F2L のケースです。`;
+      const wrong = !twisted ? 'エッジが逆向きの' : flipped ? 'コーナーの向きが違い、エッジも逆向きの' : 'コーナーの向きが違う';
+      return `コーナーとエッジがどちらもスロットに入っているが、${wrong}状態から、2 つを正しく入れ直す F2L のケースです。`;
     }
-    const state = edge === 'slot' ? `エッジがスロットに${flipped ? '逆向き' : '正しい向き'}で入り、コーナーが上の段 (${facing}) にある`
-      : corner === 'slot' ? `コーナーがスロットに${white === 'down' ? '正しい向きで入り' : '入って白が横を向き'}、エッジが上の段にある`
-        : `コーナー (${facing}) とエッジが上の段で${pair === 'connected' ? 'つながって' : pair === 'easy' ? 'すぐ組にできる形で並んで' : '離れて'}いる`;
+    const state = edge === 'slot' ? `エッジがスロットに${flipped ? '逆向き' : '正しい向き'}で入り、コーナーが上の段にある`
+      : corner === 'slot' ? `コーナーがスロットに${twisted ? '違う向き' : '正しい向き'}で入り、エッジが上の段にある`
+        : `コーナーとエッジが上の段で${pair === 'connected' ? 'つながって' : pair === 'easy' ? 'すぐ組にできる形で並んで' : '離れて'}いる`;
     return `${state}状態から、2 つを組にしてスロットに入れる F2L のケースです。`;
   },
 };
@@ -84,15 +83,14 @@ const es: Words = {
     const left = [edges === 'cross' ? '' : edges === 'none' ? 'las cuatro aristas' : 'las otras dos aristas', corners === 0 ? '' : corners === 4 ? 'las cuatro esquinas' : `${ES[corners]} esquinas`];
     return `Caso de OLL ${state}: quedan ${left.filter(Boolean).join(' y ')} por orientar.`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `blanco hacia ${white === 'up' ? 'arriba' : 'un lado'}`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = [white === 'side' ? 'la esquina girada' : '', flipped ? 'la arista al revés' : ''].filter(Boolean).join(' y ');
+      const wrong = [twisted ? 'la esquina girada' : '', flipped ? 'la arista al revés' : ''].filter(Boolean).join(' y ');
       return `Caso de F2L con las dos piezas en el slot, pero ${wrong}: sácalas y vuelve a meterlas bien.`;
     }
-    const state = edge === 'slot' ? `la arista ${flipped ? 'al revés' : 'bien colocada'} en el slot y la esquina en la capa de arriba (${facing})`
-      : corner === 'slot' ? `la esquina ${white === 'down' ? 'bien colocada' : 'girada'} en el slot y la arista en la capa de arriba`
-        : `la esquina (${facing}) y la arista ${pair === 'connected' ? 'juntas' : pair === 'easy' ? 'listas para emparejar' : 'separadas'} en la capa de arriba`;
+    const state = edge === 'slot' ? `la arista ${flipped ? 'al revés' : 'bien colocada'} en el slot y la esquina en la capa de arriba`
+      : corner === 'slot' ? `la esquina ${twisted ? 'girada' : 'bien colocada'} en el slot y la arista en la capa de arriba`
+        : `la esquina y la arista ${pair === 'connected' ? 'juntas' : pair === 'easy' ? 'listas para emparejar' : 'separadas'} en la capa de arriba`;
     return `Caso de F2L con ${state}: forma el par y mételo en el slot.`;
   },
 };
@@ -112,15 +110,14 @@ const zhHans: Words = {
     const left = [edges === 'cross' ? '' : edges === 'none' ? '全部四个棱块' : '另外两个棱块', corners === 0 ? '' : corners === 4 ? '全部四个角块' : `${ZH[corners]}角块`];
     return `${state}的 OLL：还需调整${left.filter(Boolean).join('和')}的朝向。`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `白色朝${white === 'up' ? '上' : '侧面'}`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = white === 'down' ? '棱块翻转了' : flipped ? '角块的白色朝侧面，棱块也翻转了' : '角块的白色朝侧面';
+      const wrong = !twisted ? '棱块翻转了' : flipped ? '角块方向不对，棱块也翻转了' : '角块方向不对';
       return `这个 F2L 情况中，角块和棱块都在槽位中，但${wrong}：先取出两者，再正确放回。`;
     }
-    const state = edge === 'slot' ? `棱块${flipped ? '在槽位中但翻转了' : '已正确放入槽位'}，角块在顶层（${facing}）`
-      : corner === 'slot' ? `角块${white === 'down' ? '已正确放入槽位' : '在槽位中但白色朝侧面'}，棱块在顶层`
-        : `角块（${facing}）和棱块在顶层${pair === 'connected' ? '相连' : pair === 'easy' ? '，可直接配对' : '分离'}`;
+    const state = edge === 'slot' ? `棱块${flipped ? '在槽位中但翻转了' : '已正确放入槽位'}，角块在顶层`
+      : corner === 'slot' ? `角块${twisted ? '在槽位中但方向不对' : '已正确放入槽位'}，棱块在顶层`
+        : `角块和棱块在顶层${pair === 'connected' ? '相连' : pair === 'easy' ? '，可直接配对' : '分离'}`;
     return `这个 F2L 情况中，${state}：先将两者配对，再放入槽位。`;
   },
 };
@@ -135,15 +132,14 @@ const vi: Words = {
     const left = [edges === 'cross' ? '' : edges === 'none' ? 'cả 4 cạnh' : '2 cạnh kia', corners === 0 ? '' : corners === 4 ? 'cả 4 góc' : `${corners} góc`];
     return `Trường hợp OLL ${state}: còn ${left.filter(Boolean).join(' và ')} cần định hướng.`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `màu trắng hướng ${white === 'up' ? 'lên trên' : 'sang bên'}`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = [white === 'side' ? 'góc bị xoay' : '', flipped ? 'cạnh bị lật' : ''].filter(Boolean).join(' và ');
+      const wrong = [twisted ? 'góc bị xoay' : '', flipped ? 'cạnh bị lật' : ''].filter(Boolean).join(' và ');
       return `Trường hợp F2L có cả góc và cạnh trong slot nhưng ${wrong}: đưa chúng ra rồi đưa lại vào cho đúng.`;
     }
-    const state = edge === 'slot' ? `cạnh ${flipped ? 'bị lật' : 'đã nằm đúng'} trong slot và góc ở tầng trên (${facing})`
-      : corner === 'slot' ? `góc ${white === 'down' ? 'đã nằm đúng' : 'bị xoay'} trong slot và cạnh ở tầng trên`
-        : `góc (${facing}) và cạnh ${pair === 'connected' ? 'nằm sát nhau' : pair === 'easy' ? 'sẵn sàng để ghép' : 'nằm rời nhau'} ở tầng trên`;
+    const state = edge === 'slot' ? `cạnh ${flipped ? 'bị lật' : 'đã nằm đúng'} trong slot và góc ở tầng trên`
+      : corner === 'slot' ? `góc ${twisted ? 'bị xoay' : 'đã nằm đúng'} trong slot và cạnh ở tầng trên`
+        : `góc và cạnh ${pair === 'connected' ? 'nằm sát nhau' : pair === 'easy' ? 'sẵn sàng để ghép' : 'nằm rời nhau'} ở tầng trên`;
     return `Trường hợp F2L có ${state}: ghép chúng thành cặp rồi đưa vào slot.`;
   },
 };
@@ -163,15 +159,14 @@ const fr: Words = {
     const left = [edges === 'cross' ? '' : edges === 'none' ? 'les quatre arêtes' : 'les deux autres arêtes', corners === 0 ? '' : corners === 4 ? 'les quatre coins' : `${FR[corners]} coins`];
     return `Cas d’OLL ${state} : il reste ${left.filter(Boolean).join(' et ')} à orienter.`;
   },
-  f2l: ({ corner, edge, white, flipped, pair }) => {
-    const facing = `blanc ${white === 'up' ? 'vers le haut' : 'sur le côté'}`;
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
     if (corner === 'slot' && edge === 'slot') {
-      const wrong = [white === 'side' ? 'le coin mal orienté' : '', flipped ? 'l’arête retournée' : ''].filter(Boolean).join(' et ');
+      const wrong = [twisted ? 'le coin mal orienté' : '', flipped ? 'l’arête retournée' : ''].filter(Boolean).join(' et ');
       return `Cas de F2L avec les deux pièces dans le slot, mais ${wrong} : sortez-les, puis remettez-les dans le bon sens.`;
     }
-    const state = edge === 'slot' ? `l’arête ${flipped ? 'retournée' : 'bien placée'} dans le slot et le coin dans la couche du haut (${facing})`
-      : corner === 'slot' ? `le coin ${white === 'down' ? 'bien placé' : 'mal orienté'} dans le slot et l’arête dans la couche du haut`
-        : `le coin (${facing}) et l’arête ${pair === 'connected' ? 'accolés' : pair === 'easy' ? 'prêts à être assemblés' : 'séparés'} dans la couche du haut`;
+    const state = edge === 'slot' ? `l’arête ${flipped ? 'retournée' : 'bien placée'} dans le slot et le coin dans la couche du haut`
+      : corner === 'slot' ? `le coin ${twisted ? 'mal orienté' : 'bien placé'} dans le slot et l’arête dans la couche du haut`
+        : `le coin et l’arête ${pair === 'connected' ? 'accolés' : pair === 'easy' ? 'prêts à être assemblés' : 'séparés'} dans la couche du haut`;
     return `Cas de F2L avec ${state} : formez la paire, puis insérez-la dans le slot.`;
   },
 };
