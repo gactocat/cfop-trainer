@@ -83,6 +83,7 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-language-change.mts http://localhost:3000
       - run: npm run build:ios:web
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
 
   # Solves and accounts, on a build with a stand-in Supabase (in the
   # browser's requests; nothing reaches a real one).

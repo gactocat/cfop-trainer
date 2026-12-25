@@ -8,6 +8,10 @@ import type { TranslatedMessages } from './messages';
 // the rule in messages.ts, the same in every language. Formal vous. French
 // spacing: a no-break space (U+00A0) before : ; ? ! and inside « », so a
 // mark never starts a line.
+
+/** The cube's name, said by the lists' intros for searches: on the website only, never in the iOS app. */
+const ON_THE_CUBE = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? '' : " du Rubik's Cube";
+
 export const fr: TranslatedMessages = {
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
@@ -723,9 +727,9 @@ export const fr: TranslatedMessages = {
   "solve.mode.f2l.description": "D’une croix résolue à ses quatre paires.",
   "solve.mode.ll.name": "LL Solve",
   "solve.mode.ll.description": "Des deux premières couches résolues au cube résolu : OLL, PLL et le dernier AUF.",
-  "list.intro.pll": "Les 21 cas de PLL du Rubik's Cube avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des PLL au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.",
-  "list.intro.oll": "Les 57 cas d’OLL du Rubik's Cube avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des OLL au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.",
-  "list.intro.f2l": "Les 41 cas de F2L du Rubik's Cube avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des cas de F2L au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.",
+  "list.intro.pll": `Les 21 cas de PLL${ON_THE_CUBE} avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des PLL au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.`,
+  "list.intro.oll": `Les 57 cas d’OLL${ON_THE_CUBE} avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des OLL au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.`,
+  "list.intro.f2l": `Les 41 cas de F2L${ON_THE_CUBE} avec leurs algorithmes. Marquez d’une étoile celui que vous utilisez et regardez-le sur un cube 3D, puis entraînez-vous sur des cas de F2L au hasard avec un chronomètre ou un cube connecté pour travailler la reconnaissance et l’exécution.`,
   "solve.heading.cfop": "Chronomètre pour cube",
   "solve.heading.cross": "Chronomètre d’entraînement au Cross",
   "solve.heading.f2l": "Chronomètre d’entraînement au F2L",

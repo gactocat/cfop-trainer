@@ -435,7 +435,8 @@ nothing on this machine from a fault of the app.
   every language, with no exception for one language (the rule is at the
   top of `messages.ts`; shorten a translation that does not fit), no
   language calls the cube by a trademark (Rubik's or its local name; the
-  French lists' intros say it once, for searches), and an
+  French lists' intros say it once, for searches, on the website only: the
+  iOS build leaves it out, `scripts/verify-native-intros.mts`), and an
   algorithm is what the language's cubers call it (Vietnamese: công thức).
   French puts a no-break space before : ; ? ! and inside « ». Never put
   user-facing strings in
