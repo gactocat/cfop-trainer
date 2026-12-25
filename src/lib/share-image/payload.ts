@@ -39,7 +39,7 @@ export interface ShareStage {
   tps: number | null;
   /** Its moves, in the solver's notation. */
   notation: string;
-  /** The OLL or PLL case met, as the app's lists name it (OLL 27, Ub Perm), or Skip. */
+  /** The case met, as the app's lists name it (OLL 27, Ub Perm; a CMLL's set and name), or Skip. */
   case: string | null;
   /** An F2L pair's slot's two colours; none for another stage. */
   colours: CubeColour[];
@@ -80,7 +80,7 @@ const COLOURS = Object.values(CUBE_COLOUR_LETTERS) as CubeColour[];
 const DAY_MS = 86_400_000;
 /** Moves as written: letters, figures, primes, brackets and single spaces. */
 const MOVES = /^[A-Za-z0-9'()]+(?: [A-Za-z0-9'()]+)*$|^$/;
-const CASE = /^[A-Za-z0-9 ]{1,16}$/;
+const CASE = /^[A-Za-z0-9 ]{1,32}$/;
 /** A PB's words as pbLabel writes them. */
 const PB = /^PB(?: (?:single|ao5|ao12)(?: · (?:ao5|ao12)){0,2})?$/;
 const pbOf = (v: unknown): string | null | false => (v === undefined || v === null ? null : typeof v === 'string' && PB.test(v) ? v : false);

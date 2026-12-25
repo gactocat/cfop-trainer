@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
 import { recognitionSeries, stageStatsOf, type CaseSummary, type Period, type Solve, type StageStats } from '@/lib/solve/solve-analysis';
-import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
+import { stageCaseHref, stageCaseName, type PagedCase } from '@/lib/solve/stage-case';
 import { formatSolveTime, formatStageTime } from '@/lib/solve/solve-stats';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
@@ -42,7 +42,7 @@ function StageCard({ title, mark, children, ui }: { title: ReactNode; mark?: Par
 }
 
 /** The slowest cases met, slowest first: the case (to its page), how often, its mean time and recognition. */
-function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[]; caseOf: (id: string) => Exclude<StageCase, { skip: true }>; limit?: number }) {
+function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[]; caseOf: (id: string) => PagedCase; limit?: number }) {
   const { t } = useT();
   const shown = cases.slice(0, limit);
   if (shown.length === 0) return null;

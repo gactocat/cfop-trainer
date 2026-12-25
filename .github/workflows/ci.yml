@@ -33,6 +33,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-roux-method.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-cmll-case.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts

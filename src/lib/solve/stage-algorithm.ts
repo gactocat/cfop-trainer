@@ -116,7 +116,7 @@ const readings = new WeakMap<object, Partial<Record<ReadStage, StageReading>>>()
 /**
  * A recorded cube solve's OLL and PLL read against their case's algorithms
  * (each a case met, not skipped), and Roux's
- * CMLL for its slips alone (its cases are not named); empty for a solve timed by hand.
+ * CMLL for its slips alone (its cases have no algorithms in the app); empty for a solve timed by hand.
  */
 export function recordLastLayer(record: SolveRecord): Partial<Record<ReadStage, StageReading>> {
   const known = readings.get(record);

@@ -259,6 +259,9 @@ const CUBE_HEIGHT = 176;
 const FOOTER = 8 + 28;
 /** The stages' names' width (a longer name, M2L1, takes what it needs), and the gap between the table's columns. */
 const NAME_WIDTH = 46;
+/** A case's badge: its letters' size and its padding. */
+const CASE_SIZE = 10;
+const CASE_PAD = 5;
 const GAP = 8;
 /** The width the card's parts can take, inside its padding. */
 const INNER = 720 - PAD * 2;
@@ -320,6 +323,11 @@ function FigureGrid({ payload, text, width }: { payload: SharePayload; text: Tex
   );
 }
 
+/** About how wide Geist 500 writes a case's name, in ems: a few hundredths over, never under by a letter (the server measures no text). */
+const nameWidth = (name: string) => [...name].reduce((sum, c) => sum + (/[ilj ]/.test(c) ? 0.26 : /[rtf]/.test(c) ? 0.38 : /[mw]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.68 : 0.6), 0);
+/** A stage's case as written in `room`: a CMLL's set alone where its whole name does not fit, as the app's table does. */
+const caseIn = (stage: ShareStage, name: string, room: number) => (stage.stage === 'cmll' && nameWidth(name) * CASE_SIZE + CASE_PAD * 2 > room ? name.split(' ')[0] : name);
+
 /** The stages as a narrow table: the name (a pair's slot colours under it), its case, then the figures close by; the moves under them, wrapped. */
 function NarrowStages({ payload, text, width, height }: { payload: SharePayload; text: Text; width: number; height: number }) {
   const stages = payload.stages;
@@ -330,6 +338,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
   const heads = [text['solve.time'], text['solve.moves'], 'TPS', text['solve.stage.recognition'], text['solve.stage.execution']];
   const widths = heads.map((head, i) => Math.max(head.length * 11 * 0.6, ...stages.filter((s) => !s.skipped).map((s) => cells(s)[i].length * (i === 0 ? 14 : 12) * MONO_ADVANCE)));
   const inner = width - 34;
+  const caseRoom = inner - 2 - NAME_WIDTH - widths.reduce((sum, w) => sum + w + GAP, 0);
   // The moves' size: the largest whose lines all fit the panel's height.
   const fixed = 34 + 32 + 18 + 22;
   const note = [13, 12, 11, 10].find((size) => fixed + stages.reduce((sum, s) => {
@@ -374,8 +383,8 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                 </div>
                 <div style={{ display: 'flex', flex: 1, alignItems: 'center' }}>
                   {!stage.skipped && stage.case && (
-                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(5)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(10) }}>
-                      {stage.case}
+                    <div style={{ display: 'flex', alignItems: 'center', height: u(18), padding: `0 ${u(CASE_PAD)}px`, borderRadius: u(4), backgroundColor: T.chip, color: T[200], fontFamily: SANS, fontWeight: 500, fontSize: u(CASE_SIZE) }}>
+                      {caseIn(stage, stage.case, caseRoom)}
                     </div>
                   )}
                 </div>

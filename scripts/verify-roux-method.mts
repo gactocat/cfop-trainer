@@ -27,7 +27,7 @@ import { scrambleState } from '@/lib/solve/scramble';
 import { stageStatsOf } from '@/lib/solve/solve-analysis';
 import { decodeSolveLink, encodeSolveLink } from '@/lib/solve/solve-link';
 import { recordMoveCount, type SolveRecord } from '@/lib/solve/solve-record';
-import { recordStageCases } from '@/lib/solve/stage-case';
+import { recordStageCases, stageCaseName } from '@/lib/solve/stage-case';
 import { recordStageColours, shownCross } from '@/lib/solve/stage-colours';
 import { OPTIMAL_STAGES } from '@/lib/solve/stage-optimal-request';
 import { sharePayload } from '@/lib/share-image/from-record';
@@ -285,7 +285,9 @@ if (runs('shown')) {
     eq(shownCross(record), null, `${i}: no cross colour`);
     const colours = recordStageColours(record);
     eq([colours.fb, colours.sb, colours.cross], [[FACE_COLOUR[reading.roux.left], FACE_COLOUR[bottom === reading.roux.bottom ? bottom : reading.roux.bottom]], [FACE_COLOUR[OPPOSITE[reading.roux.left]], FACE_COLOUR[reading.roux.bottom]], undefined], `${i}: each block's colours`);
-    eq(recordStageCases(record), {}, `${i}: no cases`);
+    // Its CMLL's case alone (verify-cmll-case.mts), on the table and the share image.
+    const cases = recordStageCases(record);
+    eq(Object.keys(cases), ['cmll'], `${i}: a case for CMLL and no other stage`);
     ok(!stages.some((s) => OPTIMAL_STAGES.includes(s.stage)), `${i}: no shortest solution`);
     eq(solveWeakFacts(record), null, `${i}: out of the drills' advice`);
     // What is stored is CFOP's reading, as older apps show it; the link gives the solve back with Roux's.
@@ -296,6 +298,7 @@ if (runs('shown')) {
     eq(modeRecordStages(decodeSolveLink(link)!)!.map((s) => [s.stage, s.moves, s.notation]), stages.map((s) => [s.stage, s.moves, s.notation]), `${i}: its link shows the same`);
     const payload = sharePayload(record, holdingFrame('white-green'), 'en', 'dark');
     eq([payload.cross, payload.stages.map((s) => s.stage)], [null, [...ROUX_STAGES]], `${i}: its share image`);
+    eq(payload.stages.map((s) => s.case), [null, null, 'id' in cases.cmll! ? stageCaseName(cases.cmll) : 'Skip', null], `${i}: its case on the share image`);
     eq(parseSharePayload(JSON.parse(JSON.stringify(payload)))!.stages, payload.stages, `${i}: read by the server as sent`);
   }
 

@@ -9,7 +9,7 @@ import type { SolveReplay, StagePoint } from '@/lib/solve/mode-record';
 import type { SolveStageOptimalRequest as StageOptimalRequest, StageOptimal } from '@/lib/solver/stage-optimal';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import type { StageReading } from '@/lib/solve/stage-algorithm';
-import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
+import { stageCaseHref, stageCaseName, type PagedCase } from '@/lib/solve/stage-case';
 import { colourFace, FACE_COLOUR, rotationBetween, turnedDown, type CubeColour, type Frame } from '@/lib/smart-cube/holding';
 import type { StageFocus } from '@/lib/stage-stickering-mask';
 import { AppModal } from './AppModal';
@@ -44,7 +44,7 @@ function heldDown(start: StagePoint, down: CubeColour, held: Frame, rest: StageP
 }
 
 /** The OLL or PLL case named by its id. */
-const caseOf = (stage: 'oll' | 'pll', id: string) => ({ stage, id }) as Exclude<StageCase, { skip: true }>;
+const caseOf = (stage: 'oll' | 'pll', id: string) => ({ stage, id }) as PagedCase;
 
 /** How many fewer than `yours`: "−3", "±0", or more for a cross of another colour longer than the solve's: "+1". */
 const fewer = (moves: number, yours: number) => (yours > moves ? `−${yours - moves}` : yours < moves ? `+${moves - yours}` : '±0');

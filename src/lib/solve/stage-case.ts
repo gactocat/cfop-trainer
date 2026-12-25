@@ -1,4 +1,5 @@
-// Which case a recorded cube solve met at its F2L pairs, OLL and PLL, read
+// Which case a recorded cube solve met at its F2L pairs, OLL and PLL (a Roux
+// solve's at its CMLL: cmll-case.ts), read
 // from the cube as each stage began, so a case is named as the app's lists
 // name it (F2L 37, OLL 27, H Perm). A stage begun already done is a skip
 // (stage-skips.ts): the four pairs in for F2L4, the last layer oriented for
@@ -24,7 +25,8 @@ import { applyTurn, SOLVED, type CubeState, type Face } from '@/lib/smart-cube/c
 import { colourFrame, FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { cfopLevel, CORNER_FACES, EDGE_FACES, facelets, layerFacelets, OPPOSITE, slotPieces, type SolveStage } from '@/lib/solve/cfop-split';
-import { recordStageStarts } from '@/lib/solve/mode-record';
+import { cmllCaseOf, cmllSetOf, type CmllId } from '@/lib/solve/cmll-case';
+import { readModeRecord, recordStageStarts } from '@/lib/solve/mode-record';
 import { begunDone } from '@/lib/solve/stage-skips';
 import { F2L_STAGES, recordStageSlots, type F2LStage } from '@/lib/solve/stage-colours';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -37,20 +39,29 @@ export type StageCase =
   | { stage: F2LStage; id: F2LId }
   | { stage: 'oll'; id: OLLId }
   | { stage: 'pll'; id: PllId }
-  | { stage: 'f2l4' | 'oll' | 'pll'; skip: true };
+  | { stage: 'cmll'; id: CmllId }
+  | { stage: 'f2l4' | 'oll' | 'pll' | 'cmll'; skip: true };
+/** A case met, not a skip. */
+export type NamedCase = Exclude<StageCase, { skip: true }>;
+/** One with a page in the app: a CMLL case has none. */
+export type PagedCase = Exclude<NamedCase, { stage: 'cmll' }>;
 
 /** The stages a case is named for. */
 export type CaseStage = StageCase['stage'];
-export const isCaseStage = (stage: string): stage is CaseStage => /^f2l[1-4]$/.test(stage) || stage === 'oll' || stage === 'pll';
+export const isCaseStage = (stage: string): stage is CaseStage => /^f2l[1-4]$/.test(stage) || stage === 'oll' || stage === 'pll' || stage === 'cmll';
 
-/** A case's name as the app's lists give it (F2L 37, OLL 27, H Perm), the same in every language. */
-export function stageCaseName(met: Exclude<StageCase, { skip: true }>): string {
+/** A case's name as the app's lists give it (F2L 37, OLL 27, H Perm, a CMLL's set and name), the same in every language. */
+export function stageCaseName(met: NamedCase): string {
+  if (met.stage === 'cmll') return met.id;
   if (met.stage === 'oll') return getOLLDefinition(met.id)?.name ?? met.id;
   return met.stage === 'pll' ? PLL_DEFINITIONS[met.id].name : `F2L ${F2L_DEFINITIONS[met.id].number}`;
 }
 
+/** A shorter name for where the whole one has no room: a CMLL case's set. Null for the others, which always fit. */
+export const stageCaseShort = (met: NamedCase): string | null => (met.stage === 'cmll' ? cmllSetOf(met.id) : null);
+
 /** A case's page in the app. */
-export const stageCaseHref = (met: Exclude<StageCase, { skip: true }>) => `/${met.stage === 'oll' || met.stage === 'pll' ? met.stage : 'f2l'}/${met.id}`;
+export const stageCaseHref = (met: PagedCase) => `/${met.stage === 'oll' || met.stage === 'pll' ? met.stage : 'f2l'}/${met.id}`;
 
 const OLL_CASES = OLL_IDS.map((id) => OLL_PRESET_ALGORITHMS[id] ?? []);
 const PLL_CASES = PLL_IDS.map((id) => PRESET_ALGORITHMS[id] ?? []);
@@ -206,15 +217,26 @@ export function pllCaseOf(state: CubeState, cross: Face): StageCase | null {
   });
 }
 
+/** A Roux solve's CMLL case from the cube as it began; null for none. */
+function recordCmllCase(record: SolveRecord, start: CubeState): StageCase | null {
+  const roux = readModeRecord(record)?.roux;
+  const id = roux && cmllCaseOf(start, roux, roux.offsets[1]);
+  return !id ? null : id === 'skip' ? { stage: 'cmll', skip: true } : { stage: 'cmll', id };
+}
+
 /**
- * The F2L pairs', OLL and PLL cases of a recorded cube solve, for the stages
- * it has; none for a solve that cannot be replayed. F2L1 to F2L3 have one
+ * The F2L pairs', OLL and PLL cases of a recorded cube solve, or a Roux
+ * solve's CMLL case, for the stages it has; none for a solve that cannot be replayed. F2L1 to F2L3 have one
  * only when their pair stood as a case (pairCaseOf).
  */
 export function recordStageCases(record: SolveRecord): Partial<Record<CaseStage, StageCase>> {
   const read = recordStageStarts(record);
   if (!read) return {};
   const { cross, starts } = read;
+  if (starts.cmll) {
+    const cmll = recordCmllCase(record, starts.cmll);
+    return cmll ? { cmll } : {};
+  }
   const out: Partial<Record<CaseStage, StageCase>> = {};
   const slots = recordStageSlots(record)?.slots ?? {};
   for (const stage of ['f2l1', 'f2l2', 'f2l3'] as const) {

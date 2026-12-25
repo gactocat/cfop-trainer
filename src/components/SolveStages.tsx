@@ -5,7 +5,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { STICKER_COLOURS } from '@/lib/cube-colors';
 import type { SolveStage, StageResult } from '@/lib/solve/cfop-split';
-import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, STUCK, type StageCase } from '@/lib/solve/stage-case';
+import { isCaseStage, recordStageCases, recordStuckPairs, stageCaseHref, stageCaseName, stageCaseShort, STUCK, type StageCase } from '@/lib/solve/stage-case';
 import { recordStageColours } from '@/lib/solve/stage-colours';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 import { modeRecordStages } from '@/lib/solve/mode-record';
@@ -150,9 +150,21 @@ const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -m
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
-/** Marks the box one step tighter (`data-fit` 1, then 2) while the table is wider than it; unmarked when it fits as drawn. */
+/**
+ * Fits the table to its box. A CMLL case is written whole (`data-case`) only
+ * where that neither widens the table past the box nor runs out of its
+ * column, else as its set alone, before anything else gives way. Then the
+ * box is marked one step tighter (`data-fit` 1, then 2) while the table is
+ * wider than it; unmarked when it fits as drawn.
+ */
 function fitTable(box: HTMLElement) {
   delete box.dataset.fit;
+  delete box.dataset.case;
+  const cell = box.querySelector('[data-ui="SolveStages.plainCase"]')?.parentElement;
+  if (cell) {
+    box.dataset.case = 'whole';
+    if (box.scrollWidth > box.clientWidth || cell.scrollWidth > cell.clientWidth) delete box.dataset.case;
+  }
   for (const level of ['1', '2']) {
     if (box.scrollWidth <= box.clientWidth) return;
     box.dataset.fit = level;
@@ -321,13 +333,27 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
  * The F2L (a pair's), OLL or PLL case the solve met, beside the stage's
  * name: its name as the app's lists give it in an outlined chip with a
  * chevron, leading to its page (LinkChip), or the skip as a dashed mark
- * that is not pressed (MarkChip; a press there is the row's).
+ * that is not pressed (MarkChip; a press there is the row's). A CMLL case
+ * has no page, so it is such a mark too: its set and name, or the set alone
+ * where the table has no room for both (fitTable), whole for screen readers.
  */
 function CaseBadge({ met }: { met: StageCase }) {
   const { t } = useT();
   // Over the name's press, which is stretched over the row.
   const place = `relative z-[1] ${CASE}`;
   if ('skip' in met) return <MarkChip className={CASE}>{t('solve.stage.skip')}</MarkChip>;
+  if (met.stage === 'cmll') {
+    const name = stageCaseName(met);
+    return (
+      <span data-ui="SolveStages.plainCase" translate="no" title={name} className="inline-flex">
+        <MarkChip className={CASE}>
+          <span className="sr-only">{name}</span>
+          <span aria-hidden className="hidden group-data-[case=whole]/stages:inline">{name}</span>
+          <span aria-hidden className="group-data-[case=whole]/stages:hidden">{stageCaseShort(met)}</span>
+        </MarkChip>
+      </span>
+    );
+  }
   return <LinkChip href={stageCaseHref(met)} className={place}>{stageCaseName(met)}</LinkChip>;
 }
 
@@ -353,7 +379,7 @@ function StageName({ name, slot }: { name: string; slot?: readonly CubeColour[] 
 // (a cube to step through above), each row, a skipped one too, takes the
 // cube to where its stage began, and `current`, the stage the cube is in,
 // has its row marked (the stage's name takes the press, stretched over the
-// row). F2L4, OLL and PLL have a badge beside their names with the case the
+// row). F2L4, OLL, PLL and CMLL have a badge beside their names with the case the
 // solve met (stage-case.ts), F2L1 to F2L3 too when their pair stood as one
 // (Stuck when it stood as none, a piece of it in another slot);
 // each F2L pair has the two colours of its slot as a line under its name

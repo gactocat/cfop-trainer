@@ -341,7 +341,7 @@ const earlyPairs = { made: 0, named: 0, byStage: {} as Record<string, [named: nu
         const met = cases[stage];
         ok(fits === !!met, `${name}: ${stage} named (${JSON.stringify(met)}) just when its pieces fit (${fits})`);
         // The case named is the pair's: its own algorithm, after an AUF, held with the slot at front-right, puts it in.
-        if (met && 'id' in met && met.stage !== 'oll' && met.stage !== 'pll') {
+        if (met && 'id' in met && met.stage !== 'oll' && met.stage !== 'pll' && met.stage !== 'cmll') {
           const solvedBy = FACES.filter((f) => f !== OPPOSITE[top] && f !== top).some((front) => {
             const frame = colourFrame({ top: FACE_COLOUR[top], front: FACE_COLOUR[front] })!;
             return ['', 'U', 'U2', "U'"].some((auf) => {
