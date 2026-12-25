@@ -124,8 +124,9 @@ function notationOf(moves: readonly Move[], rotations: readonly HoldChange[], fr
 const HALF_TURN = 0.2;
 const QUARTER_TURN = 0.14;
 const BEFORE = 0.6;
-/** The two quarters of a half turn are timed this far (seconds) before and after it. */
+/** The two quarters of a half turn are timed this far (seconds) before and after it, or nearer where the next move is so near that they would mix with its own. */
 const QUARTER_APART = 0.03;
+const OF_GAP = 0.49;
 
 const holding = (hold: Hold): ColourHolding => ({ top: FACE_COLOUR[FACELET_FACES[faceOnSide(hold, 0)]], front: FACE_COLOUR[FACELET_FACES[faceOnSide(hold, 2)]] });
 
@@ -171,8 +172,9 @@ export function writeSolve(turns: readonly FrameTurn[], path: readonly Hold[], t
   const quarters = moves.flatMap((move, i) => move.turns.flatMap(({ frame, turn }) => {
     const face = FACELET_FACES[turnFace(turn)], amount = turnQuarters(turn);
     const t = move.kind === 'turn' ? seconds(frame) : middles[i];
+    const apart = Math.min(QUARTER_APART, OF_GAP * (t - (middles[i - 1] ?? -Infinity)), OF_GAP * ((middles[i + 1] ?? Infinity) - t));
     return amount === 2
-      ? [{ face, amount: 1 as const, t: t - QUARTER_APART }, { face, amount: 1 as const, t: t + QUARTER_APART }]
+      ? [{ face, amount: 1 as const, t: t - apart }, { face, amount: 1 as const, t: t + apart }]
       : [{ face, amount: amount as 1 | 3, t }];
   }));
   quarters.sort((a, b) => a.t - b.t);
