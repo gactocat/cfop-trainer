@@ -1,7 +1,7 @@
 import { canWriteData, getPersistenceSnapshot, readStoredValue, subscribeData, writeStoredValue } from '@/lib/persistence';
 import { readDisplayHint } from '@/lib/display-hint';
 import { LOCALES, type Locale } from '@/i18n/messages';
-import type { PathLocale } from '@/lib/locale-path';
+import type { PathLocale } from '@/i18n/path-locales';
 
 // UI language. Defaults to the browser language on first visit (one the app
 // has, else English) and is then persisted.
@@ -13,7 +13,7 @@ let cached: Locale | null = null;
 let chosen: Locale | null | undefined;
 // The language of the last page in this tab that comes in more than one
 // (a public page: /pll or /ja/pll), null for English; a page with no copy
-// under /ja reads in it when nothing is chosen. In memory only.
+// of its own reads in it when nothing is chosen. In memory only.
 let pageLocale: PathLocale | null = null;
 const listeners = new Set<() => void>();
 
@@ -88,7 +88,7 @@ export function getSnapshot(): Locale {
   return cached;
 }
 
-// The server renders English (Japanese under /ja, useLocale); the client
+// The server renders English (under /ja and the others, that language: useLocale); the client
 // switches right after hydration (see useMounted for why the two must differ
 // this way). For another language, the head script keeps the prerendered
 // text hidden until then (display-init-script.ts).

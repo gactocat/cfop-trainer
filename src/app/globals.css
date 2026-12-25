@@ -323,7 +323,7 @@ html[data-locale-pending] body > * {
   visibility: hidden;
 }
 
-/* A page under /ja: the line for a browser in another language
+/* A page under /ja or another language's: the line for a browser in another language
    (LocaleOffer), its place kept from the first paint by the head script. */
 .locale-offer {
   display: none;

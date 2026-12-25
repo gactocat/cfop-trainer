@@ -524,7 +524,7 @@ function onEvent(event: CubeEvent) {
           model,
           brand: connection.brand,
           protocol: connection.protocol,
-          // The page's English path (/ja/solve/cfop is /solve/cfop), as before pages under /ja.
+          // The page's English path (/ja/solve/cfop is /solve/cfop), as before pages in other languages.
           screen: appPath(window.location.pathname),
           flag: advertisementsFlag(),
           attempt: attempts,

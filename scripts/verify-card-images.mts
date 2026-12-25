@@ -4,9 +4,10 @@
 // Every public page and shared link names a card image (og:image and
 // twitter:image, with its size and alt text), the app's or the solve's, that
 // robots.txt lets a crawler fetch: X obeys it, and shows a card without its
-// picture when the image is disallowed. The pages themselves, the Japanese
-// ones under /ja too, are open. The rest of /api/ stays disallowed. Plain requests, no browser.
+// picture when the image is disallowed. The pages themselves, in every
+// language, are open. The rest of /api/ stays disallowed. Plain requests, no browser.
 import assert from 'node:assert/strict';
+import { PATH_LOCALES } from '@/i18n/path-locales';
 import { localePath } from '@/lib/locale-path';
 import { encodePracticeLink } from '@/lib/practice-link';
 import { indexedPaths } from '@/lib/site-pages';
@@ -44,8 +45,8 @@ const attempt = encodePracticeLink({ practice: 'pll', caseId: 'Ua', solution: "R
 assert.ok(solve && attempt, 'the sample links were not made');
 const shared = [solve, attempt].map((data) => `${SOLVE_LINK_PATH}?${SOLVE_LINK_PARAM}=${data}`);
 
-// The pages in the sitemap, in English and under /ja, one that is not listed and one of someone's own data.
-const pages = [...indexedPaths(), ...indexedPaths().map((path) => localePath(path, 'ja')), '/contact', '/stats'];
+// The pages in the sitemap, in every language with pages of its own, one that is not listed and one of someone's own data.
+const pages = [...indexedPaths(), ...PATH_LOCALES.flatMap((locale) => indexedPaths().map((path) => localePath(path, locale))), '/contact', '/stats'];
 const images = new Map<string, string>();
 const problems: string[] = [];
 for (const path of [...pages, ...shared]) {

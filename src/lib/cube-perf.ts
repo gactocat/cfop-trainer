@@ -16,6 +16,7 @@
 // Nothing is sent while timing.
 
 import { track, type AnalyticsEvents } from '@/lib/analytics';
+import { appPath } from '@/lib/locale-path';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 export type CubeScreen = AnalyticsEvents['cube_perf']['screen'];
@@ -85,9 +86,9 @@ let pageAway = false;
 let flushScheduled = false;
 let unsubscribeTimer: (() => void) | null = null;
 
-/** The screen a cube is on, from the path it was made on (without /ja). */
+/** The screen a cube is on, from the path it was made on (without its language's /ja). */
 export function screenOf(path: string): CubeScreen {
-  const p = path.replace(/^\/ja(?=\/|$)/, '') || '/';
+  const p = appPath(path);
   if (p.startsWith('/drills/')) return 'drill';
   if (p === '/s' || /\/(records|times)\/detail\/?$/.test(p)) return 'replay';
   if (p.startsWith('/solve/')) return 'solve';

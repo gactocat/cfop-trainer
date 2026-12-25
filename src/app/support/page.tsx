@@ -1,11 +1,6 @@
 import { PublicPage } from '@/components/PublicPage';
-import { pageMetadata } from '@/lib/page-metadata';
-import { SITE_NAME } from '@/lib/site-metadata';
+import { publicMetadata } from '@/lib/page-metadata';
 
-export const metadata = pageMetadata({
-  title: `Support | ${SITE_NAME}`,
-  description: 'Help with CFOP Trainer: questions, problems and requests, and how to reach the developer.',
-  path: '/support',
-});
+export const metadata = publicMetadata('support');
 
 export default function SupportPage() { return <PublicPage kind="support" />; }

@@ -1,5 +1,6 @@
 import { DISPLAY_HINT_KEY, LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
 import { LOCALES } from '@/i18n/messages';
+import { PATH_LOCALES } from '@/i18n/path-locales';
 
 // Guest settings as the browser keeps them (practice-settings-store and
 // locale-store), read only when no hint has been written yet, i.e. on the
@@ -28,9 +29,9 @@ const GUEST_LIST_KEYS = {
  * English and without a theme). Sets <html data-theme> from the theme last
  * shown on this device, else the guest setting, else the system; sets
  * <html lang> the same way, falling back to the browser language like the
- * locale store (localeForLanguage). A page under /ja (lib/locale-path.ts)
- * is prerendered in Japanese and shown in it unless another language is
- * chosen in the guest settings (LocaleUrl then moves to the English page);
+ * locale store (localeForLanguage). A page under /ja, /vi... (lib/locale-path.ts)
+ * is prerendered in that language and shown in it unless another is
+ * chosen in the guest settings (LocaleUrl then moves to that one's page);
  * with none chosen and a browser in another language, the line offering it
  * (LocaleOffer) has its place kept.
  * When the language is not the one prerendered, the prerendered text is
@@ -48,8 +49,14 @@ const GUEST_LIST_KEYS = {
  */
 export const DISPLAY_INIT_SCRIPT = `(function () {
   var d = document.documentElement;
-  var ja = /^\\/ja(\\/|$)/.test(location.pathname);
-  var path = ja ? location.pathname.slice(3) || '/' : location.pathname;
+  var prefix = /^\\/(${PATH_LOCALES.join('|')})(?=\\/|$)/.exec(location.pathname);
+  var path = prefix ? location.pathname.slice(prefix[0].length) || '/' : location.pathname;
+  function browserLocale() {
+    var lang = (navigator.language || '').toLowerCase();
+    return /^ja/.test(lang) ? 'ja' : /^es/.test(lang) ? 'es'
+      : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr'
+      : /^zh(-|$)/.test(lang) ? (/-hans\\b/.test(lang) || !/-(hant|tw|hk|mo)\\b/.test(lang) ? 'zh-Hans' : 'en') : 'en';
+  }
   try {
     var hint = {};
     try { hint = JSON.parse(localStorage.getItem(${JSON.stringify(DISPLAY_HINT_KEY)}) || '{}') || {}; } catch (e) {}
@@ -58,19 +65,14 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     d.setAttribute('data-theme', dark ? 'dark' : 'light');
     var locales = ${JSON.stringify(LOCALES)};
-    var page = ja ? 'ja' : 'en';
-    var locale = ja ? null : hint.locale;
+    var page = prefix ? prefix[1] : 'en';
+    var locale = prefix ? null : hint.locale;
     if (locales.indexOf(locale) < 0) { try { locale = localStorage.getItem(${JSON.stringify(GUEST_LOCALE_KEY)}); } catch (e) {} }
-    if (ja && locales.indexOf(locale) < 0) {
-      locale = 'ja';
-      if (!/^ja/.test((navigator.language || '').toLowerCase()) && localStorage.getItem(${JSON.stringify(LOCALE_OFFER_CLOSED_KEY)}) === null) d.setAttribute(${JSON.stringify(LOCALE_OFFER_ATTRIBUTE)}, '');
+    if (prefix && locales.indexOf(locale) < 0) {
+      locale = page;
+      if (browserLocale() !== page && localStorage.getItem(${JSON.stringify(LOCALE_OFFER_CLOSED_KEY)}) === null) d.setAttribute(${JSON.stringify(LOCALE_OFFER_ATTRIBUTE)}, '');
     }
-    if (locales.indexOf(locale) < 0) {
-      var lang = (navigator.language || '').toLowerCase();
-      locale = /^ja/.test(lang) ? 'ja' : /^es/.test(lang) ? 'es'
-        : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr'
-        : /^zh(-|$)/.test(lang) ? (/-hans\\b/.test(lang) || !/-(hant|tw|hk|mo)\\b/.test(lang) ? 'zh-Hans' : 'en') : 'en';
-    }
+    if (locales.indexOf(locale) < 0) locale = browserLocale();
     d.lang = locale;
     if (locale !== page) {
       d.setAttribute(${JSON.stringify(LOCALE_PENDING_ATTRIBUTE)}, '');

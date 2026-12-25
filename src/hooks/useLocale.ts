@@ -11,16 +11,16 @@ import {
 
 export interface UseLocaleResult {
   locale: Locale;
-  /** Shown in the page's language (under /ja), nothing being chosen, though the browser's differs. */
+  /** Shown in the page's language (under /ja, say), nothing being chosen, though the browser's differs. */
   byPage: boolean;
   setLocale: (locale: Locale) => void;
 }
 
 /**
  * The language the app is shown in: the one chosen in the settings; else a
- * page under /ja is Japanese (on the server too, so its HTML is), and a page
- * with no copy there follows the last public page shown in this tab; else
- * the browser's language, as before /ja existed (locale-store.ts).
+ * page under /ja is Japanese, one under /vi Vietnamese (on the server too, so
+ * its HTML is), and a page with no copy there follows the last public page shown in this tab; else
+ * the browser's language, as before these pages existed (locale-store.ts).
  * Choosing the language shown leaves nothing chosen.
  */
 export function useLocale(): UseLocaleResult {

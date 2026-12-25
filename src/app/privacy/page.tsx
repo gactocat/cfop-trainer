@@ -1,11 +1,6 @@
 import { PublicPage } from '@/components/PublicPage';
-import { pageMetadata } from '@/lib/page-metadata';
-import { SITE_NAME } from '@/lib/site-metadata';
+import { publicMetadata } from '@/lib/page-metadata';
 
-export const metadata = pageMetadata({
-  title: `Privacy Policy | ${SITE_NAME}`,
-  description: 'What CFOP Trainer keeps on your device and in an account, what it measures, and how to delete it.',
-  path: '/privacy',
-});
+export const metadata = publicMetadata('privacy');
 
 export default function PrivacyPage() { return <PublicPage kind="privacy" />; }

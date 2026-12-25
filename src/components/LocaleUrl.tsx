@@ -12,9 +12,10 @@ const native = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 
 /**
  * Keeps a public page's URL in the language shown (lib/locale-path.ts): once
- * the settings are known, a page read in Japanese moves to its copy under
- * /ja, and a page under /ja read in another language (one chosen in the
- * settings) to the English one, in place (no new history entry). The
+ * the settings are known, a page read in a language with pages of its own
+ * moves to its copy there (/ja/pll), and a copy read in another language (one
+ * chosen in the settings) to that language's, or to the English one, in place
+ * (no new history entry). The
  * language is chosen in the browser, never by the server: search engines
  * read both URLs as they are.
  */
