@@ -18,7 +18,7 @@ import { crossMade, holdPath, solverView, type Hold } from '@/lib/video-reader/h
 import { multiply3, transpose3, type Mat3 } from '@/lib/video-reader/linear';
 import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
 import type { Networks } from '@/lib/video-reader/networks';
-import type { Box, Picture } from '@/lib/video-reader/picture';
+import type { Picture } from '@/lib/video-reader/picture';
 import { FRAME_COLOURS, FRAME_HUES, readColours, soften } from '@/lib/video-reader/read-colours';
 import { solveToldAnew } from '@/lib/video-reader/red-orange';
 import { leadInParts, leadOf, onlySeen, OTHER, otherEnds, searchBetween } from '@/lib/video-reader/search-between';
@@ -164,7 +164,7 @@ export interface SolveOptions {
   lead?: boolean;
   /** Told where the turns join the scramble to the solved cube: `lead` can then be worked out later, a part at a time. */
   onJoined?: (lead: () => Generator<void, number>) => void;
-  /** The frames are from one solved cube to the next (split-solves.ts): the solve is the last part of them, after what was the scramble and the inspection. */
+  /** The frames are from one solved cube to the next (split-solves.ts): the solve is the last part of them, after what was the scramble and the inspection. From a scramble it does not lead from, there is none. */
   oneOfSeveral?: boolean;
   /** States kept by the search, where not as many as usual. */
   kept?: number;
@@ -251,6 +251,7 @@ export function solveOf({ times, facing, poses, colours, hues, seen }: FramesRea
   };
   const search = (kept = usual) => eachWay((told, progress) => timed(told, searchTurns(facing, told.likelihoods, kept, progress, turning))).reduce(better);
   const { first, joined } = scrambled ? joinedUp() : { first: search(), joined: false };
+  if (oneOfSeveral && scrambled && !joined) throw new ReadError('no-turns');
   const lead = joined && asked ? leadOf(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning, onProgress: onProgress && ((part) => onProgress((1 + 3 * part) / 4)) }, second) : undefined;
   if (joined) onJoined?.(() => leadInParts(facing, first.told.likelihoods, first, SOLVED_FACELETS, { turning }, second));
   step('search');
@@ -274,7 +275,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
   const finder = createVideoFinder(networks);
   const tracker = createPoseTracker(cameraOf(width, height));
   const times: number[] = [];
-  const places: (Box | null)[] = [];
+  const places: Parameters<typeof framesOfOthers>[0][number][] = [];
   const facing: number[] = [];
   const poses: (Mat3 | null)[] = [];
   const colours: Float32Array[] = [], hues: Float32Array[] = [];
@@ -291,7 +292,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
     /** The next frame, in time order. */
     async add(picture: Picture, time: number): Promise<void> {
       since = performance.now();
-      const { faces, box } = await finder.next(picture);
+      const { faces, box, still } = await finder.next(picture);
       step('faces');
       const cube = tracker.next(faces);
       step('poses');
@@ -300,7 +301,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
       hues.push(theirs);
       step('colours');
       times.push(time);
-      places.push(cube.faces.length ? box : null);
+      places.push(cube.faces.length && box ? { box, still } : null);
       poses.push(cube.pose);
       for (let place = 0; place < MOST_SEEN; place++) facing.push(cube.faces[place]?.facing ?? -1);
       if (cube.faces.length) seen++;
@@ -313,7 +314,7 @@ export function createReader(networks: Networks, { width, height }: { width: num
       if (times.length < SHORTEST_VIDEO * second) throw new ReadError('too-short');
       if (seen < LEAST_SEEN * second) throw new ReadError('no-cube');
       // Another cube on the desk, which was followed while this one was out of sight, is not seen.
-      const others = framesOfOthers(places), ours = Int8Array.from(facing), stood = [...poses];
+      const others = framesOfOthers(places, second), ours = Int8Array.from(facing), stood = [...poses];
       for (const frame of others) {
         ours.fill(-1, frame * MOST_SEEN, (frame + 1) * MOST_SEEN);
         stood[frame] = null;

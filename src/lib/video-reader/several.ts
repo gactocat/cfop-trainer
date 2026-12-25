@@ -46,6 +46,14 @@ const part = ({ times, facing, poses, colours, hues }: FramesRead, from: number,
   return { times: times.slice(from, to), facing: theirs, poses: poses.slice(from, to), colours: colours.slice(from, to), hues: hues?.slice(from, to), seen: theirs.reduce((sum, face, i) => sum + Number(i % MOST_SEEN === 0 && face >= 0), 0) };
 };
 
+/** The better of two searches, where the first fits badly and the solve is short enough for a second. */
+function searched<T extends Pick<ReadSolve, 'turns' | 'score'>>(search: (kept?: number) => T, { states, upTo }: WideSearch): T {
+  const first = search(), { from, to } = rangeOf(first);
+  if (first.score >= LOW_SCORE || to - from > upTo) return first;
+  const again = search(states);
+  return again.score > first.score ? again : first;
+}
+
 /** The solves of a video, in their order. None is no error. */
 export function findSolves(read: FramesRead, { wide = NOT_WIDE, onProgress }: { wide?: WideSearch; onProgress?: (part: number) => void } = {}): VideoSolveFound[] {
   const rests = restsOf(read), found: VideoSolveFound[] = [];
@@ -53,10 +61,7 @@ export function findSolves(read: FramesRead, { wide = NOT_WIDE, onProgress }: { 
     const stretch = part(read, i ? rests[i - 1].to : 0, solved);
     const progress = onProgress && ((part: number) => onProgress((i + part) / rests.length));
     try {
-      const search = (kept?: number) => solveOf(stretch, { leadSeconds: LEAD, oneOfSeveral: true, kept, onProgress: progress });
-      const first = search(), long = rangeOf(first).to - rangeOf(first).from;
-      const again = first.score < LOW_SCORE && long <= wide.upTo ? search(wide.states) : first;
-      const best = again.score > first.score ? again : first;
+      const best = searched((kept) => solveOf(stretch, { leadSeconds: LEAD, oneOfSeveral: true, kept, onProgress: progress }), wide);
       if (best.turns.length >= LEAST_TURNS) found.push({ ...best, range: rangeOf(best) });
     } catch (error) {
       // Nothing was turned, or nothing seen: the cube only lay there.
@@ -82,21 +87,29 @@ export interface OneSolve {
 /** Seconds given before the start and after the end: how the cube lay there helps, and an end is seldom set to the frame. */
 const BEFORE = 1.5;
 const AFTER = 0.5;
-/** The cube has to look solved this near the end (s). */
+/** The cube has to look solved this near the end (s), for so long. */
 const SOLVED_BY = 1;
+const SOLVED_FOR = 0.3;
 
-/** One solve read again: between a start and an end, from its scramble. With one, `lead` says how sure it is; without it, or where its turns do not lead from there, there is none. */
+/** One solve read again: between a start and an end, from its scramble. With one, `lead` says how sure it is; where its turns do not lead from there it is read as if there were none, and without one there is no `lead`. */
 export function readOne(read: FramesRead, { range, byHand, scramble, wide = NOT_WIDE, onProgress }: OneSolve): VideoSolveFound {
   const at = (time: number) => { const frame = read.times.findIndex((t) => t >= time); return frame < 0 ? read.times.length : frame; };
-  const rest = restsOf(read).find(({ from, to }) => read.times[from] <= range.to + AFTER && (read.times[to] ?? Infinity) >= range.to - SOLVED_BY);
+  const rest = restsOf(read).find(({ from, to }) => read.times[from] <= range.to + SOLVED_BY && (read.times[to] ?? Infinity) >= range.to - SOLVED_BY);
   if (!rest) throw new ReadError('not-solved');
-  // Not past the end of the rest: the next scramble may begin there.
-  const from = at(range.from - BEFORE), to = Math.max(Math.min(at(range.to + AFTER), rest.to), at(range.to));
+  // Some of the rest, and not past its end: the next scramble may begin there.
+  const solved = Math.max(at(range.to + AFTER), at(read.times[rest.from] + SOLVED_FOR));
+  const from = at(range.from - BEFORE), to = Math.max(Math.min(solved, rest.to), at(range.to));
   if (to - from < framesASecond(read.times)) throw new ReadError('too-short');
-  const options = { leadSeconds: LEAD, oneOfSeveral: true, from: scramble ? faceletsOf(scrambleState(scramble, 'white-green')) : undefined, lead: true, hand: byHand ? range : undefined, onProgress };
-  const first = solveOf(part(read, from, to), options);
-  const again = first.lead === undefined && first.score < LOW_SCORE && range.to - range.from <= wide.upTo ? solveOf(part(read, from, to), { ...options, from: undefined, kept: wide.states }) : first;
-  const best = again.score > first.score ? again : first;
+  const frames = part(read, from, to), options = { leadSeconds: LEAD, oneOfSeveral: true, hand: byHand ? range : undefined, onProgress };
+  const joined = () => {
+    try {
+      return scramble ? solveOf(frames, { ...options, from: faceletsOf(scrambleState(scramble, 'white-green')), lead: true }) : null;
+    } catch (error) {
+      if (error instanceof ReadError) return null;
+      throw error;
+    }
+  };
+  const best = joined() ?? searched((kept) => solveOf(frames, { ...options, kept }), wide);
   const { clock, ...solve } = best;
   return { ...solve, ...(byHand && { clock }), range: byHand ? range : rangeOf(best) };
 }

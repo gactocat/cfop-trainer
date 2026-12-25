@@ -100,7 +100,6 @@ export function VideoSolveOne({ item, number, words, session: { read, info, path
         <div className="flex min-h-9 items-center gap-2">
           <button type="button" onClick={onBack} className={buttonClass('secondary', 'sm')}><ChevronIcon className="-ml-1 mr-0.5 size-3.5 rotate-180" />{words.list}</button>
           <h2 className="ml-1 text-sm font-semibold">{words.nth(number)}</h2>
-          {!isConfirmed(item) && solve && <MarkChip>{words.unconfirmed}</MarkChip>}
         </div>
         <SettingsGroup>
           <div>

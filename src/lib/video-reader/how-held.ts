@@ -4,6 +4,7 @@
 // likeliest way through the video is the cheapest path over them, where each
 // change costs and each frame away from a hold's own pose costs. Pure.
 
+import { ReadError } from '@/lib/video-reader/read-error';
 import {
   AXIS_TURN, carriedTo, compose, FACELET_AT, FACELETS, CELLS, INVERSE, OPPOSITE, ROTATION, STANDINGS, turnFacelets,
 } from '@/lib/video-reader/cube-tables';
@@ -111,7 +112,8 @@ export function crossMade(start: Uint8Array, turns: readonly FrameTurn[]): { fac
   for (let made = 0; ; made++) {
     const face = crossOn(state);
     if (face >= 0) return { face, turns: made };
-    if (made === turns.length) throw new Error('No cross is made');
+    // Turns that never make one are no solve: read from a scramble that was not this one's, say.
+    if (made === turns.length) throw new ReadError('no-turns');
     state = turnFacelets(state, turns[made].turn);
   }
 }

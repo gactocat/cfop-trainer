@@ -13,7 +13,7 @@ interface Words {
   problems: Record<ReadProblem, Said>; cancelled: Said; unreadable: Said;
   found: (count: number) => string; none: Said; nth: (n: number) => string; range: (from: string, to: string) => string; seconds: (s: string) => string;
   unconfirmed: string; add: string; other: string; list: string; read: string;
-  rangeRow: string; edit: string; close: string; from: string; to: string; setFrom: string; setTo: string; readRange: string; at: string;
+  rangeRow: string; edit: string; close: string; setFrom: string; setTo: string; readRange: string; at: string;
   notHere: string; fault: string;
   side: string; scramble: string; scrambleHint: string; badScramble: string; joined: string; unclear: string; notJoined: string;
   result: string; copy: string; copied: string; noLink: string; times: (duration: string) => string; steps: Record<'total' | 'open' | 'waited' | 'faces' | 'poses' | 'colours' | 'search' | 'frame' | 'frames' | 'memory', string>;
@@ -35,7 +35,7 @@ const ja: Words = {
   found: (count) => `${count} 回のソルブ`, none: { title: 'ソルブが見つかりませんでした', body: '始まりと終わりを決めると、\nその間を読みます。' },
   nth: (n) => `${n} 回目`, range: (from, to) => `${from}〜${to} 秒`, seconds: (s) => `${s} 秒`,
   unconfirmed: '未確認', add: 'ソルブを足す', other: '別の動画', list: '一覧', read: '読む',
-  rangeRow: '始まりと終わり', edit: '直す', close: '閉じる', from: '始まり', to: '終わり', setFrom: 'ここを始まりに', setTo: 'ここを終わりに', readRange: 'この間を読む', at: '動画の位置',
+  rangeRow: '始まりと終わり', edit: '直す', close: '閉じる', setFrom: 'ここを始まりに', setTo: 'ここを終わりに', readRange: 'この間を読む', at: '動画の位置',
   notHere: 'この間では、そろうまでを読めませんでした。', fault: '途中で問題が起きました。もう一度試してください。',
   side: 'カメラ側の面', scramble: 'スクランブル', scrambleHint: '白が上、緑が手前', badScramble: 'この書き方は読めません。',
   joined: 'スクランブルからつながりました。', unclear: 'つながりましたが、はっきりとは読めませんでした。', notJoined: 'このスクランブルからはつながりませんでした。',
@@ -59,7 +59,7 @@ const en: Words = {
   found: (count) => (count === 1 ? '1 solve' : `${count} solves`), none: { title: 'No solve found', body: 'Set a start and an end\nto read what is between them.' },
   nth: (n) => `Solve ${n}`, range: (from, to) => `${from}–${to} s`, seconds: (s) => `${s} s`,
   unconfirmed: 'Unconfirmed', add: 'Add a solve', other: 'Another video', list: 'All solves', read: 'Read',
-  rangeRow: 'Start and end', edit: 'Change', close: 'Close', from: 'Start', to: 'End', setFrom: 'Start here', setTo: 'End here', readRange: 'Read this part', at: 'Place in the video',
+  rangeRow: 'Start and end', edit: 'Change', close: 'Close', setFrom: 'Start here', setTo: 'End here', readRange: 'Read this part', at: 'Place in the video',
   notHere: 'No solve up to a solved cube could be read here.', fault: 'Something went wrong. Try again.',
   side: 'Side to the camera', scramble: 'Scramble', scrambleHint: 'White on top, green in front', badScramble: 'This cannot be read as a scramble.',
   joined: 'The moves lead from the scramble.', unclear: 'The moves lead from the scramble, but were not read clearly.', notJoined: 'The moves do not lead from this scramble.',

@@ -16,17 +16,19 @@ import { cutBox, type Box, type Picture } from '@/lib/video-reader/picture';
 const LONGEST_WAIT = 30;
 /** At most this many squares are looked at in one, those that moved most. */
 const MOST_SQUARES = 16;
-/** A place that moved less than this part of its side for so many frames stands still. */
-const STANDS = 0.05;
+/** A cube in the picture of which less than this part changed lately stands still; after so many frames of that, another is looked for. */
+const STILL = 0.1;
 const STILL_FRAMES = 20;
+
+export interface InVideo { faces: FoundFace[]; box: Box | null; /** Hardly anything changed there lately. */ still: boolean }
 
 export function createVideoFinder(networks: Pick<Networks, 'find'>) {
   const input = new Float32Array(3 * FIND_SIDE * FIND_SIDE);
   const moving = createMotion();
   let box: Box | null = null, unseen = 0;
   let sinceSearch = SEARCH_EVERY, inVain = 0;
-  /** Where the cube followed was when it began to stand still, and for how long. */
-  let stands: { x: number; y: number; frames: number } | null = null;
+  /** For how many frames the cube followed has stood still. */
+  let still = 0;
 
   const look = async (picture: Picture, at: Box, threshold: number) => {
     cutBox(picture, at, FIND_SIDE, 'rgb', input);
@@ -47,11 +49,12 @@ export function createVideoFinder(networks: Pick<Networks, 'find'>) {
   const moved = (picture: Picture, not: (at: Box) => boolean) => searchBoxes(picture.width, picture.height)
     .filter((at) => !not(at)).map((at) => ({ at, share: moving.share(at) })).filter(({ share }) => share > 0.1)
     .sort((a, b) => b.share - a.share).slice(0, MOST_SQUARES).map(({ at }) => at);
+  const found = (faces: FoundFace[]): InVideo => ({ faces, box, still: !!box && moving.share(box) < STILL });
   const due = () => ++sinceSearch >= Math.min(SEARCH_EVERY * 2 ** inVain, LONGEST_WAIT);
 
   return {
     /** The next frame's faces, and the square round them. */
-    async next(picture: Picture): Promise<{ faces: FoundFace[]; box: Box | null }> {
+    async next(picture: Picture): Promise<InVideo> {
       moving.next(picture);
       const at = unseen > LOST_FRAMES ? null : box;
       if (at) {
@@ -59,57 +62,55 @@ export function createVideoFinder(networks: Pick<Networks, 'find'>) {
         if (seen(faces) > SEEN_SCORE) {
           box = squareRound(faces, at);
           unseen = 0;
-          if (stands && Math.hypot(box.x - stands.x, box.y - stands.y) < STANDS * box.side) stands.frames++;
-          else [stands, inVain, sinceSearch] = [{ x: box.x, y: box.y, frames: 0 }, 0, 0];
-        } else if (++unseen > LOST_FRAMES) [sinceSearch, inVain, stands] = [SEARCH_EVERY, 0, null];
-        if (!stands || stands.frames < STILL_FRAMES || !due()) return { faces, box };
+          if (moving.share(box) < STILL) still++;
+          else [still, inVain, sinceSearch] = [0, 0, 0];
+        } else if (++unseen > LOST_FRAMES) [sinceSearch, inVain, still] = [SEARCH_EVERY, 0, 0];
+        if (still < STILL_FRAMES || !due()) return found(faces);
         const here = box!, other = await search(picture, moved(picture, (square) => Math.hypot(square.x - here.x, square.y - here.y) < here.side / 2), true);
         sinceSearch = 0;
         // Its square can have the one that stands still in it too.
         const centre = other.score > FOUND_SCORE ? squareRound(other.faces, null) : null;
         if (!centre || Math.hypot(centre.x - here.x, centre.y - here.y) < here.side / 2) {
           inVain++;
-          return { faces, box };
+          return found(faces);
         }
-        [box, stands, inVain] = [centre, null, 0];
-        return { faces: other.faces, box };
+        [box, still, inVain] = [centre, 0, 0];
+        return found(other.faces);
       }
-      if (!due()) return { faces: [], box: null };
+      if (!due()) return { faces: [], box: null, still: false };
       sinceSearch = 0;
       const last = box, near = (square: Box) => !!last && Math.hypot(square.x - last.x, square.y - last.y) < last.side / 2;
       const all = searchBoxes(picture.width, picture.height);
       const { faces } = await search(picture, last ? [...all.filter(near), ...moved(picture, near)] : all, !!last);
-      if (seen(faces) > SEEN_SCORE) [box, unseen, inVain, stands] = [squareRound(faces, null), 0, 0, null];
+      if (seen(faces) > SEEN_SCORE) [box, unseen, inVain, still] = [squareRound(faces, null), 0, 0, 0];
       else inVain++;
-      return { faces, box };
+      return found(faces);
     },
   };
 }
 
-/** The part of its side a cube in the hands goes at least while it is followed. */
-const HANDLED = 0.15;
+/** A cube still on this part of its frames and not for so many seconds is not the one being solved: no solve is made in less. */
+const MOSTLY = 0.4;
+const TOUCHED = 2.5;
 
 /**
  * The frames that show another cube, one that only stands there: found away
- * from where the last one was, and never moved until the next was. `places`
- * are the squares round the faces, null where none was seen. None of them where nothing moved.
+ * from where the last one was, and hardly touched until the next was. None where that is all there is. `places`
+ * are the squares round the faces, null where none was seen; `second` is a second's frames.
  */
-export function framesOfOthers(places: readonly (Box | null)[]): number[] {
-  const tracks: { frames: number[]; places: Box[] }[] = [];
+export function framesOfOthers(places: readonly (Pick<InVideo, 'still'> & { box: Box } | null)[], second: number): number[] {
+  const tracks: { frames: number[]; still: number; last: Box }[] = [];
   places.forEach((place, frame) => {
     if (!place) return;
-    const track = tracks.at(-1), last = track?.places.at(-1);
-    if (track && last && Math.hypot(place.x - last.x, place.y - last.y) < last.side) {
-      track.frames.push(frame);
-      track.places.push(place);
-    } else tracks.push({ frames: [frame], places: [place] });
+    const { box, still } = place;
+    let track = tracks.at(-1);
+    if (!track || Math.hypot(box.x - track.last.x, box.y - track.last.y) >= track.last.side) tracks.push(track = { frames: [], still: 0, last: box });
+    track.frames.push(frame);
+    track.still += Number(still);
+    track.last = box;
   });
-  const middle = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
-  const handled = tracks.map(({ places }) => {
-    const x = middle(places.map((place) => place.x)), y = middle(places.map((place) => place.y));
-    return places.some((place) => Math.hypot(place.x - x, place.y - y) > HANDLED * place.side);
-  });
-  return handled.includes(true) ? tracks.filter((_, i) => !handled[i]).flatMap(({ frames }) => frames) : [];
+  const others = tracks.filter(({ frames, still }) => still >= MOSTLY * frames.length && frames.length - still < TOUCHED * second);
+  return others.length < tracks.length ? others.flatMap(({ frames }) => frames) : [];
 }
 
 /** Pixels of a block, one in so many of which is looked at each way, and how much lighter or darker (of 255) they get on the mean when something moves there. */

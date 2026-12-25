@@ -16,7 +16,9 @@
 //   mode) and its link read the same;
 // - share link version 2 round trips; broken, cut and hostile data is
 //   refused quickly; a record without holds still writes version 1;
-// - storage keeps holds and drops broken ones.
+// - storage keeps holds and drops broken ones;
+// - a video with several solves: the camera's side, a cube that only stands
+//   there, and where the cube rests solved.
 import assert from 'node:assert/strict';
 import { KTransformation } from 'cubing/kpuzzle';
 import { cube3x3x3 } from 'cubing/puzzles';
@@ -32,6 +34,9 @@ import { stretchedSolve } from '@/lib/solve/shown-solve';
 import { linkedSolve } from '@/lib/solve/shown-link';
 import { bySmartCube, cubeSolve, handSolve, parseSolveRecord, recordHoldPlan, type SolveRecord } from '@/lib/solve/solve-record';
 import { decodeSolveLink, encodeSolveLink, fromBase64Url, SOLVE_LINK_MAX, toBase64Url, Writer } from '@/lib/solve/solve-link';
+import { quartersTo, sideChoices, turnedHolds } from '@/lib/video-reader/camera-side';
+import { framesOfOthers } from '@/lib/video-reader/find-in-video';
+import { solvedRests } from '@/lib/video-reader/split-solves';
 import { canBeCounted, countedId, countedSolve, filmedRecord, withoutReadTurns, withReadTurns, withSureTurns, videoSolveMark } from '@/lib/solve/video-solve';
 
 const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
@@ -299,6 +304,33 @@ check('first wide', YG, [['r', 0, -20], ['U', 300], ["r'", 600, 15]], "r U r'", 
   assert.deepEqual([kept, { ...kept, readFrom: undefined }, { ...kept, recordedAt: '2026-12-24T12:00:00.000Z' }, full].map(canBeCounted), [true, false, false, false]);
   assert.ok(countedId(kept.id) !== kept.id && countedId(countedId(kept.id)) === kept.id && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(countedId(kept.id)));
   assert.deepEqual([countedSolve(kept).timer, 'videoFit' in countedSolve(kept)], ['hand', false]);
+}
+
+// Several solves in one video (docs/video-solve.md): the side the camera sees, cubes that only stand there, the solved rests.
+{
+  assert.deepEqual([sideChoices(181).map(({ side }) => side), sideChoices(47).map(({ side }) => side)], [['F', 'R', 'B', 'L'], ['FR', 'BR', 'BL', 'FL']]);
+  assert.deepEqual([[180, 180], [180, 0], [137, 47], [47, 137], [10, 350]].map(([from, to]) => quartersTo(from, to)), [0, 2, 1, 3, 0]);
+  const holds: Hold[] = [{ t: 0, holding: { top: 'white', front: 'green' } }];
+  assert.deepEqual([0, 1, 2, 3].map((quarters) => turnedHolds(holds, quarters)[0].holding.front), ['green', 'red', 'blue', 'orange'], 'the camera at R after a quarter: what was their R is their F');
+
+  const place = (x: number, still: boolean) => ({ box: { x, y: 200, side: 100 }, still });
+  const many = (count: number, x: number, still: boolean) => Array.from({ length: count }, () => place(x, still));
+  // Solved here, another cube over there while this one is out of sight, solved here again.
+  const seen = [...many(300, 200, false), null, ...many(90, 500, true), ...many(20, 505, false), ...many(300, 210, false)];
+  assert.deepEqual([framesOfOthers(seen, 30).length, framesOfOthers(seen, 30)[0]], [110, 301]);
+  assert.deepEqual(framesOfOthers([...many(300, 200, false), ...many(900, 500, true), ...many(120, 500, false)], 30), [], 'one that lay long and was then solved is no other');
+  assert.deepEqual(framesOfOthers(many(300, 200, true), 30), [], 'the only one there');
+
+  // Two faces a frame, each cell's colour certain: of one colour where solved.
+  const frames = 300, facing = new Int8Array(frames * 3).fill(-1), logs = new Float32Array(frames * 3 * 9 * 6).fill(-6);
+  const solved = (frame: number) => frame < 30 || (frame >= 120 && frame < 150) || (frame >= 180 && frame < 200) || frame >= 290;
+  for (let frame = 0; frame < frames; frame++) for (const place of [0, 1]) {
+    facing[frame * 3 + place] = place * 2;
+    for (let cell = 0; cell < 9; cell++) logs[(frame * 27 + place * 9 + cell) * 6 + (solved(frame) ? place * 2 : cell % 6)] = -0.01;
+  }
+  const rests = solvedRests(facing, logs, 30);
+  assert.equal(rests.length, 3, 'solved again within 3 seconds is the same rest');
+  assert.ok([[0, 30, 30], [120, 150, 200]].every((want, i) => [rests[i].from, rests[i].solved, rests[i].to].every((frame, k) => Math.abs(frame - want[k]) <= 3)), JSON.stringify(rests));
 }
 
 console.log(`ok: ${checked} solves with holds read, replayed, scaled and linked; storage, version 1 and hostile links checked`);

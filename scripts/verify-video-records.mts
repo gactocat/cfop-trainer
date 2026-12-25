@@ -1021,7 +1021,7 @@ const keeping: Record<string, () => Promise<void>> = {
     await type.fill('R U F2');
     await press.click();
     await app.says('このスクランブルからはつながりませんでした。');
-    assert.equal(await one.getByText('未確認').count(), 2);
+    assert.equal(await one.getByText('未確認').count(), 1);
     await type.fill('R U Q');
     await app.says('この書き方は読めません。');
     assert.ok(await press.isDisabled());

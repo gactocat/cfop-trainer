@@ -305,8 +305,10 @@ following the language shown; Japanese filling its lines).
   (`lib/drills/weakness.ts`, `DrillAdvice`), then a row per stage. See
   `docs/drills.md`.
 - `src/lib/video-reader/`, `src/lib/video-frames/`,
-  `components/VideoSolve.tsx` — a solve read from a video on the phone:
-  developer mode in the iOS app only, in Japanese only (`/video-solve`,
+  `components/VideoSolve.tsx`, `VideoSolveOne.tsx` — the solves of a video read
+  on the phone, one or many, each with its replay and link and none added to the
+  records: developer mode in the iOS app only, in Japanese and English
+  (`video-solve-words.ts`, not `messages.ts`; `/video-solve`,
   `docs/video-solve.md`, `docs/video-frames.md`). Its page (`page.video.tsx`)
   exists only in a build made with `CFOP_VIDEO_MODELS`; the networks may
   never be public, so never commit, deploy or upload one, nor a video, a
