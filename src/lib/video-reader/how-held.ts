@@ -102,11 +102,14 @@ const EDGE_FACELETS = Array.from({ length: 6 }, (_, face) => {
   });
 });
 
+/** Whether a face has its cross, matching the centres beside it; -1 for none. */
+export const crossOn = (state: Uint8Array): number => EDGE_FACELETS.findIndex((edges) => edges.every((i) => state[i] === Math.floor(i / CELLS)));
+
 /** The first face to have its cross, matching the centres beside it, and how many turns that took. */
 export function crossMade(start: Uint8Array, turns: readonly FrameTurn[]): { face: number; turns: number } {
   let state = start;
   for (let made = 0; ; made++) {
-    const face = EDGE_FACELETS.findIndex((edges) => edges.every((i) => state[i] === Math.floor(i / CELLS)));
+    const face = crossOn(state);
     if (face >= 0) return { face, turns: made };
     if (made === turns.length) throw new Error('No cross is made');
     state = turnFacelets(state, turns[made].turn);

@@ -93,7 +93,7 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   if (first === 'reports') return { title: t('reports.title'), up: id ? { href: '/reports', label: t('reports.title') } : adminConsole };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
-  // Japanese only, and only in an app built with the video reader (docs/video-solve.md).
+  // Only in an app built with the video reader (docs/video-solve.md).
   if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-solve') return { title: '動画から読む', up: adminConsole };
   if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'camera-solve') return { title: 'カメラで解く', up: adminConsole };
   if (process.env.NEXT_PUBLIC_VIDEO_READER === '1' && first === 'video-frames') return { title: '動画のコマ', up: adminConsole };
@@ -192,10 +192,11 @@ function BackLink({ pathname, search, className }: { pathname: string; search: s
 
 /** The page's title, cut short (…) rather than pushing the page's icons off the row. */
 function PageTitle({ pathname, search }: { pathname: string; search: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const opened = useSyncExternalStore(subscribeOpenedLink, getOpenedLink, getOpenedLinkServer);
   const page = pageFor(pathname, t, search, opened);
-  return page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>;
+  const title = process.env.NEXT_PUBLIC_VIDEO_READER === '1' && locale !== 'ja' && pathname.startsWith('/video-solve') ? 'Read a video' : page?.title;
+  return page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{title}</span>;
 }
 
 // The header's left side: a back button to the page one level up and the

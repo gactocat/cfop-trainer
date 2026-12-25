@@ -142,7 +142,7 @@ function OpenCount({ count }: { count: number | null }) {
 // (DevMode). While it is on, recognition and execution can each be shown
 // scaled for screenshots (shown-time.ts); off, times show as measured.
 function DevModeSettings() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { enabled, setEnabled, timePercents, setTimePercent } = useDevMode();
   const cube = useSmartCube();
   const devCube = cube.virtual && cube.status !== 'idle';
@@ -188,8 +188,8 @@ function DevModeSettings() {
           <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
         </Link>
       )}
-      {/* Only in an app built with the video reader's networks (docs/video-solve.md), and in Japanese only. */}
-      {enabled && process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ([['/camera-solve', 'カメラで解く'], ['/video-solve', '動画から読む'], ['/video-frames', '動画のコマ']] as const).map(([href, name]) => (
+      {/* Only in an app built with the video reader's networks (docs/video-solve.md); all but the video's solves in Japanese only. */}
+      {enabled && process.env.NEXT_PUBLIC_VIDEO_READER === '1' && ([['/camera-solve', 'カメラで解く'], ['/video-solve', locale === 'ja' ? '動画から読む' : 'Read a video'], ['/video-frames', '動画のコマ']] as const).map(([href, name]) => (
         <Link key={href} href={href} data-ui="DevModeSettings.video"
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(VIDEO_ICON)}

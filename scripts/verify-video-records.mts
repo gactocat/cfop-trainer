@@ -21,7 +21,8 @@
 // Each case opens the app afresh and goes straight to the video's screen, so
 // no list of solves was read before one is kept: it reaches the account at
 // once, or when back online, or the next time the app is opened. The native
-// side and the reader's worker are stood in for; no video is read. A solve
+// side and the reader's worker are stood in for; no video is read. A video's
+// solves are looked at, put right and linked, and nothing of them is kept. A solve
 // in front of the camera (docs/camera-solve.md) is never lost: it is a Full
 // Solve in the records from the stop on, whether it is then read, closed, left,
 // offline, or its reader fails; the turns come to the same record, its time as
@@ -34,6 +35,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import type { PhoneCamera } from '@/lib/camera/camera-view';
+import { decodeSolveLink } from '@/lib/solve/solve-link';
 import { copySolve, evaluationFixtures } from './evaluation-solves.mjs';
 
 const args = process.argv.slice(2);
@@ -348,6 +350,17 @@ function standIn({ simulator }: { simulator: boolean }) {
         const ms = { faces: 1, poses: 1, colours: 1, track: 1 };
         return answer({ type: 'look', solve, look: { index, phase, faces: 2, first: 0, mirrored: false, size: null, box: w.phone ? { x: 400.4, y: 500.6, side: 200 } : null, trouble: null, cube: { phase: 'reading', facelets: null, turns: [], found: false, sure: false, read: null }, ms } });
       }
+      // One of a video's again: between other ends, or from its scramble, which it joins where that is the right one. None before 3 s.
+      if (!this.real && message.type === 'one') {
+        const { one: { range, byHand, scramble } } = message as unknown as { one: { range: { from: number; to: number }; byHand: boolean; scramble?: string } };
+        (w.ones ??= [] as object[]);
+        (w.ones as object[]).push({ range, byHand, scramble });
+        if (byHand && range.to < 3) return answer({ type: 'failed', problem: 'not-solved', message: '' });
+        const turns = [['F', 3], ['U', 3], ['R', 3]].map(([face, amount], i) => ({ face, amount, t: range.from * 1000 + 100 + i * 100 }));
+        const lead = scramble === 'R U F' ? { lead: w.keptLead ?? 30 } : {};
+        answer({ type: 'search', part: 0.5 });
+        return answer({ type: 'one', solve: { scramble: 'R U F', turns, holds: [{ t: 0, holding: { top: 'white', front: 'green' } }], notation: "F' U' R'", fit: -0.4, pace: 3, side: 180, score: -0.3, frames: 1, seen: 1, start: [], range, ...lead, ...(byHand && { clock: { from: range.from * 1000, to: range.to * 1000, byHand } }) } });
+      }
       // How sure the turns are, asked for after them.
       if (!this.real && message.type === 'lead') return answer({ type: 'lead', solve: (message as unknown as { solve: number }).solve, lead: w.lead ?? 30 });
       if (!this.real && message.type === 'finish') {
@@ -362,7 +375,9 @@ function standIn({ simulator }: { simulator: boolean }) {
         if (live && w.breaks === 'finish') return this.dispatchEvent(new ErrorEvent('error', { message: 'broken' }));
         if (live && w.breaks === 'unsolved') return answer({ type: 'failed', solve, problem: 'not-solved', message: '' });
         if (live && w.slow) return w.letRead = () => answer({ type: 'solved', solve, read });
-        return answer(solve === undefined ? { type: 'solve', solve: read } : { type: 'solved', solve, read });
+        if (solve !== undefined) return answer({ type: 'solved', solve, read });
+        // A video: two solves, the camera opposite the solver.
+        return answer({ type: 'solves', ms: { faces: 1, poses: 1, colours: 1, search: 1, frames: 1, seen: 1 }, solves: w.nothing ? [] : [1, 5].map((from) => ({ ...read, side: 180, score: -0.3, turns: turns.map((turn) => ({ ...turn, t: turn.t - 1000 + from * 1000 })), range: { from, to: from + 0.8 } })) });
       }
       if (!this.real) {
         this.real = new RealWorker(this.url, this.options);
@@ -374,16 +389,16 @@ function standIn({ simulator }: { simulator: boolean }) {
   };
 }
 
-const KEPT = '記録に追加しました';
-const NOT_KEPT = '記録に追加できませんでした';
+const NOT_KEPT = '記録に追加できませんでした。もう一度押してください。';
 type Broken = 'look' | 'finish' | 'unsolved';
-interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; lead?: number; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
-async function openApp({ signedIn = true, simulator = false, kept = {}, slow, lead, breaks, keepFrames, phone, camera, ...look }: AppOptions = {}) {
+interface AppOptions { signedIn?: boolean; simulator?: boolean; kept?: { name?: string; lead?: number }; slow?: boolean; lead?: number; breaks?: Broken; keepFrames?: boolean; phone?: PhoneCamera[]; camera?: object; nothing?: boolean; english?: boolean; scheme?: 'light' | 'dark'; width?: number; history?: Row[] }
+async function openApp({ signedIn = true, simulator = false, kept = {}, slow, lead, breaks, keepFrames, phone, camera, nothing, english, ...look }: AppOptions = {}) {
   const app = await open({ ...look, withVideo: false, signedIn });
   app.context.setDefaultTimeout(8000);
-  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, lead, breaks, phone });
+  await app.context.addInitScript((given) => Object.assign(window, given), { keptName: kept.name, keptLead: kept.lead, slow, lead, breaks, phone, nothing });
   // As this device had it before, once.
   if (keepFrames || camera) await app.context.addInitScript((settings) => { if (!localStorage.getItem('cfop:camera-solve:v1')) localStorage.setItem('cfop:camera-solve:v1', JSON.stringify(settings)); }, { ...(keepFrames && { keepFrames }), ...camera });
+  if (english) await app.context.addInitScript(() => localStorage.setItem('pll-app:locale:v1', 'en'));
   await app.context.addInitScript(standIn, { simulator });
   const videos = () => app.solves.filter((s) => s.event === 'cfop-video');
   /** Closed and opened again: another page of the same device. */
@@ -392,15 +407,8 @@ async function openApp({ signedIn = true, simulator = false, kept = {}, slow, le
     app.page = await app.context.newPage();
     await app.page.goto(`${BASE}${path}`);
   };
-  /** Straight to the video's screen, a solve read, and the answer that it was read right. */
-  const keep = async (before = async () => {}) => {
-    await app.page.goto(`${BASE}/video-solve/`);
-    await app.page.getByRole('button', { name: '動画を選ぶ' }).click();
-    const right = app.page.getByRole('button', { name: '合っている' });
-    await right.waitFor();
-    await before();
-    await right.click();
-  };
+  /** A solve kept on the phone, read again and kept without counting: as a video's (`cfop-video`). */
+  const keep = (before = async () => {}) => readKept(UNCOUNTED, before);
   /** One in front of the camera, timed by hand: a tap for the inspection, a press held and let go, and one to stop. */
   const solveLive = async ({ ready = async () => {}, timing = async () => {} } = {}) => {
     await app.page.goto(`${BASE}/camera-solve/`);
@@ -986,20 +994,100 @@ const keeping: Record<string, () => Promise<void>> = {
     assert.equal(counted(app).length, 0);
     await app.close();
   },
+  async 'video: its solves, one opened, put right and linked; nothing is kept'() {
+    const app = await openApp(), { page } = app;
+    await app.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const writes = app.writes.length;
+    await page.goto(`${BASE}/video-solve/`);
+    await page.getByRole('button', { name: '動画を選ぶ' }).click();
+    const rows = page.locator('[data-ui="VideoSolve.solve"]');
+    await rows.first().waitFor();
+    assert.deepEqual((await rows.allTextContents()).map((text) => text.replace(/\s/g, '')), ['1回目未確認1.0〜1.8秒0.80', '2回目未確認5.0〜5.8秒0.80']);
+    await rows.nth(1).click();
+    const one = page.locator('[data-ui="VideoSolveOne"]'), copy = page.locator('[data-ui="VideoSolveOne.copy"]');
+    const linked = async () => { await copy.click(); await app.says('コピーしました'); return decodeSolveLink(new URL(await page.evaluate(() => navigator.clipboard.readText())).searchParams.get('d')!)!; };
+    await one.getByText('5.0〜5.8 秒').first().waitFor();
+    // A side is taken until one is chosen.
+    const sides = one.getByRole('radio'), first = await linked();
+    assert.deepEqual([await sides.allTextContents(), first.turns!.length, first.ms, first.timer], [['F', 'R', 'B', 'L'], 3, 800, 'hand']);
+    await one.getByRole('radio', { name: 'B', exact: true }).click();
+    const opposite = await linked();
+    assert.deepEqual(opposite.holds!.map(({ holding }) => holding), [{ top: 'white', front: 'green' }], 'the camera opposite the solver: as it was read');
+    await one.getByRole('radio', { name: 'F', exact: true }).click();
+    const turned = await linked();
+    assert.deepEqual([turned.holds!.map(({ holding }) => holding), turned.turns], [[{ top: 'white', front: 'blue' }], opposite.turns], 'on the solver\'s side: the hold turns, the turns stay');
+    // Its scramble: one it does not lead from, one that is none, and its own.
+    const type = page.getByRole('textbox'), press = one.getByRole('button', { name: '読む', exact: true });
+    await type.fill('R U F2');
+    await press.click();
+    await app.says('このスクランブルからはつながりませんでした。');
+    assert.equal(await one.getByText('未確認').count(), 2);
+    await type.fill('R U Q');
+    await app.says('この書き方は読めません。');
+    assert.ok(await press.isDisabled());
+    await type.fill('R  U F');
+    await press.click();
+    await app.says('スクランブルからつながりました。');
+    assert.deepEqual([await one.getByText('未確認').count(), (await linked()).scramble], [0, 'R U F']);
+    // Between other ends: one in which nothing is solved, then one from an earlier start.
+    await one.getByRole('button', { name: '直す' }).click();
+    const step = (by: string) => one.getByRole('button', { name: by, exact: true }).click(), set = (end: string) => one.getByRole('button', { name: new RegExp(`^ここを${end}に`) }).click();
+    const readIt = one.getByRole('button', { name: 'この間を読む' });
+    for (let i = 0; i < 4; i++) await step('−1');
+    await set('始まり');
+    await step('+1');
+    await step('−0.1');
+    await set('終わり');
+    assert.ok(await readIt.isDisabled(), 'less than a second');
+    await one.getByRole('slider').focus();
+    await page.keyboard.press('ArrowRight');
+    await set('終わり');
+    await readIt.click();
+    await app.says('この間では、そろうまでを読めませんでした。');
+    await step('+1');
+    await set('終わり');
+    await readIt.click();
+    await one.getByText('1.0〜3.0 秒').first().waitFor();
+    const between = await linked();
+    assert.deepEqual([between.ms, between.scramble], [2000, 'R U F'], 'its time is from the one to the other');
+    await one.getByRole('button', { name: '一覧' }).click();
+    assert.equal(await rows.count(), 2);
+    assert.equal(await rows.getByText('未確認').count(), 1);
+    // One more by hand, left before it is read: not kept in the list.
+    await page.getByRole('button', { name: 'ソルブを足す' }).click();
+    await one.getByRole('button', { name: 'この間を読む' }).waitFor();
+    await one.getByRole('button', { name: '一覧' }).click();
+    assert.equal(await rows.count(), 2);
+    assert.deepEqual([app.writes.length, app.solves.length, (await onDevice(page)).length], [writes, app.before, 0], 'nothing is added to the records');
+    await app.close();
+  },
+  async 'video: no solve in it, in English'() {
+    const app = await openApp({ nothing: true, english: true }), { page } = app;
+    await page.goto(`${BASE}/video-solve/`);
+    await page.getByRole('button', { name: 'Choose a video' }).click();
+    await page.getByText('No solve found').waitFor();
+    await page.getByRole('button', { name: 'Add a solve' }).click();
+    await page.getByRole('button', { name: 'Read this part' }).click();
+    await page.getByText('Unconfirmed').first().waitFor();
+    await page.getByRole('button', { name: 'All solves' }).click();
+    await page.getByText('1 solve', { exact: true }).waitFor();
+    assert.equal(await page.locator('header').getByText('Read a video').count(), 1);
+    await app.close();
+  },
   async 'signed in'() {
     const app = await openApp();
     await app.keep();
-    await app.says(KEPT);
+    await app.says(KEPT_UNCOUNTED);
     await until('it reaches the account at once', () => app.videos().length === 1);
     assert.deepEqual((await onDevice(app.page)).map((s) => s.event), [], 'the account has it, the device need not');
-    await listed('opened again', app, 1);
+    await listed('opened again', app, 1, CAMERA_MARK);
     assert.equal(app.videos().length, 1, 'once');
     await app.close();
   },
   async 'offline, then back online'() {
     const app = await openApp();
     await app.keep(() => app.context.setOffline(true));
-    await app.says(KEPT);
+    await app.says(KEPT_UNCOUNTED);
     await app.page.waitForTimeout(500);
     assert.equal(app.videos().length, 0, 'offline, nothing is sent');
     await app.context.setOffline(false);
@@ -1009,12 +1097,12 @@ const keeping: Record<string, () => Promise<void>> = {
   async 'offline, then closed'() {
     const app = await openApp();
     await app.keep(() => app.context.setOffline(true));
-    await app.says(KEPT);
+    await app.says(KEPT_UNCOUNTED);
     await app.page.close();
     await app.context.setOffline(false);
     await app.reopen();
     await until('opened again, it reaches the account from the top page', () => app.videos().length === 1);
-    await listed('opened again', app, 1);
+    await listed('opened again', app, 1, CAMERA_MARK);
     await app.close();
   },
   async 'on the device from before'() {
@@ -1042,7 +1130,7 @@ const keeping: Record<string, () => Promise<void>> = {
   async 'signed out, then in'() {
     const app = await openApp({ signedIn: false, simulator: true });
     await app.keep();
-    await app.says(KEPT);
+    await app.says(KEPT_UNCOUNTED);
     assert.deepEqual((await onDevice(app.page)).map((s) => s.event), ['cfop-video'], 'the device has it');
     assert.deepEqual(app.writes, [], 'nothing is sent');
     await app.page.evaluate((session) => localStorage.setItem('sb-127-auth-token', JSON.stringify(session)), session);
@@ -1055,7 +1143,7 @@ const keeping: Record<string, () => Promise<void>> = {
     const app = await openApp({ signedIn: false, simulator: true });
     await app.keep(() => app.page.evaluate(() => { indexedDB.open = () => new EventTarget() as IDBOpenDBRequest; }));
     await app.page.waitForTimeout(1000);
-    assert.equal(await app.page.getByText(KEPT, { exact: true }).count(), 0, 'not said before it is kept');
+    assert.equal(await app.page.getByText(KEPT_UNCOUNTED, { exact: true }).count(), 0, 'not said before it is kept');
     await app.says(NOT_KEPT, 12_000);
     await app.close();
     // Signed in, with no room for the outbox: the database keeps it until the account has it.
@@ -1070,7 +1158,7 @@ const keeping: Record<string, () => Promise<void>> = {
         };
       });
     });
-    await full.says(KEPT);
+    await full.says(KEPT_UNCOUNTED);
     assert.deepEqual((await onDevice(full.page)).map((s) => s.event), ['cfop-video'], 'the device has it');
     await full.page.close();
     await full.context.setOffline(false);

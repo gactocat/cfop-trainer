@@ -1,71 +1,56 @@
 // The page's side of the reader's worker: passes a video's frames on as fast
-// as they are read, and gives the solve or why there is none.
+// as they are read, gives the solves found in it, and reads one of them again
+// when its start, its end or its scramble is put right.
 
-import { FRAMES_PER_SECOND, MANY_A_SECOND, type FrameSource } from '@/lib/video-frames/frame-source';
-import { DOUBTFUL_FIT } from '@/lib/video-reader/colour-fit';
+import { type FrameSource } from '@/lib/video-frames/frame-source';
 import { ReadError, SHORTEST_VIDEO } from '@/lib/video-reader/read-error';
-import type { ReadSolve } from '@/lib/video-reader/reader';
 import { readerFiles } from '@/lib/video-reader/reader-files';
-import type { ReaderRequest, ReaderResponse } from '@/lib/video-reader/reader-worker';
+import type { ReaderRequest, ReaderResponse, StepTimes } from '@/lib/video-reader/reader-worker';
+import type { OneSolve, VideoSolveFound } from '@/lib/video-reader/several';
 
 /** Frames on their way at once: one being read and one waiting, so neither side waits for the other. */
 const FRAMES_AHEAD = 2;
-/** The part of the work that is reading the frames; the search is the rest. */
-const FRAMES_PART = 0.9;
 
-/** `again`: read once more, with twice the frames. */
-export type ReadStage = 'frames' | 'search' | 'again';
+export type ReadStage = 'frames' | 'search';
 
-export interface ReadVideo {
-  solve: ReadSolve;
-  /** ms: loading the networks, waiting for frames with nothing to read, and all of it. */
-  ms: { open: number; frames: number; total: number };
+export interface VideoRead {
+  solves: VideoSolveFound[];
+  /** ms: loading the networks, waiting for frames with nothing to read, all of it, and each step's. */
+  ms: { open: number; waited: number; total: number } & StepTimes;
+  /** One of them again. Rejects as a ReadError where there is none in that range; one at a time. */
+  one(one: Omit<OneSolve, 'onProgress'>, onProgress: (part: number) => void): Promise<VideoSolveFound>;
+  close(): void;
 }
 
 /**
- * Reads a video, and one whose solve fits badly once more at 30 frames a
- * second: turns made too fast for 15 are told apart by these. The better fit
- * is the solve. The time is that of both.
+ * Reads the source's frames through. Aborting stops the worker at once and
+ * rejects with the signal's reason. The source is the caller's to close, and
+ * so is what comes of it.
  */
-export async function readVideo(open: (perSecond: number) => Promise<FrameSource>, options: ReadOptions): Promise<ReadVideo & Pick<FrameSource, 'info'>> {
-  const read = async (perSecond: number, { signal, onProgress }: ReadOptions) => {
-    const source = await open(perSecond);
-    try {
-      return { ...await readFrames(source, { signal, onProgress }), info: source.info };
-    } finally {
-      await source.close();
-    }
-  };
-  const first = await read(FRAMES_PER_SECOND, options);
-  if (first.solve.fit >= DOUBTFUL_FIT) return first;
-  const again = await read(MANY_A_SECOND, { ...options, onProgress: (part) => options.onProgress(part, 'again') }).catch((error) => {
-    if (error instanceof ReadError) return null;
-    throw error;
-  });
-  const best = again && again.solve.fit > first.solve.fit ? again : first, total = first.ms.total + (again?.ms.total ?? 0);
-  return { ...best, ms: { ...best.ms, total } };
-}
-
-interface ReadOptions { signal: AbortSignal; onProgress: (part: number, stage: ReadStage) => void }
-
-/** Reads its frames through. Aborting stops the worker at once and rejects with the signal's reason. The source is the caller's to close. */
-function readFrames(source: FrameSource, { signal, onProgress }: ReadOptions): Promise<ReadVideo> {
+export function readVideo(source: FrameSource, { signal, onProgress }: { signal: AbortSignal; onProgress: (part: number, stage: ReadStage) => void }): Promise<VideoRead> {
   if (source.info.duration < SHORTEST_VIDEO) return Promise.reject(new ReadError('too-short'));
   return new Promise((resolve, reject) => {
     const started = performance.now();
-    const ms = { open: 0, frames: 0, total: 0 };
+    const ms = { open: 0, waited: 0, total: 0 };
     const worker = new Worker(new URL('./reader-worker.ts', import.meta.url), { type: 'module' });
     const send = (request: ReaderRequest, transfer: Transferable[] = []) => worker.postMessage(request, transfer);
     let ended = false, asking = false, unread = 0, read = 0;
     /** Since when the worker has had nothing to do. */
     let idle: number | null = null;
+    /** Once the solves are found: who waits for one read again. */
+    let asked: { resolve(solve: VideoSolveFound): void; reject(error: unknown): void; onProgress(part: number): void } | null = null;
+    let found = false;
 
-    const settle = (then: () => void) => {
+    const fail = (error: unknown) => {
+      if (found) {
+        asked?.reject(error);
+        asked = null;
+        return;
+      }
       worker.terminate();
       signal.removeEventListener('abort', abort);
-      then();
+      reject(error);
     };
-    const fail = (error: unknown) => settle(() => reject(error));
     const abort = () => fail(signal.reason);
 
     const feed = async () => {
@@ -76,7 +61,7 @@ function readFrames(source: FrameSource, { signal, onProgress }: ReadOptions): P
           const frame = await source.next();
           if (signal.aborted) return;
           if (idle !== null) {
-            ms.frames += performance.now() - idle;
+            ms.waited += performance.now() - idle;
             idle = null;
           }
           if (frame) {
@@ -101,14 +86,27 @@ function readFrames(source: FrameSource, { signal, onProgress }: ReadOptions): P
       } else if (data.type === 'frame') {
         unread--;
         read++;
-        onProgress(Math.min(1, read / source.info.expected) * FRAMES_PART, 'frames');
+        onProgress(Math.min(1, read / source.info.expected), 'frames');
         if (!unread && !ended) idle = performance.now();
         void feed();
       } else if (data.type === 'search') {
-        onProgress(FRAMES_PART + data.part * (1 - FRAMES_PART), 'search');
-      } else if (data.type === 'solve') {
+        if (found) asked?.onProgress(data.part);
+        else onProgress(data.part, 'search');
+      } else if (data.type === 'solves') {
         ms.total = performance.now() - started;
-        settle(() => resolve({ solve: data.solve, ms }));
+        found = true;
+        signal.removeEventListener('abort', abort);
+        resolve({
+          solves: data.solves, ms: { ...ms, ...data.ms },
+          one: (one, onProgress) => new Promise((resolve, reject) => {
+            asked = { resolve, reject, onProgress };
+            send({ type: 'one', one });
+          }),
+          close: () => worker.terminate(),
+        });
+      } else if (data.type === 'one') {
+        asked?.resolve(data.solve);
+        asked = null;
       } else {
         fail(data.problem ? new ReadError(data.problem) : new Error(data.message));
       }

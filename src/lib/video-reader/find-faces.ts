@@ -14,14 +14,14 @@ export interface FoundFace {
 /** Faces kept of one look, the likeliest first. */
 export const MOST_FACES = 4;
 /** The score a face needs while following the cube, and while searching. */
-const FOLLOW_SCORE = 0.25;
-const SEARCH_SCORE = 0.35;
+export const FOLLOW_SCORE = 0.25;
+export const SEARCH_SCORE = 0.35;
 /** The three best scores together that count as seeing the cube. */
-const SEEN_SCORE = 0.5;
+export const SEEN_SCORE = 0.5;
 /** Frames without seeing it after which the whole frame is searched. */
-const LOST_FRAMES = 8;
+export const LOST_FRAMES = 8;
 /** Then every this many frames: a search costs as much as 28 looks. */
-const SEARCH_EVERY = 5;
+export const SEARCH_EVERY = 5;
 /** The square's side over the extent of the faces, and how much of its last side it keeps. */
 const ROOM = 1.4;
 const KEEP_SIDE = 0.7;
@@ -90,10 +90,10 @@ export function facesIn(output: Float32Array, threshold: number): FoundFace[] {
 }
 
 const best3 = (faces: readonly FoundFace[]) => faces.slice(0, 3);
-const seen = (faces: readonly FoundFace[]) => best3(faces).reduce((sum, face) => sum + face.score, 0);
+export const seen = (faces: readonly FoundFace[]) => best3(faces).reduce((sum, face) => sum + face.score, 0);
 
 /** The faces with their corners in the frame rather than in the square. */
-const inFrame = (faces: FoundFace[], box: Box): FoundFace[] => faces.map(({ score, corners }) => ({
+export const inFrame = (faces: FoundFace[], box: Box): FoundFace[] => faces.map(({ score, corners }) => ({
   score,
   corners: corners.map((v, i) => v * (box.side / FIND_SIDE) + (i % 2 ? box.y : box.x) - box.side / 2),
 }));
@@ -102,6 +102,12 @@ function extent(faces: readonly FoundFace[]) {
   const xs = faces.flatMap(({ corners }) => [corners[0], corners[2], corners[4], corners[6]]);
   const ys = faces.flatMap(({ corners }) => [corners[1], corners[3], corners[5], corners[7]]);
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+}
+
+/** The square to look at next, round the faces of the last one (none before them, or not to be kept to). */
+export function squareRound(faces: readonly FoundFace[], last: Box | null): Box {
+  const { left, right, top, bottom } = extent(best3(faces)), side = Math.max(right - left, bottom - top) * ROOM;
+  return { x: (left + right) / 2, y: (top + bottom) / 2, side: last ? KEEP_SIDE * last.side + (1 - KEEP_SIDE) * side : side };
 }
 
 /** How good a square of the search is: its faces' scores, less when they are small in it (over both axes, as the thresholds were set). */
@@ -123,7 +129,7 @@ export function searchBoxes(width: number, height: number, sides: readonly numbe
 }
 
 /** Live, a square with this score ends the search. */
-const FOUND_SCORE = 1.2;
+export const FOUND_SCORE = 1.2;
 /** In a large picture so does a lesser one with nothing better in this many squares after it: all of them take 5 s. */
 const LIKELY_SCORE = 0.7;
 const LIKELY_MORE = 10;
@@ -244,9 +250,7 @@ export function createFaceFinder(networks: Pick<Networks, 'find'>, atOnce = Infi
       const { faces, now } = found;
       if (!at) [sinceSearch, held] = [0, 0];
       if (seen(faces) > SEEN_SCORE) {
-        const { left, right, top, bottom } = extent(best3(faces));
-        const side = Math.max(right - left, bottom - top) * ROOM;
-        box = { x: (left + right) / 2, y: (top + bottom) / 2, side: at ? KEEP_SIDE * at.side + (1 - KEEP_SIDE) * side : side };
+        box = squareRound(faces, at);
         unseen = 0;
         if (at && ++held >= HELD_FRAMES) hasty = true;
       } else if (++unseen > LOST_FRAMES && at) {
