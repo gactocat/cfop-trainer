@@ -225,9 +225,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       await words(page, 'ja');
       await release.asked;
       await mark(page);
-      await swipe(page);
-      const y = await scrolled(page);
-      assert.ok(y > 100, `the finger did not scroll (${y})`);
+      const y = await swipe(page);
       await page.waitForURL(`${BASE}/ja`, { timeout: 3000 });
       release.go();
       await page.waitForTimeout(1200);
@@ -249,8 +247,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await page.locator('[data-ui="LocaleOffer"] button').first().click();
     await words(page, 'en');
     await release.asked;
-    await swipe(page);
-    const y = await scrolled(page);
+    const y = await swipe(page);
     await page.waitForURL(`${BASE}/pll`, { timeout: 3000 });
     release.go();
     await page.waitForTimeout(800);
@@ -325,11 +322,29 @@ async function slow(browser: Browser, held: 'the copy asked for' | 'the move', t
   return { context, page, release: { go, asked } };
 }
 
-/** A finger scrolls the page up: a real one in Chromium; in WebKit, which takes none from outside, its events and the scroll. */
-async function swipe(page: Page) {
+/**
+ * A finger scrolls the page up, and rests before it is lifted; returns where
+ * the page came to. A real one in Chromium, each of its touches answered
+ * before the next (a gesture timed by the browser scrolled nothing once, in
+ * CI); in WebKit, which takes none from outside, its events and the scroll.
+ * The page may not go back up meanwhile.
+ */
+async function swipe(page: Page): Promise<number> {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __finger: seen });
+    for (const type of ['pointerdown', 'pointercancel', 'scroll']) window.addEventListener(type, () => { seen.push(type === 'scroll' ? String(Math.round(window.scrollY)) : type); }, true);
+  });
   if (page.context().browser()!.browserType() === chromium) {
     const session = await page.context().newCDPSession(page);
-    await session.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -250, gestureSourceType: 'touch', speed: 1200 });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => session.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+    await touch('touchStart', 600);
+    for (let y = 580; y >= 340; y -= 20) {
+      await touch('touchMove', y);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(200);
+    await touch('touchEnd');
     await session.detach();
   } else {
     await page.evaluate(() => {
@@ -340,6 +355,12 @@ async function swipe(page: Page) {
     });
   }
   await page.waitForTimeout(300);
+  const seen = await page.evaluate(() => (window as unknown as { __finger: string[] }).__finger);
+  const places = seen.map(Number).filter((place) => !Number.isNaN(place));
+  const y = await scrolled(page);
+  assert.ok(seen[0] === 'pointerdown' && y > 100, `the finger did not scroll (${y}): ${seen.join(' ')}`);
+  assert.deepEqual(places, [...places].sort((a, b) => a - b), 'the page went back up under the finger');
+  return y;
 }
 
 const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
