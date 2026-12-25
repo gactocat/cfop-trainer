@@ -892,6 +892,27 @@ function feed(session: CubeSolveSession, alg: string) {
     const snap = w.library.getSnapshot('cfop');
     ok(snap.status === 'ready' && eqIds(snap.solves, ['02', '01']) && w.serverRows.has(solve(2).id), 'loaded again: the waiting solve is saved and shown with the rest');
   }
+  // A load refused twice (a good token turned away, docs/accounts.md): read again by itself, and what is shown stays meanwhile.
+  {
+    const w = world({ server: [solve(1)] });
+    w.failures.load = 2;
+    w.library.setSource({ kind: 'account', userId: 'u1' });
+    w.library.getSnapshot('cfop');
+    await settle();
+    ok(w.library.getSnapshot('cfop').status === 'error', 'a failed load is shown');
+    const shown: string[] = [];
+    const loaded = await new Promise<boolean>((resolve) => {
+      const late = setTimeout(() => resolve(false), 15_000);
+      w.library.subscribe(() => {
+        const { status } = w.library.getSnapshot('cfop');
+        shown.push(status);
+        if (status === 'ready') { clearTimeout(late); resolve(true); }
+      });
+    });
+    ok(loaded && eqIds(w.library.getSnapshot('cfop').solves, ['01']), 'and loaded by itself, without a press or a return to the page');
+    ok(!shown.includes('loading'), 'the message stays until then: nothing flickers');
+    eq(w.failures.load, 0, 'after both refusals');
+  }
   // The records icon: its place kept while the solves are not known, never shown and then taken away.
   {
     eq(hasSolves(world({ server: [solve(1)] }).library.getSnapshot('cfop')), null, 'waiting for sign-in: not known yet');

@@ -45,6 +45,8 @@ async function device() {
   const accounts = new Map([ANN, BEN].map(({ id }) => [id, { solves: [] as Solve[], saved: new Map<string, string>(), data: {} as Record<string, string>, revision: 1 }]));
   /** How each request is answered: at once, never, held until let go, or not at all (no connection). */
   const answers: Record<'account' | 'list' | 'save' | 'token', 'yes' | 'never' | 'no' | Promise<void>> = { account: 'yes', list: 'yes', save: 'yes', token: 'yes' };
+  /** How many more times each is turned away though its token is good (PGRST303), as PostgREST does now and then after a quiet time. */
+  const refusals = { account: 0, list: 0, save: 0, token: 0 };
   /** Whose account was asked only for the ids it has (looking for solves left behind). */
   const lookUps: string[] = [];
   await context.route(`${SUPABASE}/**`, async (route) => {
@@ -63,6 +65,10 @@ async function device() {
     const who = token ? (JSON.parse(Buffer.from(token, 'base64url').toString()) as { sub?: string }).sub : undefined;
     const account = who ? accounts.get(who) : undefined;
     if (!account) return json({ code: '42501', message: 'permission denied' }, 401);
+    if (kind && refusals[kind] > 0) {
+      refusals[kind]--;
+      return json({ code: 'PGRST303', message: 'JWT issued at future' }, 401);
+    }
     if (pathname === '/auth/v1/user') return json([ANN, BEN].find(({ id }) => id === who)!.user);
     const body = JSON.parse(request.postData() ?? '{}') as { p_solves?: Solve[]; p_ids?: string[]; p_expected_user_id?: string; p_data?: Record<string, string> };
     if (body.p_expected_user_id && body.p_expected_user_id !== who) return json({ code: '28000', message: 'Account session changed' }, 403);
@@ -137,7 +143,7 @@ async function device() {
     await page.evaluate(({ key, session }) => (session ? localStorage.setItem(key, JSON.stringify(session)) : localStorage.removeItem(key)), { key: SESSION_KEY, session: who && who.session() });
   };
   const account = (who: typeof ANN) => accounts.get(who.id)!;
-  return { context, answers, visit, signIn, solvesOf, leave, as, account, lookUps, get page() { return page; }, close: () => context.close() };
+  return { context, answers, refusals, visit, signIn, solvesOf, leave, as, account, lookUps, get page() { return page; }, close: () => context.close() };
 }
 type Device = Awaited<ReturnType<typeof device>>;
 
@@ -266,6 +272,15 @@ const cases: Record<string, (d: Device) => Promise<void>> = {
     await d.page.locator('a[href*="/solve/cfop/records"]').first().click();
     await d.page.locator(ROW).waitFor();
     assert.equal(await d.page.locator(ROW).count(), 1, 'and the records have it');
+  },
+  async 'the list turned away twice, then loaded by itself'(d) {
+    d.account(ANN).solves = [left(1)];
+    await d.signIn(ANN.session());
+    d.refusals.list = 2;
+    await d.visit('/solve/cfop/records');
+    await d.page.locator('[data-ui="LoadFailed"]').waitFor();
+    await d.page.locator(ROW).waitFor();
+    assert.deepEqual([d.refusals.list, await d.page.locator('[data-ui="LoadFailed"]').count()], [0, 0], 'after both, and no more is said');
   },
   async 'its penalty, star and delete, before the account has loaded'(d) {
     await d.signIn(ANN.session());

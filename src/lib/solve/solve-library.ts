@@ -4,11 +4,12 @@
 // them); changes are saved at once, and kept in an outbox on the device until
 // the server has them, so a solve timed offline is not lost. A failed save
 // is tried again by itself, after a wait that grows to a minute, and when
-// back online; the screen says nothing about it. This does not wait for
-// the account to load, nor for anything to have read its list: once it is
-// known who is signed in, a solve is theirs. Before that it is kept on the
-// device, and goes to the first user the page finds signed in, unless it
-// finds a guest or cannot tell. When the server
+// back online; the screen says nothing about it. An account's list that could
+// not be loaded is read again the same way, and the screen says so until it
+// is. This does not wait for the account to load, nor for anything to have
+// read its list: once it is known who is signed in, a solve is theirs. Before
+// that it is kept on the device, and goes to the first user the page finds
+// signed in, unless it finds a guest or cannot tell. When the server
 // cannot keep solves yet (its migration is not applied), a signed-in user
 // keeps them on the device as before.
 //
@@ -218,6 +219,23 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     if (retryTimer !== null) clearTimeout(retryTimer);
     retryTimer = null;
   };
+  // The account's lists that could not be loaded are read again by themselves
+  // too; meanwhile what is shown stays (`quiet`).
+  let loadFailures = 0;
+  let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelReload = () => {
+    if (reloadTimer !== null) clearTimeout(reloadTimer);
+    reloadTimer = null;
+  };
+  function reloadLater() {
+    if (reloadTimer !== null) return;
+    reloadTimer = setTimeout(() => {
+      reloadTimer = null;
+      // Without a connection it waits for resume().
+      if (!deps.online()) return;
+      for (const [event, { status }] of snapshots) if (status === 'error' && !underWay(event)) void load(event, undefined, true);
+    }, RETRY_MS[Math.min(++loadFailures, RETRY_MS.length) - 1]);
+  }
   // Ids the account has had while signed in here (loaded, saved or deleted):
   // the device's copies of these are never imported, so a solve deleted from
   // the account does not come back with the device's solves.
@@ -240,7 +258,8 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
   const unclaimed = new Map<string, R>();
   // Lists being read, each with the changes to put over what is read: those
   // waiting to be saved as it began and every one since, saved or not.
-  const reading = new Set<{ changes: Outbox<R> }>();
+  const reading = new Set<{ event: R['event']; token: number; changes: Outbox<R> }>();
+  const underWay = (event: R['event']) => [...reading].some((list) => list.event === event && list.token === generation);
   // The device's solves missing from the account, worked out once per sign-in.
   let missingTask: { userId: string; generation: number; promise: Promise<R[]> } | null = null;
   // Whether the last outbox written is on the device, not in memory only.
@@ -283,15 +302,15 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     for (const list of reading) list.changes = edit(list.changes);
   }
 
-  /** `kept`: solves already on the device, shown while its list is read. */
-  async function load(event: R['event'], kept: Outbox<R> = EMPTY_OUTBOX) {
-    const list = { changes: kept };
+  /** `kept`: solves already on the device, shown while its list is read. `quiet`: what a failed load left on show stays until it is read. */
+  async function load(event: R['event'], kept: Outbox<R> = EMPTY_OUTBOX, quiet = false) {
+    const list = { event, token: generation, changes: kept };
     reading.add(list);
-    try { await read(event, list); }
+    try { await read(event, list, quiet); }
     finally { reading.delete(list); }
   }
 
-  async function read(event: R['event'], list: { changes: Outbox<R> }) {
+  async function read(event: R['event'], list: { changes: Outbox<R> }, quiet: boolean) {
     const token = generation;
     const current = source;
     const fresh = () => token === generation;
@@ -321,7 +340,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     // What is known already shows while loading, and stays if it fails: the
     // solves last loaded here, and what is waiting to be saved.
     const atHand = () => applyOutbox(lastLoaded.get(userId)?.get(event) ?? [], memory.readOutbox(userId), event);
-    set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox), solves: atHand(), had: remembered(userId, event) });
+    if (!quiet) set(event, { ...LOADING, where: 'account', unsaved: outboxSize(outbox), solves: atHand(), had: remembered(userId, event) });
     let solves: R[];
     try {
       if (!account) throw Object.assign(new Error('No server'), { code: 'PGRST205' });
@@ -336,11 +355,13 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
         return;
       }
       set(event, { status: 'error', solves: atHand() });
+      reloadLater();
       return;
     }
     if (!fresh()) return;
     for (const s of solves) knownTo(userId).add(s.id);
     loadedFor(userId).add(event);
+    loadFailures = 0;
     set(event, { status: 'ready', solves: applyOutbox(solves, list.changes, event), failed: false });
     await offerOrImport(userId);
     void flush();
@@ -627,7 +648,8 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     source = next;
     generation++;
     cancelRetry();
-    failures = 0;
+    cancelReload();
+    failures = loadFailures = 0;
     const kept: Outbox<R> = { upserts: Object.fromEntries(unclaimed), deletes: [] };
     const userId = user();
     if (userId && unclaimed.size > 0) {
@@ -709,8 +731,9 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
     lookBack,
     /** Try again now: a failed save, or a failed load. */
     retry(event: R['event']) {
-      if (snapshots.get(event)?.status === 'error') void load(event);
-      else void flush();
+      if (snapshots.get(event)?.status !== 'error') void flush();
+      else if (underWay(event)) set(event, { status: 'loading' });
+      else void load(event);
     },
     /**
      * Back online, or back in the foreground: load again what failed to
@@ -719,7 +742,7 @@ export function createSolveLibrary<R extends LibraryRecord = SolveRecord>(deps: 
      */
     resume() {
       for (const [event, snapshot] of snapshots) {
-        if (snapshot.status === 'error' && deps.online()) void load(event);
+        if (snapshot.status === 'error' && deps.online() && !underWay(event)) void load(event);
         else if (snapshot.status === 'unavailable' && device && source.kind === 'device') void load(event);
       }
       void flush();

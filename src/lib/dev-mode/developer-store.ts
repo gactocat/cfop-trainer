@@ -7,8 +7,11 @@ import { getSupabase } from '@/lib/supabase';
 // supabase/migrations/20261128000000_dev_notes.sql); the app never names
 // anyone. It is asked once per account after its data has loaded. Guests,
 // other accounts and a database without the function (its migration not
-// applied) get no developer mode; a failed question is asked again a minute
-// later, on the next change of the account's state.
+// applied) get no developer mode. A failed question is asked again by itself,
+// after a wait that grows to a minute, while there is a connection and the
+// page is shown: until it is answered the notes button and the console are
+// gone. Supabase now and then turns a good token away on the first request
+// after a quiet time (docs/accounts.md, "A good token refused").
 
 export interface DeveloperState {
   /** The account the answer is for. */
@@ -17,10 +20,13 @@ export interface DeveloperState {
 }
 
 const NONE: DeveloperState = { userId: null, developer: false };
-const RETRY_MS = 60_000;
+const RETRY_MS = [2000, 5000, 15_000, 30_000, 60_000];
 let state = NONE;
 let asking: string | null = null;
-let failedAt = 0;
+let failures = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+/** The user the failures and the wait are about. */
+let askedFor: string | null = null;
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -32,6 +38,12 @@ function set(next: DeveloperState) {
 
 function refresh() {
   const { mode, userId, online } = getPersistenceSnapshot();
+  if (userId !== askedFor) {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+    failures = 0;
+    askedFor = userId;
+  }
   // While an account reloads its data it stays what it was.
   if (!userId || mode === 'guest') {
     set(NONE);
@@ -39,7 +51,7 @@ function refresh() {
   }
   if (state.userId !== userId && state.userId !== null) set(NONE);
   if (mode !== 'account' || !online || state.userId === userId || asking === userId) return;
-  if (Date.now() - failedAt < RETRY_MS) return;
+  if (retryTimer !== null || (failures > 0 && document.visibilityState === 'hidden')) return;
   const client = getSupabase();
   if (!client) return;
   asking = userId;
@@ -49,7 +61,10 @@ function refresh() {
       if (error && !isMissingOnServer(error)) throw error;
       if (getPersistenceSnapshot().userId === userId) set({ userId, developer: !error && data === true });
     } catch {
-      failedAt = Date.now();
+      if (askedFor === userId) {
+        const wait = RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)];
+        retryTimer = setTimeout(() => { retryTimer = null; refresh(); }, wait);
+      }
     } finally {
       if (asking === userId) asking = null;
     }
@@ -63,6 +78,7 @@ export function subscribeDeveloper(listener: () => void) {
   if (!started) {
     started = true;
     subscribePersistence(refresh);
+    document.addEventListener('visibilitychange', refresh);
     refresh();
   }
   listeners.add(listener);
