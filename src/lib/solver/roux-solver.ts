@@ -20,10 +20,9 @@ import { applyTurn, FACES, type CubeState, type Face } from '@/lib/smart-cube/cu
 import { rotateFrame, userFace, type Frame } from '@/lib/smart-cube/holding';
 import { planSetup } from '@/lib/smart-cube/setup-guide';
 import { stepTurns, type TestCubeTurn } from '@/lib/smart-cube/test-cube';
-import { CORNER_FACES, EDGE_FACES, OPPOSITE } from '@/lib/solve/cfop-split';
+import { CORNER_FACES, EDGE_FACES, OPPOSITE, type RouxStage } from '@/lib/solve/cfop-split';
+import type { CfopPace, HumanLevel, PaceStage } from '@/lib/solver/cfop-solver';
 import { isSolvable } from '@/lib/solver/two-phase';
-
-export type RouxSolveStage = 'fb' | 'sb' | 'cmll' | 'lse';
 
 export interface RouxMove {
   /** As the user makes it: "R", "U2", "M'", "r"; an algorithm's as written. */
@@ -35,7 +34,7 @@ export interface RouxSolution {
   /** How the cube is held from the start: the blocks at the bottom, the first at the left. */
   frame: Frame;
   /** In order; a stage already done has no moves. */
-  stages: { stage: RouxSolveStage; moves: RouxMove[] }[];
+  stages: { stage: RouxStage; moves: RouxMove[] }[];
 }
 
 // --- Stickers as held: a place and the way it faces
@@ -169,8 +168,8 @@ function blockTables() {
   return tables;
 }
 
-/** The shortest moves that put a block's pieces home, within `most`. */
-function solveBlock(start: readonly number[], side: 'L' | 'R', most = 20): HeldMove[] | null {
+/** The shortest moves that put a block's pieces home, within `most`, not beginning with the layer turned `before`. */
+function solveBlock(start: readonly number[], side: 'L' | 'R', most = 20, before?: string): HeldMove[] | null {
   const pieces = block(side);
   const moves = side === 'L' ? FB_MOVES : SB_MOVES;
   const bounds = blockTables()[side === 'L' ? 'fb' : 'sb'];
@@ -180,10 +179,10 @@ function solveBlock(start: readonly number[], side: 'L' | 'R', most = 20): HeldM
     const h = bound(codes);
     if (h === 0) return true;
     if (h > togo) return false;
-    const last = path[path.length - 1]?.letter;
+    const last = path[path.length - 1]?.letter ?? before;
     for (const m of moves) {
       // Never a layer twice in a row, nor two on one axis but in one order.
-      if (last && TURNS[m.letter].axis === TURNS[last].axis && m.letter <= last) continue;
+      if (last && TURNS[m.letter].axis === TURNS[last].axis && (path.length ? m.letter <= last : m.letter === last)) continue;
       path.push(m);
       if (search(codes.map((c, k) => (pieces[k].kind === 'e' ? m.edges : m.corners)[c]), togo - 1)) return true;
       path.pop();
@@ -208,7 +207,7 @@ const LSE_STEPS: ((s: Six) => boolean)[] = [
   (s) => s.edges.every((c, k) => c === homeCode(SIX[k])) && s.corner === homeCode(TOP_CORNER) && s.centre === INDEX.U,
 ];
 
-function solveSix(start: Six): HeldMove[] | null {
+function solveSix(start: Six, before?: string): HeldMove[] | null {
   const out: HeldMove[] = [];
   let at = start;
   for (const done of LSE_STEPS) {
@@ -218,9 +217,9 @@ function solveSix(start: Six): HeldMove[] | null {
     while (!found && edge.length > 0) {
       const next: typeof edge = [];
       for (const { s, path } of edge) {
-        const last = path[path.length - 1] ?? out[out.length - 1];
+        const last = (path[path.length - 1] ?? out[out.length - 1])?.letter ?? before;
         for (const m of LSE_MOVES) {
-          if (last?.letter === m.letter) continue;
+          if (last === m.letter) continue;
           const to: Six = { edges: s.edges.map((c) => m.edges[c]), corner: m.corners[s.corner], centre: m.centres[s.centre] };
           const key = sixKey(to);
           if (seen.has(key)) continue;
@@ -269,7 +268,7 @@ export function solveRoux(state: CubeState, { bottom, first, algorithms, random 
   let frame = named;
   let s = state;
   const stages: RouxSolution['stages'] = [];
-  const make = (stage: RouxSolveStage, moves: readonly HeldMove[]) => {
+  const make = (stage: RouxStage, moves: readonly HeldMove[]) => {
     stages.push({ stage, moves: moves.map((m) => {
       const { turns, frame: after } = cubeTurns(m, frame, random);
       for (const [face, n] of turns) s = applyTurn(s, face, n);
@@ -278,7 +277,7 @@ export function solveRoux(state: CubeState, { bottom, first, algorithms, random 
     }) });
   };
   make('fb', best.moves);
-  const second = solveBlock(codesOf(s, frame, named, block('R')), 'R');
+  const second = solveBlock(codesOf(s, frame, named, block('R')), 'R', 20, best.moves[best.moves.length - 1]?.letter);
   if (!second) return null;
   make('sb', second);
 
@@ -300,6 +299,8 @@ export function solveRoux(state: CubeState, { bottom, first, algorithms, random 
           const from = auf ? applyTurn(s, frame.U, auf.amount) : s;
           const plan = planSetup(alg, frame);
           if (!plan) continue;
+          // An AUF before an algorithm that starts with one would be one move, not two.
+          if (auf && /^\(?\s*U/.test(alg)) continue;
           const moves = plan.steps.map((step) => ({ move: step.moves, turns: stepTurns(step.turns) })).filter((m) => m.turns.length > 0);
           const after = moves.reduce((x, m) => m.turns.reduce((y, [f, n]) => applyTurn(y, f, n), x), from);
           // The frame the blocks are left in: the algorithm's own, whatever its rotations.
@@ -322,11 +323,59 @@ export function solveRoux(state: CubeState, { bottom, first, algorithms, random 
     edges: codesOf(s, frame, named, SIX),
     corner: corners(s, frame)[0],
     centre: INDEX[userFace(frame, top)],
-  });
+  }, cmll[cmll.length - 1]?.move[0] === 'U' ? 'U' : undefined);
   if (!last) return null;
   make('lse', last);
   return { frame: named, stages };
 }
+
+// --- Timing, as a solver would make it
+
+/** The pace set for CFOP's stages, by the stage of Roux that takes their place. */
+export const ROUX_PACE: Record<RouxStage, PaceStage> = { fb: 'cross', sb: 'f2l', cmll: 'oll', lse: 'pll' };
+const HALF_TURN_MS = 60;
+/** The faces of a slice quarter came 0 to 48 ms apart on a real cube, mostly about 10 (docs/smart-cube.md). */
+const sliceLag = (random: () => number) => Math.round(3 + 17 * random());
+const SPREAD: Record<HumanLevel, { stage: number; gap: number; hitch: number }> = {
+  off: { stage: 0, gap: 0.35, hitch: 0 }, mild: { stage: 0.25, gap: 0.5, hitch: 0.05 }, strong: { stage: 0.4, gap: 0.6, hitch: 0.1 },
+};
+
+/**
+ * Each quarter turn with the wait before it: a stage's recognition, then its
+ * moves at its TPS, the gaps uneven. `human` strays further from the pace,
+ * with short hitches, and tries a turn of the top and takes it back before
+ * the corners now and then.
+ */
+export function paceRoux(solution: RouxSolution, pace: CfopPace, random: () => number = Math.random, human: HumanLevel = 'off'): { turn: TestCubeTurn; waitMs: number }[] {
+  const { stage: spread, gap: uneven, hitch } = SPREAD[human];
+  const around = (by: number) => 1 + by * (2 * random() - 1);
+  const out: { turn: TestCubeTurn; waitMs: number }[] = [];
+  let frame = solution.frame;
+  for (const { stage, moves } of solution.stages) {
+    const { tps, recogMs } = pace[ROUX_PACE[stage]];
+    const gap = 1000 / Math.max(0.5, tps * around(spread));
+    let wait = out.length ? recogMs * around(spread) : recogMs;
+    if (stage === 'cmll' && human !== 'off' && moves.length > 0 && random() < 0.3) {
+      const n = random() < 0.5 ? 1 : 3;
+      out.push({ turn: [frame.U, n], waitMs: Math.round(wait) }, { turn: [frame.U, n === 1 ? 3 : 1], waitMs: Math.round(220 * around(0.3)) });
+      wait = gap;
+    }
+    for (const { move, turns } of moves) {
+      turns.forEach((turn, i) => {
+        out.push({ turn, waitMs: Math.round(i === 0 ? wait : turn[2] ? sliceLag(random) : HALF_TURN_MS * around(0.2)) });
+      });
+      wait = Math.max(40, gap * around(uneven) * (random() < hitch ? 2.5 : 1) - (turns.length > 1 ? HALF_TURN_MS : 0));
+      if (stage === 'fb' || stage === 'sb') frame = afterMove(frame, move);
+    }
+  }
+  return out;
+}
+
+/** How the cube is held after a block's move: M and r take the top's centre with them. */
+const afterMove = (frame: Frame, move: string): Frame => {
+  const amount = move.endsWith("'") ? 3 : move.endsWith('2') ? 2 : 1;
+  return move[0] === 'M' ? rotateFrame(frame, 'x', -amount) : move[0] === 'r' ? rotateFrame(frame, 'x', amount) : frame;
+};
 
 let frames: Frame[] | null = null;
 function everyFrame(): Frame[] {

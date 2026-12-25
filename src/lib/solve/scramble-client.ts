@@ -8,8 +8,9 @@ import { noteDiagnostic } from '@/lib/dev-mode/diagnostics';
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
 import type { SolveMode } from '@/lib/solve/solve-modes';
 import { scrambleFitsMode } from '@/lib/solve/solve-goal';
-import type { CfopRequest } from '@/lib/solver/cfop-request';
+import type { CfopRequest, RouxRequest } from '@/lib/solver/cfop-request';
 import type { CfopSolution } from '@/lib/solver/cfop-solver';
+import type { RouxSolution } from '@/lib/solver/roux-solver';
 import type { StageOptimal, StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import type { SolverMove } from '@/lib/solver/two-phase';
 import type { PracticeSetupRequest } from '@/lib/solve/practice-setup';
@@ -57,6 +58,7 @@ async function runHere(body: Body): Promise<unknown> {
   }
   if (body.type === 'scramble') return generateModeScramble(body.mode ?? 'cfop', body.face);
   if (body.type === 'cfop') return (await import('@/lib/solver/cfop-request')).solveCfopRequest(body);
+  if (body.type === 'roux') return (await import('@/lib/solver/cfop-request')).solveRouxRequest(body);
   if (body.type === 'practice-setup') return (await import('@/lib/solve/practice-setup')).computePracticeSetup(body);
   if (body.type === 'stage-optimal') return (await import('@/lib/solver/stage-optimal')).stageOptimal(body.request);
   return routeBetween(body.from, body.to, body.timeLimitMs);
@@ -295,6 +297,11 @@ export function findRoute(from: CubeState, to: CubeState, timeLimitMs = 200): Pr
 /** A CFOP solve of a state as a person makes one (cfop-solver.ts), or null when there is none (an illegal state). */
 export function findCfopSolve(request: CfopRequest): Promise<CfopSolution | null> {
   return call({ type: 'cfop', ...request }) as Promise<CfopSolution | null>;
+}
+
+/** The same with Roux (roux-solver.ts). */
+export function findRouxSolve(request: RouxRequest): Promise<RouxSolution | null> {
+  return call({ type: 'roux', ...request }) as Promise<RouxSolution | null>;
 }
 
 /** Answers given, kept for the page's life: a stage's dialog opened again shows them at once. */

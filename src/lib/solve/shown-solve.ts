@@ -25,7 +25,7 @@ export function recognitionTurns(record: SolveRecord): Set<number> {
   const reading = readModeRecord(record);
   const turns = record.turns ?? [];
   if (!reading) return new Set();
-  const ends = stageEnds(reading.split, reading.layers);
+  const ends = stageEnds(reading.split, reading);
   return new Set(ends.slice(0, -1).map(({ end }) => end + 1).filter((k) => k > 0 && k < turns.length));
 }
 
@@ -90,7 +90,7 @@ export function runningShownMs(record: SolveRecord, elapsed: number, stretch = r
   if (stretch === 1 || !turns?.length) return elapsed;
   const reading = readModeRecord(record);
   if (!reading) return elapsed;
-  const ends = new Set(stageEnds(reading.split, reading.layers).map(({ end }) => end));
+  const ends = new Set(stageEnds(reading.split, reading).map(({ end }) => end));
   let recognition = 0;
   for (const end of ends) {
     const k = end + 1;

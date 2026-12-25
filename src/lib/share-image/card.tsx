@@ -70,11 +70,13 @@ const STAGE_COLOUR: Record<SolveStage, string> = {
   f2l4: STICKER_COLOURS.green, lbl1: STICKER_COLOURS.green, lbl2: STICKER_COLOURS.green,
   m2l1: STICKER_COLOURS.green, m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow, pll: STICKER_COLOURS.red,
+  fb: STICKER_COLOURS.blue, sb: STICKER_COLOURS.green, cmll: STICKER_COLOURS.yellow, lse: STICKER_COLOURS.red,
 };
 const STAGE_LABEL: Record<SolveStage, ShareTextKey> = {
   cross: 'solve.stage.cross', f2l1: 'solve.stage.f2l1', f2l2: 'solve.stage.f2l2', f2l3: 'solve.stage.f2l3',
   f2l4: 'solve.stage.f2l4', lbl1: 'solve.stage.lbl1', lbl2: 'solve.stage.lbl2',
   m2l1: 'solve.stage.m2l1', m2l2: 'solve.stage.m2l2', oll: 'solve.stage.oll', pll: 'solve.stage.pll',
+  fb: 'solve.stage.fb', sb: 'solve.stage.sb', cmll: 'solve.stage.cmll', lse: 'solve.stage.lse',
 };
 
 /**
@@ -184,8 +186,8 @@ function ColourMark({ colours, size }: { colours: readonly CubeColour[]; size: n
   );
 }
 
-/** An F2L pair's two slot colours, which go under its name; none for a skipped stage. */
-const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage.startsWith('f2l') && stage.colours.length === 2 ? stage.colours : null);
+/** An F2L pair's two slot colours (a Roux block's side and bottom), which go under its name; none for a skipped stage. */
+const slotOf = (stage: ShareStage) => (!stage.skipped && stage.stage !== 'cross' && stage.colours.length === 2 ? stage.colours : null);
 
 /** Two colours as a 3 px line under a name, left half and right half, in the colour squares' frame (the app's ColourUnderline). */
 function SlotLine({ colours }: { colours: readonly CubeColour[] }) {

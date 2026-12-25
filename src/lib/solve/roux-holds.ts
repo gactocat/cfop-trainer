@@ -24,9 +24,6 @@ const POSITIVE: Record<'x' | 'y' | 'z', Face> = { x: 'R', y: 'U', z: 'F' };
 const mod4 = (n: number) => ((n % 4) + 4) % 4;
 const key = (f: Frame) => f.U + f.F;
 
-/** The last six edges are made with M and U alone, so both faces of an M belong together even turned slowly. */
-const LSE_WINDOW_MS = 400;
-
 type Cost = Partial<Record<string, number>>;
 const FAR = 20;
 const COST: Record<'fb' | 'sb' | 'cmll' | 'lse', Cost> = {
@@ -55,8 +52,49 @@ function unitsOf(turns: readonly ReportedTurn[], from: number, to: number, windo
   return out;
 }
 
+/**
+ * The last six edges' turns: M and U alone, and no side turns by itself, so
+ * the turns of the two sides between two U turns are M however far apart
+ * its faces came. Cut where both sides have turned the same way as far (an
+ * M2 that came as R R L' L' is one); a run that never evens out, not made
+ * as LSE, is read by the window.
+ */
+function lseUnits(turns: readonly ReportedTurn[], from: number, to: number): Unit[] {
+  const out: Unit[] = [];
+  for (let i = from; i <= to;) {
+    let end = i;
+    while (end < to && (turns[end + 1].face === turns[i].face || turns[end + 1].face === OPPOSITE[turns[i].face])) end++;
+    const units: Unit[] = [];
+    let start = i;
+    let own = 0;
+    let other = 0;
+    for (let k = i; k <= end; k++) {
+      if (turns[k].face === turns[i].face) own += turns[k].amount;
+      else other += turns[k].amount;
+      if (mod4(own) === 0 || mod4(own + other) !== 0) continue;
+      units.push({ from: start, to: k, slice: true, face: turns[i].face, amount: mod4(own) });
+      start = k + 1;
+      own = 0;
+      other = 0;
+    }
+    out.push(...(start > end ? units : unitsOf(turns, i, end, SLICE_WINDOW_MS)));
+    i = end + 1;
+  }
+  return out;
+}
+
+type Way = { letter: string; frame: Frame; key: string };
+// Each way for a frame and a turn, worked out once (under a thousand): every Roux solve read asks for the same ones.
+const knownWays = new Map<string, Way[]>();
+
 /** The ways a unit may have been made held in `frame`: its letter, and the frame after it. */
-function ways(unit: Unit, frame: Frame): { letter: string; frame: Frame }[] {
+function ways(unit: Pick<Unit, 'slice' | 'face' | 'amount'>, frame: Frame): Way[] {
+  const id = `${frame.U}${frame.F}${unit.face}${unit.amount}${unit.slice ? 's' : ''}`;
+  let known = knownWays.get(id);
+  if (!known) knownWays.set(id, known = waysOf(unit, frame).map((way) => ({ ...way, key: key(way.frame) })));
+  return known;
+}
+function waysOf(unit: Pick<Unit, 'slice' | 'face' | 'amount'>, frame: Frame): Omit<Way, 'key'>[] {
   const held = userFace(frame, unit.face);
   const axis = AXIS[held];
   const sign = held === POSITIVE[axis] ? 1 : -1;
@@ -75,10 +113,10 @@ function through(units: readonly Unit[], start: Frame, end: Frame, cost: Cost): 
   for (const unit of units) {
     const next = new Map<string, Node>();
     for (const node of nodes.values()) {
-      ways(unit, node.frame).forEach(({ letter, frame }, i) => {
+      ways(unit, node.frame).forEach(({ letter, frame, key: at }, i) => {
         const total = node.total + (cost[letter] ?? FAR);
-        const known = next.get(key(frame));
-        if (!known || total < known.total) next.set(key(frame), { total, frame, step: { unit, wide: i === 1, frame: node.frame, after: frame }, before: node });
+        const known = next.get(at);
+        if (!known || total < known.total) next.set(at, { total, frame, step: { unit, wide: i === 1, frame: node.frame, after: frame }, before: node });
       });
     }
     nodes = next;
@@ -123,7 +161,8 @@ export function rouxHolds(turns: readonly ReportedTurn[], split: RouxSplit): Hol
   for (let k = 1; k < 4; k++) {
     const to = split.ends[k] ?? turns.length - 1;
     const end = rouxFrame(split, split.offsets[k] ?? 0);
-    const steps = through(unitsOf(turns, from, to, names[k] === 'lse' ? LSE_WINDOW_MS : SLICE_WINDOW_MS), held, end, COST[names[k]]);
+    const units = names[k] === 'lse' ? lseUnits(turns, from, to) : unitsOf(turns, from, to, SLICE_WINDOW_MS);
+    const steps = through(units, held, end, COST[names[k]]);
     add(steps);
     held = end;
     from = to + 1;

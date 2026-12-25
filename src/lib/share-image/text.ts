@@ -9,7 +9,7 @@ const KEYS = [
   'solve.time', 'solve.moves', 'solve.stage.recognition', 'solve.stage.execution', 'solve.inspection',
   'solve.stage.cross', 'solve.stage.f2l1', 'solve.stage.f2l2', 'solve.stage.f2l3', 'solve.stage.f2l4',
   'solve.stage.lbl1', 'solve.stage.lbl2', 'solve.stage.m2l1', 'solve.stage.m2l2', 'solve.stage.lbl', 'solve.stage.m2l',
-  'solve.stage.oll', 'solve.stage.pll', 'solve.stage.skip',
+  'solve.stage.oll', 'solve.stage.pll', 'solve.stage.fb', 'solve.stage.sb', 'solve.stage.cmll', 'solve.stage.lse', 'solve.stage.skip',
   'practice.result.algorithm', 'trainer.cube.recognition',
 ] as const satisfies readonly MessageKey[];
 export type ShareTextKey = (typeof KEYS)[number];

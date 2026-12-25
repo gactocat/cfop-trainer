@@ -14,8 +14,9 @@ import { getSnapshot as getSettings } from '@/lib/smart-cube-settings-store';
 import { getSnapshot as getOllRecords } from '@/lib/oll-storage';
 import { getSnapshot as getPllRecords } from '@/lib/storage';
 import { cfopLevel } from '@/lib/solve/cfop-split';
-import { findCfopSolve } from '@/lib/solve/scramble-client';
+import { findCfopSolve, findRouxSolve } from '@/lib/solve/scramble-client';
 import { paceSolution } from '@/lib/solver/cfop-solver';
+import { paceRoux } from '@/lib/solver/roux-solver';
 import type { TestCubePace } from '@/lib/test-cube-pace-store';
 
 export interface TestCubeRun {
@@ -184,7 +185,8 @@ let unsolvableTimer: ReturnType<typeof setTimeout> | null = null;
  * screen's colour, on a solve page the top of the scramble orientation,
  * which goes to the bottom to solve), the pairs, OLL and PLL with the
  * starred algorithms, made at each stage's `pace` (with `pace.human`, uneven
- * and with wasted moves; with `pace.method`, the first two layers a layer at a time). It stops where the screen's timer does (a solve page's goal, a practice's) and holds the
+ * and with wasted moves; with `pace.method`, the first two
+ * layers a layer at a time, or the whole solve with Roux, `cross` the bottom colour). It stops where the screen's timer does (a solve page's goal, a practice's) and holds the
  * cube as the screen's holding turned over to put the cross at the bottom.
  */
 export async function solveTestCubeWithCfop(cross: CfopCross, pace: TestCubePace): Promise<void> {
@@ -199,28 +201,31 @@ export async function solveTestCubeWithCfop(cross: CfopCross, pace: TestCubePace
   const starred = <R extends { isStarred: boolean; algorithm: string }, K extends string>(records: readonly R[], key: (r: R) => K) =>
     Object.fromEntries(records.filter((r) => r.isStarred).map((r) => [key(r), r.algorithm])) as Partial<Record<K, string>>;
   update({ solving: true, unsolvable: false });
-  let solution;
+  let schedule;
   try {
-    solution = await findCfopSolve({
+    // Roux is a whole solve; a part of CFOP on its own, or a practice, has none.
+    schedule = pace.method === 'roux' && context.until === 'solved'
+      ? await findRouxSolve({ state: start, bottom: face }).then((solution) => solution && paceRoux(solution, pace, Math.random, pace.human))
+      : await findCfopSolve({
       state: start, cross: face, frame,
       until: context.until,
       starred: { oll: starred(getOllRecords(), (r) => r.ollId), pll: starred(getPllRecords(), (r) => r.pllId) },
       human: pace.human,
-      method: pace.method,
-    });
+      method: pace.method === 'roux' ? 'f2l' : pace.method,
+    }).then((solution) => solution && paceSolution(start, solution, pace, Math.random, pace.human));
   } catch {
-    solution = null;
+    schedule = null;
   }
   update({ solving: false });
   // The cube turned meanwhile: the solve no longer fits it.
   if (!active() || !stateEquals(cube!.state, start)) return;
-  if (!solution) {
+  if (!schedule) {
     if (unsolvableTimer) clearTimeout(unsolvableTimer);
     update({ unsolvable: true });
     unsolvableTimer = setTimeout(() => update({ unsolvable: false }), 4000);
     return;
   }
-  runSchedule(paceSolution(start, solution, pace, Math.random, pace.human));
+  runSchedule(schedule);
 }
 
 export function stopRun() {

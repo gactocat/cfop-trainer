@@ -407,7 +407,7 @@ function holdsTogether(s: Shared): boolean {
 function asRecord(s: Shared): SolveRecord {
   return {
     id: SHARED_ID, version: 1, recordedAt: SHARED_AT, ...s,
-    ...(s.turns && s.split ? { moveCount: cfopMoveCount(s.turns, s.split, null, s.holds ? planHolds(s.turns, s.holds) : null) } : {}),
+    ...(s.turns && s.split ? { moveCount: cfopMoveCount(s.turns, s.split, {}, s.holds ? planHolds(s.turns, s.holds) : null) } : {}),
   };
 }
 

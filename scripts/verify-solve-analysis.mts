@@ -167,7 +167,7 @@ near(stats.totalMs, counted.reduce((s, f) => s + f.stages!.reduce((t, st) => t +
 near(stats.stages[0].ms, counted.reduce((s, f) => s + f.stages![0].ms, 0) / 3, 'the cross\'s mean time');
 eq(stats.stages[0].recognitionMs, 0, 'the cross has no recognition');
 eq(stats.inspectionMs, 8000, 'the mean inspection');
-eq(stats.cross!.colours, [{ colour: 'white', count: 3 }], 'the cross colours');
+eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross colours');
 ok(stats.cross!.overFewest! >= 0 && stats.f2l!.overFewest! >= 0, 'moves over the fewest are never fewer');
 eq(stats.oll!.met, 3, 'OLL met in each');
 eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.skips, 3, 'each OLL a case or a skip');

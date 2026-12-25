@@ -15,7 +15,7 @@ import {
   type Frame,
 } from '@/lib/smart-cube/holding';
 import { parseHolds, planHolds, type Hold, type HoldPlan } from '@/lib/smart-cube/holds';
-import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type TimedTurn, type TwoLayers } from '@/lib/solve/cfop-split';
+import { cfopMoveCount, splitCfop, splitOnFace, type CfopSplit, type SolveMethod, type TimedTurn } from '@/lib/solve/cfop-split';
 import { applyPlan, planSetup } from '@/lib/smart-cube/setup-guide';
 import { measuredRecord } from '@/lib/solve/measured-record';
 
@@ -148,13 +148,16 @@ export function cubeSolve(input: {
 }
 
 /** A cube solve as the screens read it: where its stages ended and how the cube was held to solve. */
-export interface RecordReading {
+export interface RecordReading extends SolveMethod {
   split: CfopSplit;
   /** The frame its turns are read in (with holds, how it was held at the first turn). */
   frame: Frame;
-  /** The first two layers made a layer at a time (LBL, M2L), read by mode-record.ts; absent for pairs. */
-  layers?: TwoLayers;
-  /** Its holds read against its turns, for slice-moves.ts' readTurns; absent without holds. */
+  /**
+   * How it was held turn by turn, for slice-moves.ts' readTurns: its holds
+   * read against its turns, or for Roux what its blocks tell
+   * (roux-holds.ts); absent without either. `layers` and `roux` are read by
+   * mode-record.ts.
+   */
   held?: HoldPlan;
 }
 
@@ -256,7 +259,7 @@ export function readRecord(shown: ReadableRecord): RecordReading | null {
  */
 export function recordMoveCount(record: ReadableRecord & Pick<SolveRecord, 'moveCount'>): number | undefined {
   const reading = readRecord(record);
-  return reading && record.turns ? cfopMoveCount(record.turns, reading.split, null, reading.held) : record.moveCount;
+  return reading && record.turns ? cfopMoveCount(record.turns, reading.split, {}, reading.held) : record.moveCount;
 }
 
 /** A record with a penalty set or taken off (the record measured, for one shown scaled). */

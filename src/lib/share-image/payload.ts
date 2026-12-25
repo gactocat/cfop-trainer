@@ -6,7 +6,7 @@
 // refused. Pure, shared by the app and the server.
 
 import { LOCALES, type Locale } from '@/i18n/messages';
-import { CFOP_STAGES, LAYER_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
+import { CFOP_STAGES, LAYER_STAGES, ROUX_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
 /** The image's size in pixels with stages: square, so X and Instagram show it whole. */
@@ -73,8 +73,8 @@ export interface SharePayload {
   pb?: string | null;
 }
 
-const STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...LAYER_STAGES];
-/** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs). */
+const STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...LAYER_STAGES, ...ROUX_STAGES];
+/** The most stages a solve has: CFOP's seven (the layers are two in place of four pairs, Roux has four). */
 const MOST_STAGES = 7;
 const COLOURS = Object.values(CUBE_COLOUR_LETTERS) as CubeColour[];
 const DAY_MS = 86_400_000;

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
-import type { StageResult } from '@/lib/solve/cfop-split';
+import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
 import { recognitionSeries, stageStatsOf, type CaseSummary, type Period, type Solve, type StageStats } from '@/lib/solve/solve-analysis';
 import { stageCaseHref, stageCaseName, type StageCase } from '@/lib/solve/stage-case';
 import { formatSolveTime, formatStageTime } from '@/lib/solve/solve-stats';
@@ -109,7 +109,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
                   <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
                   {/* Its share of the mean solve. */}
-                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / stats.totalMs) : ''}</span>
+                  <span className={`${NUM} text-left`}>{stats.totalMs > 0 ? pct(s.share / s.wholeMs) : ''}</span>
                 </span>
                 <span role="cell" className={TIME}>{stageTime(s.ms)}</span>
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves === null ? NONE : s.moves.toFixed(1)}</span>
@@ -170,7 +170,8 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   if (!stats) return null;
   const cases = level >= 1;
   const fewest = level >= 2;
-  const bar: StageResult[] = stats.stages.map((s) => ({ stage: s.stage, ms: s.share, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: false, notation: '' }));
+  // A bar for each method's mean solve: CFOP's (with the layers), then Roux's.
+  const bars = [false, true].map((roux) => stats.stages.filter((s) => isRouxStage(s.stage) === roux).map((s): StageResult => ({ stage: s.stage, ms: s.share, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: false, notation: '' }))).filter((bar) => bar.length > 0);
   const oll = stats.stages.find((s) => s.stage === 'oll');
   const pll = stats.stages.find((s) => s.stage === 'pll');
   const total = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf').length;
@@ -192,7 +193,9 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           <Figures fill>{figures}</Figures>
           {stats.stages.length > 1 && (
             <div className="flex h-5 items-center gap-3">
-              <StageBar stages={bar} className="flex-1 !h-2" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {bars.map((bar) => <StageBar key={bar[0].stage} stages={bar} className="!h-2" />)}
+              </div>
               {stats.recognitionPct !== null && (
                 <span className="flex w-[5.25rem] shrink-0 justify-end">
                   <RecogShare split={{ recognitionMs: 0, executionMs: 0, recognitionPct: stats.recognitionPct }} ring="size-4" className="" />
@@ -208,9 +211,9 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.cross && (
             <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
-                {stats.cross.colours.map(({ colour, count }) => (
+                {stats.cross.colours.map(({ colour, share }) => (
                   <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-200">
-                    <CrossColourMark colour={colour} />{pct(count / stats.solves)}
+                    <CrossColourMark colour={colour} />{pct(share)}
                   </span>
                 ))}
               </div>
@@ -230,8 +233,8 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                 {(!fewest || stats.f2l.overFewest !== null) && (
                   <Figure size="sm" label={t('stats.overFewest')} value={fewest ? `+${stats.f2l.overFewest!.toFixed(1)}` : <Waiting />} />
                 )}
-                {stats.f2l.lbl > 0 && <Figure size="sm" label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl / stats.solves)} />}
-                {stats.f2l.m2l > 0 && <Figure size="sm" label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l / stats.solves)} />}
+                {stats.f2l.lbl > 0 && <Figure size="sm" label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl)} />}
+                {stats.f2l.m2l > 0 && <Figure size="sm" label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l)} />}
               </Figures>
               {cases ? <CaseList cases={stats.f2l.cases} caseOf={f2lCase} /> : <CasesWaiting />}
             </StageCard>
@@ -240,7 +243,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
             <StageCard ui="StatsStages.ll" title="LL">
               <Figures fill>
                 <Figure size="sm" label={t('solve.time')} value={formatSolveTime(oll.share + pll.share, { average: true })} />
-                <Figure size="sm" label={t('stats.share')} value={stats.totalMs > 0 ? pct((oll.share + pll.share) / stats.totalMs) : ''} />
+                <Figure size="sm" label={t('stats.share')} value={oll.wholeMs > 0 ? pct((oll.share + pll.share) / oll.wholeMs) : ''} />
               </Figures>
             </StageCard>
           )}

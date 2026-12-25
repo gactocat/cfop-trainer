@@ -12,12 +12,12 @@ import type { MessageKey } from '@/i18n/messages';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
-import { modeMoveCount, modeRecordStages, readModeRecord, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
+import { modeMoveCount, modeRecordStages, recordReplay, recordScrambled, type SolveReplay } from '@/lib/solve/mode-record';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { OPTIMAL_STAGES, stageOptimalRequest } from '@/lib/solve/stage-optimal-request';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { findStageOptimal, peekStageOptimal } from '@/lib/solve/scramble-client';
-import { recordStageColours } from '@/lib/solve/stage-colours';
+import { recordStageColours, shownCross } from '@/lib/solve/stage-colours';
 import type { TimerFace } from '@/lib/solve/solve-screen';
 import { formatInspection, formatTimerTime } from '@/lib/solve/solve-stats';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
@@ -517,7 +517,7 @@ export function DnfButton({ onDnf }: { onDnf: () => void }) {
 /**
  * A solve's figures in a row: its moves, TPS, inspection (in whole seconds, "7s")
  * and the colour of its cross (not for the last layer, whose cross was
- * there before), the same on the result and on the solve's page in the
+ * there before, nor for Roux, which has none), the same on the result and on the solve's page in the
  * records. Only what is known is shown: a solve timed by hand has no moves,
  * TPS or cross, one without inspection no inspection; with none, no row.
  * A lone figure keeps its own width rather than drawing a rule across.
@@ -528,8 +528,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   const evaluation = useContext(StageEvaluationContext);
   const moves = modeMoveCount(record);
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
-  const reading = readModeRecord(record);
-  const crossColour = record.event === 'll' || !reading ? null : FACE_COLOUR[reading.split.cross];
+  const crossColour = shownCross(record);
   const figures = [
     moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={evaluation.moves ? (
       <BestValue ui="SolveFigures.movesBest">{moves}</BestValue>

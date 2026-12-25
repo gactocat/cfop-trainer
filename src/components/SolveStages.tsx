@@ -37,9 +37,13 @@ export const STAGE_LABEL: Record<SolveStage, MessageKey> = {
   m2l2: 'solve.stage.m2l2',
   oll: 'solve.stage.oll',
   pll: 'solve.stage.pll',
+  fb: 'solve.stage.fb',
+  sb: 'solve.stage.sb',
+  cmll: 'solve.stage.cmll',
+  lse: 'solve.stage.lse',
 };
 
-/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs (or the layers) green, OLL yellow, PLL red. */
+/** Each stage's colour, from the app icon's cube in the order of a solve: the cross blue, the pairs (or the layers) green, OLL yellow, PLL red; Roux's four the same in order. */
 export const STAGE_COLOUR: Record<SolveStage, string> = {
   cross: STICKER_COLOURS.blue,
   f2l1: STICKER_COLOURS.green,
@@ -52,6 +56,10 @@ export const STAGE_COLOUR: Record<SolveStage, string> = {
   m2l2: STICKER_COLOURS.green,
   oll: STICKER_COLOURS.yellow,
   pll: STICKER_COLOURS.red,
+  fb: STICKER_COLOURS.blue,
+  sb: STICKER_COLOURS.green,
+  cmll: STICKER_COLOURS.yellow,
+  lse: STICKER_COLOURS.red,
 };
 
 /**
@@ -437,8 +445,8 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const met = isCaseStage(stage.stage) ? cases[stage.stage] : undefined;
               // A row with its moves under its figures: two lines or more.
               const lines = !stage.skipped && !!stage.notation;
-              // A pair's slot, under its name.
-              const slot = !stage.skipped && stage.stage.startsWith('f2l') && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
+              // A pair's slot, or a Roux block's side and bottom, under its name.
+              const slot = !stage.skipped && stage.stage !== 'cross' && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
                   className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
@@ -480,7 +488,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={NUM}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span>
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
-                        const read = stage.stage === 'oll' || stage.stage === 'pll' ? lastLayer[stage.stage] : undefined;
+                        const read = stage.stage === 'oll' || stage.stage === 'pll' || stage.stage === 'cmll' ? lastLayer[stage.stage] : undefined;
                         const hint = onOptimal && optimal?.has(stage.stage);
                         // One of the case's algorithms: as good as the shortest (a check).
                         const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;

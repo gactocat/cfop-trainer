@@ -9,7 +9,7 @@
 // records as shown (shown-solve.ts),
 // so developer mode's time scale applies as it does to every figure. Pure.
 
-import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
+import { CFOP_STAGES, ROUX_STAGES, solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { modeMoveCount, modeRecordStages } from '@/lib/solve/mode-record';
 import { recogExec } from '@/lib/solve/recog-exec';
 import type { SolveRecord } from '@/lib/solve/solve-record';
@@ -70,8 +70,8 @@ export const EVALUATION_LOOK = {
   tagPopMs: 280,
 } as const;
 
-/** The stages judged one by one: CFOP's, not a layer of LBL / M2L. */
-const JUDGED_STAGES: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', 'oll', 'pll'];
+/** The stages judged one by one, each against the same stage of earlier solves: CFOP's and Roux's, not a layer of LBL / M2L. */
+const JUDGED_STAGES: readonly SolveStage[] = [...CFOP_STAGES, ...ROUX_STAGES];
 
 /** A figure's place among those compared: `rank` from the better (or worse) end, of `of`. */
 export interface Placing {

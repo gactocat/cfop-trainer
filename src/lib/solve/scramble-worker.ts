@@ -4,7 +4,7 @@
 // answered in order; see scramble-client.ts.
 
 import type { CubeState, Face } from '@/lib/smart-cube/cube-state';
-import { solveCfopRequest, type CfopRequest } from '@/lib/solver/cfop-request';
+import { solveCfopRequest, solveRouxRequest, type CfopRequest, type RouxRequest } from '@/lib/solver/cfop-request';
 import { stageOptimal, type StageOptimalRequest } from '@/lib/solver/stage-optimal';
 import { initTwoPhase } from '@/lib/solver/two-phase';
 import { generateModeScramble } from '@/lib/solve/mode-scramble';
@@ -21,6 +21,8 @@ export type ScrambleRequest =
   | ({ id: number; type: 'practice-setup' } & PracticeSetupRequest)
   /** A CFOP solve of a state, as a person makes one (for the developer cube). */
   | ({ id: number; type: 'cfop' } & CfopRequest)
+  /** The same with Roux. */
+  | ({ id: number; type: 'roux' } & RouxRequest)
   /** A solve's stage in the fewest moves, for its dialog (stage-optimal.ts). */
   | { id: number; type: 'stage-optimal'; request: StageOptimalRequest };
 
@@ -39,6 +41,7 @@ addEventListener('message', (event: MessageEvent<ScrambleRequest>) => {
       reply({ result: true });
     } else if (request.type === 'scramble') reply({ result: generateModeScramble(request.mode ?? 'cfop', request.face) });
     else if (request.type === 'cfop') reply({ result: solveCfopRequest(request) });
+    else if (request.type === 'roux') reply({ result: solveRouxRequest(request) });
     else if (request.type === 'stage-optimal') reply({ result: stageOptimal(request.request) });
     else if (request.type === 'practice-setup') reply({ result: computePracticeSetup(request) });
     else reply({ result: routeBetween(request.from, request.to, request.timeLimitMs) });
