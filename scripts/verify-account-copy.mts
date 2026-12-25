@@ -11,6 +11,7 @@
 // persistence.ts, over a store and a server in memory. The IndexedDB store is
 // checked in a browser by verify-offline-account.mts.
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AccountCopy, CopyStore } from '@/lib/account-copy';
 import type { AccountData } from '@/lib/account-data';
 import { mergeAccountData } from '@/lib/account-merge';
@@ -28,26 +29,57 @@ const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((res
 let clock = 0;
 /** The app's waits (seconds to a minute) pass this many times faster; not at all where a wait is what is checked. */
 let faster = 1;
+/**
+ * The tab whose code runs: every tab is in this one process, and what a tab
+ * began (its timers, its locks) stays its own through its awaits, as in a
+ * browser. A closed tab's timers do not go off and its locks are let go of.
+ */
+interface Page { closed: boolean; locks: Locks }
+const running = new AsyncLocalStorage<Page>();
 const realTimeout = globalThis.setTimeout;
-globalThis.setTimeout = ((work: () => void, ms = 0, ...rest: []) => realTimeout(work, ms / faster, ...rest)) as typeof setTimeout;
+globalThis.setTimeout = ((work: () => void, ms = 0, ...rest: []) => {
+  const page = running.getStore();
+  return realTimeout(() => { if (!page?.closed) work(); }, ms / faster, ...rest);
+}) as typeof setTimeout;
 const pass = (ms: number) => new Promise((resolve) => { realTimeout(resolve, ms); });
-// Web Locks, let go of when a tab closes as the browser does.
-let lock: { free: Promise<unknown>; release: () => void } = { free: Promise.resolve(), release: () => {} };
-let taken = 0;
-const unlock = () => { lock.release(); taken = 0; lock = { free: Promise.resolve(), release: () => {} }; };
-Object.defineProperty(navigator, 'locks', { configurable: true, value: {
-  request: async (_name: string, { signal, ifAvailable }: { signal?: AbortSignal; ifAvailable?: boolean }, work: (lock: object | null) => Promise<void>) => {
-    if (ifAvailable && taken > 0) return work(null);
-    const mine = lock;
-    taken++;
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => { release = resolve; });
-    lock = { free: held, release };
-    const over = () => { if (taken > 0) taken--; release(); };
-    try { await Promise.race([mine.free, new Promise((_, reject) => { signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))); })]); }
-    catch (error) { void mine.free.then(over); throw error; }
-    try { return await work({}); } finally { over(); }
-  },
+/** One device's Web Locks: its tabs share them, another device has its own. */
+class Locks {
+  private held = new Map<string, Page | 'stuck'>();
+  private waiting: { name: string; page: Page; give: () => void }[] = [];
+  /** A page that is stuck holds it for good. */
+  stick(name: string) { this.held.set(name, 'stuck'); }
+  closed(page: Page) {
+    this.waiting = this.waiting.filter((one) => one.page !== page);
+    for (const [name, holder] of this.held) if (holder === page) this.free(name);
+  }
+  private free(name: string) { this.held.delete(name); this.next(name); }
+  private next(name: string) {
+    const first = this.held.has(name) ? undefined : this.waiting.find((one) => one.name === name);
+    if (!first) return;
+    this.waiting.splice(this.waiting.indexOf(first), 1);
+    this.held.set(name, first.page);
+    first.give();
+  }
+  request = async (name: string, { signal, ifAvailable }: { signal?: AbortSignal; ifAvailable?: boolean }, work: (lock: object | null) => Promise<void>) => {
+    const page = running.getStore()!;
+    if (ifAvailable && this.held.has(name)) return work(null);
+    await new Promise<void>((give, refuse) => {
+      const mine = { name, page, give };
+      this.waiting.push(mine);
+      signal?.addEventListener('abort', () => {
+        if (this.waiting.includes(mine)) { this.waiting.splice(this.waiting.indexOf(mine), 1); refuse(new DOMException('', 'AbortError')); }
+      });
+      this.next(name);
+    });
+    try { return await work({}); } finally { if (this.held.get(name) === page) this.free(name); }
+  };
+}
+/** Some browsers have no Web Locks. */
+let withLocks = true;
+Object.defineProperty(navigator, 'locks', { configurable: true, get: () => {
+  const page = running.getStore();
+  assert.ok(page, 'the app runs in one of the tabs');
+  return withLocks ? page.locks : undefined;
 } });
 const time = (id: string) => ({ id, seconds: 1, recordedAt: new Date(Date.UTC(2026, 11, 1) + ++clock * 1000).toISOString() });
 
@@ -58,7 +90,7 @@ function world(server?: Rows) {
   const copies = new Map<string, AccountCopy | 'newer'>();
   const hears: ((userId: string) => void)[] = [];
   const w = {
-    rows, copies, answers: true, storage: 'yes' as 'yes' | 'full' | 'blocked' | 'never',
+    rows, copies, locks: new Locks(), answers: true, storage: 'yes' as 'yes' | 'full' | 'blocked' | 'never',
     /** What a call to the storage meets, when not all is well: given up without having happened, or having happened, or slow. */
     fault: null as null | (() => 'ok' | 'lost' | 'late' | 'slow'), gone: false,
     /** Before the storage acts: may wait. */
@@ -73,10 +105,16 @@ function world(server?: Rows) {
       rows.set(user, { data: change(row.data), revision: row.revision + 1, writeId: crypto.randomUUID(), savedAt: new Date(Date.UTC(2026, 11, 1) + ++clock * 1000).toISOString() });
     },
     async tab(name = 'tab') {
-      const app = await import(`${new URL('../src/lib/persistence.ts', import.meta.url).href}?${name}-${crypto.randomUUID()}`) as App;
       /** Counts every step a page can be closed at; after `closeAt` nothing of this tab happens or is heard any more. */
-      const t = { closed: false, asleep: false, steps: 0, closeAt: Infinity, ended: null as string | null };
-      const step = async () => { if (++t.steps === t.closeAt) { t.closed = true; unlock(); } if (t.closed) await new Promise(() => {}); await Promise.resolve(); };
+      const t = { locks: w.locks, closed: false, asleep: false, steps: 0, closeAt: Infinity, ended: null as string | null };
+      const close = () => { t.closed = true; w.locks.closed(t); };
+      const within = <A extends unknown[], R>(work: (...args: A) => R) => (...args: A): R => {
+        const result = running.run(t, () => work(...args));
+        return typeof result === 'function' ? within(result as unknown as (...args: unknown[]) => unknown) as R : result;
+      };
+      const own = await import(`${new URL('../src/lib/persistence.ts', import.meta.url).href}?${name}-${crypto.randomUUID()}`) as App;
+      const app = Object.fromEntries(Object.entries(own).map(([key, value]) => [key, typeof value === 'function' ? within(value as (...args: unknown[]) => unknown) : value])) as unknown as App;
+      const step = async () => { if (++t.steps === t.closeAt) close(); if (t.closed) await new Promise(() => {}); await Promise.resolve(); };
       const stored = async <T,>(work: () => T, op?: 'read' | 'remove'): Promise<T> => {
         await step();
         if (op) await w.busy?.(op);
@@ -115,7 +153,7 @@ function world(server?: Rows) {
         }, 'remove'),
         users: () => stored(() => [...copies].flatMap(([userId, c]) => (c === 'newer' ? [] : [{ userId, email: c.email, left: c.left }]))),
         announce: (user) => { for (const hear of hears) if (hear !== mine) queueMicrotask(() => hear(user)); },
-        listen: (listener) => { mine = (user) => { if (!t.closed && !t.asleep) listener(user); }; hears.push(mine); },
+        listen: (listener) => { mine = (user) => { if (!t.closed && !t.asleep) running.run(t, () => listener(user)); }; hears.push(mine); },
       };
       let mine: ((user: string) => void) | null = null;
       const answered = async <T,>(work: () => T, op?: 'load' | 'revision' | 'save'): Promise<T> => {
@@ -162,7 +200,7 @@ function world(server?: Rows) {
         remove(id: string) { app.writeStoredValue(TIMES, JSON.stringify((JSON.parse(app.readStoredValue(TIMES) ?? '[]') as { id: string }[]).filter((t) => t.id !== id))); },
         shown: () => (JSON.parse(app.readStoredValue(TIMES) ?? '[]') as { id: string }[]).map((t) => t.id),
         get state() { return app.getPersistenceSnapshot(); },
-        close() { t.closed = true; unlock(); },
+        close,
       };
       return Object.defineProperties(t, Object.getOwnPropertyDescriptors(more)) as Opened;
     },
@@ -430,7 +468,7 @@ async function serverFirst() {
     first.add('t1'); await settle(); await drawn();
     first.close();
     if (what === 'storage' || what === 'both') w.storage = 'never';
-    if (what === 'lock' || what === 'both') { taken = 1; lock = { free: new Promise(() => {}), release: () => {} }; }
+    if (what === 'lock' || what === 'both') w.locks.stick(`cfop-account-save:${ANN}`);
     const t = await w.tab();
     const within = async (ms: number, done: () => boolean, name: string) => { const from = Date.now(); while (!done()) { assert.ok(Date.now() - from < ms, `${what}: ${name} within ${ms} ms`); await pass(5); } checks++; return Date.now() - from; };
     void t.open();
@@ -825,6 +863,25 @@ async function putBackAtRandom(runs: number, seed: number) {
   }
   faster = 1;
 }
+/** A tab closed while its save waits to be tried again is gone: it does nothing later, and the next tab's save goes at once. */
+async function closedWaiting() {
+  faster = 100;
+  const w = world();
+  const a = await w.tab().then((x) => x.open());
+  w.answers = false; a.add('t1'); await settle();
+  is([a.state.dirty, a.state.saving], [true, false], 'the save failed and waits');
+  a.close();
+  const steps = a.steps;
+  // Past its next try.
+  await pass(60); await settle();
+  is(a.steps, steps, 'a closed tab tries nothing again');
+  w.answers = true;
+  const b = await w.tab().then((x) => x.open());
+  b.add('t2'); await settle();
+  is([w.times(), b.state.dirty], [['t2', 't1'], false], 'and holds up no other tab');
+  b.close();
+  faster = 1;
+}
 /** Storage fills up between recording a time and deleting it: the old copy does not bring it back. */
 async function filledUp() {
   const w = world();
@@ -878,12 +935,11 @@ async function atRandom(runs: number, seed: number) {
  */
 async function everythingAtRandom(runs: number, seed: number) {
   faster = 2000;
-  const locks = navigator.locks;
   let deletions = 0, returned = 0;
   for (let run = 0; run < runs; run++) {
     let x = (seed + run) * 2654435761 >>> 0;
     const random = (n: number) => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
-    Object.defineProperty(navigator, 'locks', { configurable: true, value: random(2) ? locks : undefined });
+    withLocks = random(2) === 1;
     const failing = random(2) === 0, slow = random(2) ? 30 : 8;
     const first = world();
     const devices = [first, world(first.rows)].map((w) => ({ w, tabs: [] as { t: Tab; release: (() => void) | null }[] }));
@@ -955,7 +1011,7 @@ async function everythingAtRandom(runs: number, seed: number) {
     deletions += gone.size; returned += there.filter((name) => gone.has(name)).length;
     for (const { tabs } of devices) for (const { t } of tabs) t.close();
   }
-  Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+  withLocks = true;
   faster = 1;
   console.log(`  everything at random: ${runs} runs, nothing lost; ${returned} of ${deletions} deletions came back`);
   assert.ok(returned <= Math.max(3, deletions * 0.05), 'a deletion comes back seldom');
@@ -966,7 +1022,7 @@ const random = () => atRandom(RUNS, SEED);
 const allAtRandom = () => everythingAtRandom(process.argv[4] ? RUNS : Math.ceil(RUNS / 3), SEED);
 const rowsAtRandom = () => putBackAtRandom(process.argv[4] ? RUNS : Math.ceil(RUNS / 10), SEED);
 const PARTS = [
-  atOnce, firstRun, closedAtEachStep, twoTabs, badStorage, newerCopy, othersAndLeaving, deleted, held, refusedSave, lateLoad, chosenTwice, signedOutElsewhere, noRow, filledUp,
+  atOnce, firstRun, closedAtEachStep, twoTabs, badStorage, newerCopy, othersAndLeaving, deleted, held, refusedSave, lateLoad, chosenTwice, signedOutElsewhere, noRow, closedWaiting, filledUp,
   keptMeanwhile, onlyInThePage, putBack, putBackAbove, rowsAtRandom,
   serverFirst, unread, stalls, nothingChanged, random, allAtRandom,
 ];
