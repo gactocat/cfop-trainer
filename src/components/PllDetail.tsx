@@ -56,7 +56,7 @@ export function PllDetail({ pllId, view }: PllDetailProps) {
       presets={uniquePresets(PRESET_ALGORITHMS[pllId].map(splitAuf))}
       presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<PllLLView pllId={pllId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
-      player={(record, onPlayer) => <Pll3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
+      player={(record, onPlayer, onDrawn) => <Pll3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} onDrawn={onDrawn} />}
       neighbours={<CaseNeighbours practice="pll" caseId={pllId} selected={selection.ready ? selection.selected : null} figure={(id, px) => {
         const s = ready ? starredFor(id as PllId) : null;
         // As the list's card draws it.

@@ -6,8 +6,8 @@
 // where it ends or is stopped, however long. Played again from its row it
 // starts from the first move; the first step shows the case as it was, also
 // asked for as a play is about to begin; a press as the page opens is kept;
-// made
-// again (scrolled away and back) it comes back at rest, not playing; and
+// no frame is empty or faint, from the figure to a cube, or from one cube to
+// the next; made again (scrolled away and back) it comes back at rest, not playing; and
 // leaving the page takes it away. With WebGL, refused it, and with Reduce Motion.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -44,6 +44,33 @@ function watchDraws(refused: boolean) {
   } as typeof HTMLCanvasElement.prototype.getContext;
 }
 
+/** In the page: the frames in which the case's place shows neither its figure nor a whole cube. */
+function watchEmpty() {
+  const w = window as unknown as { __empty: string[] };
+  w.__empty = [];
+  /** The least opacity from a cube's drawing up to its player, through cubing.js's closed shadow roots; 0 with none. */
+  const faint = (root: ParentNode): number => {
+    let least = 0;
+    for (const element of root.querySelectorAll('*')) {
+      const inner = (element as HTMLElement & { contentWrapper?: HTMLElement }).contentWrapper?.getRootNode();
+      const own = element.matches('canvas, svg') ? 1 : inner instanceof ShadowRoot ? faint(inner) : 0;
+      let opacity = own;
+      for (let at: Element | null = element; opacity && at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+      least = Math.max(least, opacity);
+    }
+    return least;
+  };
+  const look = () => {
+    const place = document.querySelector('[data-ui="CaseDetail.cube"] > div');
+    if (place) {
+      const [figure, ...cubes] = place.children;
+      const cube = Math.max(0, ...cubes.map(faint));
+      if (getComputedStyle(figure).visibility !== 'visible' && cube < 0.99) w.__empty.push(`${Math.round(performance.now())} ms: ${cube.toFixed(2)}`);
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
 const draws = (page: Page) => page.evaluate(() => (window as unknown as { __draws: number }).__draws);
 const row = (page: Page, i = 0) => page.locator('[data-ui="AlgorithmRow.play"]').nth(i);
 const moving = async (page: Page, i = 0) => (await row(page, i).getAttribute('aria-pressed')) === 'true';
@@ -68,6 +95,7 @@ async function checkPages() {
     const { name, ...size } = screen;
     const context = await browser.newContext({ ...size, deviceScaleFactor: SHOTS ? 3 : 1, serviceWorkers: 'block', reducedMotion: way === 'reduced' ? 'reduce' : 'no-preference' });
     await context.addInitScript(watchDraws, way === 'refused');
+    await context.addInitScript(watchEmpty);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -197,6 +225,19 @@ async function checkPages() {
     await row(page, 1).click();
     await page.waitForTimeout(2500);
     assert.deepEqual([(await stands(page)).at, await moving(page, 1)], [0, false], `${where}: Home as the cube reads its algorithm`);
+
+    // A step, and the last one, with no cube on yet: the same way in.
+    for (const [button, name] of [[3, 'a step'], [4, 'the end']] as const) {
+      const fresh = await context.newPage();
+      await fresh.goto(BASE + path, { waitUntil: 'networkidle' });
+      await fresh.locator('a[data-ui="CaseDetail.practice"]').waitFor();
+      await fresh.locator('[data-ui="StepButtons"] button').nth(button).click();
+      await until(`${where}: ${name}`, async () => await fresh.locator(PLAYED).count() > 0 && (await stands(fresh)).at > 0);
+      await fresh.waitForTimeout(700);
+      assert.deepEqual(await fresh.evaluate(() => (window as unknown as { __empty: string[] }).__empty), [], `${where}: ${name}, no frame without its case`);
+      await fresh.close();
+    }
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { __empty: string[] }).__empty), [], `${where}: no frame without its case`);
 
     // The next case: its figure. The cube is gone.
     await page.locator('[data-ui="CaseNeighbours"] a').last().click();

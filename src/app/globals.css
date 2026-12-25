@@ -380,6 +380,12 @@ html[data-timer-focus] body > footer {
     opacity: calc(1 - var(--i) * 0.17);
   }
 }
+
+/* A last layer case's 3D cube as it takes the place of the case seen from above (CaseDetail). */
+@keyframes case-cube-in {
+  from { transform: scale(0.94); }
+}
+
 /* A Loader that waits a moment before it shows, so a short wait shows nothing. */
 @keyframes loader-in {
   from { opacity: 0; }

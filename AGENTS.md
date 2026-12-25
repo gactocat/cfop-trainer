@@ -73,7 +73,8 @@ once, and the picture shown before it in its colours, in Chromium and
 WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
 move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
-stays, drawing nothing, where its algorithm ends or is stopped),
+stays, drawing nothing, where its algorithm ends or is stopped, and no frame
+is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), and `verify-locale-pages.mts` (the pages under /ja, /vi
@@ -116,7 +117,8 @@ following the language shown).
   scramble), the timer and the result, built from `SolveScreens`
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
-  row's play button turns in place into a 3D cube playing that algorithm,
+  row's play button turns in place into a 3D cube playing that algorithm
+  (what is on show stays until the new cube is drawn, then goes in one frame),
   which stays where it ends or is stopped (`CasePlayback`; cubing.js's own
   control panel is never shown). Between the
   case and its algorithms, links to the cases before and after, drawn small, step through the list's

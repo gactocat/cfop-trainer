@@ -38,7 +38,8 @@ export type CaseView = 'case' | 'times' | 'time';
  * size, into a 3D cube (`player`, for that record) that plays the
  * algorithm from the case and stays, at its end or where it was stopped,
  * until the page is left; the row's play then plays it from the start
- * again, another row's plays that one instead. Under the cube, the
+ * again, another row's plays that one instead. What is on show stays until
+ * the new cube is drawn. Under the cube, the
  * solve's step buttons (StepButtons, with the ends and play / pause) step
  * it a move at a time, pausing a play, whenever it is on (the first step is
  * the case as it was); with none on, play or a step forward opens the last
@@ -54,7 +55,7 @@ export type CaseView = 'case' | 'times' | 'time';
  * from anyone with data of their own (see display-init-script.ts).
  */
 export function CaseDetail<R extends CaseAlgorithm>({
-  view = 'case', practice, caseId, name, ready, records: saved, presets, presetsPending, figure, player, neighbours, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
+  view = 'case', practice, caseId, name, ready, records: saved, presets, presetsPending, figure, player: cubeOf, neighbours, form, onAdd, onUpdate, onSetStar, onRemove, onRemoveTime,
 }: {
   view?: CaseView;
   practice: Practice;
@@ -65,8 +66,8 @@ export function CaseDetail<R extends CaseAlgorithm>({
   presets: readonly PresetAlgorithm[];
   presetsPending: boolean;
   figure: ReactNode;
-  /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`. */
-  player: (record: R, onPlayer: (player: PlayedPlayer | null) => void) => ReactNode;
+  /** The case as a 3D cube with the record's algorithm to play, which tells its player (once on the page) to `onPlayer`, and `onDrawn` once it is drawn. */
+  player: (record: R, onPlayer: (player: PlayedPlayer | null) => void, onDrawn: () => void) => ReactNode;
   /** Links to the cases before and after this one (CaseNeighbours), between the case and its algorithms. */
   neighbours: ReactNode;
   form: (props: { record: R | null; onSubmit: (algorithm: string, auf: R['auf']) => void; onCancel: () => void }) => ReactNode;
@@ -98,9 +99,9 @@ export function CaseDetail<R extends CaseAlgorithm>({
     onSetStar(id);
   };
   // The record on the 3D cube and how its playback began; the last one, for the controls with none on it.
-  const [active, setActive] = useState<{ id: string; begin: PlaybackStart } | null>(null);
+  const [active, setActive] = useState<Active | null>(null);
   const [lastId, setLastId] = useState<string | null>(null);
-  const [played, setPlayed] = useState<PlayedPlayer | null>(null);
+  const [played, setPlayed] = useState<{ cube: number; player: PlayedPlayer } | null>(null);
   const star = records.find((r) => r.isStarred) ?? null;
   // One played while the page showed the presets (preview) goes on as the saved record of the same algorithm.
   const recordOf = (id: string | null | undefined) => {
@@ -109,20 +110,38 @@ export function CaseDetail<R extends CaseAlgorithm>({
     return found ?? (preset && records.find((r) => r.algorithm === preset.algorithm && r.auf === preset.auf)) ?? null;
   };
   const playing = recordOf(active?.id);
+  const under = playing && recordOf(active?.under?.id);
+  const player = playing && played?.cube === active?.cube ? played?.player ?? null : null;
   const target = playing ?? recordOf(lastId) ?? star ?? records[0] ?? null;
   // Kept as it stands, so a cube made again (scrolled away and back) comes back so and does not play again by itself.
+  const cube = active?.cube;
   const onStand = useCallback((begin: PlaybackStart) => {
-    setActive((value) => (value && value.begin !== begin ? { ...value, begin } : value));
-  }, []);
-  const playback = useCasePlayback(playing && played, active?.begin ?? 'play', onStand, useCallback(() => setActive(null), []));
-  const open = (id: string, begin: PlaybackStart) => { setActive({ id, begin }); setLastId(id); };
+    setActive((value) => (value && value.cube === cube && value.begin !== begin ? { ...value, begin } : value));
+  }, [cube]);
+  const playback = useCasePlayback(player, active?.begin ?? 'play', onStand, useCallback(() => setActive(null), []));
+  // A cube of its own each time: what is on show stays, at rest, until that is drawn.
+  const open = (id: string, begin: PlaybackStart) => {
+    player?.pause();
+    setActive((value) => {
+      const under = value?.drawn ? { id: value.id, cube: value.cube } : value?.under ?? null;
+      return { id, begin, cube: (value?.cube ?? played?.cube ?? 0) + 1, drawn: false, under, fromFigure: !under };
+    });
+    setLastId(id);
+  };
+  const onPlayer = (cube: number, player: PlayedPlayer | null) => {
+    setPlayed((value) => (player ? { cube, player } : value?.cube === cube ? null : value));
+    // Taken off the page (scrolled away, or to be made again): the figure is back until it is drawn.
+    if (!player) setActive((value) => (value?.cube === cube ? { ...value, drawn: false } : value?.under?.cube === cube ? { ...value, under: null } : value));
+  };
+  const onDrawn = (cube: number) => setActive((value) => (value?.cube === cube ? { ...value, drawn: true, under: null } : value));
   // With no cube played the moves are not counted yet: the next step, the last or play opens the target's.
   const stepping = playing !== null && playback.ready;
   const moving = stepping ? playback.playing : active?.begin === 'play';
-  // A row's play, or its stop while it plays: stopped where it stands (not drawn yet, the figure is still there).
+  // A row's play, or its stop while it plays: stopped where it stands (not made yet, the figure is still there, or another's cube, whose place it takes at its start).
   const playRow = (id: string) => {
     if (id !== playing?.id) open(id, 'play');
     else if (stepping) (moving ? playback.toggle : playback.replay)();
+    else if (moving && under) playback.go(0);
     else if (moving) setActive(null);
     else open(id, 'play');
   };
@@ -184,16 +203,18 @@ export function CaseDetail<R extends CaseAlgorithm>({
       <Panel title={t('detail.case')} icon={<CubeIcon />}>
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
           <div className={`relative ${CASE_CUBE}`}>
-            {/* The figure stays under the 3D cube until it is drawn, so the place is never empty. */}
+            {/* The figure, or the cube played before, stays until the 3D cube is drawn and changes places with it in one frame: the place is never empty, and the two are never seen over each other. */}
             {/* The case's picture is its card's in the list, grown (CaseMorph); F2L's is drawn flat as its card until its 3D cube is drawn. */}
-            <div className={`flex size-full items-center justify-center ${playing && played ? 'invisible' : ''}`}>
+            <div className={`flex size-full items-center justify-center ${playing && (active?.drawn || under) ? 'invisible' : ''}`}>
               <CaseMorph name={caseMorphName(practice, caseId)} className={practice === 'f2l' ? 'size-full' : undefined}>{figure}</CaseMorph>
             </div>
-            {playing && (
-              <div key={playing.id} data-ui="CaseDetail.player" className="absolute inset-0">
-                {player(playing, setPlayed)}
+            {active && playing && [{ record: playing, cube: active.cube, shown: active.drawn }, ...(under && active.under ? [{ record: under, cube: active.under.cube, shown: true }] : [])].map(({ record, cube, shown }) => (
+              <div key={cube} data-ui={cube === active.cube ? 'CaseDetail.player' : undefined}
+                // From the last layer seen from above to the cube seen from its corner: it settles into its size.
+                className={`absolute inset-0 ${!shown ? 'opacity-0' : practice !== 'f2l' && cube === active.cube && active.fromFigure ? 'motion-safe:animate-[case-cube-in_140ms_ease-out]' : ''}`}>
+                {cubeOf(record, (made) => onPlayer(cube, made), () => onDrawn(cube))}
               </div>
-            )}
+            ))}
           </div>
           <StepButtons step={stepping ? playback.step : 0} last={stepCount} ends
             go={(to) => { if (playing) playback.go(to); else if (target) open(target.id, to); }}
@@ -248,6 +269,14 @@ export function CaseDetail<R extends CaseAlgorithm>({
     </div>
   );
 }
+
+/**
+ * The record on the 3D cube: how its playback began (or stands), its cube (a
+ * number, a new one for each opened), whether that is drawn, until it is the
+ * cube still on show from the one played before, and whether it takes the
+ * figure's place and not another cube's.
+ */
+interface Active { id: string; begin: PlaybackStart; cube: number; drawn: boolean; under: { id: string; cube: number } | null; fromFigure: boolean }
 
 /** A new list's records of the case (listPresets), shown before the saved list is read. */
 function presetRecords(presets: readonly PresetAlgorithm[]): CaseAlgorithm[] {

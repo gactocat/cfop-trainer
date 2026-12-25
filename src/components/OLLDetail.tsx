@@ -56,7 +56,7 @@ export function OLLDetail({ ollId, view }: OLLDetailProps) {
       presets={uniquePresets(OLL_PRESET_ALGORITHMS[ollId].map(splitAuf))}
       presetsPending={records.length === 0 && presetsUnlisted()}
       figure={<OLLLLView ollId={ollId} auf={shown.auf} algorithm={shown.algorithm} size={224} />}
-      player={(record, onPlayer) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} />}
+      player={(record, onPlayer, onDrawn) => <OLL3DPlayer algorithm={record.algorithm} auf={record.auf} className="size-full" onPlayer={onPlayer} onDrawn={onDrawn} />}
       neighbours={<CaseNeighbours practice="oll" caseId={ollId} selected={selection.ready ? selection.selected : null} figure={(id, px) => {
         const s = ready ? starredFor(id as OLLId) : null;
         // As the list's card draws it.

@@ -31,6 +31,9 @@ interface F2L3DPlayerProps {
   // the case page to play it (CasePlayback). Without it the case reads as a
   // static image, as on the grid cards and in practice.
   onPlayer?: (player: PlayedPlayer | null) => void;
+  // Told once its 3D cube has been drawn (without WebGL, drawn flat), so it
+  // can take the place of what stood for it. Not with flatUntilDrawn.
+  onDrawn?: () => void;
   // Drawn flat, as the grid's cards are (FlatCase): no WebGL, so the list
   // draws every case at once. A case the flat drawing cannot read (a
   // player's own notation) is still drawn by cubing.js.
@@ -54,6 +57,7 @@ export function F2L3DPlayer({
   uOffset = 'U0',
   className,
   onPlayer,
+  onDrawn,
   flat: flatAsked = false,
   flatUntilDrawn = false,
 }: F2L3DPlayerProps) {
@@ -74,7 +78,8 @@ export function F2L3DPlayer({
   useEffect(() => (flatUntilDrawn ? afterTransition(() => setMoved(true)) : undefined), [flatUntilDrawn]);
   // Read through a ref, so a new callback does not make a new player.
   const tell = useRef(onPlayer);
-  useEffect(() => { tell.current = onPlayer; });
+  const tellDrawn = useRef(onDrawn);
+  useEffect(() => { tell.current = onPlayer; tellDrawn.current = onDrawn; });
   const { aufDisplay: aufMode } = useAufDisplay('f2l');
   // The list's top and the slot's colours in front-right (f2l-slot.ts); the slot's place is practice's alone.
   const holding = useCaseHolding('f2l');
@@ -165,7 +170,10 @@ export function F2L3DPlayer({
     // Once: a cube that later turns flat (webgl-fallback.ts) is told again.
     let settle: (() => void) | null = null;
     // A player told to its caller is played at once (CasePlayback): its first frame is never held.
-    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...(flatUntilDrawn && { onDrawn: () => { settle ??= fadeIn(host, player, () => setDrawn3D(true)); } }) });
+    const unwatch = drawOnPage(player, { atOnce: !!tell.current, ...((flatUntilDrawn || tellDrawn.current) && { onDrawn: () => {
+      if (flatUntilDrawn) settle ??= fadeIn(host, player, () => setDrawn3D(true));
+      else tellDrawn.current?.();
+    } }) });
     (player as unknown as { experimentalStickeringMaskOrbits: unknown }).experimentalStickeringMaskOrbits = f2lStickeringMask(lastLayerFace(holding));
     host.appendChild(player);
     void recolour3DPlayer(player as unknown as import('cubing/twisty').TwistyPlayer);
