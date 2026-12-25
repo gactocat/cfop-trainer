@@ -77,9 +77,37 @@ at most), since its times carry Bluetooth's delay. The result shows:
 - No stops: Stops, Longest gap, F2L time, TPS.
 
 Under the figures, the attempt on a line in time: the beats as ticks (red
-where missed), each move a dot (green on the beat, amber off it), the stops
-shaded. Ten attempts make a session; the eleventh starts a new one, and so
-does choosing the other way of drilling, so a session is all of one way.
+where missed), each move a mark (a green dot on the beat, an amber ring off
+it), the stops shaded, and each pair's stretch named over it.
+
+Under the line, the moves in notation, a row a pair
+(`lib/drills/lookahead-moves.ts`, `DrillMoves`): each move over its mark
+from the line, a red bar for a beat without a move, and a stop as its
+seconds before the move it kept waiting, so one before a pair's first move
+starts that pair's row (the beats inside a stop have no bars of their own).
+The pairs are split as a solve's stages are, a layer at a time included,
+with the slot's two colours under the name. The moves are the drill's, one
+for each mark: two U a beat apart are two, R L together one. They are read
+as a solve's are, held as F2L Solve reads it (the scramble's holding turned
+over, the cross at the bottom; a slice turns it), and the guide band says
+which colours are at the bottom and in front. A cube reports no rotation,
+so a y on the way is not seen and the moves after it are written from the
+first holding. An attempt left before F2L is done has no result.
+
+A stop among the moves is pressed (its chevron says so) to see the cube as it
+stood then (`stopScene`, `StopCube`), to tell where to have looked: the turns
+replayed from the scramble up to the stop, worked out on the press. It is
+drawn flat (`lib/flat-state.ts`), so no 3D cube is made, held as the moves are
+written, in two views that show each side once between them: the app's usual
+one, and one from the corner opposite, from below. The pair that went in next
+(the one being made, for a stop inside a pair) has a line round its corner and
+edge and the rest is faint; a piece without a line in the front view was out
+of sight. A layer made piece by piece (LBL, M2L) shows the cube with no pair
+marked. The cube is under all the rows, in one place, so the moves stay where
+they are as stops are opened, changed and closed. An attempt whose turns do
+not replay to its stages keeps its stops as plain seconds.
+
+Ten attempts make a session; the eleventh starts a new one, and so does choosing the other way of drilling, so a session is all of one way.
 Its panel names the session's tempo (the first attempt's: "Session · 90
 BPM") and shows its attempts side by side, numbered 1 to 10, one measure a
 chart, named over it with what the colours mean: with a metronome, the

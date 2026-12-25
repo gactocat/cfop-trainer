@@ -330,6 +330,15 @@ export const SlipIcon = ({ className = 'size-4' }: { className?: string }) => (
 export const ChevronIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m9 6 6 6-6 6" /></Icon>;
 /** A chevron to a bar: to the end of moves (turned over, to the start). */
 export const SkipIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m7 6 6 6-6 6M17 6v12" /></Icon>;
+/**
+ * To the item beside this one (a record, a case, a day's report): a chevron
+ * in a circle, the previous at the left and the next at the right. Only for
+ * links between neighbours, so it is told from the header's back (a bare
+ * chevron) and the step buttons (chevrons in square buttons).
+ */
+export const NeighbourIcon = ({ side, className = 'size-5' }: { side: 'previous' | 'next'; className?: string }) => (
+  <Icon className={`${className} ${side === 'previous' ? 'rotate-180' : ''}`}><circle cx="12" cy="12" r="9" /><path d="m10.5 8 4 4-4 4" /></Icon>
+);
 /** Pause (moves playing). */
 export const PauseIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={`fill-current ${className}`}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></Icon>;
 /** An arrow round to its start: play again from the beginning. */

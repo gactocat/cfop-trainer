@@ -1,0 +1,244 @@
+// Run with Node 24, against a running app (npm run build && npm start):
+// node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts [base URL, default http://localhost:3000] [--browser=webkit]
+//
+// The public pages' copies in the languages with pages of their own
+// (PATH_LOCALES: /ja, /vi, /fr; lib/locale-path.ts, docs/i18n.md). Plain
+// requests: each is served in its language in its HTML (title, description,
+// Content-Language, the page's words) with itself as canonical, and a page and
+// its copies all name each other (hreflang, x-default the English one); the
+// sitemap lists them all; pages of someone's own data have no copy, but a
+// solve's records (noindex, unlisted), which keep the solve behind them. In a
+// browser, for each language: the URL follows the language shown (its browser
+// moves to its copy, one chosen in the settings moves there or out of it),
+// links stay in it, and a browser in another language is offered its own
+// once. A language without pages of its own stays on the English URL.
+import assert from 'node:assert/strict';
+import { chromium, webkit, type Browser, type Page } from 'playwright';
+import { caseCaption } from '@/i18n/case-captions';
+import { MESSAGES } from '@/i18n/messages';
+import { PAGE_WORDS } from '@/i18n/page-words';
+import { PATH_LOCALES, type PathLocale } from '@/i18n/path-locales';
+import { localePath, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
+import { indexedPaths } from '@/lib/site-pages';
+
+const args = process.argv.slice(2);
+const BASE = (args.find((arg) => !arg.startsWith('--')) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const engine = args.includes('--browser=webkit') ? webkit : chromium;
+const SITE = 'https://cfop.app';
+const LANGUAGES = ['en', ...PATH_LOCALES] as const;
+/** What a title and a description in each language have and no other's do. */
+const OWN: Record<PathLocale, RegExp> = {
+  ja: /[\u3040-\u30ff]/,
+  vi: /[ăđơưạảấầậắằẵếềểệịọốồổộớờởợụủứừửữựỹ]/i,
+  fr: /\b(?:algorithmes|chronomètre|cas|les|des|votre|et|politique|assistance)\b/i,
+};
+const TAG: Record<PathLocale, string> = { ja: 'ja-JP', vi: 'vi-VN', fr: 'fr-FR' };
+const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
+const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+const problems: string[] = [];
+const paths = indexedPaths();
+const titles = new Map<string, string>();
+async function check(path: string, locale: (typeof LANGUAGES)[number]) {
+  const page = localePath(path, locale);
+  const response = await fetch(`${BASE}${page}`);
+  if (response.status !== 200) { problems.push(`${page}: ${response.status}`); return; }
+  const html = await response.text();
+  const head = html.slice(0, html.indexOf('</head>'));
+  if (!head.includes(`<link rel="canonical" href="${url(page)}"/>`)) problems.push(`${page}: canonical is not itself`);
+  const alternates = [...LANGUAGES.map((language) => [language, localePath(path, language)]), ['x-default', path]]
+    .map(([language, copy]) => `<link rel="alternate" hrefLang="${language}" href="${url(copy)}"/>`);
+  if (head.match(/<link rel="alternate" hrefLang/g)?.length !== alternates.length) problems.push(`${page}: not ${alternates.length} hreflang`);
+  for (const alternate of alternates) if (!head.includes(alternate)) problems.push(`${page}: no ${alternate}`);
+  const title = unescape(/<title>([^<]*)<\/title>/.exec(head)?.[1] ?? '');
+  const description = unescape(/<meta name="description" content="([^"]*)"/.exec(head)?.[1] ?? '');
+  if (!/^[^|]+ \| CFOP Trainer$/.test(title) && !(path === '/' && title === 'CFOP Trainer')) problems.push(`${page}: title "${title}"`);
+  if (!description || description.length > 260) problems.push(`${page}: description of ${description.length}`);
+  if (path !== '/') {
+    if (titles.has(title)) problems.push(`${page}: the title of ${titles.get(title)}`);
+    titles.set(title, page);
+  }
+  if (!head.includes(`<meta property="og:locale" content="${PAGE_WORDS[locale].ogLocale}"/>`)) problems.push(`${page}: og:locale`);
+  const [, list, id] = /^\/(pll|oll|f2l)\/(.+)$/.exec(path) ?? [];
+  if (list) {
+    const caption = caseCaption(list as 'pll', decodeURIComponent(id), locale);
+    if (!caption || !unescape(html).includes(`>${caption}</p>`)) problems.push(`${page}: its caption is not in its HTML`);
+  }
+  if (locale === 'en') {
+    for (const [language, own] of Object.entries(OWN)) if (own.test(title + description)) problems.push(`${page}: ${language} in the English page's title or description`);
+    return;
+  }
+  if (response.headers.get('content-language') !== locale) problems.push(`${page}: no Content-Language: ${locale}`);
+  if (!head.includes(`<meta http-equiv="content-language" content="${locale}"/>`)) problems.push(`${page}: no content-language meta`);
+  if (!OWN[locale].test(description)) problems.push(`${page}: the description is not in ${locale}`);
+  if (path !== '/' && !OWN[locale].test(title)) problems.push(`${page}: the title is not in ${locale}`);
+}
+const pages = paths.flatMap((path) => LANGUAGES.map((locale) => [path, locale] as const));
+await Promise.all(Array.from({ length: 8 }, async () => { for (let next = pages.pop(); next; next = pages.pop()) await check(...next); }));
+
+for (const locale of PATH_LOCALES) {
+  for (const path of ['/stats', '/account', '/pll/random', '/pll/T/times', '/pll/T/practice', '/s', '/pll/X', '/solve/oh']) {
+    const { status } = await fetch(`${BASE}/${locale}${path}`);
+    if (status !== 404) problems.push(`/${locale}${path}: ${status}, not 404`);
+  }
+  // A solve's records have a copy, so the solve stays behind them, but unlisted.
+  for (const path of UNLISTED_LOCALE_PATHS) {
+    const page = localePath(path, locale);
+    const response = await fetch(`${BASE}${page}`);
+    if (response.status !== 200) { problems.push(`${page}: ${response.status}`); continue; }
+    const head = (await response.text()).split('</head>')[0];
+    if (!head.includes('<meta name="robots" content="noindex, follow"/>')) problems.push(`${page}: not noindex`);
+    if (head.includes('hrefLang')) problems.push(`${page}: hreflang on an unlisted page`);
+    if (!head.includes(`<link rel="canonical" href="${url(page)}"/>`)) problems.push(`${page}: canonical is not itself`);
+  }
+}
+for (const path of ['/xx', '/xx/pll', '/es', '/zh-Hans/pll', '/en']) {
+  const { status } = await fetch(`${BASE}${path}`);
+  if (status !== 404) problems.push(`${path}: ${status}, not 404`);
+}
+const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc);
+assert.equal(new Set(locs).size, locs.length, 'the sitemap lists a page twice');
+assert.deepEqual(new Set(locs), new Set(paths.flatMap((path) => LANGUAGES.map((locale) => url(localePath(path, locale))))), 'the sitemap lists each page in each language');
+assert.equal([...sitemap.matchAll(/<xhtml:link rel="alternate"/g)].length, locs.length * (LANGUAGES.length + 1), 'the sitemap names each page\'s alternates');
+assert.deepEqual(problems.slice(0, 20), [], `${problems.length} problems with the pages in ${LANGUAGES.join(', ')}`);
+console.log(`ok: ${paths.length} pages in ${LANGUAGES.join(', ')}, ${locs.length} in the sitemap`);
+
+async function open(browser: Browser, locale: string, path: string, chosen?: string): Promise<Page> {
+  const context = await browser.newContext({ locale, viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
+  if (chosen) await context.addInitScript((value) => { if (!localStorage.getItem('pll-app:locale:v1')) localStorage.setItem('pll-app:locale:v1', value); }, chosen);
+  const page = await context.newPage();
+  await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+  return page;
+}
+const offer = (page: Page) => page.locator('[data-ui="LocaleOffer"] button').first();
+const offered = (page: Page) => page.locator('[data-ui="LocaleOffer"]').isVisible();
+const heading = (page: Page) => page.locator('main h1').first().textContent();
+const lang = (page: Page) => page.evaluate(() => document.documentElement.lang);
+const at = (page: Page) => new URL(page.url()).pathname;
+const mark = (page: Page) => page.evaluate(() => { (window as unknown as { __clientMove: boolean }).__clientMove = true; });
+const marked = (page: Page) => page.evaluate(() => (window as unknown as { __clientMove?: boolean }).__clientMove === true);
+const listHeading = (locale: keyof typeof MESSAGES) => MESSAGES[locale]['pll.grid.title'];
+
+async function language(browser: Browser, locale: PathLocale) {
+  // Nothing chosen, a browser in the language: an English URL moves to its copy, in place.
+  let page = await open(browser, TAG[locale], '/pll');
+  await page.waitForURL(`${BASE}/${locale}/pll`);
+  assert.equal(await lang(page), locale);
+  assert.equal(await heading(page), listHeading(locale));
+  assert.equal(await offered(page), false, `a ${locale} browser is offered another language`);
+  // Its links stay in the language.
+  await mark(page);
+  await page.locator(`a[href="/${locale}/pll/T"]`).first().click();
+  await page.waitForURL(`${BASE}/${locale}/pll/T`);
+  assert.ok(await marked(page), `a link under /${locale} loaded the page again`);
+  await page.context().close();
+
+  // Nothing chosen, an English browser: the copy stays in its language.
+  page = await open(browser, 'en-US', `/${locale}/pll`);
+  await page.waitForTimeout(500);
+  assert.equal(at(page), `/${locale}/pll`);
+  assert.equal(await heading(page), listHeading(locale));
+  assert.equal(await offer(page).textContent(), 'View in English');
+  // The offer chooses English, as the settings do, and leads to the English page.
+  await offer(page).click();
+  await page.waitForURL(`${BASE}/pll`);
+  assert.equal(await heading(page), listHeading('en'));
+  assert.equal(await page.evaluate(() => localStorage.getItem('pll-app:locale:v1')), 'en');
+  // Chosen, so the copy leads back to English.
+  await page.goto(`${BASE}/${locale}/oll`, { waitUntil: 'networkidle' });
+  await page.waitForURL(`${BASE}/oll`);
+  await page.context().close();
+
+  // A browser in the language on another language's copy: offered its own, which leads to its own copy.
+  const other = PATH_LOCALES[(PATH_LOCALES.indexOf(locale) + 1) % PATH_LOCALES.length];
+  page = await open(browser, TAG[locale], `/${other}/pll/T`);
+  assert.equal(await offer(page).textContent(), MESSAGES[locale]['settings.language.viewIn']);
+  assert.equal(at(page), `/${other}/pll/T`);
+  await offer(page).click();
+  await page.waitForURL(`${BASE}/${locale}/pll/T`);
+  assert.equal(await offered(page), false, 'still offered once chosen');
+  await page.context().close();
+
+  // The offer closed, it stays closed in this browser.
+  page = await open(browser, TAG[locale], `/${other}/pll/T`);
+  await page.locator('[data-ui="LocaleOffer"] button[aria-label]').click();
+  assert.equal(await offered(page), false, 'the offer did not close');
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.equal(await offered(page), false, 'the closed offer came back');
+  assert.equal(at(page), `/${other}/pll/T`);
+  await page.context().close();
+
+  // The language chosen in an English browser: the English URL and another language's move to its copy.
+  page = await open(browser, 'en-US', '/solve/cfop', locale);
+  await page.waitForURL(`${BASE}/${locale}/solve/cfop`);
+  assert.equal(await offered(page), false, 'offered though a language is chosen');
+  await page.goto(`${BASE}/${other}/f2l`, { waitUntil: 'networkidle' });
+  await page.waitForURL(`${BASE}/${locale}/f2l`);
+  await page.context().close();
+
+  // A solve stays behind its records (KeptScreen): timed with the keyboard,
+  // its result is there again on the way back.
+  page = await open(browser, TAG[locale], `/${locale}/solve/cfop`);
+  await mark(page);
+  const records = page.locator(`#header-actions a[href="/${locale}/solve/cfop/records"]`);
+  for (let attempt = 0; attempt < 3 && await records.count() === 0; attempt++) {
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(600);
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(800);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(1200);
+  }
+  const result = await page.locator('main').innerText();
+  await records.click();
+  await page.waitForURL(`${BASE}/${locale}/solve/cfop/records`);
+  await page.goBack();
+  await page.waitForURL(`${BASE}/${locale}/solve/cfop`);
+  await page.waitForTimeout(800);
+  assert.ok(await marked(page), 'the records loaded the page again');
+  assert.equal(await page.locator('main').innerText(), result, 'the solve was not kept behind its records');
+  await page.context().close();
+}
+
+const browser = await engine.launch();
+try {
+  // The languages side by side, each in contexts of its own: CI has little time to spare.
+  const checks = PATH_LOCALES.map((locale) => language(browser, locale));
+
+  // A language with no pages of its own: on the English URL, in its words, and offered them elsewhere.
+  checks.push(...([['es-ES', 'es'], ['zh-CN', 'zh-Hans']] as const).map(async ([tag, locale]) => {
+    const page = await open(browser, tag, '/pll');
+    await page.waitForTimeout(500);
+    assert.equal(at(page), '/pll');
+    assert.equal(await heading(page), listHeading(locale));
+    await page.goto(`${BASE}/fr/pll`, { waitUntil: 'networkidle' });
+    assert.equal(at(page), '/fr/pll');
+    await offer(page).click();
+    await page.waitForURL(`${BASE}/pll`);
+    assert.equal(await heading(page), listHeading(locale));
+    await page.context().close();
+  }));
+  await Promise.all(checks);
+
+  // A language the app lacks: offered English.
+  const german = await open(browser, 'de-DE', '/vi');
+  assert.equal(await offer(german).textContent(), 'View in English');
+  await german.context().close();
+
+  // The settings' Language on the top page: each language's copy, and back.
+  const page = await open(browser, 'ja-JP', '/ja');
+  await mark(page);
+  for (const locale of ['en', ...PATH_LOCALES, 'es', 'ja'] as const) {
+    await page.locator('[data-ui="Select"] select').first().selectOption(locale);
+    await page.waitForURL(`${BASE}${localePath('/', locale)}`);
+    await page.waitForFunction((value) => document.documentElement.lang === value, locale);
+  }
+  assert.ok(await marked(page), 'a language chosen loaded the page again');
+  await page.context().close();
+} finally {
+  await browser.close();
+}
+console.log('ok: the URL follows the language shown');

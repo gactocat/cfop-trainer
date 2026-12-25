@@ -26,8 +26,8 @@ export const LOCALE_PENDING_ATTRIBUTE = 'data-locale-pending';
  * is hidden and the Loader shown; see globals.css.
  */
 /**
- * Set on <html> while a page under /ja keeps its line for a browser in another
- * language (LocaleOffer), from the first paint (display-init-script.ts); its
+ * Set on <html> while a page under /ja (or another language's) keeps its line for a
+ * browser in another language (LocaleOffer), from the first paint (display-init-script.ts); its
  * close, kept on the device only.
  */
 export const LOCALE_OFFER_ATTRIBUTE = 'data-locale-offer';

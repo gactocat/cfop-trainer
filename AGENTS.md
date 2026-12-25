@@ -6,7 +6,8 @@ Optional Supabase accounts (email/password; Google and Apple behind
 `NEXT_PUBLIC_AUTH_GOOGLE` / `NEXT_PUBLIC_AUTH_APPLE`, `lib/oauth.ts`,
 `docs/auth/google-apple-setup.md`; the app signs in natively in
 `NativeBridge.swift` and hands Supabase the ID token) save user data to PostgreSQL through
-Auth and an ownership-checked RPC; account data is held only in client memory.
+Auth and an ownership-checked RPC, with a copy on the device until sign-out so
+the app opens and works offline (`docs/accounts.md`).
 Next.js has seven API routes: `/api/supabase-keepalive`, a read-only request
 that Vercel Cron (`vercel.json`) sends so the Free Supabase project does not
 pause, `/api/dev-note`, which passes a developer-mode note on to a webhook,
@@ -48,8 +49,9 @@ npm run ios:open      # open the native project in Xcode
 There is no test suite. Before finishing a change, run `npm run check` and
 verify the affected screen in the browser; `npm run build` is what Vercel runs.
 CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
-`scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` on a
-build with a stand-in Supabase, and browser checks against the
+`scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
+`verify-offline-account.mts` (also on the iOS web files) on builds with a
+stand-in Supabase, and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' Select and
 Random in the header, opened directly and from the top page),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -66,15 +68,19 @@ without an error), `verify-cube-look.mts` (the 3D cubes' look: raised and
 lit on a GPU, flat and unlit on a software renderer, each shader compiled
 once, in Chromium and WebKit), `verify-flat-player.mts` (without WebGL a
 3D cube is drawn flat, sticker for sticker the same as the 3D one after each
-move, and WebGL asked for once), and `verify-ja-pages.mts` (the pages under /ja: Japanese
-in their HTML, hreflang and the sitemap, and the URL following the language
-shown).
+move, and WebGL asked for once), `verify-case-playback.mts` (a case's 3D cube
+stays, drawing nothing, where its algorithm ends or is stopped),
+`verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
+swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
+under the pointer), and `verify-locale-pages.mts` (the pages under /ja, /vi
+and /fr: their language in their HTML, hreflang and the sitemap, and the URL
+following the language shown).
 
 ## Layout
 
 - `src/app/` — routes. `/` (home), `/pll`, `/pll/[id]`, `/f2l`, `/f2l/[id]`,
-  `/oll`, `/oll/[id]`, the public pages' Japanese copies under `/ja`
-  (`src/app/ja/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
+  `/oll`, `/oll/[id]`, the public pages' copies under `/ja`, `/vi` and `/fr`
+  (`src/app/[locale]/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
   (`/pll/random/session`), a case's times (`/pll/[id]/times`) and one of them
@@ -106,15 +112,20 @@ shown).
   scramble), the timer and the result, built from `SolveScreens`
   (`PracticeScreens`, `ModeSolve`). The three case pages share one layout
   (`CaseDetail`, `AlgorithmRow`): the case as its list draws it, which a
-  row's play button turns in place into a 3D cube playing that algorithm
-  (`CasePlayback`; cubing.js's own control panel is never shown). Between the
+  row's play button turns in place into a 3D cube playing that algorithm,
+  which stays where it ends or is stopped (`CasePlayback`; cubing.js's own
+  control panel is never shown). Between the
   case and its algorithms, links to the cases before and after, drawn small, step through the list's
   selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`).
   A solve's result, a solve's page and a practice time's page have, at their
   top, links to the records beside them in their list (older at the left,
   newer at the right, its order and favourites filter, no wrapping round;
-  `RecordNeighbours`, `SolveNeighbours`). A solve's
-  3D cube is stepped with `CubeSteps` (`StepButtons`). Every cube has one
+  `RecordNeighbours`, `SolveNeighbours`). Links to an item's neighbours all
+  carry `NeighbourIcon` (`ui.tsx`), used for nothing else. A solve's
+  3D cube is stepped with `CubeSteps` (`StepButtons`), and a replay's timeline
+  is pressed and dragged through `useReplaySeek` / `useSeekGesture`
+  (`lib/replay-seek.ts`; measure a pointer against `getBoundingClientRect()`,
+  never `clientWidth`: results are drawn with CSS `zoom`). Every cube has one
   look: the lists draw a case flat (`FlatCase`, `lib/flat-cube.ts`, no
   WebGL; an F2L case in the 3D player's view, `playerProjector`; `scripts/verify-flat-cube.mts` checks it reads algorithms as
   cubing.js does), and every 3D cube is set in the same look by `drawOnPage`
@@ -131,7 +142,10 @@ shown).
 - `src/lib/` — stores and pure helpers. Stores follow one pattern: a module
   with `getSnapshot` / `getServerSnapshot` / `subscribe` / `mutate`, a cached
   value, and a `localStorage` key prefixed `pll-app:` with a `:v1` suffix.
-  `persistence.ts` selects guest storage or account memory plus database writes.
+  `persistence.ts` selects guest storage or account memory plus database writes;
+  `account-copy.ts` keeps the account's copy on the device (IndexedDB) and
+  `account-merge.ts` merges two devices' changes by record: a new key in the
+  account document, or a new record shape, needs its rule there.
   Hooks consume them via `useSyncExternalStore`. Where PLL and F2L need the
   same store shape, build both from a factory (`selection-presets-store.ts`)
   instead of copying the module. Every case's preset algorithms are listed
@@ -402,7 +416,9 @@ shown).
   text left in English). The first visit takes the browser's language when
   the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
   kept in step with `lib/display-init-script.ts`); the settings' Language
-  changes it. The public pages are also prerendered in Japanese under `/ja`,
+  changes it. The public pages are also prerendered in Japanese, Vietnamese and
+  French under `/ja`, `/vi` and `/fr` (`PATH_LOCALES` in `i18n/path-locales.ts`,
+  their titles and descriptions in `i18n/page-words*.ts`, server only),
   and the URL follows the language shown (`docs/i18n.md`): import `Link` from
   `@/components/LocaleLink` and `usePathname` / `useRouter` from
   `@/hooks/useAppNavigation`, never from `next/link` / `next/navigation`. Headers, buttons and screen

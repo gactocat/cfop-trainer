@@ -148,7 +148,9 @@ export async function recolour3DPlayer(player: TwistyPlayer): Promise<void> {
     if (root && hintsSet.size < HINT_KINDS) recolour(root);
   })) as unknown as NodeLike;
   recolour(root);
-  player.timestamp = 'start';
+  // A player already played or gone to a step (CasePlayback) is drawn again where it is, not set back to its start.
+  if (await player.experimentalModel.timestampRequest.get() === 'auto') player.timestamp = 'start';
+  else for (const vantage of await player.experimentalCurrentVantages()) vantage.scheduleRender();
 }
 
 // Every cube's look, beside its colours (see drawOnPage).

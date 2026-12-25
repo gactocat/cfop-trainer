@@ -335,15 +335,14 @@ let halted = false;
 
 /**
  * Whose solves are kept now. A solve page is open before the account has
- * loaded, so until then the session on this device says who is signed in,
- * also where the app goes on as a guest's because the session could not be
- * renewed (opened offline). Only that user's own session can send them.
+ * loaded, so until then the session on this device says who is signed in.
+ * Only that user's own session can send them.
  */
 function solveSource(): SolveSource {
   const { mode, userId, error } = getPersistenceSnapshot();
   if (userId) return { kind: mode === 'account' ? 'account' : 'waiting', userId };
   const stored = storedUserId();
-  if (stored) return { kind: mode === 'guest' ? 'account' : 'waiting', userId: stored };
+  if (stored) return { kind: 'waiting', userId: stored };
   if (mode === 'guest') return { kind: 'device' };
   return { kind: 'waiting', userId: error ? null : undefined };
 }
@@ -353,8 +352,7 @@ function follow() {
   const source = solveSource();
   library.setSource(source);
   videoLibrary.setSource(source);
-  // An attempt is kept where its time is: on the device while the app goes on as a guest's.
-  practiceLibrary.setSource(getPersistenceSnapshot().mode === 'guest' ? { kind: 'device' } : source);
+  practiceLibrary.setSource(source);
   lookBackOnce();
 }
 
@@ -467,6 +465,17 @@ export const deleteSolve = (event: SolveEvent, record: Pick<SolveRecord, 'id' | 
 export const importDeviceSolves = (event: SolveEvent) => library.importDevice(event);
 export const declineSolveImport = (event: SolveEvent) => library.declineImport(event);
 export const retrySolveSync = (event: SolveEvent) => library.retry(event);
+
+/** What waits for an account that is gone: onto this device as a guest's, or dropped. */
+export async function settleWaitingSolves(userId: string, how: 'keep' | 'drop'): Promise<void> {
+  const settle = async <R extends LibraryRecord>(waiting: Pick<SyncMemory<R>, 'readOutbox' | 'writeOutbox'>, to: DeviceSolves<R> | null) => {
+    if (how === 'keep' && to) for (const record of Object.values(waiting.readOutbox(userId).upserts)) await to.put(record);
+    waiting.writeOutbox(userId, EMPTY_OUTBOX);
+  };
+  await settle(memory, device);
+  await settle(practiceMemory, deviceSolves(parsePracticeSolve));
+  await settle(videoMemory, videoDevice);
+}
 
 /** After a failed reset: the solves follow sign-in again. */
 export function resumeSolveSync() {

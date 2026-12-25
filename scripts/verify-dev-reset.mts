@@ -119,7 +119,7 @@ fail = true;
 await assert.rejects(resetEverything());
 assert.equal(local.getItem(ALGORITHMS), '[{"id":"old"}]');
 assert.equal(session.getItem('pll-app:session'), 'x');
-assert.equal(server.data[SETTINGS], '{"theme":"dark"}');
+assert.equal(JSON.parse(server.data[SETTINGS]).theme, 'dark');
 fail = false;
 
 // Offline: not writable, so it rejects before anything is touched.

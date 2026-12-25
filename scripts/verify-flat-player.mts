@@ -46,6 +46,9 @@ function standIn(gl: Gl) {
   } as typeof HTMLCanvasElement.prototype.getContext;
 }
 
+/** A case's page is shown with its saved list (Timer is a link then): before it the rows are the presets', soon taken away. */
+const listed = (page: Page, path: string) => page.locator(`a[data-ui="CaseDetail.practice"][href*="${path}/"]`).waitFor();
+
 async function open(browser: Browser, gl: Gl, path: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block', locale: 'en-US' });
   await context.addInitScript(standIn, gl);
@@ -57,6 +60,7 @@ async function open(browser: Browser, gl: Gl, path: string) {
     if (/\/_next\/static\/.*\.js/.test(response.url()) && (await response.text().catch(() => '')).includes('turned-by-dragging')) chunks.push(response.url());
   });
   await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+  if (/^\/(pll|oll|f2l)\//.test(path)) await listed(page, path);
   return { context, page, errors, chunks };
 }
 
@@ -118,7 +122,10 @@ async function colours(page: Page): Promise<string[]> {
 }
 
 /** Presses `target` by its own click: Playwright's WebKit finds the page's root over every button of a case's page. */
-const press = (target: Locator) => target.evaluate((element) => (element as HTMLElement).click());
+const press = (target: Locator) => target.evaluate((element) => {
+  if (!element.isConnected) throw new Error('pressed something no longer on the page');
+  (element as HTMLElement).click();
+});
 const next = (page: Page) => page.locator('[data-ui="StepButtons"] button').nth(3);
 /** Where the cube stands in its algorithm, on cubing.js's own timeline. */
 const timeOf = (page: Page) => page.evaluate(async (selector) => {
@@ -209,6 +216,7 @@ async function askedOnce(browser: Browser, name: string) {
   await page.evaluate(() => { (window as unknown as { __kept: boolean }).__kept = true; });
   await press(page.locator('[data-ui="CaseNeighbours"] a').last());
   await page.waitForURL(/\/pll\/Ab/);
+  await listed(page, '/pll/Ab');
   await press(page.locator('[data-ui="AlgorithmRow.play"]').first());
   await waitFlat(page, `${name} next case`);
   await press(page.locator('[data-ui="HeaderTitle"] a, header a').first());

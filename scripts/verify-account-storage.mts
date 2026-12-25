@@ -71,6 +71,8 @@ assert.equal(server!.data['pll-app:locale:v1'], 'en');
 assert.deepEqual(guestData(guest), guestData(originalGuest), 'account changes never touch guest data');
 assert.equal(JSON.parse(guest.get('cfop:solve-import:v1') ?? '{}')['user-a'], 'wanted', 'importing device data brings the solves in too');
 
+// Without a copy on the device (no IndexedDB here), read-only without a
+// connection; with one: verify-account-copy.mts.
 setStorageOnline(false);
 assert.equal(canWriteData(), false);
 assert.throws(() => store.mutate(() => [999]), /read-only/);
@@ -121,16 +123,19 @@ await tick();
 assert.equal(server!.data[key], '[4,5]');
 assert.equal(getPersistenceSnapshot().dirty, false);
 
-// A concurrent device write is never silently replaced.
-server!.revision++;
-server!.writeId = crypto.randomUUID();
-server!.data[key] = '[10]';
+// A concurrent device write is merged with this one, without a word (the
+// rules: verify-account-merge.mts).
+const locale = 'pll-app:locale:v1';
+server = { data: { ...server!.data, [locale]: 'fr' }, revision: server!.revision + 1, writeId: crypto.randomUUID() };
 store.mutate(() => [6]);
 await tick();
-assert.equal(getPersistenceSnapshot().error, 'conflict');
-assert.equal(server!.data[key], '[10]');
+assert.equal(getPersistenceSnapshot().error, null);
+assert.deepEqual([server!.data[key], server!.data[locale]], ['[6]', 'fr'], 'both devices\' changes are saved');
+assert.equal(getLocale(), 'fr');
+// Reload server data takes what is new there.
+server = { data: { ...server!.data, [locale]: 'en' }, revision: server!.revision + 1, writeId: crypto.randomUUID() };
 await reloadAccount();
-assert.deepEqual(store.getSnapshot(), [10]);
+assert.equal(getLocale(), 'en');
 assert.equal(getPersistenceSnapshot().dirty, false);
 
 // A late response from a previous account cannot rehydrate its data.
@@ -184,4 +189,4 @@ assert.deepEqual(guestData(guest), guestData(originalGuest));
 assert.throws(() => parseAccountData({ 'unrelated-secret': 'no' }));
 assert.throws(() => parseAccountData({ [key]: [] }));
 activateGuestStorage();
-console.log(`Verified guest/account isolation, import, locale/presets, offline guard, retries, serial writes, conflicts and stale responses (${saveCount} save attempts).`);
+console.log(`Verified guest/account isolation, import, locale/presets, offline guard, retries, serial writes, merged conflicts and stale responses (${saveCount} save attempts).`);

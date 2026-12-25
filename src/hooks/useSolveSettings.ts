@@ -17,7 +17,7 @@ import type { SolveEvent } from '@/lib/solve/solve-record';
 export function useSolveSettings(event: SolveEvent): SolveSettings & {
   /** The scramble's holding as a frame. */
   frame: Frame;
-  /** False while the settings cannot be saved (an account offline). */
+  /** False while the settings cannot be saved (an account offline, with no room for its copy). */
   writable: boolean;
   set: (patch: Partial<SolveSettings>) => void;
 } {

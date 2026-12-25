@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from '@/hooks/useAppNavigation';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useMounted } from '@/hooks/useMounted';
@@ -19,17 +19,21 @@ import {
   clampTempo, drillMoves, PASS_ON_BEAT, readLookahead, readMetronome, TEMPO_MAX, TEMPO_MIN, TEMPO_STEP,
   type DrillMove, type LookaheadReading, type MetronomeReading, type TimedQuarter,
 } from '@/lib/drills/lookahead';
+import { drillParts, stopScene, type DrillPart } from '@/lib/drills/lookahead-moves';
 import { keepAudioAwake, startMetronome, type Metronome } from '@/lib/drills/metronome';
 import { holdPlayback } from '@/lib/drills/playback-session';
 import { invertAlg } from '@/lib/invert-alg';
 import { isNativeApp } from '@/lib/native';
 import { formatTps } from '@/lib/shown-time';
-import { FACE_COLOUR } from '@/lib/smart-cube/holding';
+import { FACE_COLOUR, frameColours, oppositeColour, type ColourHolding } from '@/lib/smart-cube/holding';
 import { subscribeTurns } from '@/lib/smart-cube-store';
 import { scrambleState } from '@/lib/solve/scramble';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
+import { recordFrame, type SolveRecord } from '@/lib/solve/solve-record';
+import { recordStageColours, recordStageSlots, type StageColours } from '@/lib/solve/stage-colours';
 import { DEFAULT_MODE_CROSS } from '@/lib/solve/solve-modes';
 import { remainingGuide } from '@/lib/test-cube-hints';
+import { COLOUR_LABEL } from '../CubeColourMark';
 import { Figure, Figures } from '../Figure';
 import { cubeSolveStatus, DigitsArea, ScrambleHead, SolveFrame, useNow } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
@@ -39,6 +43,7 @@ import { TimerDigits } from '../TimerDigits';
 import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
+import { DrillMoves } from './DrillMoves';
 import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
 
 // The F2L lookahead drill (developer mode only for now, docs/drills.md):
@@ -78,6 +83,13 @@ interface Result {
   moves: DrillMove[];
   reading: LookaheadReading;
   attempt: LookaheadAttempt;
+  /** The moves in notation by pair, and each pair's slot; null when they cannot be told. */
+  parts: DrillPart[] | null;
+  colours: StageColours;
+  /** The attempt as F2L Solve would keep it, to tell the cube at a stop from; null when its turns do not replay. */
+  record: SolveRecord | null;
+  /** How the cube is held in the notation. */
+  held: ColourHolding;
 }
 
 function LookaheadScreens() {
@@ -139,7 +151,7 @@ function LookaheadScreens() {
           ...(metro ? { bpm: metro.bpm, onBeatShare: metro.onBeatShare, missed: metro.missedCount, passed: metro.passed } : {}),
         };
         addLookaheadAttempt(attempt);
-        setResult({ moves, reading, attempt });
+        setResult({ moves, reading, attempt, parts: drillParts(record, moves, reading), colours: recordStageColours(record), record: recordStageSlots(record) && record, held: frameColours(recordFrame(record)) });
       }, 0);
     },
   });
@@ -202,6 +214,12 @@ function LookaheadScreens() {
     </div>
   );
 
+  // The cube at a stop, worked out as one is pressed.
+  const sceneOf = useMemo(() => {
+    const record = result?.record;
+    return record ? (before: number, stage: DrillPart['stage']) => stopScene(record, result.moves, before, stage) : null;
+  }, [result]);
+
   if (!mounted) return null;
 
   const guide = mode === 'metronome' ? USE_GUIDES.lookaheadMetronome : USE_GUIDES.lookaheadFlow;
@@ -221,7 +239,7 @@ function LookaheadScreens() {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
       <div data-ui="LookaheadDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
-        <ResultGuide reading={result.reading} />
+        <ResultGuide reading={result.reading} held={result.parts && result.held} pressed={result.record !== null && result.reading.stops.length > 0} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -229,7 +247,8 @@ function LookaheadScreens() {
         )}
         <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
           <ResultFigures reading={result.reading} />
-          <DrillTimeline moves={result.moves} reading={result.reading} />
+          <DrillTimeline moves={result.moves} reading={result.reading} parts={result.parts} />
+          {result.parts && <DrillMoves parts={result.parts} colours={result.colours} sceneOf={sceneOf} />}
           <Verdict reading={result.reading} onTempo={setTempo} />
           {!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
@@ -328,18 +347,21 @@ function OnBeatHero({ share }: { share: number }) {
   );
 }
 
-/** What the result's figures mean. */
-function ResultGuide({ reading }: { reading: LookaheadReading }) {
+/** What the result's figures mean, how its moves are written (`held`) and what a stop shows (`pressed`: there is one to press). */
+function ResultGuide({ reading, held, pressed }: { reading: LookaheadReading; held: ColourHolding | null; pressed: boolean }) {
+  const { t } = useT();
   const metro = 'beats' in reading;
+  const params = held ? { bottom: t(COLOUR_LABEL[oppositeColour(held.top)]), front: t(COLOUR_LABEL[held.front]) } : undefined;
+  const moves = held ? [['Moves', 'drillGuide.lookahead.moves'] as const, ...(pressed ? [['Stop', 'drillGuide.lookahead.stop'] as const] : [])] : [];
   return metro ? (
-    <DrillResultGuide summary={'drillGuide.lookahead.result.metronome'} rows={[
+    <DrillResultGuide summary={'drillGuide.lookahead.result.metronome'} params={params} rows={[
       ['On beat', 'drillGuide.lookahead.onBeat'], ['Missed', 'drillGuide.lookahead.missed'],
-      ['Longest gap', 'drillGuide.lookahead.gap'], ['F2L', 'drillGuide.lookahead.f2l'],
+      ['Longest gap', 'drillGuide.lookahead.gap'], ['F2L', 'drillGuide.lookahead.f2l'], ...moves,
     ]} />
   ) : (
-    <DrillResultGuide summary={'drillGuide.lookahead.result.flow'} rows={[
+    <DrillResultGuide summary={'drillGuide.lookahead.result.flow'} params={params} rows={[
       ['Stops', 'drillGuide.lookahead.stops'], ['Longest gap', 'drillGuide.lookahead.gap'],
-      ['F2L', 'drillGuide.lookahead.f2l'], ['TPS', 'drillGuide.tps'],
+      ['F2L', 'drillGuide.lookahead.f2l'], ['TPS', 'drillGuide.tps'], ...moves,
     ]} />
   );
 }

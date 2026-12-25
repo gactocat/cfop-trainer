@@ -4,7 +4,7 @@ import Link from '@/components/LocaleLink';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
-import { jaCaseSummary } from '@/i18n/ja-pages';
+import { caseCaption } from '@/i18n/case-captions';
 import type { CaseAlgorithm, PresetAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
 import { forgetCubeRecords } from '@/lib/forget-cube-records';
@@ -36,12 +36,13 @@ export type CaseView = 'case' | 'times' | 'time';
  * an F2L case as a still 3D cube); the case's algorithms (Panel, named
  * Algorithms; Add at its right), the starred first. A row's play button turns the figure, in its place and at its
  * size, into a 3D cube (`player`, for that record) that plays the
- * algorithm from the case; a stop, the end of it or another row's play
- * brings the figure back or plays that one instead. Under the cube, the
+ * algorithm from the case and stays, at its end or where it was stopped,
+ * until the page is left; the row's play then plays it from the start
+ * again, another row's plays that one instead. Under the cube, the
  * solve's step buttons (StepButtons, with the ends and play / pause) step
- * it a move at a time, pausing a play, whenever it is on; with none on,
- * play or a step forward opens the last played (or the starred). Once
- * they are used the cube stays at its end until it is stopped. `records` are the
+ * it a move at a time, pausing a play, whenever it is on (the first step is
+ * the case as it was); with none on, play or a step forward opens the last
+ * played (or the starred). `records` are the
  * case's, in the order shown; `form` is the case's algorithm form, empty
  * to add one or filled to edit one.
  *
@@ -101,12 +102,30 @@ export function CaseDetail<R extends CaseAlgorithm>({
   const [lastId, setLastId] = useState<string | null>(null);
   const [played, setPlayed] = useState<PlayedPlayer | null>(null);
   const star = records.find((r) => r.isStarred) ?? null;
-  const playing = records.find((r) => r.id === active?.id) ?? null;
-  const target = playing ?? records.find((r) => r.id === lastId) ?? star ?? records[0] ?? null;
-  const playback = useCasePlayback(playing && played, active?.begin ?? 'play', useCallback(() => setActive(null), []));
+  // One played while the page showed the presets (preview) goes on as the saved record of the same algorithm.
+  const recordOf = (id: string | null | undefined) => {
+    const found = records.find((r) => r.id === id);
+    const preset = found ? null : shownPresets.find((r) => r.id === id);
+    return found ?? (preset && records.find((r) => r.algorithm === preset.algorithm && r.auf === preset.auf)) ?? null;
+  };
+  const playing = recordOf(active?.id);
+  const target = playing ?? recordOf(lastId) ?? star ?? records[0] ?? null;
+  // Kept as it stands, so a cube made again (scrolled away and back) comes back so and does not play again by itself.
+  const onStand = useCallback((begin: PlaybackStart) => {
+    setActive((value) => (value && value.begin !== begin ? { ...value, begin } : value));
+  }, []);
+  const playback = useCasePlayback(playing && played, active?.begin ?? 'play', onStand, useCallback(() => setActive(null), []));
   const open = (id: string, begin: PlaybackStart) => { setActive({ id, begin }); setLastId(id); };
   // With no cube played the moves are not counted yet: the next step, the last or play opens the target's.
   const stepping = playing !== null && playback.ready;
+  const moving = stepping ? playback.playing : active?.begin === 'play';
+  // A row's play, or its stop while it plays: stopped where it stands (not drawn yet, the figure is still there).
+  const playRow = (id: string) => {
+    if (id !== playing?.id) open(id, 'play');
+    else if (stepping) (moving ? playback.toggle : playback.replay)();
+    else if (moving) setActive(null);
+    else open(id, 'play');
+  };
   const stepCount = stepping ? playback.last : target ? Infinity : 0;
 
   // iPhone Duo's side strip: Timer, the page's primary button, at its foot.
@@ -115,7 +134,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={saved} onRemove={onRemoveTime} />;
 
   const timerLabel = t('detail.timer');
-  const summary = locale === 'ja' ? jaCaseSummary(practice, caseId) : null;
+  const caption = caseCaption(practice, caseId, locale);
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={stored ? records.some((r) => r.times.length > 0) : null}
@@ -177,14 +196,14 @@ export function CaseDetail<R extends CaseAlgorithm>({
             )}
           </div>
           <StepButtons step={stepping ? playback.step : 0} last={stepCount} ends
-            go={(to) => { if (stepping) playback.go(to); else if (target && !playing) open(target.id, to); }}
+            go={(to) => { if (playing) playback.go(to); else if (target) open(target.id, to); }}
             play={{
               playing: stepping && playback.playing,
               disabled: !target,
-              toggle: () => { if (stepping) playback.toggle(); else if (target && !playing) open(target.id, 'play'); },
+              toggle: () => { if (playing) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
-          {/* The case in one sentence, in Japanese only for now (its page under /ja, i18n/ja-pages.ts), as the cube's caption. */}
-          {summary && <p data-ui="CaseDetail.summary" className="max-w-md px-1 text-center text-pretty text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400">{summary}</p>}
+          {/* The case in one sentence (i18n/case-captions.ts), as the cube's caption: lines of about one length, but Japanese's break between phrases. */}
+          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? 'text-pretty' : 'text-balance'} text-sm leading-6 text-zinc-500 [word-break:auto-phrase] dark:text-zinc-400`}>{caption}</p>}
         </div>
       </Panel>
 
@@ -211,13 +230,14 @@ export function CaseDetail<R extends CaseAlgorithm>({
           <ul data-ui="CaseDetail.algorithms" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
             {records.map((record) => (
               <AlgorithmRow key={record.id} record={record} practice={practice}
-                playing={record.id === playing?.id}
-                progress={stepping && record.id === playing?.id ? { step: playback.step, last: playback.last } : null}
-                onPlay={() => { if (record.id === playing?.id) setActive(null); else open(record.id, 'play'); }}
+                playing={moving && record.id === playing?.id}
+                // At rest on the end, the moves read as any row's: none is dimmed for as long as the cube stays.
+                progress={stepping && record.id === playing?.id && (moving || playback.step < playback.last) ? { step: playback.step, last: playback.last } : null}
+                onPlay={() => playRow(record.id)}
                 onSetStar={setStar} onRemove={remove}
                 editForm={(r, done) => form({
                   record: r,
-                  onSubmit: (algorithm, auf) => { onUpdate(r.id, { algorithm, auf }); done(); },
+                  onSubmit: (algorithm, auf) => { if (r.id === playing?.id) onStand(0); onUpdate(r.id, { algorithm, auf }); done(); },
                   onCancel: done,
                 })} />
             ))}

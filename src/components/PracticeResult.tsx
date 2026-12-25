@@ -19,8 +19,9 @@
 // faint area, each pause's time in its gap, the move the cube is at lit, a
 // press on a move goes there, and a move not in the algorithm is amber.
 // Without one the moves take even stretches over the time, so the timeline
-// is one line with no moves on it (a press or a drag goes to the nearest),
-// and the algorithm in the panel lights the move the cube is at. The
+// is one line with no moves on it. Either is pressed and dragged as a
+// solve's line (useReplaySeek): to the time under the pointer. Without one,
+// the algorithm in the panel lights the move the cube is at. The
 // replay starts at the first move after the solve's short lead, and its
 // clock runs over Exec, the time a cube-timed practice records (first turn
 // to last), so it ends on the time recorded.
@@ -28,17 +29,19 @@
 // The cube shows the case without the faces a practice floats beside it
 // (the hidden top rows): the result has the case's figure in the panel.
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useReplaySeek, useSeekGesture, type ReplaySeek } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import type { PracticeResult } from '@/lib/practice-log';
 import { practiceReplay, type PracticeReplay } from '@/lib/practice-replay';
+import { runScale } from '@/lib/practice-runs';
 import { getServerSnapshot as getServerSpeed, getSnapshot as getSpeed, setReplaySpeed, subscribe as subscribeSpeed, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { displayRotation, type CubeHolding } from '@/lib/smart-cube/holding';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
-import { REPLAY_STEP_GAP, StepButtons, useCubeSteps } from './CubeSteps';
+import { REPLAY_STEP_GAP, StepButtons, timelineSlider, useCubeSteps } from './CubeSteps';
 import { Figure, Figures } from './Figure';
 import { LastLayerPlayer } from './LastLayerPlayer';
 import { ReplaySpeedControl } from './ReplaySpeed';
@@ -65,6 +68,10 @@ export interface Player {
   step: number;
   last: number;
   go: (to: number) => void;
+  /** Presses and drags on the timeline, and the time it stands at between two moves. */
+  seek: ReplaySeek;
+  /** The timeline's start: 0, or with a smart cube the first move's own length before it. */
+  start: number;
   guide: CubeGuide;
   live: boolean;
   /** When (performance.now) the attempt's clock read 0, while it plays. */
@@ -85,7 +92,7 @@ export interface Player {
 
 function usePlayer(replay: PracticeReplay): Player {
   const moves = useMemo(() => replay.moves.map((m) => m.play ?? m.move), [replay]);
-  const { step, last, go, guide } = useCubeSteps(replay.points, moves, false);
+  const { step, last, go: turnTo, guide } = useCubeSteps(replay.points, moves, false);
   const [live, setLive] = useState<number | null>(null);
   const [touched, setTouched] = useState(false);
   const speed = useSyncExternalStore(subscribeSpeed, getSpeed, getServerSpeed);
@@ -94,6 +101,21 @@ function usePlayer(replay: PracticeReplay): Player {
   const at = (i: number) => (i === 0 ? 0 : replay.moves[i - 1].t);
   // From the start, the solve's lead on the case, then the first move at its own time (0: Exec starts with it).
   const originFor = (from: number, pace: number) => performance.now() + (from === 0 ? PLAY_LEAD_MS - replay.moves[0].t / pace : -at(from) / pace);
+  const start = useMemo(() => (replay.timed ? runScale(replay.moves).start : 0), [replay]);
+  const times = useMemo(() => [start, ...replay.moves.map((m) => m.t)], [replay, start]);
+  const seek = useReplaySeek({
+    times, step, live, pace, setLive, lead: () => originFor(0, pace),
+    place: (to) => {
+      setTouched(true);
+      turnTo(to);
+    },
+  });
+  const { held: heldPlace } = seek;
+  // Any other step is at a move's own time.
+  const go = (to: number, ms?: number) => {
+    heldPlace.set(null);
+    turnTo(to, ms);
+  };
   const stepTo = (to: number) => {
     if (to < 0 || to > last) return;
     setTouched(true);
@@ -104,8 +126,10 @@ function usePlayer(replay: PracticeReplay): Player {
     setTouched(true);
     if (live !== null || last === 0) return setLive(null);
     const from = step >= last ? 0 : step;
-    go(from);
-    setLive(originFor(from, pace));
+    // Sought between two moves, from that time.
+    const sought = seek.sought();
+    if (sought === null) go(from);
+    setLive(sought === null ? originFor(from, pace) : performance.now() - sought / pace);
   };
   const setSpeed = (next: ReplaySpeed) => {
     if (live !== null) {
@@ -119,21 +143,22 @@ function usePlayer(replay: PracticeReplay): Player {
     const timer = window.setTimeout(() => {
       if (step >= last) return setLive(null);
       const next = replay.moves[step + 1];
-      go(step + 1, next ? (next.t - replay.moves[step].t) / pace : undefined);
+      heldPlace.set(null);
+      turnTo(step + 1, next ? (next.t - replay.moves[step].t) / pace : undefined);
       if (step + 1 >= last) setLive(null);
     }, step >= last ? 0 : Math.max(0, live + replay.moves[step].t / pace - performance.now()));
     return () => window.clearTimeout(timer);
-  }, [live, pace, step, last, replay, go]);
+  }, [live, pace, step, last, replay, turnTo, heldPlace]);
   // As a solve's: the time recorded until the replay is used and at its end, else its clock.
   const clock: ReplayClockMode = !touched || (live === null && step >= last) ? { kind: 'final' }
-    : live !== null ? { kind: 'run', origin: live, speed: pace } : { kind: 'at', ms: at(step) };
+    : live !== null ? { kind: 'run', origin: live, speed: pace, ms: at(step), held: heldPlace } : { kind: 'at', ms: at(step), held: heldPlace };
   const invite = !touched && step === 0;
   // Not a whole-cube rotation: the hint is a face's turn.
   const head = replay.moves[0];
   const first = head && !head.play && !/^[xyz]/.test(head.move) ? head.move : '';
   const shown = invite && first ? { ...guide, move: { ...guide.move, alg: first }, calm: true } : guide;
   return {
-    replay, step, last, go: stepTo, guide: shown, live: live !== null, origin: live, toggle, invite, touched, speed, setSpeed, pace, clock, at,
+    replay, step, last, go: stepTo, seek, start, guide: shown, live: live !== null, origin: live, toggle, invite, touched, speed, setSpeed, pace, clock, at,
     current: touched || live !== null ? step - 1 : -1,
   };
 }
@@ -323,41 +348,43 @@ type Props = PracticeResultViewProps & { replay: PracticeReplay };
 
 // --- Without a smart cube: one line
 
-/** How far the line is lit (each move at its even share of the time), and how long to take getting there (on to the next move while it plays). */
-function lineProgress(player: Player) {
-  const { replay, step, last, live, pace } = player;
-  const share = (s: number) => (s === 0 || replay.totalMs <= 0 ? (s === 0 ? 0 : 1) : replay.moves[s - 1].t / replay.totalMs);
-  if (!live || step >= last) return { share: share(step), ms: 150, ease: 'ease-out' };
-  const ms = step === 0 ? PLAY_LEAD_MS : (replay.moves[step].t - replay.moves[step - 1].t) / pace;
-  return { share: share(step + 1), ms, ease: 'linear' };
+/**
+ * How far a timeline is lit, from the player's `start` to the last move, and
+ * how long to take getting there (on to the next move while it plays; at
+ * once to a time sought, under the pointer); its knob once it is past the start.
+ */
+export function useLineProgress(player: Player) {
+  const { replay, step, last, live, pace, start, seek } = player;
+  const held = useSyncExternalStore(seek.held.subscribe, seek.held.get, () => null);
+  const end = replay.moves[last - 1]?.t ?? start;
+  const share = (ms: number) => (end > start ? (ms - start) / (end - start) : ms > start ? 1 : 0);
+  const at = held ?? (step === 0 ? start : replay.moves[step - 1].t);
+  const knob = (player.touched || live) && (step > 0 || held !== null);
+  if (!live || step >= last) return { at, end, knob, share: step >= last ? 1 : share(at), ms: held === null ? 150 : 0, ease: 'ease-out' };
+  const next = replay.moves[step].t;
+  return { at, end, knob, share: share(next), ms: step === 0 && held === null ? PLAY_LEAD_MS : Math.max(0, next - at) / pace, ease: 'linear' };
 }
 
-/** The line from the first move to the last (no smart cube timed them, so no move is drawn on it): lit in the case's colour up to where the replay is, the solve's knob there; a press or a drag goes to the move nearest. */
+/** The line from the first move to the last (no smart cube timed them, so no move is drawn on it): lit in the case's colour up to where the replay is, the solve's knob there; pressed and dragged as a solve's, over a finger's 44 px of height. */
 function Timeline({ player, practice }: { player: Player; practice: TrainerPractice }) {
-  const { last } = player;
+  const { t } = useT();
+  const { step, last } = player;
   const colour = PRACTICE_COLOUR[practice];
-  const { share, ms, ease } = lineProgress(player);
-  const dragging = useRef(false);
-  const seek = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - box.left;
-    const to = x < 4 ? 0 : 1 + Math.round(Math.min(1, Math.max(0, x / Math.max(1, box.width))) * (last - 1));
-    if (to !== player.step || !player.touched) player.go(to);
-  };
+  const { share, ms, ease, at, end, knob } = useLineProgress(player);
+  const track = useRef<HTMLDivElement | null>(null);
+  useSeekGesture(track, player.seek);
   const line = (lit: boolean) => (
     <span aria-hidden className={`absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full ${lit ? '' : 'opacity-25 dark:opacity-40'}`}
       style={{ backgroundColor: colour, ...(lit ? { clipPath: `inset(0 ${(1 - share) * 100}% 0 0 round 9999px)`, transition: `clip-path ${ms}ms ${ease}` } : {}) }} />
   );
   return (
-    <div data-ui="PracticeResult.timeline" className="relative h-6 w-full wide:max-w-md cursor-pointer touch-none select-none"
-      onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); seek(event); }}
-      onPointerMove={(event) => { if (dragging.current) seek(event); }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}>
+    <div data-ui="PracticeResult.timeline" ref={track}
+      {...timelineSlider({ label: t('solve.steps.timeline'), at, from: player.start, to: end, step, last, go: player.go })}
+      className="relative h-6 w-full wide:max-w-md cursor-pointer touch-pan-y rounded-md select-none *:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-emerald-600">
       {line(false)}
       {line(true)}
-      <span aria-hidden className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
-        style={{ left: `${share * 100}%`, opacity: (player.touched || player.live) && player.step > 0 ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
+      <span aria-hidden data-ui="PracticeResult.knob" className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
+        style={{ left: `${share * 100}%`, opacity: knob ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
     </div>
   );
 }

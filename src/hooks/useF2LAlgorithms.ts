@@ -11,7 +11,7 @@ import {
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import { addedTo } from '@/lib/algorithm-presets';
-import { canWriteData } from '@/lib/persistence';
+import { canWriteData, isWritable } from '@/lib/persistence';
 import type { TimeScope } from '@/lib/practice-log';
 import type {
   F2LAlgorithmRecord,
@@ -53,8 +53,7 @@ export function useF2LAlgorithms(): UseF2LAlgorithmsResult {
   // only after hydration (a `typeof window` check would mismatch the SSR markup).
   const ready = useMounted();
 
-  const persistence = usePersistence();
-  const writable = persistence.mode === 'guest' || (persistence.mode === 'account' && persistence.online && !persistence.error);
+  const writable = isWritable(usePersistence());
   useEffect(() => {
     if (canWriteData()) listPresetAlgorithms();
   }, [writable]);

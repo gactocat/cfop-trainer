@@ -10,7 +10,7 @@ import { LOCALE_PENDING_ATTRIBUTE, writeDisplayHint } from '@/lib/display-hint';
 // the prerendered English when another language was chosen) before the first
 // paint; once the client has rendered in that language, the page is shown and
 // the language is recorded for the next load's first paint, but for a page
-// read in Japanese only as it is under /ja: the next English page is not.
+// read in its URL's language alone (under /ja, say): the next English page is not.
 export function HtmlLang(): null {
   const { locale, byPage } = useLocale();
   const mounted = useMounted();

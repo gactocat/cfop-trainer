@@ -6,9 +6,9 @@ import { useLocale } from '@/hooks/useLocale';
 import { localizeHref } from '@/lib/locale-path';
 
 /**
- * next/link for the app's links: a public page's link leads to its copy under
- * /ja for whoever reads the app in Japanese (lib/locale-path.ts), so the
- * Japanese pages link to each other in their HTML too. Import it as `Link`.
+ * next/link for the app's links: a public page's link leads to its copy in
+ * the language shown (/ja/pll, lib/locale-path.ts), so each language's pages
+ * link to each other in their HTML too. Import it as `Link`.
  */
 const Link = forwardRef<HTMLAnchorElement, ComponentProps<typeof NextLink>>(function Link({ href, ...props }, ref) {
   const { locale } = useLocale();

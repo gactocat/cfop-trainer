@@ -3,13 +3,18 @@ import { Fragment, useEffect, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import { startAccountSession } from '@/lib/account-session';
-import { reloadAccount } from '@/lib/persistence';
+import { holdAccountChanges, isWritable, reloadAccount } from '@/lib/persistence';
+import { practicePageOf } from '@/lib/practice-pages';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from '@/hooks/useAppNavigation';
-import { buttonClass, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, LoaderArea } from './ui';
 import { PREVIEW_ATTRIBUTE, PREVIEW_LOADER_ATTRIBUTE } from '@/lib/display-hint';
 
 export function AccountSession() {
+  const pathname = usePathname();
+  // Where something is timed, another device's changes wait until it is left.
+  const timed = pathname.startsWith('/solve/') || pathname.startsWith('/drills/') || practicePageOf(pathname) !== null;
+  useEffect(() => (timed ? holdAccountChanges() : undefined), [timed]);
   useEffect(() => { void startAccountSession(); }, []);
   return null;
 }
@@ -17,32 +22,34 @@ export function AccountSession() {
 // it shows the Loader in its place), and neither does saving: it runs in
 // the background and retries by itself, and only saves failing for a while
 // are mentioned. Over a page it floats at the bottom (`floating`), so coming
-// and going it moves nothing; in the account dialog it is in line.
+// and going it moves nothing; in the account dialog it is in line, and there
+// says too when changes are waiting on this device: nothing is wrong then,
+// and practice goes on, so over a page nothing is said.
 export function StorageStatus({ floating = false }: { floating?: boolean }) {
   const { t } = useT();
   const state = usePersistence();
   const message = state.error ? `account.error.${state.error}` as const
     : state.mode === 'boot' || state.mode === 'loading' || state.mode === 'guest' ? null
-    : state.stalled && state.online ? 'account.stalled'
+    : state.stalled && state.online ? (!state.kept || state.mode === 'choice' ? 'account.stalled' : floating ? null : 'account.stalled.kept')
     : state.mode === 'choice' ? 'account.choose'
-    : !state.online ? 'account.offline' : null;
+    : state.online ? null
+      // Storage stopped answering: for now this page alone holds what was changed.
+      : state.stuck ? (state.dirty ? 'account.stalled' : null) : !state.kept ? 'account.offline' : floating ? null : 'account.offline.kept';
   if (!message) return null;
   return (
     <div data-ui="StorageStatus" role={state.error ? 'alert' : 'status'} className={`rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 ${floating
       ? 'fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md shadow-lg'
       : ''}`}>
       <p>{t(message)}</p>
-      {(state.error === 'load' || state.error === 'conflict') && (
-        <button disabled={!state.online} onClick={() => {
-          if (!state.dirty || window.confirm(t('account.discardWarning'))) void reloadAccount();
-        }} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('account.reload')}</button>
+      {state.error === 'load' && (
+        <button disabled={!state.online || state.refreshing} onClick={() => { void reloadAccount(); }} className={`${buttonClass('secondary', 'sm')} mt-2`}><BusyLabel busy={state.refreshing}>{t('account.reload')}</BusyLabel></button>
       )}
     </div>
   );
 }
 export function WritableArea({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
   const state = usePersistence();
-  const disabled = state.mode !== 'guest' && (state.mode !== 'account' || !state.online || !!state.error);
+  const disabled = !isWritable(state);
   // A preview looks as the page will (nothing dimmed); clicks still wait.
   return <fieldset disabled={disabled && !preview} {...{ [PREVIEW_ATTRIBUTE]: preview ? '' : undefined }} className="min-w-0 contents" onClickCapture={(event) => {
     // Custom trainer surfaces use divs; fieldset only disables native inputs.

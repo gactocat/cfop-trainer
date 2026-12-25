@@ -3,12 +3,26 @@
 import { useT } from '@/hooks/useT';
 import type { LookaheadAttempt } from '@/lib/drills/drill-store';
 import type { DrillMove, LookaheadReading, MetronomeReading } from '@/lib/drills/lookahead';
+import type { DrillPart } from '@/lib/drills/lookahead-moves';
+import { STAGE_LABEL } from '../SolveStages';
 
 // The F2L lookahead drill's pictures: one attempt on a line in time (the
-// beats as ticks, each move a dot on or off its beat, the stops shaded),
+// beats as ticks, each move a dot on or off its beat, the stops shaded, the
+// pairs named over it as the moves under it are, DrillMoves),
 // and the session's attempts side by side.
 
 const isMetronome = (r: LookaheadReading): r is MetronomeReading => 'beats' in r;
+
+/** A beat without a move, as a bar. */
+export const MISSED_BEAT = 'bg-rose-500 dark:bg-rose-400';
+
+/** A move's mark: a green dot on its beat, an amber ring off it, told apart by shape too. */
+export function BeatDot({ on, className = '' }: { on: boolean; className?: string }) {
+  return (
+    <span aria-hidden className={`block shrink-0 rounded-full ${on ? 'bg-emerald-600 dark:bg-emerald-400'
+      : 'border-2 border-amber-500 bg-surface dark:border-amber-400'} ${className}`} />
+  );
+}
 
 const W = 1000;
 const H = 80;
@@ -20,8 +34,8 @@ function secondTicks(ms: number): number[] {
   return Array.from({ length: Math.floor(ms / 1000 / step) + 1 }, (_, i) => i * step);
 }
 
-/** One attempt on a line in time, the first move at its left. */
-export function DrillTimeline({ moves, reading }: { moves: readonly DrillMove[]; reading: LookaheadReading }) {
+/** One attempt on a line in time, the first move at its left; with `parts`, each pair's stretch over it, a stop before its first move included. */
+export function DrillTimeline({ moves, reading, parts }: { moves: readonly DrillMove[]; reading: LookaheadReading; parts?: readonly DrillPart[] | null }) {
   const { t } = useT();
   if (moves.length === 0) return null;
   const start = moves[0].at;
@@ -46,15 +60,18 @@ export function DrillTimeline({ moves, reading }: { moves: readonly DrillMove[];
         ))}
       </svg>
       {/* The dots over the line, round whatever the line's width. */}
-      <div className="relative -mt-20 h-20 w-full" aria-hidden>
+      <div className="relative isolate -mt-20 h-20 w-full" aria-hidden>
         {moves.map((move, i) => {
           const on = metronome ? metronome.onBeat[i] : true;
           return (
-            <span key={move.at} className={`absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface ${on
-              ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-500 dark:bg-amber-400'}`}
-              style={{ left: `${(x(move.at) / W) * 100}%`, top: `${(MID / H) * 100}%` }} />
+            // Those off the beat over the others, where a narrow line crowds them.
+            <span key={move.at} className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-surface sm:ring-2 ${on ? '' : 'z-[1]'}`}
+              style={{ left: `${(x(move.at) / W) * 100}%`, top: `${(MID / H) * 100}%` }}><BeatDot on={on} className="size-2 sm:size-2.5" /></span>
           );
         })}
+        {parts?.map((part) => part.to > part.from && (
+          <PairSpan key={part.stage} part={part} left={(x(part.from) / W) * 100} width={((x(part.to) - x(part.from)) / W) * 100} />
+        ))}
       </div>
       {/* Seconds from the first move, under the line. */}
       <div className="relative h-4 w-full font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400" aria-hidden>
@@ -63,19 +80,33 @@ export function DrillTimeline({ moves, reading }: { moves: readonly DrillMove[];
         ))}
       </div>
       <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <Key dot="bg-emerald-600 dark:bg-emerald-400" label={t(metronome ? 'drills.lookahead.legend.on' : 'drills.lookahead.timeline')} />
-        {metronome && <Key dot="bg-amber-500 dark:bg-amber-400" label={t('drills.lookahead.legend.off')} />}
-        {metronome && <Key bar="bg-rose-500 dark:bg-rose-400" label={t('drills.lookahead.legend.missed')} />}
+        <Key dot="on" label={t(metronome ? 'drills.lookahead.legend.on' : 'drills.lookahead.timeline')} />
+        {metronome && <Key dot="off" label={t('drills.lookahead.legend.off')} />}
+        {metronome && <Key bar={MISSED_BEAT} label={t('drills.lookahead.legend.missed')} />}
         <Key area="bg-rose-500/15 dark:bg-rose-400/20" label={t('drills.lookahead.legend.stop')} />
       </figcaption>
     </figure>
   );
 }
 
-function Key({ dot, bar, area, label }: { dot?: string; bar?: string; area?: string; label: string }) {
+/** A pair's stretch: a line at the chart's top with its name under it, its number alone where the name does not fit. */
+function PairSpan({ part, left, width }: { part: DrillPart; left: number; width: number }) {
+  const { t } = useT();
+  const name = t(STAGE_LABEL[part.stage]);
+  return (
+    <span data-ui="DrillTimeline.pair" translate="no" className="@container absolute top-0 px-px text-center text-[10px] leading-3 text-zinc-500 dark:text-zinc-400"
+      style={{ left: `${left}%`, width: `${width}%` }}>
+      <span className="block h-0.5 rounded-full bg-zinc-300 dark:bg-zinc-600" />
+      <span className="hidden @min-[2.5rem]:inline">{name}</span>
+      <span className="hidden @min-[0.5rem]:inline @min-[2.5rem]:hidden">{name.slice(-1)}</span>
+    </span>
+  );
+}
+
+function Key({ dot, bar, area, label }: { dot?: 'on' | 'off'; bar?: string; area?: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      {dot && <span className={`size-2 rounded-full ${dot}`} />}
+      {dot && <BeatDot on={dot === 'on'} className="size-2" />}
       {bar && <span className={`h-3 w-0.5 ${bar}`} />}
       {area && <span className={`h-3 w-3 rounded-sm ${area}`} />}
       {label}

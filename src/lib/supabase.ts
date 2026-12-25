@@ -24,20 +24,39 @@ const notedSessionStorage: typeof nativeSessionStorage = {
   },
 };
 
+type StoredUser = { id: string; email: string | null };
+function userIn(stored: string | null): StoredUser | null {
+  try {
+    const user = (JSON.parse(stored ?? 'null') as { user?: { id?: unknown; email?: unknown } } | null)?.user;
+    return typeof user?.id === 'string' ? { id: user.id, email: typeof user.email === 'string' ? user.email : null } : null;
+  } catch { return null; }
+}
+
 /**
  * The user whose session is on this device, before it is checked or renewed
- * (which may need the network); null for none, undefined when not read yet.
+ * (which may need the network); null for none, undefined when that is not
+ * known: not read yet, or storage that cannot be read. Supabase then keeps
+ * the session in the page, so it is not "nobody".
  */
 export function storedUserId(): string | null | undefined {
   if (!isAuthConfigured || typeof window === 'undefined') return null;
-  try {
-    const stored = isNativeApp() ? nativeSession : window.localStorage.getItem(sessionKey());
-    if (stored === undefined) return undefined;
-    const id = (JSON.parse(stored ?? 'null') as { user?: { id?: unknown } } | null)?.user?.id;
-    return typeof id === 'string' ? id : null;
-  } catch {
-    return null;
-  }
+  let stored: string | null | undefined;
+  try { stored = isNativeApp() ? nativeSession : window.localStorage.getItem(sessionKey()); } catch { return undefined; }
+  return stored === undefined ? undefined : userIn(stored)?.id ?? null;
+}
+
+/** The stored session's user, reading the Keychain when it was not read yet; null for none, undefined when it cannot be read. */
+export async function readStoredUser(): Promise<StoredUser | null | undefined> {
+  if (!isAuthConfigured || typeof window === 'undefined') return null;
+  try { return userIn(isNativeApp() ? await notedSessionStorage.getItem(sessionKey()) : window.localStorage.getItem(sessionKey())); }
+  catch { return undefined; }
+}
+
+/** Remove the stored session without the server: signing out has to work offline too. */
+export async function forgetStoredSession(): Promise<void> {
+  if (isNativeApp()) await notedSessionStorage.removeItem(sessionKey());
+  // Refused: then it is not there either, but in the page.
+  else try { window.localStorage.removeItem(sessionKey()); } catch { /* nothing to remove */ }
 }
 
 export function getSupabase(): SupabaseClient | null {

@@ -1,11 +1,12 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as KeyPress, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { invertAlg } from '@/lib/invert-alg';
 import { rotationBetween } from '@/lib/smart-cube/holding';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import type { StagePoint } from '@/lib/solve/mode-record';
+import { formatTimerTime } from '@/lib/solve/solve-stats';
 import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
@@ -143,6 +144,36 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
  * on their right keep clear of them down to 320 px (ReplayControls, PracticeResult).
  */
 export const REPLAY_STEP_GAP = 'gap-3 max-[375px]:gap-1.5 max-[360px]:gap-0.5';
+
+/**
+ * What makes a replay's timeline a slider for the keyboard and a screen
+ * reader: where it stands (`at`, ms) between its start and its end, read as
+ * times and the moves made. Up and down step a move, Home and End go to the
+ * ends; left and right are the step buttons' keys (StepButtons).
+ */
+export function timelineSlider({ label, at, from, to, step, last, go, stage = '' }: {
+  label: string;
+  at: number;
+  from: number;
+  to: number;
+  step: number;
+  last: number;
+  go: (to: number) => void;
+  stage?: string;
+}) {
+  const time = (ms: number) => formatTimerTime(Math.max(0, ms));
+  return {
+    role: 'slider', tabIndex: 0, 'aria-label': label, 'aria-orientation': 'horizontal',
+    'aria-valuemin': Math.round(from), 'aria-valuemax': Math.round(to), 'aria-valuenow': Math.round(at),
+    'aria-valuetext': `${time(at)} / ${time(to)}, ${step}/${last}${stage && ` ${stage}`}`,
+    onKeyDown: (event: KeyPress) => {
+      const target = { ArrowUp: step + 1, ArrowDown: step - 1, Home: 0, End: last }[event.key];
+      if (target === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      if (target >= 0 && target <= last) go(target);
+    },
+  } as const;
+}
 
 /**
  * The buttons that step the cube back and forward, and the arrow keys
