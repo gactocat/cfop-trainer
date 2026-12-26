@@ -172,10 +172,32 @@ const fr: Words = {
   },
 };
 
-const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, vi, fr };
+const th: Words = {
+  pll: (shape) => {
+    const of = (word: string, lengths: number[]) => (lengths.length === 0 ? null : lengths.length > 1 ? `${word} 2 คู่` : `${word} ${lengths[0]} ชิ้น`);
+    return `เคส PLL ที่${cycled(shape) ? 'วน' : 'สลับ'}${[of('มุม', shape.corners), of('ขอบ', shape.edges)].filter(Boolean).join(' และ')}`;
+  },
+  oll: ({ edges, corners }) => {
+    const state = { cross: 'ด้านบนเป็นกากบาทแล้ว', none: 'ยังไม่มีขอบชิ้นไหนหันถูก', line: 'มีขอบหันถูก 2 ชิ้นเรียงเป็นเส้นตรง', l: 'มีขอบหันถูก 2 ชิ้นเป็นรูปตัว L' }[edges];
+    const left = [edges === 'cross' ? '' : edges === 'none' ? 'ขอบทั้ง 4 ชิ้น' : 'ขอบที่เหลือ 2 ชิ้น', corners === 0 ? '' : corners === 4 ? 'มุมทั้ง 4 ชิ้น' : `มุม ${corners} ชิ้น`];
+    return `เคส OLL ที่${state} ยังต้องหัน${left.filter(Boolean).join('และ')}ให้ถูก`;
+  },
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
+    if (corner === 'slot' && edge === 'slot') {
+      const wrong = [twisted ? 'มุมหันผิด' : '', flipped ? 'ขอบกลับด้าน' : ''].filter(Boolean).join('และ');
+      return `เคส F2L ที่มุมและขอบอยู่ในช่องแล้วแต่${wrong} ให้เอาทั้งคู่ออกมาแล้วใส่กลับให้ถูก`;
+    }
+    const state = edge === 'slot' ? `ขอบอยู่ในช่อง${flipped ? 'แต่กลับด้าน' : 'ถูกต้องแล้ว'} ส่วนมุมอยู่ชั้นบน`
+      : corner === 'slot' ? `มุมอยู่ในช่อง${twisted ? 'แต่หันผิด' : 'ถูกต้องแล้ว'} ส่วนขอบอยู่ชั้นบน`
+        : `มุมและขอบอยู่ชั้นบน${pair === 'connected' ? 'และติดกันอยู่' : pair === 'easy' ? 'และพร้อมจับคู่' : 'แต่แยกกันอยู่'}`;
+    return `เคส F2L ที่${state} ให้จับคู่แล้วใส่เข้าช่อง`;
+  },
+};
 
-/** A number stays on its word's line ("4 góc"; not in Japanese, whose lines are filled: docs/i18n.md), and French's colon on the word's before it. */
-const kept = (text: string) => text.replace(/(\d) (cặp|góc|cạnh)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');
+const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, vi, fr, th };
+
+/** A number stays on its word's line ("4 góc", "4 ชิ้น"; not in Japanese, whose lines are filled: docs/i18n.md), and French's colon on the word's before it. */
+const kept = (text: string) => text.replace(/(\d) (cặp|góc|cạnh|ชิ้น|คู่)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');
 
 /** The case's caption in a language: one sentence on where it starts and what it takes, or null for no such case. */
 export function caseCaption(practice: Practice, caseId: string, locale: Locale): string | null {

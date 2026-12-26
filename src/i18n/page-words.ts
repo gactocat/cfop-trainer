@@ -1,6 +1,7 @@
 import { es } from '@/i18n/page-words.es';
 import { fr } from '@/i18n/page-words.fr';
 import { ja } from '@/i18n/page-words.ja';
+import { th } from '@/i18n/page-words.th';
 import { vi } from '@/i18n/page-words.vi';
 import { zhHans } from '@/i18n/page-words.zh-hans';
 import type { PathLocale } from '@/i18n/path-locales';
@@ -17,8 +18,8 @@ import type { Practice } from '@/types/practice';
 // ("CFOP Trainer" is the site's name). The full solve's page is the
 // exception, named for the cube's timer: "Rubik's Cube" is how searchers say
 // it. That name is allowed in titles and descriptions only, and once in the
-// French lists' intros (`list.intro.*`), as French searches put it beside PLL
-// and OLL: on the website only, the iOS app's build leaves it out. The rest of
+// French and Thai lists' intros (`list.intro.*`), as their searches put it beside
+// PLL and OLL: on the website only, the iOS app's build leaves it out. The rest of
 // the UI never names the cube. PLL, OLL, F2L, Cross and the cases' names stay
 // as they are.
 
@@ -71,4 +72,4 @@ const en: PageWords = {
   ownData: 'Speedcubing practice for the CFOP method: F2L, OLL and PLL algorithms, random cases and a solve timer.',
 };
 
-export const PAGE_WORDS: Record<PageLocale, PageWords> = { en, es, fr, vi, ja, 'zh-Hans': zhHans };
+export const PAGE_WORDS: Record<PageLocale, PageWords> = { en, es, fr, vi, th, ja, 'zh-Hans': zhHans };

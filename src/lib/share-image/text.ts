@@ -1,8 +1,9 @@
 // The share image's words in its language. Pure; the server draws with
 // them, and scripts/share-image-fonts.py keeps the Japanese and Chinese
-// characters they can have (cjkText).
+// characters they can have (cjkText). Its Thai font has the whole script.
 
 import { MESSAGES, type Locale, type MessageKey } from '@/i18n/messages';
+import { thaiMarks } from './thai-marks';
 
 const KEYS = [
   'solve.scramble.section', 'solve.stage.section',
@@ -16,7 +17,7 @@ export type ShareTextKey = (typeof KEYS)[number];
 
 /** The image's words in `locale`. */
 export const shareText = (locale: Locale): Record<ShareTextKey, string> =>
-  Object.fromEntries(KEYS.map((key) => [key, MESSAGES[locale][key]])) as Record<ShareTextKey, string>;
+  Object.fromEntries(KEYS.map((key) => [key, locale === 'th' ? thaiMarks(MESSAGES.th[key]) : MESSAGES[locale][key]])) as Record<ShareTextKey, string>;
 
 /** Every character outside Latin-1 that the Japanese and Chinese images can have. */
 export function cjkText(): string {

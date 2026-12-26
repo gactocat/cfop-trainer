@@ -228,7 +228,7 @@ async function startTimer(page: Page) {
 
 /** The page is the one asked for, in the language, and does its work. */
 async function works(page: Page, app: Site, path: string, locale: Locale, solves: boolean) {
-  const what = path.replace(/^\/(?:ja|es|fr|vi|zh-hans)(?=\/|$)/, '') || '/';
+  const what = path.replace(/^\/(?:ja|es|fr|vi|th|zh-hans)(?=\/|$)/, '') || '/';
   assert.equal(at(page, app), path);
   await page.waitForFunction((value) => document.documentElement.lang === value, locale);
   if (what === '/') { await page.locator('[data-ui="Select"] select').first().waitFor(); await rest(page); return; }

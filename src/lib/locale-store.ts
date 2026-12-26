@@ -38,6 +38,7 @@ export function localeForLanguage(tag: string | undefined): Locale {
   if (lang.startsWith('es')) return 'es';
   if (lang.startsWith('vi')) return 'vi';
   if (lang.startsWith('fr')) return 'fr';
+  if (/^th(-|$)/.test(lang)) return 'th';
   if (lang === 'zh' || lang.startsWith('zh-')) {
     if (/-hans\b/.test(lang)) return 'zh-Hans';
     if (/-(hant|tw|hk|mo)\b/.test(lang)) return DEFAULT_LOCALE;

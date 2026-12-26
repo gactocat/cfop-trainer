@@ -37,6 +37,7 @@ const FONTS: readonly { name: string; file: string; weight: FontWeight; locale?:
   { name: 'Timer Segments', file: 'TimerSegments-700.ttf', weight: 700 },
   { name: 'Noto Sans JP', file: 'NotoSansJP-400.ttf', weight: 400, locale: 'ja' },
   { name: 'Noto Sans SC', file: 'NotoSansSC-400.ttf', weight: 400, locale: 'zh-Hans' },
+  { name: 'Noto Sans Thai', file: 'NotoSansThai-500.ttf', weight: 500, locale: 'th' },
 ];
 
 let assets: Promise<{ fonts: { name: string; data: Buffer; weight: FontWeight; locale?: string }[]; logo: string }> | null = null;

@@ -434,7 +434,7 @@ await each([
 
 // --- The words fit, in every language, and the screens for the owner
 
-await each(['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR'], async (locale) => {
+await each(['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'vi-VN', 'fr-FR', 'th-TH'], async (locale) => {
   const { context, page } = await open({ locale, width: 320 });
   for (const path of ['/console', '/stats', '/solve/cfop/records', `/solve/cfop/records/detail?id=${sample[0].id}`]) {
     await page.goto(`${BASE}${path}`);

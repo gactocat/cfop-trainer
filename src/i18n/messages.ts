@@ -28,9 +28,9 @@
 // Where a translated header, button or title does not fit, shorten the
 // translation in that language; do not fall back to English.
 //
-// Spanish, Simplified Chinese, Vietnamese and French (messages.es.ts,
-// messages.zh-hans.ts, messages.vi.ts, messages.fr.ts) follow the same rule.
-// They leave out developer-mode text, which only the developers see: it is
+// Spanish, French, Vietnamese, Thai and Simplified Chinese (messages.es.ts,
+// messages.fr.ts, messages.vi.ts, messages.th.ts, messages.zh-hans.ts) follow
+// the same rule. They leave out developer-mode text, which only the developers see: it is
 // shown in English.
 
 //
@@ -43,6 +43,7 @@ import { en, withDevText, type Messages } from './messages.en';
 import { es } from './messages.es';
 import { fr } from './messages.fr';
 import { ja } from './messages.ja';
+import { th } from './messages.th';
 import { vi } from './messages.vi';
 import { zhHans } from './messages.zh-hans';
 
@@ -50,5 +51,5 @@ export type { Locale } from './locales';
 export type { MessageKey, Messages } from './messages.en';
 
 export const MESSAGES: Record<Locale, Messages> = {
-  en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans), vi: withDevText(vi), fr: withDevText(fr),
+  en, ja, es: withDevText(es), 'zh-Hans': withDevText(zhHans), vi: withDevText(vi), fr: withDevText(fr), th: withDevText(th),
 };

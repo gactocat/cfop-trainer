@@ -6,7 +6,7 @@
 // zh-Hans is under /zh-hans, not /zh, so Traditional Chinese can have its own
 // one day. In LOCALES' order. To add one, add it here and write its words
 // (page-words.ts). No imports, as next.config.ts reads it too.
-export const PATH_SEGMENTS = { es: 'es', fr: 'fr', vi: 'vi', ja: 'ja', 'zh-Hans': 'zh-hans' } as const;
+export const PATH_SEGMENTS = { es: 'es', fr: 'fr', vi: 'vi', th: 'th', ja: 'ja', 'zh-Hans': 'zh-hans' } as const;
 
 export type PathLocale = keyof typeof PATH_SEGMENTS;
 export type PathSegment = (typeof PATH_SEGMENTS)[PathLocale];

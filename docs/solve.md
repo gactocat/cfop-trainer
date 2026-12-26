@@ -919,7 +919,8 @@ its own size, set down by what it lacks of the full size, as Satori lines
 up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
 `scripts/share-image-fonts.py` into `src/fonts/share/`: Geist and Geist Mono
 (Latin-1, Latin Extended-A and the Vietnamese letters, so a French or
-Vietnamese word draws in the app's face), the timer's segments, and Noto Sans
+Vietnamese word draws in the app's face), the timer's segments, Noto Sans
+Thai (a letter's stacked marks as one glyph, `thai-marks.ts`), and Noto Sans
 JP or SC for the few Japanese and Chinese characters the image can have
 (`text.ts`, `cjkText`); Trainer is
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so

@@ -2,7 +2,7 @@
 // node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts [base URL, default http://localhost:3000] [--browser=webkit]
 //
 // The public pages' copies in the languages with pages of their own
-// (PATH_LOCALES: /es, /fr, /vi, /ja, /zh-hans; lib/locale-path.ts, docs/i18n.md). Plain
+// (PATH_LOCALES: /es, /fr, /vi, /th, /ja, /zh-hans; lib/locale-path.ts, docs/i18n.md). Plain
 // requests: each is served in its language in its HTML (title, description,
 // Content-Language, the page's words, a list's intro) with itself as canonical, and a page and
 // its copies all name each other (hreflang, x-default the English one); the
@@ -40,9 +40,10 @@ const OWN: Record<PathLocale, RegExp> = {
   'zh-Hans': /公式|计时器|隐私|支持|设备|开发者/,
   ja: /[\u3040-\u30ff]/,
   vi: /[ăđơưạảấầậắằẵếềểệịọốồổộớờởợụủứừửữựỹ]/i,
+  th: /[\u0e00-\u0e7f]/,
   fr: /\b(?:algorithmes|chronomètre|cas|les|des|votre|et|politique|assistance)\b/i,
 };
-const TAG: Record<PathLocale, string> = { es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', ja: 'ja-JP', 'zh-Hans': 'zh-CN' };
+const TAG: Record<PathLocale, string> = { es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
@@ -53,6 +54,7 @@ const COLOURS: Record<Locale, RegExp> = {
   es: /(?<!\p{L})(?:color|blanc|amarill|roj|naranja|azul|verde|negr)/iu,
   'zh-Hans': /[色白黄红橙蓝绿黑]/,
   vi: /(?<!\p{L})(?:màu|trắng|vàng|đỏ|cam|xanh|đen)(?!\p{L})/iu,
+  th: /สี(?!่)|ขาว|เหลือง|แดง|ส้ม|น้ำเงิน|ฟ้า|เขียว|ดำ/,
   fr: /(?<!\p{L})(?:couleur|blanc|jaune|rouge|orange|bleu|vert|noir)/iu,
 };
 for (const [practice, ids] of [['pll', PLL_IDS], ['oll', OLL_IDS], ['f2l', F2L_IDS]] as const) {
@@ -63,7 +65,7 @@ for (const [practice, ids] of [['pll', PLL_IDS], ['oll', OLL_IDS], ['f2l', F2L_I
 }
 
 /** The words searches use that a list's intro says once, in its HTML. */
-const SEARCHED: Partial<Record<Locale, string>> = { ja: '一覧', fr: "Rubik's Cube" };
+const SEARCHED: Partial<Record<Locale, string>> = { ja: '一覧', fr: "Rubik's Cube", th: 'รูบิค' };
 
 const problems: string[] = [];
 const paths = indexedPaths();

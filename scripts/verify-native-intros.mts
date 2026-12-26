@@ -3,7 +3,7 @@
 //
 // The cube's trademark is allowed on the website only. In the app, the three
 // lists' intros (PageIntro) never say it, in any language; that the website's
-// French ones do is checked by verify-locale-pages.mts.
+// French and Thai ones do is checked by verify-locale-pages.mts.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -14,7 +14,7 @@ import { LOCALES } from '@/i18n/locales';
 import { MESSAGES } from '@/i18n/messages';
 
 const ROOT = process.argv[2] ?? 'out';
-const TRADEMARK = /rubik|ルービック|鲁比克|魯比克/i;
+const TRADEMARK = /rubik|ルービック|鲁比克|魯比克|รูบิ[คก]/i;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
 const files = createServer(async (request, response) => {

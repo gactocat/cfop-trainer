@@ -35,7 +35,8 @@ export interface Translator {
   version?: number;
 }
 
-const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN', vi: 'vi-VN', fr: 'fr-FR' };
+// Thai dates in the Common Era: the years of competitions and of the privacy policy, not the Buddhist calendar's.
+const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN', vi: 'vi-VN', fr: 'fr-FR', th: 'th-TH-u-ca-gregory' };
 
 export function makeTranslator(locale: Locale): Translator {
   const { messages } = wordsOf(locale);
