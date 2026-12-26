@@ -16,6 +16,9 @@
 // - A page runs with the files of one build, its worker too, after a deploy.
 // - A deploy with another service worker cuts nothing off that the first page
 //   after it still loads, and the new worker takes over once that has come.
+//   No case opens a page as one takes over: driven by Playwright, Chromium
+//   leaves a page asked for within some 15 ms of it without an answer, which it
+//   does not on its own (docs/deploys.md).
 // - Nothing is fetched for it before the page is quiet, while a solve is timed
 //   or a cube connects, with Save-Data or on a slow line; one request at a
 //   time, stopped by a press; nothing twice, and no more than once a day.

@@ -106,6 +106,13 @@ Worker still loads: on a very slow line it could still be cut off.
 `scripts/verify-offline-pages.mts` ("a deploy with another service worker")
 checks it in both browsers.
 
+While new workers still took over at once, "a deploy, never two builds in a
+page" now and then failed on GitHub in Chromium: a second tab, opened as the
+new worker took over, never got its page. This is Playwright's doing, not the
+app's. One test page that opens tabs around a take-over lost 14 of 38 with
+Playwright attached and none of 109 in the same browser without it. It has not
+come back since new workers wait (0 of 468 on GitHub).
+
 The iOS app carries its own files (`webDir: 'out'`, no `server.url`), so
 its code never mixes; nothing of this runs there, and `/api/build` is not
 in its export.
