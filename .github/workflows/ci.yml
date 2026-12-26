@@ -62,7 +62,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the card images and their cube, the list pages', solve pages' headers, the header logo, a translated page, the service worker, a press as a move starts, the cubes' look, a replay's timeline and the flat cube without WebGL against the built app
+      - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline and the flat cube without WebGL against the built app
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
@@ -71,8 +71,6 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-share-cube.mts http://localhost:3000
           node scripts/verify-list-header.mts http://localhost:3000
           node scripts/verify-solve-header.mts http://localhost:3000
-          node scripts/verify-header-logo.mts http://localhost:3000
-          node scripts/verify-translated-page.mts http://localhost:3000 --strict
           node scripts/verify-sw-rsc.mts http://localhost:3000
           node scripts/verify-deploy-watch.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
@@ -80,11 +78,33 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000
           node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
+      - run: npm run build:ios:web
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
+
+  # The app's languages and the browser's own translation, and the header's
+  # logo, apart from `check` as they take longest.
+  languages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Verify the header logo, a translated page, each language's pages, a change of language and that a visitor fetches one language against the built app
+        run: |
+          npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
+          curl -sf -o /dev/null http://localhost:3000/oll || { cat /tmp/next-start.log; exit 1; }
+          node scripts/verify-header-logo.mts http://localhost:3000
+          node scripts/verify-translated-page.mts http://localhost:3000 --strict
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-language-change.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-one-language.mts http://localhost:3000
-      - run: npm run build:ios:web
-      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
 
   # Solves and accounts, on a build with a stand-in Supabase (in the
   # browser's requests; nothing reaches a real one).
