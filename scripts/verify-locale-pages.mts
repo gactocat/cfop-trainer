@@ -267,6 +267,8 @@ async function solveBegun(browser: Browser, how: 'answered' | 'failed') {
   await moving;
   await mark(page);
   const timing = () => page.evaluate(() => document.documentElement.hasAttribute('data-timer-focus'));
+  // Before the scramble has come there is nothing to time.
+  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
   // The first press may only start the inspection.
   for (let attempt = 0; attempt < 3 && !await timing(); attempt++) {
     await page.keyboard.down('Space');
