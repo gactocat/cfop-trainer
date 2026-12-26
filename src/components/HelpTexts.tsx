@@ -1,12 +1,14 @@
 'use client';
 
 import { useRouter } from '@/hooks/useAppNavigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
 import { useLocale } from '@/hooks/useLocale';
 import { makeTranslator, useT } from '@/hooks/useT';
 import { HELP, HELP_IDS, helpKey, type HelpId } from '@/i18n/help';
-import { LOCALE_LABELS, LOCALES, type MessageKey } from '@/i18n/messages';
+import { LOCALE_LABELS, LOCALES } from '@/i18n/locales';
+import type { MessageKey } from '@/i18n/messages';
+import { getLanguagesHere, subscribeWords, wantWords } from '@/i18n/words';
 import { COMMENT_MAX, saveDevNote } from '@/lib/dev-mode/dev-notes';
 import { elementTarget } from '@/lib/dev-mode/note-target';
 import { isNativeApp } from '@/lib/native';
@@ -31,7 +33,6 @@ const GROUPS: Record<Group, MessageKey> = {
   smartCube: 'helpTexts.group.smartCube',
   dev: 'helpTexts.group.dev',
 };
-const TRANSLATORS = Object.fromEntries(LOCALES.map((locale) => [locale, makeTranslator(locale)]));
 
 function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => void; onCancel: () => void }) {
   const { t } = useT();
@@ -56,8 +57,8 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
         target: {
           ...elementTarget(entry), kind: 'help',
           help: {
-            key: helpKey(id), file: 'src/i18n/messages.ts', screen: HELP[id].screen, ui: HELP[id].ui,
-            en: TRANSLATORS.en.t(helpKey(id)), ja: TRANSLATORS.ja.t(helpKey(id)),
+            key: helpKey(id), file: 'src/i18n/messages.en.ts', screen: HELP[id].screen, ui: HELP[id].ui,
+            en: makeTranslator('en').t(helpKey(id)), ja: makeTranslator('ja').t(helpKey(id)),
           },
         },
         comment: text, screenshot: null,
@@ -108,7 +109,7 @@ function Entry({ id }: { id: HelpId }) {
           <div key={locale} lang={locale} className="min-w-0">
             <p className="mb-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{LOCALE_LABELS[locale]}</p>
             <div className={`${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
-              <HelpBody text={helpText(TRANSLATORS[locale].t, id)} />
+              <HelpBody text={helpText(makeTranslator(locale).t, id)} />
             </div>
           </div>
         ))}
@@ -117,7 +118,7 @@ function Entry({ id }: { id: HelpId }) {
         <summary className="cursor-pointer select-none">{t('helpTexts.source')}</summary>
         {LOCALES.map((locale) => (
           <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-            {TRANSLATORS[locale].t(helpKey(id))}
+            {makeTranslator(locale).t(helpKey(id))}
           </pre>
         ))}
       </details>
@@ -133,6 +134,13 @@ export function HelpTexts() {
   useEffect(() => {
     if (known && !developer) router.replace('/');
   }, [known, developer, router]);
+  // Every language's words, drawn as they come.
+  useSyncExternalStore(subscribeWords, getLanguagesHere, () => 1);
+  useEffect(() => {
+    if (!developer) return;
+    const stops = LOCALES.map(wantWords);
+    return () => stops.forEach((stop) => stop());
+  }, [developer]);
   if (!developer) return null;
   return (
     <div data-ui="HelpTexts" className="mx-auto w-full max-w-3xl space-y-6">

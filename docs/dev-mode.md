@@ -194,7 +194,7 @@ Every IndexedDB connection closes itself when its database is deleted
 
 Every (i) in the app shows one help text, listed by id in
 `src/i18n/help.ts` (the screen and component it sits in) with its text as
-the message `help.<id>` in `src/i18n/messages.ts` and each language's
+the message `help.<id>` in `src/i18n/messages.en.ts` and each language's
 `messages.*.ts`. The types
 keep the two in step, so no (i) is left out of the list. A text may use
 `**bold**`, `` `code` `` and lines starting `- ` for a list
@@ -208,7 +208,7 @@ box for what to change; **Save** stores it as a developer note (page
 Its `target` has `kind: "help"` and `help`:
 
 ```json
-{ "key": "help.practice.settings.auf", "file": "src/i18n/messages.ts",
+{ "key": "help.practice.settings.auf", "file": "src/i18n/messages.en.ts",
   "screen": "Practice settings", "ui": "PracticeSettingsForm SettingRow (AUF)",
   "en": "…text when the note was written…", "ja": "…" }
 ```

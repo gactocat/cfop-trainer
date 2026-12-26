@@ -18,7 +18,8 @@
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { caseCaption } from '@/i18n/case-captions';
-import { LOCALES, MESSAGES, type Locale } from '@/i18n/messages';
+import { LOCALE_OFFER_WORDS, LOCALES, type Locale } from '@/i18n/locales';
+import { MESSAGES } from '@/i18n/messages';
 import { PAGE_WORDS } from '@/i18n/page-words';
 import { PATH_LOCALES, PATH_SEGMENTS, type PathLocale } from '@/i18n/path-locales';
 import { localePath, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
@@ -191,7 +192,7 @@ async function language(browser: Browser, locale: PathLocale) {
   // A browser in the language on another language's copy: offered its own, which leads to its own copy.
   const other = PATH_SEGMENTS[PATH_LOCALES[(PATH_LOCALES.indexOf(locale) + 1) % PATH_LOCALES.length]];
   page = await open(browser, TAG[locale], `/${other}/pll/T`);
-  assert.equal(await offer(page).textContent(), MESSAGES[locale]['settings.language.viewIn']);
+  assert.equal(await offer(page).textContent(), LOCALE_OFFER_WORDS[locale].viewIn);
   assert.equal(at(page), `/${other}/pll/T`);
   await offer(page).click();
   await page.waitForURL(`${BASE}${own}/pll/T`);

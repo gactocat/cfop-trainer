@@ -14,7 +14,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright';
-import { MESSAGES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
+import { MESSAGES } from '@/i18n/messages';
 import { PATH_SEGMENTS } from '@/i18n/path-locales';
 import { expectWorkingBrowser } from './browser-state.mts';
 
@@ -47,8 +48,18 @@ async function shows(page: Page, what: 'top' | 'pll' | 'T' | 'stats' | 'cfop', l
   await its.first().waitFor().catch(async () => { assert.fail(`not ${what} at ${at(page)}: ${(await page.locator('body').innerText()).slice(0, 80)}`); });
 }
 
-/** A phone with these pages opened on it, the last one shown, and the service worker in charge. */
-async function device(browser: Browser, opened: string[], locale = 'en-US'): Promise<{ context: BrowserContext; page: Page }> {
+/** The other languages' words come once the page has been quiet, after the pages kept ahead (docs/offline.md). */
+async function allWordsKept(page: Page) {
+  const missing = () => page.evaluate(async (languages) => {
+    const names: string[] = [];
+    for (const name of await caches.keys()) for (const { url } of await (await caches.open(name)).keys()) names.push(url);
+    return languages.filter((language) => !names.some((name) => name.includes(`/media/words.${language}.`)));
+  }, LOCALES);
+  for (const end = performance.now() + 60_000; (await missing()).length > 0; await page.waitForTimeout(250)) assert.ok(performance.now() < end, `not kept after a minute: ${await missing()}`);
+}
+
+/** A phone with these pages opened on it, the last one shown, and the service worker in charge. `rested`: left alone until every language's words are on it. */
+async function device(browser: Browser, opened: string[], { locale = 'en-US', rested = false } = {}): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ locale, viewport: PHONE });
   context.setDefaultTimeout(10_000);
   const page = await context.newPage();
@@ -56,6 +67,7 @@ async function device(browser: Browser, opened: string[], locale = 'en-US'): Pro
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   for (const path of opened) await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+  if (rested) await allWordsKept(page);
   return { context, page };
 }
 const keptPages = (page: Page) => page.evaluate(async () => {
@@ -71,7 +83,7 @@ const press = async (page: Page, href: string) => {
 const cases: Record<string, (browser: Browser) => Promise<void>> = {
   /** The top page's Language, offline: its links lead where they did, in the words chosen, without loading a page. */
   async 'offline, links'(browser) {
-    const { context, page } = await device(browser, ['/']);
+    const { context, page } = await device(browser, ['/'], { rested: true });
     const before = await keptPages(page);
     await context.setOffline(true);
     await choose(page, 'ja');
@@ -89,7 +101,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   },
   /** A page of someone's own data has the one URL; from it back to a public page. */
   async 'offline, Stats and back'(browser) {
-    const { context, page } = await device(browser, ['/']);
+    const { context, page } = await device(browser, ['/'], { rested: true });
     await context.setOffline(true);
     await choose(page, 'fr');
     await words(page, 'fr');
@@ -105,7 +117,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   },
   /** The solve screen opened after the change; the connection comes back during a solve, which goes on. */
   async 'offline, the solve screen'(browser) {
-    const { context, page } = await device(browser, ['/solve/cfop', '/']);
+    const { context, page } = await device(browser, ['/solve/cfop', '/'], { rested: true });
     await context.setOffline(true);
     await choose(page, 'es');
     await words(page, 'es');
@@ -160,9 +172,24 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     assert.deepEqual(await keptPages(page), before, 'the loads kept more pages');
     await context.close();
   },
+  /** Before the page has been quiet the device has the words of its own language only: it stays in it, and changes once online. */
+  async 'offline at once, then online'(browser) {
+    const { context, page } = await device(browser, ['/']);
+    await context.setOffline(true);
+    await choose(page, 'ja');
+    await page.waitForTimeout(800);
+    await shows(page, 'top', 'en');
+    assert.equal(await page.locator('[data-ui="Select"] select').first().inputValue(), 'en', 'the choice shows a language the page is not in');
+    await mark(page);
+    await context.setOffline(false);
+    await page.waitForURL(`${BASE}/ja`, { timeout: 5000 });
+    await shows(page, 'top', 'ja');
+    assert.ok(await sameDocument(page), 'the page was loaded whole');
+    await context.close();
+  },
   /** The other way: only a copy in the language left is here. */
   async 'offline, back to English'(browser) {
-    const { context, page } = await device(browser, ['/ja/pll/T', '/ja/pll']);
+    const { context, page } = await device(browser, ['/ja/pll/T', '/ja/pll'], { rested: true });
     await context.setOffline(true);
     const offer = page.locator('[data-ui="LocaleOffer"] button').first();
     assert.equal(await offer.textContent(), 'View in English');
@@ -194,7 +221,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   },
   /** The connection back, the URL follows and the page is not mounted again; the next link leads to the copy. */
   async 'offline, then online'(browser) {
-    const { context, page } = await device(browser, ['/']);
+    const { context, page } = await device(browser, ['/'], { rested: true });
     await context.setOffline(true);
     await choose(page, 'ja');
     await words(page, 'ja');
@@ -367,6 +394,8 @@ const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
 const folders = /LANGUAGE_FOLDERS = \[([^\]]*)\]/.exec(worker)?.[1].match(/[\w-]+/g);
 assert.deepEqual([...folders ?? []].sort(), Object.values(PATH_SEGMENTS).sort(), 'the service worker knows other languages than the app');
 
+/** Where in this file a case failed. */
+const linesOf = (error: unknown) => [...(error instanceof Error ? error.stack ?? '' : '').matchAll(/verify-language-change\.mts:(\d+)/g)].map(([, line]) => line).join(' < ');
 const failed: string[] = [];
 await Promise.all([chromium, webkit].map(async (engine) => {
   const browser = await engine.launch();
@@ -381,7 +410,7 @@ await Promise.all([chromium, webkit].map(async (engine) => {
           console.log(`ok: ${engine.name()}, ${name}`);
         } catch (error) {
           failed.push(`${engine.name()}, ${name}`);
-          console.error(`FAILED: ${engine.name()}, ${name}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 6).join('\n  ')}`);
+          console.error(`FAILED: ${engine.name()}, ${name}, at line ${linesOf(error)}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 6).join('\n  ')}`);
         }
       }
     }));

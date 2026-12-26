@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
-import { MESSAGES } from '@/i18n/messages';
+import { LOCALE_OFFER_WORDS } from '@/i18n/locales';
 import { LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY } from '@/lib/display-hint';
 import { pathLocale } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, localeForLanguage, setLocale, subscribe } from '@/lib/locale-store';
@@ -43,15 +43,15 @@ export function LocaleOffer() {
     try { localStorage.setItem(LOCALE_OFFER_CLOSED_KEY, '1'); } catch { /* Private mode: shown again next time. */ }
     closedListeners.forEach((listener) => listener());
   };
-  const words = browser ? MESSAGES[browser] : null;
+  const words = browser ? LOCALE_OFFER_WORDS[browser] : null;
   return (
     <div data-ui="LocaleOffer" data-timer-hide="" lang={browser ?? undefined} className="locale-offer -mt-3 mb-3 h-8 items-center justify-end gap-1">
       {show && words && (
         <>
           <button type="button" disabled={!loaded} onClick={() => setLocale(browser)} className={buttonClass('secondary', 'sm')}>
-            {words['settings.language.viewIn']}
+            {words.viewIn}
           </button>
-          <button type="button" onClick={close} aria-label={words['common.close']} title={words['common.close']} className={iconButtonClass('ghost', false, 'sm')}>
+          <button type="button" onClick={close} aria-label={words.close} title={words.close} className={iconButtonClass('ghost', false, 'sm')}>
             <CloseIcon />
           </button>
         </>

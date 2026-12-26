@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { Locale } from '@/i18n/messages';
+import { shownLocale, subscribeWords } from '@/i18n/words';
 import { appPath, hasLocalePages, pathLocale } from '@/lib/locale-path';
 import {
   getChosenSnapshot, getFollowingPathSnapshot, getPageLocaleSnapshot, getServerChosenSnapshot,
@@ -12,6 +13,8 @@ import {
 
 export interface UseLocaleResult {
   locale: Locale;
+  /** The language chosen or the browser's, which `locale` is once its words are here (i18n/words.ts). */
+  wanted: Locale;
   /** Shown in the page's language (under /ja, say), nothing being chosen, though the browser's differs. */
   byPage: boolean;
   setLocale: (locale: Locale) => void;
@@ -33,7 +36,8 @@ export function useLocale(): UseLocaleResult {
   // A URL that only followed a choice does not outlive it (an account's, signed out).
   const fromUrl = pathname === following ? null : pathLocale(pathname);
   const fromPage = fromUrl ?? (pathname && !hasLocalePages(appPath(pathname)) ? remembered : null);
-  const locale = chosen ?? fromPage ?? fallback;
-  const setLocale = useCallback((next: Locale) => { if (next !== locale) chooseLocale(next); }, [locale]);
-  return { locale, byPage: chosen === null && fromPage !== null && fromPage !== fallback, setLocale };
+  const wanted = chosen ?? fromPage ?? fallback;
+  const locale = useSyncExternalStore(subscribeWords, () => shownLocale(wanted), () => wanted);
+  const setLocale = useCallback((next: Locale) => { if (next !== wanted) chooseLocale(next); }, [wanted]);
+  return { locale, wanted, byPage: chosen === null && fromPage !== null && fromPage !== fallback, setLocale };
 }

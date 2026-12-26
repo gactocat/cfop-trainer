@@ -1,5 +1,5 @@
 import { DISPLAY_HINT_KEY, LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
-import { LOCALES } from '@/i18n/messages';
+import { LOCALES, WORDS_FOLDER, WORDS_GLOBAL } from '@/i18n/locales';
 import { PATH_LOCALES, PATH_SEGMENTS } from '@/i18n/path-locales';
 
 // Guest settings as the browser keeps them (practice-settings-store and
@@ -24,6 +24,11 @@ const GUEST_LIST_KEYS = {
     'pll-app:f2l-scramble-settings:v1', 'pll-app:f2l-auf-display:v1', 'pll-app:f2l-trainer-mode:v1'],
 };
 
+// The files with each language's words (i18n/word-files.ts), named by next.config.ts.
+const WORD_FILES = process.env.WORD_FILES ?? '{}';
+// On Vercel every file's URL ends in the deployment's id, as Next.js writes its own.
+const FILE_QUERY = process.env.WORD_FILES_QUERY ?? '';
+
 /**
  * Runs in <head> before the first paint (the pages are prerendered, in
  * English and without a theme). Sets <html data-theme> from the theme last
@@ -38,6 +43,9 @@ const GUEST_LIST_KEYS = {
  * hidden until the client has rendered it in the right language (HtmlLang
  * removes the attribute), with a timeout so a failed script never leaves the
  * page blank.
+ *
+ * Begins to fetch the words the page is written in and those it is to be
+ * shown in (i18n/words.ts), beside the scripts that will ask for them.
  *
  * On a case's page, which is drawn as a new list has it until the session is
  * known (CaseDetail, AccountBoundary), sets OWN_DATA_ATTRIBUTE when this
@@ -58,6 +66,18 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
       : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr'
       : /^zh(-|$)/.test(lang) ? (/-hans\\b/.test(lang) || !/-(hant|tw|hk|mo)\\b/.test(lang) ? 'zh-Hans' : 'en') : 'en';
   }
+  var words = window[${JSON.stringify(WORDS_GLOBAL)}] = { files: ${WORD_FILES}, query: ${JSON.stringify(FILE_QUERY)}, here: {}, coming: {} };
+  function fetchWords(locale) {
+    var file = words.files[locale];
+    if (!file || words.coming[locale]) return;
+    words.coming[locale] = fetch(${JSON.stringify(WORDS_FOLDER)} + file.words + '.json' + words.query).then(function (response) {
+      if (!response.ok) throw new Error(file.words + ': ' + response.status);
+      return response.json();
+    }).then(function (all) { return words.here[locale] = all; });
+    words.coming[locale].catch(function () {});
+  }
+  var page = prefix ? folders[prefix[1]] : 'en';
+  fetchWords(page);
   try {
     var hint = {};
     try { hint = JSON.parse(localStorage.getItem(${JSON.stringify(DISPLAY_HINT_KEY)}) || '{}') || {}; } catch (e) {}
@@ -66,7 +86,6 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     d.setAttribute('data-theme', dark ? 'dark' : 'light');
     var locales = ${JSON.stringify(LOCALES)};
-    var page = prefix ? folders[prefix[1]] : 'en';
     var locale = prefix ? null : hint.locale;
     if (locales.indexOf(locale) < 0) { try { locale = localStorage.getItem(${JSON.stringify(GUEST_LOCALE_KEY)}); } catch (e) {} }
     if (prefix && locales.indexOf(locale) < 0) {
@@ -75,6 +94,7 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
     }
     if (locales.indexOf(locale) < 0) locale = browserLocale();
     d.lang = locale;
+    fetchWords(locale);
     if (locale !== page) {
       d.setAttribute(${JSON.stringify(LOCALE_PENDING_ATTRIBUTE)}, '');
       setTimeout(function () { d.removeAttribute(${JSON.stringify(LOCALE_PENDING_ATTRIBUTE)}); }, 3000);

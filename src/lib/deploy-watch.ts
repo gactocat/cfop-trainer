@@ -22,12 +22,17 @@
 // it does with all a page still loads once the person goes on to another: a
 // reload then took them back. So the page is loaded only if it stays.
 //
+// The words of a language are fetched apart from the scripts (i18n/words.ts).
+// Theirs is asked for again, so only a newer build, which may have removed
+// the file, loads the page.
+//
 // Nothing runs in the iOS app, which carries its own files, or under
 // `next dev`. See docs/deploys.md.
 
 import { getTimerFocus } from '@/lib/timer-focus';
 import { leaveHeld, linkHeld } from '@/lib/leave-guard';
 import { isNativeApp } from '@/lib/native';
+import { onWordsLost } from '@/i18n/words';
 
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? '';
 const ENDPOINT = '/api/build';
@@ -150,6 +155,17 @@ function onChunkError(reason: unknown) {
   }, () => { broken = false; });
 }
 
+let lastLost = -Infinity;
+function onLostWords() {
+  if (performance.now() - lastLost < RETURN_GAP_MS) return;
+  lastLost = performance.now();
+  newerBuild().then((newer) => {
+    if (!newer) return;
+    stale = true;
+    reloadOnce();
+  }, () => { /* No answer: the file is asked for again. */ });
+}
+
 function reloadOnce() {
   if (leaving || !mayReload()) return;
   try {
@@ -184,6 +200,7 @@ export function startDeployWatch() {
   window.addEventListener('beforeunload', () => { leaving = true; });
   // Come back to, kept as it was.
   window.addEventListener('pageshow', () => { leaving = false; });
+  onWordsLost(onLostWords);
   window.addEventListener('error', (event) => onChunkError(event.error));
   window.addEventListener('unhandledrejection', (event) => onChunkError(event.reason));
 }

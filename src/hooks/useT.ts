@@ -2,7 +2,8 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { useLocale } from '@/hooks/useLocale';
-import { MESSAGES, type Locale, type MessageKey } from '@/i18n/messages';
+import type { Locale, MessageKey } from '@/i18n/messages';
+import { devText, getDevTextVersion, getServerDevTextVersion, subscribeWords, wordsOf } from '@/i18n/words';
 import { getShownScales, getShownScalesServer, subscribeShownScales, type ShownScales } from '@/lib/shown-time';
 
 type Params = Record<string, string | number>;
@@ -30,16 +31,19 @@ export interface Translator {
   tn: (stem: PluralStem, count: number, params?: Params) => string;
   /** The scales times are shown at (shown-time.ts); 1 and 1 but in developer mode. */
   scales?: ShownScales;
+  /** Goes up as developer mode's text comes, so what is memoized on the translator is made again. */
+  version?: number;
 }
 
 const INTL: Record<Locale, string> = { en: 'en-US', ja: 'ja-JP', es: 'es', 'zh-Hans': 'zh-CN', vi: 'vi-VN', fr: 'fr-FR' };
 
 export function makeTranslator(locale: Locale): Translator {
-  const messages = MESSAGES[locale];
-  const t: Translator['t'] = (key, params) => interpolate(messages[key], params);
+  const { messages } = wordsOf(locale);
+  const text = (key: MessageKey) => messages[key] ?? devText(locale, key);
+  const t: Translator['t'] = (key, params) => interpolate(text(key), params);
   const tn: Translator['tn'] = (stem, count, params) => {
     const key = `${stem}_${count === 1 ? 'one' : 'other'}` as MessageKey;
-    return interpolate(messages[key], { count, ...params });
+    return interpolate(text(key), { count, ...params });
   };
   return { locale, intl: INTL[locale], t, tn };
 }
@@ -52,5 +56,7 @@ export function makeTranslator(locale: Locale): Translator {
 export function useT(): Translator {
   const { locale } = useLocale();
   const scales = useSyncExternalStore(subscribeShownScales, getShownScales, getShownScalesServer);
-  return useMemo(() => ({ ...makeTranslator(locale), scales }), [locale, scales]);
+  // Developer mode's text comes when it is first shown (words.ts).
+  const version = useSyncExternalStore(subscribeWords, getDevTextVersion, getServerDevTextVersion);
+  return useMemo(() => ({ ...makeTranslator(locale), scales, version }), [locale, scales, version]);
 }

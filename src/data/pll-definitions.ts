@@ -1,5 +1,5 @@
 import type { PllCategory, PllDefinition, PllId } from '@/types/pll';
-import { PLL_IDS } from '@/types/pll';
+import { PLL_IDS } from '../types/pll';
 
 // ---------------------------------------------------------------------------
 // Coordinate convention (top view, looking down the U axis)

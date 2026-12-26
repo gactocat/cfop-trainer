@@ -8,6 +8,7 @@ import { LocaleUrl } from '@/components/LocaleUrl';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { DeployWatch } from '@/components/DeployWatch';
 import { SupportTrail } from '@/components/SupportTrail';
+import { WordsGate } from '@/components/WordsGate';
 import { WebAnalytics } from '@/components/WebAnalytics';
 import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { AccountWaiting } from '@/components/AccountWaiting';
@@ -84,29 +85,31 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-        <AccountSession />
-        <ServiceWorkerRegister />
-        <DeployWatch />
-        <SupportTrail />
-        <WebAnalytics />
-        <HtmlLang />
-        <LocaleUrl />
-        <ColorTheme />
-        <PressFeedback />
-        <NativeShell />
-        <AppHeader />
-        {/* Its content moves between pages; the header stays (PageTransition). */}
-        <PageTransition>
-          <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
-            <AccountBoundary>{children}</AccountBoundary>
-          </main>
-        </PageTransition>
-        <AppDialogs />
-        <AccountWaiting />
-        <AppUpdate />
-        <TestCubePanel />
-        <DevMode />
-        <AppFooter />
+        <WordsGate>
+          <AccountSession />
+          <ServiceWorkerRegister />
+          <DeployWatch />
+          <SupportTrail />
+          <WebAnalytics />
+          <HtmlLang />
+          <LocaleUrl />
+          <ColorTheme />
+          <PressFeedback />
+          <NativeShell />
+          <AppHeader />
+          {/* Its content moves between pages; the header stays (PageTransition). */}
+          <PageTransition>
+            <main data-ui="AppMain" className="mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] flex-1">
+              <AccountBoundary>{children}</AccountBoundary>
+            </main>
+          </PageTransition>
+          <AppDialogs />
+          <AccountWaiting />
+          <AppUpdate />
+          <TestCubePanel />
+          <DevMode />
+          <AppFooter />
+        </WordsGate>
       </body>
     </html>
   );

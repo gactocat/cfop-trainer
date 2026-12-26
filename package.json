@@ -2,6 +2,12 @@
   "name": "cfop",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#words-here": {
+      "browser": "./src/i18n/words-here.browser.ts",
+      "default": "./src/i18n/words-here.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

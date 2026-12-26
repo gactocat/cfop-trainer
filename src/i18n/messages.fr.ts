@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages';
+import type { TranslatedMessages } from './messages.en';
 
 // French. The same terms everywhere: cas, algorithme, algorithme étoilé,
 // setup (as French cubers say it), mélange (a scramble, in sentences),
@@ -383,7 +383,6 @@ export const fr: TranslatedMessages = {
   "settings.title": "Réglages",
   "settings.closeAria": "Fermer les réglages",
   "settings.language.title": "Langue",
-  "settings.language.viewIn": "Voir en français",
   "settings.aufDisplay.title": "AUF",
   "settings.aufDisplay.onCube": "Déjà fait",
   "settings.aufDisplay.onCubeTitle": "Afficher le cas avec l’AUF déjà fait",

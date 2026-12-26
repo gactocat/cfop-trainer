@@ -1,5 +1,6 @@
-import type { Locale } from '@/i18n/messages';
-import { caseShape, type F2lShape, type OllShape, type PllShape } from '@/lib/case-shape';
+import type { Locale } from './locales';
+// By relative paths, as next.config.ts reads this too (word-files.ts), which knows no @/ in the files it imports.
+import { caseShape, type F2lShape, type OllShape, type PllShape } from '../lib/case-shape';
 import type { Practice } from '@/types/practice';
 
 // A case in one sentence, the caption under its cube on its page, so the

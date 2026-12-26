@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages';
+import type { TranslatedMessages } from './messages.en';
 
 // Simplified Chinese. The same terms everywhere: 情况 (case), 公式
 // (algorithm), 星标公式 (starred algorithm), 打乱 (scramble), 打乱步骤
@@ -384,7 +384,6 @@ export const zhHans: TranslatedMessages = {
   'settings.title': '设置',
   'settings.closeAria': '关闭设置',
   'settings.language.title': '语言',
-  'settings.language.viewIn': '用简体中文查看',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': '预先转好',
   "settings.aufDisplay.onCubeTitle": "显示已转好 AUF 的情况",

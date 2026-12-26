@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages';
+import type { TranslatedMessages } from './messages.en';
 
 // Spanish. The same terms everywhere: caso, algoritmo, algoritmo con
 // estrella, setup (as Spanish cubers say it, also the Setup header), slot,
@@ -384,7 +384,6 @@ export const es: TranslatedMessages = {
   'settings.title': 'Ajustes',
   'settings.closeAria': 'Cerrar ajustes',
   'settings.language.title': 'Idioma',
-  'settings.language.viewIn': 'Ver en español',
   'settings.aufDisplay.title': 'AUF',
   'settings.aufDisplay.onCube': 'Ya aplicado',
   "settings.aufDisplay.onCubeTitle": "Mostrar el caso con el AUF ya aplicado",

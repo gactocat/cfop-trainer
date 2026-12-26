@@ -14,6 +14,10 @@ iOS app has every page in it and runs none of this.
   page, the four timers, the three lists and their random practices (cache
   `cfop-offline-pages-v1`), in the language of the page shown and no other.
   About 4 MB on the device, about 0.5 MB on the line at a first visit.
+- A page's files include the words of its own language and the reader's
+  (`docs/i18n.md`, A visitor fetches one language). The other languages' words
+  come last, about 20 kB each, so a language can be chosen offline; before
+  that, a choice made offline waits for the connection.
 - Each comes with what it loads later than its HTML names: the scramble worker
   and the 3D cube (cubing.js, three.js, the flat cube without WebGL).
   `lib/offline-files.ts` finds these among the build's files by what is

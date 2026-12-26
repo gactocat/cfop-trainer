@@ -1,6 +1,6 @@
 import { canWriteData, getPersistenceSnapshot, readStoredValue, subscribeData, writeStoredValue } from '@/lib/persistence';
 import { readDisplayHint } from '@/lib/display-hint';
-import { LOCALES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
 import type { PathLocale } from '@/i18n/path-locales';
 
 // UI language. Defaults to the browser language on first visit (one the app

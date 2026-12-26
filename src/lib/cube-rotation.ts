@@ -1,4 +1,4 @@
-import { tokenizeAlg } from '@/lib/invert-alg';
+import { tokenizeAlg } from './invert-alg';
 
 // Tracks the whole-cube rotation an algorithm leaves behind, so that a setup
 // derived from an algorithm containing rotations (a leading y', a d, an

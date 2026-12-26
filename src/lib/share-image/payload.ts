@@ -5,7 +5,7 @@
 // shapes and limits before drawing (parseSharePayload); anything else is
 // refused. Pure, shared by the app and the server.
 
-import { LOCALES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
 import { CFOP_STAGES, LAYER_STAGES, ROUX_STAGES, type SolveStage } from '@/lib/solve/cfop-split';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 

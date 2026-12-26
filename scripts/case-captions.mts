@@ -4,7 +4,7 @@
 // Prints every case's caption (i18n/case-captions.ts) in each language, or in
 // those named, to be read before a change to its words goes out.
 import { caseCaption } from '@/i18n/case-captions';
-import { LOCALES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
 import { F2L_IDS } from '@/types/f2l';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';

@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
 
 // What the page looked like last on this device: the theme choice and the
 // language. The settings themselves can live in the account (loaded over the

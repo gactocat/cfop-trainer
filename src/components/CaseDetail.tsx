@@ -4,7 +4,7 @@ import Link from '@/components/LocaleLink';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
-import { caseCaption } from '@/i18n/case-captions';
+import { wordsOf } from '@/i18n/words';
 import type { CaseAlgorithm, PresetAlgorithm } from '@/lib/algorithm-presets';
 import { track } from '@/lib/analytics';
 import { forgetCubeRecords } from '@/lib/forget-cube-records';
@@ -153,7 +153,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
   if (view === 'time') return <CaseTimePage practice={practice} caseId={caseId} name={name} ready={ready} records={saved} onRemove={onRemoveTime} />;
 
   const timerLabel = t('detail.timer');
-  const caption = caseCaption(practice, caseId, locale);
+  const caption = wordsOf(locale).captions[`${practice}/${caseId}`];
   const header = (
     <HeaderPageLink label={t('detail.times')} icon={<RecordsIcon />} href={caseTimesPath(practice, caseId)}
       show={stored ? records.some((r) => r.times.length > 0) : null}

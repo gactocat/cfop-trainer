@@ -1,5 +1,5 @@
 import type { F2LCategory, F2LDefinition, F2LId } from '@/types/f2l';
-import { F2L_IDS } from '@/types/f2l';
+import { F2L_IDS } from '../types/f2l';
 
 // Source: speedcubedb.com/a/3x3/F2L (Front-Right orientation).
 // `setupAlg` displays the case from a solved cube; `primaryAlg` is the

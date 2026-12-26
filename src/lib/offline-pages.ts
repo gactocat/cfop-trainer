@@ -7,7 +7,7 @@
 // way. Loaded by ServiceWorkerRegister once the page has been quiet, never in
 // the iOS app, which has every page in it.
 
-import { LOCALES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
 import { OFFLINE_PATHS } from '@/lib/offline-paths';
 import { localePath } from '@/lib/locale-path';
 import { getSnapshot as getCube } from '@/lib/smart-cube-store';
@@ -73,7 +73,7 @@ function ask(worker: ServiceWorker, locale: Locale): Promise<Answer> {
       port1.close();
       resolve(data);
     };
-    worker.postMessage({ type: 'keep-pages', pages: OFFLINE_PATHS.map((path) => localePath(path, locale)), build: BUILD_ID, fonts: fontsHere() }, [port2]);
+    worker.postMessage({ type: 'keep-pages', pages: OFFLINE_PATHS.map((path) => localePath(path, locale)), build: BUILD_ID, fonts: fontsHere(), reader: locale }, [port2]);
   });
 }
 

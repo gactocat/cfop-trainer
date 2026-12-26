@@ -1,7 +1,7 @@
 import type { OLLDefinition, OLLId } from '@/types/oll';
-import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
-import { rotationNeutral } from '@/lib/cube-rotation';
-import { invertAlg } from '@/lib/invert-alg';
+import { OLL_PRESET_ALGORITHMS } from './oll-preset-algorithms';
+import { rotationNeutral } from '../lib/cube-rotation';
+import { invertAlg } from '../lib/invert-alg';
 
 // Categories and numbering follow https://www.speedcubedb.com/a/3x3/OLL.
 const CASES: Pick<OLLDefinition, 'id' | 'number' | 'category'>[] = [

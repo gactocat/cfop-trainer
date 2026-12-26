@@ -1,4 +1,4 @@
-import type { TranslatedMessages } from './messages';
+import type { TranslatedMessages } from './messages.en';
 
 // Vietnamese. The same terms everywhere: trường hợp (a case), công thức (an
 // algorithm, as Vietnamese cubers say it), công thức gắn sao, setup, chuỗi
@@ -379,7 +379,6 @@ export const vi: TranslatedMessages = {
   "settings.title": "Cài đặt",
   "settings.closeAria": "Đóng cài đặt",
   "settings.language.title": "Ngôn ngữ",
-  "settings.language.viewIn": "Xem bằng tiếng Việt",
   "settings.aufDisplay.title": "AUF",
   "settings.aufDisplay.onCube": "Xoay sẵn",
   "settings.aufDisplay.onCubeTitle": "Hiện trường hợp với AUF đã xoay sẵn",

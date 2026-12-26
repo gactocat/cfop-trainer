@@ -11,7 +11,8 @@
 // - After one page opened online, a new tab offline has the top page, the
 //   timers, the lists and the random practices, by a press and by their
 //   address, and they work: scramble, 3D cube, timer, the time kept.
-// - Only in the reader's language; other pages lead to the top page as before.
+// - Only in the reader's language, the other languages' words last, so one can
+//   be chosen offline; other pages lead to the top page as before.
 // - A page runs with the files of one build, its worker too, after a deploy.
 // - Nothing is fetched for it before the page is quiet, while a solve is timed
 //   or a cube connects, with Save-Data or on a slow line; one request at a
@@ -24,7 +25,8 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit, type Browser, type BrowserContext, type Page, type Request } from 'playwright';
-import { MESSAGES, type Locale } from '@/i18n/messages';
+import { LOCALES, type Locale } from '@/i18n/locales';
+import { MESSAGES } from '@/i18n/messages';
 import { localePath } from '@/lib/locale-path';
 import { OFFLINE_PATHS } from '@/lib/offline-paths';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -80,7 +82,8 @@ async function site(): Promise<Site> {
         let text = body.toString('utf8');
         // The router's data comes in pieces that can part a name.
         if (tag && path[1] !== '_') text = text.replaceAll('"])</script><script>self.__next_f.push([1,"', '');
-        if (tag) text = text.replace(/(static\/chunks\/)([\w.~-]+?)(\.(?:js|css))/g, (all, folder: string, file: string, end: string) => (renamed(file) ? `${folder}${file}${tag}${end}` : all)).replaceAll(BUILD, `${BUILD}${tag}`).replaceAll(DEPLOYMENT, `${DEPLOYMENT}${tag}`);
+        // Another deployment's id is as long: the router's data tells the length of the head script, which has it.
+        if (tag) text = text.replace(/(static\/chunks\/)([\w.~-]+?)(\.(?:js|css))/g, (all, folder: string, file: string, end: string) => (renamed(file) ? `${folder}${file}${tag}${end}` : all)).replaceAll(BUILD, `${BUILD}${tag}`).replaceAll(DEPLOYMENT, `${DEPLOYMENT.slice(0, -tag.length)}${tag}`);
         // Every script says which build it is of; a worker's loader may be of several (Turbopack makes the same one).
         if (name && path.includes('.js') && !isLoader(name)) text = `(self.__builds??=new Set).add(${JSON.stringify(renamed(inner!) ? tag : 'same')});${text}`;
         body = Buffer.from(text);
@@ -346,6 +349,27 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     assert.deepEqual(await keptPages(page), inLanguage('fr'));
     // WebKit draws the Language choice's Tiếng Việt with a font of its own, which a case's page does not bring.
     assert.deepEqual(errors.filter((error) => !/^\/ja: (?:Response served by service worker is an error|Cannot load \.)$/.test(error)), []);
+    await finish({ app, context, page, errors });
+  },
+  /** Every language can be chosen without a connection, on a page opened there too. */
+  async 'a language chosen offline'(browser) {
+    const { app, context, page, errors } = await device(browser);
+    await page.goto(`${app.url}/`);
+    await page.waitForTimeout(3000);
+    const early = app.asked.filter(({ path }) => path.includes('/media/words.')).map(({ path }) => path.split('/').pop()!.split('.')[1]);
+    assert.deepEqual(early, ['en'], 'another language\'s words came before the page was quiet');
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await allKept(page, app, 'en');
+    await page.close();
+    await context.setOffline(true);
+    const tab = await context.newPage();
+    await tab.goto(`${app.url}/`);
+    for (const locale of [...LOCALES.slice(1), 'en'] as const) {
+      await tab.locator('[data-ui="Select"] select').first().selectOption(locale);
+      await works(tab, app, '/', locale, false);
+    }
+    // Vietnamese has a font file of its own, not kept for a page in English: the device's font draws it.
+    assert.deepEqual(errors.filter((error) => !/^\/: (?:Response served by service worker is an error|Cannot load \.)$/.test(error)), []);
     await finish({ app, context, page, errors });
   },
   /** A deploy after the pages were kept: the kept ones go on with their own files; a day later they are the new build's. */

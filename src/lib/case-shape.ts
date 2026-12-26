@@ -1,7 +1,7 @@
-import { getF2LDefinition } from '@/data/f2l-definitions';
-import { getOLLDefinition } from '@/data/oll-definitions';
-import { getPllDefinition, getPllPermutation } from '@/data/pll-definitions';
-import { apply as applyAlg, solved, type Vec } from '@/lib/flat-cube';
+import { getF2LDefinition } from '../data/f2l-definitions';
+import { getOLLDefinition } from '../data/oll-definitions';
+import { getPllDefinition, getPllPermutation } from '../data/pll-definitions';
+import { apply as applyAlg, solved, type Vec } from './flat-cube';
 import type { F2LId } from '@/types/f2l';
 import type { OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';

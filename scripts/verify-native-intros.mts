@@ -10,7 +10,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
-import { LOCALES, MESSAGES } from '@/i18n/messages';
+import { LOCALES } from '@/i18n/locales';
+import { MESSAGES } from '@/i18n/messages';
 
 const ROOT = process.argv[2] ?? 'out';
 const TRADEMARK = /rubik|ルービック|鲁比克|魯比克/i;

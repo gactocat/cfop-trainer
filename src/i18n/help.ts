@@ -1,7 +1,7 @@
 import type { MessageKey } from './messages';
 
 // Every (i) in the app, by id. Its text is the message `help.<id>` in
-// messages.ts (both locales); InfoTip shows only these, and the developers'
+// messages.<locale>.ts; InfoTip shows only these, and the developers'
 // list of help texts (/help-texts) shows them all from here. The types below
 // keep the two in step: a help id without its message, or a `help.` message
 // without an entry here, does not compile.

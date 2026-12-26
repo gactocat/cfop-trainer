@@ -47,11 +47,15 @@ const IN_FOLDER = new RegExp(`^/(?:${LANGUAGE_FOLDERS.join('|')})(?=/|$)`);
 // On Vercel every such URL ends in ?dpl=<deployment>. The files are kept and
 // looked for by name alone, and fetched by the URL the page uses, which the
 // browser may have already.
+//
+// The words of the page's language, and of the reader's, are files of it too.
 
 const PAGES_CACHE = 'cfop-offline-pages-v1';
 const FILES_LIST = '/_next/static/offline-files.json';
 /** A kept page is fetched again for a newer build after this long, not at each deploy. */
 const KEEP_MS = 24 * 60 * 60 * 1000;
+/** What a file's answer says it is, by its name's ending. */
+const TYPES = { js: 'javascript', css: 'css', woff2: 'font', json: 'json' };
 /** The page being gathered: its HTML, and its files not looked at yet. */
 let draft = null;
 let filesList = null;
@@ -61,7 +65,20 @@ let fetching = null;
 function filesOf(html) {
   // The router's data comes in pieces that can part a name.
   const text = html.replaceAll('"])</script><script>self.__next_f.push([1,"', '').replace(/<script[^>]*\bnomodule\b[^>]*>/gi, '');
-  return [...new Set([...text.matchAll(/\/_next\/static\/[\w.~/-]+\.(?:js|css|woff2)/g)].map(([name]) => name))];
+  return [...new Set([...text.matchAll(/\/_next\/static\/[\w.~/-]+\.(?:js|css|woff2)\b/g)].map(([name]) => name))];
+}
+
+/** The files with each language's words, as an HTML's head script names them (src/i18n/word-files.ts). */
+function wordsOf(html) {
+  const files = /\["__words"\] = \{ files: (\{.*?\}\}), /.exec(html)?.[1];
+  return files ? Object.fromEntries(Object.entries(JSON.parse(files)).map(([language, { words }]) => [language, `/_next/static/media/${words}.json`])) : {};
+}
+/** The language a page is written in: its folder's, else English. */
+const languageOf = (page) => (IN_FOLDER.exec(page)?.[0].slice(1) ?? 'en');
+/** The words a page needs: its own language's, and the reader's. */
+function wordsFor(html, page, reader) {
+  const words = Object.entries(wordsOf(html));
+  return words.filter(([language]) => language.toLowerCase() === languageOf(page) || language === reader).map(([, name]) => name);
 }
 
 /** What an HTML's files' URLs end in: the deployment, on Vercel. */
@@ -109,9 +126,11 @@ async function fetchKept(name, type) {
  * Goes on keeping `pages` (addresses) for the build `build` by one request at
  * most. Answers 'more', 'done', or 'stop' when it cannot go on now, and what
  * the request brought, after which wait, in which time and from where. `fonts` are the ones the page shown uses
- * beyond its HTML's (Vietnamese letters have a file of their own).
+ * beyond its HTML's (Vietnamese letters have a file of their own), `reader`
+ * the language it is shown in. After the pages come the other languages'
+ * words, so a language can be chosen offline too.
  */
-async function keepNext({ pages, build, fonts }) {
+async function keepNext({ pages, build, fonts, reader }) {
   const kept = await caches.open(PAGES_CACHE);
   for (const page of pages) {
     const before = await kept.match(page);
@@ -132,14 +151,14 @@ async function keepNext({ pages, build, fonts }) {
         filesList = null;
         return { next: 'stop' };
       }
-      const files = [...new Set(named.flatMap((name) => [name, ...(filesList.later[name] ?? [])]).concat(fonts))];
+      const files = [...new Set(named.flatMap((name) => [name, ...(filesList.later[name] ?? [])]).concat(fonts, wordsFor(text, page, reader)))];
       draft = { page, text, files, query: queryOf(text), left: [...files] };
       return { next: 'more', ...html.told };
     }
     while (draft.left.length > 0) {
       const name = draft.left[0];
       if (!await fileHere(name)) {
-        const file = await fetchKept(`${name}${draft.query}`, name.endsWith('.js') ? 'javascript' : name.endsWith('.css') ? 'css' : 'font');
+        const file = await fetchKept(`${name}${draft.query}`, TYPES[/\w+$/.exec(name)[0]]);
         if (!file) {
           draft = null;
           filesList = null;
@@ -151,8 +170,19 @@ async function keepNext({ pages, build, fonts }) {
       }
       draft.left.shift();
     }
-    await kept.put(page, new Response(draft.text, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-build': build, 'x-at': String(Date.now()), 'x-files': JSON.stringify(draft.files) } }));
+    await kept.put(page, new Response(draft.text, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-build': build, 'x-at': String(Date.now()), 'x-files': JSON.stringify(draft.files), 'x-words': JSON.stringify(Object.values(wordsOf(draft.text))) } }));
     draft = null;
+  }
+  // An earlier build's page has the words that came with it; what is missing there may be gone.
+  const page = await kept.match(pages[0]);
+  if (page.headers.get('x-build') === build) {
+    for (const name of JSON.parse(page.headers.get('x-words') ?? '[]')) {
+      if (await fileHere(name)) continue;
+      const file = await fetchKept(`${name}${queryOf(await page.text())}`, TYPES.json);
+      if (!file) return { next: 'stop' };
+      await kept.put(name, new Response(file.body, { headers: { 'content-type': file.type } }));
+      return { next: 'more', ...file.told };
+    }
   }
   await dropUnused(kept, pages);
   return { next: 'done' };
@@ -161,7 +191,10 @@ async function keepNext({ pages, build, fonts }) {
 /** Another language's pages, and an earlier build's files no kept page has any more. */
 async function dropUnused(kept, pages) {
   const used = new Set(pages);
-  for (const page of pages) for (const name of JSON.parse((await kept.match(page))?.headers.get('x-files') ?? '[]')) used.add(name);
+  for (const page of pages) {
+    const headers = (await kept.match(page))?.headers;
+    for (const files of ['x-files', 'x-words']) for (const name of JSON.parse(headers?.get(files) ?? '[]')) used.add(name);
+  }
   for (const request of await kept.keys()) {
     const { pathname } = new URL(request.url);
     if (!used.has(pathname)) await kept.delete(request);
@@ -185,7 +218,10 @@ async function pageHere(address) {
   const loaded = await (await caches.open(CACHE_NAME)).match(address);
   const whole = async (page, names) => (page?.ok && await allHere(await names(page)) ? page : undefined);
   const asKept = () => whole(kept, (page) => JSON.parse(page.headers.get('x-files')));
-  const asLoaded = () => whole(loaded, async (page) => filesOf(await page.clone().text()));
+  const asLoaded = () => whole(loaded, async (page) => {
+    const text = await page.clone().text();
+    return [...filesOf(text), ...wordsFor(text, address)];
+  });
   const loadedLater = loaded && kept && Date.parse(loaded.headers.get('date')) >= Number(kept.headers.get('x-at'));
   return loadedLater ? await asLoaded() ?? asKept() : await asKept() ?? asLoaded();
 }

@@ -84,7 +84,9 @@ following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
 WebKit: offline a link or a load gives the page asked for, or the top page, never one
 under another's URL; the URL follows after a press or once online, and the page
-stays where it was scrolled), and
+stays where it was scrolled),
+`verify-one-language.mts` (a visitor fetches the words of one language, and
+never sees another or a bare key when they come late or not at all), and
 `verify-offline-pages.mts` (after one page opened online, in Chromium and
 WebKit: offline a new tab opens the top page, the timers, the lists and the
 random practices and they work, a deploy in between never mixing two builds;
@@ -413,10 +415,13 @@ nothing on this machine from a fault of the app.
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.
 - An (i) is `InfoTip` with a help id; its text is `help.<id>` in
-  `messages.ts`, listed in `src/i18n/help.ts` (where it is), which the
+  `messages.<locale>.ts`, listed in `src/i18n/help.ts` (where it is), which the
   developers' `/help-texts` shows. It goes right after the name it explains
   (a page's title, a panel's or dialog's title, a setting's label). Say what
   the thing is, then how it is used, in 2 to 4 sentences or a short list.
+- A visitor fetches the words of one language, a file apart from the scripts
+  (`src/i18n/words.ts`, `docs/i18n.md`): in the browser import only types from
+  `messages.ts`; `LOCALES` and labels are in `locales.ts`.
 - UI text is translated (English, Japanese, Spanish, Simplified Chinese,
   Vietnamese, French; the last four in `messages.es.ts` /
   `messages.zh-hans.ts` / `messages.vi.ts` / `messages.fr.ts`, developer-mode
@@ -440,7 +445,7 @@ nothing on this machine from a fault of the app.
   algorithm is what the language's cubers call it (Vietnamese: công thức).
   French puts a no-break space before : ; ? ! and inside « ». Never put
   user-facing strings in
-  components: add a key to `src/i18n/messages.ts` (every locale) and read it
+  components: add a key to `src/i18n/messages.en.ts` and each `messages.<locale>.ts` and read it
   with `useT()` — `t(key, params)` for plain strings, `tn(stem, count)` for
   `_one` / `_other` pairs. Dates go through the translator's `intl` tag. The
   server renders English; the client switches after hydration via the locale

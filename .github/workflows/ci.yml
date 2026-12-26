@@ -82,6 +82,7 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-language-change.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-one-language.mts http://localhost:3000
       - run: npm run build:ios:web
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
 
