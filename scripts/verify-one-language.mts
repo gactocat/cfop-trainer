@@ -60,7 +60,18 @@ async function open(browser: Browser, locale: Locale): Promise<{ context: Browse
   page.on('pageerror', (error) => { if (!/[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
   return { context, page, asked, errors };
 }
-const lang = (page: Page, locale: Locale) => page.waitForFunction((value) => document.documentElement.lang === value && !document.documentElement.hasAttribute('data-locale-pending'), locale);
+async function lang(page: Page, locale: Locale) {
+  try {
+    await page.waitForFunction((value) => document.documentElement.lang === value && !document.documentElement.hasAttribute('data-locale-pending'), locale);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      path: location.pathname, lang: document.documentElement.lang, pending: document.documentElement.hasAttribute('data-locale-pending'),
+      select: document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')?.value, chosen: localStorage.getItem('pll-app:locale:v1'), at: Math.round(performance.now()),
+      words: performance.getEntriesByType('resource').filter(({ name }) => name.includes('/words.')).map(({ name, startTime, duration }) => `${name.split('/words.')[1].split('.')[0]} ${Math.round(startTime)}+${Math.round(duration)}`),
+    }));
+    throw new Error(`not in ${locale}: ${JSON.stringify(state)}`, { cause: error });
+  }
+}
 const heading = (page: Page, locale: Locale) => page.locator('main h1', { hasText: MESSAGES[locale]['pll.grid.title'] }).waitFor();
 /** What the page says is no message's key. */
 const noKeys = async (page: Page) => assert.doesNotMatch(await page.locator('body').innerText(), /(?:^|\s)(?:landing|settings|common|pll|list|privacy|solve|trainer|legal)\.[a-z][\w.]+(?:\s|$)/i, 'a bare key on the page');
@@ -231,6 +242,9 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   },
 };
 
+/** The lines of this script an error came through, the innermost first. */
+const linesOf = (error: unknown) => [...String((error as Error)?.stack).matchAll(/verify-one-language\.mts:(\d+)/g)].map((match) => match[1]).join(' < ');
+
 assert.ok(only.every((name) => name in cases), `no such case: ${only.join(', ')}`);
 if (only.length === 0) await scripts();
 const failed: string[] = [];
@@ -247,7 +261,7 @@ await Promise.all([chromium, webkit].map(async (engine) => {
           console.log(`ok: ${engine.name()}, ${name}`);
         } catch (error) {
           failed.push(`${engine.name()}, ${name}`);
-          console.error(`FAILED: ${engine.name()}, ${name}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 12).join('\n  ')}`);
+          console.error(`FAILED: ${engine.name()}, ${name}, at line ${linesOf(error)}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 12).join('\n  ')}`);
         }
       }
     }));
