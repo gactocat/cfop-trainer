@@ -204,6 +204,7 @@ async function dropUnused(kept, pages) {
 let keeping = Promise.resolve();
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'hold-pages') fetching?.abort();
+  if (event.data?.type === 'take-over') event.waitUntil(self.skipWaiting());
   if (event.data?.type !== 'keep-pages') return;
   // One at a time, also with several tabs.
   keeping = keeping.then(() => keepNext(event.data)).catch(() => ({ next: 'held' }));
@@ -258,7 +259,12 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
+      // Safari cuts off every answer the worker in charge is still giving when
+      // another takes its place: on the first load after a release a page lost
+      // its scripts, the 3D cube's among them. So a new worker waits for the
+      // page's word that nothing is on its way (lib/offline-pages.ts), or for
+      // the last tab to close.
+      .then(() => (self.registration.active ? undefined : self.skipWaiting())),
   );
 });
 

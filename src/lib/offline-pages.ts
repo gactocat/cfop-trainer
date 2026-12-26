@@ -4,7 +4,8 @@
 // here (public/sw.js, keepNext), away from the page's own thread; this file
 // says when: the page loaded and quiet, nobody pressing or timing, no cube
 // connecting, and a connection that has room. A press stops the request on its
-// way. Loaded by ServiceWorkerRegister once the page has been quiet, never in
+// way. A new service worker takes the earlier one's place at such a moment too
+// (docs/deploys.md). Loaded by ServiceWorkerRegister once the page has been quiet, never in
 // the iOS app, which has every page in it.
 
 import { LOCALES, type Locale } from '@/i18n/locales';
@@ -64,6 +65,9 @@ async function quiet() {
 const fontsHere = () => performance.getEntriesByType('resource').map(({ name }) => new URL(name))
   .filter(({ origin, pathname }) => origin === location.origin && /^\/_next\/static\/media\/.*\.woff2$/.test(pathname)).map(({ pathname }) => pathname);
 
+/** A script the page waits for: the browser tells of a file once it has come. */
+const awaitsScript = (come: Set<string>) => [...document.scripts].some(({ src, noModule }) => !noModule && src.startsWith(`${location.origin}/_next/`) && !come.has(src));
+
 function ask(worker: ServiceWorker, locale: Locale): Promise<Answer> {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
@@ -87,10 +91,13 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
     registration.active?.postMessage({ type: 'hold-pages' });
   };
   // The app's own files; Supabase and analytics may be asked now and then for as long as the page is open.
+  const come = new Set<string>();
   const requests = new PerformanceObserver((list) => {
-    if (list.getEntries().some(({ name }) => new URL(name).origin === location.origin)) sign();
+    const own = list.getEntries().filter(({ name }) => new URL(name).origin === location.origin);
+    if (own.length > 0) sign();
+    for (const { name } of own) come.add(name);
   });
-  requests.observe({ type: 'resource' });
+  requests.observe({ type: 'resource', buffered: true });
   const options = { capture: true, passive: true };
   for (const type of ['pointerdown', 'keydown', 'touchmove', 'wheel']) window.addEventListener(type, hold, options);
   const unsubscribe = subscribeTimerFocus(hold);
@@ -99,6 +106,12 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
   try {
     for (;;) {
       await quiet();
+      if (registration.installing || registration.waiting) {
+        // Safari cuts off what the earlier one is still answering (public/sw.js).
+        if (!awaitsScript(come)) registration.waiting?.postMessage({ type: 'take-over' });
+        await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
+        continue;
+      }
       const worker = registration.active;
       const lang = document.documentElement.lang as Locale;
       if (!worker || sparing()) return;

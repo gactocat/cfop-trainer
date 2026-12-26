@@ -80,6 +80,31 @@ full page load, so they do not mix with the current ones either
   back. So the page is loaded only if it is still there five seconds later,
   and never once `beforeunload` has come (iPhone's Safari does not send it).
 
+## A deploy that changes the service worker
+
+A browser looks for a new `public/sw.js` at a full page load, and installs one
+that differs beside the one in charge. It used to take over at once
+(`skipWaiting()`), about 200 ms after the page's `load`. Chromium first lets
+the earlier worker finish what it is answering; Safari closes it, and every
+file still on its way fails ("Service Worker context closed"). Two visitors on
+iPhones lost the 3D cube's scripts so on 2026-12-27, minutes after a deploy
+that changed the file, on their first full load since: no cube until the page
+loaded itself again five seconds later.
+
+So a new worker waits when another is in charge. The page tells it to take
+over (`take-over`, `lib/offline-pages.ts`) once the page has been quiet as for
+the pages kept ahead (`docs/offline.md`, When) and every script it asked for
+has come; or the browser puts it in charge once the last tab is closed. The
+new worker decides this, so it holds from the deploy that brought it on. A
+first visit has no earlier worker, and its new one takes over at once.
+
+Until then, some seconds into the first page after a deploy, the earlier
+worker goes on: `sw.js` must work with a page of the next build, and a page
+with the earlier `sw.js`. What is not known to the page is a file only a Web
+Worker still loads: on a very slow line it could still be cut off.
+`scripts/verify-offline-pages.mts` ("a deploy with another service worker")
+checks it in both browsers.
+
 The iOS app carries its own files (`webDir: 'out'`, no `server.url`), so
 its code never mixes; nothing of this runs there, and `/api/build` is not
 in its export.

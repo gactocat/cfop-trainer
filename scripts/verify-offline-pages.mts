@@ -14,6 +14,8 @@
 // - Only in the reader's language, the other languages' words last, so one can
 //   be chosen offline; other pages lead to the top page as before.
 // - A page runs with the files of one build, its worker too, after a deploy.
+// - A deploy with another service worker cuts nothing off that the first page
+//   after it still loads, and the new worker takes over once that has come.
 // - Nothing is fetched for it before the page is quiet, while a solve is timed
 //   or a cube connects, with Save-Data or on a slow line; one request at a
 //   time, stopped by a press; nothing twice, and no more than once a day.
@@ -43,8 +45,8 @@ assert.ok(DEPLOYMENT, 'the app was built without NEXT_DEPLOYMENT_ID, which Verce
 const BUILD = (await (await fetch(`${BASE}/api/build`)).text()).trim();
 
 interface Asked { path: string; from: number; to: number | null; cut: boolean; bytes: number }
-/** The app as deployed, and what was asked of it. `tag` names the build: a later deploy has another. */
-interface Site { url: string; asked: Asked[]; tag: string; renamed: (name: string) => boolean; delay: number; rate: number; close(): void }
+/** The app as deployed, and what was asked of it. `tag` names the build: a later deploy has another. `rate` is each file's bytes a second, `heavy` that of the 3D cube's large one. */
+interface Site { url: string; asked: Asked[]; tag: string; renamed: (name: string) => boolean; delay: number; rate: number; heavy: number; close(): void }
 
 const isLoader = (name: string) => name.startsWith('turbopack-worker');
 
@@ -62,7 +64,7 @@ function original(path: string, headers: Record<string, string>) {
 }
 
 async function site(): Promise<Site> {
-  const state: Site = { url: '', asked: [], tag: '', renamed: () => true, delay: 0, rate: Infinity, close: () => server.close() };
+  const state: Site = { url: '', asked: [], tag: '', renamed: () => true, delay: 0, rate: Infinity, heavy: Infinity, close: () => server.close() };
   const server = createServer(async (request, response: ServerResponse) => {
     const { tag, renamed } = state;
     const path = request.url!;
@@ -86,15 +88,18 @@ async function site(): Promise<Site> {
         if (tag) text = text.replace(/(static\/chunks\/)([\w.~-]+?)(\.(?:js|css))/g, (all, folder: string, file: string, end: string) => (renamed(file) ? `${folder}${file}${tag}${end}` : all)).replaceAll(BUILD, `${BUILD}${tag}`).replaceAll(DEPLOYMENT, `${DEPLOYMENT.slice(0, -tag.length)}${tag}`);
         // Every script says which build it is of; a worker's loader may be of several (Turbopack makes the same one).
         if (name && path.includes('.js') && !isLoader(name)) text = `(self.__builds??=new Set).add(${JSON.stringify(renamed(inner!) ? tag : 'same')});${text}`;
+        // Another deploy's service worker is another file, and says which it is.
+        if (path === '/sw.js') text += `\nself.addEventListener('message', ({ data, ports }) => { if (data === 'which') ports[0].postMessage(${JSON.stringify(tag)}); });`;
         body = Buffer.from(text);
       }
       asked.bytes = body.length;
       const { delay } = state;
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       response.writeHead(found.status, { ...found.headers, 'content-length': body.length });
-      if (state.rate === Infinity) { response.end(body); return; }
-      for (let at = 0; at < body.length && !response.destroyed; at += state.rate / 20) {
-        response.write(body.subarray(at, at + state.rate / 20));
+      const rate = name && body.length > 450_000 ? Math.min(state.rate, state.heavy) : state.rate;
+      if (rate === Infinity) { response.end(body); return; }
+      for (let at = 0; at < body.length && !response.destroyed; at += rate / 20) {
+        response.write(body.subarray(at, at + rate / 20));
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       response.end();
@@ -419,6 +424,56 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     assert.deepEqual(await offline(), ['-later', '-later', '-later']);
     const files = await page.evaluate(async (name) => (await (await caches.open(name)).keys()).map(({ url }) => new URL(url).pathname).filter((path) => /chunks/.test(path)), PAGES_CACHE);
     assert.deepEqual(files.filter((path) => !path.includes('-later.') && !isLoader(path.split('/').pop()!)), [], 'the earlier build\'s files stayed');
+    assert.deepEqual(errors, []);
+    await finish({ app, context, page, errors });
+  },
+  /**
+   * The first page after a deploy that changed the service worker, on a line
+   * that takes a while: Safari cut off what the earlier worker was answering as
+   * the new one took over, and the page had no cube until it loaded itself anew.
+   */
+  async 'a deploy with another service worker'(browser) {
+    const { app, context, page: before, errors } = await device(browser);
+    const which = (page: Page) => page.evaluate(() => new Promise<string>((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = ({ data }) => resolve(data as string);
+      navigator.serviceWorker.controller!.postMessage('which', [port2]);
+    }));
+    await visit(before, app, '/');
+    assert.equal(await which(before), '');
+    await before.close();
+    app.tag = '-later';
+    app.rate = 600_000;
+    // All else has come long before: the page is quiet, but for this file.
+    app.heavy = 40_000;
+    const from = app.asked.length;
+    const page = await context.newPage();
+    await page.goto(`${app.url}/f2l/F2L-13`);
+    const large = () => app.asked.slice(from).find(({ path, bytes }) => path.includes('/chunks/') && bytes > 450_000);
+    for (const end = performance.now() + 30_000; !large()?.to;) {
+      assert.ok(performance.now() < end, 'the 3D cube\'s file did not come');
+      if (large()) assert.equal(await which(page), '', 'the new worker took over while a file was on its way');
+      await page.waitForTimeout(250);
+    }
+    await cubeDrawn(page);
+    assert.deepEqual(app.asked.slice(from).filter(({ path, cut }) => cut && path.startsWith('/_next/')).map(({ path }) => path), [], 'files were cut off');
+    assert.equal(app.asked.slice(from).filter(({ path }) => path === '/f2l/F2L-13').length, 1, 'the page was loaded again');
+    app.rate = app.heavy = Infinity;
+    for (const end = performance.now() + 15_000; await which(page) !== '-later';) {
+      assert.ok(performance.now() < end, 'the new worker never took over');
+      await page.waitForTimeout(250);
+    }
+    assert.deepEqual(errors, []);
+    // Left before it was quiet: the new worker is in charge at the next visit.
+    app.tag = '-newest';
+    await page.goto(`${app.url}/pll`);
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.waiting);
+    assert.equal(await which(page), '-later');
+    await page.close();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const next = await context.newPage();
+    await next.goto(`${app.url}/pll`);
+    assert.equal(await which(next), '-newest', 'closing every tab did not let the new worker in');
     assert.deepEqual(errors, []);
     await finish({ app, context, page, errors });
   },
