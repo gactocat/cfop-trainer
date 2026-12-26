@@ -98,7 +98,8 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { __seen:
 const cases: Record<string, (browser: Browser) => Promise<void>> = {
   /** Each language under its own folder and from the English URL; a page of someone's own data; English. */
   async 'the files asked for'(browser) {
-    await Promise.all(LOCALES.map(async (locale) => {
+    const waiting = [...LOCALES];
+    const visit = async (locale: Locale) => {
       const { context, page, asked, errors } = await open(browser, locale);
       await context.addInitScript(watchLanguage, HEADINGS);
       for (const [path, files] of [[localePath('/pll', locale), [locale]], ['/pll', locale === 'en' ? ['en'] : ['en', locale]], ['/stats', locale === 'en' ? ['en'] : ['en', locale]]] as const) {
@@ -110,9 +111,15 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
         assert.deepEqual([...asked].sort(), [...files].sort(), `${path} in ${locale}`);
         if (path !== '/stats') assert.deepEqual(await seen(page), [locale], `${path} in ${locale}: seen in another language`);
         await noKeys(page);
+        await page.waitForURL(`${BASE}${path === '/stats' ? path : localePath('/pll', locale)}`);
       }
       assert.deepEqual(errors, []);
       await context.close();
+    };
+    // Three at a time, however many languages there are: a page that has not begun after
+    // 3 s shows its English by design (display-init-script.ts), and all at once take that long.
+    await Promise.all(Array.from({ length: 3 }, async () => {
+      for (let locale = waiting.shift(); locale; locale = waiting.shift()) await visit(locale);
     }));
   },
   /** A shared link that is not there: its HTML is empty, and React draws the page without the head script having run. */
