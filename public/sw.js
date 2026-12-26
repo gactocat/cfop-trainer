@@ -82,8 +82,9 @@ async function fetchKept(name, type) {
   try {
     const response = await fetch(name, { priority: 'low', signal: fetching.signal, credentials: 'same-origin' });
     if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes(type)) return null;
+    const answered = performance.now();
     const body = await response.arrayBuffer();
-    return { type: response.headers.get('content-type'), body, told: { bytes: body.byteLength, ms: performance.now() - from } };
+    return { type: response.headers.get('content-type'), body, told: { bytes: body.byteLength, wait: answered - from, ms: performance.now() - answered } };
   } finally {
     fetching = null;
   }
@@ -92,7 +93,7 @@ async function fetchKept(name, type) {
 /**
  * Goes on keeping `pages` (addresses) for the build `build` by one request at
  * most. Answers 'more', 'done', or 'stop' when it cannot go on now, and what
- * the request brought in which time. `fonts` are the ones the page shown uses
+ * the request brought, after which wait and in which time. `fonts` are the ones the page shown uses
  * beyond its HTML's (Vietnamese letters have a file of their own).
  */
 async function keepNext({ pages, build, fonts }) {

@@ -85,7 +85,8 @@ async function site(): Promise<Site> {
         body = Buffer.from(text);
       }
       asked.bytes = body.length;
-      if (state.delay) await new Promise((resolve) => setTimeout(resolve, state.delay));
+      const { delay } = state;
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       response.writeHead(found.status, { ...found.headers, 'content-length': body.length });
       if (state.rate === Infinity) { response.end(body); return; }
       for (let at = 0; at < body.length && !response.destroyed; at += state.rate / 20) {
@@ -142,8 +143,9 @@ async function device(browser: Browser, locale = 'en-US', script?: () => void): 
   const errors: string[] = [];
   context.on('page', (page) => {
     page.on('pageerror', (error) => {
-      // WebKit's word for a layout that settles a frame later, online too.
-      if (!/ResizeObserver loop/.test(error.message)) errors.push(`${page.url().slice(app.url.length)}: ${error.message}`);
+      // WebKit's words for a layout that settles a frame later, online too, and for a link's RSC
+      // payload that did not come, as none does offline (docs/deploys.md) or once the page is left.
+      if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(`${page.url().slice(app.url.length)}: ${error.message}`);
     });
     const loading = new Set<Request>();
     underWay.set(page, loading);
@@ -470,13 +472,26 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       assert.deepEqual(listAsked(app), [], JSON.stringify(connection));
       await finish({ app, context, page, errors });
     }));
+    // Few bytes a second; then a long wait for each answer.
+    await Promise.all([{ rate: 40_000, delay: 0, most: 2 }, { rate: Infinity, delay: 250, most: 4 }].map(async ({ rate, delay, most }) => {
+      const { app, context, page, errors } = await device(browser);
+      await page.goto(`${app.url}/`);
+      Object.assign(app, { rate, delay });
+      await quiet(app, 10_000);
+      assert.equal(listAsked(app).length, 1, 'nothing was begun');
+      const asked = app.asked.slice(app.asked.indexOf(listAsked(app)[0])).map(({ path }) => path);
+      assert.ok(asked.length <= most, `it went on over a slow line: ${asked.join(' ')}`);
+      await finish({ app, context, page, errors });
+    }));
+  },
+  /** After a deploy many files are not at the edge yet: long waits among quick answers are no slow line. */
+  async 'a file or two that take long'(browser) {
     const { app, context, page, errors } = await device(browser);
     await page.goto(`${app.url}/`);
-    app.rate = 40_000;
-    await quiet(app, 10_000);
-    const first = app.asked.indexOf(listAsked(app)[0]);
-    assert.ok(first >= 0, 'nothing was begun');
-    assert.equal(app.asked.slice(first).filter(({ bytes }) => bytes >= 30_000).length, 2, 'it went on over a slow line');
+    let every = 0;
+    Object.defineProperty(app, 'delay', { get: () => (every++ % 3 === 0 ? 5 : 400) });
+    await allKept(page, app, 'en');
+    assert.deepEqual(await keptPages(page), inLanguage('en'));
     await finish({ app, context, page, errors });
   },
   /** A day after, only what a deploy changed is fetched, beside the pages. */

@@ -38,8 +38,10 @@ request for each word from the page:
   seconds begin again. Nothing is asked for while a solve or a practice is
   timed, a smart cube connects, the tab is hidden or the device offline.
 - With Save-Data, or where the browser calls the line slower than 4G, nothing
-  is fetched. Safari tells neither, so two large files slower than
-  200 kB a second (unpacked) end it until the next load.
+  is fetched. Safari tells neither, so it also ends, until the next load, when
+  none of the first four answers began within 120 ms or a large file comes at
+  less than about 2 Mbit/s. One long wait does not end it: right after a
+  deploy, files not yet at Vercel's edge take 200 to 600 ms on any line.
 - What the device has is not fetched again: file names carry a hash of what
   is in them. A page is written only when all its files are there.
 

@@ -19,19 +19,23 @@ const QUIET_MS = 3000;
 /** Between two looks whether it is. */
 const LOOK_MS = 1000;
 /**
- * Slower than this is no line to keep pages over: bytes a second as unpacked,
- * the wait for the answer in it, by a file large enough to tell. Safari's only
- * sign. A 3G line gives about 150,000, a fair 4G line 700,000.
+ * A slow line, told by what is fetched (Safari's only sign): none of the first
+ * few answers began within SLOW_WAIT, or a large file came at less than
+ * SLOW_RATE bytes a second, unpacked (about 2 Mbit/s packed). A single long
+ * wait says nothing: after a deploy a file is not at Vercel's edge yet, and
+ * the first to ask for it waits half a second on any line.
  */
-const SLOW_RATE = 200_000;
-const TELLING_BYTES = 30_000;
-/** So many slow files, one after another or not: one may be chance. */
-const SLOW_FILES = 2;
+const SLOW_WAIT = 120;
+const FEW_ANSWERS = 4;
+const SLOW_RATE = 1_000_000;
+const LARGE_FILE = 100_000;
+/** An answer this quick came from the browser's own cache. */
+const CACHED_WAIT = 5;
 /** Given up without an answer from the service worker (an earlier one, which does not know the word). */
 const ANSWER_MS = 60_000;
 
 interface Connection { saveData?: boolean; effectiveType?: string }
-type Answer = { next: 'more' | 'done' | 'stop' | 'held'; bytes?: number; ms?: number };
+type Answer = { next: 'more' | 'done' | 'stop' | 'held'; bytes?: number; wait?: number; ms?: number };
 
 let lastSign = 0;
 const sign = () => { lastSign = performance.now(); };
@@ -92,16 +96,20 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
   const options = { capture: true, passive: true };
   for (const type of ['pointerdown', 'keydown', 'touchmove', 'wheel']) window.addEventListener(type, hold, options);
   const unsubscribe = subscribeTimerFocus(hold);
-  let slow = 0;
+  let answers = 0;
+  let quickest = Infinity;
   try {
     for (;;) {
       await quiet();
       const worker = registration.active;
       const lang = document.documentElement.lang as Locale;
       if (!worker || sparing()) return;
-      const { next, bytes = 0, ms = 0 } = await ask(worker, LOCALES.includes(lang) ? lang : 'en');
+      const { next, bytes = 0, wait = 0, ms = 0 } = await ask(worker, LOCALES.includes(lang) ? lang : 'en');
       if (next === 'done' || next === 'stop') return;
-      if (bytes >= TELLING_BYTES && bytes / (ms / 1000) < SLOW_RATE && ++slow === SLOW_FILES) return;
+      if (wait < CACHED_WAIT) continue;
+      answers += 1;
+      quickest = Math.min(quickest, wait);
+      if ((answers >= FEW_ANSWERS && quickest > SLOW_WAIT) || (bytes >= LARGE_FILE && bytes / (ms / 1000) < SLOW_RATE)) return;
     }
   } finally {
     requests.disconnect();
