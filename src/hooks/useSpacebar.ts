@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect } from 'react';
+import { eventTime } from '@/lib/hold-timer';
 import { canWriteData } from '@/lib/persistence';
 
 // Fire `handler` when the user presses Space anywhere on the page, EXCEPT
 // while focus is in a text-entry control (input/textarea/select/content-
 // editable) so typing an algorithm or a seconds value still works normally.
 // Auto-repeat presses are ignored to avoid double-fires when the user holds
-// the key down.
-export function useSpacebar(handler: () => void, active = true): void {
+// the key down. The handler is given when the key went down (performance.now()
+// time, the event's own), which a busy page does not make later.
+export function useSpacebar(handler: (pressedAt: number) => void, active = true): void {
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -27,7 +29,8 @@ export function useSpacebar(handler: () => void, active = true): void {
         return;
       }
       e.preventDefault();
-      handler();
+      const now = performance.now();
+      handler(eventTime(e.timeStamp, now) ?? now);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

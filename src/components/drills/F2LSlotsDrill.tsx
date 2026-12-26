@@ -114,8 +114,8 @@ function SlotsScreens() {
     setSession({ ...session, index: session.index + 1 });
   }, [session, shown]);
   // The result shows within the keydown that stopped the timer: its Space waits for the next press.
-  const nextBySpace = useCallback(() => {
-    if (performance.now() - shownAt.current > 300) goNext();
+  const nextBySpace = useCallback((pressedAt: number) => {
+    if (pressedAt - shownAt.current > 300) goNext();
   }, [goNext]);
   useSpacebar(nextBySpace, shown !== null);
 

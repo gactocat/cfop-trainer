@@ -518,7 +518,8 @@ for (const locale of ['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'zh-TW', 'vi-VN', 'fr-
 // --- A fresh personal best: hand-timed on the solve screen.
 async function handSolve(page: Page) {
   await page.goto(`${BASE}/solve/cfop`);
-  await page.waitForSelector('[data-ui="ScrambleHead"]');
+  // The scramble itself, not its empty place: Space does nothing before there is one to time.
+  await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
   await page.waitForTimeout(800);
   // The inspection (on at first) starts with a tap; then the press held starts the timer.
   await page.keyboard.press('Space');

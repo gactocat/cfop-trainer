@@ -30,6 +30,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-merge.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-copy.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-holds.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-roux-method.mts
@@ -126,7 +127,7 @@ jobs:
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, and the pages kept for offline use
+      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, the pages kept for offline use, and the hold timer with the page busy
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
         run: |
@@ -137,6 +138,7 @@ jobs:
           node scripts/verify-offline-account.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-offline-pages.mts http://localhost:3000
+          node scripts/verify-hold-timer-browser.mts http://localhost:3000
       - run: npm run build:ios:web
       - name: Verify practising offline while signed in with the iOS app's web files
         run: node scripts/verify-offline-account.mts out

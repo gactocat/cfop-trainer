@@ -285,9 +285,10 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     next();
   }, [next]);
   // The result shows within the keydown that stopped the timer, so its Space
-  // listener would see that same press; it waits for the next one.
-  const nextBySpace = useCallback(() => {
-    if (performance.now() - stoppedAt.current > 300) goNext();
+  // listener would see that same press; it waits for the next one (by when
+  // the key went down: a result slow to draw makes the same press look late).
+  const nextBySpace = useCallback((pressedAt: number) => {
+    if (pressedAt - stoppedAt.current > 300) goNext();
   }, [goNext]);
   useSpacebar(nextBySpace, on === 'result');
 

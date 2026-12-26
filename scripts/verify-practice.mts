@@ -14,7 +14,7 @@ import { aufStartOf, aufStartPatch, caseOffset, type AufStart } from '@/lib/auf-
 import { rotationNeutral } from '@/lib/cube-rotation';
 import { appendUTurn, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
-import { holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
+import { eventTime, HOLD_MS, heldLongEnough, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import { saveCubeSolve, type SavedTime, type TimeScope } from '@/lib/practice-log';
 import { practiceTimes } from '@/lib/practice-times';
 import { casePracticePath, caseTimesPath, practicePageOf, practicePathOf, practiceSessionPath, randomPracticePath } from '@/lib/practice-pages';
@@ -110,6 +110,20 @@ ok(walk(['held', 'release'], 'idle').phase === 'idle', 'nothing happens without 
 ok(walk(['press'], 'stopped').effects === 'next' && walk(['press'], 'stopped').phase === 'idle', 'a press on the result goes on');
 ok(walk(['press', 'held', 'release'], 'stopped', true).effects === 'next,start', 'without a setup, holding on the result starts the next case');
 ok(walk(['press', 'release'], 'stopped', true).phase === 'idle', 'a short press on the result only goes on');
+
+// Long enough by the times of the press and the release, whichever callback a busy page ran first.
+const letGo = (phase: HoldPhase, pressed: number | null, released: number | null) => holdStep(phase, 'release', { longEnough: heldLongEnough(pressed, released) });
+ok(letGo('pressed', 1000, 1500).effect === 'start' && letGo('pressed', 1000, 1500).phase === 'running', 'let go after 500 ms before the timer of 300 ms has run: starts');
+ok(letGo('armed', 1000, 1150).effect === null && letGo('armed', 1000, 1150).phase === 'idle', 'let go after 150 ms, told after that timer has run: does not start');
+ok(letGo('pressed', 1000, 1000 + HOLD_MS).effect === 'start' && letGo('pressed', 1000, 999 + HOLD_MS).effect === null, 'from 300 ms on, not a millisecond less');
+ok(letGo('armed', 1000, 1500).effect === 'start' && letGo('pressed', 1000, 1150).phase === 'idle', 'in the usual order as ever');
+for (const [pressed, released] of [[null, 1500], [1000, null], [1500, 1000], [1000, 1000]] as const) {
+  ok(letGo('armed', pressed, released).effect === 'start' && letGo('pressed', pressed, released).phase === 'idle', 'no times to go by: the timer of 300 ms decides');
+}
+ok(['idle', 'running', 'stopped'].every((phase) => letGo(phase as HoldPhase, 1000, 1500).phase === phase), 'a release without a hold does nothing, however late');
+ok(eventTime(1000, 1000.4) === 1000 && eventTime(1000, 1900) === 1000 && eventTime(1001, 1000) === 1001, 'an event\'s time, also handled late or rounded up');
+ok(eventTime(0, 1000) === null && eventTime(NaN, 1000) === null && eventTime(1.7e12, 1000) === null && eventTime(1000, 90_000) === null,
+  'no time: none given, one by the calendar, one of another clock');
 
 // --- The practice's screens: the case, the timer once a press is held (or the attempt runs), the result
 ok(practiceScreenOf({ state: 'idle', hold: 'idle' }) === 'case', 'a case waits on the case screen');

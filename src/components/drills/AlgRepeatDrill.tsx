@@ -224,7 +224,7 @@ function RepeatScreens() {
     setTracked({ key: '', track: null });
   }, [sessionDone, way, reps]);
   // The Space that stopped the timer brings the result; only a later one goes on.
-  useSpacebar(() => { if (performance.now() - resultAt.current > 400) goNext(); }, result !== null);
+  useSpacebar((pressedAt) => { if (pressedAt - resultAt.current > 400) goNext(); }, result !== null);
 
   if (!mounted) return null;
 

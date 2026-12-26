@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { HOLD_MS, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
+import { eventTime, HOLD_MS, heldLongEnough, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
 import { setTimerFocus } from '@/lib/timer-focus';
@@ -58,11 +58,19 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
   useEffect(() => { callbacks.current = { pressOnNext, onStart, onStop, onAbort, onNext }; });
   // The finger holding, so a second one does not count as letting go.
   const pointerRef = useRef<number | null>(null);
+  // When the hold began, by the press's own time (null: it has none to go by).
+  const pressedAtRef = useRef<number | null>(null);
 
-  const input = useCallback((what: HoldInput) => {
+  /** `timeStamp`: the press's or release's event's own. */
+  const input = useCallback((what: HoldInput, timeStamp = 0) => {
     const previous = phaseRef.current;
-    const { phase: next, effect } = holdStep(previous, what, { pressOnNext: callbacks.current.pressOnNext });
+    const at = eventTime(timeStamp, performance.now());
+    const { phase: next, effect } = holdStep(previous, what, {
+      pressOnNext: callbacks.current.pressOnNext,
+      longEnough: what === 'release' ? heldLongEnough(pressedAtRef.current, at) : null,
+    });
     phaseRef.current = next;
+    if (next === 'pressed' && previous !== 'pressed') pressedAtRef.current = at;
     if (next === 'armed' && previous !== 'armed') timerHaptic('ready');
     if (effect === 'start' || effect === 'stop') timerHaptic(effect);
     setPress(next === 'pressed' || next === 'armed' ? next : 'idle');
@@ -72,10 +80,12 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
     else if (effect === 'next') callbacks.current.onNext();
   }, []);
 
-  // Held long enough: letting go now starts.
+  // Held long enough: letting go now starts. Shown by this timer, from the
+  // press's own time; decided by the release's (heldLongEnough).
   useEffect(() => {
     if (phase !== 'pressed') return;
-    const timer = setTimeout(() => input('held'), HOLD_MS);
+    const since = pressedAtRef.current === null ? 0 : performance.now() - pressedAtRef.current;
+    const timer = setTimeout(() => input('held'), Math.max(0, Math.min(HOLD_MS, HOLD_MS - since)));
     return () => clearTimeout(timer);
   }, [phase, input]);
 
@@ -95,7 +105,7 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
       }
       if (!isSpace(event) || blocked(event)) return;
       event.preventDefault();
-      if (!event.repeat) input('press');
+      if (!event.repeat) input('press', event.timeStamp);
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (!isSpace(event) || typing(event.target)) return;
@@ -103,7 +113,7 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
       // up; no hold can have begun under it.
       if (document.querySelector('[data-app-overlay]') && !['pressed', 'armed'].includes(phaseRef.current)) return;
       event.preventDefault();
-      input('release');
+      input('release', event.timeStamp);
     };
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
@@ -122,7 +132,7 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
     const onUp = (event: PointerEvent) => {
       if (event.pointerId !== pointerRef.current) return;
       pointerRef.current = null;
-      input(event.type === 'pointercancel' ? 'cancel' : 'release');
+      input(event.type === 'pointercancel' ? 'cancel' : 'release', event.timeStamp);
     };
     const stop = () => {
       input('press');
@@ -186,7 +196,8 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
         // No text selection, callout or magnifier from a long press.
         event.preventDefault();
         pointerRef.current = event.pointerId;
-        input('press');
+        // The browser's own event: React's puts Date.now() for a missing time.
+        input('press', event.nativeEvent.timeStamp);
       },
       onContextMenu: (event) => event.preventDefault(),
     },

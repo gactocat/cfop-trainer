@@ -66,7 +66,11 @@ screen is on and what the timer shows are worked out in
   scramble screen brings it up: 0.000 red while held too briefly, green once
   letting go starts the solve (0.3 s, `useHoldTimer`), the timer running in
   the plain colour after; let go too soon and it is the scramble screen
-  again. A press anywhere or Space stops it; Escape abandons it. With
+  again. Long enough is judged by the press's and the release's own times
+  (`event.timeStamp`), not by which callback a busy page runs first
+  (`heldLongEnough`; `scripts/verify-hold-timer-browser.mts`), and so is
+  whether a Space on the result is a new press or the one that stopped the
+  timer. A press anywhere or Space stops it; Escape abandons it. With
   inspection on, a tap (or Space) on the scramble screen starts the
   inspection on the timer screen first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour
