@@ -810,7 +810,7 @@ export const fr: TranslatedMessages = {
   "stats.progress.none": "Rien sur cette période pour l’instant.",
   "stats.all": "Toutes",
   "stats.lastN": "Les {count} dernières",
-  "stats.slowest": "Les plus lents",
+  "stats.slowest": "Plus lents",
   "stats.unseen": "Unseen",
   "stats.activity.none": "pas d’entraînement",
   "stats.activity.year": "12 derniers mois : {counts}",
