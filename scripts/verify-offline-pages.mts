@@ -106,7 +106,6 @@ async function site(): Promise<Site> {
 function watchPage() {
   const w = window as unknown as { __drawn: number };
   w.__drawn = 0;
-  if (location.protocol === 'http:') localStorage.setItem('cfop:offline-pages-try', '1');
   for (const type of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
     if (!type) continue;
     for (const name of ['drawArrays', 'drawElements'] as const) {

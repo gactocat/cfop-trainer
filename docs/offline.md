@@ -87,16 +87,21 @@ Accounts' pages, `/auth/`, `/api/` and Supabase's answers are never kept.
 ## What it costs
 
 Measured on 2026-12-26 with this and without, the top page at 390 px, five
-runs each, medians, at normal speed and with a processor 6 times slower on a
-1.6 Mbit/s line with 150 ms: first and largest paint, load, long tasks,
-layout shift and the time until a press on Timer shows its scramble are the
-same within the noise, also for a press while pages are being kept. A first
-visit fetches 856 kB before the page is quiet, 861 kB with this, and then
-478 kB more; on the slow line it stops after 61 kB, and goes on at the next
-visit (280 kB). There a press on Timer at a return visit takes 1.0 s instead
-of 2.5 s. At normal speed a return visit the same day fetches nothing more.
-Storage goes from 0.7 MB to 4.8 MB. A private window in Safari has no HTTP
-cache, so the page's own files are fetched once more there.
+runs each (twelve more for the presses on the slow line), medians, at normal
+speed and with a processor 6 times slower on a 1.6 Mbit/s line with 150 ms:
+first and largest paint, load, long tasks, layout shift and the time until a
+press on Timer shows its scramble are the same within the noise, also for a
+press while pages are being kept.
+
+- A first visit fetches 856 kB before the page is quiet, 861 kB with this,
+  and then 478 kB more. On the slow line it stops after 13 kB, and after
+  39 kB at the next visit.
+- A return visit the same day fetches nothing more at normal speed. On the
+  slow line a press on Timer then takes 1.1 s instead of 2.4 s, as part of
+  the timer is here already.
+- Storage goes from 0.7 MB to 4.8 MB (1.5 MB on the slow line).
+- A private window in Safari has no HTTP cache, so the page's own files are
+  fetched once more there.
 
 ## Checking
 

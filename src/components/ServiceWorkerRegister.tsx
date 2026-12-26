@@ -27,8 +27,6 @@ export function ServiceWorkerRegister(): null {
       navigator.serviceWorker.register('/sw.js').then(() => {
         // The pages people start from, kept for offline use: once this one has long been shown.
         const start = () => {
-          // Until it has been tried on Vercel's build: only where this is set by hand.
-          if (localStorage.getItem('cfop:offline-pages-try') === null) return;
           if (getTimerFocus()) { setTimeout(start, OFFLINE_PAGES_MS); return; }
           void navigator.serviceWorker.ready
             .then((registration) => import('@/lib/offline-pages').then(({ keepOfflinePages }) => keepOfflinePages(registration)))
