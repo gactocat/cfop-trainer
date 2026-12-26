@@ -16,13 +16,14 @@ const PlusIcon = ({ className = 'size-4' }: { className?: string }) => <Icon cla
 export const DownIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m6 9 6 6 6-6" /></Icon>;
 
 const ROW = 'flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 pointer-coarse:min-h-11 dark:hover:bg-zinc-800';
-const NAME = 'line-clamp-2 min-w-0 flex-1 break-words leading-5';
+const NAME = 'min-w-0 flex-1 break-words leading-5';
 const RULE = 'mx-2.5 my-1 h-px bg-zinc-200 dark:bg-zinc-800';
 
 /**
  * A menu under the button that opens it, fixed to the window (as an (i)'s
- * bubble): it stays while its rows are pressed, and closes on a press
- * outside (which does only that), Escape, or the page scrolled.
+ * bubble): it stays while its rows are pressed, follows the button as the page
+ * scrolls, and closes on a press outside (which does only that), Escape, or
+ * with the button out of sight.
  */
 function useMenu() {
   const button = useRef<HTMLButtonElement>(null);
@@ -37,13 +38,18 @@ function useMenu() {
   useDismiss(open, [button, panel], button, hide, () => true, false);
   useEffect(() => {
     if (!open) return;
-    const onScroll = (event: Event) => { if (!panel.current?.contains(event.target as Node)) hide(); };
+    const onScroll = (event: Event) => {
+      if (!panel.current || !button.current || panel.current.contains(event.target as Node)) return;
+      const { top, bottom } = button.current.getBoundingClientRect();
+      if (bottom < 0 || top > window.innerHeight) hide();
+      else placeFloating(panel.current, button.current);
+    };
     window.addEventListener('scroll', onScroll, true);
     return () => window.removeEventListener('scroll', onScroll, true);
   }, [open, hide]);
   const menu = (label: string, name: string, children: ReactNode) => open && createPortal(
     <div ref={panel} role="dialog" aria-label={label} tabIndex={-1} data-ui={name} style={{ left: 0, top: 0, visibility: 'hidden' }}
-      className="fixed z-[70] max-h-[min(26rem,calc(100dvh-5rem))] w-[min(17rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+      className="fixed z-[70] max-h-[min(26rem,calc(100dvh-5rem))] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
       {children}
     </div>,
     document.body,
@@ -72,7 +78,7 @@ function TickRows({ sets, cases, onPut, onNew }: { sets: CaseSets; cases: readon
     return (
       <button key={set.id} type="button" role="checkbox" aria-checked={state} data-set={set.id} className={ROW}
         onClick={() => { selectionHaptic(); sets.put(set.id, cases, state !== true); onPut?.(); }}>
-        <SetMark look={set} />
+        <span className="flex w-5 shrink-0 justify-center"><SetMark look={set} /></span>
         <span className={NAME}>{setName(set)}</span>
         <Tick state={state} />
       </button>
@@ -91,7 +97,7 @@ function TickRows({ sets, cases, onPut, onNew }: { sets: CaseSets; cases: readon
 }
 const NewRow = ({ onNew, label }: { onNew: () => void; label: string }) => (
   <button type="button" data-ui="CaseSetMenu.new" onClick={onNew} className={ROW}>
-    <span className="flex w-4 justify-center text-zinc-500 dark:text-zinc-400"><PlusIcon /></span>
+    <span className="flex w-5 shrink-0 justify-center text-zinc-500 dark:text-zinc-400"><PlusIcon /></span>
     <span className={NAME}>{label}</span>
   </button>
 );
@@ -129,7 +135,7 @@ export function PutInSetButton({ practice, cases, onFiled }: { practice: Practic
       <button ref={button} type="button" data-ui="PutInSetButton" aria-haspopup="dialog" aria-expanded={open} disabled={cases.length === 0}
         onClick={toggle} className={buttonClass('secondary')}>
         {t('sets.put')}
-        <DownIcon className="-mr-1.5 text-zinc-500 dark:text-zinc-400" />
+        <DownIcon className="-mr-1.5 size-4 text-zinc-500 dark:text-zinc-400" />
       </button>
       {menu(title, 'PutInSetMenu', (
         <>

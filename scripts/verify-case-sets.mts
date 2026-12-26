@@ -160,7 +160,7 @@ async function attempt(page: Page): Promise<string> {
   await page.waitForTimeout(150);
   await page.keyboard.press(' ');
   const text = await page.locator('main').getByText(/OLL \d+/).first().innerText();
-  await page.getByRole('button', { name: /Next/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   return text.match(/OLL \d+/)![0];
 }
 
