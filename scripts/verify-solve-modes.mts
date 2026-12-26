@@ -38,6 +38,7 @@ import { DEFAULT_MODE_CROSS, isSolveMode, modeOfSlug, SOLVE_MODE, SOLVE_MODES, t
 import { handSolve, parseSolveRecord, readRecord, recordMoveCount, SOLVE_EVENTS, withPenalty, type SolveRecord } from '@/lib/solve/solve-record';
 import { countedMs, solveStats } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, solveTwoPhase } from '@/lib/solver/two-phase';
+import { atMacSpeed, madeFor, outOfTime } from './search-clock.mts';
 
 let checks = 0;
 const ok = (condition: boolean, message: string) => { assert.ok(condition, message); checks++; };
@@ -176,7 +177,8 @@ const MIN_MOVES: Record<SolveMode, number> = { cfop: 15, cross: 15, f2l: 15, ll:
 for (const mode of SOLVE_MODES) {
   for (let i = 0; i < 30; i++) {
     const face = FACES[i % 6];
-    const scramble = generateModeScramble(mode, face, seeded(300_000 + i));
+    // On the search's own clock: a slow or busy machine would run out of time and draw another state.
+    const scramble = await atMacSpeed(() => generateModeScramble(mode, face, seeded(300_000 + i)));
     const name = `${mode} scramble ${i} (cross on ${face})`;
     checkScramble(mode, scramble, name, MIN_MOVES[mode]);
     // It leads to the state drawn for it (the same seed draws the same state)...
@@ -189,6 +191,10 @@ for (const mode of SOLVE_MODES) {
     if (mode === 'cross') ok(solvedCrosses(reached).length === 0, `${name}: no cross`);
     // ...and solving it gets back to solved.
     ok(stateEquals(applyMoves(reached, solveTwoPhase(reached)!), SOLVED), `${name}: the scrambled state solves`);
+    // On a device too slow for a search, its state is thrown away: the scramble leads to the last one drawn.
+    const slow = await outOfTime(() => madeFor(() => seeded(300_000 + i), (random) => randomModeState(mode, face, random), (random) => generateModeScramble(mode, face, random)));
+    checkScramble(mode, slow.made, `slow device, ${name}`, MIN_MOVES[mode]);
+    ok(stateEquals(applyFaceTurns(SOLVED, slow.made), slow.drawn), `slow device, ${name}: reaches the last of the ${slow.draws} states drawn for it`);
   }
 }
 {

@@ -40,6 +40,7 @@ import { testCubeTurns } from '@/lib/smart-cube/test-cube';
 import { averageOf, bestAverageOf, countedMs, DNF, formatInspection, formatRecordTime, formatSolveTime, formatTimerTime, solveStats, timerParts } from '@/lib/solve/solve-stats';
 import { initTwoPhase, isSolvable, randomCubeState, solveTwoPhase } from '@/lib/solver/two-phase';
 import { scrambleFeed } from '@/lib/solve/scramble-client';
+import { atMacSpeed, madeFor, outOfTime } from './search-clock.mts';
 
 let checks = 0;
 const ok = (condition: boolean, message: string) => { assert.ok(condition, message); checks++; };
@@ -75,7 +76,8 @@ ok(solveTwoPhase({ ...SOLVED, co: [1, 0, 0, 0, 0, 0, 0, 0] }) === null, 'an ille
 // --- Scrambles
 const FACE_TURN = /^[URFDLB](2|')?$/;
 started = performance.now();
-const scrambles = Array.from({ length: 40 }, (_, i) => generateScramble(seeded(i + 1)));
+// On the search's own clock: on a slow or busy machine one would run out of time and be made for the next state drawn.
+const scrambles = await atMacSpeed(() => Array.from({ length: 40 }, (_, i) => generateScramble(seeded(i + 1))));
 const scrambleMs = (performance.now() - started) / scrambles.length;
 for (const [i, scramble] of scrambles.entries()) {
   const tokens = scramble.split(' ');
@@ -90,6 +92,17 @@ for (const [i, scramble] of scrambles.entries()) {
   ok(stateEquals(applyMoves(drawn, solution), SOLVED), `the scrambled state ${i} solves`);
 }
 ok(new Set(scrambles).size === scrambles.length, 'scrambles differ');
+{
+  // On a device too slow for a search, its state is thrown away: the scramble leads to the last state drawn, never to one given up.
+  let thrown = 0;
+  for (let i = 0; i < 40; i++) {
+    const { made, drawn, draws } = await outOfTime(() => madeFor(() => seeded(i + 1), randomCubeState, generateScramble));
+    ok(stateEquals(applyFaceTurns(SOLVED, made), drawn), `slow device, scramble ${i} reaches the last of the ${draws} states drawn for it`);
+    ok(made.split(' ').length <= SCRAMBLE_MAX_MOVES, `slow device, scramble ${i} has at most ${SCRAMBLE_MAX_MOVES} moves`);
+    thrown += draws - 1;
+  }
+  ok(thrown > 0, 'slow device: some states were thrown away');
+}
 ok(generateScramble() !== generateScramble(), 'scrambles from the platform generator differ');
 {
   // Turned in a holding: faces map through it, so yellow top / blue front swaps U-D and F-B.
@@ -106,13 +119,6 @@ for (let i = 0; i < 20; i++) {
   const route = routeBetween(from, to)!;
   ok(route !== null && stateEquals(applyMoves(from, route), to), `route ${i} leads from one state to the other`);
   ok(route.length <= 22, `route ${i} is short: ${route.length}`);
-}
-/** Runs `work` on a device so slow that every time limit is up at its first look at the clock. */
-async function outOfTime<T>(work: () => T | Promise<T>): Promise<T> {
-  const now = Date.now;
-  let at = now();
-  Date.now = () => (at += 60_000);
-  try { return await work(); } finally { Date.now = now; }
 }
 /** What a smart cube in `state` is told on the solve's screen, once there is something to tell. */
 async function guided(state: CubeState) {

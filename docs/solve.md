@@ -1477,7 +1477,10 @@ node --import ./scripts/register-src-alias.mjs scripts/verify-practice-link.mts
 ```
 
 Scrambles (face turns, no face twice in a row, 15-21 moves, reach the drawn
-state, solve back), routes between states, +2 / DNF in the best and ao5 /
+state, solve back; on a clock that goes with the search's work,
+`scripts/search-clock.mts`, so not hanging on the machine's speed; and with the
+time up at once, where a state not solved in time is thrown away, reach the
+last state drawn), routes between states, +2 / DNF in the best and ao5 /
 ao12, the inspection's boundaries (counting up), the three screens and what
 the timer shows on the way (holds without a cube, with and without
 inspection, the cube ready), each stage's recognition and execution, the turn over to the cross colour from
