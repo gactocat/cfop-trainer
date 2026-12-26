@@ -14,6 +14,7 @@ import { chromium, webkit, type Browser, type BrowserContext, type Page } from '
 import { LOCALES, type Locale } from '@/i18n/locales';
 import { MESSAGES } from '@/i18n/messages';
 import { PATH_LOCALES } from '@/i18n/path-locales';
+import { DISPLAY_HINT_KEY } from '@/lib/display-hint';
 import { localePath } from '@/lib/locale-path';
 import { expectWorkingBrowser } from './browser-state.mts';
 
@@ -56,27 +57,30 @@ async function open(browser: Browser, locale: Locale): Promise<{ context: Browse
     const file = WORDS.exec(request.url());
     if (file) asked.push(`${file[1] === 'dev' ? 'dev ' : ''}${file[2]}`);
   });
-  // WebKit's words for a link's RSC payload still on its way as the page is left.
-  page.on('pageerror', (error) => { if (!/[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
+  // WebKit's words for a layout that settles a frame later, and for a link's RSC payload still on its way as the page is left.
+  page.on('pageerror', (error) => { if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
   return { context, page, asked, errors };
 }
-async function lang(page: Page, locale: Locale) {
-  try {
-    await page.waitForFunction((value) => document.documentElement.lang === value && !document.documentElement.hasAttribute('data-locale-pending'), locale);
-  } catch (error) {
-    const state = await page.evaluate(() => ({
-      path: location.pathname, lang: document.documentElement.lang, pending: document.documentElement.hasAttribute('data-locale-pending'),
-      select: document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')?.value, chosen: localStorage.getItem('pll-app:locale:v1'), at: Math.round(performance.now()),
-      words: performance.getEntriesByType('resource').filter(({ name }) => name.includes('/words.')).map(({ name, startTime, duration }) => `${name.split('/words.')[1].split('.')[0]} ${Math.round(startTime)}+${Math.round(duration)}`),
-    }));
-    throw new Error(`not in ${locale}: ${JSON.stringify(state)}`, { cause: error });
-  }
-}
+/** Where a page stands, for a case that failed. */
+const state = (page: Page) => Promise.race([page.evaluate(() => JSON.stringify({
+  path: location.pathname, lang: document.documentElement.lang, pending: document.documentElement.hasAttribute('data-locale-pending'), title: document.querySelector('main h1')?.textContent,
+  select: document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')?.value, chosen: localStorage.getItem('pll-app:locale:v1'), at: Math.round(performance.now()),
+  words: performance.getEntriesByType('resource').filter(({ name }) => name.includes('/words.')).map(({ name, startTime, duration }) => `${name.split('/words.')[1].split('.')[0]} ${Math.round(startTime)}+${Math.round(duration)}`),
+})).catch(String), new Promise<string>((resolve) => { setTimeout(resolve, 5000, 'no answer in 5 s'); })]);
+const lang = (page: Page, locale: Locale) => page.waitForFunction((value) => document.documentElement.lang === value && !document.documentElement.hasAttribute('data-locale-pending'), locale);
 const heading = (page: Page, locale: Locale) => page.locator('main h1', { hasText: MESSAGES[locale]['pll.grid.title'] }).waitFor();
 /** What the page says is no message's key. */
 const noKeys = async (page: Page) => assert.doesNotMatch(await page.locator('body').innerText(), /(?:^|\s)(?:landing|settings|common|pll|list|privacy|solve|trainer|legal)\.[a-z][\w.]+(?:\s|$)/i, 'a bare key on the page');
-/** React has the page: a press is answered. */
-const usable = (page: Page) => page.waitForFunction(() => Object.keys(document.querySelector('main a[href]') ?? {}).some((key) => key.startsWith('__reactProps')));
+/** React has the page: a press is answered. (It marks the elements before it takes the page over.) */
+const usable = (page: Page) => page.waitForFunction(() => {
+  const link = document.querySelector('main a[href]') as unknown as Record<string, { return: unknown; stateNode: { current: { memoizedState: { isDehydrated: boolean } } } }> | null;
+  const key = Object.keys(link ?? {}).find((name) => name.startsWith('__reactFiber'));
+  let fiber = key ? link![key] : null;
+  while (fiber?.return) fiber = fiber.return as typeof fiber;
+  return fiber?.stateNode.current.memoizedState.isDehydrated === false;
+});
+/** The settings are read, so a choice made now is kept (HtmlLang writes the hint then). */
+const settings = (page: Page) => page.waitForFunction((key) => localStorage.getItem(key)?.includes('"locale"'), DISPLAY_HINT_KEY);
 
 /** Notes each language the visible page is seen in, by its heading, from the first frame on. */
 function watchLanguage(headings: Record<string, string>) {
@@ -143,6 +147,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     assert.deepEqual(asked, ['ja']);
     await page.goto(`${BASE}/`, { waitUntil: 'load' });
     await usable(page);
+    await settings(page);
     asked.length = 0;
     const select = page.locator('[data-ui="Select"] select').first();
     for (const locale of PATH_LOCALES) {
@@ -218,6 +223,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await context.route(wordsFile('fr'), (route) => (gone ? route.fulfill({ status: 404, body: '' }) : route.continue()));
     await page.goto(`${BASE}/`, { waitUntil: 'load' });
     await usable(page);
+    await settings(page);
     const select = page.locator('[data-ui="Select"] select').first();
     await select.selectOption('fr');
     await page.waitForTimeout(500);
@@ -237,6 +243,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     const { context, page } = await open(browser, 'en');
     await page.goto(`${BASE}/`, { waitUntil: 'load' });
     await usable(page);
+    await settings(page);
     let documents = 1;
     await context.route(wordsFile('vi'), (route) => (documents === 1 ? route.fulfill({ status: 404, body: '' }) : route.continue()));
     await context.route((url) => url.pathname === '/api/build', (route) => route.fulfill({ contentType: 'text/plain', body: 'a-later-build' }));
@@ -255,26 +262,36 @@ const linesOf = (error: unknown) => [...String((error as Error)?.stack).matchAll
 assert.ok(only.every((name) => name in cases), `no such case: ${only.join(', ')}`);
 if (only.length === 0) await scripts();
 const failed: string[] = [];
-await Promise.all([chromium, webkit].map(async (engine) => {
-  const browser = await engine.launch();
+const wanted = Object.keys(cases).filter((name) => only.length === 0 || only.includes(name));
+/** By itself, before the others: it asks for a page within the 3 s the head script hides it for, 1.8 s of them the words'. */
+const ALONE = 'words that come late';
+async function attempt(browser: Browser, name: string) {
+  const which = `${browser.browserType().name()}, ${name}`;
+  // Each case in a view of the browser of its own, which knows the pages it left open.
+  const contexts: BrowserContext[] = [];
+  const own = { newContext: async (options: Parameters<Browser['newContext']>[0]) => { const context = await browser.newContext(options); contexts.push(context); return context; } } as Browser;
   try {
-    await expectWorkingBrowser(browser);
-    const waiting = Object.entries(cases).filter(([name]) => only.length === 0 || only.includes(name));
-    await Promise.all(Array.from({ length: 3 }, async () => {
-      for (let next = waiting.shift(); next; next = waiting.shift()) {
-        const [name, run] = next;
-        try {
-          await run(browser);
-          console.log(`ok: ${engine.name()}, ${name}`);
-        } catch (error) {
-          failed.push(`${engine.name()}, ${name}`);
-          console.error(`FAILED: ${engine.name()}, ${name}, at line ${linesOf(error)}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 12).join('\n  ')}`);
-        }
-      }
-    }));
-  } finally {
-    await browser.close();
+    await cases[name](own);
+    console.log(`ok: ${which}`);
+  } catch (error) {
+    failed.push(which);
+    console.error(`FAILED: ${which}, at line ${linesOf(error)}\n  ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 12).join('\n  ')}`);
+    for (const page of contexts.flatMap((context) => context.pages())) console.error(`  its page: ${await state(page)}`);
+    await Promise.all(contexts.map((context) => context.close().catch(() => {})));
   }
-}));
+}
+const browsers = await Promise.all([chromium, webkit].map((engine) => engine.launch()));
+try {
+  for (const browser of browsers) {
+    await expectWorkingBrowser(browser);
+    if (wanted.includes(ALONE)) await attempt(browser, ALONE);
+  }
+  await Promise.all(browsers.map(async (browser) => {
+    const waiting = wanted.filter((name) => name !== ALONE);
+    await Promise.all(Array.from({ length: 3 }, async () => { for (let name = waiting.shift(); name; name = waiting.shift()) await attempt(browser, name); }));
+  }));
+} finally {
+  await Promise.all(browsers.map((browser) => browser.close()));
+}
 assert.deepEqual(failed, [], `${failed.length} cases failed`);
 console.log('ok: a visitor gets the words of their own language');
