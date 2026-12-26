@@ -79,7 +79,7 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-locale-pages.mts` (the pages under /es,
+under the pointer), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -99,7 +99,7 @@ nothing on this machine from a fault of the app.
 ## Layout
 
 - `src/app/` — routes. `/` (home), `/pll`, `/pll/[id]`, `/f2l`, `/f2l/[id]`,
-  `/oll`, `/oll/[id]`, the public pages' copies under `/es`, `/fr`, `/vi`, `/th`, `/ja`,
+  `/oll`, `/oll/[id]`, the public pages' copies under `/de`, `/es`, `/fr`, `/vi`, `/th`, `/ja`,
   `/zh-hans` and `/zh-hant`
   (`src/app/[locale]/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
@@ -423,13 +423,13 @@ nothing on this machine from a fault of the app.
 - A visitor fetches the words of one language, a file apart from the scripts
   (`src/i18n/words.ts`, `docs/i18n.md`): in the browser import only types from
   `messages.ts`; `LOCALES` and labels are in `locales.ts`.
-- UI text is translated (English, Spanish, French, Vietnamese, Thai,
+- UI text is translated (English, German, Spanish, French, Vietnamese, Thai,
   Japanese, Simplified and Traditional Chinese; `messages.<locale>.ts`, developer-mode text left
   in English in all but Japanese). The first visit takes the browser's language when
   the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
   kept in step with `lib/display-init-script.ts`); the settings' Language
   changes it. The public pages are also prerendered in each of the
-  other languages under `/es`, `/fr`, `/vi`, `/th`, `/ja`, `/zh-hans` and `/zh-hant` (`PATH_LOCALES` in `i18n/path-locales.ts`,
+  other languages under `/de`, `/es`, `/fr`, `/vi`, `/th`, `/ja`, `/zh-hans` and `/zh-hant` (`PATH_LOCALES` in `i18n/path-locales.ts`,
   their titles and descriptions in `i18n/page-words*.ts`, server only),
   and the URL follows the language shown (`docs/i18n.md`): import `Link` from
   `@/components/LocaleLink` and `usePathname` / `useRouter` from
@@ -440,9 +440,9 @@ nothing on this machine from a fault of the app.
   every language, with no exception for one language (the rule is at the
   top of `messages.ts`; shorten a translation that does not fit), no
   language calls the cube by a trademark (Rubik's or its local name; the
-  French and Thai lists' intros say it once, for searches, on the website only: the
+  French, German (Zauberwürfel) and Thai lists' intros say it once, for searches, on the website only: the
   iOS build leaves it out, `scripts/verify-native-intros.mts`), and an
-  algorithm is what the language's cubers call it (Vietnamese: công thức, Thai: สูตร).
+  algorithm is what the language's cubers call it (Vietnamese: công thức, Thai: สูตร, German: Algorithmus).
   French puts a no-break space before : ; ? ! and inside « ». Thai has marks above and below its letters: leave a line of words
   room for them. Never put
   user-facing strings in

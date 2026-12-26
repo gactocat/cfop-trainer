@@ -33,7 +33,7 @@ const CACHE_NAME = 'pll-manager-v12';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/logo.svg'];
 // The languages' folders: PATH_SEGMENTS in src/i18n/path-locales.ts
 // (scripts/verify-language-change.mts compares the two).
-const LANGUAGE_FOLDERS = ['es', 'fr', 'vi', 'th', 'ja', 'zh-hans', 'zh-hant'];
+const LANGUAGE_FOLDERS = ['de', 'es', 'fr', 'vi', 'th', 'ja', 'zh-hans', 'zh-hant'];
 const IN_FOLDER = new RegExp(`^/(?:${LANGUAGE_FOLDERS.join('|')})(?=/|$)`);
 
 // --- Pages kept ahead -----------------------------------------------------

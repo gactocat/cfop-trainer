@@ -1,3 +1,4 @@
+import { de } from '@/i18n/page-words.de';
 import { es } from '@/i18n/page-words.es';
 import { fr } from '@/i18n/page-words.fr';
 import { ja } from '@/i18n/page-words.ja';
@@ -73,4 +74,4 @@ const en: PageWords = {
   ownData: 'Speedcubing practice for the CFOP method: F2L, OLL and PLL algorithms, random cases and a solve timer.',
 };
 
-export const PAGE_WORDS: Record<PageLocale, PageWords> = { en, es, fr, vi, th, ja, 'zh-Hans': zhHans, 'zh-Hant': zhHant };
+export const PAGE_WORDS: Record<PageLocale, PageWords> = { en, de, es, fr, vi, th, ja, 'zh-Hans': zhHans, 'zh-Hant': zhHant };

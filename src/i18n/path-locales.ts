@@ -5,7 +5,7 @@
 // named (lang, hreflang, Content-Language); only the URL has the folder:
 // zh-Hans is under /zh-hans and zh-Hant under /zh-hant, neither under /zh. In LOCALES' order. To add one, add it here and write its words
 // (page-words.ts). No imports, as next.config.ts reads it too.
-export const PATH_SEGMENTS = { es: 'es', fr: 'fr', vi: 'vi', th: 'th', ja: 'ja', 'zh-Hans': 'zh-hans', 'zh-Hant': 'zh-hant' } as const;
+export const PATH_SEGMENTS = { de: 'de', es: 'es', fr: 'fr', vi: 'vi', th: 'th', ja: 'ja', 'zh-Hans': 'zh-hans', 'zh-Hant': 'zh-hant' } as const;
 
 export type PathLocale = keyof typeof PATH_SEGMENTS;
 export type PathSegment = (typeof PATH_SEGMENTS)[PathLocale];

@@ -127,10 +127,10 @@ used before, except what a first visit writes by itself:
 A key the app starts writing by itself on a first visit must be added to
 that list. `scripts/verify-visitor-type.mts` checks the cases.
 
-Pages under `/es`, `/fr`, `/vi`, `/th`, `/ja`, `/zh-hans` and `/zh-hant` (`docs/i18n.md`): the
+Pages under `/de`, `/es`, `/fr`, `/vi`, `/th`, `/ja`, `/zh-hans` and `/zh-hant` (`docs/i18n.md`): the
 public pages read in Japanese (from 2026-12-22), Vietnamese, French, Spanish,
-Simplified Chinese (from 2026-12-25), Thai (from 2026-12-26) and
-Traditional Chinese (from 2026-12-27) have their own URL, `/ja/pll` for
+Simplified Chinese (from 2026-12-25), Thai (from 2026-12-26),
+Traditional Chinese (from 2026-12-27) and German (from 2026-12-27) have their own URL, `/ja/pll` for
 `/pll`, so everything that is a page's address carries the language for them (a
 Japanese browser that opens `/pll` is moved to `/ja/pll` too):
 
@@ -145,7 +145,7 @@ Japanese browser that opens `/pll` is moved to `/ja/pll` too):
 
 To count a page in every language, drop the leading language (`/ja` alone is
 `/`), for example in HogQL
-`replaceRegexpOne(properties.$pathname, '^/(es|fr|vi|th|ja|zh-hans|zh-hant)(/|$)', '/')`;
+`replaceRegexpOne(properties.$pathname, '^/(de|es|fr|vi|th|ja|zh-hans|zh-hant)(/|$)', '/')`;
 the language of the page read is that prefix, or none for English (which
 browsers in Traditional Chinese read until 2026-12-27). The folders are `PATH_SEGMENTS` in
 `src/i18n/path-locales.ts`; one added there is added to the pattern. The

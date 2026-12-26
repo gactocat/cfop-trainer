@@ -1,18 +1,19 @@
 // The app's languages: small enough for everyone to download, unlike their
 // words, of which a visitor gets one language's (words.ts).
 
-export type Locale = 'en' | 'es' | 'fr' | 'vi' | 'th' | 'ja' | 'zh-Hans' | 'zh-Hant';
+export type Locale = 'en' | 'de' | 'es' | 'fr' | 'vi' | 'th' | 'ja' | 'zh-Hans' | 'zh-Hant';
 
 // In the order every list of the languages shows them (the settings, Help
 // texts): English first, then the others by their own names as Unicode sorts
-// them: Español, Français, Tiếng Việt, ไทย, 日本語, 简体中文, 繁體中文. A new language
-// takes its place by the same rule; nothing may depend on a language's
+// them: Deutsch, Español, Français, Tiếng Việt, ไทย, 日本語, 简体中文, 繁體中文. A new
+// language takes its place by the same rule; nothing may depend on a language's
 // position.
-export const LOCALES: readonly Locale[] = ['en', 'es', 'fr', 'vi', 'th', 'ja', 'zh-Hans', 'zh-Hant'];
+export const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr', 'vi', 'th', 'ja', 'zh-Hans', 'zh-Hant'];
 
 // Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'English',
+  de: 'Deutsch',
   es: 'Español',
   fr: 'Français',
   vi: 'Tiếng Việt',
@@ -31,6 +32,7 @@ export const WORDS_FOLDER = '/_next/static/media/';
 // in the browser's: here, as that language's words are not fetched for it.
 export const LOCALE_OFFER_WORDS: Record<Locale, { viewIn: string; close: string }> = {
   en: { viewIn: 'View in English', close: 'Close' },
+  de: { viewIn: 'Auf Deutsch ansehen', close: 'Schließen' },
   es: { viewIn: 'Ver en español', close: 'Cerrar' },
   fr: { viewIn: 'Voir en français', close: 'Fermer' },
   vi: { viewIn: 'Xem bằng tiếng Việt', close: 'Đóng' },

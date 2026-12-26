@@ -244,7 +244,7 @@ for (const width of [390, 1440]) {
 }
 
 // 320 wide, every language: the stickers inside their rows, over nothing else, the table not wider; English at 390.
-for (const [locale, width] of [['ja-JP', 320], ['en-US', 320], ['es-ES', 320], ['zh-CN', 320], ['zh-TW', 320], ['vi-VN', 320], ['fr-FR', 320], ['th-TH', 320], ['en-US', 390], ['ja-JP', 360], ['ja-JP', 375]] as const) {
+for (const [locale, width] of [['ja-JP', 320], ['en-US', 320], ['de-DE', 320], ['es-ES', 320], ['zh-CN', 320], ['zh-TW', 320], ['vi-VN', 320], ['fr-FR', 320], ['th-TH', 320], ['en-US', 390], ['ja-JP', 360], ['ja-JP', 375]] as const) {
   const context = await open({ locale, width, preview: 'stages' });
   const page = await context.newPage();
   await record(page, 'cfop', ids.great);
@@ -485,7 +485,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 // --- 320 wide, every language, a personal best: every tag inside the window and over no other value.
-for (const locale of ['ja-JP', 'en-US', 'es-ES', 'zh-CN', 'zh-TW', 'vi-VN', 'fr-FR', 'th-TH']) {
+for (const locale of ['ja-JP', 'en-US', 'de-DE', 'es-ES', 'zh-CN', 'zh-TW', 'vi-VN', 'fr-FR', 'th-TH']) {
   const context = await open({ locale, width: 320, preview: 'best' });
   const page = await context.newPage();
   await record(page, 'cfop', ids.slow);

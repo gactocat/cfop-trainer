@@ -63,7 +63,7 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
   function browserLocale() {
     var lang = (navigator.language || '').toLowerCase();
     return /^ja/.test(lang) ? 'ja' : /^es/.test(lang) ? 'es'
-      : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr' : /^th(-|$)/.test(lang) ? 'th'
+      : /^vi/.test(lang) ? 'vi' : /^fr/.test(lang) ? 'fr' : /^th(-|$)/.test(lang) ? 'th' : /^de(-|$)/.test(lang) ? 'de'
       : /^zh(-|$)/.test(lang) ? (/-hans\\b/.test(lang) || !/-(hant|tw|hk|mo)\\b/.test(lang) ? 'zh-Hans' : 'zh-Hant') : 'en';
   }
   var words = window[${JSON.stringify(WORDS_GLOBAL)}] = { files: ${WORD_FILES}, query: ${JSON.stringify(FILE_QUERY)}, here: {}, coming: {} };

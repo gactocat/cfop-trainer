@@ -21,6 +21,7 @@ const cycled = ({ corners, edges }: PllShape) => [...corners, ...edges].every((l
 
 // The numbers that occur: corners an OLL leaves to orient (2 to 4).
 const EN = ['no', 'one', 'two', 'three', 'four'];
+const DE = ['null', 'eine', 'zwei', 'drei', 'vier'];
 const ES = ['cero', 'una', 'dos', 'tres', 'cuatro'];
 const FR = ['zéro', 'un', 'deux', 'trois', 'quatre'];
 const ZH = ['零', '一个', '两个', '三个', '四个'];
@@ -67,6 +68,33 @@ const ja: Words = {
       : corner === 'slot' ? `コーナーがスロットに${twisted ? '違う向き' : '正しい向き'}で入り、エッジが上の段にある`
         : `コーナーとエッジが上の段で${pair === 'connected' ? 'つながって' : pair === 'easy' ? 'すぐ組にできる形で並んで' : '離れて'}いる`;
     return `${state}状態から、2 つを組にしてスロットに入れる F2L のケースです。`;
+  },
+};
+
+const de: Words = {
+  pll: (shape) => {
+    const { corners, edges } = shape;
+    if (cycled(shape)) {
+      const what = corners.length > 0 && edges.length > 0 ? 'drei Ecken und drei Kanten jeweils' : corners.length > 0 ? 'drei Ecken' : 'drei Kanten';
+      return `Eine PLL, die ${what} im Kreis tauscht.`;
+    }
+    const of = (word: string, lengths: number[]) => (lengths.length === 0 ? null : lengths.length > 1 ? `zwei ${word}paare` : `zwei ${word}`);
+    return `Eine PLL, die ${[of('Ecken', corners), of('Kanten', edges)].filter(Boolean).join(' und ')} vertauscht.`;
+  },
+  oll: ({ edges, corners }) => {
+    const state = { cross: 'Das Kreuz oben ist schon fertig', none: 'Noch keine Kante ist orientiert', line: 'Zwei Kanten sind orientiert und bilden eine Linie', l: 'Zwei Kanten sind orientiert und bilden ein L' }[edges];
+    const left = [edges === 'cross' ? '' : edges === 'none' ? 'alle vier Kanten' : 'die anderen zwei Kanten', corners === 0 ? '' : corners === 4 ? 'alle vier Ecken' : `${DE[corners]} Ecken`];
+    return `${state}: Bei dieser OLL sind noch ${left.filter(Boolean).join(' und ')} zu orientieren.`;
+  },
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
+    if (corner === 'slot' && edge === 'slot') {
+      const wrong = [twisted ? 'die Ecke ist verdreht' : '', flipped ? 'die Kante ist gekippt' : ''].filter(Boolean).join(' und ');
+      return `Beide Steine dieses F2L-Falls sind im Slot, aber ${wrong}: Hol sie heraus und setz sie richtig wieder ein.`;
+    }
+    const state = edge === 'slot' ? `Die Kante ist ${flipped ? 'gekippt' : 'richtig'} im Slot, die Ecke in der oberen Ebene`
+      : corner === 'slot' ? `Die Ecke ist ${twisted ? 'verdreht' : 'richtig'} im Slot, die Kante in der oberen Ebene`
+        : `Ecke und Kante liegen in der oberen Ebene ${pair === 'connected' ? 'aneinander' : pair === 'easy' ? 'bereit' : 'getrennt'}`;
+    return `${state}: Bei diesem F2L-Fall bildest du das Paar und setzt es ein.`;
   },
 };
 
@@ -223,7 +251,7 @@ const zhHant: Words = {
   },
 };
 
-const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, 'zh-Hant': zhHant, vi, fr, th };
+const WORDS: Record<Locale, Words> = { en, ja, de, es, 'zh-Hans': zhHans, 'zh-Hant': zhHant, vi, fr, th };
 
 /** A number stays on its word's line ("4 góc", "4 ชิ้น"; not in Japanese, whose lines are filled: docs/i18n.md), and French's colon on the word's before it. */
 const kept = (text: string) => text.replace(/(\d) (cặp|góc|cạnh|ชิ้น|คู่)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');
