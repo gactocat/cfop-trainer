@@ -22,6 +22,7 @@
 import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer, type ServerResponse } from 'node:http';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -137,6 +138,61 @@ async function rest(page: Page) {
 const running = new AsyncLocalStorage<string>();
 const opened = new Map<string, Page[]>();
 
+/** What a page did and when, told only of a case that failed: did its answer come, is it busy or does it wait. */
+const marks = new WeakMap<Page, string[]>();
+/** A case's devices: the folder of each one's browser, which its processes name, and its server. */
+const devices = new Map<string, { app: Site; context: BrowserContext; profile: string }[]>();
+function noteMarks(page: Page) {
+  const noted: string[] = [];
+  marks.set(page, noted);
+  const from = performance.now();
+  const mark = (what: string) => { noted.push(`${Math.round(performance.now() - from)} ${what}`); };
+  const short = (url: string) => url.replace(/^http:\/\/localhost:\d+/, '').slice(0, 90);
+  page.on('request', (request) => { if (request.isNavigationRequest()) mark(`ask ${short(request.url())}`); });
+  page.on('response', (response) => { if (response.request().isNavigationRequest()) mark(`answer ${response.status()}${response.fromServiceWorker() ? ' by the service worker' : ''}`); });
+  page.on('requestfailed', (request) => mark(`failed ${short(request.url())} ${request.failure()?.errorText ?? ''}`));
+  page.on('framenavigated', (frame) => mark(`nav ${short(frame.url())}`));
+  page.on('domcontentloaded', () => mark('dcl'));
+  page.on('load', () => mark('load'));
+  page.on('worker', (worker) => { mark('worker'); worker.on('close', () => mark('worker closed')); });
+  page.on('console', (message) => { if (!message.text().includes('was preloaded')) mark(`console ${message.text().slice(0, 100)}`); });
+  page.on('pageerror', (error) => mark(`threw ${error.message.slice(0, 100)}`));
+  page.on('crash', () => mark('crashed'));
+}
+
+const within = <T,>(ms: number, asked: Promise<T>) => Promise.race([asked.catch((error: unknown) => `no: ${String(error).slice(0, 150)}`), new Promise<string>((resolve) => { setTimeout(resolve, ms, `no answer in ${ms / 1000} s`); })]);
+/** The processor time of the processes that draw a device's pages, in seconds since each began (Chromium's). */
+function drawing(profile: string) {
+  const all = execFileSync('ps', ['-axww', '-o', 'pid=,ppid=,time=,args='], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').map((line) => {
+    const [pid, parent, time, ...args] = line.trim().split(/\s+/);
+    return { pid, parent, time, args: args.join(' ') };
+  });
+  // The browser names its folder; those it began, or that these did, are its own.
+  const own = new Set(all.filter(({ args }) => args.includes(profile)).map(({ pid }) => pid));
+  for (let before = 0; before < own.size;) {
+    before = own.size;
+    for (const { pid, parent } of all) if (own.has(parent)) own.add(pid);
+  }
+  return new Map(all.filter(({ pid, args }) => own.has(pid) && args.includes('--type=renderer')).map(({ pid, time, args }) => [`${pid} (client ${/--renderer-client-id=(\d+)/.exec(args)?.[1] ?? '?'})`, time.split(/[:-]/).reduce((sum, part) => sum * 60 + Number(part), 0)] as const));
+}
+/** How a failed case's pages, their requests, the browser's processes, the locks and the service worker stand. */
+async function standing(name: string) {
+  for (const { app, context, profile } of devices.get(name) ?? []) {
+    const before = drawing(profile);
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    const used = [...drawing(profile)].map(([process, seconds]) => `${process}: ${(seconds - (before.get(process) ?? 0)).toFixed(1)} s`);
+    console.error(`  in 5 s the processes that draw used: ${used.join(', ') || 'not known'}`);
+    console.error(`  open at the server: ${JSON.stringify(app.asked.filter(({ to }) => to === null).map(({ path }) => path))}; service workers: ${JSON.stringify(await Promise.all(context.serviceWorkers().map((worker) => within(3000, worker.evaluate(() => {
+      const scope = self as unknown as { registration: { active: { state: string } | null; waiting: unknown; installing: unknown } };
+      return `answers, active ${scope.registration.active?.state}, waiting ${!!scope.registration.waiting}, installing ${!!scope.registration.installing}`;
+    })))))}`);
+    for (const page of context.pages()) {
+      const locks = await within(3000, page.evaluate(() => navigator.locks?.query().then(({ held, pending }) => JSON.stringify({ held: held?.map((lock) => lock.name), pending: pending?.map((lock) => lock.name) }))));
+      console.error(`  page ${page.url()}: locks ${locks}; still asked for: ${JSON.stringify([...underWay.get(page) ?? []].map((request) => request.url().slice(-80)))}\n    ${(marks.get(page) ?? []).slice(-40).join('\n    ')}`);
+    }
+  }
+}
+
 interface Device { app: Site; context: BrowserContext; page: Page; errors: string[] }
 /**
  * A device of its own: a browser with a profile on disk, as people have. A
@@ -154,7 +210,9 @@ async function device(browser: Browser, locale = 'en-US', script?: () => void): 
   if (script) await context.addInitScript(script);
   const errors: string[] = [];
   const name = running.getStore();
+  if (name) devices.set(name, [...(devices.get(name) ?? []), { app, context, profile }]);
   context.on('page', (page) => {
+    noteMarks(page);
     page.on('pageerror', (error) => {
       // WebKit's words for a layout that settles a frame later, online too, and for a link's RSC
       // payload that did not come, as none does offline (docs/deploys.md) or once the page is left.
@@ -663,6 +721,7 @@ for (const type of [chromium, webkit].filter((engine) => !process.env.ENGINE || 
     for (let name = left.shift(); name; name = left.shift()) {
       const from = performance.now();
       opened.delete(name);
+      devices.delete(name);
       try {
         await running.run(name, () => cases[name](browser));
         console.log(`ok: ${type.name()}: ${name} (${Math.round((performance.now() - from) / 1000)} s)`);
@@ -670,6 +729,7 @@ for (const type of [chromium, webkit].filter((engine) => !process.env.ENGINE || 
         failed += 1;
         console.error(`FAILED: ${type.name()}: ${name}: ${error instanceof Error ? error.message.slice(0, 1500) : String(error)}`);
         console.error(`  at lines ${linesOf(error)}; its pages: ${JSON.stringify(await shown(name))}`);
+        await standing(name).catch((problem: unknown) => console.error(`  how it stands is not known: ${String(problem)}`));
       }
     }
   }));
