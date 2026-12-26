@@ -39,9 +39,13 @@ request for each word from the page:
   timed, a smart cube connects, the tab is hidden or the device offline.
 - With Save-Data, or where the browser calls the line slower than 4G, nothing
   is fetched. Safari tells neither, so it also ends, until the next load, when
-  none of the first four answers began within 120 ms or a large file comes at
-  less than about 2 Mbit/s. One long wait does not end it: right after a
-  deploy, files not yet at Vercel's edge take 200 to 600 ms on any line.
+  none of the first four answers over the line began within 120 ms or a file
+  of 50 kB or more comes at less than 2 Mbit/s, both as sent. One long wait
+  does not end it: right after a deploy, files not yet at Vercel's edge take
+  200 to 600 ms on any line. Answers from the browser's own cache say nothing
+  of the line and are left out by the browser's word (resource timing), not by
+  how quick they were: Safari's take up to 74 ms on a busy device, and once
+  passed for a good line.
 - What the device has is not fetched again: file names carry a hash of what
   is in them. A page is written only when all its files are there.
 

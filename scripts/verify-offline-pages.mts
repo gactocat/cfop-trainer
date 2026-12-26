@@ -17,6 +17,7 @@
 //   or a cube connects, with Save-Data or on a slow line; one request at a
 //   time, stopped by a press; nothing twice, and no more than once a day.
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer, type ServerResponse } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -125,6 +126,10 @@ async function rest(page: Page) {
   }
 }
 
+/** The case under way, and the pages each opened. */
+const running = new AsyncLocalStorage<string>();
+const opened = new Map<string, Page[]>();
+
 interface Device { app: Site; context: BrowserContext; page: Page; errors: string[] }
 /**
  * A device of its own: a browser with a profile on disk, as people have. A
@@ -141,12 +146,14 @@ async function device(browser: Browser, locale = 'en-US', script?: () => void): 
   await context.addInitScript(watchPage);
   if (script) await context.addInitScript(script);
   const errors: string[] = [];
+  const name = running.getStore();
   context.on('page', (page) => {
     page.on('pageerror', (error) => {
       // WebKit's words for a layout that settles a frame later, online too, and for a link's RSC
       // payload that did not come, as none does offline (docs/deploys.md) or once the page is left.
       if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(`${page.url().slice(app.url.length)}: ${error.message}`);
     });
+    if (name) opened.set(name, [...(opened.get(name) ?? []), page]);
     const loading = new Set<Request>();
     underWay.set(page, loading);
     page.on('request', (request) => {
@@ -177,7 +184,7 @@ const keptPages = (page: Page) => page.evaluate(async (name) => {
 }, PAGES_CACHE);
 const inLanguage = (locale: Locale) => OFFLINE_PATHS.map((path) => localePath(path, locale)).sort();
 
-/** Until the pages of a language, and no others, are kept as the build deployed has them; what is missing after a minute the case tells. */
+/** Until the pages of a language, and no others, are kept as the build deployed has them; a minute is four times what it takes, so more tells of a fault or of a machine with no time for the browser. */
 async function allKept(page: Page, app: Site, locale: Locale) {
   const wanted = JSON.stringify(inLanguage(locale).map((path) => [path, `${BUILD}${app.tag}`]));
   const kept = () => page.evaluate(async (name) => {
@@ -186,7 +193,10 @@ async function allKept(page: Page, app: Site, locale: Locale) {
     const pages = (await cache.keys()).filter(({ url }) => !url.includes('/_next/'));
     return (await Promise.all(pages.map(async (request) => [new URL(request.url).pathname, (await cache.match(request))?.headers.get('x-build') ?? '']))).sort(([a], [b]) => (a < b ? -1 : 1));
   }, PAGES_CACHE);
-  for (const end = performance.now() + 60_000; performance.now() < end && JSON.stringify(await kept()) !== wanted;) await page.waitForTimeout(500);
+  for (const end = performance.now() + 60_000; JSON.stringify(await kept()) !== wanted;) {
+    assert.ok(performance.now() < end, `not all kept after a minute, only ${JSON.stringify(await kept())}`);
+    await page.waitForTimeout(500);
+  }
   await quiet(app, 1500);
 }
 /** A page opened, the service worker in charge, and what is kept ahead come. */
@@ -534,6 +544,18 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   },
 };
 
+/** For a failure: where in this file, and what the case's pages show, so a wait that ran out tells what did not come. */
+const linesOf = (error: unknown) => [...(error instanceof Error ? error.stack ?? '' : '').matchAll(/verify-offline-pages\.mts:(\d+)/g)].map(([, line]) => line).join(' < ');
+const shown = (name: string) => Promise.all((opened.get(name) ?? []).filter((page) => !page.isClosed()).map((page) => Promise.race([
+  page.evaluate(() => ({
+    path: location.pathname, ready: document.readyState, lang: document.documentElement.lang,
+    controlled: navigator.serviceWorker.controller !== null,
+    scramble: document.querySelector('[data-ui="ScrambleMoves"]')?.textContent ?? null,
+    cube: document.querySelector('twisty-player') !== null, drawn: (window as unknown as { __drawn: number }).__drawn,
+  })).catch(String),
+  new Promise<string>((resolve) => setTimeout(resolve, 5000, 'no answer in 5 s')),
+])));
+
 const names = Object.keys(cases).filter((name) => only.length === 0 || only.includes(name));
 assert.ok(names.length > 0, `no such case: ${only.join(', ')}`);
 let failed = 0;
@@ -544,12 +566,14 @@ for (const type of [chromium, webkit].filter((engine) => !process.env.ENGINE || 
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let name = left.shift(); name; name = left.shift()) {
       const from = performance.now();
+      opened.delete(name);
       try {
-        await cases[name](browser);
+        await running.run(name, () => cases[name](browser));
         console.log(`ok: ${type.name()}: ${name} (${Math.round((performance.now() - from) / 1000)} s)`);
       } catch (error) {
         failed += 1;
         console.error(`FAILED: ${type.name()}: ${name}: ${error instanceof Error ? error.message.slice(0, 1500) : String(error)}`);
+        console.error(`  at lines ${linesOf(error)}; its pages: ${JSON.stringify(await shown(name))}`);
       }
     }
   }));

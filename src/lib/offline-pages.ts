@@ -21,21 +21,19 @@ const LOOK_MS = 1000;
 /**
  * A slow line, told by what is fetched (Safari's only sign): none of the first
  * few answers began within SLOW_WAIT, or a large file came at less than
- * SLOW_RATE bytes a second, unpacked (about 2 Mbit/s packed). A single long
+ * SLOW_RATE bytes a second (2 Mbit/s), both as sent. A single long
  * wait says nothing: after a deploy a file is not at Vercel's edge yet, and
  * the first to ask for it waits half a second on any line.
  */
 const SLOW_WAIT = 120;
 const FEW_ANSWERS = 4;
-const SLOW_RATE = 1_000_000;
-const LARGE_FILE = 100_000;
-/** An answer this quick came from the browser's own cache. */
-const CACHED_WAIT = 5;
+const SLOW_RATE = 250_000;
+const LARGE_FILE = 50_000;
 /** Given up without an answer from the service worker (an earlier one, which does not know the word). */
 const ANSWER_MS = 60_000;
 
 interface Connection { saveData?: boolean; effectiveType?: string }
-type Answer = { next: 'more' | 'done' | 'stop' | 'held'; bytes?: number; wait?: number; ms?: number };
+type Answer = { next: 'more' | 'done' | 'stop' | 'held'; sent?: number; wait?: number; ms?: number; cached?: boolean };
 
 let lastSign = 0;
 const sign = () => { lastSign = performance.now(); };
@@ -104,12 +102,12 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
       const worker = registration.active;
       const lang = document.documentElement.lang as Locale;
       if (!worker || sparing()) return;
-      const { next, bytes = 0, wait = 0, ms = 0 } = await ask(worker, LOCALES.includes(lang) ? lang : 'en');
+      const { next, sent = 0, wait = 0, ms = 0, cached } = await ask(worker, LOCALES.includes(lang) ? lang : 'en');
       if (next === 'done' || next === 'stop') return;
-      if (wait < CACHED_WAIT) continue;
+      if (cached !== false) continue;
       answers += 1;
       quickest = Math.min(quickest, wait);
-      if ((answers >= FEW_ANSWERS && quickest > SLOW_WAIT) || (bytes >= LARGE_FILE && bytes / (ms / 1000) < SLOW_RATE)) return;
+      if ((answers >= FEW_ANSWERS && quickest > SLOW_WAIT) || (sent >= LARGE_FILE && sent / (ms / 1000) < SLOW_RATE)) return;
     }
   } finally {
     requests.disconnect();

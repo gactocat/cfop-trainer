@@ -75,16 +75,31 @@ const allHere = async (names) => {
   return names.every((name) => held.has(name));
 };
 
+/**
+ * How a request was answered: from the browser's own cache, which says nothing
+ * of the line, and its bytes as sent. By the browser's word, not by the time:
+ * Safari's cache took 5 to 74 ms on a busy machine. (Safari gives such an
+ * answer 0 or 300 bytes sent and a body of 0.) Safari before 16.4 has no such
+ * word: by the time, and packed four to one.
+ */
+function howAnswered(name, wait, bytes) {
+  const entry = performance.getEntriesByName(new URL(name, self.location.href).href).at(-1);
+  if (entry?.transferSize === undefined) return { cached: wait < 5, sent: bytes / 4 };
+  return { cached: entry.transferSize === 0 || entry.encodedBodySize === 0, sent: entry.encodedBodySize };
+}
+
 /** Fetches one file for keeping, behind everything the page itself asks for; null when it is not to be had. */
 async function fetchKept(name, type) {
   fetching = new AbortController();
+  performance.clearResourceTimings(); // Room for this request's: the list ends at 250.
   const from = performance.now();
   try {
     const response = await fetch(name, { priority: 'low', signal: fetching.signal, credentials: 'same-origin' });
     if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes(type)) return null;
     const answered = performance.now();
     const body = await response.arrayBuffer();
-    return { type: response.headers.get('content-type'), body, told: { bytes: body.byteLength, wait: answered - from, ms: performance.now() - answered } };
+    const told = { wait: answered - from, ms: performance.now() - answered, ...howAnswered(name, answered - from, body.byteLength) };
+    return { type: response.headers.get('content-type'), body, told };
   } finally {
     fetching = null;
   }
@@ -93,7 +108,7 @@ async function fetchKept(name, type) {
 /**
  * Goes on keeping `pages` (addresses) for the build `build` by one request at
  * most. Answers 'more', 'done', or 'stop' when it cannot go on now, and what
- * the request brought, after which wait and in which time. `fonts` are the ones the page shown uses
+ * the request brought, after which wait, in which time and from where. `fonts` are the ones the page shown uses
  * beyond its HTML's (Vietnamese letters have a file of their own).
  */
 async function keepNext({ pages, build, fonts }) {
