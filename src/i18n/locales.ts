@@ -1,14 +1,14 @@
 // The app's languages: small enough for everyone to download, unlike their
 // words, of which a visitor gets one language's (words.ts).
 
-export type Locale = 'en' | 'es' | 'fr' | 'vi' | 'th' | 'ja' | 'zh-Hans';
+export type Locale = 'en' | 'es' | 'fr' | 'vi' | 'th' | 'ja' | 'zh-Hans' | 'zh-Hant';
 
 // In the order every list of the languages shows them (the settings, Help
 // texts): English first, then the others by their own names as Unicode sorts
-// them: Español, Français, Tiếng Việt, ไทย, 日本語, 简体中文. A new language
+// them: Español, Français, Tiếng Việt, ไทย, 日本語, 简体中文, 繁體中文. A new language
 // takes its place by the same rule; nothing may depend on a language's
 // position.
-export const LOCALES: readonly Locale[] = ['en', 'es', 'fr', 'vi', 'th', 'ja', 'zh-Hans'];
+export const LOCALES: readonly Locale[] = ['en', 'es', 'fr', 'vi', 'th', 'ja', 'zh-Hans', 'zh-Hant'];
 
 // Each language by its own name.
 export const LOCALE_LABELS: Record<Locale, string> = {
@@ -19,6 +19,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   th: 'ไทย',
   ja: '日本語',
   'zh-Hans': '简体中文',
+  'zh-Hant': '繁體中文',
 };
 
 /** Where the head script leaves the words it fetches (words.ts, display-init-script.ts). */
@@ -36,4 +37,5 @@ export const LOCALE_OFFER_WORDS: Record<Locale, { viewIn: string; close: string 
   th: { viewIn: 'ดูเป็นภาษาไทย', close: 'ปิด' },
   ja: { viewIn: '日本語で見る', close: '閉じる' },
   'zh-Hans': { viewIn: '用简体中文查看', close: '关闭' },
+  'zh-Hant': { viewIn: '以繁體中文檢視', close: '關閉' },
 };

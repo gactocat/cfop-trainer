@@ -7,7 +7,7 @@
 #   faces (next/font/google), Latin-1 and the few marks dates use, with
 #   Latin Extended-A and the Vietnamese letters (precomposed, as the messages
 #   are NFC) so French and Vietnamese words draw in the same face.
-# - Noto Sans JP and Noto Sans SC (400), only the characters the image's
+# - Noto Sans JP, Noto Sans SC and Noto Sans TC (400), only the characters the image's
 #   Japanese and Chinese text can have (its words and dates), passed in.
 # - Noto Sans Thai (500), the whole script, with each pair of marks one above
 #   the other as one glyph (lib/share-image/thai-marks.ts says why).
@@ -19,7 +19,8 @@
 #   python3 -m venv .venv && .venv/bin/pip install fonttools brotli uharfbuzz
 #   # From github.com/google/fonts, ofl/: geist/Geist[wght].ttf,
 #   # geistmono/GeistMono[wght].ttf, notosansjp/NotoSansJP[wght].ttf,
-#   # notosanssc/NotoSansSC[wght].ttf, notosansthai/NotoSansThai[wdth,wght].ttf,
+#   # notosanssc/NotoSansSC[wght].ttf, notosanstc/NotoSansTC[wght].ttf,
+#   # notosansthai/NotoSansThai[wdth,wght].ttf,
 #   # into one folder.
 #   node --import ./scripts/register-src-alias.mjs -e \
 #     "import('@/lib/share-image/text').then((m) => process.stdout.write(m.cjkText()))" > cjk.txt
@@ -70,6 +71,7 @@ for weight in (400, 500, 600):
     cut(f'{fonts_dir}/GeistMono[wght].ttf', weight, LATIN, f'GeistMono-{weight}.ttf')
 cut(f'{fonts_dir}/NotoSansJP[wght].ttf', 400, CJK, 'NotoSansJP-400.ttf')
 cut(f'{fonts_dir}/NotoSansSC[wght].ttf', 400, CJK, 'NotoSansSC-400.ttf')
+cut(f'{fonts_dir}/NotoSansTC[wght].ttf', 400, CJK, 'NotoSansTC-400.ttf')
 
 
 def cut_thai(source, weight, out):

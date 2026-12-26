@@ -24,6 +24,7 @@ const EN = ['no', 'one', 'two', 'three', 'four'];
 const ES = ['cero', 'una', 'dos', 'tres', 'cuatro'];
 const FR = ['zéro', 'un', 'deux', 'trois', 'quatre'];
 const ZH = ['零', '一个', '两个', '三个', '四个'];
+const ZH_HANT = ['零', '一個', '兩個', '三個', '四個'];
 
 const en: Words = {
   pll: (shape) => {
@@ -194,7 +195,35 @@ const th: Words = {
   },
 };
 
-const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, vi, fr, th };
+const zhHant: Words = {
+  pll: (shape) => {
+    const { corners, edges } = shape;
+    if (cycled(shape)) {
+      const both = corners.length > 0 && edges.length > 0;
+      return `${[corners.length > 0 ? '三個角塊' : '', edges.length > 0 ? '三個邊塊' : ''].filter(Boolean).join('與')}${both ? '各自' : ''}循環換位的 PLL。`;
+    }
+    const swapped = (word: string, lengths: number[], also = '') => `${lengths.length > 1 ? `兩對${word}各自` : `兩個${word}${also}`}互換`;
+    if (corners.length > 0 && edges.length > 0) return `${swapped('角塊', corners)}、${swapped('邊塊', edges, '也')}的 PLL。`;
+    return `${corners.length > 0 ? swapped('角塊', corners) : swapped('邊塊', edges)}的 PLL。`;
+  },
+  oll: ({ edges, corners }) => {
+    const state = { cross: '頂面十字已完成', none: '頂面沒有任何邊塊翻好', line: '頂面有兩個邊塊翻好、排成一直線', l: '頂面有兩個邊塊翻好、排成 L 形' }[edges];
+    const left = [edges === 'cross' ? '' : edges === 'none' ? '全部四個邊塊' : '另外兩個邊塊', corners === 0 ? '' : corners === 4 ? '全部四個角塊' : `${ZH_HANT[corners]}角塊`];
+    return `${state}的 OLL，還要翻好${left.filter(Boolean).join('與')}。`;
+  },
+  f2l: ({ corner, edge, twisted, flipped, pair }) => {
+    if (corner === 'slot' && edge === 'slot') {
+      const wrong = !twisted ? '邊塊翻反了' : flipped ? '角塊方向不對，邊塊也翻反了' : '角塊方向不對';
+      return `角塊與邊塊都在槽位裡，但${wrong}的 F2L：先一起取出，再正確放回去。`;
+    }
+    const state = edge === 'slot' ? `${flipped ? '邊塊在槽位裡但翻反了' : '邊塊已正確放在槽位裡'}、角塊在頂層`
+      : corner === 'slot' ? `${twisted ? '角塊在槽位裡但方向不對' : '角塊已正確放在槽位裡'}、邊塊在頂層`
+        : `角塊與邊塊都在頂層${pair === 'connected' ? '且相連' : pair === 'easy' ? '、可以直接配對' : '且分開'}`;
+    return `${state}的 F2L：先配成一組，再放進槽位。`;
+  },
+};
+
+const WORDS: Record<Locale, Words> = { en, ja, es, 'zh-Hans': zhHans, 'zh-Hant': zhHant, vi, fr, th };
 
 /** A number stays on its word's line ("4 góc", "4 ชิ้น"; not in Japanese, whose lines are filled: docs/i18n.md), and French's colon on the word's before it. */
 const kept = (text: string) => text.replace(/(\d) (cặp|góc|cạnh|ชิ้น|คู่)/g, '$1\u00a0$2').replace(/ :/g, '\u00a0:');

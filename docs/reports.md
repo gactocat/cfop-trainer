@@ -188,7 +188,7 @@ Cube Coach writes every file. The app writes nothing.
   without it, or without a word in it, has no such section.
   - `from`, `to`: the first and last day counted. `note` is optional.
   - `groups`: in the order to show, at most 20. `lang` is the words'
-    language tag (`ja`, `vi`, `zh-Hans`), which picks their glyphs; `label`
+    language tag (`ja`, `vi`, `zh-Hans`, `zh-Hant`), which picks their glyphs; `label`
     is the name shown.
   - `terms`: all the group's words, shown or not, at most 50, in the order to
     show (the app puts those shown first). `term` and `impressions` are

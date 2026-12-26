@@ -20,7 +20,7 @@ import { expectWorkingBrowser } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const only = process.argv.slice(3);
-const TAG: Record<Locale, string> = { en: 'en-US', es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN' };
+const TAG: Record<Locale, string> = { en: 'en-US', es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' };
 const WORDS = /\/_next\/static\/media\/(words|dev)\.([\w-]+)\.\w+\.json/;
 const wordsFile = (locale: Locale) => (url: URL) => WORDS.exec(url.pathname)?.[2] === locale;
 

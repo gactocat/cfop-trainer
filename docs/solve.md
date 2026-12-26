@@ -921,7 +921,7 @@ up a smaller line by its top. The fonts are the app's, cut to TTF for Satori by
 (Latin-1, Latin Extended-A and the Vietnamese letters, so a French or
 Vietnamese word draws in the app's face), the timer's segments, Noto Sans
 Thai (a letter's stacked marks as one glyph, `thai-marks.ts`), and Noto Sans
-JP or SC for the few Japanese and Chinese characters the image can have
+JP, SC or TC for the few Japanese and Chinese characters the image can have
 (`text.ts`, `cjkText`); Trainer is
 the logo's own outlines (`BrandName.tsx`). The route is `route.web.ts`, so
 it is not in the iOS export; the app calls https://cfop.app's (CORS allows

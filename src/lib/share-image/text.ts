@@ -22,7 +22,7 @@ export const shareText = (locale: Locale): Record<ShareTextKey, string> =>
 /** Every character outside Latin-1 that the Japanese and Chinese images can have. */
 export function cjkText(): string {
   const chars = new Set<string>();
-  for (const locale of ['ja', 'zh-Hans'] as const) {
+  for (const locale of ['ja', 'zh-Hans', 'zh-Hant'] as const) {
     for (const ch of Object.values(shareText(locale)).join('')) if (ch.codePointAt(0)! > 0x2000) chars.add(ch);
   }
   return [...chars].sort().join('');

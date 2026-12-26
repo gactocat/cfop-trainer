@@ -2,7 +2,7 @@
 // node --import ./scripts/register-src-alias.mjs scripts/verify-locale-pages.mts [base URL, default http://localhost:3000] [--browser=webkit]
 //
 // The public pages' copies in the languages with pages of their own
-// (PATH_LOCALES: /es, /fr, /vi, /th, /ja, /zh-hans; lib/locale-path.ts, docs/i18n.md). Plain
+// (PATH_LOCALES: /es, /fr, /vi, /th, /ja, /zh-hans, /zh-hant; lib/locale-path.ts, docs/i18n.md). Plain
 // requests: each is served in its language in its HTML (title, description,
 // Content-Language, the page's words, a list's intro) with itself as canonical, and a page and
 // its copies all name each other (hreflang, x-default the English one); the
@@ -37,13 +37,16 @@ const LANGUAGES = ['en', ...PATH_LOCALES] as const;
 /** What a title and a description in each language have and no other's do. */
 const OWN: Record<PathLocale, RegExp> = {
   es: /\b(?:algoritmos|cronómetro|casos|política|soporte|guarda|preguntas)\b/i,
-  'zh-Hans': /公式|计时器|隐私|支持|设备|开发者/,
+  'zh-Hans': /计时器|随机|练习|情况|隐私|设备|开发者/,
+  'zh-Hant': /計時器|隨機|練習|隱私|裝置|開發者/,
   ja: /[\u3040-\u30ff]/,
   vi: /[ăđơưạảấầậắằẵếềểệịọốồổộớờởợụủứừửữựỹ]/i,
   th: /[\u0e00-\u0e7f]/,
   fr: /\b(?:algorithmes|chronomètre|cas|les|des|votre|et|politique|assistance)\b/i,
 };
-const TAG: Record<PathLocale, string> = { es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN' };
+/** A title's own words where the description's do not do: "PLL 公式" is the same in both Chinese languages. */
+const OWN_TITLE: Partial<Record<PathLocale, RegExp>> = { 'zh-Hans': /公式|计时器|隐私|支持/, 'zh-Hant': /公式|計時器|隱私|支援/ };
+const TAG: Record<PathLocale, string> = { es: 'es-MX', fr: 'fr-FR', vi: 'vi-VN', th: 'th-TH', ja: 'ja-JP', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' };
 const url = (path: string) => `${SITE}${path === '/' ? '' : path}`;
 const unescape = (text: string) => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
@@ -53,6 +56,7 @@ const COLOURS: Record<Locale, RegExp> = {
   ja: /[色白黄赤橙青緑黒]|オレンジ/,
   es: /(?<!\p{L})(?:color|blanc|amarill|roj|naranja|azul|verde|negr)/iu,
   'zh-Hans': /[色白黄红橙蓝绿黑]/,
+  'zh-Hant': /[色白黃紅橘橙藍綠黑]/,
   vi: /(?<!\p{L})(?:màu|trắng|vàng|đỏ|cam|xanh|đen)(?!\p{L})/iu,
   th: /สี(?!่)|ขาว|เหลือง|แดง|ส้ม|น้ำเงิน|ฟ้า|เขียว|ดำ/,
   fr: /(?<!\p{L})(?:couleur|blanc|jaune|rouge|orange|bleu|vert|noir)/iu,
@@ -86,7 +90,9 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   if (!/^[^|]+ \| CFOP Trainer$/.test(title) && !(path === '/' && title === 'CFOP Trainer')) problems.push(`${page}: title "${title}"`);
   if (!description || description.length > 260) problems.push(`${page}: description of ${description.length}`);
   if (path !== '/') {
-    if (titles.has(title)) problems.push(`${page}: the title of ${titles.get(title)}`);
+    // The two Chinese languages may write one title for the same page.
+    const other = titles.get(title);
+    if (other && other.replace('/zh-hant/', '/zh-hans/') !== page.replace('/zh-hant/', '/zh-hans/')) problems.push(`${page}: the title of ${other}`);
     titles.set(title, page);
   }
   if (!head.includes(`<meta property="og:locale" content="${PAGE_WORDS[locale].ogLocale}"/>`)) problems.push(`${page}: og:locale`);
@@ -109,7 +115,7 @@ async function check(path: string, locale: (typeof LANGUAGES)[number]) {
   if (response.headers.get('content-language') !== locale) problems.push(`${page}: no Content-Language: ${locale}`);
   if (!head.includes(`<meta http-equiv="content-language" content="${locale}"/>`)) problems.push(`${page}: no content-language meta`);
   if (!OWN[locale].test(description)) problems.push(`${page}: the description is not in ${locale}`);
-  if (path !== '/' && !OWN[locale].test(title)) problems.push(`${page}: the title is not in ${locale}`);
+  if (path !== '/' && !(OWN_TITLE[locale] ?? OWN[locale]).test(title)) problems.push(`${page}: the title is not in ${locale}`);
 }
 const pages = paths.flatMap((path) => LANGUAGES.map((locale) => [path, locale] as const));
 await Promise.all(Array.from({ length: 8 }, async () => { for (let next = pages.pop(); next; next = pages.pop()) await check(...next); }));
@@ -131,8 +137,8 @@ for (const locale of PATH_LOCALES) {
   }
 }
 // A Mac's disk takes /zh-Hans for /zh-hans (and /JA for /ja); Vercel's and CI's do not.
-const cased = process.platform === 'darwin' ? [] : ['/zh-Hans', '/zh-Hans/pll'];
-for (const path of ['/xx', '/xx/pll', '/zh', '/zh/pll', '/zh-hant', '/zh-tw/pll', '/en', ...cased]) {
+const cased = process.platform === 'darwin' ? [] : ['/zh-Hans', '/zh-Hans/pll', '/zh-Hant'];
+for (const path of ['/xx', '/xx/pll', '/zh', '/zh/pll', '/zh-tw', '/zh-tw/pll', '/en', ...cased]) {
   const { status } = await fetch(`${BASE}${path}`);
   if (status !== 404) problems.push(`${path}: ${status}, not 404`);
 }
@@ -366,10 +372,9 @@ try {
   // Playwright gives only Chromium's contexts service workers.
   if (engine === chromium) checks.push(() => opensOffline(browser));
 
-  // Traditional Chinese (none of the app's languages) and a language the app
-  // lacks: the English URL, in English, is not left, and no copy is offered
-  // there; on another language's copy, /zh-hans too, English is.
-  checks.push(...['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant', 'zh-Hant-TW', 'de-DE'].map((tag) => async () => {
+  // A language the app lacks: the English URL, in English, is not left, and no
+  // copy is offered there; on another language's copy English is.
+  checks.push(...['de-DE'].map((tag) => async () => {
     const page = await open(browser, tag, '/pll');
     await page.waitForTimeout(500);
     assert.equal(at(page), '/pll', `${tag} left the English URL`);
@@ -383,10 +388,15 @@ try {
     }
     await page.context().close();
   }));
-  // Simplified Chinese by each tag a browser gives it.
-  checks.push(...['zh', 'zh-SG', 'zh-Hans-CN', 'zh-Hans-HK'].map((tag) => async () => {
+  // Each Chinese by each tag a browser gives it: led to its own copy, and on the other's offered its own.
+  const chinese = [...['zh', 'zh-SG', 'zh-Hans-CN', 'zh-Hans-HK'].map((tag) => [tag, 'zh-Hans', '/zh-hant']), ...['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant', 'zh-Hant-TW'].map((tag) => [tag, 'zh-Hant', '/zh-hans'])] as [string, 'zh-Hans' | 'zh-Hant', string][];
+  checks.push(...chinese.map(([tag, locale, other]) => async () => {
     const page = await open(browser, tag, '/pll');
-    await page.waitForURL(`${BASE}/zh-hans/pll`);
+    await page.waitForURL(`${BASE}/${PATH_SEGMENTS[locale]}/pll`);
+    assert.equal(await lang(page), locale, tag);
+    await page.goto(`${BASE}${other}/pll`, { waitUntil: 'networkidle' });
+    assert.equal(at(page), `${other}/pll`);
+    assert.equal(await offer(page).textContent(), LOCALE_OFFER_WORDS[locale].viewIn, tag);
     await page.context().close();
   }));
   await Promise.all(Array.from({ length: 4 }, async () => { for (let next = checks.shift(); next; next = checks.shift()) await next(); }));

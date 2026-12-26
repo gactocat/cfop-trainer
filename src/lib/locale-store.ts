@@ -28,9 +28,9 @@ function isLocale(value: unknown): value is Locale {
 }
 
 /**
- * The app's language for a BCP 47 tag. Chinese is Simplified only: zh,
- * zh-Hans, zh-CN and zh-SG get it; Traditional (zh-Hant, zh-TW, zh-HK, zh-MO)
- * gets English. Keep in step with display-init-script.ts.
+ * The app's language for a BCP 47 tag. Chinese is Traditional for zh-Hant,
+ * zh-TW, zh-HK and zh-MO, and Simplified for zh-Hans (zh-Hans-HK too), zh-CN,
+ * zh-SG and a plain zh. Keep in step with display-init-script.ts.
  */
 export function localeForLanguage(tag: string | undefined): Locale {
   const lang = (tag ?? '').toLowerCase();
@@ -41,7 +41,7 @@ export function localeForLanguage(tag: string | undefined): Locale {
   if (/^th(-|$)/.test(lang)) return 'th';
   if (lang === 'zh' || lang.startsWith('zh-')) {
     if (/-hans\b/.test(lang)) return 'zh-Hans';
-    if (/-(hant|tw|hk|mo)\b/.test(lang)) return DEFAULT_LOCALE;
+    if (/-(hant|tw|hk|mo)\b/.test(lang)) return 'zh-Hant';
     return 'zh-Hans';
   }
   return DEFAULT_LOCALE;

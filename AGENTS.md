@@ -79,7 +79,7 @@ is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
 under the pointer), `verify-locale-pages.mts` (the pages under /es,
-/fr, /vi, /th, /ja and /zh-hans: their language in their HTML, hreflang and the sitemap, and the URL
+/fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
 WebKit: offline a link or a load gives the page asked for, or the top page, never one
@@ -98,8 +98,8 @@ nothing on this machine from a fault of the app.
 ## Layout
 
 - `src/app/` — routes. `/` (home), `/pll`, `/pll/[id]`, `/f2l`, `/f2l/[id]`,
-  `/oll`, `/oll/[id]`, the public pages' copies under `/es`, `/fr`, `/vi`, `/th`, `/ja`
-  and `/zh-hans`
+  `/oll`, `/oll/[id]`, the public pages' copies under `/es`, `/fr`, `/vi`, `/th`, `/ja`,
+  `/zh-hans` and `/zh-hant`
   (`src/app/[locale]/`, `lib/locale-path.ts`, `docs/i18n.md`), random practice at `/pll/random` (and OLL, F2L), an
   algorithm's practice at `/pll/[id]/practice?alg=<record id>`
   (`lib/practice-pages.ts`), each practice's session under it
@@ -423,12 +423,12 @@ nothing on this machine from a fault of the app.
   (`src/i18n/words.ts`, `docs/i18n.md`): in the browser import only types from
   `messages.ts`; `LOCALES` and labels are in `locales.ts`.
 - UI text is translated (English, Spanish, French, Vietnamese, Thai,
-  Japanese, Simplified Chinese; `messages.<locale>.ts`, developer-mode text left
+  Japanese, Simplified and Traditional Chinese; `messages.<locale>.ts`, developer-mode text left
   in English in all but Japanese). The first visit takes the browser's language when
   the app has it, else English (`localeForLanguage` in `lib/locale-store.ts`,
   kept in step with `lib/display-init-script.ts`); the settings' Language
   changes it. The public pages are also prerendered in each of the
-  other languages under `/es`, `/fr`, `/vi`, `/th`, `/ja` and `/zh-hans` (`PATH_LOCALES` in `i18n/path-locales.ts`,
+  other languages under `/es`, `/fr`, `/vi`, `/th`, `/ja`, `/zh-hans` and `/zh-hant` (`PATH_LOCALES` in `i18n/path-locales.ts`,
   their titles and descriptions in `i18n/page-words*.ts`, server only),
   and the URL follows the language shown (`docs/i18n.md`): import `Link` from
   `@/components/LocaleLink` and `usePathname` / `useRouter` from

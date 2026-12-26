@@ -124,13 +124,13 @@ with Reserved Font Name "DSEG".
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 ```
 
-## Geist, Geist Mono, Noto Sans JP, Noto Sans SC and Noto Sans Thai
+## Geist, Geist Mono, Noto Sans JP, Noto Sans SC, Noto Sans TC and Noto Sans Thai
 
 The server draws a solve's share image with fonts cut for it
 (`src/fonts/share/`, `scripts/share-image-fonts.py`) from the variable
 fonts in Google Fonts (https://github.com/google/fonts): Geist 1.800 and
 Geist Mono 1.701 at the weights the image uses, Latin-1 only, and Noto
-Sans JP and Noto Sans SC 2.004 at weight 400, only the characters the
+Sans JP, Noto Sans SC and Noto Sans TC 2.004 at weight 400, only the characters the
 image's Japanese and Chinese text can have, and Noto Sans Thai 2.002 at
 weight 500, the Thai letters, with glyphs added that put a letter's marks
 together. The copyright and licence are kept in their name tables.
