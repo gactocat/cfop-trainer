@@ -86,9 +86,10 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
   if (started || !BUILD_ID) return;
   started = true;
   sign();
+  let keeping = true;
   const hold = () => {
     sign();
-    registration.active?.postMessage({ type: 'hold-pages' });
+    if (keeping) registration.active?.postMessage({ type: 'hold-pages' });
   };
   // The app's own files; Supabase and analytics may be asked now and then for as long as the page is open.
   const come = new Set<string>();
@@ -100,18 +101,23 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
   requests.observe({ type: 'resource', buffered: true });
   const options = { capture: true, passive: true };
   for (const type of ['pointerdown', 'keydown', 'touchmove', 'wheel']) window.addEventListener(type, hold, options);
-  const unsubscribe = subscribeTimerFocus(hold);
+  subscribeTimerFocus(hold);
+  // Safari cuts off what the earlier service worker still answers when a new one takes over (public/sw.js).
+  const letNewIn = async () => {
+    while (registration.installing || registration.waiting) {
+      await quiet();
+      if (!awaitsScript(come)) registration.waiting?.postMessage({ type: 'take-over' });
+      await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
+    }
+  };
+  // Chromium looks for a new one some seconds after the load, maybe once all below is done.
+  registration.addEventListener('updatefound', () => { if (!keeping) void letNewIn(); });
   let answers = 0;
   let quickest = Infinity;
   try {
     for (;;) {
       await quiet();
-      if (registration.installing || registration.waiting) {
-        // Safari cuts off what the earlier one is still answering (public/sw.js).
-        if (!awaitsScript(come)) registration.waiting?.postMessage({ type: 'take-over' });
-        await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
-        continue;
-      }
+      await letNewIn();
       const worker = registration.active;
       const lang = document.documentElement.lang as Locale;
       if (!worker || sparing()) return;
@@ -123,8 +129,7 @@ export async function keepOfflinePages(registration: ServiceWorkerRegistration) 
       if ((answers >= FEW_ANSWERS && quickest > SLOW_WAIT) || (sent >= LARGE_FILE && sent / (ms / 1000) < SLOW_RATE)) return;
     }
   } finally {
-    requests.disconnect();
-    unsubscribe();
-    for (const type of ['pointerdown', 'keydown', 'touchmove', 'wheel']) window.removeEventListener(type, hold, options);
+    keeping = false;
+    void letNewIn();
   }
 }

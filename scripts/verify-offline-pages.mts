@@ -213,6 +213,14 @@ async function visit(page: Page, app: Site, path: string, locale: Locale = 'en')
   await allKept(page, app, locale);
 }
 
+/** Until React has the page: a language chosen before is lost. (It marks the elements before it takes the page over.) */
+const canChoose = (page: Page) => page.waitForFunction(() => {
+  const select = document.querySelector('[data-ui="Select"] select') as unknown as Record<string, { return: unknown; stateNode: { current: { memoizedState: { isDehydrated: boolean } } } }>;
+  let fiber = select[Object.keys(select).find((name) => name.startsWith('__reactFiber')) ?? ''];
+  while (fiber?.return) fiber = fiber.return as typeof fiber;
+  return fiber?.stateNode.current.memoizedState.isDehydrated === false;
+});
+
 const at = (page: Page, app: Site) => page.url().slice(app.url.length) || '/';
 const RECORDS = '#header-actions a[href$="/records"]';
 
@@ -347,6 +355,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await tab.close();
     await context.setOffline(false);
     await page.goto(`${app.url}/ja`);
+    await canChoose(page);
     await page.locator('[data-ui="Select"] select').first().selectOption('fr');
     await page.waitForURL(`${app.url}/fr`);
     await rest(page);
@@ -369,6 +378,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await context.setOffline(true);
     const tab = await context.newPage();
     await tab.goto(`${app.url}/`);
+    await canChoose(tab);
     for (const locale of [...LOCALES.slice(1), 'en'] as const) {
       await tab.locator('[data-ui="Select"] select').first().selectOption(locale);
       await works(tab, app, '/', locale, false);
@@ -439,6 +449,12 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       port1.onmessage = ({ data }) => resolve(data as string);
       navigator.serviceWorker.controller!.postMessage('which', [port2]);
     }));
+    const until = async (is: () => Promise<boolean>, or: string) => {
+      for (const end = performance.now() + 20_000; !await is();) {
+        assert.ok(performance.now() < end, or);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    };
     await visit(before, app, '/');
     assert.equal(await which(before), '');
     await before.close();
@@ -448,32 +464,34 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     app.heavy = 40_000;
     const from = app.asked.length;
     const page = await context.newPage();
+    // Not by asking the worker: Chromium puts off its look for a new one with each word to the one it has.
+    await page.addInitScript(() => navigator.serviceWorker.addEventListener('controllerchange', () => { document.documentElement.dataset.changed = 'yes'; }));
+    const changed = () => page.evaluate(() => document.documentElement.dataset.changed === 'yes');
     await page.goto(`${app.url}/f2l/F2L-13`);
     const large = () => app.asked.slice(from).find(({ path, bytes }) => path.includes('/chunks/') && bytes > 450_000);
     for (const end = performance.now() + 30_000; !large()?.to;) {
       assert.ok(performance.now() < end, 'the 3D cube\'s file did not come');
-      if (large()) assert.equal(await which(page), '', 'the new worker took over while a file was on its way');
+      if (large()) assert.equal(await changed(), false, 'the new worker took over while a file was on its way');
       await page.waitForTimeout(250);
     }
     await cubeDrawn(page);
     assert.deepEqual(app.asked.slice(from).filter(({ path, cut }) => cut && path.startsWith('/_next/')).map(({ path }) => path), [], 'files were cut off');
     assert.equal(app.asked.slice(from).filter(({ path }) => path === '/f2l/F2L-13').length, 1, 'the page was loaded again');
     app.rate = app.heavy = Infinity;
-    for (const end = performance.now() + 15_000; await which(page) !== '-later';) {
-      assert.ok(performance.now() < end, 'the new worker never took over');
-      await page.waitForTimeout(250);
-    }
-    assert.deepEqual(errors, []);
-    // Left before it was quiet: the new worker is in charge at the next visit.
+    await until(changed, 'the new worker never took over');
+    assert.equal(await which(page), '-later');
+    // Left before it was quiet: the new worker comes to be in charge at the next visit.
     app.tag = '-newest';
     await page.goto(`${app.url}/pll`);
-    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.waiting);
-    assert.equal(await which(page), '-later');
+    await until(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), 'no new worker came');
     await page.close();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
     const next = await context.newPage();
     await next.goto(`${app.url}/pll`);
-    assert.equal(await which(next), '-newest', 'closing every tab did not let the new worker in');
+    await until(() => next.evaluate(async () => {
+      const all = await navigator.serviceWorker.getRegistration();
+      return !all?.waiting && all?.active === navigator.serviceWorker.controller;
+    }), 'the new worker did not take over at the next visit');
+    assert.equal(await which(next), '-newest');
     assert.deepEqual(errors, []);
     await finish({ app, context, page, errors });
   },

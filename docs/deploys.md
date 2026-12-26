@@ -94,7 +94,8 @@ loaded itself again five seconds later.
 So a new worker waits when another is in charge. The page tells it to take
 over (`take-over`, `lib/offline-pages.ts`) once the page has been quiet as for
 the pages kept ahead (`docs/offline.md`, When) and every script it asked for
-has come; or the browser puts it in charge once the last tab is closed. The
+has come, also when it is found later (Chromium looks some seconds after the
+load); or the browser puts it in charge once the last tab is closed. The
 new worker decides this, so it holds from the deploy that brought it on. A
 first visit has no earlier worker, and its new one takes over at once.
 
