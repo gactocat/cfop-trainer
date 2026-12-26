@@ -1,3 +1,4 @@
+import { setsEn } from './messages.sets';
 import type { TranslatedMessages } from './messages.en';
 
 // French. The same terms everywhere: cas, algorithme, algorithme étoilé,
@@ -13,6 +14,7 @@ import type { TranslatedMessages } from './messages.en';
 const ON_THE_CUBE = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? '' : " du Rubik's Cube";
 
 export const fr: TranslatedMessages = {
+  ...setsEn,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

@@ -117,7 +117,19 @@ is(names(merged(sets(), sets(set('m', 'New', ['T', 'H'])), sets(set('n', 'New', 
 is(names(merged(sets(S), sets(), sets(S))), [], 'deleted stays deleted');
 is(names(merged(sets(S), sets(), sets({ ...S, ids: ['Aa'] }))), ['Corners:Aa'], 'unless changed since');
 is(names(merged(sets(S), sets({ ...S, name: 'C' }), sets({ ...S, ids: ['Aa'] }))), ['C:Aa'], 'renamed here, changed there');
-is(names(merged(sets(S), sets({ ...S, ids: ['Ab'] }), sets({ ...S, ids: ['Aa'] }))), ['Corners:Aa', 'Corners (2):Ab'], 'changed differently: both stay');
+is(names(merged(sets(S), sets({ ...S, ids: ['Ab', 'T'] }), sets({ ...S, ids: ['Aa', 'Ab', 'H'] }))), ['Corners:Ab,H,T'], 'changed on both: each case on its own');
+is(names(merged(sets(S), sets({ ...S, name: 'M' }), sets({ ...S, name: 'N' }))), ['N:Aa,Ab', 'M:Aa,Ab'], 'named differently: both stay');
+// Learning and Learned: one of each, a case in one of them.
+const status = (id: 'learning' | 'learned', ...ids: string[]) => set(id, id === 'learning' ? 'Learning' : 'Learned', ids);
+is(names(merged({}, sets(status('learning', 'Aa', 'T')), sets(status('learning', 'Aa', 'H')))), ['Learning:Aa,H,T'], 'both began Learning: one, with both sides\' cases');
+is(names(merged(sets(status('learning', 'Aa', 'T')), sets(status('learning', 'T'), status('learned', 'Aa')), sets(status('learning', 'Aa', 'T', 'H')))), ['Learning:T,H', 'Learned:Aa'], 'learned here, another put in Learning there');
+is(names(merged({}, sets(status('learning', 'Aa')), sets(status('learned', 'Aa')))), ['Learned:Aa', 'Learning:'], 'in one of them on each side: learned');
+is(names(merged({}, sets(status('learning', 'Aa')), sets(set('own', 'Learning', ['H'])))), ['Learning:H', 'Learning:Aa'], 'a set of one\'s own keeps its name beside it');
+// Their looks, and an older version, which drops them.
+const looks = (data: AccountData) => (JSON.parse(data[SETS]) as { color?: string; icon?: string }[]).map((s) => `${s.color}/${s.icon}`);
+const L = { ...S, color: 'pink', icon: 'flag' };
+is(looks(merged(sets(L), sets({ ...L, color: 'cyan' }), sets({ ...L, icon: 'gem', ids: ['Aa'] }))), ['cyan/gem'], 'a colour here, an icon there');
+is(looks(merged(sets(L), sets({ ...L, ids: ['Aa'] }), sets({ ...S, ids: ['Aa', 'Ab', 'T'] }))), ['pink/flag'], 'dropped there by an older version: kept from here');
 
 // What cannot be read, and a cleared account.
 is(merged(base, { [ALGS]: 'not a list' }, edit(A, B, C))[ALGS], edit(A, B, C)[ALGS], 'unreadable here: theirs');

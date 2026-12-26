@@ -1,21 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_F2LS, F2L_CATEGORY_ORDER } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
-import { useSelectionPresets } from '@/hooks/useSelectionPresets';
+import { useCaseSets } from '@/hooks/useCaseSets';
+import { useSelectMode } from '@/hooks/useSelectMode';
 import { useT } from '@/hooks/useT';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
 import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { warmLitCube } from '@/lib/lit-cube';
-import { f2lSelectionPresets } from '@/lib/f2l-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseSetBar, EmptySet } from './CaseSetBar';
+import { CaseSetMarks } from './CaseSetMarks';
 import { CaseCardStats } from './CaseCardStats';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { CaseMorph } from './PageTransition';
@@ -54,12 +56,12 @@ export function F2LGrid() {
     return { auf: first.auf, algorithm: first.rest };
   };
   const selection = useF2LRandomSelection();
-  const presets = useSelectionPresets(f2lSelectionPresets);
+  const { sets, chosen } = useCaseSets('f2l');
   const { t } = useT();
   const mounted = useMounted();
   // A case's page draws its card's picture in the light at once (F2L3DPlayer's flatUntilDrawn).
   useEffect(warmLitCube, []);
-  const [selectionMode, setSelectionMode] = useState(false);
+  const { selecting: selectionMode, setSelecting: setSelectionMode, onFiled } = useSelectMode('f2l', selection);
   // Checkboxes only render in selection mode (and after mount so SSR/hydration
   // markup matches — the store returns "all selected" only on the client).
   const showSelect = mounted && selectionMode;
@@ -93,14 +95,15 @@ export function F2LGrid() {
         info="list.f2l"
         total={F2L_IDS.length}
         selection={selection}
-        presets={presets}
         selectionMode={selectionMode}
         onSelectionModeChange={setSelectionMode}
+        onFiled={onFiled}
       />
+      {!selectionMode && <CaseSetBar practice="f2l" total={F2L_IDS.length} picked={selection.picked.size} />}
 
-      {mounted && !selectionMode && totalVisible === 0 && (
+      {mounted && !selectionMode && totalVisible === 0 && (chosen ? <EmptySet practice="f2l" className="py-6" /> : (
         <p className="text-sm text-zinc-500 py-6 text-center">{t('f2l.grid.noneSelected')}</p>
-      )}
+      ))}
 
       {grouped.map(({ category, items }) => {
         const visible = visibleFor(items);
@@ -121,7 +124,7 @@ export function F2LGrid() {
               // link to the detail page until selection is done.
               const card = (
                 <>
-                    <div className="flex flex-wrap items-start justify-between gap-1 mb-2">
+                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
                       <span className="flex items-center gap-1.5 min-w-0">
                         {showSelect && (
                           <span
@@ -139,6 +142,7 @@ export function F2LGrid() {
                           {t('common.f2lCase', { number: f2l.number })}
                         </span>
                       </span>
+                      {mounted && <CaseSetMarks sets={sets} caseId={f2l.id} />}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}

@@ -1,3 +1,4 @@
+import { setsEn } from './messages.sets';
 import type { TranslatedMessages } from './messages.en';
 
 // Simplified Chinese. The same terms everywhere: 情况 (case), 公式
@@ -6,6 +7,7 @@ import type { TranslatedMessages } from './messages.en';
 // (time), 还原 (solve), 随机 (Random), 阶段 (stages). Which words stay in
 // English follows the rule in messages.ts, the same in every language.
 export const zhHans: TranslatedMessages = {
+  ...setsEn,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

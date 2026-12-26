@@ -1,6 +1,8 @@
+import { setsEn } from './messages.sets';
 // English: the key set every other language provides (messages.ts, which has
 // the rules for the words).
 export const en = {
+  ...setsEn,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

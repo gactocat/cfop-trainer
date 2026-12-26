@@ -1,3 +1,4 @@
+import { setsEn } from './messages.sets';
 import type { TranslatedMessages } from './messages.en';
 
 // Vietnamese. The same terms everywhere: trường hợp (a case), công thức (an
@@ -9,6 +10,7 @@ import type { TranslatedMessages } from './messages.en';
 // follows the rule in messages.ts, the same in every language. Addresses the
 // reader as bạn. Written in NFC (precomposed tone marks).
 export const vi: TranslatedMessages = {
+  ...setsEn,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

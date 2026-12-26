@@ -1,20 +1,21 @@
 'use client';
 
-import { useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_OLLS } from '@/data/oll-definitions';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
-import { useSelectionPresets } from '@/hooks/useSelectionPresets';
+import { useCaseSets } from '@/hooks/useCaseSets';
+import { useSelectMode } from '@/hooks/useSelectMode';
 import { useT } from '@/hooks/useT';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { presetsUnlisted } from '@/lib/oll-storage';
 import type { MessageKey } from '@/i18n/messages';
-import { ollSelectionPresets } from '@/lib/oll-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseSetBar, EmptySet } from './CaseSetBar';
+import { CaseSetMarks } from './CaseSetMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { CaseCardStats } from './CaseCardStats';
@@ -62,10 +63,10 @@ export function OLLGrid() {
     return { auf: first.auf, algorithm: first.rest };
   };
   const selection = useOLLRandomSelection();
-  const presets = useSelectionPresets(ollSelectionPresets);
+  const { sets, chosen } = useCaseSets('oll');
   const { t } = useT();
   const mounted = useMounted();
-  const [selectionMode, setSelectionMode] = useState(false);
+  const { selecting: selectionMode, setSelecting: setSelectionMode, onFiled } = useSelectMode('oll', selection);
   // Checkboxes only render in selection mode (and after mount so SSR/hydration
   // markup matches — the store returns "all selected" only on the client).
   const showSelect = mounted && selectionMode;
@@ -100,14 +101,15 @@ export function OLLGrid() {
         info="list.oll"
         total={OLL_IDS.length}
         selection={selection}
-        presets={presets}
         selectionMode={selectionMode}
         onSelectionModeChange={setSelectionMode}
+        onFiled={onFiled}
       />
+      {!selectionMode && <CaseSetBar practice="oll" total={OLL_IDS.length} picked={selection.picked.size} />}
 
-      {mounted && !selectionMode && totalVisible === 0 && (
+      {mounted && !selectionMode && totalVisible === 0 && (chosen ? <EmptySet practice="oll" className="py-6" /> : (
         <p className="text-sm text-zinc-500 py-6 text-center">{t('oll.grid.noneSelected')}</p>
-      )}
+      ))}
 
       {grouped.map(({ category, items }) => {
         const visible = visibleFor(items);
@@ -128,7 +130,7 @@ export function OLLGrid() {
               // link to the detail page until selection is done.
               const card = (
                 <>
-                    <div className="flex flex-wrap items-start justify-between gap-1 mb-2">
+                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
                       <span className="flex items-center gap-1.5 min-w-0">
                         {showSelect && (
                           <span
@@ -144,6 +146,7 @@ export function OLLGrid() {
                         )}
                         <span className="font-medium text-sm">{oll.name}</span>
                       </span>
+                      {mounted && <CaseSetMarks sets={sets} caseId={oll.id} />}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}

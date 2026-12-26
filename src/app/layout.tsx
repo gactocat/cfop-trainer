@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppDialogs } from '@/components/AppDialogs';
 import { DevMode } from '@/components/DevMode';
+import { CaseSetsPrototype } from '@/components/CaseSetsPrototype';
 import { TestCubePanel } from '@/components/TestCubePanel';
 import { HtmlLang } from '@/components/HtmlLang';
 import { LocaleUrl } from '@/components/LocaleUrl';
@@ -19,6 +20,7 @@ import { NativeShell } from '@/components/NativeShell';
 import { AppUpdate } from '@/components/AppUpdate';
 import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
+import { SETS_PROTOTYPE_SCRIPT } from '@/lib/case-sets-prototype';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
@@ -81,6 +83,7 @@ export default function RootLayout({
       <head>
         {/* Before the first paint: theme and language from this device (see display-init-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SETS_PROTOTYPE_SCRIPT }} />
         {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
       </head>
@@ -108,6 +111,7 @@ export default function RootLayout({
           <AppUpdate />
           <TestCubePanel />
           <DevMode />
+          <CaseSetsPrototype />
           <AppFooter />
         </WordsGate>
       </body>

@@ -1,7 +1,9 @@
+import { setsJa } from './messages.sets';
 import { CUBE_MONITOR_TEXT, type Messages } from './messages.en';
 
 // Japanese, です/ます. The rules for the words are in messages.ts.
 export const ja: Messages = {
+  ...setsJa,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

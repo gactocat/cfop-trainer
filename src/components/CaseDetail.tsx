@@ -11,6 +11,7 @@ import { forgetCubeRecords } from '@/lib/forget-cube-records';
 import { casePracticePath, caseTimesPath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import { AlgorithmRow } from './AlgorithmRow';
+import { CaseSetButton } from './CaseSetMenus';
 import { CaseTimePage } from './CaseTimePage';
 import { CASE_CUBE, useCasePlayback, type PlaybackStart, type PlayedPlayer } from './CasePlayback';
 import { StepButtons } from './CubeSteps';
@@ -200,7 +201,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
       {header}
       {stripTimer}
 
-      <Panel title={t('detail.case')} icon={<CubeIcon />}>
+      <Panel title={t('detail.case')} icon={<CubeIcon />} action={<CaseSetButton practice={practice} caseId={caseId} name={name} />}>
         <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
           <div className={`relative ${CASE_CUBE}`}>
             {/* The figure, or the cube played before, stays until the 3D cube is drawn and changes places with it in one frame: the place is never empty, and the two are never seen over each other. */}

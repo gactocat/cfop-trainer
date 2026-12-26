@@ -7,12 +7,14 @@
 // - Times, algorithms and saved selections are merged record by record. What
 //   either side added stays, once; what either side deleted stays deleted,
 //   unless the other side has put work into it since (a time recorded, its
-//   moves or cases changed): then it stays, with the new work only.
+//   moves or cases changed): then it stays, with the new work only. A set's
+//   cases are each put in or taken out on their own.
 // - A setting (each field, the language, each list's chosen cases) is taken
 //   from the side that changed it; changed on both, the later change.
 
 import type { AccountData } from '@/lib/account-data';
 import { algorithmKey, PRESET_ID_PREFIX, PRESETS_LISTED } from '@/lib/algorithm-presets';
+import { isStatusSet, LEARNED, LEARNING } from '@/lib/case-sets';
 import type { Auf } from '@/types/pll';
 
 export const SETTINGS_KEY = 'pll-app:practice-settings:v1';
@@ -331,15 +333,23 @@ function mergeAlgorithms(caseField: string, lists: { base: Item[]; mine: Item[];
   });
 }
 
-const casesOf = (selection: Item | undefined) => (Array.isArray(selection?.ids) ? [...(selection.ids as unknown[])].sort() : []);
+const idsOf = (selection: Item | undefined) => (Array.isArray(selection?.ids) ? (selection.ids as unknown[]).filter((id) => typeof id === 'string') : []);
+const casesOf = (selection: Item | undefined) => [...idsOf(selection)].sort();
+/** A set's cases, each on its own: put in on either side it is in, taken out on either it is out. */
+function mergeCases({ base, mine, theirs, sent }: Record<'base' | 'mine' | 'theirs' | 'sent', Item | undefined>): string[] {
+  const [b, m, t, s] = [base, mine, theirs, sent].map((set) => new Set(idsOf(set)));
+  return [...[...t].filter((id) => m.has(id) || !(b.has(id) || s.has(id))), ...[...m].filter((id) => !t.has(id) && !b.has(id))];
+}
+/** Sets of cases (docs/case-sets.md). Learning and Learned are one of each, whatever an older version named them. */
 function mergeSelections({ base, mine, theirs, sent }: { base: Item[]; mine: Item[]; theirs: Item[]; sent: Item[] }): Item[] {
   const [inBase, inMine, inTheirs, inSent] = [byId(base), byId(mine), byId(theirs), byId(sent)];
   const alike = (a: Item, b: Item) => a.name === b.name && same(casesOf(a), casesOf(b));
   const out: Item[] = [];
   const add = (selection: Item) => {
+    if (isStatusSet(selection.id)) { out.push(selection); return; }
     // A name is one selection's: another of the same name gets the next free number.
     let name = text(selection.name);
-    for (let n = 2; out.some((other) => other.name === name); n++) name = `${text(selection.name)} (${n})`;
+    for (let n = 2; out.some((other) => !isStatusSet(other.id) && other.name === name); n++) name = `${text(selection.name)} (${n})`;
     out.push({ ...selection, name });
   };
   const copies: Item[] = [];
@@ -351,12 +361,17 @@ function mergeSelections({ base, mine, theirs, sent }: { base: Item[]; mine: Ite
       continue;
     }
     const [b, s] = [inBase.get(t.id), inSent.get(t.id)];
+    const set: Item = { ...t, ids: mergeCases({ base: b, mine: m, theirs: t, sent: s }) };
+    for (const field of ['color', 'icon']) {
+      // An older version drops a look with any set it saves: none is no change.
+      const side = t[field] === undefined ? 'mine' : changedBy({ base: b?.[field], mine: m[field], theirs: t[field], sent: s && { value: s[field] } });
+      if (side === 'mine' && m[field] !== undefined) set[field] = m[field];
+    }
     const name = changedBy({ base: b?.name, mine: m.name, theirs: t.name, sent: s && { value: s.name } });
-    const cases = changedBy({ base: b && casesOf(b), mine: casesOf(m), theirs: casesOf(t), sent: s && { value: casesOf(s) } });
-    if (name === 'both' || cases === 'both') {
-      add(t);
-      copies.push({ ...m, id: copyId(m.id, [m.name, casesOf(m)]) });
-    } else add({ ...t, ...(name === 'mine' ? { name: m.name } : {}), ...(cases === 'mine' ? { ids: m.ids } : {}) });
+    if (name === 'mine') set.name = m.name;
+    add(set);
+    // Named differently on both sides: both stay, this side's beside theirs.
+    if (name === 'both' && !isStatusSet(t.id)) copies.push({ ...m, id: copyId(m.id, [m.name, casesOf(m)]) });
   }
   for (const m of mine) {
     if (inTheirs.has(m.id)) continue;
@@ -366,7 +381,9 @@ function mergeSelections({ base, mine, theirs, sent }: { base: Item[]; mine: Ite
     add(m);
   }
   for (const copy of copies) if (!out.some((other) => other.id === copy.id)) add(copy);
-  return out;
+  // Put in Learning on one side and in Learned on the other: a case is in one of them, and it is learned.
+  const learned = new Set(idsOf(out.find((set) => set.id === LEARNED)));
+  return out.map((set) => (set.id === LEARNING && idsOf(set).some((id) => learned.has(id)) ? { ...set, ids: idsOf(set).filter((id) => !learned.has(id)) } : set));
 }
 
 // --- The document

@@ -1,3 +1,4 @@
+import { setsEn } from './messages.sets';
 import type { TranslatedMessages } from './messages.en';
 
 // Spanish. The same terms everywhere: caso, algoritmo, algoritmo con
@@ -6,6 +7,7 @@ import type { TranslatedMessages } from './messages.en';
 // Aleatorio (Random), etapas (stages). Which words stay in English follows
 // the rule in messages.ts, the same in every language. Informal tú.
 export const es: TranslatedMessages = {
+  ...setsEn,
   "landing.brandName": "CFOP",
   "landing.brandDescriptor": "Trainer",
 

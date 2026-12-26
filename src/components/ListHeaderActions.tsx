@@ -3,19 +3,19 @@
 import Link from '@/components/LocaleLink';
 import { createPortal } from 'react-dom';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
+import { useSetsPrototype } from '@/hooks/useSetWords';
 import { useT } from '@/hooks/useT';
-import { track } from '@/lib/analytics';
+import type { CaseSelection } from '@/hooks/useCaseSelection';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import { randomPracticePath } from '@/lib/practice-pages';
-import type { SelectionPreset } from '@/lib/selection-presets-store';
 import type { Practice } from '@/types/practice';
 import { AufDisplaySetting } from './AufModeToggle';
 import { CubeTopSetting } from './CubeTopSetting';
 import { F2LSlotSetting } from './F2LSlotSetting';
 import type { HelpId } from '@/i18n/help';
+import { PutInSetButton, ShowSetMenu } from './CaseSetMenus';
 import { InfoTip } from './InfoTip';
 import { SelectIcon } from './SelectIcon';
-import { SelectionPresetsBar } from './SelectionPresetsBar';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
 import { buttonClass, groupedIconButtonClass, iconButtonClass, primaryIconButtonClass } from './ui';
@@ -31,37 +31,23 @@ import { selectionHaptic } from '@/lib/haptics';
 // they stay in reach down a long list. Random is a page of its own. With
 // iPhone Duo's side strip, Select goes in the strip's lower group.
 export function ListHeaderActions<Id extends string>({
-  practice, info, total, selection, presets, selectionMode, onSelectionModeChange,
+  practice, info, total, selection, selectionMode, onSelectionModeChange, onFiled,
 }: {
   practice: Practice;
   info: HelpId;
   total: number;
-  selection: {
-    selected: Set<Id>;
-    count: number;
-    selectAll: () => void;
-    clear: () => void;
-    replace: (ids: Iterable<Id>) => void;
-  };
-  presets: {
-    presets: SelectionPreset<Id>[];
-    save: (name: string, ids: Iterable<Id>) => unknown;
-    update: (presetId: string, name: string, ids: Iterable<Id>) => void;
-    remove: (presetId: string) => void;
-    current: string | null;
-    setCurrent: (presetId: string | null) => void;
-  };
+  selection: CaseSelection<Id>;
   selectionMode: boolean;
   onSelectionModeChange: (selecting: boolean) => void;
+  /** The ticked cases were put in a set, or taken out of one. */
+  onFiled: () => void;
 }) {
   const { t } = useT();
   // The header's slots, once it has mounted them.
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
   const toolbar = useHeaderSlot(HEADER_TOOLBAR_ID);
-  const leftOut = selection.count < total;
-  const selectLabel = leftOut
-    ? t('grid.selectShown', { count: selection.count, total })
-    : t('common.select');
+  const { picker } = useSetsPrototype();
+  const selectLabel = t('common.select');
   const strip = useSideStrip();
   const select = (
     <button
@@ -74,11 +60,6 @@ export function ListHeaderActions<Id extends string>({
       className={strip ? groupedIconButtonClass(selectionMode) : iconButtonClass('outline', selectionMode)}
     >
       <SelectIcon />
-      {leftOut && !selectionMode && (
-        <span aria-hidden className={`absolute ${strip ? '-right-1 -top-1 min-w-[1.3rem] px-[5px] text-[11.5px] leading-[1.3rem]' : '-right-1.5 -top-1.5 min-w-[1.125rem] px-1 text-[10px] leading-[1.125rem]'} rounded-full bg-emerald-600 text-center font-semibold text-white tabular-nums`}>
-          {selection.count}
-        </span>
-      )}
     </button>
   );
 
@@ -98,6 +79,7 @@ export function ListHeaderActions<Id extends string>({
           <InfoTip help={info} className="shrink-0" />
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {!strip && select}
+            {picker === 'menu' && !selectionMode && <ShowSetMenu practice={practice} total={total} picked={selection.picked.size} trigger="header" />}
             {!strip && (
               <Link href={randomPracticePath(practice)} title={t('common.randomPractice')} className={buttonClass('primary')}>
                 <ShuffleIcon />
@@ -118,27 +100,11 @@ export function ListHeaderActions<Id extends string>({
               {t('grid.shown', { count: selection.count, total })}
             </span>
             <button type="button" onClick={selection.selectAll} className={buttonClass('secondary')}>{t('common.selectAll')}</button>
-            <button type="button" onClick={() => { selection.clear(); presets.setCurrent(null); }} className={buttonClass('secondary')}>{t('common.clear')}</button>
+            <button type="button" onClick={selection.clear} className={buttonClass('secondary')}>{t('common.clear')}</button>
           </div>
-          <SelectionPresetsBar
-            presets={presets.presets}
-            current={presets.current}
-            selected={selection.selected}
-            onLoad={(preset) => {
-              selection.replace(preset.ids);
-              presets.setCurrent(preset.id);
-            }}
-            onSave={(name, ids) => {
-              track('case_set_saved', { practice, cases: ids.length, updated: false });
-              presets.save(name, ids);
-            }}
-            onUpdate={(presetId, name, ids) => {
-              track('case_set_saved', { practice, cases: ids.length, updated: true });
-              presets.update(presetId, name, ids);
-            }}
-            onDelete={presets.remove}
-            className="order-3 w-full sm:order-2 sm:w-auto"
-          />
+          <div className="order-3 w-full sm:order-2 sm:w-auto">
+            <PutInSetButton practice={practice} cases={[...selection.selected]} onFiled={onFiled} />
+          </div>
           <div className="order-4 flex w-full flex-wrap items-center gap-x-4 gap-y-2 lg:order-3 lg:ml-auto lg:w-auto">
             <AufDisplaySetting practice={practice} />
             <CubeTopSetting practice={practice} />

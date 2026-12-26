@@ -34,6 +34,7 @@ import { pressStops } from '@/lib/solve/solve-screen';
 import { Figure, Figures } from './Figure';
 import { useUpLink } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
+import { PractisedSet } from './CaseSetBar';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
 import { PracticeShareButton } from './SolveShare';
@@ -325,7 +326,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       href={`${practiceSessionPath(page)}${mounted ? window.location.search : ''}`}
       // Only once the session has a solve to show.
       show={results.length > 0}
-      lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
+      lead={<><InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />{scope === 'random' && <PractisedSet practice={practice} />}</>}
     />
   );
 
