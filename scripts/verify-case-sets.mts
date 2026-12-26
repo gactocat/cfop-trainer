@@ -32,7 +32,8 @@ async function run(type: BrowserType) {
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    // WebKit reports a prefetch dropped by moving on as an error of the page.
+    page.on('pageerror', (error) => { if (!/_rsc=.*access control checks/.test(error.message)) errors.push(error.message); });
 
     const chip = (name: string) => page.locator('[data-ui="CaseSetBar"] [role="radio"]', { hasText: name });
     const cards = async () => (await page.locator('[data-ui="OLLGrid.case"] a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!.split('/').pop()!))).sort();
@@ -125,9 +126,10 @@ async function run(type: BrowserType) {
     assert.equal((await cards()).length, 7, at('2-Look OLL has 7 cases'));
     assert.equal(await page.locator('[data-ui="CaseSetMarks"][aria-label*="2-Look"]').count(), 0, at('and marks none'));
 
-    // Cards stand where they were drawn first.
-    await chip('All').click();
-    const moved = await context.newPage();
+    // Cards stand where they were drawn first, on a device with sets and no times (a card grows by its Best line).
+    const setsOnly = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'en-US', serviceWorkers: 'block' });
+    await setsOnly.addInitScript(([key, old]) => localStorage.setItem(key, old), [KEY, JSON.stringify([OLD])]);
+    const moved = await setsOnly.newPage();
     await moved.addInitScript(() => {
       const seen: Record<string, number> = {};
       (window as unknown as { __moved: string[] }).__moved = [];

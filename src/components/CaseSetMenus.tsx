@@ -193,7 +193,8 @@ export function ShowSetMenu({ practice, total, picked, trigger }: { practice: Pr
           <>
             {chosen ? <SetMark look={chosen} /> : <SetsIcon className="text-zinc-500 dark:text-zinc-400" />}
             <span className="hidden max-w-40 truncate sm:inline">{now}</span>
-            <DownIcon className="-mr-0.5 size-3.5 text-zinc-500 dark:text-zinc-400" />
+            {/* Not on the narrowest phones, where the list's title needs the room. */}
+            <DownIcon className="-mr-0.5 size-3.5 text-zinc-500 max-[359px]:hidden dark:text-zinc-400" />
           </>
         )}
       </button>
