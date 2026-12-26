@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
+import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import { caseSets, type CaseSet } from '@/lib/case-sets';
 import { ALL_CASES, getCaseViews, getServerCaseViews, setCaseView, subscribeCaseViews } from '@/lib/case-view-store';
@@ -34,7 +35,8 @@ export function useCaseSets(practice: Practice): CaseSets {
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const views = useSyncExternalStore(subscribeCaseViews, getCaseViews, getServerCaseViews);
   const { mode } = usePersistence();
-  const ready = mode === 'guest' || mode === 'account';
+  // In the browser only: a build without accounts is a guest's on the server too.
+  const ready = useMounted() && (mode === 'guest' || mode === 'account');
   const view = ready ? views[practice] : undefined;
   const sets = useMemo(() => caseSets(practice, records), [practice, records]);
   return useMemo(() => ({
