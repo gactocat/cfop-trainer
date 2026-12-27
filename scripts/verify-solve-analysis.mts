@@ -2,7 +2,7 @@
 // node --import ./scripts/register-src-alias.mjs scripts/verify-solve-analysis.mts
 //
 // The Stats page's figures (solve-analysis.ts) and what is read of each
-// solve for them (record-facts.ts): averages of 5 to 100 with +2 and DNF,
+// solve for them (record-facts.ts): averages of 5 to 10,000 with +2 and DNF,
 // the summary, days in the device's time zone, the activity's shades and
 // streaks, the figures by period, the five best, and the stages of cube
 // solves made by the developer cube's solver.
@@ -16,12 +16,12 @@ import { modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages } from '@
 import { recordFacts, type RecordFacts } from '@/lib/solve/record-facts';
 import { generateScramble, scrambleState } from '@/lib/solve/scramble';
 import {
-  activityByDay, activityLevels, activityWeeks, dayKey, metricOf, periodSeries, periodStart, progressOf, recordRows,
+  activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, metricOf, periodSeries, periodStart, progressOf, recordRows,
   stageStatsOf, streaks, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
-import { averageOf, averageTrim, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
+import { averageOf, averageTrim, bestAverageOf, bestAveragesOf, countedMs, DNF } from '@/lib/solve/solve-stats';
 import { solveCfop } from '@/lib/solver/cfop-solver';
 
 let checks = 0;
@@ -63,11 +63,64 @@ const recent = Array.from({ length: 13 }, (_, i) => hand(10_000 + i * 1000, `202
 recent[0] = hand(9_000, '2026-12-06T10:00:00Z', 'dnf');
 recent[1] = hand(8_000, '2026-12-06T09:00:00Z', 'plus2');
 const rows = recordRows(recent);
-eq(rows.map((r) => r.n), [1, 5, 12, 50, 100], 'single, ao5, ao12, ao50, ao100');
+eq(rows.map((r) => r.n), [1, 5, 12], '13 solves: single, ao5, ao12 and no more');
 eq(rows[0].best, 10_000, 'the best single is no DNF and counts the +2');
 eq(rows[0].last, DNF, 'the latest single may be a DNF');
-eq(rows[3].best, null, 'no ao50 with 13 solves');
 near(rows[1].last, 13_000, 'the latest ao5: the DNF dropped, the +2 counted');
+
+// Each average's row comes with its last solve, not before.
+eq([...AVERAGES], [5, 12, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000], 'the averages there are');
+eq(AVERAGES.map(averageTrim), [1, 1, 2, 3, 5, 10, 25, 50, 100, 250, 500], 'what each drops at each end');
+const many = Array.from({ length: 10_001 }, (_, i) => hand(10_000 + ((i * 7919) % 10_007), '2026-12-01T10:00:00Z'));
+const sizesOf = (records: readonly SolveRecord[]) => recordRows(records).map((r) => r.n);
+eq(sizesOf([]), [], 'no solves: no rows');
+eq(sizesOf(many.slice(0, 1)), [1], 'one solve: the single alone');
+for (const n of AVERAGES) {
+  const upTo = (count: number) => [1, ...AVERAGES.filter((size) => size <= count)];
+  for (const count of [n - 1, n, n + 1]) eq(sizesOf(many.slice(0, count)), upTo(count), `the rows of ${count} solves`);
+  const row = recordRows(many.slice(0, n)).at(-1)!;
+  eq(row.best, row.last, `one ao${n}: the best is the latest`);
+  // DNFs: as many as are dropped, then one more, in the only average there is; its row stays.
+  const trim = averageTrim(n);
+  const dnfs = (count: number) => many.slice(0, n).map((r, i): SolveRecord => (i % 2 === 0 && i < 2 * count ? { ...r, penalty: 'dnf' } : r));
+  const dropped = recordRows(dnfs(trim)).at(-1)!;
+  const finished = dnfs(trim).filter((r) => r.penalty !== 'dnf').map((r) => r.ms).sort((a, b) => a - b).slice(trim);
+  near(dropped.last, finished.reduce((s, v) => s + v, 0) / (n - 2 * trim), `ao${n} drops ${trim} DNFs, and the ${trim} fastest`);
+  eq(dropped.best, dropped.last, `ao${n} with ${trim} DNFs: its best`);
+  eq(recordRows(dnfs(trim + 1)).at(-1), { n, best: DNF, last: DNF }, `ao${n} with ${trim + 1} DNFs is a DNF, its row there`);
+  // A best among DNF averages: the latest is a DNF, the one before it is not.
+  const after = [{ ...many[0], penalty: 'dnf' as const }, ...dnfs(trim)];
+  if (n < 10_000) eq(recordRows(after).at(-1)!.best, dropped.last, `ao${n}: the best is the one that is no DNF`);
+}
+eq(recordRows(many.slice(0, 3).map((r) => ({ ...r, penalty: 'dnf' as const }))), [{ n: 1, best: null, last: DNF }], 'nothing but DNFs: a single without a best');
+
+// The quick calculation against the plain one, on random times with +2 and DNF: the same numbers, not nearly.
+for (let round = 0; round < 60; round++) {
+  const count = 1 + Math.floor(random() * 420);
+  const dnf = [0, 0.03, 0.08, 0.5, 1][round % 5];
+  const range = [3, 400, 20_000][round % 3]; // many equal times, some, few
+  // Whole milliseconds as they are kept; every fourth round scaled, as developer mode shows them.
+  const scale = round % 4 === 3 ? 0.87 : 1;
+  const times = Array.from({ length: count }, () => countedMs({
+    ms: (9_000 + Math.floor(random() * range)) * scale,
+    ...(random() < dnf ? { penalty: 'dnf' as const } : random() < 0.1 ? { penalty: 'plus2' as const } : {}),
+  }));
+  const sizes = [2, ...AVERAGES.filter((n) => n <= 500), 3, 7, 60];
+  const quick = bestAveragesOf(times, sizes);
+  sizes.forEach((n, i) => {
+    const plain = n < 3 ? null : bestAverageOf(times, n);
+    if (scale === 1 || plain === null || plain === DNF) eq(quick[i], plain, `round ${round}: the best ao${n} of ${count}`);
+    else near(quick[i], plain, `round ${round}: the best ao${n} of ${count}, scaled`);
+  });
+}
+{
+  // The large ones, over a few windows of each.
+  const times = Array.from({ length: 10_012 }, () => (random() < 0.045 ? DNF : 15_000 + Math.floor(random() * 15_000)));
+  for (const n of [1000, 2000, 5000, 10_000]) {
+    const part = times.slice(0, n + 12);
+    eq(bestAveragesOf(part, [n])[0], bestAverageOf(part, n), `the best ao${n} of ${part.length}`);
+  }
+}
 
 const summary = summaryOf(recent.map((record) => ({ record })));
 eq(summary.count, 13, 'every solve counted');

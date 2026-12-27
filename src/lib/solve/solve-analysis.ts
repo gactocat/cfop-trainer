@@ -12,7 +12,7 @@
 import { isRouxStage, isTwoLayerStage, LAYER_STAGES, ROUX_STAGES, solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import type { RecordFacts, StageFacts } from '@/lib/solve/record-facts';
 import type { SolveRecord } from '@/lib/solve/solve-record';
-import { averageOf, bestAverageOf, countedMs, DNF } from '@/lib/solve/solve-stats';
+import { averageOf, bestAveragesOf, countedMs, DNF } from '@/lib/solve/solve-stats';
 import type { CubeColour } from '@/lib/smart-cube/holding';
 
 /** A solve and what was read of it (nothing yet, or a hand-timed one's nothing). */
@@ -80,23 +80,30 @@ export function summaryOf(solves: readonly Solve[]): Summary {
 
 // --- Records: single and the averages, best and latest
 
-export const AVERAGES = [5, 12, 50, 100] as const;
+export const AVERAGES = [5, 12, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000] as const;
 
 export interface RecordRow {
   /** 1 for the single, else the average's count. */
   n: number;
-  /** Null when there are not enough solves (a single: none that is not a DNF). */
+  /** DNF when every average of `n` is; null for a single when every solve is a DNF. */
   best: number | null;
-  last: number | null;
+  last: number;
 }
 
-/** Single, ao5, ao12, ao50, ao100 of solves newest first, counted as the WCA counts them (solve-stats.ts). */
+/**
+ * Single and each average there are solves enough for (so none of no
+ * solves), of solves newest first, counted as the WCA counts them
+ * (solve-stats.ts).
+ */
 export function recordRows(records: readonly SolveRecord[]): RecordRow[] {
   const times = records.map(countedMs);
-  const finished = times.filter((t) => t !== DNF);
+  if (times.length === 0) return [];
+  const single = times.reduce((best, t) => Math.min(best, t), DNF);
+  const sizes = AVERAGES.filter((n) => n <= times.length);
+  const best = bestAveragesOf(times, sizes);
   return [
-    { n: 1, best: finished.length ? Math.min(...finished) : null, last: times.length ? times[0] : null },
-    ...AVERAGES.map((n) => ({ n, best: bestAverageOf(times, n), last: averageOf(times, n) })),
+    { n: 1, best: single === DNF ? null : single, last: times[0] },
+    ...sizes.map((n, i) => ({ n, best: best[i], last: averageOf(times, n)! })),
   ];
 }
 

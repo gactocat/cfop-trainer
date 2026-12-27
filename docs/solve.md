@@ -775,7 +775,7 @@ table is the record as it is), and every version keeps fields it does not
 know when it saves one again (a penalty), so new fields need no migration.
 The stats count +2 with its two seconds and DNF as slower than any time: the best single leaves DNFs out,
 and ao5 / ao12 drop the best and the worst (a DNF is the worst), so two DNFs
-make the average a DNF (an ao50 or ao100 on the Stats page drops 5 % at each end). The best ao5 and ao12 are shown too, always of
+make the average a DNF (a longer average on the Stats page drops 5 % at each end). The best ao5 and ao12 are shown too, always of
 every solve, whatever the list shows. Between them and the list, the
 list's order (Date, newest first, the default; Time, fastest first, a +2
 with its two seconds and DNFs last; Moves, fewest first, and TPS, highest
@@ -818,10 +818,15 @@ Progress and Top 5, Stages across):
   device's (its time zone). Under it the year's counts (or a pressed day's)
   and the current and longest streak; the current one runs to today, or to
   yesterday while today has nothing yet.
-- **Records**: Single, ao5, ao12, ao50 and ao100, best and latest. An
-  average drops ceil(5 %) at each end (1, 1, 3, 5) and is a DNF with more
-  DNFs than that (`averageOf` in solve-stats.ts). A row shows once there
-  are enough solves for it.
+- **Records**: Single, then ao5, 12, 25, 50, 100, 200, 500, 1000, 2000,
+  5000 and 10000 (`AVERAGES`), best and latest. An average drops ceil(5 %)
+  at each end (1, 1, 2, 3, 5, 10, 25, 50, 100, 250, 500) and is a DNF with
+  more DNFs than that (`averageOf` in solve-stats.ts). A row is there once
+  there are solves enough for it, a DNF average's too; until then nothing
+  stands in its place. The best of each size is found by sliding its window
+  over the times ranked once (`bestAveragesOf`), about 35 ms for all of
+  them with 20,000 solves. On a wide screen the rows share the height of
+  Summary beside them. `scripts/verify-stats-records.mts` checks the rows.
 - **Progress**: Time, Moves or TPS by Day (the last 30 days), Week (from
   Sunday, the last 52) or Month (all): each period's mean as a line, its
   best as dots and its count as bars along the foot. Better is up (time and

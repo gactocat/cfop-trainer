@@ -2,7 +2,7 @@
 // A +2 adds two seconds; a DNF counts as slower than any time (Infinity).
 // An average drops 5 % of its times at each end, rounded up, and means the
 // rest: the best and the worst of an ao5 or an ao12, three of each of an
-// ao50, five of an ao100. DNFs are dropped as the worst; with more DNFs than
+// ao50, five of an ao100, 500 of an ao10000. DNFs are dropped as the worst; with more DNFs than
 // are dropped the average is a DNF too. Times are milliseconds, newest first.
 
 import { shownMs, shownRecogMs } from '@/lib/shown-time';
@@ -39,6 +39,69 @@ export function bestAverageOf(times: readonly number[], n: number): number | nul
     if (best === null || average < best) best = average;
   }
   return best;
+}
+
+/**
+ * bestAverageOf for each of `sizes`, in one go and light with many times (an
+ * ao10000 of 20,000): the times are ranked once, and each size's window then
+ * slides over them, one time in and one out, in a Fenwick tree by rank that
+ * gives the sum of its `k` fastest in log(times) steps. The value given is
+ * averageOf's own, of the window found.
+ */
+export function bestAveragesOf(times: readonly number[], sizes: readonly number[]): (number | null)[] {
+  const count = times.length;
+  if (!sizes.some((n) => n >= 3 && n <= count)) return sizes.map(() => null);
+  const order = Array.from(times, (_, i) => i).sort((a, b) => (times[a] === times[b] ? a - b : times[a] < times[b] ? -1 : 1));
+  // A time's place among all, from 1; no two share one.
+  const rank = new Int32Array(count);
+  order.forEach((i, at) => { rank[i] = at + 1; });
+  let top = 1;
+  while (top * 2 <= count) top *= 2;
+  const held = new Int32Array(count + 1);
+  const sums = new Float64Array(count + 1);
+  const put = (i: number, sign: 1 | -1) => {
+    // A DNF is never in a sum asked for; its place still counts.
+    const ms = times[i] === DNF ? 0 : sign * times[i];
+    for (let at = rank[i]; at <= count; at += at & -at) {
+      held[at] += sign;
+      sums[at] += ms;
+    }
+  };
+  const fastest = (k: number) => {
+    let at = 0;
+    let sum = 0;
+    for (let step = top; step > 0; step >>= 1) {
+      if (at + step > count || held[at + step] > k) continue;
+      at += step;
+      k -= held[at];
+      sum += sums[at];
+    }
+    return sum;
+  };
+  return sizes.map((n) => {
+    if (n < 3 || n > count) return null;
+    held.fill(0);
+    sums.fill(0);
+    const trim = averageTrim(n);
+    let dnfs = 0;
+    let best = DNF;
+    let from = -1;
+    for (let i = 0; i < count; i++) {
+      put(i, 1);
+      if (times[i] === DNF) dnfs++;
+      if (i >= n) {
+        put(i - n, -1);
+        if (times[i - n] === DNF) dnfs--;
+      }
+      if (i < n - 1 || dnfs > trim) continue;
+      const middle = fastest(n - trim) - fastest(trim);
+      if (middle < best) {
+        best = middle;
+        from = i - n + 1;
+      }
+    }
+    return from < 0 ? DNF : averageOf(times, n, from);
+  });
 }
 
 export interface SolveStats {

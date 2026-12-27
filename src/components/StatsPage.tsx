@@ -14,6 +14,7 @@ import {
 } from '@/lib/solve/solve-analysis';
 import { factsOf, getFactsServerVersion, getFactsVersion, levelRead, requestFacts, subscribeFacts } from '@/lib/solve/stats-client';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
+import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { Figure, FIGURE_LABEL, Figures } from './Figure';
 import { HeaderPageLink } from './HeaderPageLink';
@@ -119,8 +120,8 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   return (
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
       {/* The personal bests on a card of their own, Best Time largest in the timer's digits, Best Moves and TPS
-          under it; then Solves and Total Time, and the means: down the middle of a panel as tall as Records beside it. */}
-      <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-center gap-5 py-1">
+          under it; then Solves and Total Time, and the means: spread over a panel as tall as Records beside it. */}
+      <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-evenly gap-5 py-1">
         {best.time && (
           <div data-ui="StatsSummary.best" className={`${CARD} px-3 pb-3 pt-2.5`}>
             <h3 className={`mb-2 text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
@@ -173,35 +174,37 @@ function Activity() {
   );
 }
 
-const ROW_LABEL: Record<number, string> = { 1: 'Single', 5: 'ao5', 12: 'ao12', 50: 'ao50', 100: 'ao100' };
-
-function Records({ solves }: { solves: readonly Solve[] }) {
+function Records({ records }: { records: readonly SolveRecord[] }) {
   const { t } = useT();
-  // Every row, ao50 and ao100 too, empty until there are solves enough, so the table keeps its shape.
-  const rows = useMemo(() => recordRows(solves.map((s) => s.record)), [solves]);
-  const cell = 'px-2 py-2 text-right font-mono text-base tabular-nums';
-  // A space where there is no value, so an empty row is as tall as one with figures.
+  // Only the averages there are solves enough for; a DNF average is one of them.
+  const rows = useMemo(() => recordRows(records), [records]);
+  // On a wide screen the rows share the height of the panel beside this one: closer when many, and larger figures when few.
+  const pad = 'px-2 py-2 lg:py-1';
+  const cell = `${pad} text-right font-mono text-base tabular-nums ${rows.length <= 3 ? 'lg:text-xl' : ''}`;
+  // A space where there is no value (Best with nothing but DNFs), so the row is as tall as one with figures.
   const value = (n: number, ms: number | null) => (ms === null ? '\u00a0' : formatSolveTime(ms, { average: n > 1 }));
   return (
-    <Section area="lg:[grid-area:records]" title={t('stats.records')} info="stats.records" icon={RECORDS_ICON}>
-      <table data-ui="StatsRecords" className="w-full table-fixed">
-        <thead>
-          <tr className="border-b border-zinc-200 text-[11px] font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-            <th className="w-1/3 px-2 pb-1 text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
-            <th className="px-2 pb-1 text-right font-medium">{t('solve.records.best')}</th>
-            <th className="px-2 pb-1 text-right font-medium">{t('stats.last')}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {rows.map((row) => (
-            <tr key={row.n}>
-              <th scope="row" className="px-2 py-2 text-left text-sm font-medium text-zinc-700 dark:text-zinc-200">{ROW_LABEL[row.n]}</th>
-              <td className={`${cell} font-semibold text-zinc-900 dark:text-zinc-50`}>{value(row.n, row.best)}</td>
-              <td className={`${cell} font-medium text-zinc-600 dark:text-zinc-300`}>{value(row.n, row.last)}</td>
+    <Section area="lg:[grid-area:records] flex flex-col" title={t('stats.records')} info="stats.records" icon={RECORDS_ICON}>
+      <div className="flex-1">
+        <table data-ui="StatsRecords" className="w-full table-fixed lg:h-full">
+          <thead>
+            <tr className="h-5 border-b border-zinc-200 text-[11px] font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+              <th className="w-1/3 px-2 pb-1 text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
+              <th className="px-2 pb-1 text-right font-medium">{t('solve.records.best')}</th>
+              <th className="px-2 pb-1 text-right font-medium">{t('stats.last')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {rows.map((row) => (
+              <tr key={row.n}>
+                <th scope="row" className={`${pad} text-left text-sm font-medium text-zinc-700 dark:text-zinc-200`}>{row.n === 1 ? 'Single' : `ao${row.n}`}</th>
+                <td className={`${cell} font-semibold text-zinc-900 dark:text-zinc-50`}>{value(row.n, row.best)}</td>
+                <td className={`${cell} font-medium text-zinc-600 dark:text-zinc-300`}>{value(row.n, row.last)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Section>
   );
 }
@@ -298,7 +301,7 @@ export function StatsPage() {
       <div data-ui="StatsPage.grid" className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:[grid-template-areas:'summary_records'_'activity_activity'_'progress_top'_'stages_stages']">
         <Summary solves={solves} />
         <Activity />
-        <Records solves={solves} />
+        <Records records={records} />
         <Progress solves={solves} />
         <Top solves={solves} />
         <StatsStages solves={solves} level={level} className="lg:[grid-area:stages]" />
