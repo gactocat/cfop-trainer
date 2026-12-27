@@ -176,7 +176,7 @@ export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; s
     ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-note leading-none tracking-wide'
     : size === 'sm'
       ? 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-note leading-none tracking-wide'
-      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-[3px] h-[9px] text-note leading-[9px]';
+      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-[3px] h-2.5 text-note leading-[11px]';
   const tag = (
     <span translate="no" data-ui={TAG_UI[kind]}
       className={`pointer-events-none absolute z-10 font-sans font-bold whitespace-nowrap ${TAG_FILL[kind]} ${shape} ${pop ? 'eval-pop' : ''}`}
@@ -184,7 +184,7 @@ export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; s
       {TAG_WORD[kind]}
     </span>
   );
-  // A stages table's row has little room above its figures (6 px or so): the tag stands on the digits' tops, a
+  // A stages table's row has little room above its figures (7 px or so): the tag stands on the digits' tops, a
   // little over a quarter of the figure's own size below its line's top, not on the line's, so it stays within its row.
   if (size === 'xs') {
     return <span className="pointer-events-none absolute top-[0.3em] right-0 h-0 w-full max-[360px]:top-[0.25em] group-data-[fit=2]/stages:top-[0.25em]">{tag}</span>;

@@ -497,7 +497,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const slot = !stage.skipped && stage.stage !== 'cross' && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
-                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  className={`${ROW} relative -mx-2 min-h-10 px-2 pt-[7px] pb-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/*
                     The stage's colour in the row's margin, so the name has the column to itself:
                     down the row's every line, its moves' too (wrapped or not), the row's padding
