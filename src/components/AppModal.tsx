@@ -51,7 +51,7 @@ export function TitleBar({ title, titleId, lead, underline, info, onClose, hidde
 // inert by hand. Password managers (1Password, Bitwarden) draw their fill
 // menu as an element of the page, which a modal dialog covers and makes
 // inert, so a dialog with sign-in fields must not be modal.
-export function AppModal({ title, lead, underline, info, wide = false, inPage = false, onClose, children }: {
+export function AppModal({ title, lead, underline, info, wide = false, roomy = false, inPage = false, onClose, children }: {
   title: string;
   /** Beside and under the title, as TitleBar's. */
   lead?: ReactNode;
@@ -59,6 +59,8 @@ export function AppModal({ title, lead, underline, info, wide = false, inPage = 
   info?: HelpId;
   /** As wide as a page's column (max-w-3xl), not a narrow dialog: a cube and its moves (a stage's fewest moves). */
   wide?: boolean;
+  /** A little wider than a narrow one, on a screen with the room: two rows of six choices side by side (a label's colour and icon). */
+  roomy?: boolean;
   /** Drawn in the page, not the top layer, so a password manager's menu shows over it. */
   inPage?: boolean;
   onClose: () => void;
@@ -104,7 +106,7 @@ export function AppModal({ title, lead, underline, info, wide = false, inPage = 
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
+      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : roomy ? 'max-w-[33rem]' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
     </dialog>

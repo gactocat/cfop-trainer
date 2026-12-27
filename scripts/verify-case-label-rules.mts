@@ -53,6 +53,13 @@ const read = caseLabels('oll', store.getSnapshot());
 assert.deepEqual(read.map((label) => [label.id, label.name, label.ids.length]), [[LEARNING, 'Learning', 0], [LEARNED, 'Learned', 0], ['2look-oll', '2-Look OLL', 7], ['old-1', 'ラベル前', 2], ['old-2', 'Learning', 1]], 'old sets are labels, by the names they had');
 assert.deepEqual(caseLabels('oll', tab().getSnapshot()), read, 'their look is the same each time');
 assert.deepEqual(read.filter((label) => label.kind === 'own').map((label) => [label.color, label.icon]), [['gray', 'target'], ['pink', 'flag']], 'and as it was first worked out');
+// Written down from the version before a sixth colour and four more icons (cc4167f): a longer list changes none of them.
+const WORKED_OUT = {
+  'own-1': 'pink flag', 'own-2': 'gray eye', 'own-3': 'brown flame', 'own-5': 'violet bolt', 'own-7': 'cyan bookmark', 'own-10': 'pink target', 'own-13': 'violet gem', 'own-16': 'brown heart',
+  '1f0c2c1e-6d5b-4c4b-9a51-0f6b7f1f7a10': 'gray bolt', '9b2d7c44-0e3a-4f0e-8a67-5d1c3e9b2f01': 'gray bookmark', 'c7a9e3f2-58d4-4b7e-b1c6-2a4f6e8d0b35': 'brown flame', '4e6f1a2b-93c8-4d5e-a7f0-b8c9d0e1f2a3': 'pink heart', 'k3j9x0a1mbq2z7lp': 'violet flame',
+};
+const workedOut = (id: string) => { const label = caseLabels('oll', [{ id, name: 'Old', ids: [], createdAt: '' }]).at(-1)!; return `${label.color} ${label.icon}`; };
+assert.deepEqual(Object.fromEntries(Object.keys(WORKED_OUT).map((id) => [id, workedOut(id)])), WORKED_OUT, 'whatever colours and icons came since');
 store.put(LEARNING, ['OLL-5'], true);
 assert.deepEqual(stored().slice(0, 2), OLD, 'and stay as they are stored');
 // A field a newer version keeps, and a look this one does not know.
@@ -75,11 +82,13 @@ const seen = (looks: { color: string; icon: string }[], part: 'color' | 'icon') 
 assert.deepEqual([seen(draws(own(0, () => ({ color: '', icon: '' }))), 'color'), seen(draws(own(0, () => ({ color: '', icon: '' }))), 'icon')], [[...LABEL_COLORS].sort(), [...LABEL_ICONS].sort()], 'the first: any of them');
 const three = own(3, (n) => ({ color: LABEL_COLORS[n], icon: LABEL_ICONS[n] }));
 assert.deepEqual([seen(draws(three), 'color'), seen(draws(three), 'icon')], [LABEL_COLORS.slice(3).sort(), LABEL_ICONS.slice(3).sort()], 'the fourth: what the three do not have');
-const six = own(6, (n) => ({ color: LABEL_COLORS[n % 5], icon: LABEL_ICONS[n] }));
-assert.deepEqual([seen(draws(six), 'color'), seen(draws(six), 'icon')], [[...LABEL_COLORS].sort(), LABEL_ICONS.slice(6).sort()], 'the seventh: any colour, an icon nobody has');
-const all = own(39, (n) => ({ color: LABEL_COLORS[n % 5], icon: LABEL_ICONS[Math.floor(n / 5)] }));
-assert.deepEqual([...new Set(draws(all).map((look) => `${look.color} ${look.icon}`))], ['gray gem'], 'the fortieth: the one pair left');
-assert.equal(new Set(draws(own(40, (n) => ({ color: LABEL_COLORS[n % 5], icon: LABEL_ICONS[Math.floor(n / 5)] }))).map((look) => `${look.color} ${look.icon}`)).size, 40, 'after that any');
+const known = own(5, (n) => ({ color: ['violet', 'pink', 'cyan', 'brown', 'gray'][n], icon: ['bookmark', 'flag', 'heart', 'bolt', 'eye'][n] }));
+assert.deepEqual([seen(draws(known), 'color'), seen(draws(known), 'icon')], [['olive'], ['alert', 'bulb', 'crown', 'flame', 'gem', 'moon', 'target']], 'the sixth: the newest colour, the newest icons among the rest');
+const seven = own(7, (n) => ({ color: LABEL_COLORS[n % 6], icon: LABEL_ICONS[n] }));
+assert.deepEqual([seen(draws(seven), 'color'), seen(draws(seven), 'icon')], [[...LABEL_COLORS].sort(), LABEL_ICONS.slice(7).sort()], 'the eighth: any colour, an icon nobody has');
+const all = own(71, (n) => ({ color: LABEL_COLORS[n % 6], icon: LABEL_ICONS[Math.floor(n / 6)] }));
+assert.deepEqual([...new Set(draws(all).map((look) => `${look.color} ${look.icon}`))], ['olive moon'], 'the seventy-second: the one pair left');
+assert.equal(new Set(draws(own(72, (n) => ({ color: LABEL_COLORS[n % 6], icon: LABEL_ICONS[Math.floor(n / 6)] }))).map((look) => `${look.color} ${look.icon}`)).size, 72, 'after that any');
 assert.ok(new Set(Array.from({ length: 60 }, () => JSON.stringify(randomLook(own(0, () => ({ color: '', icon: '' })))))).size > 10, 'drawn anew each time');
 
 console.log('case label rules: ok');

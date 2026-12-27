@@ -10,12 +10,13 @@
 // none of them taken back, the list keeping its place; cases selected without
 // a label, also those selected before there were labels, their row in the menu
 // only while there are some (and not all), and none stored being every case; an
-// empty label; one made (its look drawn at random), edited and deleted; and all of it from the
-// keyboard, with what a screen reader is told. The lists' prerendered HTML
-// has no label in it, and no card moves as the labels are read.
+// empty label; one made (its look drawn at random, or the newest colour and
+// icon chosen), edited and deleted; and all of it from the keyboard, with what
+// a screen reader is told. The lists' prerendered HTML has no label in it, and
+// no card moves as the labels are read.
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
-import { chromium, webkit, type BrowserType, type Page } from 'playwright';
+import { chromium, webkit, type BrowserType, type Locator, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -319,6 +320,55 @@ async function run(type: BrowserType) {
     assert.deepEqual([await menu.count(), await focused()], [0, 'ShowLabelMenu.button'], at('Escape closes it'));
     assert.deepEqual(errors, [], at('no error on the pages'));
     await page.context().close();
+
+    // The newest colour and one of the newest icons, chosen in the dialog, as they are on the card, in the menu and on the case's page, and after a reload.
+    const look = await open(PHONE, {});
+    await look.goto(`${BASE}/oll/OLL-7`);
+    await read(look);
+    await look.locator('[data-ui="CaseLabelButton"]').click();
+    await look.locator('[data-ui="CaseLabelMenu.new"]').click();
+    const form = look.locator('[data-ui="CaseLabelDialog"]');
+    for (const width of [320, 390, 1280]) {
+      await look.setViewportSize({ width, height: 800 });
+      const [colors, icons] = await form.getByRole('radiogroup').evaluateAll((groups) => groups.map((group) => {
+        const rows = new Map<number, number>();
+        for (const one of group.querySelectorAll('[role="radio"]')) { const { top } = one.getBoundingClientRect(); rows.set(top, (rows.get(top) ?? 0) + 1); }
+        return { rows: [...rows.values()], width: group.getBoundingClientRect().width, inside: group.getBoundingClientRect().right <= group.closest('form')!.getBoundingClientRect().right };
+      }));
+      assert.deepEqual([colors.rows, icons.rows, icons.width, colors.inside, icons.inside], [[6], [6, 6], colors.width, true, true], at(`${width} px: six colours in a row, the icons in two as wide`));
+    }
+    await look.setViewportSize(PHONE);
+    await form.locator('input').first().fill('Look twice');
+    await form.getByRole('radio', { name: 'Olive', exact: true }).click();
+    await form.getByRole('radio', { name: 'Crown', exact: true }).click();
+    const drawn = (mark: Locator) => mark.locator('svg').first().evaluate((svg) => [svg.innerHTML, getComputedStyle(svg).color]);
+    const crown = await drawn(form.getByRole('radio', { name: 'Crown', exact: true }));
+    assert.equal(crown[1], 'rgb(107, 122, 15)', at('the icons are drawn in the colour chosen'));
+    await form.getByRole('button', { name: 'Create' }).click();
+    await form.waitFor({ state: 'detached' });
+    for (const when of ['made', 'after a reload']) {
+      if (when !== 'made') await look.goto(`${BASE}/oll/OLL-7`);
+      await look.getByRole('button', { name: 'Labels of OLL 7: Look twice' }).waitFor();
+      assert.deepEqual(await drawn(look.locator('[data-ui="CaseLabelButton"]')), crown, at(`${when}: on the case's page`));
+      await look.goto(`${BASE}/oll`);
+      const onCard = look.locator('[data-ui="OLLGrid.case"] a[href="/oll/OLL-7"] [data-ui="CaseLabelMarks"]');
+      await onCard.waitFor();
+      assert.deepEqual([await onCard.getAttribute('aria-label'), await drawn(onCard)], ['Look twice', crown], at(`${when}: on its card`));
+      await look.locator('[data-ui="ShowLabelMenu.button"]').click();
+      assert.deepEqual(await drawn(look.locator('[data-ui="ShowLabelMenu"]').getByRole('radio', { name: /^Look twice 1/ })), crown, at(`${when}: in the list's menu`));
+    }
+    // Edited, it has three buttons: the longest words' too are inside it at the narrowest.
+    await look.setViewportSize({ width: 320, height: 640 });
+    for (const [path, save] of [['de', 'Speichern'], ['fr', 'Enregistrer']]) {
+      await look.goto(`${BASE}/${path}/oll`);
+      await look.locator('[data-ui="OLLGrid.case"] [data-ui="CaseLabelMarks"]').waitFor();
+      await look.locator('[data-ui="ShowLabelMenu.button"]').click();
+      await look.locator('[data-ui="ShowLabelMenu.choose"]').nth(2).click();
+      await look.locator('[data-ui="ListHeaderActions.edit"]').click();
+      await form.getByRole('button', { name: save }).waitFor();
+      assert.deepEqual(await form.evaluate((one) => [...one.querySelectorAll('button')].filter((button) => button.getBoundingClientRect().right > one.getBoundingClientRect().right).map((button) => button.innerText)), [], at(`/${path}, 320 px: every button is inside the dialog`));
+    }
+    await look.context().close();
 
     // Cases selected before there were labels: shown and dealt as they were, and ticked under Selected cases.
     const before = await open(PHONE, { 'pll-app:oll-random-selection:v1': '["OLL-7","OLL-8"]' });

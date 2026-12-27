@@ -505,6 +505,7 @@ export const en = {
   'labels.color.cyan': 'Cyan',
   'labels.color.brown': 'Brown',
   'labels.color.gray': 'Gray',
+  'labels.color.olive': 'Olive',
   'labels.icon.bookmark': 'Bookmark',
   'labels.icon.flag': 'Flag',
   'labels.icon.heart': 'Heart',
@@ -513,6 +514,10 @@ export const en = {
   'labels.icon.target': 'Target',
   'labels.icon.flame': 'Flame',
   'labels.icon.gem': 'Gem',
+  'labels.icon.alert': 'Warning',
+  'labels.icon.bulb': 'Light bulb',
+  'labels.icon.crown': 'Crown',
+  'labels.icon.moon': 'Moon',
 
   // Detail pages
   'pll.detail.notFound': 'PLL not found: {id}',

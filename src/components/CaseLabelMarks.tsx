@@ -23,17 +23,21 @@ const GLYPHS: Record<LabelGlyph, ReactNode> = {
   target: <><circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="4" /></>,
   flame: <path d="M12.5 2.5c.5 4 6 6.5 6 12a6.5 6.5 0 0 1-13 0c0-2.5 1-4 2.5-5.5.2 1.8.9 2.8 2 3.3-.3-3.8.3-7.3 2.5-9.8z" />,
   gem: <path d="M7 4h10l4.5 5.5L12 20.5 2.5 9.5zM2.5 9.5h19" />,
+  alert: <path d="M12 2.8 22.3 21.4H1.7zM12 9.7v2.7M12 16.1v.01" />,
+  bulb: <path d="M12 2.2a6.8 6.8 0 0 0-4.1 12.2c.7.6 1.1 1.6 1.1 3.2h6c0-1.6.4-2.6 1.1-3.2A6.8 6.8 0 0 0 12 2.2zM10 21.4h4" />,
+  crown: <path d="M4 19.9h16L22 7l-5.5 4.2L12 4.4l-4.5 6.8L2 7z" />,
+  moon: <path d="M21.2 14A9.3 9.3 0 1 1 10 2.8 7.3 7.3 0 0 0 21.2 14z" />,
 };
 
 // Literal class names, so Tailwind finds them. Each is 3:1 or more on a card in its theme.
 const TEXT: Record<LabelColor, string> = {
   violet: 'text-[#7c3aed] dark:text-[#a78bfa]', pink: 'text-[#c026d3] dark:text-[#e879f9]', cyan: 'text-[#0e7490] dark:text-[#22d3ee]',
-  brown: 'text-[#8a5a3c] dark:text-[#c49a7c]', gray: 'text-[#64748b] dark:text-[#94a3b8]',
+  brown: 'text-[#8a5a3c] dark:text-[#c49a7c]', gray: 'text-[#64748b] dark:text-[#94a3b8]', olive: 'text-[#6b7a0f] dark:text-[#b9c74a]',
 };
 /** A colour as a dot to choose. */
 export const LABEL_FILL: Record<LabelColor, string> = {
   violet: 'bg-[#7c3aed] dark:bg-[#a78bfa]', pink: 'bg-[#c026d3] dark:bg-[#e879f9]', cyan: 'bg-[#0e7490] dark:bg-[#22d3ee]',
-  brown: 'bg-[#8a5a3c] dark:bg-[#c49a7c]', gray: 'bg-[#64748b] dark:bg-[#94a3b8]',
+  brown: 'bg-[#8a5a3c] dark:bg-[#c49a7c]', gray: 'bg-[#64748b] dark:bg-[#94a3b8]', olive: 'bg-[#6b7a0f] dark:bg-[#b9c74a]',
 };
 
 /** Screen recordings show a name the user typed as stars (analytics-replay.ts). */

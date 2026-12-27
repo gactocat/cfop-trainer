@@ -351,6 +351,7 @@ export const es: TranslatedMessages = {
   'labels.color.cyan': 'Cian',
   'labels.color.brown': 'Marrón',
   'labels.color.gray': 'Gris',
+  'labels.color.olive': 'Oliva',
   'labels.icon.bookmark': 'Marcador',
   'labels.icon.flag': 'Bandera',
   'labels.icon.heart': 'Corazón',
@@ -359,6 +360,10 @@ export const es: TranslatedMessages = {
   'labels.icon.target': 'Diana',
   'labels.icon.flame': 'Llama',
   'labels.icon.gem': 'Gema',
+  'labels.icon.alert': 'Advertencia',
+  'labels.icon.bulb': 'Bombilla',
+  'labels.icon.crown': 'Corona',
+  'labels.icon.moon': 'Luna',
 
   'pll.detail.notFound': 'No se encontró el PLL: {id}',
   'pll.detail.backToAll': '← Volver a todos los PLL',

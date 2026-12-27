@@ -422,6 +422,7 @@ export const ja: Messages = {
   'labels.color.cyan': '青緑',
   'labels.color.brown': '茶色',
   'labels.color.gray': 'グレー',
+  'labels.color.olive': 'オリーブ',
   'labels.icon.bookmark': 'しおり',
   'labels.icon.flag': '旗',
   'labels.icon.heart': 'ハート',
@@ -430,6 +431,10 @@ export const ja: Messages = {
   'labels.icon.target': '的',
   'labels.icon.flame': '炎',
   'labels.icon.gem': '宝石',
+  'labels.icon.alert': '注意',
+  'labels.icon.bulb': '電球',
+  'labels.icon.crown': '王冠',
+  'labels.icon.moon': '月',
 
   'pll.detail.notFound': 'PLL が見つかりません: {id}',
   'pll.detail.backToAll': '← PLL 一覧に戻る',

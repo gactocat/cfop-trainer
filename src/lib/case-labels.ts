@@ -23,10 +23,10 @@ export const TWO_LOOK: Partial<Record<Practice, { id: string; name: string; ids:
   pll: { id: '2look-pll', name: '2-Look PLL', ids: ['Ua', 'Ub', 'H', 'Z', 'T', 'Y'] },
 };
 
-// No sticker's colour, nor the star's or a result tag's.
-export const LABEL_COLORS = ['violet', 'pink', 'cyan', 'brown', 'gray'] as const;
+// No sticker's colour, nor the star's or a result tag's. A new one goes last: defaultLook reads both lists from the start.
+export const LABEL_COLORS = ['violet', 'pink', 'cyan', 'brown', 'gray', 'olive'] as const;
 export type LabelColor = (typeof LABEL_COLORS)[number];
-export const LABEL_ICONS = ['bookmark', 'flag', 'heart', 'bolt', 'eye', 'target', 'flame', 'gem'] as const;
+export const LABEL_ICONS = ['bookmark', 'flag', 'heart', 'bolt', 'eye', 'target', 'flame', 'gem', 'alert', 'bulb', 'crown', 'moon'] as const;
 export type LabelIcon = (typeof LABEL_ICONS)[number];
 /** Those and the built-in labels' own. */
 export type LabelGlyph = LabelIcon | 'book' | 'cap' | 'steps';
@@ -46,15 +46,21 @@ export interface CaseLabel {
 const isColor = (value: unknown): value is LabelColor => LABEL_COLORS.includes(value as LabelColor);
 const isIcon = (value: unknown): value is LabelIcon => LABEL_ICONS.includes(value as LabelIcon);
 
+/** How many colours and icons there were at first (defaultLook). */
+const FIRST_COLORS = 5;
+const FIRST_ICONS = 8;
+
 /**
  * The look of a label without one: saved before they had looks, or by an
  * older version, which drops them. Worked out from its id, so it is the same
- * on every device and two old labels seldom look alike.
+ * on every device and two old labels seldom look alike. Only among the
+ * colours and icons there were at first, however many there are now: with
+ * more, every such label would change its look.
  */
 function defaultLook(id: string): { color: LabelColor; icon: LabelIcon } {
   let hash = 0x811c9dc5;
   for (const char of id) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
-  return { color: LABEL_COLORS[hash % LABEL_COLORS.length], icon: LABEL_ICONS[(hash >>> 8) % LABEL_ICONS.length] };
+  return { color: LABEL_COLORS[hash % FIRST_COLORS], icon: LABEL_ICONS[(hash >>> 8) % FIRST_ICONS] };
 }
 
 /** A list's labels in the order they are shown: Learning, Learned, the 2-look one, then the user's own as they were made. */

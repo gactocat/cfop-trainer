@@ -351,6 +351,7 @@ export const zhHans: TranslatedMessages = {
   'labels.color.cyan': '青色',
   'labels.color.brown': '棕色',
   'labels.color.gray': '灰色',
+  'labels.color.olive': '橄榄绿',
   'labels.icon.bookmark': '书签',
   'labels.icon.flag': '旗帜',
   'labels.icon.heart': '爱心',
@@ -359,6 +360,10 @@ export const zhHans: TranslatedMessages = {
   'labels.icon.target': '靶心',
   'labels.icon.flame': '火焰',
   'labels.icon.gem': '宝石',
+  'labels.icon.alert': '警告',
+  'labels.icon.bulb': '灯泡',
+  'labels.icon.crown': '皇冠',
+  'labels.icon.moon': '月亮',
 
   'pll.detail.notFound': '找不到 PLL：{id}',
   'pll.detail.backToAll': '← 返回 PLL 一览',

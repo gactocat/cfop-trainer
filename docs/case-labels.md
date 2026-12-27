@@ -23,8 +23,12 @@ selection, set) stay, because what is stored and reported must not change.
   and Y for the corners, then the four edge cases. 2-look OLL there has three
   more algorithms for the edges first, which are steps and not cases of the
   list. Both names stay English in every language.
-- The five colours are none of a sticker's, the star's or a result tag's, and
-  3:1 or more on a card in both themes.
+- There are six colours and twelve icons, and the lists stop there. A colour
+  must be none of a sticker's, the star's or a result tag's, 3:1 or more on a
+  card, and told from the others in both themes: that leaves room for about
+  six. An icon must be told from the others by its shape alone at 16 px.
+- In the dialog the colours are one row of six and the icons two, as wide, at
+  every width.
 
 ## Where they show
 
@@ -85,7 +89,11 @@ What is typed as a name is starred in session recordings (`data-private`,
   older versions; the app shows its own words.
 - A record without a look (from before, or an older version) gets one worked out
   from its id, the same on every device. It is not stored until the label is
-  edited.
+  edited. It is one of the first five colours and eight icons (`defaultLook`),
+  never a later one: a longer list would give every such label another look. So
+  a new colour or icon goes last, and those there keep their order.
+- A colour or icon a version does not know is shown as the worked-out one and
+  stays as it is stored, until that label's name or look is saved there.
 - What a list shows (`cfop:case-view:v1`) is on the device only: a label's id,
   `all`, or nothing for the selected cases, which stay in
   `pll-app:*-random-selection:v1` (no key, all of them or none: every case).
