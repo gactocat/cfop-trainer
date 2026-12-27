@@ -33,7 +33,7 @@ import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } fr
 import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { StageOptimalDialog } from './StageOptimal';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
-import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel, WARNING_TEXT } from './ui';
+import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel, NOTICE_TEXT } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
@@ -324,7 +324,7 @@ export function StatusLine({ children }: { children?: ReactNode }) {
     <div data-ui="StatusLine" aria-live="polite" className="flex h-10 w-full items-center justify-center text-center text-sm leading-5">
       {text && (
         <p role={problemKey ? 'alert' : undefined} title={typeof text === 'string' ? text : undefined}
-          className={`line-clamp-2 ${problemKey ? WARNING_TEXT : GUIDE}`}>
+          className={`line-clamp-2 ${problemKey ? NOTICE_TEXT : GUIDE}`}>
           {text}
         </p>
       )}
@@ -502,7 +502,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   const inspectionText = inspection === null ? '' : 'seconds' in inspection ? String(inspection.seconds) : inspection.penalty === 'plus2' ? '+2' : 'DNF';
   const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since), inspectionSeconds) : null;
   const under = face.kind === 'inspection'
-    ? call !== null && <span className={WARNING_TEXT}>{t('solve.inspection.call', { seconds: call })}</span>
+    ? call !== null && <span className={NOTICE_TEXT}>{t('solve.inspection.call', { seconds: call })}</span>
     : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
   // The count is named over it (the label of a figure), in a line kept
   // while the timer runs, so the digits stay where they are. The name grows

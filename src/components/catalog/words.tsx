@@ -10,7 +10,7 @@ import { InfoTip } from '../InfoTip';
 import { BestTag, StageTag, ValueTag } from '../SolveEvaluation';
 import { TimerBadge } from '../SolveRecords';
 import { StatusLine } from '../SolveScreens';
-import { Chip, ERROR_TEXT, GUIDE, LABEL, LinkChip, MarkChip, WARNING_TEXT } from '../ui';
+import { Chip, ERROR_TEXT, GUIDE, LABEL, LinkChip, MarkChip, NOTICE_TEXT } from '../ui';
 import { Still, useSay } from './frame';
 import type { Say, Specimens } from './parts';
 import { usePickingSample } from './picking';
@@ -40,7 +40,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
   info: { closed: <InfoTip help="list.pll" />, open: <Bubble /> },
   message: {
     error: <p className={`text-sm ${ERROR_TEXT}`}><Said words={['保存できませんでした。もう一度お試しください。', 'Could not save. Try again.']} /></p>,
-    warning: <p className={`text-sm ${WARNING_TEXT}`}><Said words={['キューブが見つかりません。近くに置いてください。', 'No cube found. Bring it closer.']} /></p>,
+    warning: <p className={`text-sm ${NOTICE_TEXT}`}><Said words={['キューブが見つかりません。近くに置いてください。', 'No cube found. Bring it closer.']} /></p>,
   },
   chip: { link: <Still><LinkChip href="/oll/OLL-21">OLL 21</LinkChip></Still>, mark: <MarkChip>Stuck</MarkChip>, status: <Chip>Beta</Chip> },
   // A tag stands on its figure's corner, so each has one here.

@@ -42,7 +42,7 @@ import { Figure, Figures } from '../Figure';
 import { ScrambleMoves, TimerHead } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, GUIDE, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -463,7 +463,8 @@ function StopsByMove({ reading, labels }: { reading: RepReading; labels: readonl
           return (
             <span key={i} className="flex min-w-8 flex-col items-center rounded-md border border-zinc-200 px-1 py-0.5 dark:border-zinc-700">
               <span translate="no" className="font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-200">{label}</span>
-              <span className={`font-mono text-[11px] tabular-nums ${n === 0 ? 'text-zinc-400 dark:text-zinc-500' : n >= Math.max(2, clean / 2) ? 'font-semibold text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>
+              <span className={`font-mono text-[11px] tabular-nums ${n === 0 ? 'text-zinc-400 dark:text-zinc-500'
+                : n >= Math.max(2, clean / 2) ? 'font-semibold text-rose-700 dark:text-rose-300' : NOTICE_TEXT}`}>
                 {n}
               </span>
             </span>
@@ -479,7 +480,7 @@ function Verdict({ reading, labels }: { reading: RepReading; labels: readonly st
   const where = reading.longest;
   const text = !where ? t('drills.reps.noStops')
     : t('drills.reps.longest', { n: where.before + 1, move: labels[where.before] ?? '', time: formatSolveTime(where.ms) });
-  return <p data-ui="RepeatDrill.verdict" className={`text-center text-sm font-medium ${where ? 'text-zinc-600 dark:text-zinc-300' : 'text-emerald-700 dark:text-emerald-300'}`}>{text}</p>;
+  return <p data-ui="RepeatDrill.verdict" className={`text-center text-sm font-medium ${where ? 'text-zinc-600 dark:text-zinc-300' : DONE_TEXT}`}>{text}</p>;
 }
 
 /** The session's attempts: the time a repetition and, on a cube, the stops. */

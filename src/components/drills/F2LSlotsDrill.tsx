@@ -37,7 +37,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame, TimerHead } from '../SolveSc
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, GUIDE, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -448,7 +448,7 @@ function Verdict({ attempt }: { attempt: SlotAttempt }) {
   if (attempt.way !== 'cube') return null;
   return (
     <div data-ui="SlotsDrill.verdict" className="flex flex-col items-center gap-1 text-center">
-      <p className={`text-sm font-medium ${attempt.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+      <p className={`text-sm font-medium ${attempt.correct ? DONE_TEXT : 'text-rose-700 dark:text-rose-300'}`}>
         {attempt.correct ? t('drills.slots.right', { place: place(attempt.place) }) : t('drills.slots.wrong', { place: place(attempt.wrongPlace ?? attempt.place), meant: place(attempt.place) })}
       </p>
       {attempt.regrips === null && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('drills.slots.noGyro')}</p>}

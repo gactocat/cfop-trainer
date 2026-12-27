@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import { listDevNotePeople, listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
 import type { DevNoteReply } from '@/lib/dev-mode/note-replies';
 import { partName } from '@/lib/dev-mode/note-target';
-import { buttonClass, CARD, ERROR_TEXT, Icon, LoaderArea, Segmented } from './ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, Icon, LoaderArea, Segmented } from './ui';
 
 // The notes developers wrote in developer mode (/dev-notes), every
 // developer's (each with its writer's short name) once the shared notes'
@@ -106,7 +106,7 @@ function NoteRow({ note, replies, people, status, onMoved }: {
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">{note.comment}</p>
         {replies.length > 0 && (
           <span title={tn('devNotes.replyCount', replies.length)} aria-label={tn('devNotes.replyCount', replies.length)}
-            className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-emerald-700 dark:text-emerald-300">
+            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums ${DONE_TEXT}`}>
             <ReplyIcon />{replies.length}
           </span>
         )}

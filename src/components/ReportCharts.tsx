@@ -51,9 +51,9 @@ const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000;
 const FLAT_SHARE = 0.05;
 
 const CHANGE_LOOK = {
+  flat: 'text-zinc-500 dark:text-zinc-400',
   better: 'text-emerald-700 dark:text-emerald-400',
   worse: 'text-rose-600 dark:text-rose-400',
-  flat: 'text-zinc-500 dark:text-zinc-400',
 } as const;
 
 /** How a figure moved from another: which way, how far, and whether that is better, worse or about the same. */

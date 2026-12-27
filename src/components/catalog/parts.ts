@@ -71,11 +71,20 @@ export const PARTS = {
   // --- Basics
   'text-colour': {
     group: 'basics', name: ['文字の色', 'Text colour'],
-    code: ['GOOD_TEXT', 'BAD_TEXT', 'ERROR_TEXT', 'WARNING_TEXT', 'RECOGNITION_TEXT'], file: UI,
+    code: [
+      'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT',
+      'BAD_TEXT', 'NOTICE_TEXT', 'HINT_TEXT',
+    ], file: UI,
     use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
-    rule: ['色は意味だけを表す。押せることは色ではなく形で示す。', 'Colour carries meaning only; what can be pressed is told by its shape.'],
+    rule: ['色は意味があるときだけ、1 色に 1 つの意味。例外は 3 つ: 計測中のタイマーの数字（赤はまだ、緑は準備完了）、お気に入りの星、ボタンとリンクの緑（塗りや下線で見分ける）。', 'Colours only where they mean something, one meaning each. Three exceptions: the timer’s digits while timing (red not yet, green ready), the favourite star, and the green of buttons and links (told apart by their fill or underline).'],
     where: ['solve', 'records', 'stats'],
-    variants: { body: '本文', secondary: '補助', faint: '控えめ', good: '良い（緑）', bad: '悪い（オレンジ）', hint: 'ヒント・注意（アンバー）', error: 'エラー（赤）', recognition: '認識の時間（空色）' },
+    variants: {
+      body: '本文', secondary: '補助', faint: '控えめ',
+      good: '緑: 良い・できた（Best・Fast・正解・完了）',
+      bad: 'オレンジ: 出来が悪い。間違いではない（Slow・前より悪い値）', warning: 'アンバー: 気をつける。続けられる（警告・アルゴリズムにない手）', hint: '黄: ヒントがある（段階の表の電球だけ）',
+      error: '赤: 間違い・失敗・削除（エラー・不正解・無駄な手・削除のボタン）',
+      recognition: '空色: 認識の時間（見て考えた時間）',
+    },
   },
   'surface-colour': {
     group: 'basics', name: ['面の色', 'Surface colour'],
@@ -431,7 +440,7 @@ export const PARTS = {
   },
   message: {
     group: 'words', name: ['警告とエラー', 'Warning and error'],
-    code: ['ERROR_TEXT', 'WARNING_TEXT', 'role="alert"'], file: UI,
+    code: ['ERROR_TEXT', 'NOTICE_TEXT', 'role="alert"'], file: UI,
     use: ['うまくいかなかったことと、できること。色は赤、注意はアンバー。', 'What went wrong and what can be done: rose, or amber for a warning.'],
     rule: ['赤とアンバーは 1 色ずつ。どの面でも 4.5:1 以上で読める濃さ。', 'One red and one amber, which read at 4.5:1 or more on every surface.'],
     where: ['account', 'contact', 'solve'],

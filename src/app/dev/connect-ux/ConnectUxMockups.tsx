@@ -6,6 +6,7 @@ import { TitleBar } from '@/components/AppModal';
 import { BatteryLevel } from '@/components/BatteryLevel';
 import { BOOK_ICON } from '@/components/PageIntro';
 import {
+  DONE_TEXT, NOTICE_TEXT,
   buttonClass, ChevronIcon, CopyText, Icon, INPUT, Loader, MarkChip, Segmented, SettingRow, SettingsGroup,
 } from '@/components/ui';
 
@@ -64,7 +65,7 @@ function Steps({ steps }: { steps: ReactNode[] }) {
 /** The cube row at the top: its name, what it is doing and one quiet action. */
 function CubeRow({ detail, amber = false, action }: { detail: ReactNode; amber?: boolean; action?: ReactNode }) {
   return (
-    <SettingRow label={NAME} detail={<span className={amber ? 'text-amber-800 dark:text-amber-200' : ''}>{detail}</span>}>
+    <SettingRow label={NAME} detail={<span className={amber ? NOTICE_TEXT : ''}>{detail}</span>}>
       {action}
     </SettingRow>
   );
@@ -81,7 +82,7 @@ function MacField({ value, note }: { value: string; note: 'empty' | 'match' | 'm
         </label>
         <button type="button" className={buttonClass('primary')}>接続</button>
       </div>
-      <p className={`flex h-4 items-center gap-1 text-xs ${note === 'match' ? 'text-emerald-700 dark:text-emerald-300' : note === 'mismatch' ? 'text-amber-800 dark:text-amber-200' : 'text-zinc-500 dark:text-zinc-400'}`}>
+      <p className={`flex h-4 items-center gap-1 text-xs ${note === 'match' ? DONE_TEXT : note === 'mismatch' ? NOTICE_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
         {note === 'match' && CHECK}
         {note === 'empty' ? 'B5:F0 は名前から入れてあります' : note === 'match' ? '形も末尾も合っています' : '末尾が名前 (B5F0) と合いません'}
       </p>
@@ -169,7 +170,7 @@ function ProposalB({ resume }: { resume: boolean }) {
     return (
       <Dialog>
         <SettingsGroup>
-          <SettingRow label="自動で読む準備ができました" detail={<span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">{CHECK}Chrome がキューブの MAC を読めます</span>} />
+          <SettingRow label="自動で読む準備ができました" detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}Chrome がキューブの MAC を読めます</span>} />
           <div className="flex flex-col items-center gap-3 px-4 py-5">
             <p className="text-center text-zinc-600 dark:text-zinc-300">キューブを回して起こしてから、つないでください。</p>
             <button type="button" className={buttonClass('primary', 'lg')}>{NAME} をつなぐ</button>
@@ -233,13 +234,13 @@ function ProposalC({ connected }: { connected: boolean }) {
       <Dialog>
         <Stepper at={3} />
         <SettingsGroup>
-          <SettingRow label={`${NAME} (GANi4)`} detail={<span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">{CHECK}つながりました</span>}>
+          <SettingRow label={`${NAME} (GANi4)`} detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}つながりました</span>}>
             <span className="text-sm"><BatteryLevel level={80} labelled /></span>
           </SettingRow>
           <div className="flex flex-col items-center gap-2 px-4 py-5">
             <p className="text-zinc-600 dark:text-zinc-300">どこか 1 面を回してみてください</p>
             <p translate="no" className="font-mono text-2xl tracking-wide">R U R&apos;</p>
-            <p className="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">{CHECK}回したとおりに届いています</p>
+            <p className={`flex items-center gap-1 text-xs ${DONE_TEXT}`}>{CHECK}回したとおりに届いています</p>
           </div>
         </SettingsGroup>
         <div className="flex justify-center"><button type="button" className={buttonClass('primary')}>はじめる</button></div>

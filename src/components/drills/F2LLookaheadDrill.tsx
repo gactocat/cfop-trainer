@@ -40,7 +40,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
 import { DrillMoves } from './DrillMoves';
@@ -386,7 +386,7 @@ function ResultFigures({ reading }: { reading: LookaheadReading }) {
 function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bpm: number) => void }) {
   const { t } = useT();
   const metro = 'beats' in reading ? reading as MetronomeReading : null;
-  const tone = (good: boolean) => (good ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-600 dark:text-zinc-300');
+  const tone = (good: boolean) => (good ? DONE_TEXT : 'text-zinc-600 dark:text-zinc-300');
   if (metro) {
     const up = clampTempo(metro.bpm + TEMPO_STEP);
     return (

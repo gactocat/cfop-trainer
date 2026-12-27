@@ -18,7 +18,7 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GUIDE, INPUT, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT, LoaderArea } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
@@ -210,7 +210,7 @@ export function AccountPanel() {
             {deleteWith === 'password' ? <label className="block text-sm font-medium">{t('account.deletePassword')}
               <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
-            </label> : reauth ? <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t('account.deleteReauthDone')}</p> : <>
+            </label> : reauth ? <p role="status" className={`text-xs ${GOOD_TEXT}`}>{t('account.deleteReauthDone')}</p> : <>
               <p className={GUIDE}>{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
               <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
             </>}
@@ -267,7 +267,7 @@ export function AccountPanel() {
         </div>}
         {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
-      {notice && <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t(notice)}</p>}
+      {notice && <p role="status" className={`text-xs ${GOOD_TEXT}`}>{t(notice)}</p>}
       {(error || callbackError) && <p role="alert" className={`text-xs ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>

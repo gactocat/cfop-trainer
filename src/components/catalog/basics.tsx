@@ -8,13 +8,13 @@ import { SECTION_ICON } from '../HomeSettings';
 import { BOOK_ICON } from '../PageIntro';
 import { SelectIcon } from '../SelectIcon';
 import { ShuffleIcon } from '../ShuffleIcon';
-import { BAD_TEXT, GOOD_TEXT } from '../SolveEvaluation';
 import { RecordsIcon } from '../SolveRecordsButton';
 import { StageMark } from '../SolveStages';
 import { StatsIcon } from '../StatsIcon';
 import {
+  BAD_TEXT, GOOD_TEXT, HINT_TEXT,
   AlgorithmsIcon, buttonClass, BusyLabel, ChevronIcon, CloseIcon, CopyIcon, CubeIcon, DeleteIcon, EditIcon, ERROR_TEXT, GearIcon, Loader, LoaderArea, NeighbourIcon, NextIcon,
-  PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon, WARNING_TEXT,
+  PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon, NOTICE_TEXT,
 } from '../ui';
 import type { Specimens } from './parts';
 
@@ -34,8 +34,8 @@ const Logo = () => <Image src="/logo.svg" alt="" width={100} height={98} classNa
 export const BASICS: Specimens<'basics', ReactNode> = {
   'text-colour': {
     body: <Words className="text-zinc-900 dark:text-zinc-50" />, secondary: <Words className="text-zinc-600 dark:text-zinc-300" />, faint: <Words className="text-zinc-500 dark:text-zinc-400" />,
-    good: <Words className={GOOD_TEXT} />, bad: <Words className={BAD_TEXT} />, hint: <Words className={WARNING_TEXT} />,
-    error: <Words className={ERROR_TEXT} />, recognition: <Words className={RECOGNITION_TEXT} />,
+    good: <Words className={GOOD_TEXT} />, error: <Words className={ERROR_TEXT} />, recognition: <Words className={RECOGNITION_TEXT} />,
+    bad: <Words className={BAD_TEXT} />, warning: <Words className={NOTICE_TEXT} />, hint: <Words className={HINT_TEXT} />,
   },
   'surface-colour': {
     page: <Face className="bg-zinc-50 dark:bg-zinc-950" />, 'surface-inset': <Face className="bg-surface-inset" />, surface: <Face className="bg-surface" />, primary: <Face className="bg-emerald-600" />,

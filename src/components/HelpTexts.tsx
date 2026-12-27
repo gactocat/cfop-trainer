@@ -13,7 +13,7 @@ import { COMMENT_MAX, saveDevNote } from '@/lib/dev-mode/dev-notes';
 import { elementTarget } from '@/lib/dev-mode/note-target';
 import { isNativeApp } from '@/lib/native';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
-import { buttonClass, CARD, ERROR_TEXT, TEXTAREA } from './ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, TEXTAREA } from './ui';
 
 // Developer mode's list of help texts (/help-texts): every (i) in the app,
 // from i18n/help.ts, with where it is and its text in each language as the
@@ -97,7 +97,7 @@ function Entry({ id }: { id: HelpId }) {
         </div>
         {!requesting && (
           <span className="flex shrink-0 items-center gap-2">
-            <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{saved ? t('helpTexts.saved') : ''}</span>
+            <span role="status" className={`text-xs ${DONE_TEXT}`}>{saved ? t('helpTexts.saved') : ''}</span>
             <button type="button" onClick={() => { setRequesting(true); setSaved(false); }} className={buttonClass('secondary', 'sm')}>
               {t('helpTexts.request')}
             </button>

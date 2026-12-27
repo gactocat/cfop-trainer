@@ -34,7 +34,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -295,7 +295,7 @@ function QuizFeedback({ question, answer, next }: { question: AufQuestion | null
   return (
     <div data-ui="AufDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-sm font-medium">
       {attempt && (attempt.correct ? (
-        <span className="text-emerald-700 dark:text-emerald-300">
+        <span className={DONE_TEXT}>
           {t('drills.twoSide.correct')} <span translate="no" className="ml-1 font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
         </span>
       ) : (
@@ -441,7 +441,7 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
           <Figure label="Time" value={formatSolveTime(reading ? reading.ms : null)} />
         </Figures>
         {reading && quarters.length > 0 && <AufTimeline quarters={quarters} reading={reading} />}
-        <p data-ui="AufDrill.verdict" className={`text-center text-sm font-medium ${clean ? 'text-emerald-700 dark:text-emerald-300' : 'text-zinc-600 dark:text-zinc-300'}`}>
+        <p data-ui="AufDrill.verdict" className={`text-center text-sm font-medium ${clean ? DONE_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
           {clean ? t('drills.auf.clean') : verdicts.join(' ')}
         </p>
         {reading?.algorithm && (

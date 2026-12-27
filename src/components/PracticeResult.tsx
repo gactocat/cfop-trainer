@@ -52,7 +52,7 @@ import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import type { TimeJudgement } from '@/lib/solve/solve-evaluation';
 import { STAGE_COLOUR } from './SolveStages';
-import { Icon, RECOGNITION_TEXT, iconButtonClass, PauseIcon, Panel, PlayIcon, ReplayIcon, SkipIcon } from './ui';
+import { Icon, iconButtonClass, Panel, PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, NOTICE_TEXT } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { formatTps, shownPace } from '@/lib/shown-time';
 
@@ -166,7 +166,7 @@ function usePlayer(replay: PracticeReplay): Player {
 /** A move's notation on a timeline: lit while the cube is at it, amber when not in the algorithm. */
 export function moveTone(player: Player, i: number): string {
   const m = player.replay.moves[i];
-  if (i === player.current) return m.extra ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold text-zinc-900 dark:text-zinc-50';
+  if (i === player.current) return m.extra ? `font-semibold ${NOTICE_TEXT}` : 'font-semibold text-zinc-900 dark:text-zinc-50';
   if (m.extra) return 'text-amber-700/80 dark:text-amber-300/80';
   return 'text-zinc-500 dark:text-zinc-400';
 }

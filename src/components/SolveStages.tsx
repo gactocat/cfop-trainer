@@ -14,13 +14,13 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { Chip, Icon, iconButtonClass, LinkChip, Loader, MarkChip, Panel, PlayIcon, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { BAD_TEXT, Chip, DONE_TEXT, GOOD_TEXT, HINT_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Placing, StageMark as JudgedMark, StageMeasure } from '@/lib/solve/solve-evaluation';
-import { BAD_TEXT, GOOD_TEXT, StageEvaluationContext, stageMarkOf, StageTag } from './SolveEvaluation';
+import { StageEvaluationContext, stageMarkOf, StageTag } from './SolveEvaluation';
 
 /** The judged figures' columns, left to right, for the order the stickers pop in. */
 const COLUMN_ORDER: Record<StageMeasure, number> = { time: 0, tps: 1, recog: 2 };
@@ -290,7 +290,7 @@ function StageMoves({ notation, done, slips }: { notation: string; done: number 
 export function SlipMark() {
   return (
     <span data-ui="SolveStages.slip" role="img" aria-label={WASTED} title={WASTED}
-      className="inline-flex h-[18px] shrink-0 items-center rounded px-1 bg-rose-600/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-400">
+      className={`inline-flex h-[18px] shrink-0 items-center rounded px-1 bg-rose-600/10 dark:bg-rose-400/15 ${SLIP_TEXT}`}>
       <SlipIcon className="size-3" />
     </span>
   );
@@ -309,13 +309,13 @@ const CHECK_ICON = <Icon className="size-3 shrink-0"><path d="m5 12.5 4.5 4.5L19
 
 /**
  * The hint mark's tints, colour for meaning only: green for a stage already
- * as short as the shortest (or one of its case's algorithms), amber (a
+ * as short as the shortest (or one of its case's algorithms), yellow (a
  * hint: a golden yellow, never near the orange of Slow) for one the shortest beats, neutral
  * until that is known.
  */
 const HINT_TONE = {
-  done: 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:text-emerald-300 dark:hover:bg-emerald-400/25',
-  hint: 'bg-yellow-400/25 text-yellow-600 hover:bg-yellow-400/40 dark:bg-yellow-300/15 dark:text-yellow-300 dark:hover:bg-yellow-300/25',
+  hint: `bg-yellow-400/25 hover:bg-yellow-400/40 dark:bg-yellow-300/15 dark:hover:bg-yellow-300/25 ${HINT_TEXT}`,
+  done: `bg-emerald-600/10 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/25 ${DONE_TEXT}`,
   unknown: 'bg-zinc-500/10 text-zinc-500 hover:bg-zinc-500/20 dark:bg-zinc-400/15 dark:text-zinc-400 dark:hover:bg-zinc-400/25',
 } as const;
 

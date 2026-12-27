@@ -42,7 +42,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
 import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
@@ -359,7 +359,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         cubeSize="large"
         className={ROOM}
         head={(
-          <DigitsArea over={badge} under={under && <span className={timeUp && !run ? 'text-amber-700 dark:text-amber-300' : 'text-zinc-500 dark:text-zinc-400'}>{under}</span>}>
+          <DigitsArea over={badge} under={under && <span className={timeUp && !run ? NOTICE_TEXT : 'text-zinc-500 dark:text-zinc-400'}>{under}</span>}>
             {run ? <Running since={run.since} /> : holding ? <TimerDigits ms={0} tone={toneOf(hold.phase)} />
               : <Countdown since={inspectionSince ?? 0} limitMs={limitMs} />}
           </DigitsArea>
@@ -501,7 +501,7 @@ function AttemptResult({ result, drill, action }: { result: Result; drill: Drill
   const over = attempt.solved && attempt.moves !== undefined && attempt.fewest !== undefined ? attempt.moves - attempt.fewest : null;
   const best = easiest(fewest, colours);
   const verdict = attempt.solved ? 'drills.cross.verdict.solved' : attempt.broke ? 'drills.cross.verdict.broke' : 'drills.cross.verdict.missed';
-  const tone = attempt.solved ? 'text-emerald-700 dark:text-emerald-300' : attempt.broke ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300';
+  const tone = attempt.solved ? DONE_TEXT : attempt.broke ? NOTICE_TEXT : 'text-rose-700 dark:text-rose-300';
   const choseLonger = drill === 'neutral' && attempt.way === 'choose' && attempt.colour && best.count !== null && attempt.fewest !== undefined && attempt.fewest > best.count;
   const time = (ms: number) => formatSolveTime(ms);
   return (
@@ -512,7 +512,7 @@ function AttemptResult({ result, drill, action }: { result: Result; drill: Drill
         </p>
         {attempt.colour && <ColourBadge drill={drill} shape={attempt.shape} way="given" colours={[attempt.colour]} />}
         {choseLonger && (
-          <p data-ui="CrossDrill.easier" className="text-sm text-amber-700 dark:text-amber-300">
+          <p data-ui="CrossDrill.easier" className={`text-sm ${NOTICE_TEXT}`}>
             {t('drills.neutral.easier', { colour: best.colours.map((c) => t(COLOUR_LABEL[c])).join(', '), count: best.count! })}
           </p>
         )}

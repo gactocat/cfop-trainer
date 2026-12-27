@@ -235,7 +235,7 @@ nothing on this machine from a fault of the app.
   `docs/solve.md`. A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
   row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
-  hint mark at the end of the row's moves (a check, or an amber bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,
+  hint mark at the end of the row's moves (a check, or a yellow bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,
   `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). An OLL or
   PLL made as one of the case's presets (any AUF, from any side) shows that
   algorithm in place of the fewest, and a face turned more than needed
@@ -395,6 +395,15 @@ nothing on this machine from a fault of the app.
   (`CARD`) and `bg-surface-inset` for a panel (`Panel`) set into the page or
   a card, so nested surfaces differ by a step in both themes. Use them for a
   new card or panel rather than its own `bg-white dark:bg-zinc-900`.
+- Coloured words take a colour only for its meaning, one each, by its name in
+  `ui.tsx`: green good or done (`GOOD_TEXT` for a figure, `DONE_TEXT` for
+  words), orange a poor result that is no mistake (`BAD_TEXT`), red a mistake,
+  a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted moves), amber
+  take care though one can go on (`NOTICE_TEXT`), yellow the hint mark alone
+  (`HINT_TEXT`), sky recognition (`RECOGNITION_TEXT`). Three exceptions: the
+  timer's digits, the favourite star, green on buttons and links.
+  `scripts/verify-text-colours.mts` fails on any other coloured text class but
+  those it lists with a reason (words on a tinted surface, ...).
 - A press is drawn for every control by `lib/press-feedback.ts` (mounted
   as `PressFeedback`): `data-pressed` while held, a touch only after a
   moment so a scroll does not light rows, drawn in `globals.css` as a tint
@@ -404,7 +413,7 @@ nothing on this machine from a fault of the app.
   A choice made by hand also calls `selectionHaptic()` (`lib/haptics.ts`),
   once per change.
 - What can be pressed is told by its shape, never by colour alone; colour
-  carries meaning (green good, orange bad, amber a hint). A short name that
+  carries meaning (Coloured words, above). A short name that
   leads to another page is a `LinkChip` (an outline, no fill, a small
   chevron: a case in a result's stages, in Stats, a drill's missed case);
   something that opens in place a small tinted box (the hint mark); a mark
@@ -453,7 +462,7 @@ nothing on this machine from a fault of the app.
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.
-- Words that say what went wrong are `ERROR_TEXT`, words of warning `WARNING_TEXT`
+- Words that say what went wrong are `ERROR_TEXT`, words of warning `NOTICE_TEXT`
   (`ui.tsx`), never a red or amber of their own.
 - Guiding text (a line that says what to do now or next, or what will be in a
   place still empty) has one look: `GUIDE` in `ui.tsx`, centred alone in an

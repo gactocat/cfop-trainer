@@ -5,7 +5,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { CATALOG_FILE, CATALOG_NAME, CATALOG_OPENED } from '@/lib/dev-mode/note-target';
 import { isNativeApp } from '@/lib/native';
-import { buttonClass, CopyIcon, CubeIcon, PlayIcon } from '../ui';
+import { buttonClass, CopyIcon, CubeIcon, DONE_TEXT, PlayIcon } from '../ui';
 import { PARTS, type CatalogPart, type PartId, type Say } from './parts';
 
 /** The catalog's own words in the language shown: Japanese, else English (parts.ts). */
@@ -114,7 +114,7 @@ export function Specimen({ part, variant, wide, pair, children }: { part: PartId
         onClick={() => navigator.clipboard.writeText(fullName(part, variant)).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}
         className="inline-flex max-w-full items-center gap-1 rounded text-left text-[11px] leading-5 text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-zinc-400 dark:hover:text-zinc-100">
         <span className="min-w-0">{name}</span>
-        {copied ? <span role="status" className="shrink-0 text-emerald-700 dark:text-emerald-300">{t('common.copied')}</span> : <CopyIcon className="size-3 shrink-0 opacity-60" />}
+        {copied ? <span role="status" className={`shrink-0 ${DONE_TEXT}`}>{t('common.copied')}</span> : <CopyIcon className="size-3 shrink-0 opacity-60" />}
       </button>
       {/* No wider than the page: a wide one scrolls in its own box, never the page. A link in it leads nowhere; the part's screens are named below it. */}
       <div onClickCapture={(event) => { if ((event.target as Element).closest('a[href]')) stop(event); }}

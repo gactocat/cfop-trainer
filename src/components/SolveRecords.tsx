@@ -24,7 +24,7 @@ import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
-import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon, WARNING_TEXT } from './ui';
+import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon, NOTICE_TEXT } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import { selectionHaptic } from '@/lib/haptics';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
@@ -186,7 +186,7 @@ function LoadFailed({ event }: { event: SolveEvent }) {
   const { t } = useT();
   return (
     <div data-ui="LoadFailed" role="alert" className="mt-3">
-      <p className={`text-[11px] ${WARNING_TEXT}`}>{t('solve.records.loadFailed')}</p>
+      <p className={`text-[11px] ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
       <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('solve.records.reload')}</button>
     </div>
   );

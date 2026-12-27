@@ -8,7 +8,7 @@ import { CUBE_COLOURS, fitsTop, type CubeColour } from '@/lib/smart-cube/holding
 import { AppModal } from './AppModal';
 import { COLOUR_LABEL } from './CubeColourMark';
 import { INSPECTION_SECONDS, type InspectionSeconds } from '@/lib/solve/inspection';
-import { GearIcon, Segmented, SettingRow, SettingsGroup, WARNING_TEXT } from './ui';
+import { GearIcon, Segmented, SettingRow, SettingsGroup, NOTICE_TEXT } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
 type Settings = ReturnType<typeof useSolveSettings>;
@@ -96,7 +96,7 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
           />
         </SettingRow>
       </SettingsGroup>
-      {readOnly && <p className={`px-1 text-xs ${WARNING_TEXT}`}>{t('solve.settings.readOnly')}</p>}
+      {readOnly && <p className={`px-1 text-xs ${NOTICE_TEXT}`}>{t('solve.settings.readOnly')}</p>}
     </div>
   );
 }

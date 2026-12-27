@@ -32,7 +32,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -276,7 +276,7 @@ function Feedback({ answer, next }: { answer: Answer | null; next: ReactNode }) 
   return (
     <div data-ui="TwoSideDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-sm font-medium">
       {attempt && (attempt.correct ? (
-        <span className="text-emerald-700 dark:text-emerald-300">
+        <span className={DONE_TEXT}>
           {t('drills.twoSide.correct')} <span translate="no" className="ml-1 font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
         </span>
       ) : (

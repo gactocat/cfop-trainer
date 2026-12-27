@@ -47,7 +47,7 @@ import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { BusyLabel, buttonClass, ChevronIcon, CopyButton, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup, WARNING_TEXT } from './ui';
+import { BusyLabel, buttonClass, ChevronIcon, CopyButton, DONE_TEXT, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup, NOTICE_TEXT } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -159,7 +159,7 @@ function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
 function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   const shown = cube.problem !== null || cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
   return (
-    <p aria-live="polite" className={`flex min-h-10 items-center justify-center text-center ${cube.problem ? `text-sm ${WARNING_TEXT}` : GUIDE}`}>
+    <p aria-live="polite" className={`flex min-h-10 items-center justify-center text-center ${cube.problem ? `text-sm ${NOTICE_TEXT}` : GUIDE}`}>
       {shown && <span><CubeStatusText cube={cube} dialog /></span>}
     </p>
   );
@@ -197,7 +197,7 @@ function BluetoothOffGuide() {
   };
   return (
     <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-xl bg-surface-inset px-4 py-4 text-center">
-      <p className={`font-medium ${WARNING_TEXT}`}>
+      <p className={`font-medium ${NOTICE_TEXT}`}>
         {t(noAdapter ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb')}
       </p>
       {os === 'windows' ? (
@@ -227,7 +227,7 @@ function BluetoothOffGuide() {
         <button type="button" data-ui="SmartCubePanel.bluetoothRetry" className={buttonClass('primary')} disabled={checking} onClick={() => void retry()}>
           <BusyLabel busy={checking}>{t('smartCube.bluetoothOff.retry')}</BusyLabel>
         </button>
-        <p aria-live="polite" className={`flex h-4 items-center text-xs ${WARNING_TEXT}`}>
+        <p aria-live="polite" className={`flex h-4 items-center text-xs ${NOTICE_TEXT}`}>
           {stillOff && t(noAdapter ? 'smartCube.bluetoothOff.stillNotFound' : 'smartCube.bluetoothOff.stillOff')}
         </p>
       </div>
@@ -313,7 +313,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
       <ConnectSteps at="mac" mac />
       <SettingsGroup>
         <SettingRow label={name ?? t('smartCube.device')} detail={(
-          <span aria-live="polite" className={cube.problem ? WARNING_TEXT : ''}>
+          <span aria-live="polite" className={cube.problem ? NOTICE_TEXT : ''}>
             {cube.problem || busy ? <CubeStatusText cube={cube} dialog /> : t('smartCube.mac.once')}
           </span>
         )} wrapDetail />
@@ -332,8 +332,8 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
                 </button>
               </div>
               <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-4 items-center gap-1 text-xs ${note === 'match'
-                ? 'text-emerald-700 dark:text-emerald-300'
-                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : WARNING_TEXT}`}>
+                ? DONE_TEXT
+                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : NOTICE_TEXT}`}>
                 {note === 'match' && CHECK}
                 <span className="truncate">{noteText}</span>
               </p>
@@ -385,7 +385,7 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
       <ConnectSteps at="verify" mac={mac} />
       <SettingsGroup>
         <SettingRow label={`${cube.deviceName ?? t('smartCube.device')}${model}`}
-          detail={<span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">{CHECK}{t('smartCube.verify.connected')}</span>}>
+          detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}{t('smartCube.verify.connected')}</span>}>
           {cube.battery !== null && <span className="text-sm"><BatteryLevel level={cube.battery} labelled /></span>}
         </SettingRow>
         <div className="flex flex-col items-center gap-2 px-4 py-4">
@@ -395,7 +395,7 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
           <p translate="no" className={`flex h-9 items-center font-mono text-2xl tracking-wide ${turns.length > 0 ? '' : 'text-zinc-300 dark:text-zinc-700'}`}>
             {turns.length > 0 ? turns.join(' ') : '– – –'}
           </p>
-          <p className={`flex h-4 items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300 ${turns.length > 0 ? '' : 'invisible'}`}>
+          <p className={`flex h-4 items-center gap-1 text-xs ${DONE_TEXT} ${turns.length > 0 ? '' : 'invisible'}`}>
             {CHECK}{t('smartCube.verify.passed')}
           </p>
         </div>
@@ -473,7 +473,7 @@ function SettingsView() {
           <SettingRow
             label={name ? `${name}${model}` : t('smartCube.device')}
             detail={(
-              <span aria-live="polite" className={cube.problem && !connected ? WARNING_TEXT : ''}>
+              <span aria-live="polite" className={cube.problem && !connected ? NOTICE_TEXT : ''}>
                 <CubeStatusText cube={cube} dialog />
                 {cube.problem === 'bluetooth-denied' && !connected && (
                   <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>

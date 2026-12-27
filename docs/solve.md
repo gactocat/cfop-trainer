@@ -1845,14 +1845,14 @@ the moves do not wrap again as its count comes in, and drawn over the
 line's height so the row is no taller. A check alone on green when the
 stage was already the shortest (or OLL / PLL was one of the case's
 algorithms); a filled bulb and how many moves fewer the shortest is, both
-in amber (a golden yellow, never near Slow's orange), when it was not; an
+in yellow (a golden one, never near Slow's orange), when it was not; an
 outlined bulb on a neutral tint until its answer is in, a loader in the
 same box while a press waits (44 pt on a touch screen). The share image and
 a shared link's card have none.
 
 The result screens (a solve's result, its record page, a practice
 result) show what can be pressed by its shape and use colour only for
-meaning (green good, orange bad, amber a hint): a case that leads to its
+meaning (green good, orange a poor result, yellow a hint): a case that leads to its
 page is an outlined chip with a small chevron (`LinkChip`), something that
 opens in place a small tinted box (the hint mark), and a
 mark that is not pressed (Stuck, a skip) a dashed outline with no fill

@@ -30,16 +30,29 @@ export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc
  */
 export const GUIDE = 'text-sm text-zinc-500 dark:text-zinc-400';
 
+// Coloured words, by what the colour means; words take one of these names,
+// never a colour of their own (scripts/verify-text-colours.mts lists the
+// others with a reason: buttons and links, the timer, the star, words on a
+// tinted surface).
+
+/** Green: a figure that did well, or a line under a form that says it is done. */
+export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
+/** The same meaning in words or a mark: a right answer, connected, copied, solved. A step darker. */
+export const DONE_TEXT = 'text-emerald-700 dark:text-emerald-300';
+/** Orange: a figure that did poorly, which is not a mistake. */
+export const BAD_TEXT = 'text-orange-600 dark:text-orange-400';
 /**
- * Words that say what went wrong, and words of warning: one red and one
- * amber, which read at 4.5:1 or more on every surface (rose-600 does not on
- * the page or a panel). Not for a control, nor for a result (GOOD_TEXT and
- * BAD_TEXT in SolveEvaluation).
+ * Red: what went wrong, or a wrong answer. It and the warnings' amber read at
+ * 4.5:1 or more on every surface (rose-600 does not on the page or a panel).
  */
 export const ERROR_TEXT = 'text-rose-700 dark:text-rose-400';
-export const WARNING_TEXT = 'text-amber-700 dark:text-amber-300';
-
-/** Recognition's blue, wherever its time is shown: counting, under the timer, the result, the session. */
+/** Red too: moves wasted, or a wrong turn to take back, among other moves. */
+export const SLIP_TEXT = 'text-rose-600 dark:text-rose-400';
+/** Amber: take care, though one can go on; and moves that are not in the algorithm. */
+export const NOTICE_TEXT = 'text-amber-700 dark:text-amber-300';
+/** Yellow: there is a hint. The stage table's bulb alone (HintMark), a golden yellow, never near the orange of Slow. */
+export const HINT_TEXT = 'text-yellow-600 dark:text-yellow-300';
+/** Sky: recognition, wherever its time is shown: counting, under the timer, the result, the session. */
 export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
 
 /**

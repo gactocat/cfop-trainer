@@ -21,10 +21,6 @@ import type { EvaluationPreview } from '@/lib/dev-mode/dev-mode-settings';
 // line sits under the time. The figures are not pressed: their tags say
 // what stood out.
 
-/** The app's green for a figure that did well, and orange (not red: red marks Wasted moves) for one that did not. */
-export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
-export const BAD_TEXT = 'text-orange-600 dark:text-orange-400';
-
 /**
  * `record` (as shown) judged against `history` (its kind's solves as shown,
  * newest first); nothing without a history (a shared solve's page). Its

@@ -8,6 +8,7 @@ import { useMounted } from '@/hooks/useMounted';
 import { SOLVED_FACELETS } from '@/lib/smart-cube/gan-gen4';
 import { webBluetoothSupport } from '@/lib/smart-cube/gan-web-bluetooth';
 import * as session from './spike-session';
+import { GOOD_TEXT, SLIP_TEXT, NOTICE_TEXT } from '@/components/ui';
 
 // Covers all six faces, with quarter and half turns.
 const SETUP = "D2 F' L U2 B R' D L2 F U' R2 B'";
@@ -275,7 +276,7 @@ export function GanI4Spike() {
           {setupTokens.map((token, i) => (
             <span
               key={i}
-              className={`mr-2 ${progress && i < progress.matched ? 'text-emerald-600 dark:text-emerald-400' : ''} ${progress?.state === 'mismatch' && i === progress.matched ? 'text-rose-600 dark:text-rose-400 underline' : ''}`}
+              className={`mr-2 ${progress && i < progress.matched ? GOOD_TEXT : ''} ${progress?.state === 'mismatch' && i === progress.matched ? `underline ${SLIP_TEXT}` : ''}`}
             >
               {token}
             </span>
@@ -321,7 +322,7 @@ export function GanI4Spike() {
                     <td className="pr-3">{dCube ?? '-'}</td>
                     <td className="pr-3">{seconds(m.localTimestamp)}</td>
                     <td className="pr-3">{dHost === null ? '-' : Math.round(dHost)}</td>
-                    <td className="pr-3 text-amber-700 dark:text-amber-300">{notes}</td>
+                    <td className={`pr-3 ${NOTICE_TEXT}`}>{notes}</td>
                   </tr>
                 );
               })}

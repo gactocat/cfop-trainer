@@ -7,7 +7,7 @@ import { rotationBetween } from '@/lib/smart-cube/holding';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import type { StagePoint } from '@/lib/solve/mode-record';
 import { formatTimerTime } from '@/lib/solve/solve-stats';
-import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon } from './ui';
+import { ChevronIcon, iconButtonClass, PauseIcon, PlayIcon, SkipIcon, SLIP_TEXT } from './ui';
 import type { CubeGuide } from './VirtualCube';
 
 const typing = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('input, textarea, select, [contenteditable]');
@@ -24,13 +24,12 @@ function ownKeys(element: Element | null): boolean {
 
 /** A slip's tag, the same word in every language, as a measure's name is. */
 export const WASTED = 'Wasted';
-const SLIP = 'text-rose-600 dark:text-rose-400';
 
 /** Quarters turned more than needed, in red, with the Wasted tag after them. */
 function Slip({ quarters }: { quarters: readonly string[] }) {
   return (
     <span data-ui="Tokens.slip">
-      <span className={SLIP}>{quarters.join(' ')}</span>
+      <span className={SLIP_TEXT}>{quarters.join(' ')}</span>
       {' '}
       <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-[10px] font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
     </span>
@@ -74,7 +73,7 @@ export function Tokens({ tokens, done, undo = '', offset = 'underline-offset-[6p
             {dropped(i)}
             {(i > 0 || !!marks?.dropped[i]?.length) && ' '}
             <span className={done === null ? '' : i < done ? 'opacity-35'
-              : i === done ? `underline decoration-2 ${offset} ${fix ? 'text-rose-600 dark:text-rose-400' : ''}` : ''}>
+              : i === done ? `underline decoration-2 ${offset} ${fix ? SLIP_TEXT : ''}` : ''}>
               {slip ? <Slip quarters={slip} /> : token}
             </span>
           </Fragment>
