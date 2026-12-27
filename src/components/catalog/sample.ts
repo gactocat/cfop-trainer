@@ -62,6 +62,10 @@ export const CUBE_ATTEMPT: CaseAttempt = { time: { id: 'b', seconds: T_SECONDS, 
 export const ATTEMPTS: PracticeResult[] = ([['T', 'T Perm', 1.92, 610], ['Ua', 'Ua Perm', 1.48, 720], ['T', 'T Perm', 1.75, 540], ['Y', 'Y Perm', 2.31, 980], ['Ua', 'Ua Perm', 1.55, 690]] as const)
   .map(([caseId, name, seconds, recognitionMs], i) => ({ key: i + 1, caseId, name, solution: T_PERM, seconds, recognitionMs, moveCount: 14, tps: 14 / seconds, at: i, cube: null }));
 
+/** The widest a session's table gets: 10 s and more to recognise and to solve, over 100 moves, the longest names. */
+export const WIDE_ATTEMPTS: PracticeResult[] = ([['Gb', 'Gb Perm', 23.456, 12_345, 104], ['OLL-57', 'OLL 57', 21.098, 10_987, 105], ['Gb', 'Gb Perm', 20.864, 11_029, 107], ['OLL-57', 'OLL 57', 28.888, 14_444, 118], ['F2L-41', 'F2L 41', 10.248, 10_248, 105]] as const)
+  .map(([caseId, name, seconds, recognitionMs, moveCount], i) => ({ key: i + 1, caseId, name, solution: T_PERM, seconds, recognitionMs, moveCount, tps: moveCount / 10.24, at: i, cube: null }));
+
 /** The lists' labels with cases in them, one the user's own. */
 export const LABELS: readonly CaseLabel[] = [
   { id: LEARNING, kind: 'status', name: 'Learning', ids: ['T', 'Y', 'F'], color: 'violet', icon: 'book' },

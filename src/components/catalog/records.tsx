@@ -30,7 +30,7 @@ import { TimerDigits } from '../TimerDigits';
 import { CARD } from '../ui';
 import { Still, useSay } from './frame';
 import type { Specimens } from './parts';
-import { ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
+import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
 
 const Judged = ({ children }: { children: ReactNode }) => <StageEvaluationContext.Provider value={EVALUATION}>{children}</StageEvaluationContext.Provider>;
 const List = ({ children }: { children: ReactNode }) => <ol className={`${CARD} w-full max-w-xl px-4 py-1`}><Still>{children}</Still></ol>;
@@ -144,6 +144,6 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   timeline: { solve: <SolveLine />, practice: <PracticeLine /> },
   'progress-chart': { normal: <Chart points={POINTS} />, few: <Chart points={POINTS.slice(0, 2)} /> },
   activity: { normal: <div className="w-full"><ActivityGrid days={DAYS} today={TODAY} /></div>, empty: <div className="w-full"><ActivityGrid days={NO_DAYS} today={TODAY} /></div> },
-  session: { normal: <div className="w-full max-w-xl"><SessionStats results={ATTEMPTS} /></div>, empty: <div className="w-full max-w-xl"><SessionStats results={[]} /></div> },
+  session: { normal: <div className="w-full max-w-xl"><SessionStats results={ATTEMPTS} /></div>, 'wide-values': <div className="w-full max-w-xl"><SessionStats results={WIDE_ATTEMPTS} /></div>, empty: <div className="w-full max-w-xl"><SessionStats results={[]} /></div> },
   'drill-bars': { bars: <Bars />, timeline: <Line /> },
 };

@@ -104,8 +104,9 @@ WebKit: offline a new tab opens the top page, the timers, the lists and the
 random practices and they work, a deploy in between never mixing two builds;
 what is fetched for it, and when). On a build with a stand-in Supabase the
 `check` job also runs `verify-catalog-browser.mts` (the component catalog: who
-gets it, every variant drawn and pressed with nothing saved, and a note's
-names, in Chromium and WebKit).
+gets it, every variant drawn and pressed with nothing saved, a note's
+names, and the session table's numbers apart on a narrow phone, in Chromium and
+WebKit).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.

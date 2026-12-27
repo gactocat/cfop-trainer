@@ -36,7 +36,13 @@ export function SessionStats({ results, heading = true, className = '' }: {
   // came once (a round), every count is 1 and the total is the rows', so
   // neither says anything.
   const showCounts = rows.some((row) => row.count > 1);
-  const th = 'px-1 py-1 font-medium';
+  // The columns share the width by fixed parts. Narrower than 390 px those
+  // are narrower than the times in them, so there each takes its numbers'
+  // width and the case's name the rest (cut where it must be, as elsewhere),
+  // without the outer cells' padding.
+  const th = 'px-1 py-1 font-medium max-[390px]:first:pl-0 max-[390px]:last:pr-0';
+  const td = 'px-1 py-1 max-[390px]:first:pl-0 max-[390px]:last:pr-0';
+  const nameColumn = 'text-left max-[390px]:w-full max-[390px]:max-w-0';
   const best = (value: number, recog = false) => (
     <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000, { recog })}s` })}</span>
   );
@@ -70,10 +76,10 @@ export function SessionStats({ results, heading = true, className = '' }: {
             <Figure label={t('trainer.session.meanTps')} value={formatTps(totals.meanTps)} />
           </Figures>
           <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
-            <table className="w-full table-fixed text-right">
+            <table className="w-full table-fixed text-right max-[390px]:table-auto">
               <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 <tr>
-                  <th className={`${th} w-[32%] text-left`}>{t('trainer.session.case')}</th>
+                  <th className={`${th} w-[32%] ${nameColumn}`}>{t('trainer.session.case')}</th>
                   {withRecognition && <th className={`${th} ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')}</th>}
                   <th className={th}>{t('trainer.cube.solve')}</th>
                   <th className={th}>{t('trainer.session.moves')}</th>
@@ -83,18 +89,18 @@ export function SessionStats({ results, heading = true, className = '' }: {
               <tbody className="divide-y divide-zinc-100 font-mono text-xs tabular-nums dark:divide-zinc-800">
                 {rows.map((row) => (
                   <tr key={row.caseId} className="align-top">
-                    <td className="px-1 py-1 text-left font-sans">
+                    <td className={`${td} ${nameColumn} font-sans`}>
                       <span className="block truncate text-zinc-700 dark:text-zinc-200">{row.name}</span>
                       {showCounts && <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.count', { count: row.count })}</span>}
                     </td>
                     {withRecognition && (
-                      <td className={`px-1 py-1 ${RECOGNITION_TEXT}`}>
+                      <td className={`${td} ${RECOGNITION_TEXT}`}>
                         {row.recognition ? <>{time(row.recognition.mean, row.recognition.count, true)}{row.recognition.count > 1 && best(row.recognition.best, true)}</> : '-'}
                       </td>
                     )}
-                    <td className="px-1 py-1">{time(row.solve.mean, row.solve.count)}{row.solve.count > 1 && best(row.solve.best)}</td>
-                    <td className="px-1 py-1">{moves1(row.moves)}</td>
-                    <td className="px-1 py-1">{formatTps(row.tps)}</td>
+                    <td className={td}>{time(row.solve.mean, row.solve.count)}{row.solve.count > 1 && best(row.solve.best)}</td>
+                    <td className={td}>{moves1(row.moves)}</td>
+                    <td className={td}>{formatTps(row.tps)}</td>
                   </tr>
                 ))}
               </tbody>

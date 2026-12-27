@@ -13,7 +13,8 @@
 // pressed leads nowhere, saves nothing and sends nothing; a note on a
 // specimen, on an area and in a dialog one opened carries the names; the theme
 // switch ends with the page; a part at a phone's width; nothing scrolls
-// sideways at 320 px in Japanese and English.
+// sideways at 320 px in Japanese and English; the session table's numbers
+// stand apart on narrow phones, in Japanese, German and Vietnamese.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type BrowserType, type Page } from 'playwright';
 import { PART_IDS, PARTS, type CatalogPart } from '@/components/catalog/parts';
@@ -271,6 +272,58 @@ async function run(type: BrowserType) {
         assert.deepEqual(wide, { page: 320, out: [] }, at(`${locale}: every specimen fits`));
         const part: CatalogPart = PARTS.switch;
         assert.equal(await page.locator('#switch h3').innerText(), part.name[locale === 'ja-JP' ? 0 : 1], at(`${locale}: in its language`));
+        assert.deepEqual(errors, [], at('no error'));
+        await close();
+      }
+    },
+
+    // The words and numbers as drawn, not their cells: a number wider than its cell runs into the one before it.
+    async 'the session table’s numbers stand apart on a narrow phone'() {
+      for (const locale of ['ja-JP', 'de-DE', 'vi-VN']) {
+        const { page, errors, close } = await open('/components#session', { width: 320, locale });
+        await ready(page);
+        for (const width of [320, 360, 375, 389]) {
+          await page.setViewportSize({ width, height: 860 });
+          for (const variant of ['normal', 'wide-values']) {
+            const { cells, card, wrong } = await specimen(page, `session.${variant}`).locator('[data-ui="SessionStats"]').evaluate((section, wide) => {
+              const box = section as HTMLElement;
+              // As wide as on the session's own page, 16 px from each edge.
+              box.style.width = `${wide}px`;
+              box.style.maxWidth = 'none';
+              const inner = box.getBoundingClientRect(), wrongs: string[] = [];
+              let count = 0;
+              for (const row of box.querySelectorAll('tr')) {
+                let before = -Infinity;
+                for (const cell of row.cells) {
+                  count++;
+                  const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                  let left = Infinity, right = -Infinity;
+                  while (texts.nextNode()) {
+                    const text = texts.currentNode as Text, style = getComputedStyle(text.parentElement!);
+                    if (parseFloat(style.fontSize) < 10) wrongs.push(`${text.data} is ${style.fontSize}`);
+                    // Word by word: "Best" may stand over its time, a time is never broken.
+                    for (const word of text.data.matchAll(/\S+/g)) {
+                      const range = document.createRange();
+                      range.setStart(text, word.index);
+                      range.setEnd(text, word.index + word[0].length);
+                      if (range.getClientRects().length !== 1) wrongs.push(`${word[0]} is broken over lines`);
+                      const drawn = range.getBoundingClientRect();
+                      left = Math.min(left, drawn.left);
+                      right = Math.max(right, drawn.right);
+                    }
+                  }
+                  const said = cell.innerText.replace(/\s+/g, ' ');
+                  if (left - before < 6) wrongs.push(`${said} is ${(left - before).toFixed(1)} px from the one before`);
+                  if (left < inner.left + 16 || right > inner.right - 16) wrongs.push(`${said} is out of the card's padding`);
+                  before = right;
+                }
+              }
+              return { cells: count, card: inner.width, wrong: wrongs };
+            }, width - 32);
+            assert.deepEqual([card, cells > 15], [width - 32, true], at('the table is there, at the page’s width'));
+            assert.deepEqual(wrong, [], at(`${locale}, ${width} px, ${variant}`));
+          }
+        }
         assert.deepEqual(errors, [], at('no error'));
         await close();
       }
