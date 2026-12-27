@@ -70,7 +70,14 @@ screen is on and what the timer shows are worked out in
   (`event.timeStamp`), not by which callback a busy page runs first
   (`heldLongEnough`; `scripts/verify-hold-timer-browser.mts`), and so is
   whether a Space on the result is a new press or the one that stopped the
-  timer. A press anywhere or Space stops it; Escape abandons it. The time
+  timer. A press anywhere or Space stops it; Escape abandons it. The press
+  that stops does only that (`onlyStops`, `lib/stop-press.ts`): the result is
+  drawn under the finger, and in Chromium the click that ends a touch goes to
+  what is there by then, so it is dropped however long the finger rests and
+  wherever it lifts, and so are those of other fingers that land while one of
+  the slap is still down, on purpose or not. A press made once they have
+  lifted counts at once, also when an end was lost (`pointercancel`, another
+  app). It holds for a cube's solve ended by hand too. The time
   taken by hand is the stop press's own time minus the release's, however
   late a busy page handles either: `useHoldTimer` hands both on as moments
   (`onStart(at)`, `onStop(at)`), `useSpacebar` its press's, `pressMoment`

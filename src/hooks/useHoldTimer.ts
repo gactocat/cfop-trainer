@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { eventTime, HOLD_MS, heldLongEnough, holdStep, momentOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import { timerHaptic } from '@/lib/haptics';
 import { canWriteData } from '@/lib/persistence';
+import { onlyStops } from '@/lib/stop-press';
 import { setTimerFocus } from '@/lib/timer-focus';
 import { useScreenHidden } from '@/components/KeptScreen';
 import { TIMER_LEAVE_ATTR } from '@/lib/header-slots';
@@ -138,13 +139,10 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
       pointerRef.current = null;
       input(event.type === 'pointercancel' ? 'cancel' : 'release', event.timeStamp);
     };
-    const stop = (timeStamp: number) => {
+    // The result appears under the finger, which must press nothing of it.
+    const stop = (event: PointerEvent, timeStamp = event.timeStamp) => {
+      onlyStops(event);
       input('press', timeStamp);
-      // The result appears under the finger: the click that ends this press
-      // must not land on its Next or Undo.
-      const swallow = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, true), 700);
     };
     // A touch from the screen's side edge may be the swipe back (the iOS
     // app's, the browser's): it stops on lifting, and when the system takes
@@ -161,13 +159,13 @@ export function useHoldTimer({ active: wanted, state, pressOnNext, onStart, onSt
         edgeTouch = { id: event.pointerId, timeStamp: event.timeStamp };
         return;
       }
-      stop(event.timeStamp);
+      stop(event);
     };
     const onEdgeEnd = (event: PointerEvent) => {
       if (event.pointerId !== edgeTouch?.id) return;
       const { timeStamp } = edgeTouch;
       edgeTouch = null;
-      if (event.type === 'pointerup') stop(timeStamp);
+      if (event.type === 'pointerup') stop(event, timeStamp);
     };
     if (holding) {
       window.addEventListener('pointerup', onUp);

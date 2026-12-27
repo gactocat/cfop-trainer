@@ -1,7 +1,7 @@
 // Run with Node 24, against the app built with a stand-in Supabase:
 //   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=stand-in npm run build
 //   npm start -- -p 3100
-//   node scripts/verify-hold-timer-browser.mts [base URL] [--only chromium|webkit] [--place solve|practice|drill]
+//   node scripts/verify-hold-timer-browser.mts [base URL] [--only chromium|webkit] [--place solve|practice|drill] [--part times|rests]
 //
 // Holding to start the timer while the page is busy (useHoldTimer.ts), in
 // Chromium and WebKit, on /solve/cfop, a practice without a setup and a drill
@@ -33,6 +33,16 @@
 // millisecond. The digits meanwhile never step back nor below zero. On
 // /solve/cross, with an inspection, the inspection and the solve add up to
 // the time from the first press to the last.
+//
+// The press that stops and rests (stop-press.ts): a finger down on the timer
+// where the result has its Next, Try again, DNF, +2 or Retry, lifted after
+// 200 ms, 800 ms and 3 s, presses none of them, by what the result shows and
+// by what is saved, and a tap made after it does, also at once. So do two
+// fingers, in either order of lifting and with the second one late, a touch
+// the system takes away (pointercancel), the mouse, and WebKit's taps. No
+// browser here gives a click while a second finger is down, so a browser that
+// gives one for each is played by made events, as are a press whose end never
+// comes, the app gone to the background, and a click without a press.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type CDPSession, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -487,6 +497,231 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
   await context.close();
 }
 
+// --- The press that stops, resting
+
+/** A page each: the buttons a finger rests on for each length, and the one every other way of pressing is tried on. */
+const RESTS: { place: (typeof PLACES)[number]; buttons: string[]; ways: string | null }[] = [
+  { place: PLACES[0], buttons: ['DNF', '+2'], ways: null },
+  { place: PLACES[0], buttons: ['Next', 'Try again'], ways: null },
+  { place: PLACES[0], buttons: [], ways: 'DNF' },
+  { place: PLACES[1], buttons: ['Retry'], ways: 'Retry' },
+  { place: PLACES[2], buttons: ['Next'], ways: 'Next' },
+];
+const PENALTY: Record<string, string> = { DNF: 'dnf', '+2': 'plus2' };
+
+async function rests(browser: Browser, name: string, { place, buttons, ways }: (typeof RESTS)[number]) {
+  const saved: Saved = { solves: [], practice: [] };
+  const context = await open(browser, saved);
+  context.setDefaultTimeout(15_000);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => { if (!/Transition was aborted|ResizeObserver loop/.test(error.message)) failures.push(`${name}: ${error.message}`); });
+  const cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
+  /** The fingers down now, each [x, y, id]. */
+  const fingers = (type: 'touchStart' | 'touchEnd' | 'touchCancel', ...down: [number, number, number][]) =>
+    cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: down.map(([x, y, id]) => ({ x, y, id })) });
+  await page.goto(`${BASE}${place.path}`);
+  await page.locator(place.press).first().waitFor();
+  await settled(page);
+
+  const result = page.locator(RESULT).first();
+  /** A button's label; a drill's Next is New session at the end of one. */
+  const label = (text: string) => (place.name === 'drill' && text === 'Next' ? '^\\s*(Next|New session)' : `^\\s*${text.replace('+', '\\+')}`);
+  const button = (text: string) => page.locator('main button:visible').filter({ hasText: new RegExp(label(text)) }).last();
+  const pressed = (text: string) => button(text).getAttribute('aria-pressed').then((on) => on === 'true');
+  const isUnder = (text: string, x: number, y: number) => page.evaluate(([label, x, y]) => new RegExp(label).test(document.elementFromPoint(x, y)?.closest('button')?.textContent ?? ''), [label(text), x, y] as const);
+  /** Each solve's penalty as it should be saved, in order; of a practice or a drill, one for each attempt. */
+  const want: (string | undefined)[] = [];
+  const spots = new Map<string, readonly [number, number]>();
+
+  /** On from the result by Space, a press later than the one that stopped. */
+  const goOn = async () => {
+    if (await result.count() === 0) return;
+    await sleep(420);
+    await page.keyboard.press('Space');
+    await result.waitFor({ state: 'detached' });
+  };
+  /** Runs the timer and stops it by `down` where the result then has `text`; returns where. */
+  const stopOver = async (text: string, down: (x: number, y: number) => Promise<unknown>) => {
+    for (let known = 0; ; known++) {
+      await page.locator(place.press).first().waitFor();
+      if (place.name === 'solve') await scrambled(page);
+      await page.keyboard.down('Space');
+      await sleep(HOLD_MS + 60);
+      await page.keyboard.up('Space');
+      await sleep(120);
+      const at = spots.get(text);
+      want.push(undefined);
+      if (at) {
+        await down(...at);
+        await result.waitFor();
+        if (await isUnder(text, ...at)) return at;
+      } else await page.keyboard.press('Space');
+      // Not known yet, or this result is laid out otherwise (the first one's is): seen now, and stopped there the next time.
+      assert.ok(known < 4, `${name}, ${place.name}: ${text} stays in one place`);
+      if (at) await (cdp ? fingers('touchEnd') : page.mouse.up());
+      await result.waitFor();
+      await sleep(400);
+      const box = (await button(text).boundingBox())!;
+      spots.set(text, [box.x + box.width / 2, box.y + box.height / 2]);
+      await goOn();
+    }
+  };
+  /** The result is still there, with no penalty. */
+  const stays = async (where: string) => {
+    checks++;
+    if (await result.count() === 0) failures.push(`${where}: the result is gone`);
+    else for (const text of place.name === 'solve' ? ['DNF', '+2'] : []) if (await pressed(text)) failures.push(`${where}: ${text} is pressed`);
+  };
+  /** A new press on `text` did what it says. */
+  const acts = async (text: string, where: string) => {
+    checks++;
+    if (PENALTY[text]) want[want.length - 1] = PENALTY[text];
+    const done = PENALTY[text] ? page.waitForFunction((label) => [...document.querySelectorAll('[data-ui="PenaltyButtons"] button')].some((b) => b.textContent?.trim() === label && b.getAttribute('aria-pressed') === 'true'), text, { timeout: 5000 })
+      : result.waitFor({ state: 'detached', timeout: 5000 });
+    await done.catch(() => { failures.push(`${where}: a new press on ${text} did nothing`); });
+    await goOn();
+  };
+  const tap = async (x: number, y: number) => {
+    if (!cdp) return page.touchscreen.tap(x, y);
+    await fingers('touchStart', [x, y, 0]);
+    await sleep(40);
+    await fingers('touchEnd');
+  };
+  /** Where a second finger of the slap lands: on the result, off its buttons. */
+  const BESIDE = [195, 250] as const;
+
+  for (const text of cdp ? buttons : []) {
+    for (const ms of [200, 800, 3000]) {
+      const where = `${name}, ${place.name}, a finger resting ${ms} ms on ${text}`;
+      const [x, y] = await stopOver(text, (x, y) => fingers('touchStart', [x, y, 0]));
+      await sleep(ms);
+      assert.ok(await isUnder(text, x, y), `${where}: still over it`);
+      await fingers('touchEnd');
+      await sleep(250);
+      await stays(where);
+      await tap(x, y);
+      await acts(text, where);
+    }
+  }
+  const text = ways ?? '';
+  const at = `${name}, ${place.name}, ${text}`;
+  if (cdp && ways) {
+    {
+      const [x, y] = await stopOver(text, (x, y) => fingers('touchStart', [x, y, 0]));
+      await sleep(60);
+      await fingers('touchEnd');
+      await sleep(40);
+      await tap(x, y);
+      await acts(text, `${at}, a tap right after the one that stopped`);
+    }
+    // Two fingers of one slap, or the second on purpose while the first rests (600 ms).
+    for (const [what, apart, lifts] of [['the first up first', 20, 0], ['the second up first', 20, 1], ['the second late', 600, 1]] as const) {
+      for (const onIt of [0, 1] as const) {
+        const where = `${at}, two fingers, ${what}, ${onIt ? 'the second' : 'the first'} on it`;
+        const spot = (x: number, y: number, finger: 0 | 1) => [...(finger === onIt ? [x, y] : BESIDE), finger] as [number, number, number];
+        const [x, y] = await stopOver(text, async (x, y) => {
+          await fingers('touchStart', spot(x, y, 0));
+          await sleep(apart);
+          await fingers('touchStart', spot(x, y, 0), spot(x, y, 1));
+        });
+        await sleep(apart > 100 ? 60 : 800);
+        await fingers('touchEnd', spot(x, y, lifts ? 0 : 1));
+        await sleep(100);
+        await stays(where);
+        await fingers('touchEnd');
+        await sleep(200);
+        await stays(where);
+        await tap(x, y);
+        await acts(text, where);
+      }
+    }
+    {
+      const [x, y] = await stopOver(text, (x, y) => fingers('touchStart', [x, y, 0]));
+      await sleep(800);
+      await fingers('touchCancel');
+      await sleep(40);
+      await stays(`${at}, a touch the system took`);
+      await tap(x, y);
+      await acts(text, `${at}, a touch the system took`);
+    }
+  }
+  if (!cdp && ways) {
+    const [x, y] = await stopOver(text, tap);
+    await sleep(100);
+    await stays(`${at}, a tap that stops`);
+    await tap(x, y);
+    await acts(text, `${at}, a tap that stops`);
+  }
+  if (ways) {
+    for (const ms of [100, 800]) {
+      const [x, y] = await stopOver(text, async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); });
+      await sleep(ms);
+      await page.mouse.up();
+      await sleep(40);
+      await stays(`${at}, the mouse held ${ms} ms`);
+      await page.mouse.click(x, y);
+      await acts(text, `${at}, the mouse held ${ms} ms`);
+    }
+    /** A made press's start, end or click, on what is there. A click is a finger's (detail 1), whatever the browser gives of its own. */
+    const make = (steps: [type: 'pointerdown' | 'pointerup' | 'click', id: number, primary: boolean, x: number, y: number][]) => page.evaluate((steps) => {
+      for (const [type, pointerId, isPrimary, clientX, clientY] of steps) {
+        document.elementFromPoint(clientX, clientY)!.dispatchEvent(new PointerEvent(type, { pointerId, isPrimary, pointerType: 'touch', detail: type === 'click' ? 1 : 0, clientX, clientY, button: 0, bubbles: true, cancelable: true, composed: true }));
+      }
+    }, steps);
+    const whole = (x: number, y: number) => make([['pointerdown', 79, true, x, y], ['pointerup', 79, true, x, y], ['click', 79, true, x, y]]);
+    {
+      const where = `${at}, a click for each of two fingers`;
+      const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, ...BESIDE], ['pointerdown', 72, false, x, y]]));
+      await sleep(800);
+      await make([['pointerup', 72, false, x, y], ['click', 72, false, x, y]]);
+      await stays(where);
+      await make([['pointerup', 71, true, x, y], ['click', 71, true, x, y]]);
+      await sleep(40);
+      await stays(where);
+      await whole(x, y);
+      await acts(text, where);
+    }
+    {
+      const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, x, y]]));
+      await whole(x, y);
+      await acts(text, `${at}, the stop's end never came`);
+    }
+    {
+      const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, x, y]]));
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete (document as { visibilityState?: unknown }).visibilityState;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await make([['click', 79, true, x, y]]);
+      await acts(text, `${at}, the app was in the background`);
+    }
+    {
+      const [x, y] = await stopOver(text, (x, y) => make([['pointerdown', 71, true, x, y], ['pointerup', 71, true, x, y]]));
+      await sleep(800);
+      await make([['click', 79, true, x, y]]);
+      await acts(text, `${at}, a click without a press`);
+    }
+  }
+
+  // Everything as it is kept: no attempt lost or taken twice, no penalty but those pressed on purpose.
+  const kept = async () => {
+    if (place.name === 'drill') return page.evaluate(() => (JSON.parse(localStorage.getItem('cfop:drills:v1')!).reps as unknown[]).map(() => null));
+    if (place.name === 'practice') return saved.practice.map(() => null);
+    const last = new Map<string, string | null>();
+    for (const solve of saved.solves as unknown as { id: string; penalty?: string }[]) last.set(solve.id, solve.penalty ?? null);
+    return [...last.values()];
+  };
+  const wanted = JSON.stringify(want.map((penalty) => penalty ?? null));
+  for (const end = performance.now() + 5000; JSON.stringify(await kept()) !== wanted && performance.now() < end;) await sleep(50);
+  await sleep(200);
+  checks++;
+  const got = JSON.stringify(await kept());
+  if (got !== wanted) failures.push(`${name}, ${place.name}, ${ways ?? buttons.join(' and ')}: saved ${got}, not ${wanted}`);
+  await context.close();
+}
+
 for (const type of [chromium, webkit] as BrowserType[]) {
   const name = type.name();
   if (only && name !== only) continue;
@@ -495,7 +730,11 @@ for (const type of [chromium, webkit] as BrowserType[]) {
   await expectWorkingBrowser(browser);
   // The three at once: each page has a thread of its own to block.
   try {
-    await Promise.all(PLACES.filter((place) => !option('--place') || place.name === option('--place')).map((place) => check(browser, name, place)));
+    const wanted = (place: (typeof PLACES)[number]) => !option('--place') || place.name === option('--place');
+    if (option('--part') !== 'rests') await Promise.all(PLACES.filter(wanted).map((place) => check(browser, name, place)));
+    const timed = performance.now();
+    if (option('--part') !== 'times') await Promise.all(RESTS.filter(({ place, ways }) => wanted(place) && (ways || name === 'chromium')).map((rest) => rests(browser, name, rest)));
+    console.log(`${name}: the resting presses in ${((performance.now() - timed) / 1000).toFixed(1)} s`);
   } catch (error) {
     // What had gone wrong by then is told too.
     console.error(failures.join('\n'));

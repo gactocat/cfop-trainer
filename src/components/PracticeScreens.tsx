@@ -19,6 +19,7 @@ import { aufStartOf } from '@/lib/auf-start';
 import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
 import { pressMoment, toneOf } from '@/lib/hold-timer';
+import { onlyStops } from '@/lib/stop-press';
 import type { PracticeResult } from '@/lib/practice-log';
 import { pbLabel } from '@/lib/personal-best';
 import { usePbHaptic } from '@/hooks/usePersonalBest';
@@ -442,7 +443,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           // With a cube, the cube stops the solve (a press only once it has
           // dropped); without one, the press held starts it and a press
           // anywhere stops it (useHoldTimer).
-          onPress={withCube ? (state === 'running' && pressStopsCube ? (event) => onStopByHand(pressMoment(event.nativeEvent)) : undefined) : hold.pressProps.onPointerDown}
+          onPress={withCube ? (state === 'running' && pressStopsCube ? (event) => { onlyStops(event.nativeEvent); onStopByHand(pressMoment(event.nativeEvent)); } : undefined) : hold.pressProps.onPointerDown}
           pressNear={!withCube}
           // The cube stays as on the case screen: with a setup, the case it makes,
           // the same size in the same place (only the setup steps aside).

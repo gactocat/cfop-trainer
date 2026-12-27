@@ -5,6 +5,7 @@ import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime, pressMoment } from '@/lib/hold-timer';
+import { onlyStops } from '@/lib/stop-press';
 import { useMounted } from '@/hooks/useMounted';
 import { useWarmCube } from '@/hooks/useWarmCube';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
@@ -358,7 +359,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     // see pressStopsCube). Without one, the press held starts it (the hold
     // timer listens on the window once held, and stops the solve on any
     // press while it runs).
-    const press = withCube ? (pressStopsCube ? (event: ReactPointerEvent) => stopByHand(pressMoment(event.nativeEvent)) : undefined)
+    const press = withCube ? (pressStopsCube ? (event: ReactPointerEvent) => { onlyStops(event.nativeEvent); stopByHand(pressMoment(event.nativeEvent)); } : undefined)
       : timer === null ? hold.pressProps.onPointerDown : undefined;
     const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
       : withCube ? t('solve.cube.timerAria')

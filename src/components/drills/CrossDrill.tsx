@@ -20,6 +20,7 @@ import {
   addCrossAttempt, getServerSnapshot, getSnapshot, newId, setDrillSettings, subscribe, type CrossAttempt, type CrossDrill as Drill,
 } from '@/lib/drills/drill-store';
 import { handTime, pressMoment, toneOf } from '@/lib/hold-timer';
+import { onlyStops } from '@/lib/stop-press';
 import { invertAlg } from '@/lib/invert-alg';
 import { selectionHaptic } from '@/lib/haptics';
 import { holdingColours, oppositeColour, turnedDown, userNotation, type CubeColour } from '@/lib/smart-cube/holding';
@@ -353,7 +354,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
       <SolveFrame
         label={t('drills.cross.planning')}
         guide={hiddenGuide}
-        onPress={cubeRunning ? () => finish.current() : run === null && !connected ? hold.pressProps.onPointerDown : undefined}
+        onPress={cubeRunning ? (event) => { onlyStops(event.nativeEvent); finish.current(); } : run === null && !connected ? hold.pressProps.onPointerDown : undefined}
         cube={cubeView}
         cubeSize="large"
         className={ROOM}
