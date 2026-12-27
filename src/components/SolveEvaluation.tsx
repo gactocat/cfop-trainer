@@ -153,13 +153,13 @@ function Glow({ children }: { children: ReactNode }) {
   );
 }
 
-/** A value's sticker: a best (filled green), a fast stage figure (light green) or a slow one (light orange). */
+/** A value's sticker: a best (filled green), a fast stage figure (light green) or a slow one (light amber). */
 export type ValueTagKind = 'best' | 'fast' | 'slow';
 
 const TAG_FILL: Record<ValueTagKind, string> = {
   best: 'text-white shadow-sm bg-emerald-600 dark:bg-emerald-500',
   fast: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  slow: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  slow: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
 };
 /** The words, English in every language (as Stuck and Wasted). */
 const TAG_WORD: Record<ValueTagKind, string> = { best: 'Best', fast: 'Fast', slow: 'Slow' };

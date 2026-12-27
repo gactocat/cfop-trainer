@@ -15,7 +15,7 @@
 // preview is chosen, and a record reopened has nothing beside the time but
 // a best's Best tag, still; a personal best preview tags the
 // time, ao5, ao12, Moves and TPS, inside a 320 px window in every language
-// and over no other value; the stages two green and two orange figures and
+// and over no other value; the stages two green and two amber figures and
 // a green recognition ring; nothing is
 // judged with fewer than 20 solves; Reduce Motion has no moment; and the
 // time stays where it was throughout. The stages' stickers: a stage's best
@@ -368,7 +368,7 @@ for (const width of [390, 1440]) {
       await toTime(page);
       await shot(page, `record-${look}-${width}-${scheme}`);
     }
-    // The stages: two green, two orange and the green ring.
+    // The stages: two green, two amber and the green ring.
     await record(page, 'cfop', ids.stages);
     const marks = page.locator('[data-ui="SolveStages.judged"]');
     assert.equal(await marks.count(), 4, 'four stage figures marked');

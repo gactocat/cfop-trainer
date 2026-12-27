@@ -4,13 +4,14 @@ import { useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { Better, Series } from '@/lib/reports/report-content';
 import { niceTicks, useWidth } from './StatsCharts';
+import { NOTICE_TEXT } from './ui';
 
 // The reports' charts (docs/reports.md): a figure's last two weeks as a
 // small line or bars, the visitors' path as bands, a breakdown as bars and
 // a feature's trend. One colour, the app's accent, over light grey; one
 // axis; the pointer (or a tap) over a chart gives its value. A change from
 // the day before or the average is the one place with a judgement: an
-// arrow, green when it went the better way, red when the worse, grey when
+// arrow, green when it went the better way, amber when the worse, grey when
 // about the same.
 
 /** The accent, as the Stats page's mean line has it, in each theme. */
@@ -53,7 +54,7 @@ const FLAT_SHARE = 0.05;
 const CHANGE_LOOK = {
   flat: 'text-faint',
   better: 'text-emerald-700 dark:text-emerald-400',
-  worse: 'text-rose-600 dark:text-rose-400',
+  worse: NOTICE_TEXT,
 } as const;
 
 /** How a figure moved from another: which way, how far, and whether that is better, worse or about the same. */

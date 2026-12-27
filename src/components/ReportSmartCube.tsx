@@ -22,7 +22,7 @@ const BRAND_NAMES: Record<string, string> = { gan: 'GAN', moyu: 'MoYu', qiyi: 'Q
 
 const RESULT_LOOK: Record<AttemptResult, string> = {
   connected: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200',
-  failed: 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-200',
+  failed: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
   left: 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200',
 };
 
@@ -38,7 +38,7 @@ function ResultLabel({ result }: { result: AttemptResult }) {
 /**
  * How far an attempt went, a segment a step: those it went through in the
  * accent, one it skipped (a cube with no MAC step, a device that picks no
- * brand) as an outline, where a failure stopped in orange, the rest grey.
+ * brand) as an outline, where a failure stopped in amber, the rest grey.
  */
 function StepTrack({ attempt }: { attempt: SmartCubeAttempt }) {
   const { t } = useT();
@@ -52,7 +52,7 @@ function StepTrack({ attempt }: { attempt: SmartCubeAttempt }) {
           const done = attempt.steps.includes(step);
           const stopped = attempt.result === 'failed' && i === last + 1;
           const look = done ? ACCENT_BG
-            : stopped ? 'bg-orange-500 dark:bg-orange-400'
+            : stopped ? 'bg-amber-500 dark:bg-amber-400'
               // The iOS app sends no steps before connecting: nothing skipped there, only not known.
               : i < last && attempt.platform !== 'ios' ? 'border border-zinc-300 dark:border-zinc-600'
                 : 'bg-zinc-200 dark:bg-zinc-800';
@@ -153,7 +153,7 @@ function AttemptBar({ counts }: { counts: Record<AttemptResult, number> }) {
   if (total === 0) return null;
   const parts: { result: AttemptResult; look: string }[] = [
     { result: 'connected', look: ACCENT_BG },
-    { result: 'failed', look: 'bg-orange-500 dark:bg-orange-400' },
+    { result: 'failed', look: 'bg-amber-500 dark:bg-amber-400' },
     { result: 'left', look: 'bg-zinc-300 dark:bg-zinc-600' },
   ];
   return (

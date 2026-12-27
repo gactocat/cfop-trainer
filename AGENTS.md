@@ -235,7 +235,7 @@ nothing on this machine from a fault of the app.
   `docs/solve.md`. A cross solve's result lists the shortest crosses
   (`lib/solver/optimal-cross.ts`, in the scramble worker); a solve's Cross
   row, pair rows, OLL and PLL rows open their fewest moves in a dialog from a
-  hint mark at the end of the row's moves (a check, or a yellow bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,
+  hint mark at the end of the row's moves (a check, or an amber bulb and how many fewer) (`lib/solver/optimal-f2l.ts`,
   `optimal-ll.ts`: the case's presets, `stage-optimal.ts`, `StageOptimal.tsx`). An OLL or
   PLL made as one of the case's presets (any AUF, from any side) shows that
   algorithm in place of the fewest, and a face turned more than needed
@@ -406,11 +406,12 @@ nothing on this machine from a fault of the app.
   `scripts/verify-text-colours.mts`, which fails on one.
 - Coloured words take a colour only for its meaning, one each, by its name in
   `ui.tsx`: green good or done (`GOOD_TEXT` for a figure, `DONE_TEXT` for
-  words), orange a poor result that is no mistake (`BAD_TEXT`), red a mistake,
-  a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted moves), amber
-  take care though one can go on (`NOTICE_TEXT`), yellow the hint mark alone
-  (`HINT_TEXT`), sky recognition (`RECOGNITION_TEXT`). Three exceptions: the
-  timer's digits, the favourite star, green on buttons and links.
+  words), amber worth a look and no mistake (`NOTICE_TEXT`: warnings, hints,
+  Slow, a figure worse than before, moves not in the algorithm), red a
+  mistake, a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted
+  moves), sky recognition (`RECOGNITION_TEXT`). No yellow or orange. Three
+  exceptions: the timer's digits, the favourite star, green on buttons and
+  links. Bars and dots beside such words take the same colour.
   `scripts/verify-text-colours.mts` fails on any other coloured text class but
   those it lists with a reason (words on a tinted surface, ...).
 - A press is drawn for every control by `lib/press-feedback.ts` (mounted

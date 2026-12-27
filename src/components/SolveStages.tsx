@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { BAD_TEXT, Chip, DONE_TEXT, GOOD_TEXT, HINT_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { Chip, DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -309,12 +309,12 @@ const CHECK_ICON = <Icon className="size-3 shrink-0"><path d="m5 12.5 4.5 4.5L19
 
 /**
  * The hint mark's tints, colour for meaning only: green for a stage already
- * as short as the shortest (or one of its case's algorithms), yellow (a
- * hint: a golden yellow, never near the orange of Slow) for one the shortest beats, neutral
- * until that is known.
+ * as short as the shortest (or one of its case's algorithms), amber
+ * (worth a look, as Slow) for one the shortest beats, neutral until that
+ * is known.
  */
 const HINT_TONE = {
-  hint: `bg-yellow-400/25 hover:bg-yellow-400/40 dark:bg-yellow-300/15 dark:hover:bg-yellow-300/25 ${HINT_TEXT}`,
+  hint: `bg-amber-400/25 hover:bg-amber-400/40 dark:bg-amber-300/15 dark:hover:bg-amber-300/25 ${NOTICE_TEXT}`,
   done: `bg-emerald-600/10 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/25 ${DONE_TEXT}`,
   unknown: 'bg-zinc-500/10 text-faint hover:bg-zinc-500/20 dark:bg-zinc-400/15 dark:hover:bg-zinc-400/25',
 } as const;
@@ -453,7 +453,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
     if (!mark) return figure;
     const kind = mark.tone === 'bad' ? 'slow' : mark.best ? 'best' : 'fast';
     return (
-      <span data-ui="SolveStages.judged" className={`relative z-[1] inline-block ${mark.tone === 'good' ? GOOD_TEXT : BAD_TEXT} font-semibold`}>
+      <span data-ui="SolveStages.judged" className={`relative z-[1] inline-block ${mark.tone === 'good' ? GOOD_TEXT : NOTICE_TEXT} font-semibold`}>
         {figure}
         <StageTag kind={kind} index={tagOrder.indexOf(mark) + (evaluation.recogShare ? 1 : 0)} />
       </span>

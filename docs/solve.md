@@ -698,7 +698,7 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   ring and figure in the lowest fifth, the figure tagged Fast.
 - Each CFOP or Roux stage, against the same stage (not LBL / M2L layers): Time in the fastest tenth or TPS
   in the highest green and tagged Fast; Time or Recog in the slowest tenth
-  orange and tagged Slow. A green figure that beats every earlier cube
+  amber and tagged Slow. A green figure that beats every earlier cube
   solve with stages of that stage (Time faster, TPS higher, strictly, DNFs
   left out) is the stage's best so far and tagged Best instead, first
   among the green. At most two of each, the most extreme first. A skip
@@ -1845,14 +1845,14 @@ the moves do not wrap again as its count comes in, and drawn over the
 line's height so the row is no taller. A check alone on green when the
 stage was already the shortest (or OLL / PLL was one of the case's
 algorithms); a filled bulb and how many moves fewer the shortest is, both
-in yellow (a golden one, never near Slow's orange), when it was not; an
+in amber, when it was not; an
 outlined bulb on a neutral tint until its answer is in, a loader in the
 same box while a press waits (44 pt on a touch screen). The share image and
 a shared link's card have none.
 
 The result screens (a solve's result, its record page, a practice
 result) show what can be pressed by its shape and use colour only for
-meaning (green good, orange a poor result, yellow a hint): a case that leads to its
+meaning (green good, amber worth a look: Slow, a hint): a case that leads to its
 page is an outlined chip with a small chevron (`LinkChip`), something that
 opens in place a small tinted box (the hint mark), and a
 mark that is not pressed (Stuck, a skip) a dashed outline with no fill

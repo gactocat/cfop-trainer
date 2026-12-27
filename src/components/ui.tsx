@@ -40,19 +40,20 @@ export const GUIDE = 'text-sm text-secondary';
 export const GOOD_TEXT = 'text-emerald-600 dark:text-emerald-400';
 /** The same meaning in words or a mark: a right answer, connected, copied, solved. A step darker. */
 export const DONE_TEXT = 'text-emerald-700 dark:text-emerald-300';
-/** Orange: a figure that did poorly, which is not a mistake. */
-export const BAD_TEXT = 'text-orange-600 dark:text-orange-400';
 /**
- * Red: what went wrong, or a wrong answer. It and the warnings' amber read at
+ * Red: what went wrong, or a wrong answer. It and the amber below read at
  * 4.5:1 or more on every surface (rose-600 does not on the page or a panel).
  */
 export const ERROR_TEXT = 'text-rose-700 dark:text-rose-400';
 /** Red too: moves wasted, or a wrong turn to take back, among other moves. */
 export const SLIP_TEXT = 'text-rose-600 dark:text-rose-400';
-/** Amber: take care, though one can go on; and moves that are not in the algorithm. */
+/**
+ * Amber: worth a look, and not a mistake: a warning, a hint, Slow, a figure
+ * worse than before, moves not in the algorithm. One name for them all, not
+ * a yellow and an orange beside it: the fewest groups of colour (the owner's
+ * choice).
+ */
 export const NOTICE_TEXT = 'text-amber-700 dark:text-amber-300';
-/** Yellow: there is a hint. The stage table's bulb alone (HintMark), a golden yellow, never near the orange of Slow. */
-export const HINT_TEXT = 'text-yellow-600 dark:text-yellow-300';
 /** Sky: recognition, wherever its time is shown: counting, under the timer, the result, the session. */
 export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
 

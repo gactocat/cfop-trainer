@@ -74,7 +74,7 @@ export const PARTS = {
     code: [
       'text-body', 'text-secondary', 'text-faint',
       'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT',
-      'BAD_TEXT', 'NOTICE_TEXT', 'HINT_TEXT',
+      'NOTICE_TEXT',
     ], file: UI,
     use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
     rule: ['灰色は 3 つ。迷ったら順に: 1. 読む文か → 補助。2. 見に来た物か、押す物か → 本文。3. どちらでもない → 控えめ。（押せない・まだ来ていないなどの状態は別。）ほかの色は意味があるときだけ、1 色に 1 つの意味。例外は 3 つ: 計測中のタイマーの数字（赤はまだ、緑は準備完了）、お気に入りの星、ボタンとリンクの緑（塗りや下線で見分ける）。', 'Three greys. In doubt, ask in order: 1. A sentence to read? Secondary. 2. What you came to see, or press? Body. 3. Neither? Faint. (A state, such as disabled or not reached yet, apart.) Other colours only where they mean something, one meaning each. Three exceptions: the timer’s digits while timing (red not yet, green ready), the favourite star, and the green of buttons and links (told apart by their fill or underline).'],
@@ -82,7 +82,7 @@ export const PARTS = {
     variants: {
       body: '本文: 画面の主役（見出し・ケース名・タイム・手順・ボタンの文字）', secondary: '補助: 読む文（説明・注記・確認の文・案内文）', faint: '控えめ: 主役に添える物（日付・件数・単位・分類の見出し・アイコン・主役のそばの小さい数字と手順）',
       good: '緑: 良い・できた（Best・Fast・正解・完了）',
-      bad: 'オレンジ: 出来が悪い。間違いではない（Slow・前より悪い値）', warning: 'アンバー: 気をつける。続けられる（警告・アルゴリズムにない手）', hint: '黄: ヒントがある（段階の表の電球だけ）',
+      notice: 'アンバー: 気に留めてほしいこと。間違いではない（警告・ヒント・Slow・前より悪い値・アルゴリズムにない手）',
       error: '赤: 間違い・失敗・削除（エラー・不正解・無駄な手・削除のボタン）',
       recognition: '空色: 認識の時間（見て考えた時間）',
     },

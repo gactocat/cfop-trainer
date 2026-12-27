@@ -19,7 +19,7 @@ import { join } from 'node:path';
 const C = 'src/components/';
 const PLACEHOLDER = ['placeholder:text-zinc-400', 'dark:placeholder:text-zinc-600'];
 /** Coloured words by what the colour means, each defined in components/ui.tsx for both themes. */
-const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'BAD_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'NOTICE_TEXT', 'HINT_TEXT', 'RECOGNITION_TEXT'];
+const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT']; // green twice, amber, red twice, sky
 /** The loaders' green, the logo's: an icon's, never words'. */
 const LOADER = 'text-[#43bd89]';
 /** Greys outside the three and colours without a name, a line of source each: the file, that line's classes as written, and why. */
@@ -58,7 +58,7 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}ui.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a delete button'],
   // Words on a surface tinted in their meaning's colour, a step darker to be read there
   [`${C}SolveEvaluation.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'the Fast tag'],
-  [`${C}SolveEvaluation.tsx`, ['text-orange-700', 'dark:text-orange-300'], 'the Slow tag'],
+  [`${C}SolveEvaluation.tsx`, ['text-amber-700', 'dark:text-amber-300'], 'the Slow tag'],
   [`${C}CubeSteps.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'the Wasted tag'],
   [`${C}drills/DrillAdvice.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'the mark of an advised drill, on its green card'],
   [`${C}drills/F2LSlotsDrill.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'the slot to fill next'],
@@ -67,7 +67,7 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}ReportContent.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'a verdict: working'],
   [`${C}ReportContent.tsx`, ['text-amber-800', 'dark:text-amber-200'], 'a verdict: inconclusive'],
   [`${C}ReportSmartCube.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'a result: connected'],
-  [`${C}ReportSmartCube.tsx`, ['text-orange-800', 'dark:text-orange-200'], 'a result: failed'],
+  [`${C}ReportSmartCube.tsx`, ['text-amber-800', 'dark:text-amber-200'], 'a result: failed'],
   [`${C}ReportSearch.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'the tag of a new word'],
   [`${C}TestCubePanel.tsx`, ['text-amber-900', 'dark:text-amber-100'], "the developer cube's button"],
   [`${C}TestCubePanel.tsx`, ['text-amber-900', 'dark:text-amber-200'], "the developer cube's title"],
@@ -77,7 +77,6 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   ['src/app/dev/gan-i4/GanI4Spike.tsx', ['text-rose-800', 'dark:text-rose-200'], 'the same prototype: an error'],
   // A shade of a meaning of its own
   [`${C}PracticeResult.tsx`, ['text-amber-700/80', 'dark:text-amber-300/80'], 'moves not in the algorithm, but for the one the replay is at: NOTICE_TEXT, quieter'],
-  [`${C}ReportCharts.tsx`, ['text-rose-600', 'dark:text-rose-400'], 'a change for the worse'],
   [`${C}ReportCharts.tsx`, ['text-emerald-700', 'dark:text-emerald-400'], 'a change for the better, 11 px small: GOOD_TEXT, darker in light'],
   // What the developer's cube monitor tells apart, and the colours a user gives a label
   [`${C}CubeMonitor.tsx`, ['text-sky-700', 'dark:text-sky-300'], 'a turn read as a slice'],

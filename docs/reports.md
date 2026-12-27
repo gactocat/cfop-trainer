@@ -43,7 +43,7 @@ its unit (`58 人`, `+7 人`; a `%` figure's difference is in `pt`).
 
 A difference from the day before or the 7-day average has an arrow (up,
 down, or a bar for none) and a colour: green when it moved the better way,
-red when the worse, grey within 5% of where it came from or for a figure
+amber when the worse, grey within 5% of where it came from or for a figure
 with `better: "none"`. The pointer over it shows the change in percent.
 
 - A tile: the figure in large type, the differences from the day before and
@@ -65,10 +65,10 @@ with `better: "none"`. The pointer over it shows the change in percent.
   gives the clicks. The words not shown stand small on one line, one that was shown the
   7 days before with its loss. A word is never cut.
 - The smart cube's attempts: one bar of how they ended (connected in the
-  accent, failed in orange, left in grey), then a row each: the time, the
+  accent, failed in amber, left in grey), then a row each: the time, the
   device (a Web or iOS app mark, OS and browser), the cube, how far it went
   (a segment a step: gone through in the accent, skipped as an outline,
-  where a failure stopped in orange, the rest grey) and the result with its
+  where a failure stopped in amber, the rest grey) and the result with its
   stage. The first 10 show; the rest are folded. On a phone a row takes
   three lines.
 - A release's trend: the figure day by day, a dashed line down at the
