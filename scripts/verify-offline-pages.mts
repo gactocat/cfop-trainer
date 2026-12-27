@@ -90,7 +90,7 @@ async function site(): Promise<Site> {
         // The router's data comes in pieces that can part a name.
         if (tag && path[1] !== '_') text = text.replaceAll('"])</script><script>self.__next_f.push([1,"', '');
         // Another deployment's id is as long: the router's data tells the length of the head script, which has it.
-        if (tag) text = text.replace(/(static\/chunks\/)([\w.~-]+?)(\.(?:js|css))/g, (all, folder: string, file: string, end: string) => (renamed(file) ? `${folder}${file}${tag}${end}` : all)).replaceAll(BUILD, `${BUILD}${tag}`).replaceAll(DEPLOYMENT, `${DEPLOYMENT.slice(0, -tag.length)}${tag}`);
+        if (tag) text = text.replace(/(static\/chunks\/)([\w.~-]+)(\.(?:js|css))/g, (all, folder: string, file: string, end: string) => (renamed(file) ? `${folder}${file}${tag}${end}` : all)).replaceAll(BUILD, `${BUILD}${tag}`).replaceAll(DEPLOYMENT, `${DEPLOYMENT.slice(0, -tag.length)}${tag}`);
         // Every script says which build it is of; a worker's loader may be of several (Turbopack makes the same one).
         if (name && path.includes('.js') && !isLoader(name)) text = `(self.__builds??=new Set).add(${JSON.stringify(renamed(inner!) ? tag : 'same')});${text}`;
         // Another deploy's service worker is another file, and says which it is.
