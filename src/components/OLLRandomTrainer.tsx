@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { getOLLDefinition } from '@/data/oll-definitions';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
+import { useOpenedWithCases } from '@/hooks/useCaseLabels';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import type { CaseTimes, TimeScope } from '@/lib/practice-log';
@@ -25,6 +26,7 @@ function useOllTimes(scope: TimeScope) {
 
 export function OLLRandomTrainer() {
   const { starredFor } = useOLLAlgorithms();
+  useOpenedWithCases('oll');
   const { selected } = useOLLRandomSelection();
   const times = useOllTimes('random');
   return <LastLayerRandomTrainer

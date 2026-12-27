@@ -313,14 +313,32 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     await page.locator('[data-ui$="Grid.case"]').nth(20).waitFor({ state: 'attached' });
     await rest(page);
     if (!solves) return;
-    // Its labels: one chosen is still what it shows after a load, and every case comes back.
+    // Its labels: one with a case is still what it shows after a load, one without gives way to every case, and every case comes back.
     const choose = async (label: string) => {
       await page.locator('[data-ui="ShowLabelMenu.button"]').click();
       await page.locator(`[data-ui="ShowLabelMenu"] [data-label="${label}"]`).click();
     };
+    const cases = page.locator('[data-ui$="Grid.case"]');
+    /** Gives the first case the label, or takes it off. */
+    const press = async () => {
+      await page.locator('[data-ui="ShowLabelMenu.button"]').click();
+      await page.locator('[data-ui="ShowLabelMenu"] [data-choose="learning"]').click();
+      await cases.first().locator('[role="checkbox"]').click();
+      await page.locator('[data-ui="ListHeaderActions.done"]').click();
+    };
     await choose('learning');
     await page.locator('[data-ui="NoCases"]').waitFor();
     await page.reload();
+    await cases.nth(20).waitFor({ state: 'attached' });
+    await rest(page);
+    await press();
+    await cases.nth(1).waitFor({ state: 'detached' });
+    await page.reload();
+    await cases.nth(20).waitFor({ state: 'detached' });
+    await cases.first().locator('a').waitFor();
+    assert.equal(await cases.count(), 1, 'the label chosen is not what the list shows after a load');
+    await rest(page);
+    await press();
     await page.locator('[data-ui="NoCases"]').waitFor();
     await choose('all');
     await page.locator('[data-ui$="Grid.case"]').nth(20).waitFor({ state: 'attached' });

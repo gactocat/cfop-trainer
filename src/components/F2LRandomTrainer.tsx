@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
+import { useOpenedWithCases } from '@/hooks/useCaseLabels';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime } from '@/lib/hold-timer';
@@ -70,6 +71,7 @@ function useF2LTimes(scope: TimeScope) {
 // algorithms; each solve is saved to that algorithm's times.
 export function F2LRandomTrainer() {
   const { starredFor } = useF2LAlgorithms();
+  useOpenedWithCases('f2l');
   const { selected } = useF2LRandomSelection();
   const times = useF2LTimes('random');
   return <F2LTrainer ids={F2L_IDS} selected={selected} algorithmFor={starredFor} times={times} />;

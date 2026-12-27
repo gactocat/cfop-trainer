@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CaseSelection } from '@/hooks/useCaseSelection';
-import { useCaseLabels, type CaseLabels } from '@/hooks/useCaseLabels';
+import { useCaseLabels, useOpenedWithCases, type CaseLabels } from '@/hooks/useCaseLabels';
 import { track } from '@/lib/analytics';
 import { labelSort, type LabelSort } from '@/lib/case-labels';
 import { ALL_CASES } from '@/lib/case-view-store';
@@ -82,11 +82,13 @@ function useListPlace() {
  * (every case, if that was those selected).
  */
 export function useLabelPicking<Id extends string>(practice: Practice, selection: CaseSelection<Id>, ids: readonly Id[]): LabelPicking {
+  useOpenedWithCases(practice);
   const labels = useCaseLabels(practice);
-  const [session, setSession] = useState<{ view: string | null; bulk: Bulk[] } | null>(null);
+  const [session, setSession] = useState<{ target: string; view: string | null; bulk: Bulk[] } | null>(null);
   const keepPlace = useListPlace();
   const { chosen } = labels;
-  const target = session ? chosen?.id ?? SELECTED : null;
+  // Over once the list shows something else, chosen in another tab (or All, as one opens it on a label still empty).
+  const target = session && session.target === (chosen?.id ?? (labels.all ? ALL_CASES : SELECTED)) ? session.target : null;
   const selected: ReadonlySet<string> = selection.picked;
   // While they are chosen, none are none; else the list then shows every case.
   const checked: ReadonlySet<string> = target === SELECTED ? selected : selection.selected;
@@ -121,7 +123,7 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
     start: (next, from) => {
       if (next === target) return;
       keepPlace();
-      setSession((now) => now ?? { view: chosen?.id ?? (labels.all || !some ? ALL_CASES : null), bulk: [] });
+      setSession((now) => ({ ...(target && now ? now : { view: chosen?.id ?? (labels.all || !some ? ALL_CASES : null), bulk: [] }), target: next }));
       labels.choose(next === SELECTED ? null : next);
       const label = labels.labels.find((one) => one.id === next);
       track('case_label_picking_opened', { practice, label: next === SELECTED ? 'selected' : label ? labelSort(label) as Exclude<LabelSort, '2look'> : 'own', from });

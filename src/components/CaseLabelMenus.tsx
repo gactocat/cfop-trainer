@@ -159,7 +159,8 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
  * for those who have some, the cases selected without one. A row's pencil
  * chooses its cases in the list (LabelPicking); a new label's are chosen as
  * soon as it is made. The button has the mark of what is shown, or a tag, its
- * name, cut where it is too long for the row, and how many cases it has.
+ * name, cut where it is too long for the row, and how many cases it has, and
+ * stands out while those are not every case.
  */
 export function ShowLabelMenu({ practice, total, picking }: { practice: Practice; total: number; picking: LabelPicking }) {
   const { t } = useT();
@@ -196,15 +197,17 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
   };
   const count = chosen ? chosen.ids.length : showsSelected ? picking.checked.size : total;
   const title = `${t('labels.show')}: ${now}`;
-  const muted = 'size-4 text-zinc-500 dark:text-zinc-400';
+  // Not every case is shown: it looks so, and is read as "2 of 57 cases".
+  const narrowed = count < total;
+  const muted = 'size-4 text-zinc-500 dark:text-zinc-400', onButton = narrowed ? 'text-zinc-600 dark:text-zinc-300' : 'text-zinc-500 dark:text-zinc-400';
   return (
     <>
-      <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${count}`} title={title} onClick={toggle} {...privately(chosen)}
-        className={`${buttonClass('secondary')} min-w-0 shrink! px-3!`}>
-        {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectIcon className={muted} /> : <TagIcon className={muted} />}
+      <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${narrowed ? t('labels.count', { count, total }) : count}`} title={title} onClick={toggle} {...privately(chosen)}
+        className={`${buttonClass(narrowed ? 'narrowed' : 'secondary')} min-w-0 shrink! px-3!`}>
+        {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectIcon className={`size-4 ${onButton}`} /> : <TagIcon className={`size-4 ${onButton}`} />}
         <span className="min-w-0 truncate">{now}</span>
-        <span className="shrink-0 text-xs font-normal tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>
-        <DownIcon className="-mr-1 size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+        <span className={`shrink-0 text-xs font-normal tabular-nums ${onButton}`}>{count}</span>
+        <DownIcon className={`-mr-1 size-3.5 shrink-0 ${onButton}`} />
       </button>
       {menu(t('labels.show'), 'ShowLabelMenu', (
         <>

@@ -767,6 +767,26 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('a copy without marks is written again', async () => { const now = await d.copy(); return now && now.marks?.length && !now.waits; });
     assert.equal(starredOn(d.data()) !== starredOn(seed!.account), true, 'and the star is sent');
   },
+  /** A label chosen on this device, its cases in the account: kept when they come from the server after the list is opened. One empty in the device's copy gives way to every case, and stays so when the server has a case for it. */
+  async labelArrives(d) {
+    const LABELS = 'pll-app:pll-selection-presets:v1', VIEW = 'cfop:case-view:v1';
+    const put = (ids: string[]) => { const row = d.rows.get(ANN.id)!; d.rows.set(ANN.id, { ...row, data: { ...row.data, [LABELS]: JSON.stringify([{ id: 'learned', name: 'Learned', ids, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }]), 'pll-app:pll-random-selection:v1': '[]' }, revision: row.revision + 1, writeId: crypto.randomUUID() }); };
+    const view = () => d.page.evaluate((key) => (JSON.parse(localStorage.getItem(key) ?? '{}') as { pll?: string }).pll, VIEW);
+    const shown = async () => { await looks(d.page, 'hers'); await moved(d.page); return d.page.locator('[data-case] a').count(); };
+    put(['T', 'Ua']);
+    await d.put(ANN.session(), seed!.guest);
+    await d.page.evaluate((key) => localStorage.setItem(key, '{"pll":"learned"}'), VIEW);
+    await d.visit(PAGES.list);
+    assert.deepEqual([await shown(), await view()], [2, 'learned'], 'no copy here yet: the label is kept');
+    put([]);
+    await d.home(86_400);
+    await d.page.evaluate((key) => localStorage.setItem(key, '{"pll":"learned"}'), VIEW);
+    put(['T']);
+    await d.visit(PAGES.list);
+    await until('the case from the server', async () => await d.page.locator('[data-case="T"] [data-ui="CaseLabelMarks"]').count() === 1);
+    assert.deepEqual([await shown(), await view()], [21, 'all'], 'empty in the copy: every case, also once the server has one');
+    assert.equal(d.saves.length, 0, 'and nothing is sent');
+  },
   /** An account with no case selected (an old Deselect all) has every case, in the list and at random, and nothing is sent for it; some selected on another device are the ones shown. */
   async noneSelected(d) {
     const PICKED = 'pll-app:pll-random-selection:v1';

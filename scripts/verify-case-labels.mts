@@ -9,11 +9,12 @@
 // which, and Random keeping to it; a label's cases chosen in the list, all or
 // none of them taken back, the list keeping its place; cases selected without
 // a label, also those selected before there were labels, their row in the menu
-// only while there are some (and not all), and none stored being every case; an
-// empty label; one made (its look drawn at random, or the newest colour and
-// icon chosen), edited and deleted; and all of it from the keyboard, with what
-// a screen reader is told. The lists' prerendered HTML has no label in it, and
-// no card moves as the labels are read.
+// only while there are some (and not all), and none stored being every case; the
+// menu's button marked while the list has less than every case; an empty label,
+// which a list or Random just opened does not stay on; one made (its look drawn
+// at random, or the newest colour and icon chosen), edited and deleted; and all
+// of it from the keyboard, with what a screen reader is told. The lists'
+// prerendered HTML has no label in it, and no card moves as the labels are read.
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { chromium, webkit, type BrowserType, type Locator, type Page } from 'playwright';
@@ -102,7 +103,7 @@ async function run(type: BrowserType) {
     await go('/oll');
     await choose('Learning');
     assert.deepEqual(await cards(), ['OLL-33', 'OLL-34'], at('the list shows Learning'));
-    assert.deepEqual([await showing(), (await show.innerText()).split(/\s+/), await show.getAttribute('aria-label')], ['Learning', ['Learning', '2'], 'Cases to show: Learning, 2'], at('its button says so'));
+    assert.deepEqual([await showing(), (await show.innerText()).split(/\s+/), await show.getAttribute('aria-label')], ['Learning', ['Learning', '2'], 'Cases to show: Learning, 2 of 57 cases'], at('its button says so'));
     await page.reload();
     await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('title')?.endsWith('Learning'));
     await comesTo(cards, ['OLL-33', 'OLL-34'], at('and after a reload'));
@@ -395,7 +396,7 @@ async function run(type: BrowserType) {
         const opener = one.locator('[data-ui="ShowLabelMenu.button"]'), its = one.locator('[data-ui="ShowLabelMenu"]');
         await one.goto(`${BASE}/${practice}`);
         await read(one);
-        await comesTo(async () => [await opener.getAttribute('aria-label'), await one.locator('[data-case] a').count()], [`Cases to show: ${some ? 'Selected cases, 2' : `All, ${total}`}`, some ? 2 : total], at(`${where}: the list`));
+        await comesTo(async () => [await opener.getAttribute('aria-label'), await one.locator('[data-case] a').count()], [`Cases to show: ${some ? `Selected cases, 2 of ${total} cases` : `All, ${total}`}`, some ? 2 : total], at(`${where}: the list`));
         const seen = async () => {
           await opener.click();
           await its.waitFor();
@@ -414,6 +415,99 @@ async function run(type: BrowserType) {
         await one.context().close();
       }));
     }
+
+    // Less than every case is shown: the menu's button is filled and has a second line, also without colours, in the same place and as tall; it says how many of how many.
+    for (const [practice, id, total] of [['oll', 'OLL-7', 57], ['pll', 'T', 21], ['f2l', 'F2L-7', 41]] as const) for (const colorScheme of ['light', 'dark'] as const) {
+      const where = `${practice}, ${colorScheme}`;
+      const one = await open(PHONE, { [`pll-app:${practice}-selection-presets:v1`]: JSON.stringify([{ ...OLD, id: 'learned', name: 'Learned', ids: [id] }]) });
+      await one.emulateMedia({ colorScheme });
+      await one.goto(`${BASE}/${practice}`);
+      await read(one);
+      const opener = one.locator('[data-ui="ShowLabelMenu.button"]');
+      const look = async () => {
+        await one.mouse.move(0, 0);
+        // The list keeps a card's place as others come in above it, so the page may be scrolled.
+        await one.evaluate(() => scrollTo(0, 0));
+        await one.waitForTimeout(300);
+        return opener.evaluate((button) => {
+          const { backgroundColor, borderTopColor, boxShadow } = getComputedStyle(button), { left, top, height } = button.getBoundingClientRect();
+          const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+          const grey = (color: string) => { canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          return { fill: grey(backgroundColor), line: grey(borderTopColor), second: /inset/.test(boxShadow), place: [left, top, height], says: button.getAttribute('aria-label') };
+        });
+      };
+      const plain = await look();
+      const shows = async (label: string) => { await opener.click(); await one.locator(`[data-ui="ShowLabelMenu"] [data-label="${label}"]`).click(); return look(); };
+      const marked = await shows('learned');
+      assert.ok(Math.abs(marked.fill - plain.fill) > 20 && Math.abs(marked.line - plain.line) > 60 && marked.second && !plain.second, at(`${where}: the button of a list with less than every case stands out (${JSON.stringify([plain, marked])})`));
+      assert.deepEqual([marked.place, marked.says, plain.says], [plain.place, `Cases to show: Learned, 1 of ${total} cases`, `Cases to show: All, ${total}`], at(`${where}: in its place, and says so`));
+      await one.reload();
+      await read(one);
+      assert.deepEqual(await look(), marked, at(`${where}: also as the page is loaded`));
+      assert.deepEqual(await shows('all'), plain, at(`${where}: with every case again, as before`));
+      await one.context().close();
+    }
+
+    // A label without a case, chosen: as long as the list is open it says so; a list or Random opened shows every case, and goes on doing so.
+    const VIEW = 'cfop:case-view:v1';
+    const empty = await open(PHONE, {});
+    const its = { button: empty.locator('[data-ui="ShowLabelMenu.button"]'), menu: empty.locator('[data-ui="ShowLabelMenu"]'), none: empty.locator('[data-ui="NoCases"]') };
+    const listNow = async () => [(await its.button.getAttribute('title'))!.replace('Cases to show: ', ''), await empty.locator('[data-case] a').count(), await its.none.count()];
+    const openList = async () => { await empty.goto(`${BASE}/oll`); await read(empty); };
+    const chooseIn = async (label: string) => { await its.button.click(); await its.menu.locator(`[data-label="${label}"]`).click(); await its.menu.waitFor({ state: 'detached' }); };
+    await openList();
+    await chooseIn('learning');
+    assert.deepEqual(await listNow(), ['Learning', 0, 1], at('an empty label chosen in the list stays'));
+    await empty.locator('#header-actions a[href="/oll/random"]').click();
+    assert.match(await attempt(empty), /^OLL \d+$/, at('Random opened from there deals'));
+    assert.equal(await empty.locator('[data-ui="PractisedLabel"]').count(), 0, at('from every case'));
+    await empty.goBack();
+    await its.button.waitFor();
+    await comesTo(listNow, ['All', 57, 0], at('and back in the list, it has every case'));
+    await chooseIn('learning');
+    await empty.reload();
+    await read(empty);
+    await comesTo(listNow, ['All', 57, 0], at('an empty label is not kept by a reload'));
+    // A case given afterwards narrows nothing by itself.
+    await empty.goto(`${BASE}/oll/OLL-33`);
+    await read(empty);
+    await empty.locator('[data-ui="CaseLabelButton"]').click();
+    await empty.locator('[data-ui="CaseLabelMenu"]').getByRole('checkbox', { name: 'Learning' }).click();
+    await openList();
+    assert.deepEqual(await listNow(), ['All', 57, 0], at('a case given to it later does not narrow the list'));
+    await chooseIn('learning');
+    await empty.reload();
+    await read(empty);
+    await comesTo(listNow, ['Learning', 1, 0], at('a label with a case is kept'));
+    // Emptied while the list is open: it stays until the list is opened again.
+    await its.button.click();
+    await its.menu.locator('[data-choose="learning"]').click();
+    await empty.locator('[data-ui="ListHeaderActions.none"]').click();
+    await empty.locator('[data-ui="ListHeaderActions.done"]').click();
+    assert.deepEqual(await listNow(), ['Learning', 0, 1], at('a label emptied in the list stays'));
+    await its.none.getByRole('button', { name: 'Choose cases' }).click();
+    // Meanwhile the list is opened in another tab: here the choosing is over, and nothing goes to the selected cases.
+    const beside = await empty.context().newPage();
+    await beside.goto(`${BASE}/oll`);
+    await read(beside);
+    await comesTo(listNow, ['All', 57, 0], at('the list opened in another tab has every case, so this one too'));
+    assert.deepEqual([await empty.locator('[data-ui="ListHeaderActions.picking"]').count(), await empty.evaluate(() => localStorage.getItem('pll-app:oll-random-selection:v1'))], [0, null], at('and no longer has its cases chosen'));
+    await empty.context().close();
+    // Opened directly, each list and its Random.
+    for (const practice of ['oll', 'pll', 'f2l'] as const) await Promise.all(['', '/random'].map(async (page) => {
+      const where = `/${practice}${page} opened on an empty label`;
+      const one = await open(PHONE, { [VIEW]: JSON.stringify({ [practice]: 'learned' }) });
+      await one.goto(`${BASE}/${practice}${page}`);
+      if (page) {
+        assert.ok(await attempt(one, one.locator('[data-ui="PracticeResult.case"]'), /^.+$/), at(`${where}: a case is dealt`));
+        assert.equal(await one.locator('[data-ui="PractisedLabel"], [data-ui="EmptyLabel"]').count(), 0, at(`${where}: from every case`));
+      } else {
+        await read(one);
+        await comesTo(async () => [await one.locator('[data-ui="NoCases"]').count(), await one.locator('[data-case] a').count()], [0, { oll: 57, pll: 21, f2l: 41 }[practice]], at(`${where}: every case`));
+      }
+      assert.deepEqual(await one.evaluate((key) => [JSON.parse(localStorage.getItem(key)!), Object.keys(localStorage).filter((name) => /selection/.test(name))], VIEW), [{ [practice]: 'all' }, []], at(`${where}: that is what is chosen from then on, and no label is written`));
+      await one.context().close();
+    }));
 
     // A long name is cut before the row wraps: its count and the gear are whole, at the narrowest too.
     const long = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([{ ...OLD, name: 'Cases to turn without looking at the notation by the competition' }]), 'cfop:case-view:v1': '{"oll":"old-1"}' });

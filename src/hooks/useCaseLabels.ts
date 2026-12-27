@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import type { Translator } from '@/hooks/useT';
@@ -19,6 +19,8 @@ const STORES = { f2l: f2lSelectionPresets, oll: ollSelectionPresets, pll: pllSel
 export const labelName = (label: CaseLabel, t: Translator['t']) => (label.id === LEARNING ? t('labels.learning') : label.id === LEARNED ? t('labels.learned') : label.name);
 
 export interface CaseLabels {
+  /** The device's or the account's data is read: the labels have their cases, and `chosen` is what is chosen. */
+  ready: boolean;
   /** Learning and Learned, the 2-look one, the user's own; none has a case until the saved data is read. */
   labels: CaseLabel[];
   /** The one whose cases the list shows and Random deals, as it is now; null: every case (`all`), or those selected without a label. */
@@ -43,6 +45,7 @@ export function useCaseLabels(practice: Practice): CaseLabels {
   const view = ready ? views[practice] : undefined;
   const labels = useMemo(() => caseLabels(practice, records), [practice, records]);
   return useMemo(() => ({
+    ready,
     labels,
     // One deleted since (or another account's) leaves the list as with none chosen.
     chosen: view === undefined ? null : labels.find((label) => label.id === view) ?? null,
@@ -52,5 +55,21 @@ export function useCaseLabels(practice: Practice): CaseLabels {
     create: (name, look, ids) => store.save(name, ids, look).id,
     edit: store.edit,
     remove: store.remove,
-  }), [labels, view, practice, store]);
+  }), [ready, labels, view, practice, store]);
+}
+
+/**
+ * For a list and its Random, as they are opened: a chosen label without a case
+ * gives way to every case, for good (on this device), before anything is
+ * drawn. Only then, and once the labels are read: one chosen or emptied while
+ * the screen is open stays.
+ */
+export function useOpenedWithCases(practice: Practice): void {
+  const { ready, chosen, choose } = useCaseLabels(practice);
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (!ready || opened.current) return;
+    opened.current = true;
+    if (chosen?.ids.length === 0) choose(ALL_CASES);
+  }, [ready, chosen, choose]);
 }

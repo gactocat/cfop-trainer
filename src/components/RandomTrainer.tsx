@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { getPllDefinition } from '@/data/pll-definitions';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { useAlgorithms } from '@/hooks/useAlgorithms';
+import { useOpenedWithCases } from '@/hooks/useCaseLabels';
 import { usePllRandomSelection } from '@/hooks/usePllRandomSelection';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import type { CaseTimes, TimeScope } from '@/lib/practice-log';
@@ -25,6 +26,7 @@ function usePllTimes(scope: TimeScope) {
 
 export function RandomTrainer() {
   const { starredFor } = useAlgorithms();
+  useOpenedWithCases('pll');
   const { selected } = usePllRandomSelection();
   const times = usePllTimes('random');
   return <LastLayerRandomTrainer

@@ -75,6 +75,8 @@ const BUTTON_VARIANT = {
   ghostDanger: 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50',
   /** A secondary button that stays pressed (a penalty set). */
   pressed: 'border border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900',
+  /** A secondary button by which less than everything is shown (a list's label): a grey fill and a line twice as thick, no wider. */
+  narrowed: 'border border-zinc-600 bg-zinc-200 text-zinc-900 ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:text-zinc-50 dark:ring-zinc-300 dark:hover:bg-zinc-600/60',
   /** Deletes or ends something for good. */
   danger: 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-zinc-900 dark:text-rose-300 dark:hover:bg-rose-950/50',
   /** Sign in with Google, in Google's colours for its button (light and dark). */

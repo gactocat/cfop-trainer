@@ -38,7 +38,10 @@ selection, set) stay, because what is stored and reported must not change.
   opening the labels to tick (`CaseLabelButton`).
 - In the row right above a list (`ListTools`): what the list shows, as a menu
   (`ShowLabelMenu`), its button saying the icon, the name and how many cases on
-  every width. A long name is cut with …; the count never is. The menu has
+  every width. A long name is cut with …; the count never is. While the list
+  has less than every case the button is filled grey with a line twice as thick
+  (`narrowed` in `buttonClass`; no colour, as colours mean something, and it
+  reads without them), and a screen reader hears "2 of 57 cases". The menu has
   every case and the labels, and, for those who have some, the selected cases,
   which are not a label and so stand apart; own labels are made and edited
   there.
@@ -52,7 +55,15 @@ colour, an F2L case's slot), which open under it. The header has Random alone:
 it says where one is and where one can go, and what changes the list is right
 above the list (the rule is in [AGENTS.md](../AGENTS.md), Conventions).
 The row is as tall before the device's labels are read as after, and its
-prerendered HTML says All and the full count.
+prerendered HTML says All and the full count, in the plain look.
+
+A list, or Random, opened on a label without a case (from another page, back, a
+reload) shows every case, and All is what is chosen from then on, so a case
+given to the label later narrows nothing by itself (`useOpenedWithCases`). It is
+decided once, when the labels are read: for an account, from the copy on the
+device, or from the server where there is none. An empty label chosen in the
+list, or one emptied there, stays and says so, with Choose cases, until the
+list is opened again.
 
 What is typed as a name is starred in session recordings (`data-private`,
 `privately()`), and never sent as an event ([analytics](analytics.md)).
