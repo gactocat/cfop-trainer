@@ -106,6 +106,7 @@ async function run(type: BrowserType) {
     await comesTo(cards, ['OLL-33', 'OLL-34'], at('and after a reload'));
     await page.locator('#header-actions a[href="/oll/random"]').click();
     assert.equal((await page.locator('[data-ui="PractisedLabel"]').textContent())?.trim(), 'Learning', at('Random says what it draws from'));
+    assert.equal(await page.locator('header [data-ui="PractisedLabel"], #header-actions [data-ui="PractisedLabel"]').count(), 0, at('and not in the header'));
     const solved = new Set<string>();
     for (let i = 0; i < 4; i++) solved.add(await attempt(page));
     assert.ok([...solved].every((name) => ['OLL 33', 'OLL 34'].includes(name)), at(`Random kept to Learning (${[...solved]})`));
@@ -320,6 +321,48 @@ async function run(type: BrowserType) {
       return { height: row.getBoundingClientRect().height, cut: name.scrollWidth > name.clientWidth, count: [count.textContent, count.getBoundingClientRect().right < row.querySelector('[data-ui="ListTools.display"]')!.getBoundingClientRect().left], gear: inside(row.querySelector('[data-ui="ListTools.display"]')!) };
     }), { height: 32, cut: true, count: ['2', true], gear: true }, at('a long name in the row'));
     await long.context().close();
+
+    // A random practice says what it deals from in its gear's row: nothing in it or under it is elsewhere for that, and it goes with the gear as the timer runs.
+    const NAME = 'Cases to turn without looking at the notation by the competition';
+    const deals = async (width: number, trainerMode: string, view: string | null, picked: readonly string[] | null) => {
+      const random = await open({ width, height: 800 }, {
+        [KEY]: JSON.stringify([{ ...OLD, name: NAME }, { ...OLD, id: 'learning', name: 'Learning' }]),
+        'pll-app:practice-settings:v1': JSON.stringify({ trainerMode }),
+        ...(view && { 'cfop:case-view:v1': JSON.stringify({ oll: view }) }), ...(picked && { 'pll-app:oll-random-selection:v1': JSON.stringify(picked) }),
+      });
+      await random.goto(`${BASE}/oll/random`);
+      await random.locator('[data-ui="PracticeToolbar"]').waitFor();
+      await random.locator('twisty-player').first().waitFor({ state: 'attached' });
+      await random.waitForTimeout(300);
+      const seen = await random.evaluate(() => {
+        const box = (one: Element | null) => { const b = one!.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((n) => Math.round(n * 10) / 10); };
+        const label = document.querySelector('[data-ui="PractisedLabel"]'), tools = document.querySelector('[data-ui="PracticeToolbar"]')!, name = label?.querySelector('span:last-child');
+        return {
+          says: label && [label.textContent, label.getAttribute('aria-label')], cut: !!name && name.scrollWidth > name.clientWidth,
+          apart: !label || label.getBoundingClientRect().right <= tools.getBoundingClientRect().left, pressed: !!label?.closest('a, button'),
+          places: [tools.parentElement, tools, document.querySelector('[data-ui="TimerDigits"], [data-ui="ScrambleHead"] section'), document.querySelector('twisty-player')].map(box),
+        };
+      });
+      if (view === 'learning') {
+        await random.keyboard.down('Space');
+        await random.locator('[data-ui="PractisedLabel"]').waitFor({ state: 'hidden' });
+        assert.equal(await random.locator('[data-ui="PracticeToolbar"]').isVisible(), false, at('the label is away while the gear is'));
+        await random.keyboard.up('Space');
+      }
+      await random.context().close();
+      return seen;
+    };
+    for (const width of [320, 390, 1280]) for (const mode of ['standard', 'inverse']) {
+      const where = `${width} px, ${mode}`;
+      const plain = await deals(width, mode, 'all', null);
+      assert.deepEqual([plain.says, plain.apart], [null, true], at(`${where}: with every case, nothing is said`));
+      await Promise.all(([['learning', null, 'Learning'], ['2look-oll', null, '2-Look OLL'], [null, ['OLL-1', 'OLL-2'], 'Selected cases'], ['old-1', null, NAME]] as const).map(async ([view, picked, name]) => {
+        const { says, cut, apart, pressed, places } = await deals(width, mode, view, picked);
+        assert.deepEqual([says, apart, pressed], [[name, `Random: ${name}`], true, false], at(`${where}: Random says it deals from ${name}`));
+        assert.deepEqual(places, plain.places, at(`${where}: with ${name}, the row, its controls, the setup or digits, and the cube stay`));
+        if (name === NAME && width < 1280) assert.ok(cut, at(`${where}: a long name is cut`));
+      }));
+    }
 
     // The row and the cards stand where they were drawn first, on a device with labels and no times (a card grows by its Best line). Until the page is live they are not drawn at all there: a Loader is.
     const moved = await open(PHONE, { [KEY]: JSON.stringify([OLD]) });

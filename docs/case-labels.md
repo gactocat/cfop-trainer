@@ -37,7 +37,10 @@ selection, set) stay, because what is stored and reported must not change.
   every width. A long name is cut with …; the count never is. The menu has
   every case, the labels, and the selected cases, which are not a label and so
   stand apart; own labels are made and edited there.
-- Beside a random practice's title: the label it deals from.
+- In a random practice, at the left end of the row its gear is in, where there
+  is one: the label it deals from, or Selected cases (`PractisedLabel`), after
+  the round's count when each case comes once. Never in the header, where it
+  took the logo's room on a phone.
 
 The row also has the gear of the list's display settings (AUF, the bottom
 colour, an F2L case's slot), which open under it. The header has Random alone:

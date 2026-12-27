@@ -350,6 +350,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
         ? t('detail.caseStats', { best: formatSeconds(caseTimes.best), ao5: formatSeconds(caseTimes.ao5), solves: tn('common.solves', caseTimes.count) })
         : undefined}
       progress={position && t('practice.round.progress', position)}
+      some={selected.size < ids.length}
       recognition={recognitionOn}
       empty={noneSelected && (ofLabel ? <EmptyLabel practice="f2l" /> : (
         <div className="flex flex-col items-center gap-2 text-center text-zinc-500 dark:text-zinc-400">

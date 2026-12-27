@@ -97,16 +97,23 @@ export function NoCases({ picking }: { picking: LabelPicking }) {
   );
 }
 
-/** Beside a random practice's title: the mark and name of the label it draws from. */
-export function PractisedLabel({ practice }: { practice: Practice }) {
+/**
+ * What a random practice deals from, at the left end of the row its gear is
+ * in (not in the header: it is about what the screen shows, and there it took
+ * the logo's room on a phone): the label's mark and name, or that of the cases
+ * selected without one (`some`: not every case is). With every case, nothing.
+ * A fact, not pressed; a long name is cut.
+ */
+export function PractisedLabel({ practice, some }: { practice: Practice; some: boolean }) {
   const { t } = useT();
-  const { chosen } = useCaseLabels(practice);
-  if (!chosen) return null;
-  const name = labelName(chosen, t);
+  const { chosen, all } = useCaseLabels(practice);
+  if (!chosen && (all || !some)) return null;
+  const name = chosen ? labelName(chosen, t) : t('labels.picked');
   return (
-    <span data-ui="PractisedLabel" title={name} {...privately(chosen)} className="flex min-w-0 items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
-      <LabelMark look={chosen} />
-      <span className="sr-only sm:not-sr-only sm:max-w-40 sm:truncate">{name}</span>
+    <span data-ui="PractisedLabel" role="img" aria-label={`${t('common.randomPractice')}: ${name}`} title={name} {...privately(chosen)}
+      className="flex min-w-0 items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-300">
+      {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" />}
+      <span className="truncate">{name}</span>
     </span>
   );
 }

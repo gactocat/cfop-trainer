@@ -212,6 +212,8 @@ export interface PracticeScreensProps {
   progress?: string;
   /** Recognition is timed apart from the solve (only ever with a cube, see timesRecognition). */
   recognition: boolean;
+  /** Random practice deals only some of the cases, by a label or selected without one. */
+  some: boolean;
   /** Random practice with no case ticked: why nothing comes up. */
   empty?: ReactNode;
   /** "Each selected case once" is done. */
@@ -252,7 +254,7 @@ export function PracticeScreens(props: PracticeScreensProps) {
 function PracticeScreensIn(props: PracticeScreensProps) {
   const {
     practice, scope, flavor, state, hold, elapsed, setup, caseSetup, virtual, guided, results,
-    caseStats, progress, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
+    caseStats, progress, some, recognition, empty, roundDone, onNext, onRetry, onStopByHand, onReset,
   } = props;
   const { t } = useT();
   const mounted = useMounted();
@@ -332,7 +334,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       href={`${practiceSessionPath(page)}${mounted ? window.location.search : ''}`}
       // Only once the session has a solve to show.
       show={results.length > 0}
-      lead={<><InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />{scope === 'random' && <PractisedLabel practice={practice} />}</>}
+      lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
     />
   );
 
@@ -347,12 +349,20 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   }
 
   const toolbar = mounted && <PracticeToolbar practice={practice} scope={scope} />;
+  // The other end of the controls' row: where a round is, as wide from its
+  // first case to its last, and what a random practice deals from.
+  const lead = (
+    <div className="flex h-8 min-w-0 items-center gap-2.5">
+      {progress && <span className="shrink-0 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
+      {mounted && scope === 'random' && <PractisedLabel practice={practice} some={some} />}
+    </div>
+  );
   if (empty) {
     return (
       <>
         {header}
         <SolveFrame label={t('practice.screen.case')} cube={null} cubeSize="hidden"
-          head={<ScrambleHead toolbar={toolbar} scramble={undefined} tokens={[]} done={null} />}
+          head={<ScrambleHead toolbar={toolbar} lead={lead} scramble={undefined} tokens={[]} done={null} />}
           tail={<div className="py-16 text-center">{empty}</div>} />
       </>
     );
@@ -387,7 +397,6 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   ) : caseSetup !== null && (
     <VirtualCube key={`${flavor}:${holding}:${wholeSides}`} wholeSides={wholeSides} practice={practice} holding={holding} setupAlg={`${displayRotation(holding)} ${caseSetup}`.trim()} still className="h-full w-full" />
   );
-  const progressLead = progress ? <span className="pt-1.5 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300">{progress}</span> : undefined;
 
   if (screen === 'result') {
     const actions = (
@@ -427,7 +436,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
             <>
               {/* On a large window, where the frame is the window, at the top of the set, as wide as the set. */}
               <div className={`absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 stack:top-[var(--solve-top-in)] ${screen === 'timer' ? 'invisible' : ''}`}>
-                <ScrambleHead toolbar={toolbar} toolbarWidth={cube ? 'caseLook' : 'digits'} lead={progressLead} scramble={undefined} tokens={[]} done={null} />
+                <ScrambleHead toolbar={toolbar} toolbarWidth={cube ? 'caseLook' : 'digits'} lead={lead} scramble={undefined} tokens={[]} done={null} />
               </div>
               <DigitsArea under={null}>
                 <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={toneOf(hold.phase)} />
@@ -499,7 +508,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
                 toolbar={toolbar}
                 // Without a setup (on the virtual cube), as wide as the cube under it.
                 toolbarWidth={scramble === undefined ? 'cube' : 'panel'}
-                lead={progressLead}
+                lead={lead}
                 scramble={scramble}
                 tokens={guided ? guided.plan.tokens : scramble?.split(' ') ?? []}
                 done={flavor === 'smart-setup' && guided ? guided.doneTokens : null}

@@ -7,7 +7,8 @@
 // logo once never showed there), back and forward, and a link between two
 // pages with a header. Every frame is recorded from the move on: the logo
 // shows in the first frame the header does, in its final kind and place,
-// so it never comes late, goes, or jumps.
+// so it never comes late, goes, or jumps. A random practice dealing from a
+// label has the logo it has with every case, in every language.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
@@ -20,6 +21,10 @@ const LISTS: readonly string[] = ['/f2l', '/oll', '/pll'];
 const NO_ROOM = ['/solve/cfop'];
 /** Widths and the logo each shows on every page above (320 px: on the lists). */
 const WIDTHS = [[1440, 'full'], [390, 'icon'], [320, 'icon']] as const;
+/** The random practices, in every language, on a phone: a label chosen in their list takes no room from the logo. */
+const RANDOM = ['en', 'ja', 'de', 'es', 'fr', 'vi', 'th', 'zh-Hans', 'zh-Hant'].flatMap((language) => LISTS.map((list) => ({ language, path: `${list}/random` })));
+/** Whose titles there ("Zufällige OLLs") leave no room for the logo at 390 px, with every case too. */
+const LONG_TITLES = ['de', 'vi'];
 
 /** Per frame: the logo's kind (none with a header and no logo, - with no header) and its box. */
 function recordFrames() {
@@ -131,6 +136,38 @@ try {
     checked++;
   }
   await context.close();
+
+  // Each language and practice apart, a few at a time: 390 px, where the logo is there with every case, and 320 px.
+  const jobs = [390, 320].flatMap((width) => RANDOM.map((one) => ({ width, ...one })));
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const { width, language, path } = job;
+      const logos: string[] = [];
+      for (const label of [null, 'learning']) {
+        const context = await browser.newContext({ viewport: { width, height: 800 } });
+        await context.addInitScript(recordFrames);
+        await context.addInitScript(({ view, language }) => {
+          localStorage.setItem('pll-app:locale:v1', language);
+          for (const [list, ids] of [['f2l', ['F2L-1']], ['oll', ['OLL-1']], ['pll', ['T']]] as const) {
+            localStorage.setItem(`pll-app:${list}-selection-presets:v1`, JSON.stringify([{ id: 'learning', name: 'Learning', ids, createdAt: '2026-12-01T00:00:00.000Z' }]));
+          }
+          if (view) localStorage.setItem('cfop:case-view:v1', JSON.stringify({ f2l: view, oll: view, pll: view }));
+        }, { view: label, language });
+        const page = await context.newPage();
+        await page.goto(BASE + path, { waitUntil: 'networkidle' });
+        // The practice is live, in the language, and deals from the label.
+        await page.waitForFunction((lang) => document.documentElement.lang === lang, language);
+        await page.locator('[data-ui="PracticeToolbar"]').waitFor();
+        if (label) await page.locator('[data-ui="PractisedLabel"]').waitFor();
+        logos.push(logoOf((await frames(page)).at(-1)!));
+        await context.close();
+      }
+      const where = `${path} ${language} ${width}px`;
+      if (width === 390) assert.ok(logos[0].startsWith(LONG_TITLES.includes(language) ? 'none' : 'icon@'), `${where}: with every case the logo is ${logos[0]}`);
+      assert.equal(logos[1], logos[0], `${where}: with a label chosen, the logo should be as with every case`);
+      checked++;
+    }
+  }));
 } finally {
   await browser.close();
 }
