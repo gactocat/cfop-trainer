@@ -84,7 +84,7 @@ export default function RootLayout({
         {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <body className="min-h-full flex flex-col bg-zinc-50 text-body dark:bg-zinc-950">
         <WordsGate>
           <AccountSession />
           <ServiceWorkerRegister />

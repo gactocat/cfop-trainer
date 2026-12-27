@@ -55,8 +55,8 @@ export function SlotCompare({ attempts, measure }: { attempts: readonly SlotAtte
   return (
     <figure data-ui="SlotCompare" className="w-full">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t(`drills.slots.compare.${measure}`)}</span>
-        <span className="flex gap-3 text-zinc-500 dark:text-zinc-400">
+        <span className="font-medium text-body">{t(`drills.slots.compare.${measure}`)}</span>
+        <span className="flex gap-3 text-faint">
           <Key area={FRONT} label={t('drills.slots.front')} />
           <Key area={BACK} label={t('drills.slots.back')} />
         </span>
@@ -66,26 +66,26 @@ export function SlotCompare({ attempts, measure }: { attempts: readonly SlotAtte
           const v = value(f);
           return (
             <div key={f.place} data-ui="SlotCompare.row" data-place={f.place} className="contents">
-              <span translate="no" className="font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-300">{f.place}</span>
+              <span translate="no" className="font-mono text-xs font-semibold text-body">{f.place}</span>
               <div className="h-5 rounded-md bg-zinc-100 dark:bg-zinc-800/70">
                 {v !== null && (
                   <div className={`h-full rounded-md ${isBackSlot(f.place) ? BACK : FRONT}`} style={{ width: v > 0 ? `${Math.max(2, (v / top) * 100)}%` : '3px' }} />
                 )}
               </div>
-              <span translate="no" className="text-right font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-300">{v === null ? '–' : text(f, v)}</span>
+              <span translate="no" className="text-right font-mono text-xs tabular-nums text-body">{v === null ? '–' : text(f, v)}</span>
             </div>
           );
         })}
         {/* The scale under the bars, with its unit. */}
         <span />
-        <div className="relative h-4 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400" aria-hidden>
+        <div className="relative h-4 font-mono text-[10px] tabular-nums text-faint" aria-hidden>
           {ticks.map((tick, i) => (
             <span key={i} className={`absolute ${i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`} style={{ left: `${(tick / top) * 100}%` }}>
               {tenth(tick)}
             </span>
           ))}
         </div>
-        <span className="text-right text-[10px] text-zinc-500 dark:text-zinc-400">{unit}</span>
+        <span className="text-right text-[10px] text-faint">{unit}</span>
       </div>
     </figure>
   );
@@ -107,8 +107,8 @@ export function SlotTrend({ attempts, total }: { attempts: readonly SlotAttempt[
   return (
     <figure data-ui="SlotTrend" className="w-full">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-        <span className="font-medium text-zinc-600 dark:text-zinc-300">{t('drills.slots.trend')}</span>
-        <span className="flex gap-3 text-zinc-500 dark:text-zinc-400">
+        <span className="font-medium text-body">{t('drills.slots.trend')}</span>
+        <span className="flex gap-3 text-faint">
           <Key area={FRONT} label={t('drills.slots.front')} />
           <Key area={BACK} label={t('drills.slots.back')} />
           {anyWrong && <Key area={WRONG} label={t('drills.slots.wrongKey')} />}
@@ -116,7 +116,7 @@ export function SlotTrend({ attempts, total }: { attempts: readonly SlotAttempt[
       </figcaption>
       <div className="flex w-full gap-1.5">
         {/* The scale beside the bars, in seconds, over the bars' own height (h-16, below the room for nothing over them). */}
-        <div className="relative mt-5 h-16 w-6 shrink-0 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400" aria-hidden>
+        <div className="relative mt-5 h-16 w-6 shrink-0 font-mono text-[10px] tabular-nums text-faint" aria-hidden>
           {[top, top / 2, 0].map((tick, i) => (
             <span key={i} className={`absolute right-0 ${i === 0 ? '' : i === 1 ? '-translate-y-1/2' : '-translate-y-full'}`} style={{ top: `${(1 - tick / top) * 100}%` }}>{tenth(tick)}</span>
           ))}
@@ -132,8 +132,8 @@ export function SlotTrend({ attempts, total }: { attempts: readonly SlotAttempt[
                       style={{ height: `${Math.max(6, (seconds(a) / top) * 100)}%` }} />
                   )}
                 </div>
-                <span className="h-4 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}</span>
-                <span translate="no" className="h-3 font-mono text-[9px] leading-3 text-zinc-500 dark:text-zinc-400">{a?.place ?? ''}</span>
+                <span className="h-4 font-mono text-[10px] tabular-nums text-faint">{i + 1}</span>
+                <span translate="no" className="h-3 font-mono text-[9px] leading-3 text-faint">{a?.place ?? ''}</span>
               </div>
             );
           })}

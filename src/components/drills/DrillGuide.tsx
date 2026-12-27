@@ -78,7 +78,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
         <ol className="space-y-0.5">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-2">
-              <span className="w-4 shrink-0 text-right font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}.</span>
+              <span className="w-4 shrink-0 text-right font-mono tabular-nums text-faint">{i + 1}.</span>
               <span className="min-w-0">{keepTerms(step)}</span>
             </li>
           ))}
@@ -96,7 +96,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
 function Row({ row, wide }: { row: GuideRow; wide: boolean }): ReactNode {
   return (
     <div className={`grid grid-cols-subgrid ${wide ? 'col-span-2' : 'sm:col-span-2'}`}>
-      <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm`}>{row.label}</dt>
+      <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-faint text-xs sm:text-sm`}>{row.label}</dt>
       <dd className="min-w-0">{keepTerms(row.text)}</dd>
     </div>
   );

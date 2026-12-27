@@ -28,10 +28,10 @@ function NoteReplies({ replies }: { replies: readonly DevNoteReply[] }) {
     <ul aria-label={t('devNotes.replies')} data-ui="DevNotes.replies" className="mt-3 space-y-2.5 border-l-2 border-zinc-200 pl-3 dark:border-zinc-700">
       {replies.map((reply) => (
         <li key={reply.id} data-ui="DevNotes.reply">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="font-medium text-zinc-700 dark:text-zinc-300">{reply.author}</span> · {format.format(new Date(reply.created_at))}
+          <p className="text-xs text-faint">
+            <span className="font-medium text-body">{reply.author}</span> · {format.format(new Date(reply.created_at))}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-zinc-700 dark:text-zinc-300">{reply.body}</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-body">{reply.body}</p>
         </li>
       ))}
     </ul>
@@ -111,17 +111,17 @@ function NoteRow({ note, replies, people, status, onMoved }: {
           </span>
         )}
       </div>
-      <p className="mt-1 truncate text-xs text-zinc-500 dark:text-zinc-400">
-        {writer ? <><span data-ui="DevNotes.writer" className="font-medium text-zinc-700 dark:text-zinc-300">{writer}</span> · </> : null}
+      <p className="mt-1 truncate text-xs text-faint">
+        {writer ? <><span data-ui="DevNotes.writer" className="font-medium text-body">{writer}</span> · </> : null}
         {when} · <span className="font-mono">{note.page}</span>{part ? <> · <span className="font-mono">{part}</span></> : null}
       </p>
-      <p className="truncate font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+      <p className="truncate font-mono text-[11px] text-faint">
         {note.platform} · {viewport.width}×{viewport.height} · {note.theme} · {note.locale} · {note.app_version.slice(0, 7)}
       </p>
       {note.has_screenshot && <NoteShot id={note.id} />}
       {replies.length > 0 && <NoteReplies replies={replies} />}
       <div className="mt-2 flex items-center justify-end gap-2">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed ? ERROR_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed ? ERROR_TEXT : 'text-faint'}`}>
           {failed ? t('devNotes.changeFailed')
             : status === 'done' && note.status === 'done' && note.resolved_at
               ? (resolver ? t('devNotes.doneBy', { name: resolver, when: format.format(new Date(note.resolved_at)) })
@@ -192,11 +192,11 @@ export function DevNotes() {
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : loaded.notes === null ? (
         <div role="alert">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devNotes.loadFailed')}</p>
+          <p className="text-sm text-secondary">{t('devNotes.loadFailed')}</p>
           <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devNotes.retry')}</button>
         </div>
       ) : notes.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('devNotes.empty')}</p>
+        <p className="text-sm text-secondary">{t('devNotes.empty')}</p>
       ) : (
         <ul className="space-y-2">
           {notes.map((note) => (
@@ -205,7 +205,7 @@ export function DevNotes() {
           ))}
         </ul>
       )}
-      {loaded?.notes?.length === NOTES_PAGE && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('devNotes.more', { count: NOTES_PAGE })}</p>}
+      {loaded?.notes?.length === NOTES_PAGE && <p className="text-xs text-secondary">{t('devNotes.more', { count: NOTES_PAGE })}</p>}
     </div>
   );
 }

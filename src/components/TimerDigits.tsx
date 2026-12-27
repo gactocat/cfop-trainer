@@ -20,9 +20,9 @@ const segments = localFont({
 const TONE: Record<TimerTone | 'replay', string> = {
   held: 'text-rose-600 dark:text-rose-400',
   ready: 'text-emerald-600 dark:text-emerald-400',
-  plain: 'text-zinc-900 dark:text-zinc-50',
+  plain: 'text-body',
   /** A replay's clock on the way, a shade lighter than the time recorded (ReplayClock). */
-  replay: 'text-zinc-500 dark:text-zinc-400',
+  replay: 'text-faint',
 };
 
 // `inherit` takes the size of what holds it (a result's time fitted to its column, SolveScreens).

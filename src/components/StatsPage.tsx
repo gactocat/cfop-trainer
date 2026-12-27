@@ -165,7 +165,7 @@ function Activity() {
       {days && streak ? (
         <>
           <ActivityGrid days={days} today={today} />
-          <p data-ui="StatsActivity.streak" className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <p data-ui="StatsActivity.streak" className="mt-1.5 text-[11px] text-faint">
             {t('stats.activity.streak', { current: tn('stats.days', streak.current), longest: tn('stats.days', streak.longest) })}
           </p>
         </>
@@ -188,7 +188,7 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
       <div className="flex-1">
         <table data-ui="StatsRecords" className="w-full table-fixed lg:h-full">
           <thead>
-            <tr className="h-5 border-b border-zinc-200 text-[11px] font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+            <tr className="h-5 border-b border-zinc-200 text-[11px] font-medium text-faint dark:border-zinc-800">
               <th className="w-1/3 px-2 pb-1 text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
               <th className="px-2 pb-1 text-right font-medium">{t('solve.records.best')}</th>
               <th className="px-2 pb-1 text-right font-medium">{t('stats.last')}</th>
@@ -197,9 +197,9 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
           <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {rows.map((row) => (
               <tr key={row.n}>
-                <th scope="row" className={`${pad} text-left text-sm font-medium text-zinc-700 dark:text-zinc-200`}>{row.n === 1 ? 'Single' : `ao${row.n}`}</th>
-                <td className={`${cell} font-semibold text-zinc-900 dark:text-zinc-50`}>{value(row.n, row.best)}</td>
-                <td className={`${cell} font-medium text-zinc-600 dark:text-zinc-300`}>{value(row.n, row.last)}</td>
+                <th scope="row" className={`${pad} text-left text-sm font-medium text-body`}>{row.n === 1 ? 'Single' : `ao${row.n}`}</th>
+                <td className={`${cell} font-semibold text-body`}>{value(row.n, row.best)}</td>
+                <td className={`${cell} font-medium text-faint`}>{value(row.n, row.last)}</td>
               </tr>
             ))}
           </tbody>
@@ -267,7 +267,7 @@ function Top({ solves }: { solves: readonly Solve[] }) {
 function Empty() {
   const { t } = useT();
   return (
-    <div data-ui="StatsEmpty" className="flex flex-col items-center gap-3 py-16 text-zinc-400 dark:text-zinc-500">
+    <div data-ui="StatsEmpty" className="flex flex-col items-center gap-3 py-16 text-faint">
       <StatsIcon className="size-8" />
       <p className={GUIDE}>{t('stats.empty')}</p>
     </div>

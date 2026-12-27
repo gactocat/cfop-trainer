@@ -93,7 +93,7 @@ function Entry({ id }: { id: HelpId }) {
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
           <p className="break-all font-mono text-sm font-medium">{helpKey(id)}</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{entry.screen} · {entry.ui}</p>
+          <p className="text-xs text-faint">{entry.screen} · {entry.ui}</p>
         </div>
         {!requesting && (
           <span className="flex shrink-0 items-center gap-2">
@@ -107,17 +107,17 @@ function Entry({ id }: { id: HelpId }) {
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {LOCALES.map((locale) => (
           <div key={locale} lang={locale} className="min-w-0">
-            <p className="mb-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{LOCALE_LABELS[locale]}</p>
+            <p className="mb-1 text-[11px] font-medium text-faint">{LOCALE_LABELS[locale]}</p>
             <div className={`${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
               <HelpBody text={helpText(makeTranslator(locale).t, id)} />
             </div>
           </div>
         ))}
       </div>
-      <details className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+      <details className="mt-2 text-xs text-faint">
         <summary className="cursor-pointer select-none">{t('helpTexts.source')}</summary>
         {LOCALES.map((locale) => (
-          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-[11px] text-secondary dark:bg-zinc-800">
             {makeTranslator(locale).t(helpKey(id))}
           </pre>
         ))}
@@ -144,10 +144,10 @@ export function HelpTexts() {
   if (!developer) return null;
   return (
     <div data-ui="HelpTexts" className="mx-auto w-full max-w-3xl space-y-6">
-      <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('helpTexts.count', { count: HELP_IDS.length })}</p>
+      <p className="text-sm text-secondary">{t('helpTexts.count', { count: HELP_IDS.length })}</p>
       {(Object.keys(GROUPS) as Group[]).map((group) => (
         <section key={group} aria-labelledby={`help-${group}`}>
-          <h2 id={`help-${group}`} className="mb-2 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          <h2 id={`help-${group}`} className="mb-2 px-1 text-sm font-semibold text-body">
             {t(GROUPS[group])}
           </h2>
           <ul className="space-y-2">

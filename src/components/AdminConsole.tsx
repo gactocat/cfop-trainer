@@ -47,7 +47,7 @@ const REPORTS_ICON = <Icon><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-6" />
 const SHOW_REPORTS = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
 // A link row's icon, drawn as SettingRow and DialogRow draw theirs.
-const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>;
+const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-faint">{icon}</span>;
 
 // Reset everything (reset-everything.ts): signed in, the account's solves and
 // document are deleted and it is signed out; everything on this device goes.
@@ -81,7 +81,7 @@ function ResetEverything() {
         <AppModal title={t('devMode.reset.confirmTitle')} onClose={() => { if (!busy) setAsking(false); }}>
           {failed
             ? <p role="alert" className={`text-sm ${ERROR_TEXT}`}>{t('devMode.reset.failed')}</p>
-            : <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>}
+            : <p className="text-sm text-secondary">{t('devMode.reset.confirmBody')}</p>}
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="DevModeSettings.resetConfirm" type="button" disabled={busy} className={buttonClass('danger')} onClick={() => void reset()}>
@@ -127,7 +127,7 @@ function OpenCount({ count }: { count: number | null }) {
   if (!count) return null;
   return (
     <span data-ui="DevModeSettings.openCount" className="shrink-0">
-      <span aria-hidden translate="no" className="block min-w-6 rounded-full bg-zinc-200 px-2 text-center text-xs leading-6 font-semibold tabular-nums text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">
+      <span aria-hidden translate="no" className="block min-w-6 rounded-full bg-zinc-200 px-2 text-center text-xs leading-6 font-semibold tabular-nums text-body dark:bg-zinc-700">
         {count}
       </span>
       <span className="sr-only">{tn('console.openCount', count)}</span>
@@ -157,41 +157,41 @@ function DevModeSettings() {
         {rowIcon(DEV_NOTES_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devNotes.title')}</span>
         <OpenCount count={open.notes} />
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 text-faint" />
       </Link>
       <Link href="/inquiries" data-ui="DevModeSettings.inquiries"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(INQUIRIES_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('devInquiries.title')}</span>
         <OpenCount count={open.inquiries} />
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 text-faint" />
       </Link>
       {SHOW_REPORTS && (
         <Link href="/reports" data-ui="DevModeSettings.reports"
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(REPORTS_ICON)}
           <span className="min-w-0 flex-1 text-sm font-medium">{t('reports.title')}</span>
-          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+          <ChevronIcon className="size-4 text-faint" />
         </Link>
       )}
       <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(HELP_TEXTS_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 text-faint" />
       </Link>
       <Link href="/components" data-ui="DevModeSettings.catalog"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(CATALOG_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('catalog.title')}</span>
-        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 text-faint" />
       </Link>
       {enabled && (
         <Link href="/cube-monitor" data-ui="DevModeSettings.cubeMonitor"
           className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
           {rowIcon(CUBE_MONITOR_ICON)}
           <span className="min-w-0 flex-1 text-sm font-medium">{t('cubeMonitor.title')}</span>
-          <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+          <ChevronIcon className="size-4 text-faint" />
         </Link>
       )}
       {enabled && (
@@ -207,7 +207,7 @@ function DevModeSettings() {
             <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1">
               {(['recog', 'exec'] as const).map((part) => (
                 <span key={part} className="flex items-center gap-2">
-                  <span id={`${labelId}-${part}`} className="w-11 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  <span id={`${labelId}-${part}`} className="w-11 text-xs font-medium text-faint">
                     {t(part === 'recog' ? 'solve.stage.recognition' : 'solve.stage.execution')}
                   </span>
                   <Slider values={TIME_PERCENTS} value={timePercents[part]} onChange={(percent) => setTimePercent(part, percent)}
@@ -308,7 +308,7 @@ function ServiceLinks() {
               <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" data-ui="AdminConsole.serviceLink"
                 className={`${buttonClass('secondary', 'sm')} gap-1! px-2!`}>
                 {t(link.label)}
-                <span className="text-zinc-400 dark:text-zinc-500">{EXTERNAL_ICON}</span>
+                <span className="text-faint">{EXTERNAL_ICON}</span>
               </a>
             ))}
           </span>
@@ -322,7 +322,7 @@ function Section({ id, title, children }: { id: string; title: MessageKey; child
   const { t } = useT();
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t(title)}</h2>
+      <h2 id={id} className="mb-2 px-1 text-sm font-semibold text-body">{t(title)}</h2>
       {children}
     </section>
   );

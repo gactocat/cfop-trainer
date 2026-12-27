@@ -395,6 +395,15 @@ nothing on this machine from a fault of the app.
   (`CARD`) and `bg-surface-inset` for a panel (`Panel`) set into the page or
   a card, so nested surfaces differ by a step in both themes. Use them for a
   new card or panel rather than its own `bg-white dark:bg-zinc-900`.
+- Words have three greys by their role on the screen, theme tokens beside
+  them. In doubt, ask in this order: a sentence to read? `text-secondary`
+  (explanations, notes, confirm texts, guiding text). What one came to see, or
+  presses? `text-body` (headings, case names, times, moves, the words on
+  buttons). Neither? `text-faint`, for what goes with a lead that is clear
+  without it (dates, counts, units, category headings, icons, the small figures
+  and moves beside a lead, as in the stage table). No other `text-zinc-…` for
+  words but a state's, listed with its reason in
+  `scripts/verify-text-colours.mts`, which fails on one.
 - Coloured words take a colour only for its meaning, one each, by its name in
   `ui.tsx`: green good or done (`GOOD_TEXT` for a figure, `DONE_TEXT` for
   words), orange a poor result that is no mistake (`BAD_TEXT`), red a mistake,

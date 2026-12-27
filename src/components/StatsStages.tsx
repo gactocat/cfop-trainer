@@ -32,7 +32,7 @@ const Waiting = () => <Loader className="my-0.5 size-4 text-[#43bd89]" />;
 function StageCard({ title, mark, children, ui }: { title: ReactNode; mark?: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string }) {
   return (
     <section data-ui={ui} className={`${CARD} p-3`}>
-      <h3 lang="en" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+      <h3 lang="en" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-body">
         {mark && <StageMark stage={mark} />}
         {title}
       </h3>
@@ -71,7 +71,7 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
 }
 /** A case's mean time to the thousandth, with its unit as the stages table's times have theirs. */
 const caseTime = (ms: number) => `${formatSolveTime(ms, { average: true })}s`;
-const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-zinc-800 dark:text-zinc-100';
+const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-body';
 
 /** A mean with no stage to take it of (every one a skip), as the solve's table shows a TPS without one. */
 const NONE = '-';
@@ -92,7 +92,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
       <div data-ui="StatsStages.table" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
         <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
           <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
-          <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
+          <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
           <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
@@ -106,7 +106,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
               s.skips > 0 && `${t('solve.stage.skip')} ${pct(s.skips / s.count)}`,
             ].filter(Boolean).join(' · ');
             return (
-              <div key={s.stage} role="row" className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-zinc-800 dark:text-zinc-100`}>
+              <div key={s.stage} role="row" className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-body`}>
                 <StageMark stage={s.stage} tall className="absolute inset-y-1.5 left-0" />
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
                   <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
@@ -139,7 +139,7 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   return (
     <section data-ui="StatsStages.recog" className={`${CARD} p-3`}>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 lang="en" className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{t('stats.recogShare')}</h3>
+        <h3 lang="en" className="text-sm font-semibold text-body">{t('stats.recogShare')}</h3>
         <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
       </div>
       <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
@@ -214,7 +214,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
             <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {stats.cross.colours.map(({ colour, share }) => (
-                  <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-200">
+                  <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-body">
                     <CrossColourMark colour={colour} />{pct(share)}
                   </span>
                 ))}

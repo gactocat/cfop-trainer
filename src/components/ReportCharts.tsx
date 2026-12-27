@@ -20,7 +20,7 @@ export const ACCENT_BG = 'bg-emerald-600 dark:bg-[#43bd89]';
 const GREY_FILL = 'fill-zinc-300 dark:fill-zinc-700';
 const GREY_HOVER = 'fill-zinc-400 dark:fill-zinc-500';
 const GRID = 'stroke-zinc-200 dark:stroke-zinc-800';
-const AXIS_TEXT = 'fill-zinc-500 text-[10px] dark:fill-zinc-400';
+const AXIS_TEXT = 'fill-faint text-[10px]';
 const RING = 'stroke-white dark:stroke-zinc-900';
 
 /** A figure as the report gives it: up to one decimal, in the reader's digits. */
@@ -51,7 +51,7 @@ const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000;
 const FLAT_SHARE = 0.05;
 
 const CHANGE_LOOK = {
-  flat: 'text-zinc-500 dark:text-zinc-400',
+  flat: 'text-faint',
   better: 'text-emerald-700 dark:text-emerald-400',
   worse: 'text-rose-600 dark:text-rose-400',
 } as const;
@@ -249,11 +249,11 @@ export function BreakdownBars({ rows, unit }: { rows: { label: string; value: nu
     <dl data-ui="Reports.breakdownBars" className="grid grid-cols-[fit-content(max(10rem,60%))_minmax(1.5rem,1fr)_max-content] items-center gap-x-2.5 gap-y-1.5 text-[13px]">
       {rows.map((row, i) => (
         <div key={i} className="contents">
-          <dt className="wrap-anywhere text-zinc-700 dark:text-zinc-300"><BreakdownLabel label={row.label} /></dt>
+          <dt className="wrap-anywhere text-body"><BreakdownLabel label={row.label} /></dt>
           <dd className="h-2.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800" title={`${row.label}: ${figure(row.value, unit)}`}>
             <div className={`h-full rounded-full ${ACCENT_BG}`} style={{ width: most > 0 ? `${Math.max(row.value > 0 ? 2 : 0, (row.value / most) * 100)}%` : 0 }} />
           </dd>
-          <dd translate="no" className="min-w-6 whitespace-nowrap text-right font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{figure(row.value, unit)}</dd>
+          <dd translate="no" className="min-w-6 whitespace-nowrap text-right font-mono text-xs tabular-nums text-body">{figure(row.value, unit)}</dd>
         </div>
       ))}
     </dl>
@@ -271,9 +271,9 @@ export function FunnelBands({ steps }: { steps: { label: string; value: number; 
         return (
           <li key={i}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
-              <span className="min-w-0 text-zinc-700 dark:text-zinc-300">{step.label}</span>
-              <span translate="no" className="shrink-0 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                <span className="font-semibold text-zinc-900 dark:text-zinc-50">{figure(step.value, step.unit)}</span>
+              <span className="min-w-0 text-body">{step.label}</span>
+              <span translate="no" className="shrink-0 font-mono text-xs tabular-nums text-faint">
+                <span className="font-semibold text-body">{figure(step.value, step.unit)}</span>
                 {i > 0 && first > 0 && <> · {Math.round(share * 100)}%</>}
               </span>
             </div>
@@ -331,11 +331,11 @@ export function TrendChart({ series, unit, released, baseline, label }: {
   const ends = series.length > 1 ? [0, series.length - 1] : [0];
   return (
     <div data-ui="Reports.trend" className="w-full">
-      <p className="flex h-5 items-baseline justify-between gap-3 text-[11px] text-zinc-500 dark:text-zinc-400" aria-live="polite">
+      <p className="flex h-5 items-baseline justify-between gap-3 text-[11px] text-faint" aria-live="polite">
         {point && (
           <>
-            <span translate="no" className="font-medium tabular-nums text-zinc-700 dark:text-zinc-200">{short(point.date)}</span>
-            <span translate="no" className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{figure(point.value, unit)}</span>
+            <span translate="no" className="font-medium tabular-nums text-body">{short(point.date)}</span>
+            <span translate="no" className="font-mono text-xs font-semibold tabular-nums text-body">{figure(point.value, unit)}</span>
           </>
         )}
       </p>
@@ -372,7 +372,7 @@ export function TrendChart({ series, unit, released, baseline, label }: {
         )}
       </div>
       {/* The key: the figure's line, the baseline and the release, named under the chart rather than over the line. */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-faint">
         <span className="inline-flex items-center gap-1.5"><span className={`h-0.5 w-3 rounded-full ${ACCENT_BG}`} />{label}</span>
         {baseline && (
           <span className="inline-flex items-center gap-1.5">

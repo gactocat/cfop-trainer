@@ -121,7 +121,7 @@ export type CrossPlay = ReturnType<typeof useCrossPlay>;
 
 const CROSS_ICON = <Icon><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></Icon>;
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 const HEAD = `text-[11px] font-medium @sm:text-xs ${MUTED}`;
 
 /** Crosses there are: one for each colour. */
@@ -190,11 +190,11 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
                       </button>
                     </span>
                     <span role="cell">{cross.colour && <CrossColourMark colour={cross.colour} className="size-3.5" />}</span>
-                    <span role="cell" data-ui="OptimalCross.moves" translate="no" className="min-w-0 truncate font-mono text-[13px] text-zinc-800 sm:text-sm dark:text-zinc-100">
+                    <span role="cell" data-ui="OptimalCross.moves" translate="no" className="min-w-0 truncate font-mono text-[13px] text-body sm:text-sm">
                       {cross.rotation && <span className={MUTED}>{cross.rotation} </span>}
                       {cross.moves.join(' ')}
                     </span>
-                    <span role="cell" className="text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-800 sm:text-sm dark:text-zinc-100">{cross.moves.length}</span>
+                    <span role="cell" className="text-right font-mono text-[13px] font-semibold tabular-nums text-body sm:text-sm">{cross.moves.length}</span>
                   </>
                 )}
               </div>

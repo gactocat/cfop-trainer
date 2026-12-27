@@ -22,7 +22,7 @@ const CHECK = <Icon className="size-3.5"><path d="M20 6 9 17l-5-5" /></Icon>;
 function Dialog({ children, title = 'スマートキューブ' }: { children: ReactNode; title?: string }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/40">
-      <div data-ui="AppModal" className="mx-auto mt-[max(1rem,8dvh)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+      <div data-ui="AppModal" className="mx-auto mt-[max(1rem,8dvh)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 text-body shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
         <TitleBar title={title} onClose={() => {}} />
         <div className="space-y-3 p-4 text-sm">{children}</div>
       </div>
@@ -37,14 +37,14 @@ function Band({ title, summary, open: initial = false, children }: { title: stri
     <div className="w-full rounded-2xl border border-zinc-200 bg-surface-inset text-left dark:border-zinc-800">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left sm:px-4">
         <span className="min-w-0 flex-1 text-sm leading-5">
-          <span className="mr-2 inline-flex items-center gap-1.5 align-top font-semibold text-zinc-700 dark:text-zinc-300">
-            <span className="text-zinc-500 dark:text-zinc-400">{BOOK_ICON}</span>{title}
+          <span className="mr-2 inline-flex items-center gap-1.5 align-top font-semibold text-body">
+            <span className="text-faint">{BOOK_ICON}</span>{title}
           </span>
-          {!open && <span className="text-zinc-600 dark:text-zinc-400">{summary}</span>}
+          {!open && <span className="text-secondary">{summary}</span>}
         </span>
-        <ChevronIcon className={`size-4 shrink-0 text-zinc-500 dark:text-zinc-400 ${open ? '-rotate-90' : 'rotate-90'}`} />
+        <ChevronIcon className={`size-4 shrink-0 text-faint ${open ? '-rotate-90' : 'rotate-90'}`} />
       </button>
-      {open && <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-zinc-700 sm:px-4 sm:pb-4 dark:text-zinc-300">{children}</div>}
+      {open && <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-secondary sm:px-4 sm:pb-4">{children}</div>}
     </div>
   );
 }
@@ -54,7 +54,7 @@ function Steps({ steps }: { steps: ReactNode[] }) {
     <ol className="space-y-1.5">
       {steps.map((step, i) => (
         <li key={i} className="flex gap-2">
-          <span className="w-4 shrink-0 text-right font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}.</span>
+          <span className="w-4 shrink-0 text-right font-mono tabular-nums text-faint">{i + 1}.</span>
           <div className="min-w-0 flex-1 space-y-1">{step}</div>
         </li>
       ))}
@@ -78,11 +78,11 @@ function MacField({ value, note }: { value: string; note: 'empty' | 'match' | 'm
       <div className="flex gap-2">
         <label className={`${INPUT} flex items-center gap-0 font-mono focus-within:ring-2 focus-within:ring-emerald-500`}>
           <input defaultValue={value} placeholder="AB:12:CD:34" spellCheck={false} className="w-0 min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-600" />
-          <span className="text-zinc-500 dark:text-zinc-400">:B5:F0</span>
+          <span className="text-faint">:B5:F0</span>
         </label>
         <button type="button" className={buttonClass('primary')}>接続</button>
       </div>
-      <p className={`flex h-4 items-center gap-1 text-xs ${note === 'match' ? DONE_TEXT : note === 'mismatch' ? NOTICE_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
+      <p className={`flex h-4 items-center gap-1 text-xs ${note === 'match' ? DONE_TEXT : note === 'mismatch' ? NOTICE_TEXT : 'text-faint'}`}>
         {note === 'match' && CHECK}
         {note === 'empty' ? 'B5:F0 は名前から入れてあります' : note === 'match' ? '形も末尾も合っています' : '末尾が名前 (B5F0) と合いません'}
       </p>
@@ -116,8 +116,8 @@ function FindGuide({ os, open }: { os: Os; open: boolean }) {
         ]} />
       )}
       {way === 'app' && <p>iPhone の CFOP Trainer アプリでこのキューブをつなぐと、スマートキューブの画面に MAC アドレスがコピーのボタンつきで出ます。</p>}
-      {way === 'scan' && os === 'android' && <p className="text-xs text-zinc-500 dark:text-zinc-400">開けないときは、nRF Connect などの Bluetooth のアプリでも名前の横に出ます。</p>}
-      {way === 'scan' && os === 'mac' && <p className="text-xs text-zinc-500 dark:text-zinc-400">Mac ではこの画面の Address は本物ではありません。「自動で読む」を使ってください。</p>}
+      {way === 'scan' && os === 'android' && <p className="text-xs text-secondary">開けないときは、nRF Connect などの Bluetooth のアプリでも名前の横に出ます。</p>}
+      {way === 'scan' && os === 'mac' && <p className="text-xs text-secondary">Mac ではこの画面の Address は本物ではありません。「自動で読む」を使ってください。</p>}
     </Band>
   );
 }
@@ -129,7 +129,7 @@ function Now() {
     <Dialog>
       <SettingsGroup>
         <CubeRow detail="接続するには MAC アドレスを入力してください。" action={<button type="button" className={sm('primary')}>キューブを接続</button>} />
-        <SettingRow label="キューブの状態"><span className="flex items-center gap-3"><span className="text-zinc-600 dark:text-zinc-300">-</span><button type="button" disabled className={sm('secondary')}>そろった状態にする</button></span></SettingRow>
+        <SettingRow label="キューブの状態"><span className="flex items-center gap-3"><span className="text-body">-</span><button type="button" disabled className={sm('secondary')}>そろった状態にする</button></span></SettingRow>
       </SettingsGroup>
       <SettingsGroup>
         <SettingRow label="MAC アドレス" stacked>
@@ -138,7 +138,7 @@ function Now() {
               <input placeholder="AB:12:CD:34:EF:56" className={`${INPUT} font-mono`} />
               <button type="button" className={buttonClass('primary')}>接続</button>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">MAC アドレスの調べ方</p>
+            <p className="text-xs text-faint">MAC アドレスの調べ方</p>
             <Segmented label="調べ方" value={way} onChange={setWay} options={[{ value: 'auto', label: '自動で読む' }, { value: 'app', label: 'iOS アプリ' }]} />
           </div>
         </SettingRow>
@@ -172,7 +172,7 @@ function ProposalB({ resume }: { resume: boolean }) {
         <SettingsGroup>
           <SettingRow label="自動で読む準備ができました" detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}Chrome がキューブの MAC を読めます</span>} />
           <div className="flex flex-col items-center gap-3 px-4 py-5">
-            <p className="text-center text-zinc-600 dark:text-zinc-300">キューブを回して起こしてから、つないでください。</p>
+            <p className="text-center text-secondary">キューブを回して起こしてから、つないでください。</p>
             <button type="button" className={buttonClass('primary', 'lg')}>{NAME} をつなぐ</button>
           </div>
         </SettingsGroup>
@@ -190,7 +190,7 @@ function ProposalB({ resume }: { resume: boolean }) {
             <p key="2">光っている項目を Enabled にする</p>,
             <p key="3">flags の画面の下に出る「Relaunch」で Chrome を開き直す。このページに戻ります</p>,
           ]} />
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">実験的な機能の切り替えです。いつでも Default に戻せます。</p>
+          <p className="text-xs text-secondary">実験的な機能の切り替えです。いつでも Default に戻せます。</p>
         </div>
       </SettingsGroup>
       <div className="flex justify-center">
@@ -214,7 +214,7 @@ function Stepper({ at }: { at: 1 | 2 | 3 }) {
   return (
     <ol className="flex items-center justify-center gap-2 text-xs">
       {names.map((name, i) => (
-        <li key={name} className={`flex items-center gap-1.5 ${i + 1 === at ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <li key={name} className={`flex items-center gap-1.5 ${i + 1 === at ? 'font-medium text-body' : 'text-faint'}`}>
           <span className={`flex size-5 items-center justify-center rounded-full border text-[11px] ${i + 1 < at ? 'border-emerald-600 bg-emerald-600 text-white' : i + 1 === at ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
             {i + 1 < at ? CHECK : i + 1}
           </span>
@@ -238,7 +238,7 @@ function ProposalC({ connected }: { connected: boolean }) {
             <span className="text-sm"><BatteryLevel level={80} labelled /></span>
           </SettingRow>
           <div className="flex flex-col items-center gap-2 px-4 py-5">
-            <p className="text-zinc-600 dark:text-zinc-300">どこか 1 面を回してみてください</p>
+            <p className="text-secondary">どこか 1 面を回してみてください</p>
             <p translate="no" className="font-mono text-2xl tracking-wide">R U R&apos;</p>
             <p className={`flex items-center gap-1 text-xs ${DONE_TEXT}`}>{CHECK}回したとおりに届いています</p>
           </div>
@@ -250,16 +250,16 @@ function ProposalC({ connected }: { connected: boolean }) {
   return (
     <Dialog>
       <Stepper at={1} />
-      <p className="text-center text-zinc-600 dark:text-zinc-300">どのキューブをつなぎますか</p>
+      <p className="text-center text-secondary">どのキューブをつなぎますか</p>
       <div className="grid gap-2">
         {BRANDS.map((brand) => (
           <button key={brand.name} type="button" className="press-shrink flex min-h-12 items-center gap-3 rounded-xl border border-zinc-200 bg-surface px-4 py-2 text-left dark:border-zinc-800">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{brand.name}</span>
-              <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{brand.models}</span>
+              <span className="block truncate text-xs text-faint">{brand.models}</span>
             </span>
             {brand.mac && <MarkChip>MAC が 1 回要る</MarkChip>}
-            <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
+            <ChevronIcon className="size-4 shrink-0 text-faint" />
           </button>
         ))}
       </div>

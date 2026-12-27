@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 export interface Segment { value: number; className: string }
 export interface KeyItem { label: string; className: string }
 
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 
 /** Ticks from 0 to at least `max` in steps of 1, 2 or 5 (times a power of ten), at most five steps. */
 export function scaleTicks(max: number): number[] {
@@ -42,7 +42,7 @@ function Legend({ items }: { items: readonly KeyItem[] }) {
 function Caption({ title, legend }: { title: string; legend: readonly KeyItem[] }) {
   return (
     <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-      <span className="font-medium text-zinc-600 dark:text-zinc-300">{title}</span>
+      <span className="font-medium text-body">{title}</span>
       <Legend items={legend} />
     </figcaption>
   );
@@ -81,7 +81,7 @@ export function ColumnChart({ title, legend, places, columns, ui, max = 0 }: {
               const column = columns[i];
               return (
                 <div key={i} data-ui={`${ui}.place`} className="flex min-w-0 flex-col items-center gap-1">
-                  <span translate="no" className="h-4 truncate font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">{column?.text ?? ''}</span>
+                  <span translate="no" className="h-4 truncate font-mono text-[11px] tabular-nums text-body">{column?.text ?? ''}</span>
                   <div className="relative h-24 w-full overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800/70">
                     {ticks.slice(1, -1).map((tick) => (
                       <span key={tick} className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-700/70" style={{ bottom: `${(tick / top) * 100}%` }} />
@@ -134,7 +134,7 @@ export function RowChart({ title, legend, rows, unit, ui, max }: {
       <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5">
         {rows.map((row) => (
           <div key={row.key} data-ui={`${ui}.row`} className="col-span-full grid grid-cols-subgrid items-center">
-            <span className={`flex items-center gap-1.5 text-xs ${row.strong ? 'font-semibold text-zinc-800 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-300'}`}>{row.label}</span>
+            <span className={`flex items-center gap-1.5 text-xs text-body ${row.strong ? 'font-semibold' : ''}`}>{row.label}</span>
             <div className="relative h-4 w-full overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800/70">
               {ticks.slice(1, -1).map((tick) => (
                 <span key={tick} className="absolute inset-y-0 border-l border-zinc-200 dark:border-zinc-700/70" style={{ left: `${(tick / top) * 100}%` }} />
@@ -145,7 +145,7 @@ export function RowChart({ title, legend, rows, unit, ui, max }: {
                 ))}
               </div>
             </div>
-            <span translate="no" className={`min-w-8 text-right font-mono text-xs tabular-nums ${row.strong ? 'font-semibold text-zinc-800 dark:text-zinc-100' : 'text-zinc-700 dark:text-zinc-300'}`}>{row.text}</span>
+            <span translate="no" className={`min-w-8 text-right font-mono text-xs tabular-nums text-body ${row.strong ? 'font-semibold' : ''}`}>{row.text}</span>
           </div>
         ))}
         {/* The scale under the bars. */}

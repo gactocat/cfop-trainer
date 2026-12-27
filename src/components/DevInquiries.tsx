@@ -24,7 +24,7 @@ function ContextList({ context }: { context: Inquiry['context'] }) {
   // In the form's order (the database keeps jsonb keys in its own).
   const entries = Object.entries(context ?? {}).filter(([, value]) => value !== undefined)
     .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
-  if (entries.length === 0) return <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('devInquiries.noContext')}</p>;
+  if (entries.length === 0) return <p className="text-xs text-secondary">{t('devInquiries.noContext')}</p>;
   const show = (value: unknown) => {
     if (typeof value === 'string') return value;
     if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join('\n');
@@ -39,8 +39,8 @@ function ContextList({ context }: { context: Inquiry['context'] }) {
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-[11px]">
       {entries.map(([key, value]) => <div key={key} className="contents">
-        <dt className="text-zinc-500 dark:text-zinc-400">{key}</dt>
-        <dd className="whitespace-pre-line break-words text-zinc-700 dark:text-zinc-300">{show(value)}</dd>
+        <dt className="text-faint">{key}</dt>
+        <dd className="whitespace-pre-line break-words text-body">{show(value)}</dd>
       </div>)}
     </dl>
   );
@@ -81,27 +81,27 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
   };
   return (
     <li data-ui="DevInquiries.inquiry" className={`${CARD} px-4 py-3`}>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        <span className="font-medium text-zinc-700 dark:text-zinc-300">{category}</span> · {format.format(new Date(inquiry.created_at))}
+      <p className="text-xs text-faint">
+        <span className="font-medium text-body">{category}</span> · {format.format(new Date(inquiry.created_at))}
         {status === 'done' && inquiry.handled_at ? <> · {t('devInquiries.doneAt', { when: format.format(new Date(inquiry.handled_at)) })}</> : null}
       </p>
       <p className="mt-1.5 whitespace-pre-wrap break-words text-sm">{inquiry.message}</p>
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
-        <dt className="text-zinc-500 dark:text-zinc-400">{t('contact.replyTo')}</dt>
-        <dd className="break-all">{inquiry.reply_email ?? <span className="text-zinc-500 dark:text-zinc-400">{t('devInquiries.noReplyTo')}</span>}</dd>
-        <dt className="text-zinc-500 dark:text-zinc-400">{t('devInquiries.account')}</dt>
-        <dd className="break-all font-mono">{inquiry.user_id ?? <span className="font-sans text-zinc-500 dark:text-zinc-400">{t('devInquiries.guest')}</span>}</dd>
+        <dt className="text-faint">{t('contact.replyTo')}</dt>
+        <dd className="break-all">{inquiry.reply_email ?? <span className="text-faint">{t('devInquiries.noReplyTo')}</span>}</dd>
+        <dt className="text-faint">{t('devInquiries.account')}</dt>
+        <dd className="break-all font-mono">{inquiry.user_id ?? <span className="font-sans text-faint">{t('devInquiries.guest')}</span>}</dd>
       </dl>
       <details className="mt-2">
-        <summary className="press-dim cursor-pointer text-xs font-medium text-zinc-600 dark:text-zinc-300">{t('devInquiries.context')}</summary>
+        <summary className="press-dim cursor-pointer text-xs font-medium text-body">{t('devInquiries.context')}</summary>
         <div className="mt-1.5"><ContextList context={inquiry.context} /></div>
       </details>
-      <label className="mt-3 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{t('devInquiries.note')}
+      <label className="mt-3 block text-xs font-medium text-body">{t('devInquiries.note')}
         <textarea rows={2} maxLength={4000} value={note} disabled={busy}
           onChange={(event) => { setNote(event.target.value); setNoteState('idle'); }} className={`${TEXTAREA} mt-1 font-normal`} />
       </label>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed || noteState === 'failed' ? ERROR_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed || noteState === 'failed' ? ERROR_TEXT : 'text-faint'}`}>
           {failed || noteState === 'failed' ? t('devInquiries.changeFailed') : noteState === 'saved' ? t('devInquiries.noteSaved') : ''}
         </span>
         {note.trim() !== savedNote && (
@@ -157,11 +157,11 @@ export function DevInquiries() {
         <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
       ) : loaded.inquiries === null ? (
         <div role="alert">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devInquiries.loadFailed')}</p>
+          <p className="text-sm text-secondary">{t('devInquiries.loadFailed')}</p>
           <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devInquiries.retry')}</button>
         </div>
       ) : inquiries.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('devInquiries.empty')}</p>
+        <p className="text-sm text-secondary">{t('devInquiries.empty')}</p>
       ) : (
         <ul className="space-y-2">
           {inquiries.map((inquiry) => (
@@ -170,7 +170,7 @@ export function DevInquiries() {
           ))}
         </ul>
       )}
-      {loaded?.inquiries?.length === INQUIRIES_PAGE && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('devInquiries.more', { count: INQUIRIES_PAGE })}</p>}
+      {loaded?.inquiries?.length === INQUIRIES_PAGE && <p className="text-xs text-secondary">{t('devInquiries.more', { count: INQUIRIES_PAGE })}</p>}
     </div>
   );
 }

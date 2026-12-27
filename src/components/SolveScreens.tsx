@@ -361,7 +361,7 @@ const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-z
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (
-    <p data-ui="ScrambleMoves" translate="no" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-zinc-900 sm:text-base dark:text-zinc-50 ${MOVES_FLOOR}`}>
+    <p data-ui="ScrambleMoves" translate="no" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-body sm:text-base ${MOVES_FLOOR}`}>
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
@@ -452,7 +452,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
           className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
           <div data-press-near aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
-              failed ? <p className="text-center text-base text-zinc-500 dark:text-zinc-400">{t('solve.scramble.failed')}</p>
+              failed ? <p className="text-center text-base text-secondary">{t('solve.scramble.failed')}</p>
                 : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
             )}
           </div>
@@ -503,7 +503,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   const call = face.kind === 'inspection' ? inspectionCall(Math.max(0, now - face.since), inspectionSeconds) : null;
   const under = face.kind === 'inspection'
     ? call !== null && <span className={NOTICE_TEXT}>{t('solve.inspection.call', { seconds: call })}</span>
-    : face.kind === 'zero' && inspection !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
+    : face.kind === 'zero' && inspection !== null && <span className="text-faint">{t('solve.timer.inspection', { seconds: inspectionText })}</span>;
   // The count is named over it (the label of a figure), in a line kept
   // while the timer runs, so the digits stay where they are. The name grows
   // with the digits (larger from sm), as large beside them as on a phone.
@@ -972,7 +972,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     invite: !touched && resting && step === 0, stage: crossOn ? null : stage, timed: !crossOn, seek,
     prevStage: crossOn ? undefined : prevStage, nextStage: crossOn ? undefined : nextStage, speed, setSpeed, pace,
     over: crossOn ? (
-      <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+      <span className="flex items-center gap-1.5 text-faint">
         {t(STAGE_LABEL.cross)}
         {crossPlay!.colour && <CrossColourMark colour={crossPlay!.colour} className="size-3.5" />}
       </span>
@@ -1162,7 +1162,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
             <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
               <DigitsArea room={false} under={(
                 <>
-                  {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">({formatTimerTime(record.ms)})</span>}
+                  {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-faint">({formatTimerTime(record.ms)})</span>}
                   {/* Judged, the averages as of the solve (beside a DNF's time measured). */}
                   {evaluation && (
                     <span className={record.penalty === 'dnf' ? 'ml-3' : ''}><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></span>

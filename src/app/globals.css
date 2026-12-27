@@ -294,6 +294,17 @@ main:has([data-ui="SolveFrame"]) {
      in, and its own cards and rows as a step above it, in both themes. */
   --surface: var(--color-white);
   --surface-inset: color-mix(in oklab, var(--color-zinc-100) 70%, transparent);
+  /* The three greys of words, by their role on the screen. In doubt, ask in
+     this order: a sentence to read? text-secondary (explanations, notes,
+     confirm texts, guiding text). What one came to see, or presses?
+     text-body (headings, names, times, moves, the words on buttons).
+     Neither? text-faint: it goes with a lead that is clear without it
+     (dates, counts, units, category headings, icons, the small figures and
+     moves beside a lead). No other grey for words but a state's
+     (scripts/verify-text-colours.mts has the list). */
+  --body: var(--color-zinc-900);
+  --secondary: var(--color-zinc-600);
+  --faint: var(--color-zinc-500);
   color-scheme: light;
 }
 
@@ -302,6 +313,9 @@ main:has([data-ui="SolveFrame"]) {
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-inset: var(--surface-inset);
+  --color-body: var(--body);
+  --color-secondary: var(--secondary);
+  --color-faint: var(--faint);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -313,6 +327,9 @@ main:has([data-ui="SolveFrame"]) {
        is darker than the card around it and lighter than the page. */
     --surface: var(--color-zinc-900);
     --surface-inset: #101012;
+    --body: var(--color-zinc-50);
+    --secondary: var(--color-zinc-300);
+    --faint: var(--color-zinc-400);
     color-scheme: dark;
 }
 

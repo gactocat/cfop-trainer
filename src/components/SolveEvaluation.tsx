@@ -259,13 +259,13 @@ export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average 
       {items.map(([name, average]) => {
         if (!average) return null;
         const value = (
-          <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">{formatSolveTime(average.ms, { average: true })}</span>
+          <span className="font-mono tabular-nums text-body">{formatSolveTime(average.ms, { average: true })}</span>
         );
         return (
           <span key={name} className="flex items-baseline gap-1">
-            <span className="font-medium text-zinc-400 dark:text-zinc-500">{name}</span>
+            <span className="font-medium text-faint">{name}</span>
             {average.best ? (
-              <BestValue ui={`ResultTime.${name}Best`} className="text-zinc-500 dark:text-zinc-400">
+              <BestValue ui={`ResultTime.${name}Best`} className="text-body">
                 {value}
               </BestValue>
             ) : value}

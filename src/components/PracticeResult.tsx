@@ -166,9 +166,9 @@ function usePlayer(replay: PracticeReplay): Player {
 /** A move's notation on a timeline: lit while the cube is at it, amber when not in the algorithm. */
 export function moveTone(player: Player, i: number): string {
   const m = player.replay.moves[i];
-  if (i === player.current) return m.extra ? `font-semibold ${NOTICE_TEXT}` : 'font-semibold text-zinc-900 dark:text-zinc-50';
+  if (i === player.current) return m.extra ? `font-semibold ${NOTICE_TEXT}` : 'font-semibold text-body';
   if (m.extra) return 'text-amber-700/80 dark:text-amber-300/80';
-  return 'text-zinc-500 dark:text-zinc-400';
+  return 'text-faint';
 }
 
 // --- Shared parts
@@ -195,11 +195,11 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
   let made = 0;
   for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
   return (
-    <p translate="no" className={`font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400 ${className}`}>
+    <p translate="no" className={`font-mono text-xs leading-5 break-words text-faint ${className}`}>
       {replay.expected.map((move, i) => (
         <span key={i}>
           {i > 0 && ' '}
-          <span className={follow && player.current >= 0 && i === made - 1 ? 'text-zinc-900 transition-colors dark:text-zinc-50' : 'transition-colors'}>{move}</span>
+          <span className={follow && player.current >= 0 && i === made - 1 ? 'text-body transition-colors' : 'transition-colors'}>{move}</span>
         </span>
       ))}
     </p>
@@ -249,8 +249,8 @@ function Controls({ player }: { player: Player }) {
         after={end(last, step >= last, t('solve.steps.last'), <SkipIcon />)}>
         <PlayButton player={player} />
       </StepButtons>
-      <p aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-        <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{step}</span>/<span className="text-[10px]">{last}</span>
+      <p aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-faint">
+        <span className="text-sm font-medium text-body">{step}</span>/<span className="text-[10px]">{last}</span>
       </p>
     </div>
   );
@@ -393,7 +393,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 
 
 /** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
-const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-sm leading-5 font-semibold text-zinc-800 dark:text-zinc-100">{name}</p>;
+const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-sm leading-5 font-semibold text-body">{name}</p>;
 
 /** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
 const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
@@ -443,7 +443,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">
             <CaseName name={result.name} />
-            <p translate="no" className="mt-1 font-mono text-xs leading-5 break-words text-zinc-500 dark:text-zinc-400">{result.solution}</p>
+            <p translate="no" className="mt-1 font-mono text-xs leading-5 break-words text-faint">{result.solution}</p>
           </div>
         </div>
       </Panel>

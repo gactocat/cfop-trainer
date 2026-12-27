@@ -113,7 +113,7 @@ const NAME = 'text-sm font-medium max-[360px]:text-[13px] group-data-[fit=2]/sta
 /** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
 const TIME = `${CELL} text-[13px] font-semibold max-[360px]:text-xs sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px] group-data-[fit=2]/stages:text-xs`;
 /** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-zinc-500 max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] group-data-[fit=2]/stages:text-[10px] dark:text-zinc-400`;
+const NUM = `${CELL} text-[11px] text-faint max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] group-data-[fit=2]/stages:text-[10px]`;
 /** Execution, the last figure: under 375 px a little apart from recognition's, both times, so the two never read as one. */
 const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px] group-data-[fit=1]/stages:pl-0.5 group-data-[fit=2]/stages:pl-[3px]';
 /** The case's badge beside a name, tighter on the narrowest phones. */
@@ -124,7 +124,7 @@ const NAME_ROOM = 'pl-0.5 max-[360px]:pl-0 group-data-[fit=2]/stages:pl-0';
 const BOX = 'group/stages @container -mx-2 overflow-x-auto overflow-y-hidden px-2';
 /** The panel around the table, its padding a step thinner on a narrow phone. */
 const STAGES_PANEL = 'max-[375px]:p-2.5';
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 /**
  * The moves, a count of one or two digits under a wider name, centred under
  * it: right-aligned, they sat against the TPS beside them, a gap less than a
@@ -240,8 +240,8 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
-        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('solve.stage.recognition')}</span>
-        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
+        <span className="text-[11px] font-medium text-faint">{t('solve.stage.recognition')}</span>
+        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
           {split.recognitionPct}%
           {low && <StageTag kind="fast" index={0} />}
         </span>
@@ -316,7 +316,7 @@ const CHECK_ICON = <Icon className="size-3 shrink-0"><path d="m5 12.5 4.5 4.5L19
 const HINT_TONE = {
   hint: `bg-yellow-400/25 hover:bg-yellow-400/40 dark:bg-yellow-300/15 dark:hover:bg-yellow-300/25 ${HINT_TEXT}`,
   done: `bg-emerald-600/10 hover:bg-emerald-600/20 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/25 ${DONE_TEXT}`,
-  unknown: 'bg-zinc-500/10 text-zinc-500 hover:bg-zinc-500/20 dark:bg-zinc-400/15 dark:text-zinc-400 dark:hover:bg-zinc-400/25',
+  unknown: 'bg-zinc-500/10 text-faint hover:bg-zinc-500/20 dark:bg-zinc-400/15 dark:hover:bg-zinc-400/25',
 } as const;
 
 /**
@@ -474,7 +474,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
           <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
             <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
-            <span role="columnheader" className={`${HEAD} text-zinc-800 dark:text-zinc-100`}>{t('solve.time')}</span>
+            <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
@@ -483,7 +483,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
           <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
             {stages.map((stage) => {
-              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-800 dark:text-zinc-100';
+              const tone = stage.skipped ? 'text-zinc-400 dark:text-zinc-500' : 'text-body';
               // The stage the cube is in has the fill a row has under the pointer.
               const marked = !!onPick && stage.stage === current;
               const name = t(STAGE_LABEL[stage.stage]);

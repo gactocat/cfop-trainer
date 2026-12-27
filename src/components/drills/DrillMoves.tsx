@@ -79,7 +79,7 @@ function PairName({ part, colours }: { part: DrillPart; colours: StageColours })
   const { t } = useT();
   const slot = slotOf(colours, part);
   return (
-    <span translate="no" className="text-sm leading-5 font-medium text-zinc-700 sm:leading-6 dark:text-zinc-200">
+    <span translate="no" className="text-sm leading-5 font-medium text-body sm:leading-6">
       <span className="relative inline-block leading-5">{t(STAGE_LABEL[part.stage])}{slot && <ColourUnderline colours={slot} />}</span>
     </span>
   );
@@ -117,7 +117,7 @@ function Item({ item }: { item: Exclude<DrillItem, { kind: 'stop' }> }) {
   const off = item.onBeat === false;
   return (
     <span data-ui="DrillMoves.move" data-beat={item.onBeat === null ? undefined : off ? 'off' : 'on'} title={off ? t('drills.lookahead.legend.off') : undefined}
-      className="inline-flex min-w-6 flex-col items-center font-mono text-sm sm:min-w-7 sm:text-base text-zinc-900 dark:text-zinc-50">
+      className="inline-flex min-w-6 flex-col items-center font-mono text-sm sm:min-w-7 sm:text-base text-body">
       <span className="leading-5 whitespace-nowrap sm:leading-6">{item.text}</span>
       {item.onBeat !== null && <BeatDot on={item.onBeat} className="size-2" />}
       {off && <span className="sr-only"> {t('drills.lookahead.legend.off')}</span>}

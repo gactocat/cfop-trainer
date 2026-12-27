@@ -69,7 +69,7 @@ function useMenu() {
   };
   const menu = (label: string, name: string, children: ReactNode) => open && createPortal(
     <div ref={panel} role="dialog" aria-label={label} tabIndex={-1} data-ui={name} onKeyDown={onKeyDown} style={{ left: 0, top: 0, visibility: 'hidden' }}
-      className="fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+      className="fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1 text-body shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900">
       {children}
     </div>,
     document.body,
@@ -123,7 +123,7 @@ function NewRow({ onNew }: { onNew: () => void }) {
   const { t } = useT();
   return (
     <button type="button" data-row data-ui="CaseLabelMenu.new" onClick={onNew} className={ROW}>
-      <span className="flex w-5 shrink-0 justify-center text-zinc-500 dark:text-zinc-400"><PlusIcon /></span>
+      <span className="flex w-5 shrink-0 justify-center text-faint"><PlusIcon /></span>
       <span className={NAME}>{t('labels.new')}</span>
     </button>
   );
@@ -142,7 +142,7 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
       <button ref={button} type="button" data-ui="CaseLabelButton" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} {...privately(...its)}
         aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : t('labels.add')} className={buttonClass('secondary', 'sm')}>
         {its.length > 0 ? <CaseLabelMarks labels={labels.labels} caseId={caseId} /> : <><TagIcon className="size-3.5" />{t('labels.add')}</>}
-        <DownIcon className="-mr-1 size-3.5 text-zinc-500 dark:text-zinc-400" />
+        <DownIcon className="-mr-1 size-3.5 text-faint" />
       </button>
       {menu(title, 'CaseLabelMenu', <TickRows practice={practice} labels={labels} caseId={caseId} onNew={() => { close(); setCreating(true); }} />)}
       {creating && <CaseLabelDialog labels={labels} cases={[caseId]} getsIt={t('labels.caseGets', { name })} practice={practice} onClose={() => setCreating(false)} />}
@@ -178,7 +178,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
       <button key={view} type="button" role="radio" aria-checked={on} data-row data-label={view} onClick={show} {...privately(label)} className={`${ROW} ${on ? 'bg-zinc-100 font-semibold dark:bg-zinc-800' : ''}`}>
         <span className="flex w-5 shrink-0 justify-center">{mark}</span>
         <span className={NAME}>{name}</span>
-        <span className="text-xs font-normal tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>
+        <span className="text-xs font-normal tabular-nums text-faint">{count}</span>
       </button>
     );
   };
@@ -186,7 +186,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
   const title = `${t('labels.show')}: ${now}`;
   // Not every case is shown: it looks so, and is read as "2 of 57 cases".
   const narrowed = count < total;
-  const muted = 'text-zinc-500 dark:text-zinc-400', onButton = narrowed ? 'text-zinc-600 dark:text-zinc-300' : muted;
+  const muted = 'text-faint', onButton = narrowed ? 'text-secondary' : muted;
   return (
     <>
       <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${narrowed ? t('labels.count', { count, total }) : count}`} title={title} onClick={toggle} {...privately(chosen)}

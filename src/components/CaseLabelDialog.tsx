@@ -49,7 +49,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
   if (label && deleting) {
     return (
       <AppModal title={t('labels.edit')} roomy onClose={onClose}>
-        <p {...privately(label)} className="break-words text-sm text-zinc-600 dark:text-zinc-300">{t('labels.confirmDelete', { name: label.name })}</p>
+        <p {...privately(label)} className="break-words text-sm text-secondary">{t('labels.confirmDelete', { name: label.name })}</p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={() => setDeleting(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
           <button type="button" data-ui="CaseLabelDialog.deleteConfirm" onClick={() => { labels.remove(label.id); onDeleted?.(label.id); onClose(); }} className={buttonClass('danger')}>{t('common.delete')}</button>
@@ -65,7 +65,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
             value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT} mt-1 font-normal`} />
         </label>
-        <p role="status" className="mt-1.5 min-h-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400">{taken ? t('labels.nameTaken') : getsIt}</p>
+        <p role="status" className="mt-1.5 min-h-4 text-xs leading-4 text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
         <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
           <div>
             <div className="mb-1 text-sm font-medium">{t('labels.color')}</div>
@@ -79,7 +79,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
               options={LABEL_ICONS.map((icon) => ({ value: icon, name: t(`labels.icon.${icon}`), icon: <LabelMark look={{ color: look.color, icon }} /> }))} />
           </div>
         </div>
-        <p {...privately(sameIcon)} className="mt-1.5 min-h-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
+        <p {...privately(sameIcon)} className="mt-1.5 min-h-4 text-xs leading-4 text-secondary">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
         {/* On the narrowest phones the three buttons have less at their sides: German and French ones ran out of the dialog. */}
         <div className="mt-3 flex items-center gap-2 max-[359px]:[&>button]:px-2">
           {label && <button type="button" data-ui="CaseLabelDialog.delete" onClick={() => setDeleting(true)} className={`${buttonClass('danger')} mr-auto`}>{t('common.delete')}</button>}

@@ -81,7 +81,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
             <div className="py-0.5">{editForm(record, () => setEditing(false))}</div>
           ) : (
             <>
-              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-sm leading-7 break-words text-zinc-900 dark:text-zinc-50">
+              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-sm leading-7 break-words text-body">
                 {aufDisplay === 'cube' ? (
                   <>
                     {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
@@ -91,8 +91,8 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
               </p>
               {timed && (
                 // The best time, as text: no fill, so it does not look like a button.
-                <p title={t('common.best')} className="-mt-0.5 mb-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
-                  <StopwatchIcon className="size-3.5 text-zinc-400 dark:text-zinc-500" />
+                <p title={t('common.best')} className="-mt-0.5 mb-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-body">
+                  <StopwatchIcon className="size-3.5 text-faint" />
                   <span className="sr-only">{t('common.best')} </span>
                   {formatSeconds(best)}
                 </p>

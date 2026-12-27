@@ -28,8 +28,8 @@ const Empty = () => <NoCases picking={usePickingSample('empty')} />;
 
 export const WORDS: Specimens<'words', ReactNode> = {
   heading: {
-    list: <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400"><Said words={['エッジだけの入れ替え', 'Edges only']} /></span>,
-    section: <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300"><Said words={['一覧', 'Lists']} /></span>,
+    list: <span className="text-sm font-medium text-faint"><Said words={['エッジだけの入れ替え', 'Edges only']} /></span>,
+    section: <span className="text-sm font-semibold text-body"><Said words={['一覧', 'Lists']} /></span>,
     label: <span className={LABEL}><Said words={['試技', 'Attempts']} /></span>,
   },
   guide: {
@@ -51,7 +51,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
   },
   'timer-badge': { hand: <TimerBadge record={{ timer: 'hand' }} />, cube: <TimerBadge record={{ timer: 'cube' }} /> },
   'label-mark': {
-    learning: mark('learning'), learned: mark('learned'), fixed: mark('2look-pll'), own: mark('own'), selected: <SelectedMark className="text-zinc-500 dark:text-zinc-400" />, row: <CaseLabelMarks labels={LABELS} caseId="T" />,
+    learning: mark('learning'), learned: mark('learned'), fixed: mark('2look-pll'), own: mark('own'), selected: <SelectedMark className="text-faint" />, row: <CaseLabelMarks labels={LABELS} caseId="T" />,
   },
   'colour-mark': {
     cross: <CrossColourMark colour="white" className="size-4" />, colour: <CubeColourMark colour="green" className="size-4" />, joined: <JoinedColours colours={['red', 'green']} className="h-4 w-8" />,

@@ -47,7 +47,7 @@ export function CaseNeighbours({ practice, caseId, selected, figure }: {
   const link = (id: string, side: 'previous' | 'next') => (
     <Link href={`/${practice}/${id}`} data-nav={side === 'previous' ? 'back' : undefined}
       aria-label={t(side === 'previous' ? 'caseNav.previous' : 'caseNav.next', { name: name(id) })}
-      className={`press-dim inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-zinc-400 dark:hover:text-zinc-100 ${side === 'next' ? 'flex-row-reverse' : ''}`}>
+      className={`press-dim inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600 ${side === 'next' ? 'flex-row-reverse' : ''}`}>
       <NeighbourIcon side={side} />
       <span aria-hidden className={FIGURE[practice]}>{figure(id, FIGURE_PX)}</span>
       <span translate="no">{name(id)}</span>

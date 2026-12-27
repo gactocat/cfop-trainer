@@ -22,8 +22,8 @@ export function CaseCardStats({ best, ao5 }: { best: number | null; ao5: number 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <span className="whitespace-nowrap">
-      <span className="text-zinc-500 dark:text-zinc-400">{label}</span>{' '}
-      <span translate="no" className="font-semibold text-zinc-700 dark:text-zinc-200">{formatSeconds(value)}</span>
+      <span className="text-faint">{label}</span>{' '}
+      <span translate="no" className="font-semibold text-body">{formatSeconds(value)}</span>
     </span>
   );
 }

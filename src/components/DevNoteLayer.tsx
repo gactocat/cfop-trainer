@@ -260,7 +260,7 @@ export default function DevNoteLayer() {
           {drag && <Frame rect={drag} dashed />}
           {draft && (
             <form aria-label={t('devMode.note')} onSubmit={save} onPointerDown={(event) => event.stopPropagation()}
-              className={`${CARD} fixed cursor-auto p-2.5 text-zinc-900 shadow-xl select-text dark:text-zinc-100`} style={boxPlace(draft.target.rect)}>
+              className={`${CARD} fixed cursor-auto p-2.5 text-body shadow-xl select-text`} style={boxPlace(draft.target.rect)}>
               <textarea autoFocus rows={3} value={comment} maxLength={COMMENT_MAX} aria-label={t('devMode.comment')}
                 placeholder={t('devMode.comment')} className={TEXTAREA} disabled={saving}
                 onChange={(event) => { setComment(event.target.value); setFailed(false); }}

@@ -185,7 +185,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
   if (phase === 'summary') return <Summary session={session} onAgain={start} />;
 
   const progress = (
-    <span data-ui="TwoSideDrill.progress" className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+    <span data-ui="TwoSideDrill.progress" className="font-mono text-xs tabular-nums text-faint">
       {session.asked.length} / {session.ids.length}
     </span>
   );
@@ -258,7 +258,7 @@ function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | nul
                 className={`h-11 w-[calc((100%-1.875rem)/6)] rounded-lg border font-mono text-sm font-semibold transition-colors disabled:cursor-default ${right
                   ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
                   : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
-                    : 'border-zinc-200 bg-white text-zinc-800 hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-emerald-500'}`}>
+                    : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`}>
                 {id}
               </button>
             );
@@ -412,7 +412,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
         ['Slow', 'drillGuide.twoSide.slow'], ['Missed', 'drillGuide.twoSide.missed'],
       ]} />
       <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
-        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
+        <h2 className="text-sm font-semibold text-body">{t('drills.sessionDone')}</h2>
         <Figures fill className="w-full">
           <Figure label="Correct" value={`${Math.round(summary.share * 100)}%`} />
           <Figure label="Median" value={formatSolveTime(summary.medianMs, { recog: true })} />
@@ -439,7 +439,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
 export function CaseRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex w-full flex-col items-center gap-1.5">
-      <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span className="text-[11px] font-medium text-faint">{label}</span>
       <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
     </div>
   );

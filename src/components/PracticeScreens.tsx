@@ -136,7 +136,7 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
         )}
       </div>
       <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
-        {caseStats && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{caseStats}</span>}
+        {caseStats && <span className="font-mono text-xs text-faint">{caseStats}</span>}
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // first case to its last, and what a random practice deals from.
   const lead = (
     <div className="flex h-8 min-w-0 items-center gap-2.5">
-      {progress && <span className="shrink-0 text-sm font-medium tabular-nums text-zinc-600 dark:text-zinc-300" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
+      {progress && <span className="shrink-0 text-sm font-medium tabular-nums text-faint" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
       {mounted && scope === 'random' && <PractisedLabel practice={practice} some={some} />}
     </div>
   );

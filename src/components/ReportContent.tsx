@@ -44,8 +44,8 @@ export function VerdictLabel({ status }: { status: Verdict }) {
   );
 }
 
-export const MUTED = 'text-zinc-500 dark:text-zinc-400';
-const BODY = 'text-pretty text-sm leading-relaxed text-zinc-700 dark:text-zinc-300';
+export const MUTED = 'text-faint';
+const BODY = 'text-pretty text-sm leading-relaxed text-secondary';
 
 const INSIGHTS_ICON = <Icon><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z" /></Icon>;
 const VISITORS_ICON = <Icon><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></Icon>;
@@ -66,10 +66,10 @@ export function Tiles({ tiles }: { tiles: ReportTile[] }) {
     <div data-ui="Reports.tiles" className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${tiles.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
       {tiles.map((tile, i) => (
         <div key={i} data-ui="Reports.tile" className={`${CARD} flex min-w-0 flex-col px-3 pb-2.5 pt-3 sm:px-4`}>
-          <p className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-300">{tile.label}</p>
-          <p translate="no" className="mt-1 flex items-baseline gap-1 font-mono font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+          <p className="truncate text-xs font-medium text-faint">{tile.label}</p>
+          <p translate="no" className="mt-1 flex items-baseline gap-1 font-mono font-semibold tabular-nums text-body">
             <span className="text-[26px] leading-none sm:text-3xl">{tile.value === null ? '–' : figure(tile.value)}</span>
-            {tile.unit && <span className="font-sans text-sm font-medium text-zinc-500 dark:text-zinc-400">{tile.unit}</span>}
+            {tile.unit && <span className="font-sans text-sm font-medium text-faint">{tile.unit}</span>}
           </p>
           <dl className="mt-2 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 text-[11px]">
             <dt className={MUTED}>{t('reports.col.previous')}</dt>
@@ -117,7 +117,7 @@ function Visitors({ content }: { content: ReportContent }) {
           <section key={block.key} data-ui={block.key === 'funnel' ? 'Reports.funnelBlock' : 'Reports.breakdown'} className={`${CARD} px-4 py-3`}>
             <h3 className="mb-2.5 text-sm font-semibold">{block.title}</h3>
             {block.body}
-            {block.note && <p className={`mt-2.5 text-pretty text-xs leading-relaxed ${MUTED}`}>{block.note}</p>}
+            {block.note && <p className="mt-2.5 text-pretty text-xs leading-relaxed text-secondary">{block.note}</p>}
           </section>
         ))}
       </div>
@@ -154,11 +154,11 @@ function FigureRows({ groups, date }: { groups: ReportMetric[][]; date: string }
         <div key={g} className="border-b border-zinc-200/70 py-1 last:border-b-0 dark:border-zinc-800/70">
           {group.map((metric, i) => (
             <div key={i} data-ui="Reports.figure" className={`${ROW} gap-y-1 py-1.5`}>
-              <span className={`col-span-4 min-w-0 text-[13px] leading-snug sm:col-span-1 ${metric.level === 1 ? `pl-3.5 ${MUTED}` : 'font-medium text-zinc-800 dark:text-zinc-200'}`}>{metric.label}</span>
+              <span className={`col-span-4 min-w-0 text-[13px] leading-snug sm:col-span-1 ${metric.level === 1 ? `pl-3.5 ${MUTED}` : 'font-medium text-body'}`}>{metric.label}</span>
               <span className="min-w-0">
                 {metric.series.length > 0 && <MiniBars series={metric.series} unit={metric.unit} date={date} label={t('reports.trendOf', { name: metric.label })} />}
               </span>
-              <span translate="no" className="text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+              <span translate="no" className="text-right font-mono text-[13px] font-semibold tabular-nums text-body">
                 {metric.value === null ? '–' : <>{figure(metric.value)}<Unit unit={metric.unit} /></>}
               </span>
               <span className="text-right font-mono text-xs"><Change value={metric.value} from={metric.prev} unit={metric.unit} better={metric.better} /></span>
@@ -175,7 +175,7 @@ function FigureRows({ groups, date }: { groups: ReportMetric[][]; date: string }
 function Unit({ unit }: { unit: string }) {
   if (!unit) return null;
   if (unit === '%') return <>%</>;
-  return <span className="ml-0.5 font-sans text-[11px] font-normal text-zinc-500 dark:text-zinc-400">{unit}</span>;
+  return <span className="ml-0.5 font-sans text-[11px] font-normal text-faint">{unit}</span>;
 }
 
 function ExactTable({ metrics }: { metrics: ReportMetric[] }) {
@@ -228,7 +228,7 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <p className={`text-[11px] font-medium ${MUTED}`}>{label}</p>
-      <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-200">{children}</p>
+      <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-secondary">{children}</p>
     </div>
   );
 }
@@ -272,7 +272,7 @@ export function Proposals({ proposals }: { proposals: ReportProposal[] }) {
   const { t } = useT();
   return (
     <Panel title="Proposals" icon={PROPOSALS_ICON}>
-      {proposals.length === 0 ? <p className={`px-1 text-sm ${MUTED}`}>{t('reports.noProposals')}</p> : (
+      {proposals.length === 0 ? <p className="px-1 text-sm text-secondary">{t('reports.noProposals')}</p> : (
         <ol className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {proposals.map((proposal) => (
             <li key={proposal.id} id={proposal.id} data-ui="Reports.proposal" className={`${CARD} px-4 py-3`}>
@@ -283,7 +283,7 @@ export function Proposals({ proposals }: { proposals: ReportProposal[] }) {
                   {proposal.text.why && <Labelled label={t('reports.why')}>{proposal.text.why}</Labelled>}
                   {proposal.text.what && <Labelled label={t('reports.what')}>{proposal.text.what}</Labelled>}
                   {proposal.text.note && (
-                    <p className="rounded-lg bg-surface-inset px-3 py-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    <p className="rounded-lg bg-surface-inset px-3 py-2 text-xs leading-relaxed text-secondary">
                       <span className="font-medium">{t('reports.later')}</span> {proposal.text.note}
                     </p>
                   )}
@@ -306,7 +306,7 @@ function Notes({ notes }: { notes: string[] }) {
         <ChevronIcon className="size-3.5 transition-transform group-open:rotate-90" />
         {t('reports.notes')}
       </summary>
-      <ul className={`mt-2 max-w-3xl list-disc space-y-1 pl-5 text-xs leading-relaxed ${MUTED}`}>
+      <ul className="mt-2 max-w-3xl list-disc space-y-1 pl-5 text-xs leading-relaxed text-secondary">
         {notes.map((note, i) => <li key={i}>{note}</li>)}
       </ul>
     </details>
@@ -375,11 +375,11 @@ function ReleaseFigure({ image }: { image: ReleaseImage }) {
           <img src={shown.url} alt={alt} className="mx-auto block max-h-[28rem] w-auto max-w-full object-contain" />
         </button>
       ) : (
-        <div className="flex h-48 items-center justify-center rounded-lg border border-zinc-200 bg-surface-inset text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+        <div className="flex h-48 items-center justify-center rounded-lg border border-zinc-200 bg-surface-inset text-xs text-secondary dark:border-zinc-800">
           {shown?.failed ? t('reports.imageFailed') : <LoaderAreaDot />}
         </div>
       )}
-      {image.caption && <figcaption className={`mt-1.5 text-xs leading-relaxed ${MUTED}`}>{image.caption}</figcaption>}
+      {image.caption && <figcaption className="mt-1.5 text-xs leading-relaxed text-secondary">{image.caption}</figcaption>}
       {open && shown?.url && (
         <AppModal title={image.caption || alt} wide onClose={() => setOpen(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -483,7 +483,7 @@ function Effect({ release, effect }: { release: ReleaseDetail; effect: ReleaseEf
             {effect.log.map((entry, i) => (
               <li key={i} className="flex gap-3 px-4 py-2.5">
                 <span translate="no" className={`w-12 shrink-0 pt-px font-mono text-xs tabular-nums ${MUTED}`}>{entry.date ? short(entry.date) : ''}</span>
-                <p className="min-w-0 text-pretty text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-200">{entry.text}</p>
+                <p className="min-w-0 text-pretty text-[13px] leading-relaxed text-secondary">{entry.text}</p>
               </li>
             ))}
           </ol>

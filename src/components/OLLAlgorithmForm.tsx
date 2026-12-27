@@ -66,7 +66,7 @@ export function OLLAlgorithmForm({
         <div className="flex items-center gap-2">
           <label
             htmlFor="preset-picker"
-            className="text-xs text-zinc-500 dark:text-zinc-400 shrink-0"
+            className="text-xs text-faint shrink-0"
           >
             {t('algForm.presets', { count: presets.length })}
           </label>

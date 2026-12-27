@@ -29,7 +29,7 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
   const { t } = useT();
   return (
     <div data-ui="Swatches" role="radiogroup" aria-label={label} className="flex items-center gap-3">
-      <span className="w-10 shrink-0 text-xs font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
+      <span className="w-10 shrink-0 text-xs font-medium text-faint">{label}</span>
       <span className="flex flex-wrap gap-1.5">
         {CUBE_COLOURS.map((colour) => {
           const on = colour === value;

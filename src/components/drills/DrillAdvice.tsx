@@ -112,13 +112,13 @@ export function DrillAdvice({ drills }: { drills: readonly { id: string; href: s
           className="press-shrink flex items-center gap-3 rounded-xl border border-emerald-600/30 bg-emerald-50/60 px-3 py-2.5 transition-colors hover:border-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-950/30 dark:hover:border-emerald-500">
           <span className="text-emerald-700 dark:text-emerald-300"><Icon className="size-5"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" /></Icon></span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{t(TITLE[advice.drill])}</span>
-            <span data-ui="DrillAdvice.reason" className="text-xs text-zinc-600 dark:text-zinc-300">{reason(advice)}</span>
+            <span className="text-sm font-semibold text-body">{t(TITLE[advice.drill])}</span>
+            <span data-ui="DrillAdvice.reason" className="text-xs text-secondary">{reason(advice)}</span>
           </span>
-          <span aria-hidden className="text-zinc-400 dark:text-zinc-500"><Icon><path d="m9 6 6 6-6 6" /></Icon></span>
+          <span aria-hidden className="text-faint"><Icon><path d="m9 6 6 6-6 6" /></Icon></span>
         </Link>
       ))}
-      <p data-ui="DrillAdvice.note" className="px-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <p data-ui="DrillAdvice.note" className="px-1 text-xs text-secondary">
         {result.kind === 'none' ? t('drills.advice.none', { solves: result.solves })
           : few > 0 ? t('drills.advice.more', { count: few })
             : t('drills.advice.from', { solves: result.solves })}

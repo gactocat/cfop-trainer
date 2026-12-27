@@ -37,13 +37,13 @@ export function LabelPickingBar({ practice, total, picking }: { practice: Practi
         className="rounded-xl border border-zinc-400 bg-surface px-3 py-[7px] shadow-md outline-none max-[359px]:px-2 dark:border-zinc-600">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
           <div className="order-1 flex min-h-8 min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
-            {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-zinc-500 dark:text-zinc-400" />}
+            {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-faint" />}
             <span {...privately(chosen)} title={name} className="min-w-0 truncate text-sm font-semibold sm:max-w-64">{name}</span>
             {/* Right by the name, before the count: it changes the name and look, not the cases. */}
             {chosen?.kind === 'own' && (
               <button type="button" data-ui="LabelPickingBar.edit" aria-label={edit} title={edit} onClick={() => setEditing(true)} className={iconButtonClass('outline')}><EditIcon /></button>
             )}
-            <span className="ml-0.5 shrink-0 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="ml-0.5 shrink-0 text-sm tabular-nums text-faint">
               <span aria-hidden title={t('labels.count', { count, total })}>{count}/{total}</span>
               <span role="status" className="sr-only">{t('labels.count', { count, total })}</span>
             </span>

@@ -44,7 +44,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
   const td = 'px-1 py-1 max-[390px]:first:pl-0 max-[390px]:last:pr-0';
   const nameColumn = 'text-left max-[390px]:w-full max-[390px]:max-w-0';
   const best = (value: number, recog = false) => (
-    <span className="block text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000, { recog })}s` })}</span>
+    <span className="block text-[10px] text-faint">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000, { recog })}s` })}</span>
   );
   return (
     <section data-ui="SessionStats" className={`w-full ${CARD} p-4 text-sm ${className}`}>
@@ -64,7 +64,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
             {totals.meanSeconds === null ? <span className="pt-2 text-lg">-</span> : (
               <span className="flex items-baseline pt-2">
                 <TimerDigits ms={totals.meanSeconds * 1000} mean={totals.count > 1} size="md" />
-                <span className="ml-1 text-2xl font-semibold leading-none text-zinc-500 dark:text-zinc-400">s</span>
+                <span className="ml-1 text-2xl font-semibold leading-none text-faint">s</span>
               </span>
             )}
           </div>
@@ -77,7 +77,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
           </Figures>
           <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
             <table className="w-full table-fixed text-right max-[390px]:table-auto">
-              <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <thead className="text-[11px] text-faint">
                 <tr>
                   <th className={`${th} w-[32%] ${nameColumn}`}>{t('trainer.session.case')}</th>
                   {withRecognition && <th className={`${th} ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')}</th>}
@@ -90,8 +90,8 @@ export function SessionStats({ results, heading = true, className = '' }: {
                 {rows.map((row) => (
                   <tr key={row.caseId} className="align-top">
                     <td className={`${td} ${nameColumn} font-sans`}>
-                      <span className="block truncate text-zinc-700 dark:text-zinc-200">{row.name}</span>
-                      {showCounts && <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{t('trainer.session.count', { count: row.count })}</span>}
+                      <span className="block truncate text-body">{row.name}</span>
+                      {showCounts && <span className="text-[10px] text-faint">{t('trainer.session.count', { count: row.count })}</span>}
                     </td>
                     {withRecognition && (
                       <td className={`${td} ${RECOGNITION_TEXT}`}>

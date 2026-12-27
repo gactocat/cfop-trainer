@@ -13,7 +13,7 @@ import { CARD, ChevronIcon, Panel, SmartCubeIcon } from './ui';
 // stage that failed), and each attempt to connect with how far it went. A
 // report without it shows nothing here.
 
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 /** Attempts shown before the rest are folded. */
 const SHOWN = 10;
 
@@ -80,14 +80,14 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
   const { t } = useT();
   return (
     <li data-ui="Reports.cubeAttempt" className={`${ROW} py-2`}>
-      <span translate="no" className="font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-300">{clock(attempt.time)}</span>
+      <span translate="no" className="font-mono text-xs tabular-nums text-faint">{clock(attempt.time)}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
         {attempt.platform && (
-          <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-zinc-300 px-1 text-[10px] font-medium leading-none text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
+          <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-zinc-300 px-1 text-[10px] font-medium leading-none text-faint dark:border-zinc-600">
             {attempt.platform === 'ios' ? 'iOS app' : 'Web'}
           </span>
         )}
-        <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-200">{deviceOf(attempt)}</span>
+        <span className="min-w-0 truncate text-body">{deviceOf(attempt)}</span>
       </span>
       {/* On a phone the result sits at the first line's end, and the cube and the steps take a line each. */}
       <span className="flex items-center justify-end gap-1.5 sm:order-last sm:justify-start">
@@ -96,7 +96,7 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
           <span translate="no" className={`truncate font-mono text-[11px] max-sm:hidden ${MUTED}`}>{attempt.stage}</span>
         )}
       </span>
-      <span translate="no" className="col-start-2 col-end-4 min-w-0 truncate text-[13px] text-zinc-700 sm:col-auto dark:text-zinc-300">
+      <span translate="no" className="col-start-2 col-end-4 min-w-0 truncate text-[13px] text-body sm:col-auto">
         <span className="sr-only">{t('reports.cube.col.cube')}: </span>{cubeOf(attempt)}
       </span>
       <span className="col-start-2 col-end-4 min-w-0 sm:col-auto"><StepTrack attempt={attempt} /></span>
@@ -171,7 +171,7 @@ function Block({ title, ui, note, children }: { title: string; ui: string; note?
     <section data-ui={ui} className={`${CARD} px-4 py-3`}>
       <h3 className="mb-2.5 text-sm font-semibold">{title}</h3>
       {children}
-      {note && <p className={`mt-2.5 text-pretty text-xs leading-relaxed ${MUTED}`}>{note}</p>}
+      {note && <p className="mt-2.5 text-pretty text-xs leading-relaxed text-secondary">{note}</p>}
     </section>
   );
 }
@@ -197,7 +197,7 @@ export function SmartCubeSection({ section }: { section: SmartCubeReport }) {
         )}
         {section.attempts.length > 0 && <Attempts section={section} />}
         {section.notes.length > 0 && (
-          <ul className={`max-w-3xl list-disc space-y-1 px-1 pl-5 text-xs leading-relaxed ${MUTED}`}>
+          <ul className="max-w-3xl list-disc space-y-1 px-1 pl-5 text-xs leading-relaxed text-secondary">
             {section.notes.map((note, i) => <li key={i}>{note}</li>)}
           </ul>
         )}

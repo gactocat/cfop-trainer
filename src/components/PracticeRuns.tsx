@@ -136,7 +136,7 @@ function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; w
       {svg(false)}
       <span className="absolute inset-0" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` }}>{svg(true)}</span>
       {ticks.map((tick, k) => (
-        <span key={tick.tps} className="absolute right-0 font-mono text-[9px] leading-[9px] whitespace-nowrap tabular-nums text-zinc-400 dark:text-zinc-500" style={{ top: tick.y + 1.5 }}>
+        <span key={tick.tps} className="absolute right-0 font-mono text-[9px] leading-[9px] whitespace-nowrap tabular-nums text-faint" style={{ top: tick.y + 1.5 }}>
           {k === ticks.length - 1 ? `${tick.tps} TPS` : tick.tps}
         </span>
       ))}
@@ -174,7 +174,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
     <div data-ui="PracticeResult.timeline" className="w-full wide:max-w-md select-none">
       {/* Too long for the line however written: the runs as a paragraph over it, a wider gap between two. */}
       {fit && !fit.placed && (
-        <p className="mb-1 font-mono leading-5 text-zinc-500 dark:text-zinc-400" style={words}>
+        <p className="mb-1 font-mono leading-5 text-faint" style={words}>
           {runs.map((run, k) => <span key={run.from} className={k > 0 ? 'ml-3' : ''}><RunMoves player={player} run={run} /></span>)}
         </p>
       )}
@@ -184,7 +184,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
         {fit && <PaceArea player={player} scale={scale} width={fit.width} />}
         <Band player={player} practice={practice} scale={scale} runs={runs} />
         {fit?.gaps.map((gap, k) => gap.fits && (
-          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums text-zinc-500 dark:text-zinc-400"
+          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums text-faint"
             style={{ left: gap.centre, top: BAND_TOP - 3 }}>
             {gap.label}
           </span>

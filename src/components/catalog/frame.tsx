@@ -57,7 +57,7 @@ export function LiveCube({ name, children }: { name: string; children: ReactNode
 export function LivePage({ name, href, height }: { name: string; href: string; height: number }) {
   const say = useSay();
   const { on, toggle } = useOpened(`page:${name}`);
-  if (isNativeApp()) return <p className="text-xs text-zinc-500 dark:text-zinc-400">{say(['Web サイトの画面で見る。', 'Shown on the website.'])}</p>;
+  if (isNativeApp()) return <p className="text-xs text-secondary">{say(['Web サイトの画面で見る。', 'Shown on the website.'])}</p>;
   return (
     <div className="flex w-full items-center gap-3">
       <div className="min-w-0 flex-1 overflow-hidden border border-dashed border-zinc-300 dark:border-zinc-700" style={{ height }}>
@@ -112,7 +112,7 @@ export function Specimen({ part, variant, wide, pair, children }: { part: PartId
       className={`flex min-w-0 max-w-full flex-col items-start gap-1.5 ${wide ? 'w-full' : ''}`}>
       <button type="button" data-ui="Catalog.copyName" aria-label={copy} title={copy}
         onClick={() => navigator.clipboard.writeText(fullName(part, variant)).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}
-        className="inline-flex max-w-full items-center gap-1 rounded text-left text-[11px] leading-5 text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-zinc-400 dark:hover:text-zinc-100">
+        className="inline-flex max-w-full items-center gap-1 rounded text-left text-[11px] leading-5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600">
         <span className="min-w-0">{name}</span>
         {copied ? <span role="status" className={`shrink-0 ${DONE_TEXT}`}>{t('common.copied')}</span> : <CopyIcon className="size-3 shrink-0 opacity-60" />}
       </button>

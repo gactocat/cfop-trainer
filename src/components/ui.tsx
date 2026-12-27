@@ -20,15 +20,16 @@ import { selectionHaptic } from '@/lib/haptics';
 export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zinc-800';
 
 /** The small label above a figure or a block on a card. */
-export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-faint';
 
 /**
  * Guiding text: what to do now or next, or what will be in a place still
  * empty (a list without records, a label without cases). Its place gives the
  * alignment: centred alone in an empty space, else from the left. Not for a
- * control's own hint, an error, a result or a guide with drawings.
+ * control's own hint, an error, a result or a guide with drawings. A sentence
+ * to read, so in the grey of one.
  */
-export const GUIDE = 'text-sm text-zinc-500 dark:text-zinc-400';
+export const GUIDE = 'text-sm text-secondary';
 
 // Coloured words, by what the colour means; words take one of these names,
 // never a colour of their own (scripts/verify-text-colours.mts lists the
@@ -81,7 +82,7 @@ export const TOUCH_TARGET = `relative ${TOUCH}`;
 export const TOUCH_AFTER_GAP = 'pointer-coarse:after:left-[-0.5rem] pointer-coarse:after:right-[-0.25rem]';
 export const TOUCH_BEFORE_END = 'pointer-coarse:after:left-0 pointer-coarse:after:right-[-0.75rem]';
 
-const FIELD = 'min-w-0 rounded-md border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100';
+const FIELD = 'min-w-0 rounded-md border border-zinc-300 bg-white text-body focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950';
 /** A text box or select, as tall as a md button (16 px text on a phone, so it does not zoom). */
 export const INPUT = `${FIELD} h-8 w-full px-2.5 text-base sm:text-[13px]`;
 /** A select among sm buttons in a toolbar. */
@@ -96,9 +97,9 @@ const BUTTON_VARIANT = {
   /** The screen's action: Next, Save, Connect. One per place. */
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700 pressed:bg-emerald-700',
   /** Beside the primary, or an action of its own: Retry, Undo, Cancel. */
-  secondary: 'border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+  secondary: 'border border-zinc-300 bg-white text-body hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800',
   /** An action among others in a row (a list item's Edit). */
-  ghost: 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800',
+  ghost: 'text-body hover:bg-zinc-100 dark:hover:bg-zinc-800',
   /** The row's own action among ghost ones (a list item's Practice). */
   ghostAccent: 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40',
   /** Delete among ghost ones. */
@@ -106,7 +107,7 @@ const BUTTON_VARIANT = {
   /** A secondary button that stays pressed (a penalty set). */
   pressed: 'border border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900',
   /** A secondary button by which less than everything is shown (a list's label): a grey fill and a line twice as thick, no wider. */
-  narrowed: 'border border-zinc-600 bg-zinc-200 text-zinc-900 ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:text-zinc-50 dark:ring-zinc-300 dark:hover:bg-zinc-600/60',
+  narrowed: 'border border-zinc-600 bg-zinc-200 text-body ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:ring-zinc-300 dark:hover:bg-zinc-600/60',
   /** Deletes or ends something for good. */
   danger: 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-zinc-900 dark:text-rose-300 dark:hover:bg-rose-950/50',
   /** Sign in with Google, in Google's colours for its button (light and dark). */
@@ -127,9 +128,9 @@ export const LINK = 'press-dim font-medium text-emerald-700 underline-offset-4 h
 
 const ICON_VARIANT = {
   /** In the app header, as a button among buttons. */
-  outline: 'border border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800',
+  outline: 'border border-zinc-300 text-body hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800',
   /** In a card's corner or a dialog's title bar. */
-  ghost: 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100',
+  ghost: 'text-faint hover:bg-zinc-100 hover:text-body dark:hover:bg-zinc-800',
   /** A row's own action among ghost ones (an algorithm's play). */
   ghostAccent: 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300',
   /** A ghost one that is on, in the star's colour (a favourite solve's star). */
@@ -166,7 +167,7 @@ export function primaryIconButtonClass(): string {
 }
 /** A button in an ICON_GROUP; `pressed` while what it turns on is on. */
 export function groupedIconButtonClass(pressed = false): string {
-  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-zinc-700 hover:bg-black/5 dark:text-zinc-200 dark:hover:bg-white/8'}`;
+  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-body hover:bg-black/5 dark:hover:bg-white/8'}`;
 }
 
 /** The icons' common frame: 24 px drawing, 2 px strokes, drawn at 16 px unless told. */
@@ -293,7 +294,7 @@ export function BusyLabel({ busy, children }: { busy: boolean; children: ReactNo
  */
 export function Note({ icon, children, className = '', title }: { icon?: ReactNode; children: ReactNode; className?: string; title?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-zinc-500 dark:text-zinc-400 ${className}`}>
+    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-faint ${className}`}>
       {icon}
       {children}
     </span>
@@ -307,7 +308,7 @@ export function Note({ icon, children, className = '', title }: { icon?: ReactNo
  */
 export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 ${className}`}>
+    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-faint dark:border-zinc-700 ${className}`}>
       {children}
     </span>
   );
@@ -322,9 +323,9 @@ export function Chip({ children, className = '' }: { children: ReactNode; classN
 export function LinkChip({ children, href, className = '' }: { children: ReactNode; href: string; className?: string }) {
   return (
     <Link data-ui="LinkChip" href={href}
-      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-[11px] font-medium leading-none text-zinc-700 transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:text-zinc-200 dark:hover:border-zinc-400 ${className}`}>
+      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-[11px] font-medium leading-none text-body transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
       {children}
-      <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+      <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-faint" />
     </Link>
   );
 }
@@ -336,7 +337,7 @@ export function LinkChip({ children, href, className = '' }: { children: ReactNo
  */
 export function MarkChip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-[11px] font-medium leading-none text-zinc-500 dark:border-zinc-600 dark:text-zinc-400 ${className}`}>
+    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-[11px] font-medium leading-none text-faint dark:border-zinc-600 ${className}`}>
       {children}
     </span>
   );
@@ -412,7 +413,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 export function CopyText({ text, className = '' }: { text: string; className?: string }) {
   return (
     <div data-ui="CopyText" className={`flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
-      <code className="min-w-0 flex-1 select-all break-all font-mono text-xs text-zinc-800 dark:text-zinc-200">{text}</code>
+      <code className="min-w-0 flex-1 select-all break-all font-mono text-xs text-body">{text}</code>
       <CopyButton text={text} />
     </div>
   );
@@ -473,8 +474,8 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
             className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
               iconOnly ? 'w-9 justify-center' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5'
             } ${mono ? 'font-mono' : ''} ${active && !swatches
-              ? 'bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:text-zinc-50 dark:ring-white/10'
-              : 'text-zinc-600 hover:bg-white/70 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-700/60 dark:hover:text-zinc-100'}`}
+              ? 'bg-white text-body shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:ring-white/10'
+              : 'text-secondary hover:bg-white/70 hover:text-body dark:hover:bg-zinc-700/60'}`}
           >
             {swatches && active
               ? <span className="flex rounded-[3px] ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-800">{option.icon}</span>
@@ -513,7 +514,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
   className?: string;
 }) {
   const chosen = options.find((option) => option.value === value);
-  const empty = placeholder ? 'text-zinc-500 dark:text-zinc-400' : 'text-transparent dark:text-transparent';
+  const empty = placeholder ? 'text-faint' : 'text-transparent dark:text-transparent';
   return (
     <span data-ui="Select" className={`relative inline-flex shrink-0 ${className}`}>
       <select
@@ -529,7 +530,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
           <option key={option.value} value={option.value} lang={option.lang}>{option.label}</option>
         ))}
       </select>
-      <Icon className={`pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400 ${disabled ? 'opacity-50' : ''}`}><path d="m6 9 6 6 6-6" /></Icon>
+      <Icon className={`pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-faint ${disabled ? 'opacity-50' : ''}`}><path d="m6 9 6 6 6-6" /></Icon>
     </span>
   );
 }
@@ -611,7 +612,7 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
         <span aria-hidden style={{ left: at(index) }}
           className={`absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 bg-white shadow-sm dark:bg-zinc-900 ${disabled ? 'border-zinc-400 dark:border-zinc-500' : 'border-emerald-600'}`} />
       </div>
-      <span aria-hidden className="w-9 text-right text-sm font-medium tabular-nums text-zinc-900 dark:text-zinc-50">{format(value)}</span>
+      <span aria-hidden className="w-9 text-right text-sm font-medium tabular-nums text-body">{format(value)}</span>
     </div>
   );
 }
@@ -642,8 +643,8 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300 ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
-      <span className="text-zinc-500 dark:text-zinc-400">{icon}</span>
+    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-body ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
+      <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}
     </h2>
@@ -685,13 +686,13 @@ export function SettingRow({ icon, label, info, infoParams, detail, wrapDetail =
   return (
     <div data-ui="SettingRow" className={`flex min-h-14 gap-x-4 gap-y-2 px-4 py-3 ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
       <div className="flex min-w-0 items-center gap-3">
-        {icon && <span className="shrink-0 text-zinc-500 dark:text-zinc-400">{icon}</span>}
+        {icon && <span className="shrink-0 text-faint">{icon}</span>}
         <div className="min-w-0">
           <div className="flex items-center gap-1 text-sm font-medium">
             <span id={id}>{label}</span>
             {info && <InfoTip help={info} params={infoParams} />}
           </div>
-          {detail !== undefined && <div className={`${wrapDetail ? 'break-words' : 'truncate'} text-xs text-zinc-500 dark:text-zinc-400`}>{detail}</div>}
+          {detail !== undefined && <div className={`text-xs ${wrapDetail ? 'break-words text-secondary' : 'truncate text-faint'}`}>{detail}</div>}
         </div>
       </div>
       {typeof children === 'function' ? children(id) : children}

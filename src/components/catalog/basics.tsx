@@ -25,7 +25,7 @@ const Size = ({ className }: { className: string }) => <span className={classNam
 const Corner = ({ className }: { className: string }) => <span className={`h-12 w-20 border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
 const Height = ({ px }: { px: number }) => <span className="rounded-sm bg-zinc-300 dark:bg-zinc-700" style={{ width: 64, height: px }} />;
 const Gap = ({ px }: { px: number }) => <span className="h-7 rounded-[3px] bg-zinc-300 dark:bg-zinc-600" style={{ width: px }} />;
-const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-md border border-zinc-200 text-zinc-700 dark:border-zinc-800 dark:text-zinc-200">{children}</span>;
+const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-md border border-zinc-200 text-body dark:border-zinc-800">{children}</span>;
 
 /** The mark's height, which the name beside it follows. */
 const height = (px: number) => ({ '--h': `${px}px` }) as CSSProperties;
@@ -33,7 +33,7 @@ const Logo = () => <Image src="/logo.svg" alt="" width={100} height={98} classNa
 
 export const BASICS: Specimens<'basics', ReactNode> = {
   'text-colour': {
-    body: <Words className="text-zinc-900 dark:text-zinc-50" />, secondary: <Words className="text-zinc-600 dark:text-zinc-300" />, faint: <Words className="text-zinc-500 dark:text-zinc-400" />,
+    body: <Words className="text-body" />, secondary: <Words className="text-secondary" />, faint: <Words className="text-faint" />,
     good: <Words className={GOOD_TEXT} />, error: <Words className={ERROR_TEXT} />, recognition: <Words className={RECOGNITION_TEXT} />,
     bad: <Words className={BAD_TEXT} />, warning: <Words className={NOTICE_TEXT} />, hint: <Words className={HINT_TEXT} />,
   },

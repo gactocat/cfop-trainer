@@ -335,7 +335,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     return (
       <SolveFrame label={t('drills.cross.report')} guide={hiddenGuide} cube={<Blindfold open />} cubeSize="large" className={ROOM}
         head={(
-          <DigitsArea over={badge} under={report.planMs !== null && <span className="text-zinc-500 dark:text-zinc-400">{t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}</span>}>
+          <DigitsArea over={badge} under={report.planMs !== null && <span className="text-faint">{t('drills.cross.planned', { time: formatSolveTime(report.planMs) })}</span>}>
             <TimerDigits ms={report.execMs} />
           </DigitsArea>
         )}
@@ -359,7 +359,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         cubeSize="large"
         className={ROOM}
         head={(
-          <DigitsArea over={badge} under={under && <span className={timeUp && !run ? NOTICE_TEXT : 'text-zinc-500 dark:text-zinc-400'}>{under}</span>}>
+          <DigitsArea over={badge} under={under && <span className={timeUp && !run ? NOTICE_TEXT : run ? 'text-secondary' : 'text-faint'}>{under}</span>}>
             {run ? <Running since={run.since} /> : holding ? <TimerDigits ms={0} tone={toneOf(hold.phase)} />
               : <Countdown since={inspectionSince ?? 0} limitMs={limitMs} />}
           </DigitsArea>
@@ -378,7 +378,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         options={[{ value: 'cross', label: 'Cross' }, { value: 'xcross', label: X_CROSSES[0] }]} />
       <Segmented label={t('drills.cross.limit')} value={String(s.crossLimit)} onChange={(value) => setDrillSettings({ crossLimit: value === '0' ? 0 : 15 })}
         options={[{ value: '15', label: t('drills.cross.limit15') }, { value: '0', label: t('drills.cross.noLimit') }]} />
-      <label className="inline-flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+      <label className="inline-flex items-center gap-2 text-xs text-body">
         <Switch checked={s.crossTarget} onChange={(on) => setDrillSettings({ crossTarget: on })} label={t('drills.cross.showTarget')} />
         {t('drills.cross.showTarget')}
       </label>
@@ -432,7 +432,7 @@ function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: Cros
   const { t } = useT();
   const name = shape === 'xcross' ? X_CROSSES[0] : 'Cross';
   return (
-    <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100 ${drill === 'neutral' && way === 'given' ? 'text-base' : 'text-sm'}`}>
+    <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-body ${drill === 'neutral' && way === 'given' ? 'text-base' : 'text-sm'}`}>
       <span className="flex gap-1">
         {colours.map((c) => <CrossColourMark key={c} colour={c} className={drill === 'neutral' && way === 'given' ? 'size-5' : 'size-3.5'} />)}
       </span>
@@ -445,7 +445,7 @@ function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: Cros
 function Blindfold({ open = false }: { open?: boolean }) {
   const { t } = useT();
   return (
-    <div data-ui="CrossDrill.blind" className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800/70 dark:text-zinc-400">
+    <div data-ui="CrossDrill.blind" className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl bg-zinc-100 text-faint dark:bg-zinc-800/70">
       <Icon className="size-10">
         {open ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>
           : <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /></>}
@@ -609,12 +609,12 @@ function Ways({ result }: { result: Result }) {
               className={iconButtonClass('ghostAccent', false, 'sm')}>
               {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
             </button>
-            <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">{way.label}</span>
-            <span translate="no" className="min-w-0 break-words font-mono text-[13px] text-zinc-800 dark:text-zinc-100">
-              {way.rotation && <span className="text-zinc-500 dark:text-zinc-400">{way.rotation} </span>}
+            <span className="flex items-center gap-1.5 text-xs font-medium text-body">{way.label}</span>
+            <span translate="no" className="min-w-0 break-words font-mono text-[13px] text-body">
+              {way.rotation && <span className="text-faint">{way.rotation} </span>}
               {way.moves.join(' ')}
             </span>
-            <span className="text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">{way.moves.length}</span>
+            <span className="text-right font-mono text-[13px] font-semibold tabular-nums text-body">{way.moves.length}</span>
           </div>
         ))}
       </div>
@@ -632,7 +632,7 @@ function Session({ attempts, drill, colours, done }: { attempts: readonly CrossA
   const perColour = drill === 'neutral' ? byColour(attempts, colours) : [];
   return (
     <Panel title={t(done ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-      aside={<span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{Math.min(attempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
+      aside={<span className="font-mono text-xs tabular-nums text-faint">{Math.min(attempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
       <div data-ui="CrossDrill.session" className={`${CARD} flex flex-col gap-5 p-3 sm:p-4`}>
         <Figures fill>
           <Figure label="Solved" value={`${Math.round(summary.share * 100)}%`} />
@@ -659,7 +659,7 @@ function Session({ attempts, drill, colours, done }: { attempts: readonly CrossA
             <RowChart ui="CrossDrill.colourTime" title={t('drills.neutral.chart.colourTime')} unit="s" legend={timeLegend}
               rows={perColour.filter((c) => c.count > 0).map((c) => ({
                 key: c.colour,
-                label: <><CrossColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}<span className="text-zinc-500 dark:text-zinc-400">×{c.count}</span></>,
+                label: <><CrossColourMark colour={c.colour} className="size-3" />{t(COLOUR_LABEL[c.colour])}<span className="text-faint">×{c.count}</span></>,
                 segments: [{ value: (c.planMean ?? 0) / 1000, className: PLAN_FILL }, { value: (c.execMean ?? 0) / 1000, className: EXEC_FILL }],
                 text: formatSolveTime((c.planMean ?? 0) + (c.execMean ?? 0), { average: true }),
               }))} />

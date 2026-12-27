@@ -200,7 +200,7 @@ function AufScreens() {
   if (phase === 'summary') return <Summary session={session} onAgain={start} />;
 
   const progress = (
-    <span data-ui="AufDrill.progress" className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+    <span data-ui="AufDrill.progress" className="font-mono text-xs tabular-nums text-faint">
       {session.asked.length} / {AUF_SESSION}
     </span>
   );
@@ -237,10 +237,10 @@ function AufScreens() {
       </div>
       {question && (
         <div data-ui="AufDrill.algorithm" className="flex w-full flex-col items-center gap-1 text-center">
-          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+          <span className="text-sm font-medium text-body">
             {t(question.ask === 'pre' ? 'drills.auf.questionPre' : 'drills.auf.questionPost')}
           </span>
-          <code translate="no" className="font-mono text-sm text-zinc-600 dark:text-zinc-300">{question.algorithm}</code>
+          <code translate="no" className="font-mono text-sm text-body">{question.algorithm}</code>
         </div>
       )}
       <QuizFeedback question={question} answer={answer} next={nextButton} />
@@ -278,7 +278,7 @@ function AufAnswers({ question, answer, disabled, onAnswer }: {
             className={`h-11 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-default ${turn === 0 ? '' : 'font-mono'} ${right
               ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
               : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
-                : 'border-zinc-200 bg-white text-zinc-800 hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-emerald-500'}`}>
+                : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`}>
             {aufName(turn, t('drills.auf.none'))}
           </button>
         );
@@ -430,8 +430,8 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
       ]} />
       <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
         <div className="flex w-full items-center justify-between">
-          <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{session.attempts.length} / {AUF_SESSION}</span>
-          <span translate="no" className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">{attempt.caseId}</span>
+          <span className="font-mono text-xs tabular-nums text-faint">{session.attempts.length} / {AUF_SESSION}</span>
+          <span translate="no" className="font-mono text-sm font-semibold text-body">{attempt.caseId}</span>
           <span className="w-10" />
         </div>
         <Figures fill className="w-full max-w-xl">
@@ -441,12 +441,12 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
           <Figure label="Time" value={formatSolveTime(reading ? reading.ms : null)} />
         </Figures>
         {reading && quarters.length > 0 && <AufTimeline quarters={quarters} reading={reading} />}
-        <p data-ui="AufDrill.verdict" className={`text-center text-sm font-medium ${clean ? DONE_TEXT : 'text-zinc-600 dark:text-zinc-300'}`}>
+        <p data-ui="AufDrill.verdict" className={`text-center text-sm font-medium ${clean ? DONE_TEXT : 'text-secondary'}`}>
           {clean ? t('drills.auf.clean') : verdicts.join(' ')}
         </p>
         {reading?.algorithm && (
-          <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
-            {t('drills.auf.algorithm')}: <code translate="no" className="font-mono text-zinc-700 dark:text-zinc-300">{reading.algorithm}</code>
+          <p className="text-center text-xs text-faint">
+            {t('drills.auf.algorithm')}: <code translate="no" className="font-mono text-body">{reading.algorithm}</code>
           </p>
         )}
         {strip ? next : (
@@ -457,7 +457,7 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
         )}
       </section>
       <Panel title={t(session.attempts.length >= AUF_SESSION ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-        aside={<span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{session.attempts.length} / {AUF_SESSION}</span>}>
+        aside={<span className="font-mono text-xs tabular-nums text-faint">{session.attempts.length} / {AUF_SESSION}</span>}>
         <div className={`${CARD} p-3 sm:p-4`}>
           <SessionBars attempts={session.attempts} />
         </div>
@@ -499,12 +499,12 @@ function AufTimeline({ quarters, reading }: { quarters: readonly AufQuarter[]; r
           );
         })}
       </div>
-      <div className="relative h-4 w-full font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400" aria-hidden>
+      <div className="relative h-4 w-full font-mono text-[11px] tabular-nums text-faint" aria-hidden>
         {ticks.map((sec) => (
           <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${x(start + sec * 1000)}%` }}>{`${sec}s`}</span>
         ))}
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-faint">
         <Dot className="bg-sky-600 dark:bg-sky-400">{t('drills.auf.legend.auf')}</Dot>
         <Dot className="bg-amber-500 dark:bg-amber-400">{t('drills.auf.legend.extra')}</Dot>
         <Dot className="bg-zinc-400 dark:bg-zinc-500">{t('drills.auf.legend.alg')}</Dot>
@@ -558,7 +558,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
         ['Median', 'drillGuide.auf.median'], ['Questions', 'drillGuide.auf.count'], ['Missed', 'drillGuide.auf.missed'],
       ]} />
       <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
-        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t('drills.sessionDone')}</h2>
+        <h2 className="text-sm font-semibold text-body">{t('drills.sessionDone')}</h2>
         <Figures fill className="w-full">
           <Figure label={cube ? 'Clean' : 'Correct'} value={`${share}%`} />
           <Figure label={cube ? 'Median gap' : 'Median'} value={formatSolveTime(cube ? median(gaps) : median(right.map((a) => a.ms)), { recog: !cube })} />

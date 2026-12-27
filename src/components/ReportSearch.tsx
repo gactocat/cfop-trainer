@@ -11,7 +11,7 @@ import { CARD, Icon, Panel } from './ui';
 // and those not shown yet together on one quiet line. A report without them
 // shows nothing here.
 
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 const SEARCH_ICON = <Icon><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></Icon>;
 
 const isShown = (term: SearchTerm) => term.impressions > 0;
@@ -53,10 +53,10 @@ function TermRow({ term, lang }: { term: SearchTerm; lang?: string }) {
   const { t } = useT();
   const figure = useFigure();
   const times = t('reports.search.times');
-  const value = 'whitespace-nowrap text-right font-mono text-[13px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-50';
+  const value = 'whitespace-nowrap text-right font-mono text-[13px] font-semibold tabular-nums text-body';
   return (
     <li data-ui="Reports.searchTerm" className={`${ROW} py-1 sm:py-1.5`}>
-      <span lang={lang} translate="no" className="col-span-4 min-w-0 text-[13px] font-medium leading-snug wrap-anywhere text-zinc-800 sm:col-span-1 dark:text-zinc-200">{term.term}</span>
+      <span lang={lang} translate="no" className="col-span-4 min-w-0 text-[13px] font-medium leading-snug wrap-anywhere text-body sm:col-span-1">{term.term}</span>
       <PositionBar position={term.position} />
       <span translate="no" className={value}><Position position={term.position} /></span>
       <span translate="no" title={t('reports.search.clicks', { count: figure(term.clicks) })} className={value}>
@@ -132,7 +132,7 @@ export function SearchTargetsSection({ targets }: { targets: SearchTargets }) {
           {targets.groups.map((group, i) => <Group key={i} group={group} />)}
         </ul>
         {(shown > 0 || targets.note) && (
-          <div className={`space-y-0.5 border-t border-zinc-200/70 pt-2.5 text-xs leading-relaxed dark:border-zinc-800/70 ${MUTED}`}>
+          <div className="space-y-0.5 border-t border-zinc-200/70 pt-2.5 text-xs leading-relaxed text-secondary dark:border-zinc-800/70">
             {shown > 0 && <p>{t('reports.search.pageOne')}</p>}
             {targets.note && <p>{targets.note}</p>}
           </div>

@@ -21,11 +21,11 @@ import { AlgorithmsIcon, CARD, CubeIcon, Icon, LinkChip, Panel } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const MOVES = 'min-w-0 font-mono text-sm leading-7 text-zinc-900 dark:text-zinc-50';
-const COUNT = 'text-right font-mono text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-100';
+const MOVES = 'min-w-0 font-mono text-sm leading-7 text-body';
+const COUNT = 'text-right font-mono text-sm font-semibold tabular-nums text-body';
 /** The cube at a case's size (CASE_CUBE) where the window has room for it and the moves under it, smaller where it has not. */
 const CUBE = 'size-[clamp(11rem,min(66vw,30dvh),18rem)]';
-const MUTED = 'text-zinc-500 dark:text-zinc-400';
+const MUTED = 'text-faint';
 const CHECK = <Icon className="size-4 text-[#43bd89]"><path d="M20 6 9 17l-5-5" /></Icon>;
 
 /**
@@ -152,8 +152,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
               <VirtualCube practice={null} holding={null} guide={guide} focus={focus} className="h-full w-full" />
             </div>
             <StepButtons step={play.step} last={play.last} go={play.go} ends>
-              <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
+              <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-faint">
+                <span className="text-sm font-medium text-body">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
               </p>
             </StepButtons>
           </div>

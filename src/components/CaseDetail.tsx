@@ -225,7 +225,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
               toggle: () => { if (playing) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
           {/* The case in one sentence (i18n/case-captions.ts), as the cube's caption: lines of about one length, but Japanese's as full as they go (docs/i18n.md). */}
-          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? '' : 'text-balance'} text-sm leading-6 text-zinc-500 dark:text-zinc-400`}>{caption}</p>}
+          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? '' : 'text-balance'} text-sm leading-6 text-secondary`}>{caption}</p>}
         </div>
       </Panel>
 

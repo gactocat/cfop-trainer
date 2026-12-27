@@ -75,7 +75,7 @@ export function CaseLabelMarks({ labels, caseId }: { labels: readonly CaseLabel[
   return (
     <span data-ui="CaseLabelMarks" role="img" aria-label={names} title={names} {...privately(...its)} className="flex h-5 shrink-0 items-center gap-1">
       {its.slice(0, SHOWN).map((label) => <LabelMark key={label.id} look={label} />)}
-      {more > 0 && <span title={tn('labels.more', more)} className="text-[11px] font-medium leading-none tabular-nums text-zinc-500 dark:text-zinc-400">+{more}</span>}
+      {more > 0 && <span title={tn('labels.more', more)} className="text-[11px] font-medium leading-none tabular-nums text-faint">+{more}</span>}
     </span>
   );
 }
@@ -124,8 +124,8 @@ export function PractisedLabel({ practice, some }: { practice: Practice; some: b
   const name = chosen ? labelName(chosen, t) : t('labels.picked');
   return (
     <span data-ui="PractisedLabel" role="img" aria-label={`${t('common.randomPractice')}: ${name}`} title={name} {...privately(chosen)}
-      className="flex min-w-0 items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-300">
-      {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-zinc-500 dark:text-zinc-400" />}
+      className="flex min-w-0 items-center gap-1.5 text-sm text-body">
+      {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-faint" />}
       <span className="truncate">{name}</span>
     </span>
   );

@@ -206,7 +206,7 @@ function LookaheadScreens() {
         </div>
       )}
       {mode === 'metronome' && isNativeApp() && (
-        <label className="inline-flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+        <label className="inline-flex items-center gap-2 text-xs text-body">
           <Switch checked={beatHaptic} onChange={(on) => setDrillSettings({ beatHaptic: on })} label={t('drills.lookahead.haptic')} />
           {t('drills.lookahead.haptic')}
         </label>
@@ -258,7 +258,7 @@ function LookaheadScreens() {
           )}
         </section>
         <Panel title={sessionTitle(t(sessionDone ? 'drills.sessionDone' : 'drills.session'), sessionAttempts)} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-          aside={<span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
+          aside={<span className="font-mono text-xs tabular-nums text-faint">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
           <div className={`${CARD} p-3 sm:p-4`}>
             <DrillTrend attempts={sessionAttempts} total={SESSION_LENGTH} />
           </div>
@@ -338,10 +338,10 @@ function BeatLights({ metronome }: { metronome: { current: Metronome | null } })
  */
 function OnBeatHero({ share }: { share: number }) {
   return (
-    <DigitsArea room={false} under={null} over={<span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">On beat</span>}>
+    <DigitsArea room={false} under={null} over={<span className="text-xs font-medium text-faint">On beat</span>}>
       <div data-ui="LookaheadDrill.onBeat" translate="no" className="flex items-baseline">
         <TimerDigits text={String(Math.round(share * 100))} />
-        <span className="ml-1.5 text-3xl font-semibold text-zinc-900 sm:text-5xl dark:text-zinc-50">%</span>
+        <span className="ml-1.5 text-3xl font-semibold text-body sm:text-5xl">%</span>
       </div>
     </DigitsArea>
   );
@@ -386,7 +386,7 @@ function ResultFigures({ reading }: { reading: LookaheadReading }) {
 function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bpm: number) => void }) {
   const { t } = useT();
   const metro = 'beats' in reading ? reading as MetronomeReading : null;
-  const tone = (good: boolean) => (good ? DONE_TEXT : 'text-zinc-600 dark:text-zinc-300');
+  const tone = (good: boolean) => (good ? DONE_TEXT : 'text-secondary');
   if (metro) {
     const up = clampTempo(metro.bpm + TEMPO_STEP);
     return (

@@ -24,7 +24,7 @@ type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
 const input = `${INPUT} mt-1 font-normal`;
 /** Words for an action that should not draw the eye (Delete account). */
-const quietAction = 'press-dim text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-200';
+const quietAction = 'press-dim text-xs text-faint underline underline-offset-4 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50';
 function authError(error: unknown): MessageKey {
   // A paused or failing server, a timeout or no network: say so, not "try again".
   if (isAuthRetryableFetchError(error)) return 'account.serverUnavailable';
@@ -181,7 +181,7 @@ export function AccountPanel() {
     <p className={`px-1 ${GUIDE}`}>{t('account.description')}</p>
     <StorageStatus />
     <div className={`${CARD} space-y-4 p-4`}>
-    {!isAuthConfigured ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.unavailable')}</p> : <>
+    {!isAuthConfigured ? <p className="text-xs text-secondary">{t('account.unavailable')}</p> : <>
       {state.mode === 'boot' && !state.error && !recovery ? (
         // The session is not known yet: neither the sign-in form nor the account.
         <LoaderArea className="min-h-48" loader="size-6 text-[#43bd89]" delayed />
@@ -205,7 +205,7 @@ export function AccountPanel() {
         <section data-ui="AccountPanel.delete" className="mt-8 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
             <h3 className="text-sm font-medium">{t('account.delete')}</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteWarning')}</p>
+            <p className="text-xs text-secondary">{t('account.deleteWarning')}</p>
             {deleteWith === 'password' && state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
             {deleteWith === 'password' ? <label className="block text-sm font-medium">{t('account.deletePassword')}
               <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
@@ -235,7 +235,7 @@ export function AccountPanel() {
         {!recovery && mode !== 'reset' && providers.length > 0 && <>
           <OAuthButtons providers={providers} busy={busy} pending={pending} disabled={!state.online || (state.mode === 'boot' && !state.error)}
             onSelect={(provider) => { void withProvider(provider, 'signIn'); }} />
-          <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+          <div className="flex items-center gap-3 text-xs text-faint" aria-hidden="true">
             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />{t('account.or')}<span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
         </>}
@@ -253,7 +253,7 @@ export function AccountPanel() {
             <input type="password" id="account-password" name="password" autoComplete={mode === 'signIn' && !recovery ? 'current-password' : 'new-password'} minLength={mode === 'signIn' && !recovery ? undefined : 8} required className={input} />
           </label>}
           {(mode === 'signUp' || recovery) && <>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.passwordHint')}</p>
+            <p className="text-xs text-secondary">{t('account.passwordHint')}</p>
             <label className="block text-sm font-medium">{t('account.confirmPassword')}
               <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>

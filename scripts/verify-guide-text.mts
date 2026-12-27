@@ -3,7 +3,8 @@
 //
 // Text that says what to do now or next, or what will be in a place still
 // empty, has one look wherever it is (`GUIDE` in components/ui.tsx): size, line
-// height, weight and colour as computed, in both themes, on a 320 px wide
+// height, weight and colour as computed (the grey of a sentence, --secondary),
+// in both themes, on a 320 px wide
 // window, and none of it makes the page or its dialog scroll sideways. The
 // look is read in Chromium only: verify-case-labels.mts measures the choosing
 // bar's line in WebKit too.
@@ -94,8 +95,12 @@ try {
       return found;
     }));
     const [first, ...others] = looks.flat();
+    const probe = await browser.newPage({ colorScheme });
+    await probe.goto(`${BASE}/`);
+    const secondary = await probe.evaluate(() => { document.body.style.color = 'var(--secondary)'; return getComputedStyle(document.body).color; });
+    await probe.close();
     read += others.length + 1;
-    if (!first.look.startsWith('14px 20px 400 ')) faults.push(`${colorScheme}, ${first.where}: ${first.look}`);
+    if (first.look !== `14px 20px 400 ${secondary}`) faults.push(`${colorScheme}, ${first.where}: ${first.look}, not in ${secondary}`);
     for (const { where, look } of others) if (look !== first.look) faults.push(`${colorScheme}, ${where}: ${look}, not ${first.look}`);
   }
 } finally {

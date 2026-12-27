@@ -97,7 +97,7 @@ export function F2LGrid() {
         if (visible.length === 0) return null;
         return (
         <section key={category}>
-          <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400 mb-3">
+          <h2 className="text-sm font-medium text-faint mb-3">
             {t(CATEGORY_KEYS[category])}
           </h2>
           <ul className={GRID_CLASS}>

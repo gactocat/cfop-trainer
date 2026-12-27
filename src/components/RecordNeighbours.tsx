@@ -29,10 +29,10 @@ export function RecordNeighbours({ older, newer }: {
   const link = (record: NeighbourRecord, side: 'older' | 'newer') => (
     <Link href={record.href}
       aria-label={t(side === 'older' ? 'recordNav.older' : 'recordNav.newer', { time: record.time, when: record.when })}
-      className={`press-dim inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-zinc-400 dark:hover:text-zinc-100 ${side === 'newer' ? 'flex-row-reverse text-right' : ''}`}>
+      className={`press-dim inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600 ${side === 'newer' ? 'flex-row-reverse text-right' : ''}`}>
       <NeighbourIcon side={side === 'older' ? 'previous' : 'next'} />
       <span aria-hidden translate="no" className={`flex min-w-0 flex-col ${side === 'newer' ? 'items-end' : 'items-start'}`}>
-        <span className="font-mono text-xs leading-4 font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">{record.time}</span>
+        <span className="font-mono text-xs leading-4 font-semibold tabular-nums text-body">{record.time}</span>
         <span className="max-w-full truncate text-[11px] leading-4 tabular-nums">{record.when}</span>
       </span>
     </Link>

@@ -36,12 +36,12 @@ function UpdateRequired() {
   return (
     <dialog ref={dialog} tabIndex={-1} data-ui="AppUpdate.required" aria-labelledby="app-update-title" data-app-overlay
       onCancel={(event) => event.preventDefault()}
-      className="m-0 h-dvh max-h-none outline-none w-screen max-w-none bg-zinc-50 p-0 text-zinc-900 backdrop:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-100 dark:backdrop:bg-zinc-950">
+      className="m-0 h-dvh max-h-none outline-none w-screen max-w-none bg-zinc-50 p-0 text-body backdrop:bg-zinc-50 dark:bg-zinc-950 dark:backdrop:bg-zinc-950">
       <div className="flex h-full flex-col items-center justify-center gap-5 px-[max(1.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
         <Image src="/logo.svg" alt="" width={72} height={71} className="h-[71px] w-auto" />
         <div className="max-w-sm space-y-2">
           <h1 id="app-update-title" className="text-xl font-semibold">{t('update.required.title')}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('update.required.body')}</p>
+          <p className="text-sm text-secondary">{t('update.required.body')}</p>
         </div>
         <button type="button" data-ui="AppUpdate.openStore" className={buttonClass('primary', 'lg')} onClick={openAppStore}>
           {t('update.openStore')}
@@ -55,7 +55,7 @@ function UpdateAvailable({ version }: { version: string }) {
   const { t } = useT();
   return (
     <AppModal title={t('update.available.title')} onClose={dismissUpdate}>
-      <p data-ui="AppUpdate.available" className="text-sm text-zinc-600 dark:text-zinc-300">{t('update.available.body', { version })}</p>
+      <p data-ui="AppUpdate.available" className="text-sm text-secondary">{t('update.available.body', { version })}</p>
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" className={buttonClass('secondary')} onClick={dismissUpdate}>{t('update.later')}</button>
         <button type="button" className={buttonClass('primary')} onClick={openAppStore}>{t('update.openStore')}</button>

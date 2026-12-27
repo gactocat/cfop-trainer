@@ -32,8 +32,8 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
   return (
     <figure data-ui="DrillBars" className="w-full">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-        <span className="font-medium text-zinc-600 dark:text-zinc-300">{title}</span>
-        <span className="flex gap-3 text-zinc-500 dark:text-zinc-400">
+        <span className="font-medium text-body">{title}</span>
+        <span className="flex gap-3 text-faint">
           <Swatch className="bg-emerald-600 dark:bg-emerald-500">{good}</Swatch>
           <Swatch className="bg-amber-500 dark:bg-amber-400">{bad}</Swatch>
         </span>
@@ -44,14 +44,14 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
           const height = bar?.value == null ? 0 : bar.value / top;
           return (
             <div key={i} data-ui="DrillBars.place" className="flex min-w-0 flex-col items-center gap-1">
-              <span translate="no" className="h-4 truncate font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">{bar ? bar.text : ''}</span>
+              <span translate="no" className="h-4 truncate font-mono text-[11px] tabular-nums text-body">{bar ? bar.text : ''}</span>
               <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
                 {bar && bar.value !== null && (
                   <div className={`w-full rounded-md ${bar.good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
                     style={{ height: height > 0 ? `${Math.max(6, height * 100)}%` : '4px' }} />
                 )}
               </div>
-              <span className="h-4 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">{i + 1}</span>
+              <span className="h-4 font-mono text-[10px] tabular-nums text-faint">{i + 1}</span>
             </div>
           );
         })}

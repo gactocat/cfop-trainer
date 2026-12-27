@@ -84,9 +84,9 @@ function statusOf(cube: SmartCubeSnapshot): Status {
 const STATUS_TONE: Record<Status, string> = {
   connected: DONE_TEXT,
   reconnecting: NOTICE_TEXT,
-  connecting: 'text-zinc-700 dark:text-zinc-300',
+  connecting: 'text-body',
   disconnected: ERROR_TEXT,
-  idle: 'text-zinc-500 dark:text-zinc-400',
+  idle: 'text-faint',
 };
 
 function Value({ children }: { children: ReactNode }) {
@@ -189,7 +189,7 @@ function DeviceInfoGroup({ cube }: { cube: SmartCubeSnapshot }) {
     : t(guesses.includes(mac) ? 'cubeMonitor.deviceInfo.holdsMac.yes' : 'cubeMonitor.deviceInfo.holdsMac.no', { count: guesses.length });
   return (
     <div data-ui="CubeMonitor.deviceInfo" className="space-y-1.5">
-      <h3 className="px-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.deviceInfo')}</h3>
+      <h3 className="px-1 text-xs font-medium text-faint">{t('cubeMonitor.deviceInfo')}</h3>
       <SettingsGroup>
         {!info ? (
           <SettingRow label={t('cubeMonitor.deviceInfo.service')} detail={t('cubeMonitor.deviceInfo.notRead')} wrapDetail />
@@ -219,14 +219,14 @@ function StatePanel({ cube }: { cube: SmartCubeSnapshot }) {
   return (
     <Panel title={t('cubeMonitor.state')} icon={PULSE_ICON} className="min-w-0"
       aside={(
-        <span data-ui="CubeMonitor.solved" className={`text-xs font-medium ${solved === null ? 'text-zinc-500 dark:text-zinc-400' : solved ? DONE_TEXT : 'text-zinc-700 dark:text-zinc-300'}`}>
+        <span data-ui="CubeMonitor.solved" className={`text-xs font-medium ${solved === null ? 'text-faint' : solved ? DONE_TEXT : 'text-body'}`}>
           {t(solved === null ? 'cubeMonitor.stateUnknown' : solved ? 'cubeMonitor.solved' : 'cubeMonitor.notSolved')}
         </span>
       )}>
       <div data-ui="CubeMonitor.cube" className="mx-auto aspect-square w-full max-w-60">
         {guide
           ? <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
-          : <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-zinc-300 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">{DASH}</div>}
+          : <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-zinc-300 text-sm text-faint dark:border-zinc-700">{DASH}</div>}
       </div>
     </Panel>
   );
@@ -241,7 +241,7 @@ function GyroPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnaps
   const value = (n: number | undefined) => (n === undefined ? DASH : signed(n));
   return (
     <Panel title={t('cubeMonitor.gyro')} icon={COMPASS_ICON} className="min-w-0"
-      aside={<span className="text-xs text-zinc-500 dark:text-zinc-400">{cube.status !== 'connected' ? '' : none ? t('cubeMonitor.gyro.none') : gyro ? '' : t('cubeMonitor.gyro.waiting')}</span>}>
+      aside={<span className="text-xs text-secondary">{cube.status !== 'connected' ? '' : none ? t('cubeMonitor.gyro.none') : gyro ? '' : t('cubeMonitor.gyro.waiting')}</span>}>
       <div data-ui="CubeMonitor.gyro" className="space-y-3">
         <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           {(['x', 'y', 'z', 'w'] as const).map((axis) => <Figure key={axis} size="sm" label={`q${axis}`} value={value(q?.[axis])} />)}
@@ -249,7 +249,7 @@ function GyroPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnaps
         <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           {(['x', 'y', 'z'] as const).map((axis) => <Figure key={axis} size="sm" label={`v${axis}`} value={value(v?.[axis])} />)}
         </Figures>
-        <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.gyro.quaternion')} · {t('cubeMonitor.gyro.velocity')}</p>
+        <p className="px-1 text-xs text-faint">{t('cubeMonitor.gyro.quaternion')} · {t('cubeMonitor.gyro.velocity')}</p>
       </div>
     </Panel>
   );
@@ -265,13 +265,13 @@ const TurnLine = memo(function TurnLine({ row, sliceLabel, recoveredLabel }: { r
   const { turn, read, delay } = row;
   return (
     <tr className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/60">
-      <td className="py-1 pl-3 pr-1.5 text-zinc-500 dark:text-zinc-400">{turn.serial}</td>
+      <td className="py-1 pl-3 pr-1.5 text-faint">{turn.serial}</td>
       <td className="px-1.5 py-1">{turn.reported}</td>
       <td className="px-1.5 py-1">
         <span className={read.slice ? 'font-semibold text-sky-700 dark:text-sky-300' : ''}>{read.move}</span>
         {read.slice && <span className="ml-1 font-sans text-[10px] text-sky-700 dark:text-sky-300">{sliceLabel}</span>}
       </td>
-      <td className="px-1.5 py-1 text-right">{turn.cubeTime === null ? (turn.recovered ? <span className="font-sans text-[10px] text-zinc-500 dark:text-zinc-400">{recoveredLabel}</span> : DASH) : Math.round(turn.cubeTime)}</td>
+      <td className="px-1.5 py-1 text-right">{turn.cubeTime === null ? (turn.recovered ? <span className="font-sans text-[10px] text-faint">{recoveredLabel}</span> : DASH) : Math.round(turn.cubeTime)}</td>
       <td className="px-1.5 py-1 text-right">{shortClockTime(turn.hostTime)}</td>
       <td className="py-1 pl-1.5 pr-3 text-right">{delay === null ? DASH : Math.round(delay)}</td>
     </tr>
@@ -287,7 +287,7 @@ function TurnsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnap
     return live.turns.map((turn, i): TurnRow => ({ turn, read: read[i], delay: delays[i] })).reverse();
   }, [live.turns, holding]);
   const noClock = cube.link !== null && !cube.link.capabilities.cubeClock;
-  const head = 'sticky top-0 whitespace-nowrap bg-surface px-1.5 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400';
+  const head = 'sticky top-0 whitespace-nowrap bg-surface px-1.5 py-1.5 text-[11px] font-medium text-faint';
   return (
     <Panel title={t('cubeMonitor.turns')} icon={LIST_ICON} className="min-w-0">
       <div data-ui="CubeMonitor.turns" className="space-y-2">
@@ -309,10 +309,10 @@ function TurnsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnap
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && <p className="px-3 py-6 text-center font-sans text-sm text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.turns.empty')}</p>}
+          {rows.length === 0 && <p className="px-3 py-6 text-center font-sans text-sm text-secondary">{t('cubeMonitor.turns.empty')}</p>}
         </div>
         <p className={`min-h-4 px-1 text-xs ${NOTICE_TEXT}`}>{noClock ? t('cubeMonitor.turns.noClock') : ''}</p>
-        <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.turns.note', { limit: monitor.TURN_LIMIT })}</p>
+        <p className="px-1 text-xs text-secondary">{t('cubeMonitor.turns.note', { limit: monitor.TURN_LIMIT })}</p>
       </div>
     </Panel>
   );
@@ -320,17 +320,17 @@ function TurnsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnap
 
 const PacketLine = memo(function PacketLine({ packet, invalidLabel }: { packet: MonitorPacket; invalidLabel: string }) {
   const plain = packet.plain && packet.plain !== packet.data ? packet.plain : '';
-  const tone = packet.op === 'notify' ? 'text-zinc-500 dark:text-zinc-400' : 'text-violet-700 dark:text-violet-300';
+  const tone = packet.op === 'notify' ? 'text-faint' : 'text-violet-700 dark:text-violet-300';
   return (
     <li className="border-b border-zinc-100 px-3 py-1.5 last:border-0 dark:border-zinc-800/60">
       <div className="flex gap-2 text-[11px]">
-        <span className="text-zinc-500 dark:text-zinc-400">{clockTime(packet.t)}</span>
+        <span className="text-faint">{clockTime(packet.t)}</span>
         <span className={`w-12 ${tone}`}>{packet.op}</span>
-        <span className="text-zinc-500 dark:text-zinc-400">{shortUuid(packet.characteristic)}</span>
+        <span className="text-faint">{shortUuid(packet.characteristic)}</span>
         {packet.valid === false && <span className={`font-sans ${ERROR_TEXT}`}>{invalidLabel}</span>}
         {packet.error && <span className={`min-w-0 truncate font-sans ${ERROR_TEXT}`}>{packet.error}</span>}
       </div>
-      <p className="break-all text-xs text-zinc-900 dark:text-zinc-100">{bytes(packet.data)}</p>
+      <p className="break-all text-xs text-body">{bytes(packet.data)}</p>
       {plain && <p className="break-all text-xs text-emerald-800 dark:text-emerald-300">{bytes(plain)}</p>}
     </li>
   );
@@ -395,21 +395,21 @@ function PacketsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSn
         </span>
       )}>
       <div data-ui="CubeMonitor.packets" className="space-y-2">
-        <p role="status" className={`truncate px-1 text-xs ${MONO} ${copied === 'failed' ? ERROR_TEXT : live.paused ? NOTICE_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <p role="status" className={`truncate px-1 text-xs ${MONO} ${copied === 'failed' ? ERROR_TEXT : live.paused ? NOTICE_TEXT : 'text-faint'}`}>
           {status}
         </p>
         <div className={SCROLL_BOX}>
           {virtual
-            ? <p className="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.packets.virtual')}</p>
+            ? <p className="px-3 py-6 text-center text-sm text-secondary">{t('cubeMonitor.packets.virtual')}</p>
             : packets.length === 0
-              ? <p className="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.packets.empty')}</p>
+              ? <p className="px-3 py-6 text-center text-sm text-secondary">{t('cubeMonitor.packets.empty')}</p>
               : (
                 <ul className={MONO}>
                   {packets.map((packet) => <PacketLine key={packet.seq} packet={packet} invalidLabel={t('cubeMonitor.packets.invalid')} />)}
                 </ul>
               )}
         </div>
-        <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.packets.note', { limit: monitor.PACKET_LIMIT })}</p>
+        <p className="px-1 text-xs text-secondary">{t('cubeMonitor.packets.note', { limit: monitor.PACKET_LIMIT })}</p>
       </div>
     </Panel>
   );
@@ -430,7 +430,7 @@ export function CubeMonitor() {
   if (!active) return null;
   return (
     <div data-ui="CubeMonitor" className="mx-auto w-full max-w-5xl space-y-4">
-      <p className="px-1 text-sm text-zinc-600 dark:text-zinc-300">{t('cubeMonitor.intro')}</p>
+      <p className="px-1 text-sm text-secondary">{t('cubeMonitor.intro')}</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <ConnectionPanel cube={cube} live={live} now={now} />
         <div className="grid content-start gap-4">

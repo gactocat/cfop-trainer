@@ -41,7 +41,7 @@ export function TimerBadge({ record }: { record: Pick<SolveRecord, 'timer'> }) {
   const cube = record.timer === 'cube';
   const name = t(cube ? 'solve.timer.cube' : 'solve.timer.hand');
   return (
-    <span data-ui="TimerBadge" role="img" aria-label={name} title={name} className="inline-flex shrink-0 text-zinc-500 dark:text-zinc-400">
+    <span data-ui="TimerBadge" role="img" aria-label={name} title={name} className="inline-flex shrink-0 text-faint">
       {cube ? <SmartCubeIcon className="size-3.5" /> : <StopwatchIcon className="size-3.5" />}
     </span>
   );
@@ -74,7 +74,7 @@ export function RecordLead({ record }: { record: SolveRecord }) {
   return (
     <div data-ui="RecordLead" className="flex items-center gap-1.5">
       <FavoriteButton record={record} />
-      <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+      <div className="flex items-center gap-1.5 text-xs text-faint">
         <span className="tabular-nums">{when}</span>
         <TimerBadge record={record} />
       </div>
@@ -105,7 +105,7 @@ function useRowStages(record: SolveRecord) {
 function RowFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span className="text-[11px] text-faint">{label}</span>
       {children}
     </span>
   );
@@ -132,7 +132,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
     <span className="flex shrink-0 items-center gap-2">
       {inspection !== undefined && (
         <RowFigure label={t('solve.inspection')}>
-          <span className="font-mono text-[11px] font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{formatInspection(inspection)}</span>
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
         </RowFigure>
       )}
       {cross && <RowFigure label={t('solve.stage.cross')}><CrossColourMark colour={cross} /></RowFigure>}
@@ -144,13 +144,13 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
             <span className="flex items-baseline font-mono tabular-nums">
-              <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{time(countedMs(record))}</span>
-              {record.penalty === 'plus2' && <span className="text-base font-semibold text-zinc-900 dark:text-zinc-50">+</span>}
+              <span className="text-base font-semibold text-body">{time(countedMs(record))}</span>
+              {record.penalty === 'plus2' && <span className="text-base font-semibold text-body">+</span>}
               {record.penalty === 'dnf' && (
-                <span className="ml-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">({time(record.ms)})</span>
+                <span className="ml-1.5 text-[11px] text-faint">({time(record.ms)})</span>
               )}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-faint">
               {record.favorite && (
                 <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
                   <StarIcon filled className="size-3" />
@@ -162,7 +162,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
           </span>
           {(summary || figures) && (
             <span className="mt-1 flex items-center justify-between gap-2">
-              {summary ? <span className="min-w-0 truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">{summary}</span> : <span />}
+              {summary ? <span className="min-w-0 truncate font-mono text-[11px] text-faint">{summary}</span> : <span />}
               {figures}
             </span>
           )}
@@ -173,7 +173,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
             </span>
           )}
         </span>
-        <ChevronIcon className="size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
+        <ChevronIcon className="size-4 shrink-0 text-faint" />
       </Link>
     </li>
   );
@@ -196,7 +196,7 @@ function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
   const { t } = useT();
   return (
     <div data-ui="ImportOffer" className="mt-3 rounded-xl border border-zinc-200 p-3 text-xs dark:border-zinc-800">
-      <p className="text-zinc-700 dark:text-zinc-200">{t('solve.records.offer', { count })}</p>
+      <p className="text-secondary">{t('solve.records.offer', { count })}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary', 'sm')}>
           {t('solve.records.import')}
@@ -296,7 +296,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <Figure label="ao12" value={average(stats.ao12)} />
       </Figures>
       {(stats.bestAo5 !== null || stats.bestAo12 !== null) && (
-        <p className="mt-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className="mt-2 text-center text-[11px] text-faint">
           {t('solve.records.bestAverages', { ao5: average(stats.bestAo5), ao12: average(stats.bestAo12) })}
         </p>
       )}

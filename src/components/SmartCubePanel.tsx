@@ -141,7 +141,7 @@ function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
     <ol data-ui="ConnectSteps" aria-label={t('smartCube.steps.label')} className="flex items-center justify-center gap-2 text-xs">
       {steps.map((step, i) => (
         <li key={step.id} aria-current={i === current ? 'step' : undefined}
-          className={`flex items-center gap-1.5 ${i === current ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          className={`flex items-center gap-1.5 ${i === current ? 'font-medium text-body' : 'text-faint'}`}>
           <span className={`flex size-5 items-center justify-center rounded-full border text-[11px] tabular-nums ${i < current
             ? 'border-emerald-600 bg-emerald-600 text-white'
             : i === current ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
@@ -217,7 +217,7 @@ function BluetoothOffGuide() {
       )}
       {check && (
         <div data-ui="SmartCubePanel.bluetoothElsewhere" className="space-y-1">
-          {noAdapter && <p className="text-balance font-medium text-zinc-700 dark:text-zinc-200">{t('smartCube.bluetoothOff.noSwitch')}</p>}
+          {noAdapter && <p className="text-balance font-medium text-body">{t('smartCube.bluetoothOff.noSwitch')}</p>}
           <p className={`text-pretty ${GUIDE}`}>
             {t(noAdapter ? 'smartCube.bluetoothOff.elsewhere' : 'smartCube.bluetoothOff.elsewhereStillOff')}
           </p>
@@ -259,18 +259,18 @@ function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
           <button key={item.brand} type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(item.brand)} className={row}>
             <span className="min-w-0 flex-1">
               <span translate="no" className="block font-medium">{item.name}</span>
-              <span translate="no" className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{item.models}</span>
+              <span translate="no" className="block truncate text-xs text-faint">{item.models}</span>
             </span>
             {item.brand === 'gan' && <MarkChip>{t('smartCube.pick.macOnce')}</MarkChip>}
-            <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
+            <ChevronIcon className="size-4 shrink-0 text-faint" />
           </button>
         ))}
         <button type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(null)} className={row}>
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{t('smartCube.pick.unknown')}</span>
-            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.pick.unknownDetail')}</span>
+            <span className="block truncate text-xs text-secondary">{t('smartCube.pick.unknownDetail')}</span>
           </span>
-          <ChevronIcon className="size-4 shrink-0 text-zinc-400" />
+          <ChevronIcon className="size-4 shrink-0 text-faint" />
         </button>
       </div>
       <StatusLine cube={cube} />
@@ -325,7 +325,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
                   <input value={typed} onChange={(event) => { setTyped(event.target.value); setSubmitted(false); }} aria-labelledby={labelId}
                     data-dialog-focus placeholder={tail ? 'AB:12:CD:34' : 'AB:12:CD:34:EF:56'} spellCheck={false} autoCapitalize="characters"
                     autoComplete="off" translate="no" className="w-0 min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-600" />
-                  {tail && !whole && <span aria-hidden translate="no" className="text-zinc-500 dark:text-zinc-400">:{tail}</span>}
+                  {tail && !whole && <span aria-hidden translate="no" className="text-faint">:{tail}</span>}
                 </label>
                 <button type="submit" disabled={busy} className={buttonClass('primary')}>
                   <BusyLabel busy={cube.status === 'connecting'}>{t('practice.cube.connectShort')}</BusyLabel>
@@ -333,7 +333,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
               </div>
               <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-4 items-center gap-1 text-xs ${note === 'match'
                 ? DONE_TEXT
-                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : NOTICE_TEXT}`}>
+                : note === 'hint' ? 'text-secondary' : NOTICE_TEXT}`}>
                 {note === 'match' && CHECK}
                 <span className="truncate">{noteText}</span>
               </p>
@@ -541,7 +541,7 @@ function SettingsView() {
                     <span>{t('smartCube.state')}</span>
                     <InfoTip help="smartCube.state" />
                   </div>
-                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{state}</p>
+                  <p className="truncate text-xs text-faint">{state}</p>
                 </div>
                 <MarkSolvedButton variant="button" />
               </div>
@@ -549,7 +549,7 @@ function SettingsView() {
             </div>
           ) : (
             <SettingRow label={t('smartCube.state')} info="smartCube.state">
-              <span className="text-sm text-zinc-600 dark:text-zinc-300">-</span>
+              <span className="text-sm text-body">-</span>
             </SettingRow>
           )}
         </SettingsGroup>
@@ -584,7 +584,7 @@ function SettingsView() {
                     {t('smartCube.forgetMacs')}
                   </button>
                 )}
-                {forgot && Object.keys(macs).length === 0 && <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">{t('smartCube.forgotMacs')}</p>}
+                {forgot && Object.keys(macs).length === 0 && <p role="status" className="text-xs text-secondary">{t('smartCube.forgotMacs')}</p>}
               </div>
             )}
           </SettingRow>
