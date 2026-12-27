@@ -195,7 +195,7 @@ async function device() {
   const guest = () => page.evaluate((app) => (app ? JSON.parse(localStorage.getItem('native:cfop:guest:v1') ?? '{}')
     : Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('pll-app:')))) as Record<string, string>, APP);
   /** The copy as stored: its note, and all its text. */
-  const copy = (who = ANN) => page.evaluate((id) => new Promise<{ left: boolean; waits: boolean; format: number; marks?: string[]; text: string } | null>((resolve, reject) => {
+  const copy = (who = ANN) => page.evaluate((id) => new Promise<{ left: boolean; waits: boolean; revision: number; format: number; marks?: string[]; text: string } | null>((resolve, reject) => {
     const request = indexedDB.open('cfop-account');
     request.onupgradeneeded = () => { request.transaction!.abort(); };
     request.onerror = () => resolve(null);
@@ -211,7 +211,8 @@ async function device() {
     await put(ANN.session(), seed!.guest);
     await visit('/pll');
     await looks(page, 'hers');
-    await until('a copy of her data', async () => (await copy())?.left === false);
+    // As the server has it now: a copy from an earlier visit is there at once, and older.
+    await until('a copy of her data', async () => { const now = await copy(); return now?.left === false && now.revision === rows.get(ANN.id)?.revision; });
     await put(ANN.session(seconds));
   };
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${APP ? 'app' : 'web'}-${name}.png` }); };
