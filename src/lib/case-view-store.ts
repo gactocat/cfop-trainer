@@ -1,9 +1,10 @@
 import type { Practice } from '@/types/practice';
 
-// What each list shows (docs/case-labels.md): a label's cases, by its id, or every case
-// (ALL_CASES); nothing noted: the selected cases, which are all of them
-// until some are left out. Where one looks, not what one has, so it is kept on
-// this device only, never in the account.
+// What each list shows (docs/case-labels.md): a label's cases, by its id, or
+// every case (ALL_CASES); nothing noted: the selected cases, or every case
+// while there are none (all of them, until some are left out). Where one
+// looks, not what one has, so it is kept on this device only, never in the
+// account.
 
 export const ALL_CASES = 'all';
 export const VIEW_KEY = 'cfop:case-view:v1';

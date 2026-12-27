@@ -551,9 +551,6 @@ export const en = {
   'trainer.pllTitle': 'PLL Random',
   'trainer.f2lTitle': 'F2L Random',
   'trainer.tapToStopAria': 'Tap to stop the timer',
-  'trainer.noneSelected': 'No cases selected',
-  'trainer.pll.tickOne': 'Tick at least one PLL on the list to start the trainer',
-  'trainer.f2l.tickOne': 'Tick at least one F2L case on the list to start the trainer',
   'trainer.pll.noStar': 'No star algorithm saved for this PLL',
 
   // Settings
@@ -609,7 +606,6 @@ export const en = {
   'oll.detail.backToAll': '← Back to all OLLs',
   'algRow.starredOnlyOneOll': 'Starred (only one per OLL)',
   'trainer.ollTitle': 'OLL Random',
-  'trainer.oll.tickOne': 'Tick at least one OLL on the list to start the trainer',
   'trainer.oll.noStar': 'No star algorithm saved for this OLL',
   'view.oll3d': '3D cube playback',
   'view.oll3dLoading': 'Loading 3D cube',
@@ -961,9 +957,9 @@ export const en = {
   'solve.heading.ll': 'Last Layer Practice Timer',
   'landing.intro': 'CFOP is the speedcubing method that solves the cube in four steps: Cross, F2L, OLL and PLL.\nHere you learn and practice every algorithm and time your solves. With a smart cube, practice and solves are timed automatically and analyzed in detail.',
   // The (i) texts, listed in i18n/help.ts.
-  "help.list.pll": "The 21 PLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. **Selected cases** there are cases to practice without one.",
-  "help.list.oll": "The 57 OLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. **Selected cases** there are cases to practice without one.",
-  "help.list.f2l": "The 41 F2L cases, each in the front-right slot, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. **Selected cases** there are cases to practice without one.",
+  "help.list.pll": "The 21 PLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. If you have cases selected without a label, **Selected cases** is there too.",
+  "help.list.oll": "The 57 OLL cases, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. If you have cases selected without a label, **Selected cases** is there too.",
+  "help.list.f2l": "The 41 F2L cases, each in the front-right slot, with the algorithms you save for each.\n- Open a card to add algorithms, star the one you use, and practice it.\n- A card shows the starred algorithm's Best and ao5.\n- Labels such as **Learning** and **Learned** mark cases: add them on a case's page. Choose one in the menu beside **Random** to see only its cases here and in **Random**.\n- The pencil in that menu chooses which cases have a label. If you have cases selected without a label, **Selected cases** is there too.",
   "help.list.aufDisplay": "How this list shows the AUF, the U-layer turn made before an algorithm.\n- **Pre-applied**: the case is drawn with the AUF made, and the algorithm without it.\n- **In algorithm**: the case is drawn unturned, and the AUF starts the algorithm.\nEach list keeps its own choice, for its cards, case pages and practice.",
   "help.list.f2lSlot": "Which pair the cards and case pages of this list draw in front right: the slot's two colours, left then right as you face the slot. The cube turns to match, the bottom colour staying at the bottom.\nPractice sets its cases up in the same colours; where on the cube the slot is goes in the practice options.",
   "help.list.cubeTop": "The colour on top of the cube in this list's cards, case pages and practice; yellow by default.\nIt is the same choice as the top in the practice options, and the front colour comes from there too. A connected smart cube's turns are read with this colour on top.",

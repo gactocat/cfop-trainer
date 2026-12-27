@@ -117,7 +117,7 @@ export function OLLGrid() {
               const shown = shownFor(oll.id);
               const { best, ao5 } = statsFor(oll.id);
               const displayAuf = shown?.auf ?? 'U0';
-              const isSelected = selection.isSelected(oll.id);
+              const isSelected = picking.checked.has(oll.id);
               // While choosing, the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
               // link to the detail page until that is done.

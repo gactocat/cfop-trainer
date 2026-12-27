@@ -767,6 +767,33 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('a copy without marks is written again', async () => { const now = await d.copy(); return now && now.marks?.length && !now.waits; });
     assert.equal(starredOn(d.data()) !== starredOn(seed!.account), true, 'and the star is sent');
   },
+  /** An account with no case selected (an old Deselect all) has every case, in the list and at random, and nothing is sent for it; some selected on another device are the ones shown. */
+  async noneSelected(d) {
+    const PICKED = 'pll-app:pll-random-selection:v1';
+    const select = (value: string) => { const row = d.rows.get(ANN.id)!; d.rows.set(ANN.id, { ...row, data: { ...row.data, [PICKED]: value }, revision: row.revision + 1, writeId: crypto.randomUUID() }); };
+    const lists = async (cases: number, rows: number) => {
+      await until(`${cases} cases in the list`, async () => await d.page.locator('[data-case] a').count() === cases);
+      await d.page.locator('[data-ui="ShowLabelMenu.button"]').evaluate((button: HTMLElement) => { button.click(); });
+      await d.page.locator('[data-ui="ShowLabelMenu"]').waitFor();
+      assert.equal(await d.page.locator('[data-ui="ShowLabelMenu"] [data-label="selected"]').count(), rows, `${rows} rows for the selected cases`);
+    };
+    select('[]');
+    await d.home(86_400);
+    await d.visit(PAGES.list);
+    await looks(d.page, 'hers');
+    await moved(d.page);
+    await lists(21, 0);
+    await d.visit(PAGES.practice);
+    await looks(d.page, 'hers');
+    await d.page.waitForTimeout(1200);
+    assert.deepEqual([d.saves.length, d.data()![PICKED]], [0, '[]'], 'nothing is sent');
+    await practise(d.page);
+    select('["T","Ua"]');
+    await d.visit(PAGES.list);
+    await looks(d.page, 'hers');
+    await moved(d.page);
+    await lists(2, 1);
+  },
 };
 
 /** The app makes both people's data itself once; every case begins from it. */

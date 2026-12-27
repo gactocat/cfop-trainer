@@ -111,7 +111,7 @@ export function F2LGrid() {
               const shown = shownFor(f2l.id);
               const algForDisplay = shown?.algorithm ?? f2l.primaryAlg;
               const { best, ao5 } = statsFor(f2l.id);
-              const isSelected = selection.isSelected(f2l.id);
+              const isSelected = picking.checked.has(f2l.id);
               // While choosing, the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
               // link to the detail page until that is done.

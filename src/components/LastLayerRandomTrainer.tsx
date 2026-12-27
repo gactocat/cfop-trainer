@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useCaseLabels } from '@/hooks/useCaseLabels';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
@@ -112,7 +111,6 @@ export function LastLayerRandomTrainer<Id extends string>({
   }, [round.round, round.nextCase, pool, ids, lastSolved, settings, algorithmFor]);
 
   const noneSelected = mounted && selected.size === 0;
-  const ofLabel = useCaseLabels(practice).chosen !== null;
   // Recognition timed apart from the solve: chosen, and on a smart cube
   // (kept through an attempt with the flavor, so a cube lost mid-attempt
   // still times that one).
@@ -286,12 +284,7 @@ export function LastLayerRandomTrainer<Id extends string>({
       progress={position && t('practice.round.progress', position)}
       some={selected.size < ids.length}
       recognition={recognitionOn}
-      empty={noneSelected && (ofLabel ? <EmptyLabel practice={practice} /> : (
-        <div className="flex flex-col items-center gap-2 text-center text-zinc-500 dark:text-zinc-400">
-          <div className="text-sm font-medium uppercase tracking-wider">{t('trainer.noneSelected')}</div>
-          <div className="text-xs">{t(practice === 'oll' ? 'trainer.oll.tickOne' : 'trainer.pll.tickOne')}</div>
-        </div>
-      ))}
+      empty={noneSelected && <EmptyLabel practice={practice} />}
       roundDone={complete && round.round
         ? { total: round.round.order.length, results: round.results, listHref: `/${practice}`, onRestart: round.restart }
         : null}

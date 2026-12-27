@@ -35,8 +35,9 @@ selection, set) stay, because what is stored and reported must not change.
 - In the row right above a list (`ListTools`): what the list shows, as a menu
   (`ShowLabelMenu`), its button saying the icon, the name and how many cases on
   every width. A long name is cut with …; the count never is. The menu has
-  every case, the labels, and the selected cases, which are not a label and so
-  stand apart; own labels are made and edited there.
+  every case and the labels, and, for those who have some, the selected cases,
+  which are not a label and so stand apart; own labels are made and edited
+  there.
 - In a random practice, at the left end of the row its gear is in, where there
   is one: the label it deals from, or Selected cases (`PractisedLabel`), after
   the round's count when each case comes once. Never in the header, where it
@@ -64,8 +65,14 @@ What is typed as a name is starred in session recordings (`data-private`,
   Undo gives back the cases that press changed and leaves later presses.
 - After Done the list shows the label chosen for, and Random deals from it.
 - The selected cases are chosen in the same way and have no label: what was
-  selected in the list before there were labels is still there. Left with
-  none, the list shows what it did before.
+  selected in the list before there were labels is still there. They have a
+  row in the menu only while there are some, but not all of the list's: a
+  new visitor has none, and with no label chosen the list and Random then have
+  every case, also where none are stored (an old Deselect all). Nothing is
+  written for that. While they are being chosen the row stays, also at 0; left
+  with none, the list shows what it did before (every case, if that was those
+  selected) and the row is gone. Selected later on another device, or in iOS
+  1.0, which has the old Select button, they have it again.
 - The cards on screen keep their place as the others come and go.
 
 ## How they are kept
@@ -81,7 +88,7 @@ What is typed as a name is starred in session recordings (`data-private`,
   edited.
 - What a list shows (`cfop:case-view:v1`) is on the device only: a label's id,
   `all`, or nothing for the selected cases, which stay in
-  `pll-app:*-random-selection:v1`.
+  `pll-app:*-random-selection:v1` (no key, all of them or none: every case).
 
 ## Two devices
 

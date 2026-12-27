@@ -22,8 +22,10 @@ export interface LabelPicking {
   target: string | null;
   /** The target's cases. */
   checked: ReadonlySet<string>;
-  /** The cases selected without a label; none until some are, though the store then says all of them. */
+  /** The cases selected without a label. */
   selected: ReadonlySet<string>;
+  /** There are some, but not all, or they are being chosen: they have a row in the menu. */
+  hasSelected: boolean;
   /** The list shows the selected cases. */
   showsSelected: boolean;
   start: (target: string, from: PickingFrom) => void;
@@ -38,7 +40,6 @@ export interface LabelPicking {
   undo: (() => void) | null;
 }
 
-const NONE: ReadonlySet<string> = new Set();
 const cards = () => [...document.querySelectorAll<HTMLElement>('[data-case]')];
 const headerEnd = () => document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0;
 
@@ -77,7 +78,8 @@ function useListPlace() {
  * Choosing which cases have a label: the list shows every case with a box,
  * ticked for the label's, and each press is saved. The label is also what the
  * list shows, so it is what stays once this is done. The same for the cases
- * selected without a label; left with none, the list shows what it did before.
+ * selected without a label; left with none, the list shows what it did before
+ * (every case, if that was those selected).
  */
 export function useLabelPicking<Id extends string>(practice: Practice, selection: CaseSelection<Id>, ids: readonly Id[]): LabelPicking {
   const labels = useCaseLabels(practice);
@@ -85,10 +87,12 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
   const keepPlace = useListPlace();
   const { chosen } = labels;
   const target = session ? chosen?.id ?? SELECTED : null;
-  const checked: ReadonlySet<string> = selection.selected;
-  // As prerendered: every case, none selected.
-  const every = !selection.ready || selection.picked.size === ids.length;
-  const selected: ReadonlySet<string> = every ? NONE : selection.picked;
+  const selected: ReadonlySet<string> = selection.picked;
+  // While they are chosen, none are none; else the list then shows every case.
+  const checked: ReadonlySet<string> = target === SELECTED ? selected : selection.selected;
+  // None and all are the same: nothing is selected. As prerendered, too.
+  const some = selection.ready && selected.size > 0 && selected.size < ids.length;
+  const hasSelected = some || target === SELECTED;
 
   const leave = () => { if (session && target === SELECTED && checked.size === 0) labels.choose(session.view); };
   // Left by a move to another page: the same.
@@ -98,7 +102,7 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
 
   const put = (cases: readonly string[], within: boolean) => {
     if (!chosen) {
-      const next = new Set(selection.selected);
+      const next = new Set(selection.picked);
       for (const id of cases as readonly Id[]) { if (within) next.add(id); else next.delete(id); }
       selection.replace(next);
       return;
@@ -113,13 +117,12 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
   };
   const undoable = session?.bulk.findLast((bulk) => bulk.target === target) ?? null;
   return {
-    labels, target, checked, selected, showsSelected: selection.ready && !chosen && !labels.all && (!every || target === SELECTED),
+    labels, target, checked, selected, hasSelected, showsSelected: hasSelected && !chosen && !labels.all,
     start: (next, from) => {
       if (next === target) return;
       keepPlace();
-      setSession((now) => now ?? { view: chosen?.id ?? (labels.all || every ? ALL_CASES : null), bulk: [] });
-      if (next === SELECTED) selection.replace(selected as ReadonlySet<Id>);
-      else labels.choose(next);
+      setSession((now) => now ?? { view: chosen?.id ?? (labels.all || !some ? ALL_CASES : null), bulk: [] });
+      labels.choose(next === SELECTED ? null : next);
       const label = labels.labels.find((one) => one.id === next);
       track('case_label_picking_opened', { practice, label: next === SELECTED ? 'selected' : label ? labelSort(label) as Exclude<LabelSort, '2look'> : 'own', from });
     },
@@ -127,8 +130,7 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
     show: (view) => {
       keepPlace();
       setSession(null);
-      if (view === SELECTED) selection.replace(selected as ReadonlySet<Id>);
-      else labels.choose(view);
+      labels.choose(view === SELECTED ? null : view);
     },
     removed: (labelId) => { if (chosen?.id === labelId) { keepPlace(); setSession(null); labels.choose(ALL_CASES); } },
     toggle: (id) => { if (target) put([id], !checked.has(id)); },

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { labelName, useCaseLabels } from '@/hooks/useCaseLabels';
-import { SELECTED, type LabelPicking } from '@/hooks/useLabelPicking';
+import type { LabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
 import { labelsOf, type CaseLabel, type LabelColor, type LabelGlyph } from '@/lib/case-labels';
 import { selectionHaptic } from '@/lib/haptics';
@@ -82,15 +82,16 @@ export function EmptyLabel({ practice }: { practice: Practice }) {
   );
 }
 
-/** In place of the cards, with none under what the list shows: that, and a button to choose some. */
+/** In place of the cards, with none under the label the list shows: that, and a button to choose some. */
 export function NoCases({ picking }: { picking: LabelPicking }) {
   const { t } = useT();
   const { chosen } = picking.labels;
+  if (!chosen) return null;
   return (
     <div data-ui="NoCases" className="mx-auto flex max-w-sm flex-col items-center gap-2 py-6 text-center">
-      {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 text-zinc-500 dark:text-zinc-400" />}
-      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{chosen ? t('labels.empty', { name: labelName(chosen, t) }) : t('trainer.noneSelected')}</p>
-      <button type="button" data-ui="NoCases.choose" className={`${buttonClass('primary')} mt-2`} onClick={() => { selectionHaptic(); picking.start(chosen?.id ?? SELECTED, 'empty'); }}>
+      <LabelMark look={chosen} />
+      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
+      <button type="button" data-ui="NoCases.choose" className={`${buttonClass('primary')} mt-2`} onClick={() => { selectionHaptic(); picking.start(chosen.id, 'empty'); }}>
         {t('labels.choose')}
       </button>
     </div>

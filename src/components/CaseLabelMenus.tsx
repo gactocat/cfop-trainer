@@ -155,17 +155,17 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
 }
 
 /**
- * What the list shows, as a menu right above it: every case, a label's, or the
- * cases selected without one. A row's pencil chooses its cases in the list
- * (LabelPicking); a new label's are chosen as soon as it is made. The button
- * has the mark of what is shown, or a tag, its name, cut where it is too long
- * for the row, and how many cases it has.
+ * What the list shows, as a menu right above it: every case, a label's, or,
+ * for those who have some, the cases selected without one. A row's pencil
+ * chooses its cases in the list (LabelPicking); a new label's are chosen as
+ * soon as it is made. The button has the mark of what is shown, or a tag, its
+ * name, cut where it is too long for the row, and how many cases it has.
  */
 export function ShowLabelMenu({ practice, total, picking }: { practice: Practice; total: number; picking: LabelPicking }) {
   const { t } = useT();
   const { button, open, close, toggle, menu } = useMenu();
   const [creating, setCreating] = useState(false);
-  const { labels, selected, showsSelected, target } = picking;
+  const { labels, selected, hasSelected, showsSelected, target } = picking;
   const { chosen } = labels;
   const now = chosen ? labelName(chosen, t) : showsSelected ? t('labels.picked') : t('labels.all');
   const row = (view: string, on: boolean, name: string, count: number, mark: ReactNode, label?: CaseLabel) => {
@@ -212,8 +212,8 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
             {row(ALL_CASES, !chosen && !showsSelected, t('labels.all'), total, null)}
             <div className={RULE} />
             {labels.labels.map((label) => row(label.id, chosen?.id === label.id, labelName(label, t), label.ids.length, <LabelMark look={label} />, label))}
-            <div className={RULE} />
-            {row(SELECTED, showsSelected, t('labels.picked'), showsSelected ? count : selected.size, <SelectIcon className="size-4 text-zinc-500 dark:text-zinc-400" />)}
+            {hasSelected && <div className={RULE} />}
+            {hasSelected && row(SELECTED, showsSelected, t('labels.picked'), selected.size, <SelectIcon className={muted} />)}
           </div>
           <div className={RULE} />
           <NewRow onNew={() => { close(); setCreating(true); }} />

@@ -8,8 +8,9 @@
 // both there after a reload; a list showing one label, its button saying
 // which, and Random keeping to it; a label's cases chosen in the list, all or
 // none of them taken back, the list keeping its place; cases selected without
-// a label, also those selected before there were labels; an empty label; one
-// made (its look drawn at random), edited and deleted; and all of it from the
+// a label, also those selected before there were labels, their row in the menu
+// only while there are some (and not all), and none stored being every case; an
+// empty label; one made (its look drawn at random), edited and deleted; and all of it from the
 // keyboard, with what a screen reader is told. The lists' prerendered HTML
 // has no label in it, and no card moves as the labels are read.
 import assert from 'node:assert/strict';
@@ -67,9 +68,9 @@ async function run(type: BrowserType) {
     const cards = async () => (await page.locator('[data-ui="OLLGrid.case"] a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!.split('/').pop()!))).sort();
     const tick = (name: string) => page.locator('[data-ui="CaseLabelMenu"]').getByRole('checkbox', { name });
     /** The button is in the prerendered HTML, before this device's labels are read: until React has taken the page over and drawn once more. */
-    const read = async () => {
-      await page.waitForFunction(() => Object.keys(document.querySelector('[data-ui="ShowLabelMenu.button"], [data-ui="CaseLabelButton"]') ?? {}).some((key) => key.startsWith('__react')));
-      await page.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); }));
+    const read = async (on = page) => {
+      await on.waitForFunction(() => Object.keys(document.querySelector('[data-ui="ShowLabelMenu.button"], [data-ui="CaseLabelButton"]') ?? {}).some((key) => key.startsWith('__react')));
+      await on.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); }));
     };
     const go = async (path: string) => { await page.goto(`${BASE}${path}`); await read(); };
     const button = page.locator('[data-ui="CaseLabelButton"]');
@@ -157,10 +158,22 @@ async function run(type: BrowserType) {
     await act('Done');
     assert.deepEqual([(await cards()).length, await showing(), await rows.count()], [5, 'Learned', 0], at('as it does after Done'));
 
-    // Selected without a label: set apart in the menu, no mark on the cards, for Random too.
+    // Selected without a label: set apart in the menu, no mark on the cards, for Random too. Only where there are some: here from the old Select button, in another tab.
+    const select = async (ids: readonly string[]) => {
+      const tab = await page.context().newPage();
+      await tab.goto(`${BASE}/icon.svg`);
+      await tab.evaluate((value) => localStorage.setItem('pll-app:oll-random-selection:v1', value), JSON.stringify(ids));
+      await tab.close();
+    };
+    const rowsNow = async () => { await show.click(); const all = await menu.getByRole('radio').evaluateAll((every) => every.map((one) => one.getAttribute('data-label'))); await page.keyboard.press('Escape'); return all; };
+    assert.deepEqual(await rowsNow(), ['all', 'learning', 'learned', '2look-oll', 'old-1'], at('without cases selected they have no row'));
+    await select(['OLL-1', 'OLL-9']);
+    await comesTo(rowsNow, ['all', 'learning', 'learned', '2look-oll', 'old-1', 'selected'], at('with some they have one, as soon as they come'));
+    assert.equal(await showing(), 'Learned', at('and the list goes on showing the label'));
     await pick('Selected cases');
-    assert.deepEqual(await ticked(), [], at('none is selected at first'));
-    for (const n of [1, 2, 3]) await box(n).click();
+    assert.deepEqual(await ticked(), [1, 9], at('they are ticked'));
+    await box(9).click();
+    for (const n of [2, 3]) await box(n).click();
     await act('Done');
     assert.deepEqual([await cards(), await showing(), await stored('learned'), await stored('learning')], [['OLL-1', 'OLL-2', 'OLL-3'], 'Selected cases', 5, 1], at('the cases selected, no label changed'));
     await choose('All');
@@ -174,10 +187,15 @@ async function run(type: BrowserType) {
     await pick('Selected cases');
     assert.deepEqual(await ticked(), [1, 2, 3], at('they are ticked again'));
     await act('Deselect all');
+    assert.deepEqual([await ticked(), await rowsNow(), await showing(), await countOf('Selected cases')], [[], ['all', 'learning', 'learned', '2look-oll', 'old-1', 'selected'], 'Selected cases', 0], at('while they are chosen their row stays, also at 0'));
     await act('Done');
     assert.deepEqual([(await cards()).length, await showing()], [57, 'All'], at('with none selected the list is as it was'));
+    assert.deepEqual(await rowsNow(), ['all', 'learning', 'learned', '2look-oll', 'old-1'], at('and their row is gone'));
     // Random before Done deals what is ticked.
+    await select(['OLL-9']);
+    await comesTo(async () => (await rowsNow()).includes('selected'), true, at('some again, the row is back'));
     await pick('Selected cases');
+    await box(9).click();
     for (const n of [1, 2, 3]) await box(n).click();
     await page.locator('#header-actions a[href="/oll/random"]').click();
     for (let i = 0; i < 3; i++) assert.match(await attempt(page), /^OLL [123]$/, at('Random deals the cases ticked'));
@@ -311,6 +329,42 @@ async function run(type: BrowserType) {
     for (let i = 0; i < 3; i++) assert.match(await attempt(before), /^OLL [78]$/, at('Random goes on with them'));
     await before.context().close();
 
+    // Their row, and the line over it, in each list: only with some of the cases stored. None stored (an old Deselect all) are every case, for Random too, and all of them as well; opening the pages writes nothing.
+    const lists = {
+      oll: { total: 57, part: ['OLL-7', 'OLL-8'], names: ['OLL 7', 'OLL 8'], fixed: ['2look-oll'], page: 'OLL-3' },
+      pll: { total: 21, part: ['T', 'Ua'], names: ['T Perm', 'Ua Perm'], fixed: ['2look-pll'], page: 'H' },
+      f2l: { total: 41, part: ['F2L-7', 'F2L-8'], names: ['F2L 7', 'F2L 8'], fixed: [], page: 'F2L-3' },
+    } as const;
+    for (const [practice, { total, part, names, fixed, page: other }] of Object.entries(lists)) {
+      const key = `pll-app:${practice}-random-selection:v1`;
+      const every = await (async () => { const ids = await open(PHONE, {}); await ids.goto(`${BASE}/${practice}`); const all = await ids.locator('[data-case]').evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.case!)); await ids.context().close(); return all; })();
+      assert.equal(every.length, total, at(`${practice}: its cases`));
+      await Promise.all(([['a new visitor', null], ['none stored', []], ['some stored', part], ['all stored', every]] as const).map(async ([what, stored]) => {
+        const where = `${practice}, ${what}`, some = stored === part;
+        const one = await open(PHONE, stored ? { [key]: JSON.stringify(stored) } : {});
+        const opener = one.locator('[data-ui="ShowLabelMenu.button"]'), its = one.locator('[data-ui="ShowLabelMenu"]');
+        await one.goto(`${BASE}/${practice}`);
+        await read(one);
+        await comesTo(async () => [await opener.getAttribute('aria-label'), await one.locator('[data-case] a').count()], [`Cases to show: ${some ? 'Selected cases, 2' : `All, ${total}`}`, some ? 2 : total], at(`${where}: the list`));
+        const seen = async () => {
+          await opener.click();
+          await its.waitFor();
+          const now = await its.locator('[role="radiogroup"]').evaluate((group) => [...group.children].map((child) => child.querySelector('[role="radio"]')?.getAttribute('data-label') ?? '-'));
+          await one.keyboard.press('Escape');
+          return now;
+        };
+        await comesTo(seen, ['all', '-', 'learning', 'learned', ...fixed, ...(some ? ['-', 'selected'] : [])], at(`${where}: the menu`));
+        await one.locator(`#header-actions a[href="/${practice}/random"]`).click();
+        const dealt = await attempt(one, one.locator('[data-ui="PracticeResult.case"]'), /^.+$/);
+        if (some) assert.ok((names as readonly string[]).includes(dealt), at(`${where}: Random dealt ${dealt}`));
+        assert.equal(await one.locator('[data-ui="PractisedLabel"]').count(), some ? 1 : 0, at(`${where}: what Random says it deals from`));
+        await one.goto(`${BASE}/${practice}/${other}`);
+        await one.locator('[data-ui="CaseNeighbours"] a').first().waitFor();
+        assert.equal(await one.evaluate((name) => localStorage.getItem(name), key), stored && JSON.stringify(stored), at(`${where}: what is stored is as it was`));
+        await one.context().close();
+      }));
+    }
+
     // A long name is cut before the row wraps: its count and the gear are whole, at the narrowest too.
     const long = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([{ ...OLD, name: 'Cases to turn without looking at the notation by the competition' }]), 'cfop:case-view:v1': '{"oll":"old-1"}' });
     await long.goto(`${BASE}/oll`);
@@ -392,16 +446,16 @@ async function run(type: BrowserType) {
 }
 
 /** Times an attempt with the space bar and goes on; the name of its case. */
-async function attempt(page: Page): Promise<string> {
+async function attempt(page: Page, name = page.locator('main').getByText(/OLL \d+/).first(), pattern = /OLL \d+/): Promise<string> {
   const start = page.locator('[data-ui="SolveFrame"]');
   await start.waitFor();
   await page.waitForTimeout(150);
   await page.keyboard.down(' '); await page.waitForTimeout(700); await page.keyboard.up(' ');
   await page.waitForTimeout(150);
   await page.keyboard.press(' ');
-  const text = await page.locator('main').getByText(/OLL \d+/).first().innerText();
+  const text = await name.innerText();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  return text.match(/OLL \d+/)![0];
+  return text.match(pattern)![0];
 }
 
 const engines = [chromium, webkit].filter((type) => !process.env.ENGINE || process.env.ENGINE === type.name());
