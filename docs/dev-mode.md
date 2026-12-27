@@ -159,7 +159,7 @@ maker in `sample-data.ts`, and its label in `useSampleChoice.ts`
 (`sampleData.*`, translated in every language); the console and the screens
 list it by themselves.
 
-Checked by `scripts/verify-sample-data.mts` (the records, in CI) and
+Checked in CI by `scripts/verify-sample-data.mts` (the records) and
 `scripts/verify-sample-data-browser.mts` (the screens, with a stand-in
 Supabase).
 

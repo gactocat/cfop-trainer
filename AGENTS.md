@@ -53,7 +53,8 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `scripts/verify-*.mts` checks it lists, `verify-solves-reach-account.mts` and
 `verify-offline-account.mts` (also on the iOS web files) and
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
-stand-in Supabase (there too `verify-hold-timer-browser.mts`: holding to start
+stand-in Supabase (there too `verify-sample-data-browser.mts`: developer mode's sample data on
+the screens that show it, and `verify-hold-timer-browser.mts`: holding to start
 the timer, and the times saved, while the page's thread is blocked, and a finger that stops it and rests pressing nothing of the result, in Chromium and WebKit), and browser checks against the
 built app (Playwright): `verify-list-header.mts` (the list pages' header
 holding Random alone, and the row above the list what it shows and how it is
