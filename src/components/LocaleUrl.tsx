@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocale } from '@/hooks/useLocale';
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
@@ -36,7 +37,8 @@ function rename(to: string) {
  * again, so once a press has begun something on it, or the page has been
  * used offline and the connection is back, only the URL changes: the page
  * stays as it is, with its title. A press on a solve's screen may start the
- * timer: there, and when a timer starts, the move is called off.
+ * timer: there, and when a timer starts, the move is called off. Both hold
+ * until the new page is in, as this move is never drawn (lib/page-motion.ts).
  */
 export function LocaleUrl(): null {
   const pathname = usePathname();
@@ -47,6 +49,7 @@ export function LocaleUrl(): null {
   const mounted = useMounted();
   const { mode } = usePersistence();
   const loaded = mode === 'guest' || mode === 'account';
+  const [, interrupt] = useReducer((times: number) => times + 1, 0);
   // The page whose URL could not follow for want of a connection.
   const behind = useRef<string | null>(null);
   // The query and hash to give back to the copy being moved to.
@@ -78,12 +81,19 @@ export function LocaleUrl(): null {
     const asking = new AbortController();
     const timeout = setTimeout(() => asking.abort(), ANSWER_MS);
     let moving = false;
+    // Next.js drops a move under way for a newer one: here, to this same
+    // page. Once it has its answer React may be rendering the new page, which
+    // that alone does not stop: a synchronous update does, and what is
+    // rendered next is this page again.
+    const callOff = (to: string) => {
+      rename(to);
+      if (moving) queueMicrotask(() => flushSync(interrupt));
+      moving = false;
+    };
     const stay = () => {
       asking.abort();
       taken.current = null;
-      // Next.js drops a move under way for a newer one: here, to this same page.
-      if (moving) rename(location.href);
-      moving = false;
+      if (moving) callOff(location.href);
     };
     const press = () => {
       if (asking.signal.aborted) return;
@@ -93,8 +103,7 @@ export function LocaleUrl(): null {
       }
       asking.abort();
       taken.current = null;
-      moving = false;
-      rename(`${target}${rest}`);
+      callOff(`${target}${rest}`);
     };
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('keydown', press, true);

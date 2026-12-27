@@ -307,7 +307,10 @@ async () => {
   await page.goto(`${BASE}/solve/cfop/records`);
   await page.waitForSelector('[data-ui="SolveRow"]');
   assert.equal(await rows.count(), 0);
-  await page.locator('[data-ui="SampleSwitch"] button').focus();
+  // Reached with Tab, as by hand: the page may be moving to its URL in Japanese just then, and stays for a key pressed.
+  const reached = () => page.evaluate(() => !!document.activeElement?.closest('[data-ui="SampleSwitch"]'));
+  for (let i = 0; i < 6 && !await reached(); i++) await page.keyboard.press('Tab');
+  assert.ok(await reached(), 'Tab leads to the switch');
   const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '');
   await page.keyboard.press('Enter');
   await page.waitForSelector(LIST);

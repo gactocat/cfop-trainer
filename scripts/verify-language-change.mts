@@ -9,7 +9,9 @@
 //   page. Never one page under another's URL, and nothing more is kept.
 // - Once the connection is back, the URL is the language's, the page left as it was.
 // - A press before the new URL has answered (a scroll by finger, a link)
-//   does not leave the old one, nor take anybody back or move the page.
+//   does not leave the old one, nor take anybody back or move the page. Nor
+//   does one after it, up to the new page coming in: the page pressed stays,
+//   and hears the press.
 // - With a query in the URL, the page stays where it was scrolled.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -303,6 +305,87 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
       assert.ok(await sameDocument(page), `${held}: a page was loaded whole`);
       await context.close();
     }
+  },
+  /**
+   * A press at any time once the copy has answered, up to the new page coming
+   * in: the page pressed stays. Made after each wait, or before it is over as
+   * a view transition starts, whose new page can no longer be called off (the
+   * lists have cases' pictures, which React starts one for in its own way).
+   */
+  async 'a press as the page is to change'(browser) {
+    for (const [path, pressed] of [['/pll', '/ja/pll'], ['/solve/cfop', '/solve/cfop']] as const) {
+      for (const wait of [0, 5, 10, 15, 20, 30, 60, 120]) {
+        const context = await browser.newContext({ locale: 'ja-JP', viewport: PHONE, serviceWorkers: 'block' });
+        context.setDefaultTimeout(10_000);
+        const page = await context.newPage();
+        await page.addInitScript((wait) => {
+          const w = window as unknown as { __pressed?: string };
+          let answered = false;
+          const press = () => {
+            if (!answered || w.__pressed) return;
+            const part = document.querySelector('main [data-ui]')!;
+            part.setAttribute('data-marked', '');
+            w.__pressed = location.pathname;
+            part.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch' }));
+          };
+          const ask = window.fetch;
+          window.fetch = async (...args) => {
+            const answer = await ask(...args);
+            if (args[1]?.method === 'HEAD') {
+              answered = true;
+              setTimeout(press, wait);
+            }
+            return answer;
+          };
+          const start = document.startViewTransition;
+          document.startViewTransition = function (this: Document, ...args: Parameters<typeof start>) {
+            const transition = start.apply(this, args);
+            queueMicrotask(press);
+            return transition;
+          } as typeof start;
+        }, wait);
+        await page.goto(`${BASE}${path}`);
+        await page.waitForFunction(() => (window as unknown as { __pressed?: string }).__pressed !== undefined);
+        await page.waitForTimeout(800);
+        const from = await page.evaluate(() => (window as unknown as { __pressed: string }).__pressed);
+        assert.ok(await samePage(page), `${path}, pressed after ${wait} ms at ${from}: the page pressed was mounted again`);
+        assert.equal(at(page), from === path ? pressed : from, `${path}, pressed after ${wait} ms`);
+        await context.close();
+      }
+    }
+  },
+  /**
+   * React hears no press from when it asks for a view transition until the
+   * page is captured: a page that only comes to its language's URL, with no
+   * link pressed, starts none, so an (i) pressed just then opens.
+   */
+  async 'a press as the page comes in'(browser) {
+    const context = await browser.newContext({ locale: 'ja-JP', viewport: PHONE, serviceWorkers: 'block' });
+    context.setDefaultTimeout(10_000);
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const w = window as unknown as { __tried?: boolean };
+      const start = document.startViewTransition;
+      document.startViewTransition = function (this: Document, ...args: Parameters<typeof start>) {
+        const transition = start.apply(this, args);
+        queueMicrotask(() => {
+          const button = document.querySelector<HTMLElement>('[data-ui="InfoTip"] button');
+          if (!button || w.__tried) return;
+          w.__tried = true;
+          button.click();
+        });
+        return transition;
+      } as typeof start;
+    });
+    await page.goto(`${BASE}/solve/cfop`);
+    await page.waitForURL(`${BASE}/ja/solve/cfop`);
+    await page.waitForTimeout(800);
+    const button = page.locator('[data-ui="InfoTip"] button').first();
+    // None started: pressed now, to know that this press does open it.
+    if (!await page.evaluate(() => (window as unknown as { __tried?: boolean }).__tried)) await button.evaluate((element) => (element as HTMLElement).click());
+    await page.waitForTimeout(300);
+    assert.equal(await button.getAttribute('aria-expanded'), 'true', 'a press as a view transition started was lost');
+    await context.close();
   },
   /** With a query and a hash, each change leaves the page where it was scrolled, and loads nothing whole. */
   async 'a query in the URL'(browser) {

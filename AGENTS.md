@@ -93,7 +93,8 @@ following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
 WebKit: offline a link or a load gives the page asked for, or the top page, never one
 under another's URL; the URL follows after a press or once online, and the page
-stays where it was scrolled),
+stays where it was scrolled,
+and a press at any time during that move is heard and keeps the page pressed),
 `verify-one-language.mts` (a visitor fetches the words of one language, and
 never sees another or a bare key when they come late or not at all), and
 `verify-offline-pages.mts` (after one page opened online, in Chromium and

@@ -64,12 +64,14 @@ let mark: { move: Move | null; at: number } | null = null;
 let taken: Move | null = null;
 let takenSoon = false;
 
+/** The move of the link pressed last, still to be drawn. */
+const markedMove = () => (mark && performance.now() - mark.at <= MARK_TTL_MS ? mark.move : null);
+
 /** The move the React transition now starting draws: null draws it at once. */
 export function takeMove(): Move | null {
   if (takenSoon) return taken;
-  const marked = mark;
+  taken = markedMove();
   mark = null;
-  taken = marked && performance.now() - marked.at <= MARK_TTL_MS ? marked.move : null;
   takenSoon = true;
   setTimeout(() => { takenSoon = false; taken = null; }, 0);
   return taken;
@@ -116,8 +118,9 @@ export function pageDrawn(href: string) {
   waiting?.();
 }
 
-/** The page shown gets another URL in place (its language's, LocaleUrl): the same entry, where it was scrolled. */
+/** The page shown gets another URL in place (its language's, LocaleUrl): the same entry, where it was scrolled, and nothing drawn. */
 export function pageRenamed(href: string) {
+  mark = null;
   if (entries[index]) entries[index].href = href;
 }
 
@@ -166,6 +169,11 @@ function clearName(element: HTMLElement | null | undefined) {
   element?.style.removeProperty('view-transition-class');
 }
 
+/** Takes off the names React gave the page's parts for a view transition it was refused. */
+function unnameParts() {
+  for (const part of [main(), ...document.querySelectorAll<HTMLElement>(`[${MORPH_ATTR}]`)]) clearName(part);
+}
+
 /** A group's pseudo-elements, by name: the same handles React gives its callbacks. */
 function partsOf(name: string): TransitionParts {
   const part = (pseudo: string): Pseudo => {
@@ -190,6 +198,7 @@ function stepWithTransition(move: Move, step: () => void) {
   // Put back down the page, the new header would be placed off screen on iOS: the old one stays (globals.css).
   const scrolls = Math.abs((restoreTo ?? 0) - window.scrollY) > 1;
   if (scrolls) document.documentElement.dataset.navHeader = 'old';
+  stepping = true;
   const transition = document.startViewTransition(() => new Promise<void>((resolve) => {
     const timer = setTimeout(() => finish(), STEP_WAIT_MS);
     function finish() {
@@ -202,6 +211,7 @@ function stepWithTransition(move: Move, step: () => void) {
     waiting = finish;
     step();
   }));
+  stepping = false;
   transition.ready.then(() => {
     animatePage(partsOf('page'), move);
     if (!name) return;
@@ -306,6 +316,8 @@ export function animatePage(parts: TransitionParts, move: Move): () => void {
 let starting: ViewTransition | null = null;
 // The view transition being drawn, until it has finished.
 let running: ViewTransition | null = null;
+// A step through history is starting its own, not React.
+let stepping = false;
 let watching = false;
 
 function watchTransitions() {
@@ -313,6 +325,17 @@ function watchTransitions() {
   watching = true;
   const start = document.startViewTransition;
   document.startViewTransition = function (this: Document, ...args: Parameters<Document['startViewTransition']>) {
+    // React asks for one whenever a transition of its own changes the page: a
+    // part that comes in as the page loads, its move to its language's URL
+    // (LocaleUrl), and not only a link's move, the one kind drawn. From then
+    // until the old page is captured React hears no press at all, and the new
+    // page can no longer be called off. So it gets one for a link's move only:
+    // refused, it puts the page in at once, as where the browser has none.
+    if (!stepping && !markedMove()) {
+      // Once React has put it in, and any step still being drawn is over.
+      queueMicrotask(() => { afterTransition(unnameParts); });
+      throw new DOMException('No move to draw', 'InvalidStateError');
+    }
     const transition = start.apply(this, args);
     starting = transition;
     const done = () => { if (starting === transition) starting = null; };
