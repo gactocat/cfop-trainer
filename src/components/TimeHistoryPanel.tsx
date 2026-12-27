@@ -75,7 +75,7 @@ export function TimeHistoryPanel<R extends CaseAlgorithm>({ practice, caseId, re
 // One time, as a solve's row (SolveRow): the time, with moves and TPS when
 // a smart cube timed it, and the algorithm when the case has times of more
 // than one; how it was timed over when; the whole row opens its page.
-function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttempt; named: boolean; href: string; practice: Practice }) {
+export function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttempt; named: boolean; href: string; practice: Practice }) {
   const { t, intl } = useT();
   const { aufDisplay } = useAufDisplay(practice);
   const { time, record, cube } = attempt;
