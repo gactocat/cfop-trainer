@@ -428,14 +428,25 @@ async function run(type: BrowserType) {
 
     // A random practice says what it deals from in its gear's row: nothing in it or under it is elsewhere for that, and it goes with the gear as the timer runs.
     const NAME = 'Cases to turn without looking at the notation by the competition';
-    const deals = async (width: number, trainerMode: string, view: string | null, picked: readonly string[] | null) => {
+    // A setup is made at random, and one of 19 moves or more has a line more at 320 px: each is given the same, a short one and then the longest there is (PRACTICE_SETUP_MAX_MOVES).
+    const LONGEST = "R2 U' F2 D' L2 B2 U2 R' F' D2 L' B' U' R2 F2 D' L2 B2 U2 R' F'";
+    const SHORT = LONGEST.split(' ').slice(0, 12).join(' ');
+    const deals = async (width: number, trainerMode: string, setup: string, view: string | null, picked: readonly string[] | null) => {
       const random = await open({ width, height: 800 }, {
         [KEY]: JSON.stringify([{ ...OLD, name: NAME }, { ...OLD, id: 'learning', name: 'Learning' }]),
         'pll-app:practice-settings:v1': JSON.stringify({ trainerMode }),
         ...(view && { 'cfop:case-view:v1': JSON.stringify({ oll: view }) }), ...(picked && { 'pll-app:oll-random-selection:v1': JSON.stringify(picked) }),
       });
+      await random.addInitScript((result) => {
+        const post = Worker.prototype.postMessage as (message: unknown, options?: StructuredSerializeOptions) => void;
+        Worker.prototype.postMessage = function (this: Worker, message: { id: number; type?: string }, options?: StructuredSerializeOptions) {
+          if (message?.type === 'practice-setup') setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { id: message.id, result } })));
+          else post.call(this, message, options);
+        } as Worker['postMessage'];
+      }, setup);
       await random.goto(`${BASE}/oll/random`);
       await random.locator('[data-ui="PracticeToolbar"]').waitFor();
+      if (trainerMode === 'inverse') await comesTo(async () => (await random.locator('[data-ui="ScrambleHead"] section').textContent())!.replace(/\s/g, '').includes(setup.replace(/\s/g, '')), true, at(`the setup shown is the one given (${setup})`));
       await random.locator('twisty-player').first().waitFor({ state: 'attached' });
       await random.waitForTimeout(300);
       const seen = await random.evaluate(() => {
@@ -456,12 +467,12 @@ async function run(type: BrowserType) {
       await random.context().close();
       return seen;
     };
-    for (const width of [320, 390, 1280]) for (const mode of ['standard', 'inverse']) {
-      const where = `${width} px, ${mode}`;
-      const plain = await deals(width, mode, 'all', null);
+    for (const width of [320, 390, 1280]) for (const [mode, setup] of [['standard', SHORT], ['inverse', SHORT], ['inverse', LONGEST]]) {
+      const where = `${width} px, ${mode}${mode === 'inverse' ? `, ${setup.split(' ').length} moves` : ''}`;
+      const plain = await deals(width, mode, setup, 'all', null);
       assert.deepEqual([plain.says, plain.apart], [null, true], at(`${where}: with every case, nothing is said`));
       await Promise.all(([['learning', null, 'Learning'], ['2look-oll', null, '2-Look OLL'], [null, ['OLL-1', 'OLL-2'], 'Selected cases'], ['old-1', null, NAME]] as const).map(async ([view, picked, name]) => {
-        const { says, cut, apart, pressed, places } = await deals(width, mode, view, picked);
+        const { says, cut, apart, pressed, places } = await deals(width, mode, setup, view, picked);
         assert.deepEqual([says, apart, pressed], [[name, `Random: ${name}`], true, false], at(`${where}: Random says it deals from ${name}`));
         assert.deepEqual(places, plain.places, at(`${where}: with ${name}, the row, its controls, the setup or digits, and the cube stay`));
         if (name === NAME && width < 1280) assert.ok(cut, at(`${where}: a long name is cut`));
