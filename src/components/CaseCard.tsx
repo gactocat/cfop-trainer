@@ -6,6 +6,7 @@ import type { CaseLabel } from '@/lib/case-labels';
 import { selectionHaptic } from '@/lib/haptics';
 import { CaseCardStats } from './CaseCardStats';
 import { CaseLabelMarks } from './CaseLabelMarks';
+import { Tick } from './CaseLabelMenus';
 
 const CARD_CLASS =
   'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
@@ -37,18 +38,7 @@ export function CaseCard({ ui, caseId, name, href, labels, choosing, picked, onT
     <>
       <div className="flex h-5 items-center justify-between gap-1 mb-2">
         <span className="flex items-center gap-1.5 min-w-0">
-          {choosing && (
-            <span
-              aria-hidden
-              className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
-                picked
-                  ? 'bg-emerald-600 border-emerald-600 text-white'
-                  : 'border-zinc-400 dark:border-zinc-600'
-              }`}
-            >
-              {picked ? '✓' : ''}
-            </span>
-          )}
+          {choosing && <Tick on={picked} />}
           <span className="font-medium text-sm">{name}</span>
         </span>
         {labels && <CaseLabelMarks labels={labels} caseId={caseId} />}

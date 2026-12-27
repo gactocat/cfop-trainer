@@ -81,7 +81,7 @@ function useMenu() {
   };
 }
 
-/** A box ticked or empty, as a card's while a label's cases are chosen. */
+/** A box ticked or empty: a label's in its menu, a card's while a label's cases are chosen (CaseCard). */
 export function Tick({ on }: { on: boolean }) {
   return (
     <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center rounded border ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-400 dark:border-zinc-600'}`}>

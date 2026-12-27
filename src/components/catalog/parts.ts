@@ -233,6 +233,7 @@ export const PARTS = {
     group: 'controls', name: ['チェックの箱', 'Tick box'],
     code: ['Tick'], file: 'src/components/CaseLabelMenus.tsx',
     use: ['いくつでも選べる時の箱。行やカード全体が押せる。', 'Where any number can be chosen; the whole row or card is pressed.'],
+    rule: ['印は文字の ✓ ではなく描いた線にする。', 'Its mark is drawn, never the character ✓.'],
     where: ['pll', 'case'],
     variants: { on: 'オン', off: 'オフ' },
   },
