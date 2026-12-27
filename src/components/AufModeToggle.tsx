@@ -35,7 +35,7 @@ export function AufDisplaySetting({ practice, className = '' }: { practice: Prac
   const { t } = useT();
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <span className="flex items-center gap-1 text-sm font-medium">
+      <span className="flex items-center gap-1 text-read font-medium">
         {t('settings.aufDisplay.title')}
         <InfoTip help="list.aufDisplay" />
       </span>

@@ -103,7 +103,7 @@ export function OLLGrid() {
         if (visible.length === 0) return null;
         return (
         <section key={category}>
-          <h2 className="text-sm font-medium text-faint mb-3">
+          <h2 className="text-read font-medium text-faint mb-3">
             {t(CATEGORY_KEYS[category])}
           </h2>
           <ul className={GRID_CLASS}>

@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 
-const SIZE = { sm: 'text-base', md: 'text-lg', lg: 'text-xl' } as const;
-
 /** A figure's label with the rule under it; also names the inspection's count over the timer's digits. */
-export const FIGURE_LABEL = 'truncate border-b border-zinc-200 px-1 pb-1 text-center text-[11px] font-medium text-faint dark:border-zinc-800';
+export const FIGURE_LABEL = 'truncate border-b border-zinc-200 px-1 pb-1 text-center text-note font-medium text-faint dark:border-zinc-800';
 
 /**
  * Figures in a row, as a table of one row: the labels, a rule under them,
@@ -24,11 +22,11 @@ export function Figures({ children, fill = false, className = '' }: { children: 
 }
 
 /** One figure in a row of them (Figures): its label, the rule, its value. */
-export function Figure({ label, value, size = 'md' }: { label: ReactNode; value: ReactNode; size?: keyof typeof SIZE }) {
+export function Figure({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div data-ui="Figure" className="flex min-w-0 flex-col items-center">
       <dt className={`w-full ${FIGURE_LABEL}`}>{label}</dt>
-      <dd className={`flex max-w-full items-center px-1 pt-1.5 font-mono font-semibold tabular-nums text-body ${SIZE[size]}`}>{value}</dd>
+      <dd className="flex max-w-full items-center px-1 pt-1.5 font-mono text-lead font-semibold tabular-nums text-body">{value}</dd>
     </div>
   );
 }

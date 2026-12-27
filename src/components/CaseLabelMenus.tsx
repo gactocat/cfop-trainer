@@ -22,7 +22,7 @@ const TagIcon = ({ className = 'size-4' }: { className?: string }) => (
   <Icon className={className}><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2.5 12.5v-10h10l8.1 8.1a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /></Icon>
 );
 
-const ROW = 'flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 pointer-coarse:min-h-11 dark:hover:bg-zinc-800';
+const ROW = 'flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-read hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 pointer-coarse:min-h-11 dark:hover:bg-zinc-800';
 const NAME = 'min-w-0 flex-1 break-words leading-5';
 const RULE = 'mx-2.5 my-1 h-px bg-zinc-200 dark:bg-zinc-800';
 
@@ -178,7 +178,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
       <button key={view} type="button" role="radio" aria-checked={on} data-row data-label={view} onClick={show} {...privately(label)} className={`${ROW} ${on ? 'bg-zinc-100 font-semibold dark:bg-zinc-800' : ''}`}>
         <span className="flex w-5 shrink-0 justify-center">{mark}</span>
         <span className={NAME}>{name}</span>
-        <span className="text-xs font-normal tabular-nums text-faint">{count}</span>
+        <span className="text-note font-normal tabular-nums text-faint">{count}</span>
       </button>
     );
   };
@@ -193,7 +193,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
         className={`${buttonClass(narrowed ? 'narrowed' : 'secondary')} min-w-0 shrink! px-3!`}>
         {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectedMark className={onButton} /> : <TagIcon className={`size-4 ${onButton}`} />}
         <span className="min-w-0 truncate">{now}</span>
-        <span className={`shrink-0 text-xs font-normal tabular-nums ${onButton}`}>{count}</span>
+        <span className={`shrink-0 text-note font-normal tabular-nums ${onButton}`}>{count}</span>
         <DownIcon className={`-mr-1 size-3.5 shrink-0 ${onButton}`} />
       </button>
       {menu(t('labels.show'), 'ShowLabelMenu', (

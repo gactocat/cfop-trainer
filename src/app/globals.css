@@ -316,6 +316,23 @@ main:has([data-ui="SolveFrame"]) {
   --color-body: var(--body);
   --color-secondary: var(--secondary);
   --color-faint: var(--faint);
+  /* The four sizes of words, by their role on the screen, the same at every
+     width. In doubt, ask in this order: does it go with something else (a
+     date, a unit, a tick, a table's head and small figures, a tag)?
+     text-note. The screen's name, the figure one looks at most, or a box to
+     type in? text-lead (16 px: below it iOS zooms into a box). An entrance
+     on the top page, or a document's title? text-hero. None of these (a
+     sentence to read, what one presses, a panel's heading)? text-read.
+     No other size but those scripts/verify-text-sizes.mts lists.
+     --size-note: the stages table's, a pixel less where it does not fit. */
+  --text-note: var(--size-note, 0.6875rem);
+  --text-note--line-height: 1rem;
+  --text-read: 0.875rem;
+  --text-read--line-height: calc(1.25 / 0.875);
+  --text-lead: 1rem;
+  --text-lead--line-height: calc(1.5 / 1);
+  --text-hero: 1.5rem;
+  --text-hero--line-height: calc(2 / 1.5);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

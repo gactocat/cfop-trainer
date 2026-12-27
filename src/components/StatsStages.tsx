@@ -32,7 +32,7 @@ const Waiting = () => <Loader className="my-0.5 size-4 text-[#43bd89]" />;
 function StageCard({ title, mark, children, ui }: { title: ReactNode; mark?: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string }) {
   return (
     <section data-ui={ui} className={`${CARD} p-3`}>
-      <h3 lang="en" className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-body">
+      <h3 lang="en" className="mb-2.5 flex items-center gap-1.5 text-read font-semibold text-body">
         {mark && <StageMark stage={mark} />}
         {title}
       </h3>
@@ -71,7 +71,7 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
 }
 /** A case's mean time to the thousandth, with its unit as the stages table's times have theirs. */
 const caseTime = (ms: number) => `${formatSolveTime(ms, { average: true })}s`;
-const CELL_TIME = 'font-mono tabular-nums text-[13px] font-semibold text-body';
+const CELL_TIME = 'font-mono tabular-nums text-read font-semibold text-body';
 
 /** A mean with no stage to take it of (every one a skip), as the solve's table shows a TPS without one. */
 const NONE = '-';
@@ -139,7 +139,7 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   return (
     <section data-ui="StatsStages.recog" className={`${CARD} p-3`}>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 lang="en" className="text-sm font-semibold text-body">{t('stats.recogShare')}</h3>
+        <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
         <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
       </div>
       <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
@@ -182,9 +182,9 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
     ...(['100', '12'] as const).filter((n) => total > Number(n)).map((n) => ({ value: n, label: n, name: t('stats.lastN', { count: n }) })),
   ];
   const figures = [
-    <Figure key="solves" size="sm" label={t('stats.solves')} value={String(stats.solves)} />,
-    stats.stages.length > 1 && <Figure key="mean" size="sm" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
-    stats.inspectionMs !== null && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={`${formatSolveTime(stats.inspectionMs, { average: true, asIs: true })}s`} />,
+    <Figure key="solves" label={t('stats.solves')} value={String(stats.solves)} />,
+    stats.stages.length > 1 && <Figure key="mean" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
+    stats.inspectionMs !== null && <Figure key="inspection" label={t('solve.inspection')} value={`${formatSolveTime(stats.inspectionMs, { average: true, asIs: true })}s`} />,
   ].filter(Boolean);
 
   return (
@@ -214,29 +214,29 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
             <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {stats.cross.colours.map(({ colour, share }) => (
-                  <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-body">
+                  <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-note tabular-nums text-body">
                     <CrossColourMark colour={colour} />{pct(share)}
                   </span>
                 ))}
               </div>
               <Figures fill>
-                <Figure size="sm" label={t('solve.moves')} value={stats.cross.moves === null ? NONE : stats.cross.moves.toFixed(1)} />
+                <Figure label={t('solve.moves')} value={stats.cross.moves === null ? NONE : stats.cross.moves.toFixed(1)} />
                 {(!fewest || stats.cross.overFewest !== null) && (
-                  <Figure size="sm" label={t('stats.overFewest')} value={fewest ? `+${stats.cross.overFewest!.toFixed(1)}` : <Waiting />} />
+                  <Figure label={t('stats.overFewest')} value={fewest ? `+${stats.cross.overFewest!.toFixed(1)}` : <Waiting />} />
                 )}
-                <Figure size="sm" label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />
+                <Figure label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />
               </Figures>
             </StageCard>
           )}
           {stats.f2l && (
             <StageCard ui="StatsStages.f2l" title="F2L" mark="f2l1">
               <Figures fill>
-                <Figure size="sm" label={t('stats.pairMoves')} value={stats.f2l.pairMoves.toFixed(1)} />
+                <Figure label={t('stats.pairMoves')} value={stats.f2l.pairMoves.toFixed(1)} />
                 {(!fewest || stats.f2l.overFewest !== null) && (
-                  <Figure size="sm" label={t('stats.overFewest')} value={fewest ? `+${stats.f2l.overFewest!.toFixed(1)}` : <Waiting />} />
+                  <Figure label={t('stats.overFewest')} value={fewest ? `+${stats.f2l.overFewest!.toFixed(1)}` : <Waiting />} />
                 )}
-                {stats.f2l.lbl > 0 && <Figure size="sm" label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl)} />}
-                {stats.f2l.m2l > 0 && <Figure size="sm" label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l)} />}
+                {stats.f2l.lbl > 0 && <Figure label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl)} />}
+                {stats.f2l.m2l > 0 && <Figure label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l)} />}
               </Figures>
               {cases ? <CaseList cases={stats.f2l.cases} caseOf={f2lCase} /> : <CasesWaiting />}
             </StageCard>
@@ -244,16 +244,16 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {oll && pll && (
             <StageCard ui="StatsStages.ll" title="LL">
               <Figures fill>
-                <Figure size="sm" label={t('solve.time')} value={formatSolveTime(oll.share + pll.share, { average: true })} />
-                <Figure size="sm" label={t('stats.share')} value={oll.wholeMs > 0 ? pct((oll.share + pll.share) / oll.wholeMs) : ''} />
+                <Figure label={t('solve.time')} value={formatSolveTime(oll.share + pll.share, { average: true })} />
+                <Figure label={t('stats.share')} value={oll.wholeMs > 0 ? pct((oll.share + pll.share) / oll.wholeMs) : ''} />
               </Figures>
             </StageCard>
           )}
           {stats.oll && (
             <StageCard ui="StatsStages.oll" title="OLL" mark="oll">
               <Figures fill>
-                <Figure size="sm" label={t('solve.stage.skip')} value={pct(stats.oll.skips / stats.oll.met)} />
-                {cases ? <Figure size="sm" label={t('stats.unseen')} value={String(OLL_IDS.length - stats.oll.seen)} /> : <Figure size="sm" label={t('stats.unseen')} value={<Waiting />} />}
+                <Figure label={t('solve.stage.skip')} value={pct(stats.oll.skips / stats.oll.met)} />
+                {cases ? <Figure label={t('stats.unseen')} value={String(OLL_IDS.length - stats.oll.seen)} /> : <Figure label={t('stats.unseen')} value={<Waiting />} />}
               </Figures>
               {cases ? <CaseList cases={stats.oll.cases} caseOf={ollCase} /> : <CasesWaiting />}
             </StageCard>
@@ -261,8 +261,8 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           {stats.pll && (
             <StageCard ui="StatsStages.pll" title="PLL" mark="pll">
               <Figures fill>
-                <Figure size="sm" label={t('solve.stage.skip')} value={pct(stats.pll.skips / stats.pll.met)} />
-                {cases ? <Figure size="sm" label={t('stats.unseen')} value={String(PLL_IDS.length - stats.pll.seen)} /> : <Figure size="sm" label={t('stats.unseen')} value={<Waiting />} />}
+                <Figure label={t('solve.stage.skip')} value={pct(stats.pll.skips / stats.pll.met)} />
+                {cases ? <Figure label={t('stats.unseen')} value={String(PLL_IDS.length - stats.pll.seen)} /> : <Figure label={t('stats.unseen')} value={<Waiting />} />}
               </Figures>
               {cases ? <CaseList cases={stats.pll.cases} caseOf={pllCase} /> : <CasesWaiting />}
             </StageCard>

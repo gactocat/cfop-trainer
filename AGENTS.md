@@ -414,6 +414,18 @@ nothing on this machine from a fault of the app.
   links. Bars and dots beside such words take the same colour.
   `scripts/verify-text-colours.mts` fails on any other coloured text class but
   those it lists with a reason (words on a tinted surface, ...).
+- Words have four sizes by their role, the same at every width, theme tokens
+  too. In doubt, ask in this order: does it go with something else (a date, a
+  unit, a tick, a table's head and small figures, a tag)? `text-note` (11 px).
+  The screen's name, the figure one looks at most, or a box to type in?
+  `text-lead` (16 px, or iOS zooms into the box). An entrance on the top page,
+  or a document's title? `text-hero` (24 px). None of these (a sentence to
+  read, what one presses, a panel's heading)? `text-read` (14 px). So a
+  `text-secondary` sentence is always `text-read`. No `text-sm`,
+  `text-[11px]` or `sm:text-…`: where words do not fit, give them a line or
+  a gap. Apart: the timer's digits, the logo, drawings, and the stages table on
+  a phone too narrow for it, listed with their reasons in
+  `scripts/verify-text-sizes.mts`, which fails on any other.
 - A press is drawn for every control by `lib/press-feedback.ts` (mounted
   as `PressFeedback`): `data-pressed` while held, a touch only after a
   moment so a scroll does not light rows, drawn in `globals.css` as a tint

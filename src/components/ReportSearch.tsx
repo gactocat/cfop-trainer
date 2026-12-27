@@ -45,7 +45,7 @@ function Position({ position }: { position: number | null }) {
   const figure = useFigure();
   if (position === null) return <>–</>;
   const [before, after] = t('reports.search.position', { value: '|' }).split('|');
-  const small = `whitespace-pre font-sans text-[11px] font-normal ${MUTED}`;
+  const small = `whitespace-pre font-sans text-note font-normal ${MUTED}`;
   return <>{before && <span className={small}>{before}</span>}{figure(position)}{after && <span className={small}>{after}</span>}</>;
 }
 
@@ -53,19 +53,19 @@ function TermRow({ term, lang }: { term: SearchTerm; lang?: string }) {
   const { t } = useT();
   const figure = useFigure();
   const times = t('reports.search.times');
-  const value = 'whitespace-nowrap text-right font-mono text-[13px] font-semibold tabular-nums text-body';
+  const value = 'whitespace-nowrap text-right font-mono text-read font-semibold tabular-nums text-body';
   return (
     <li data-ui="Reports.searchTerm" className={`${ROW} py-1 sm:py-1.5`}>
-      <span lang={lang} translate="no" className="col-span-4 min-w-0 text-[13px] font-medium leading-snug wrap-anywhere text-body sm:col-span-1">{term.term}</span>
+      <span lang={lang} translate="no" className="col-span-4 min-w-0 text-read font-medium leading-snug wrap-anywhere text-body sm:col-span-1">{term.term}</span>
       <PositionBar position={term.position} />
       <span translate="no" className={value}><Position position={term.position} /></span>
       <span translate="no" title={t('reports.search.clicks', { count: figure(term.clicks) })} className={value}>
-        {figure(term.impressions)}<span className={`ml-0.5 font-sans text-[11px] font-normal ${MUTED}`}>{times}</span>
+        {figure(term.impressions)}<span className={`ml-0.5 font-sans text-note font-normal ${MUTED}`}>{times}</span>
       </span>
-      <span className="text-right font-mono text-xs">
+      <span className="text-right font-mono text-note">
         {/* From nothing the change is the impressions again: that it is new says more. */}
         {term.prev === 0 ? (
-          <span title={t('reports.search.newDetail')} className="inline-flex h-[18px] items-center whitespace-nowrap rounded bg-emerald-100 px-1.5 font-sans text-[11px] font-medium leading-none text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+          <span title={t('reports.search.newDetail')} className="inline-flex h-[18px] items-center whitespace-nowrap rounded bg-emerald-100 px-1.5 font-sans text-note font-medium leading-none text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
             {t('reports.search.new')}
           </span>
         ) : <Change value={term.impressions} from={term.prev} unit={times} better="up" />}
@@ -82,7 +82,7 @@ function Group({ group }: { group: SearchTargets['groups'][number] }) {
   return (
     <li data-ui="Reports.searchGroup" className={`${GROUP} py-2`}>
       <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5 lg:pt-1.5">
-        <h3 className="text-[13px] font-semibold leading-snug">{group.label}</h3>
+        <h3 className="text-read font-semibold leading-snug">{group.label}</h3>
         <span role="img" aria-label={t('reports.search.shown', { shown: shown.length, total: group.terms.length })} className="flex flex-wrap gap-0.5">
           {group.terms.map((term, i) => <span key={i} title={term.term} className={`h-2 w-3 rounded-sm ${isShown(term) ? ACCENT_BG : 'bg-zinc-200 dark:bg-zinc-800'}`} />)}
         </span>
@@ -90,7 +90,7 @@ function Group({ group }: { group: SearchTargets['groups'][number] }) {
       <div className="min-w-0">
         {shown.length > 0 && <ul className="max-lg:mt-0.5">{shown.map((term, i) => <TermRow key={i} term={term} lang={lang} />)}</ul>}
         {hidden.length > 0 && (
-          <p className={`flex flex-wrap gap-x-3 gap-y-0.5 py-1 text-xs leading-relaxed lg:py-1.5 ${MUTED}`}>
+          <p className={`flex flex-wrap gap-x-3 gap-y-0.5 py-1 text-note leading-relaxed lg:py-1.5 ${MUTED}`}>
             <span className="font-medium">{t('reports.search.none')}</span>
             {hidden.map((term, i) => (
               <span key={i} className="inline-flex min-w-0 items-center gap-x-1.5">
@@ -112,10 +112,10 @@ export function SearchTargetsSection({ targets }: { targets: SearchTargets }) {
   const short = useShortDate();
   const terms = targets.groups.flatMap((group) => group.terms);
   const shown = terms.filter(isShown).length;
-  const head = `text-[11px] font-medium ${MUTED}`;
+  const head = `text-note font-medium ${MUTED}`;
   const period = targets.from && targets.to ? `${short(targets.from)} – ${short(targets.to)}` : '';
   return (
-    <Panel title={t('reports.search.title')} icon={SEARCH_ICON} aside={period && <p translate="no" className={`px-1 text-xs tabular-nums ${MUTED}`}>{period}</p>}>
+    <Panel title={t('reports.search.title')} icon={SEARCH_ICON} aside={period && <p translate="no" className={`px-1 text-note tabular-nums ${MUTED}`}>{period}</p>}>
       <div data-ui="Reports.searchTargets" className={`${CARD} px-3 py-3 sm:px-4`}>
         <div className={`${GROUP} items-end border-b border-zinc-200 pb-1.5 dark:border-zinc-800`}>
           <p className={`${head} max-lg:mb-1`}>{t('reports.search.shown', { shown, total: terms.length })}</p>
@@ -132,7 +132,7 @@ export function SearchTargetsSection({ targets }: { targets: SearchTargets }) {
           {targets.groups.map((group, i) => <Group key={i} group={group} />)}
         </ul>
         {(shown > 0 || targets.note) && (
-          <div className="space-y-0.5 border-t border-zinc-200/70 pt-2.5 text-xs leading-relaxed text-secondary dark:border-zinc-800/70">
+          <div className="space-y-0.5 border-t border-zinc-200/70 pt-2.5 text-read leading-relaxed text-secondary dark:border-zinc-800/70">
             {shown > 0 && <p>{t('reports.search.pageOne')}</p>}
             {targets.note && <p>{targets.note}</p>}
           </div>

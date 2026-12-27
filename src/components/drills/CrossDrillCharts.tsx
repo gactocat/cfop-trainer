@@ -41,7 +41,7 @@ function Legend({ items }: { items: readonly KeyItem[] }) {
 
 function Caption({ title, legend }: { title: string; legend: readonly KeyItem[] }) {
   return (
-    <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+    <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
       <span className="font-medium text-body">{title}</span>
       <Legend items={legend} />
     </figcaption>
@@ -70,7 +70,7 @@ export function ColumnChart({ title, legend, places, columns, ui, max = 0 }: {
       <Caption title={title} legend={legend} />
       <div className="flex w-full gap-1.5">
         {/* The scale, its marks level with the lines across the columns. */}
-        <div className={`relative mt-5 h-24 w-6 shrink-0 font-mono text-[10px] tabular-nums ${MUTED}`} aria-hidden>
+        <div className={`relative mt-5 h-24 w-6 shrink-0 font-mono text-note tabular-nums ${MUTED}`} aria-hidden>
           {ticks.map((tick) => (
             <span key={tick} className="absolute right-0 translate-y-1/2 leading-none" style={{ bottom: `${(tick / top) * 100}%` }}>{tickText(tick)}</span>
           ))}
@@ -81,7 +81,7 @@ export function ColumnChart({ title, legend, places, columns, ui, max = 0 }: {
               const column = columns[i];
               return (
                 <div key={i} data-ui={`${ui}.place`} className="flex min-w-0 flex-col items-center gap-1">
-                  <span translate="no" className="h-4 truncate font-mono text-[11px] tabular-nums text-body">{column?.text ?? ''}</span>
+                  <span translate="no" className="h-4 truncate font-mono text-note tabular-nums text-body">{column?.text ?? ''}</span>
                   <div className="relative h-24 w-full overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800/70">
                     {ticks.slice(1, -1).map((tick) => (
                       <span key={tick} className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-700/70" style={{ bottom: `${(tick / top) * 100}%` }} />
@@ -95,7 +95,7 @@ export function ColumnChart({ title, legend, places, columns, ui, max = 0 }: {
                       </div>
                     )}
                   </div>
-                  <span className={`h-4 font-mono text-[10px] tabular-nums ${MUTED}`}>{i + 1}</span>
+                  <span className={`h-4 font-mono text-note tabular-nums ${MUTED}`}>{i + 1}</span>
                 </div>
               );
             })}
@@ -134,7 +134,7 @@ export function RowChart({ title, legend, rows, unit, ui, max }: {
       <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5">
         {rows.map((row) => (
           <div key={row.key} data-ui={`${ui}.row`} className="col-span-full grid grid-cols-subgrid items-center">
-            <span className={`flex items-center gap-1.5 text-xs text-body ${row.strong ? 'font-semibold' : ''}`}>{row.label}</span>
+            <span className={`flex items-center gap-1.5 text-note text-body ${row.strong ? 'font-semibold' : ''}`}>{row.label}</span>
             <div className="relative h-4 w-full overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800/70">
               {ticks.slice(1, -1).map((tick) => (
                 <span key={tick} className="absolute inset-y-0 border-l border-zinc-200 dark:border-zinc-700/70" style={{ left: `${(tick / top) * 100}%` }} />
@@ -145,12 +145,12 @@ export function RowChart({ title, legend, rows, unit, ui, max }: {
                 ))}
               </div>
             </div>
-            <span translate="no" className={`min-w-8 text-right font-mono text-xs tabular-nums text-body ${row.strong ? 'font-semibold' : ''}`}>{row.text}</span>
+            <span translate="no" className={`min-w-8 text-right font-mono text-note tabular-nums text-body ${row.strong ? 'font-semibold' : ''}`}>{row.text}</span>
           </div>
         ))}
         {/* The scale under the bars. */}
         <span />
-        <div className={`relative h-4 w-full font-mono text-[10px] tabular-nums ${MUTED}`} aria-hidden>
+        <div className={`relative h-4 w-full font-mono text-note tabular-nums ${MUTED}`} aria-hidden>
           {ticks.map((tick, i) => (
             <span key={tick} className={`absolute top-0.5 whitespace-nowrap ${i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`} style={{ left: `${(tick / top) * 100}%` }}>
               {tickText(tick)}{i === ticks.length - 1 ? ` ${unit}` : ''}

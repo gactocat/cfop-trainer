@@ -43,7 +43,7 @@ function DeleteTime({ practice, attempt, onDelete }: { practice: Practice; attem
       </button>
       {asking && (
         <AppModal title={t('detail.time.deleteTitle')} onClose={() => setAsking(false)}>
-          <p className="text-sm text-secondary">{t('detail.time.deleteBody')}</p>
+          <p className="text-read text-secondary">{t('detail.time.deleteBody')}</p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="CaseTimePage.deleteConfirm" type="button" className={buttonClass('danger')}
@@ -67,7 +67,7 @@ function Recorded({ attempt }: { attempt: CaseAttempt }) {
   const { intl } = useT();
   const when = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(attempt.time.recordedAt));
   return (
-    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-1.5 text-xs text-faint">
+    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-1.5 text-note text-faint">
       <span className="tabular-nums">{when}</span>
       <TimerBadge record={{ timer: attempt.cube ? 'cube' : 'hand' }} />
     </p>

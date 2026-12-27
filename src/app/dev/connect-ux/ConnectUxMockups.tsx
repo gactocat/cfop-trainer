@@ -24,7 +24,7 @@ function Dialog({ children, title = 'スマートキューブ' }: { children: Re
     <div className="fixed inset-0 z-50 bg-black/40">
       <div data-ui="AppModal" className="mx-auto mt-[max(1rem,8dvh)] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 text-body shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
         <TitleBar title={title} onClose={() => {}} />
-        <div className="space-y-3 p-4 text-sm">{children}</div>
+        <div className="space-y-3 p-4 text-read">{children}</div>
       </div>
     </div>
   );
@@ -36,7 +36,7 @@ function Band({ title, summary, open: initial = false, children }: { title: stri
   return (
     <div className="w-full rounded-2xl border border-zinc-200 bg-surface-inset text-left dark:border-zinc-800">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left sm:px-4">
-        <span className="min-w-0 flex-1 text-sm leading-5">
+        <span className="min-w-0 flex-1 text-read leading-5">
           <span className="mr-2 inline-flex items-center gap-1.5 align-top font-semibold text-body">
             <span className="text-faint">{BOOK_ICON}</span>{title}
           </span>
@@ -44,7 +44,7 @@ function Band({ title, summary, open: initial = false, children }: { title: stri
         </span>
         <ChevronIcon className={`size-4 shrink-0 text-faint ${open ? '-rotate-90' : 'rotate-90'}`} />
       </button>
-      {open && <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-secondary sm:px-4 sm:pb-4">{children}</div>}
+      {open && <div className="space-y-3 px-3 pb-3 text-read leading-6 text-secondary sm:px-4 sm:pb-4">{children}</div>}
     </div>
   );
 }
@@ -82,7 +82,7 @@ function MacField({ value, note }: { value: string; note: 'empty' | 'match' | 'm
         </label>
         <button type="button" className={buttonClass('primary')}>接続</button>
       </div>
-      <p className={`flex h-4 items-center gap-1 text-xs ${note === 'match' ? DONE_TEXT : note === 'mismatch' ? NOTICE_TEXT : 'text-faint'}`}>
+      <p className={`flex h-5 items-center gap-1 text-read ${note === 'match' ? DONE_TEXT : note === 'mismatch' ? NOTICE_TEXT : 'text-faint'}`}>
         {note === 'match' && CHECK}
         {note === 'empty' ? 'B5:F0 は名前から入れてあります' : note === 'match' ? '形も末尾も合っています' : '末尾が名前 (B5F0) と合いません'}
       </p>
@@ -116,8 +116,8 @@ function FindGuide({ os, open }: { os: Os; open: boolean }) {
         ]} />
       )}
       {way === 'app' && <p>iPhone の CFOP Trainer アプリでこのキューブをつなぐと、スマートキューブの画面に MAC アドレスがコピーのボタンつきで出ます。</p>}
-      {way === 'scan' && os === 'android' && <p className="text-xs text-secondary">開けないときは、nRF Connect などの Bluetooth のアプリでも名前の横に出ます。</p>}
-      {way === 'scan' && os === 'mac' && <p className="text-xs text-secondary">Mac ではこの画面の Address は本物ではありません。「自動で読む」を使ってください。</p>}
+      {way === 'scan' && os === 'android' && <p className="text-read text-secondary">開けないときは、nRF Connect などの Bluetooth のアプリでも名前の横に出ます。</p>}
+      {way === 'scan' && os === 'mac' && <p className="text-read text-secondary">Mac ではこの画面の Address は本物ではありません。「自動で読む」を使ってください。</p>}
     </Band>
   );
 }
@@ -138,7 +138,7 @@ function Now() {
               <input placeholder="AB:12:CD:34:EF:56" className={`${INPUT} font-mono`} />
               <button type="button" className={buttonClass('primary')}>接続</button>
             </div>
-            <p className="text-xs text-faint">MAC アドレスの調べ方</p>
+            <p className="text-note text-faint">MAC アドレスの調べ方</p>
             <Segmented label="調べ方" value={way} onChange={setWay} options={[{ value: 'auto', label: '自動で読む' }, { value: 'app', label: 'iOS アプリ' }]} />
           </div>
         </SettingRow>
@@ -190,7 +190,7 @@ function ProposalB({ resume }: { resume: boolean }) {
             <p key="2">光っている項目を Enabled にする</p>,
             <p key="3">flags の画面の下に出る「Relaunch」で Chrome を開き直す。このページに戻ります</p>,
           ]} />
-          <p className="text-xs text-secondary">実験的な機能の切り替えです。いつでも Default に戻せます。</p>
+          <p className="text-read text-secondary">実験的な機能の切り替えです。いつでも Default に戻せます。</p>
         </div>
       </SettingsGroup>
       <div className="flex justify-center">
@@ -212,10 +212,10 @@ const BRANDS: { name: string; models: string; mac: boolean }[] = [
 function Stepper({ at }: { at: 1 | 2 | 3 }) {
   const names = ['キューブ', 'MAC', '確かめる'];
   return (
-    <ol className="flex items-center justify-center gap-2 text-xs">
+    <ol className="flex items-center justify-center gap-2 text-note">
       {names.map((name, i) => (
         <li key={name} className={`flex items-center gap-1.5 ${i + 1 === at ? 'font-medium text-body' : 'text-faint'}`}>
-          <span className={`flex size-5 items-center justify-center rounded-full border text-[11px] ${i + 1 < at ? 'border-emerald-600 bg-emerald-600 text-white' : i + 1 === at ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
+          <span className={`flex size-5 items-center justify-center rounded-full border text-note ${i + 1 < at ? 'border-emerald-600 bg-emerald-600 text-white' : i + 1 === at ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
             {i + 1 < at ? CHECK : i + 1}
           </span>
           {name}
@@ -235,12 +235,12 @@ function ProposalC({ connected }: { connected: boolean }) {
         <Stepper at={3} />
         <SettingsGroup>
           <SettingRow label={`${NAME} (GANi4)`} detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}つながりました</span>}>
-            <span className="text-sm"><BatteryLevel level={80} labelled /></span>
+            <span className="text-read"><BatteryLevel level={80} labelled /></span>
           </SettingRow>
           <div className="flex flex-col items-center gap-2 px-4 py-5">
             <p className="text-secondary">どこか 1 面を回してみてください</p>
-            <p translate="no" className="font-mono text-2xl tracking-wide">R U R&apos;</p>
-            <p className={`flex items-center gap-1 text-xs ${DONE_TEXT}`}>{CHECK}回したとおりに届いています</p>
+            <p translate="no" className="font-mono text-hero tracking-wide">R U R&apos;</p>
+            <p className={`flex items-center gap-1 text-read ${DONE_TEXT}`}>{CHECK}回したとおりに届いています</p>
           </div>
         </SettingsGroup>
         <div className="flex justify-center"><button type="button" className={buttonClass('primary')}>はじめる</button></div>
@@ -256,7 +256,7 @@ function ProposalC({ connected }: { connected: boolean }) {
           <button key={brand.name} type="button" className="press-shrink flex min-h-12 items-center gap-3 rounded-xl border border-zinc-200 bg-surface px-4 py-2 text-left dark:border-zinc-800">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{brand.name}</span>
-              <span className="block truncate text-xs text-faint">{brand.models}</span>
+              <span className="block truncate text-note text-faint">{brand.models}</span>
             </span>
             {brand.mac && <MarkChip>MAC が 1 回要る</MarkChip>}
             <ChevronIcon className="size-4 shrink-0 text-faint" />

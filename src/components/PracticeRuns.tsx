@@ -18,7 +18,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { useSeekGesture } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { movesInRuns, paceLine, placeRuns, runScale, smoothPath, type PlacedRun, type Run, type RunScale, type RunText } from '@/lib/practice-runs';
+import { movesInRuns, paceLine, placeRuns, RUN_TEXTS, runScale, smoothPath, type PlacedRun, type Run, type RunScale, type RunText } from '@/lib/practice-runs';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { timelineSlider } from './CubeSteps';
 import { moveTone, PRACTICE_COLOUR, useLineProgress, type Player } from './PracticeResult';
@@ -37,6 +37,9 @@ interface Fit {
   placed: PlacedRun[] | null;
   gaps: { label: string; centre: number; fits: boolean }[];
 }
+
+/** The moves' sizes here: text-note's (11 px), closer, then a pixel less; the share image has a larger one before them. */
+const TEXTS = RUN_TEXTS.filter(({ size }) => size <= 11);
 
 /** The runs and the pauses' times placed for the line's width, in the page's mono font, again when the width changes (before the first paint). */
 function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement | null>, runs: readonly Run[], scale: RunScale, text: (run: Run) => string, moves: Player['replay']['moves']): Fit | null {
@@ -57,8 +60,8 @@ function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement
         const spaces = run.to - run.from;
         return Math.ceil(context.measureText(words).width + spaces * t.spacing * t.size);
       };
-      const { text: chosen, placed } = placeRuns(runs, width, scale, measure);
-      context.font = `10px ${family}`;
+      const { text: chosen, placed } = placeRuns(runs, width, scale, measure, TEXTS);
+      context.font = `11px ${family}`;
       const gaps = runs.slice(1).map((run, k) => {
         const label = formatStageTime(moves[run.from].dt);
         const from = scale.share(runs[k].end) * width;
@@ -136,7 +139,7 @@ function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; w
       {svg(false)}
       <span className="absolute inset-0" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` }}>{svg(true)}</span>
       {ticks.map((tick, k) => (
-        <span key={tick.tps} className="absolute right-0 font-mono text-[9px] leading-[9px] whitespace-nowrap tabular-nums text-faint" style={{ top: tick.y + 1.5 }}>
+        <span key={tick.tps} className="absolute right-0 font-mono text-note leading-3 whitespace-nowrap tabular-nums text-faint" style={{ top: tick.y + 1.5 }}>
           {k === ticks.length - 1 ? `${tick.tps} TPS` : tick.tps}
         </span>
       ))}
@@ -184,7 +187,7 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
         {fit && <PaceArea player={player} scale={scale} width={fit.width} />}
         <Band player={player} practice={practice} scale={scale} runs={runs} />
         {fit?.gaps.map((gap, k) => gap.fits && (
-          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums text-faint"
+          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-note leading-3 whitespace-nowrap tabular-nums text-faint"
             style={{ left: gap.centre, top: BAND_TOP - 3 }}>
             {gap.label}
           </span>

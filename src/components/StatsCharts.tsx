@@ -76,7 +76,7 @@ const MEAN = 'stroke-emerald-600 dark:stroke-[#43bd89]';
 const BEST = 'fill-zinc-700 dark:fill-zinc-200';
 const RING = 'stroke-zinc-50 dark:stroke-[#101012]';
 const GRID = 'stroke-zinc-200 dark:stroke-zinc-800';
-const AXIS_TEXT = 'fill-faint text-[10px]';
+const AXIS_TEXT = 'fill-faint text-note';
 
 /**
  * A figure's mean (a line) and best (dots) period by period, oldest at the
@@ -136,7 +136,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   return (
     <div data-ui="ProgressChart" className="w-full">
       {/* The period shown: its name, mean, best and count, in a line kept for it. */}
-      <p className="flex h-5 items-baseline justify-between gap-3 text-[11px] text-faint" aria-live="polite">
+      <p className="flex h-5 items-baseline justify-between gap-3 text-note text-faint" aria-live="polite">
         {point && (
           <>
             <span className="truncate font-medium text-body">{name(point.start)}</span>
@@ -193,7 +193,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
         )}
       </div>
       {/* The key: the mean's line, the best's dot, the solves' bar. */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-faint">
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-note text-faint">
         <Key mark={<span className="h-0.5 w-3 rounded-full bg-emerald-600 dark:bg-[#43bd89]" />}>{t('stats.mean')}</Key>
         <Key mark={<span className="size-2 rounded-full bg-zinc-700 dark:bg-zinc-200" />}>{t('stats.bestShort')}</Key>
         <Key mark={<span className="h-2 w-1.5 rounded-[1px] bg-zinc-300 dark:bg-zinc-700" />}>{t('stats.solves')}</Key>
@@ -274,7 +274,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
       <div ref={scroller} className="-mx-1 overflow-x-auto overflow-y-hidden px-1 pb-1">
         <div className="mx-auto flex w-max gap-[3px]">
           {/* Mon, Wed and Fri beside their rows. */}
-          <div className="mr-1 flex flex-col gap-[3px] pt-[17px] text-[10px] text-faint">
+          <div className="mr-1 flex flex-col gap-[3px] pt-[17px] text-note text-faint">
             {weeks[0].map((_, d) => (
               <span key={d} className="flex items-center leading-none" style={{ height: cell }}>
                 {d % 2 === 1 ? weekday.format(new Date(2023, 0, 1 + d)) : ''}
@@ -288,7 +288,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
               : start.getMonth() !== weeks[w - 1][0]!.getMonth() ? monthName.format(start) : '';
             return (
               <div key={w} className="flex flex-col gap-[3px]">
-                <span className="h-[14px] whitespace-nowrap text-[10px] leading-none text-faint" style={{ width: cell }}>{month}</span>
+                <span className="h-[14px] whitespace-nowrap text-note leading-none text-faint" style={{ width: cell }}>{month}</span>
                 {week.map((day, d) => {
                   if (!day) return <span key={d} style={{ width: cell, height: cell }} />;
                   const key = dayKey(day);
@@ -307,7 +307,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
         </div>
       </div>
       {/* The day picked, or the year's; and the shades' key. */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] text-faint">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-note text-faint">
         <span aria-live="polite" className="min-h-4 tabular-nums">
           {pickedDay ? <><span className="font-medium text-body">{dayName.format(pickedDay)}</span> · {pickedCount ? counts(pickedCount) : t('stats.activity.none')}</>
             : t('stats.activity.year', { counts: counts(year) })}

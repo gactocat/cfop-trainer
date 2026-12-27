@@ -87,7 +87,7 @@ function Frame({ rect, name, dashed = false }: { rect: Rect; name?: string; dash
     <div className={`pointer-events-none absolute rounded-sm border-2 border-sky-500 bg-sky-500/10 dark:border-sky-400 ${dashed ? 'border-dashed' : ''}`}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
       {name && (
-        <span className={`absolute left-0 max-w-64 truncate rounded bg-sky-600 px-1 font-mono text-[10px] leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
+        <span className={`absolute left-0 max-w-64 truncate rounded bg-sky-600 px-1 font-mono text-note leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
           {name}
         </span>
       )}
@@ -268,7 +268,7 @@ export default function DevNoteLayer() {
                   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void save();
                 }} />
               <div className="mt-2 flex items-center justify-end gap-2">
-                <span role="status" className={`mr-auto min-w-0 truncate text-xs ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
+                <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
                 <button type="button" onClick={stop} className={buttonClass('secondary', 'sm')}>{t('common.cancel')}</button>
                 <button type="submit" disabled={!comment.trim() || saving} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
               </div>

@@ -25,8 +25,8 @@ export function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; l
       className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
       <span className="shrink-0 text-faint">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{t(label)}</span>
-        <span className="block truncate text-xs text-faint">{detail || ' '}</span>
+        <span className="block text-read font-medium">{t(label)}</span>
+        <span className="block truncate text-note text-faint">{detail || ' '}</span>
       </span>
       <ChevronIcon className="size-4 text-faint" />
     </button>
@@ -69,7 +69,7 @@ function ConsoleRow() {
       <Link href="/console" data-ui="HomeSettings.console"
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         <span className="shrink-0 text-faint">{CONSOLE_ICON}</span>
-        <span className="min-w-0 flex-1 text-sm font-medium">{t('console.title')}</span>
+        <span className="min-w-0 flex-1 text-read font-medium">{t('console.title')}</span>
         <ChevronIcon className="size-4 text-faint" />
       </Link>
     </SettingsGroup>

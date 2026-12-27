@@ -111,10 +111,11 @@ export const PARTS = {
   },
   'text-size': {
     group: 'basics', name: ['文字の大きさ', 'Text size'],
-    code: ['text-*'], file: 'src/app/globals.css',
-    use: ['小さい順。画面の大きい時間だけは「タイマーの数字」。', 'Smallest first; the big times are Timer digits.'],
+    code: ['text-note', 'text-read', 'text-lead', 'text-hero'], file: 'src/app/globals.css',
+    use: ['文字の大きさと、その役割。小さい順。', 'The sizes of words and what each is for, smallest first.'],
+    rule: ['大きさは 4 つ。迷ったら順に: 1. ほかの物に添える語か（日付・単位・目盛り・表の見出しと細かい数字・札） → 添える。2. 画面の名前か、いちばん見る数字か、打ち込む欄か → 名前と数字。3. トップの入口か、文書の題か → 入口。4. どれでもない（読む文・押す物・区画の見出し） → 読む・押す。画面の幅では変えない。例外は計測の時間（タイマーの数字）と、幅の足りない電話での段階の表だけ。', 'Four sizes. In doubt, ask in order: 1. Does it go with something else (a date, a unit, a tick, a table’s head and small figures, a tag)? Beside. 2. The screen’s name, the figure one looks at most, or a box to type in? Name and figure. 3. An entrance on the top page, or a document’s title? Entrance. 4. None of these (a sentence to read, what one presses, a panel’s heading)? Read and press. The same at every width. Two exceptions: the big times (Timer digits) and the stages table on a phone too narrow for it.'],
     where: ['home', 'records'],
-    variants: { '10px': '札・目盛り（10 px）', '11px': '小見出し・行の補足（11 px）', 'text-xs': '補足（12 px）', '13px': 'ボタン（13 px）', 'text-sm': '本文・見出し（14 px）', 'text-base': '画面名（16 px）', 'text-lg': '画面名（広い画面、18 px）', 'text-2xl': '入口のタイル（24 px）' },
+    variants: { note: '添える（11 px）', read: '読む・押す（14 px）', lead: '名前と数字（16 px）', hero: '入口（24 px）' },
   },
   corner: {
     group: 'basics', name: ['角丸', 'Corner'],
@@ -460,7 +461,7 @@ export const PARTS = {
     code: ['ValueTag', 'BestTag', 'StageTag'], file: 'src/components/SolveEvaluation.tsx',
     use: ['数字の角に付き、いつもとの違いを言う。', 'On a figure’s corner: how it compares with the usual.'],
     where: ['solve', 'records'],
-    variants: { best: 'Best', fast: 'Fast', slow: 'Slow', lg: '大（時間）', sm: '中（数値）' },
+    variants: { best: 'Best', fast: 'Fast', slow: 'Slow', lg: '大きい時間に', sm: '数値に' },
   },
   'timer-badge': {
     group: 'words', name: ['計測方法の印', 'Timer badge'],
@@ -573,7 +574,7 @@ export const PARTS = {
     use: ['名前と値の組を横に並べる。', 'Names over values, side by side.'],
     rule: ['数値は押せない。', 'Figures are never pressed.'],
     where: ['solve', 'records', 'stats'],
-    variants: { md: '標準', sm: '小', fill: '横いっぱい', solve: 'ソルブの結果', best: 'ベスト付き' },
+    variants: { plain: '標準', fill: '横いっぱい', solve: 'ソルブの結果', best: 'ベスト付き' },
     pairs: true,
     wide: true,
   },

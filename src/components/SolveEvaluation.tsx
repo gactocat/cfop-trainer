@@ -168,18 +168,15 @@ const TAG_UI: Record<ValueTagKind, string> = { best: 'BestTag', fast: 'FastTag',
 /**
  * A value's sticker, set on its upper right corner (over it a little,
  * taking no room): `lg` on the result's time, `sm` on a small value (ao5,
- * ao12, Moves, TPS), `xs` on a stages table's figure, smaller on the
- * narrowest phones. It pops in after `delay` when `pop`, else is simply there.
+ * ao12, Moves, TPS), `xs` on a stages table's figure, in a box as low
+ * as its letters (none goes below the line). It pops in after `delay` when `pop`, else is simply there.
  */
 export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-[13px] leading-none sm:text-[15px] tracking-wide'
+    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-note leading-none tracking-wide'
     : size === 'sm'
-      ? 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-[9px] leading-none tracking-wide'
-      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-1 h-[9px] text-[9px] leading-[9px] tracking-wide '
-        // A size smaller on the narrowest phones, as the table's figures are.
-        + 'max-[360px]:h-[8px] max-[360px]:px-[3px] max-[360px]:text-[8px] max-[360px]:leading-[8px] '
-        + 'group-data-[fit=2]/stages:h-[8px] group-data-[fit=2]/stages:px-[3px] group-data-[fit=2]/stages:text-[8px] group-data-[fit=2]/stages:leading-[8px]';
+      ? 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-note leading-none tracking-wide'
+      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-[3px] h-[9px] text-note leading-[9px]';
   const tag = (
     <span translate="no" data-ui={TAG_UI[kind]}
       className={`pointer-events-none absolute z-10 font-sans font-bold whitespace-nowrap ${TAG_FILL[kind]} ${shape} ${pop ? 'eval-pop' : ''}`}
@@ -255,7 +252,7 @@ export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average 
   const items = [['ao5', ao5], ['ao12', ao12]] as const;
   if (!ao5 && !ao12) return null;
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-4 text-xs">
+    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-4 text-note">
       {items.map(([name, average]) => {
         if (!average) return null;
         const value = (
