@@ -6,8 +6,10 @@
 // Labels on cases (docs/case-labels.md) as they are used, in Chromium and
 // WebKit: a set saved before labels is one; a case given Learning and Learned,
 // both there after a reload; a list showing one label, its button saying
-// which, and Random keeping to it; a label's cases chosen in the list, all or
-// none of them taken back, the list keeping its place; cases selected without
+// which, and Random keeping to it; a label's cases chosen in the list from the
+// checkbox button beside the menu, in a bar in the menu's place that stays in
+// sight and says what to do, all or none of them taken back, the list keeping
+// its place and Random out of the way; cases selected without
 // a label, also those selected before there were labels, their row in the menu
 // only while there are some (and not all), and none stored being every case; the
 // menu's button marked while the list has less than every case; an empty label,
@@ -127,15 +129,17 @@ async function run(type: BrowserType) {
     assert.deepEqual(await cards(), ['OLL-34'], at('and out of the list showing it'));
 
     // A label's cases chosen in the list: every case with a box, ticked for the label's, each press saved.
-    const rows = page.locator('[data-ui="ListHeaderActions.picking"]');
-    const pencil = (name: string) => page.getByRole('button', { name: `Choose cases: ${name}`, exact: true });
-    const pick = async (name: string) => { await show.click(); await pencil(name).click(); await rows.waitFor(); };
+    const rows = page.locator('[data-ui="LabelPickingBar.controls"]');
+    /** The list shows it, then the button beside the menu. */
+    const pick = async (name: string) => { await choose(name); await page.getByRole('button', { name: `Choose cases: ${name}`, exact: true }).click(); await rows.waitFor(); };
+    /** Whose cases are being chosen: the bar is in the menu's place. */
+    const choosing = async () => (await rows.getAttribute('aria-label'))!.replace('Choose cases: ', '');
     const box = (n: number) => page.getByRole('checkbox', { name: `OLL ${n}`, exact: true });
     const act = (name: string) => rows.getByRole('button', { name, exact: true }).click();
     const ticked = async () => (await page.locator('[data-case]:has([role="checkbox"][aria-checked="true"])').evaluateAll((all) => all.map((one) => Number((one as HTMLElement).dataset.case!.slice(4))))).sort((x, y) => x - y);
     const stored = (id: string) => page.evaluate(([key, label]) => (JSON.parse(localStorage.getItem(key) ?? '[]') as { id: string; ids: string[] }[]).find((one) => one.id === label)?.ids.length ?? 0, [KEY, id]);
     await pick('Learned');
-    assert.deepEqual([await page.getByRole('checkbox').count(), await cards(), await ticked(), await showing()], [57, [], [33], 'Learned'], at('every case has a box in place of its link, ticked for the label\'s'));
+    assert.deepEqual([await page.getByRole('checkbox').count(), await cards(), await ticked(), await choosing()], [57, [], [33], 'Learned'], at('every case has a box in place of its link, ticked for the label\'s'));
     for (const n of [21, 22, 23, 24, 34]) await box(n).click();
     await box(24).click();
     assert.deepEqual([await stored('learned'), await stored('learning'), page.url()], [5, 1, `${BASE}/oll`], at('each press is saved, for this label alone, and opens no page'));
@@ -189,27 +193,33 @@ async function run(type: BrowserType) {
     await pick('Selected cases');
     assert.deepEqual(await ticked(), [1, 2, 3], at('they are ticked again'));
     await act('Deselect all');
-    assert.deepEqual([await ticked(), await rowsNow(), await showing(), await countOf('Selected cases')], [[], ['all', 'learning', 'learned', '2look-oll', 'old-1', 'selected'], 'Selected cases', 0], at('while they are chosen their row stays, also at 0'));
+    assert.deepEqual([await ticked(), await choosing(), await rows.getByRole('status').textContent()], [[], 'Selected cases', '0 of 57 cases'], at('while they are chosen it is still they that are, also at 0'));
     await act('Done');
     assert.deepEqual([(await cards()).length, await showing()], [57, 'All'], at('with none selected the list is as it was'));
     assert.deepEqual(await rowsNow(), ['all', 'learning', 'learned', '2look-oll', 'old-1'], at('and their row is gone'));
-    // Random before Done deals what is ticked.
+    // Left by a move to another page, without Done: what is ticked is what Random deals.
     await select(['OLL-9']);
     await comesTo(async () => (await rowsNow()).includes('selected'), true, at('some again, the row is back'));
     await pick('Selected cases');
     await box(9).click();
     for (const n of [1, 2, 3]) await box(n).click();
+    await page.locator('[data-ui="HeaderTitle"] a').click();
+    await page.waitForURL(`${BASE}/`);
+    await page.locator('a[href="/oll"]').first().click();
+    await page.waitForURL(`${BASE}/oll`);
+    await comesTo(cards, ['OLL-1', 'OLL-2', 'OLL-3'], at('back in the list, it shows those'));
     await page.locator('#header-actions a[href="/oll/random"]').click();
     for (let i = 0; i < 3; i++) assert.match(await attempt(page), /^OLL [123]$/, at('Random deals the cases ticked'));
     await page.locator('[data-ui="HeaderTitle"] a').click();
     await page.waitForURL(`${BASE}/oll`);
 
-    // The list keeps its place as choosing starts and ends, though the header grows and other cards come in above.
+    // The list keeps its place as choosing starts and ends, though a bar comes over it and other cards come in above: a card the bar would cover stands 8 px under it instead.
     const topOf = (id: string) => page.evaluate((one) => document.querySelector(`[data-case="${one}"]`)!.getBoundingClientRect().top, id);
     await choose('Learning');
     const started = await topOf('OLL-34');
     await pick('Learning');
-    assert.ok(Math.abs(await topOf('OLL-34') - started) <= 1, at('the card shown stays where it was as choosing starts'));
+    const barEnds = () => page.evaluate(() => document.querySelector('[data-ui="LabelPickingBar"]')!.getBoundingClientRect().bottom);
+    assert.ok(Math.abs(await topOf('OLL-34') - Math.max(started, await barEnds() + 8)) <= 1, at('the card shown stays where it was as choosing starts, or right under the bar'));
     await act('Select all');
     await page.evaluate(() => { scrollTo(0, 1500); });
     const under = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-case]')].find((one) => one.getBoundingClientRect().top >= 250)!.dataset.case!);
@@ -248,7 +258,7 @@ async function run(type: BrowserType) {
     await dialog.getByRole('button', { name: 'Create' }).click();
     // Its cases are chosen at once; left without any, the list says so, with a way back to choosing.
     await rows.waitFor();
-    assert.deepEqual([await ticked(), await showing()], [[], 'Hard ones'], at('a new label goes on to its cases'));
+    assert.deepEqual([await ticked(), await choosing()], [[], 'Hard ones'], at('a new label goes on to its cases'));
     await act('Done');
     await page.locator('[data-ui="NoCases"]', { hasText: 'No case has “Hard ones” yet' }).getByRole('button', { name: 'Choose cases' }).click();
     await rows.waitFor();
@@ -258,7 +268,7 @@ async function run(type: BrowserType) {
     await dialog.locator('input:not([type="radio"])').first().fill('Harder');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await dialog.waitFor({ state: 'detached' });
-    assert.deepEqual([await showing(), await ticked()], ['Harder', [5]], at('renamed, its cases are still being chosen'));
+    assert.deepEqual([await choosing(), await ticked()], ['Harder', [5]], at('renamed, its cases are still being chosen'));
     await rows.getByRole('button', { name: 'Edit label: Harder' }).click();
     await page.locator('[data-ui="CaseLabelDialog.delete"]').click();
     await page.locator('[data-ui="CaseLabelDialog.deleteConfirm"]').click();
@@ -283,14 +293,20 @@ async function run(type: BrowserType) {
     assert.deepEqual([await showing(), await focused()], ['Learned', 'ShowLabelMenu.button'], at('chosen, and back on the button'));
     await page.keyboard.press('Enter');
     await menu.waitFor();
-    for (const [key, where] of [['ArrowDown', '2look-oll'], ['ArrowDown', 'old-1'], ['Tab', 'ShowLabelMenu.choose'], ['ArrowDown', 'selected'], ['ArrowDown', 'CaseLabelMenu.new'], ['Tab', 'all'], ['Shift+Tab', 'CaseLabelMenu.new'], ['ArrowUp', 'selected'], ['ArrowUp', 'old-1'], ['ArrowUp', '2look-oll'], ['ArrowUp', 'learned'], ['Tab', 'ShowLabelMenu.choose']] as const) {
+    for (const [key, where] of [['ArrowDown', '2look-oll'], ['ArrowDown', 'old-1'], ['Tab', 'selected'], ['ArrowDown', 'CaseLabelMenu.new'], ['Tab', 'all'], ['Shift+Tab', 'CaseLabelMenu.new'], ['ArrowUp', 'selected'], ['ArrowUp', 'old-1'], ['ArrowUp', '2look-oll'], ['ArrowUp', 'learned']] as const) {
       await page.keyboard.press(key);
       assert.equal(await focused(), where, at(`${key} inside the menu`));
     }
-    // Its pencil starts choosing: the focus is on the rows over the list, which say for which label, and how many has it is told as it changes.
+    // The next stop after the menu's button starts choosing: the focus is on the bar in their place, which says for which label, and how many has it is told as it changes.
+    // Safari's Tab stops at buttons with Option held.
+    const tab = type === webkit ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press('Enter');
+    await menu.waitFor({ state: 'detached' });
+    await page.keyboard.press(tab);
+    assert.equal(await focused(), 'ListTools.choose', at('beside the menu'));
     await page.keyboard.press('Enter');
     await rows.waitFor();
-    assert.deepEqual([await focused(), await rows.getAttribute('aria-label'), await rows.getAttribute('role')], ['ListHeaderActions.picking', 'Choose cases: Learned', 'group'], at('a pencil from the keyboard'));
+    assert.deepEqual([await focused(), await rows.getAttribute('aria-label'), await rows.getAttribute('role')], ['LabelPickingBar.controls', 'Choose cases: Learned', 'group'], at('choosing started from the keyboard'));
     await box(21).focus();
     await page.keyboard.press('Space');
     assert.deepEqual([await box(21).getAttribute('aria-checked'), await rows.getByRole('status').textContent()], ['false', '4 of 57 cases'], at('Space unticks a case, and the count is told'));
@@ -299,14 +315,12 @@ async function run(type: BrowserType) {
     await rows.getByRole('button', { name: 'Deselect all' }).focus();
     await page.keyboard.press('Enter');
     await rows.getByRole('button', { name: 'Undo' }).waitFor();
-    // Safari's Tab stops at buttons with Option held.
-    const tab = type === webkit ? 'Alt+Tab' : 'Tab';
     await page.keyboard.press(tab);
-    assert.equal(await focused(), 'ListHeaderActions.undo', at('Undo is the next stop after Deselect all'));
+    assert.equal(await focused(), 'LabelPickingBar.undo', at('Undo is the next stop after Deselect all'));
     await page.keyboard.press('Enter');
-    assert.deepEqual([await stored('learned'), await focused()], [5, 'ListHeaderActions.picking'], at('and the focus is not lost as it goes'));
+    assert.deepEqual([await stored('learned'), await focused()], [5, 'LabelPickingBar.controls'], at('and the focus is not lost as it goes'));
     await page.keyboard.press(tab);
-    assert.equal(await focused(), 'ListHeaderActions.done', at('Done is the next stop'));
+    assert.equal(await focused(), 'LabelPickingBar.done', at('Done is the next stop'));
     await page.keyboard.press('Enter');
     assert.deepEqual([await rows.count(), await focused(), await showing()], [0, 'ShowLabelMenu.button', 'Learned'], at('Done from the keyboard, back on the menu\'s button'));
     const display = page.getByRole('button', { name: 'Display settings' });
@@ -364,8 +378,9 @@ async function run(type: BrowserType) {
       await look.goto(`${BASE}/${path}/oll`);
       await look.locator('[data-ui="OLLGrid.case"] [data-ui="CaseLabelMarks"]').waitFor();
       await look.locator('[data-ui="ShowLabelMenu.button"]').click();
-      await look.locator('[data-ui="ShowLabelMenu.choose"]').nth(2).click();
-      await look.locator('[data-ui="ListHeaderActions.edit"]').click();
+      await look.locator('[data-ui="ShowLabelMenu"]').getByRole('radio', { name: /^Look twice 1/ }).click();
+      await look.locator('[data-ui="ListTools.choose"]').click();
+      await look.locator('[data-ui="LabelPickingBar.edit"]').click();
       await form.getByRole('button', { name: save }).waitFor();
       assert.deepEqual(await form.evaluate((one) => [...one.querySelectorAll('button')].filter((button) => button.getBoundingClientRect().right > one.getBoundingClientRect().right).map((button) => button.innerText)), [], at(`/${path}, 320 px: every button is inside the dialog`));
     }
@@ -400,7 +415,7 @@ async function run(type: BrowserType) {
         const seen = async () => {
           await opener.click();
           await its.waitFor();
-          const now = await its.locator('[role="radiogroup"]').evaluate((group) => [...group.children].map((child) => child.querySelector('[role="radio"]')?.getAttribute('data-label') ?? '-'));
+          const now = await its.locator('[role="radiogroup"]').evaluate((group) => [...group.children].map((child) => child.getAttribute('data-label') ?? '-'));
           await one.keyboard.press('Escape');
           return now;
         };
@@ -448,6 +463,106 @@ async function run(type: BrowserType) {
       await one.context().close();
     }
 
+    // Where a label's cases are chosen: in the menu's place, not in the header.
+    for (const [practice, total] of [['oll', 57], ['pll', 21], ['f2l', 41]] as const) {
+      const ids = [...(await (await fetch(`${BASE}/${practice}`)).text()).matchAll(/data-case="([^"]+)"/g)].map(([, id]) => id);
+      const some = [ids[8], ids[14]], list = { ...OLD, ids: some };
+      // Phones, low windows, and wide ones: some of the list's later cases have the label, so other cards come in above the first shown.
+      await Promise.all([[320, 640], [382, 512], [390, 800], [951, 669], [1280, 800]].map(async ([width, height]) => {
+        const where = `${practice}, ${width}x${height}`;
+        const one = await open({ width, height }, { [`pll-app:${practice}-selection-presets:v1`]: JSON.stringify([list, { ...list, id: 'learning', name: 'Learning' }, { ...list, id: 'learned', name: 'Learned' }]), [`pll-app:${practice}-random-selection:v1`]: JSON.stringify(some), 'cfop:case-view:v1': JSON.stringify({ [practice]: 'all' }) });
+        await one.goto(`${BASE}/${practice}`);
+        await read(one);
+        const ui = (name: string) => one.locator(`[data-ui="${name}"]`);
+        const shows = async (label: string) => { await ui('ShowLabelMenu.button').click(); await ui('ShowLabelMenu').locator(`[data-label="${label}"]`).click(); await ui('ShowLabelMenu').waitFor({ state: 'detached' }); };
+        const boxes = (...names: string[]) => one.evaluate((all) => all.map((name) => { const { left, top, right, bottom, width: wide } = document.querySelector(name)!.getBoundingClientRect(); return { left, top, right, bottom, wide }; }), names);
+        // A row only says what to show, and the button beside the menu is there only where the cases can be changed.
+        await ui('ShowLabelMenu.button').click();
+        assert.deepEqual(await ui('ShowLabelMenu').locator('button').evaluateAll((all) => all.filter((button) => !button.hasAttribute('data-row')).map((button) => button.outerHTML)), [], at(`${where}: a row of the menu has no other button`));
+        await one.keyboard.press('Escape');
+        const offered: Record<string, string | null> = {};
+        for (const label of ['all', ...(practice === 'f2l' ? [] : [`2look-${practice}`]), 'learning', 'learned', 'old-1', 'selected']) {
+          await shows(label);
+          offered[label] = await ui('ListTools.choose').count() ? await ui('ListTools.choose').getAttribute('aria-label') : null;
+        }
+        assert.deepEqual(offered, { all: null, ...(practice === 'f2l' ? {} : { [`2look-${practice}`]: null }), learning: 'Choose cases: Learning', learned: 'Choose cases: Learned', 'old-1': 'Choose cases: Before', selected: 'Choose cases: Selected cases' }, at(`${where}: whose cases the button beside the menu chooses`));
+        // The selected cases' mark, in the menu's button and the menu, is not that button's, nor any label's.
+        const drawing = (of: string) => one.locator(of).first().evaluate((svg) => svg.innerHTML);
+        const mark = await drawing('[data-ui="ShowLabelMenu.button"] svg');
+        assert.notEqual(mark, await drawing('[data-ui="ListTools.choose"] svg'), at(`${where}: Selected cases and the button beside it look apart`));
+        await ui('ShowLabelMenu.button').click();
+        const inMenu = await ui('ShowLabelMenu').locator('button[data-label] svg').evaluateAll((all) => all.map((svg) => [svg.closest('button')!.getAttribute('data-label'), svg.innerHTML]));
+        assert.deepEqual(inMenu.filter(([, drawn]) => drawn === mark).map(([label]) => label), ['selected'], at(`${where}: the same mark in the menu, on no label`));
+        await one.keyboard.press('Escape');
+        for (const [label, name, line] of [['old-1', 'Before', 'Choose the cases to give this label.'], ['selected', 'Selected cases', 'Choose the cases to show.']] as const) {
+          await shows(label);
+          await one.evaluate(() => scrollTo(0, 0));
+          const first = `[data-case="${some[0]}"]`, random = `#header-actions a[href="/${practice}/random"]`, logo = '[data-ui="AppHeader.logo"]', title = '[data-ui="HeaderTitle"]';
+          await one.locator(logo).waitFor();
+          const [button, card, ...header] = await boxes('[data-ui="ShowLabelMenu.button"] svg', first, title, logo, random);
+          await ui('ListTools.choose').click();
+          await ui('LabelPickingBar').waitFor();
+          assert.deepEqual([await ui('ShowLabelMenu.button').count(), await one.locator('[data-ui="AppHeader"] [data-ui^="LabelPickingBar"]').count(), await ui('LabelPickingBar.guide').textContent()], [0, 0, line], at(`${where}, ${name}: the bar is there instead of the menu's button, not in the header, and says what to do`));
+          if (label === 'selected') assert.equal(await drawing('[data-ui="LabelPickingBar"] svg'), mark, at(`${where}: with the same mark`));
+          const [its, now, bar, controls] = await boxes('[data-ui="LabelPickingBar.controls"] svg', first, '[data-ui="LabelPickingBar"]', '[data-ui="LabelPickingBar.controls"]');
+          assert.ok(Math.abs(its.top - button.top) <= 1 && Math.abs(its.left - button.left) <= 4, at(`${where}, ${name}: its mark is where the menu's button had it (${JSON.stringify([button, its])})`));
+          // PLL has too few cases to scroll that far on a wide window: the page is then at its end.
+          const ends = await one.evaluate(() => scrollY >= document.documentElement.scrollHeight - innerHeight - 1);
+          assert.ok(Math.abs(now.top - Math.max(card.top, bar.bottom + 8)) <= 1 || (ends && now.top > bar.bottom), at(`${where}, ${name}: the first card shown stays, clear of the bar (${card.top}, ${now.top})`));
+          assert.ok(controls.left >= 0 && controls.right <= width, at(`${where}, ${name}: the bar is inside the window`));
+          /** The bar right under the header, and every control and the line whole in it and in sight, on top of the cards. */
+          const inSight = () => one.evaluate(() => {
+            const box = document.querySelector('[data-ui="LabelPickingBar.controls"]')!.getBoundingClientRect(), under = document.querySelector('[data-ui="AppHeader"]')!.getBoundingClientRect().bottom;
+            return [Math.round(document.querySelector('[data-ui="LabelPickingBar"]')!.getBoundingClientRect().top - under), ...[...document.querySelectorAll<HTMLElement>('[data-ui="LabelPickingBar"] button, [data-ui="LabelPickingBar.guide"]')].filter((part) => {
+              const { left, right, top, bottom } = part.getBoundingClientRect();
+              const over = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+              return getComputedStyle(part).visibility !== 'hidden' && (left < box.left || right > box.right || top < box.top || bottom > Math.min(box.bottom, innerHeight) || !over || !part.contains(over));
+            }).map((part) => part.dataset.ui)];
+          });
+          assert.deepEqual(await inSight(), [0], at(`${where}, ${name}: the bar is whole and in sight as choosing starts`));
+          assert.equal(await ui('LabelPickingBar.guide').evaluate((text) => text.getBoundingClientRect().height), 20, at(`${where}, ${name}: the line is one line`));
+          // Done is the one green button: Random is away, for the keyboard and a screen reader too, and the header stays as it was.
+          assert.deepEqual([await one.locator(random).isVisible(), await one.getByRole('link', { name: 'Random' }).count()], [false, 0], at(`${where}, ${name}: Random is away`));
+          assert.deepEqual(await boxes(title, logo, random), header, at(`${where}, ${name}: the title, the logo and Random's place stay`));
+          await one.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          assert.deepEqual(await inSight(), [0], at(`${where}, ${name}: and at the list's end`));
+          await ui('LabelPickingBar.done').focus();
+          await ui('LabelPickingBar.all').click();
+          assert.equal(await one.locator('[data-case] [role="checkbox"][aria-checked="true"]').count(), total, at(`${where}, ${name}: and works there`));
+          assert.ok(await one.evaluate(() => scrollY >= document.documentElement.scrollHeight - innerHeight - 1), at(`${where}, ${name}: with the list where it was`));
+          await ui('LabelPickingBar.undo').click();
+          await ui('LabelPickingBar.done').click();
+          assert.deepEqual([await ui('LabelPickingBar').count(), await one.locator(random).isVisible(), await boxes(title, logo, random)], [0, true, header], at(`${where}, ${name}: after Done Random is back, and nothing in the header moved`));
+          assert.equal(await one.evaluate(() => document.activeElement?.getAttribute('data-ui')), 'ShowLabelMenu.button', at(`${where}, ${name}: and the focus is on the menu's button`));
+        }
+        await one.locator(`#header-actions a[href="/${practice}/random"]`).click();
+        assert.equal(await one.locator('[data-ui="PractisedLabel"] svg').evaluate((svg) => svg.innerHTML), mark, at(`${where}: a random practice has the selected cases' mark too`));
+        await one.context().close();
+      }));
+    }
+
+    // The bar in every language at the narrowest: each control and the line whole and on one line, also with Undo there.
+    for (const path of ['', 'de/', 'es/', 'fr/', 'vi/', 'th/', 'ja/', 'zh-hans/', 'zh-hant/']) await Promise.all(['old-1', ''].map(async (view) => {
+      const where = `/${path}oll, 320 px, ${view ? 'an own label' : 'the selected cases'}`;
+      const one = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([OLD]), 'pll-app:oll-random-selection:v1': '["OLL-1","OLL-2"]', ...(view && { 'cfop:case-view:v1': JSON.stringify({ oll: view }) }) });
+      await one.goto(`${BASE}/${path}oll`);
+      await one.locator('[data-ui="ListTools.choose"]').click();
+      await one.locator('[data-ui="LabelPickingBar.all"]').click();
+      await one.locator('[data-ui="LabelPickingBar.undo"]:visible').waitFor();
+      const bar = await one.evaluate(() => {
+        const box = document.querySelector('[data-ui="LabelPickingBar.controls"]')!.getBoundingClientRect();
+        const parts = [...document.querySelectorAll<HTMLElement>('[data-ui="LabelPickingBar"] button, [data-ui="LabelPickingBar.guide"]')];
+        return {
+          out: parts.filter((part) => { const { left, right } = part.getBoundingClientRect(); return left < box.left || right > box.right; }).map((part) => part.innerText),
+          rows: new Set(parts.map((part) => Math.round(part.getBoundingClientRect().top))).size,
+          line: document.querySelector('[data-ui="LabelPickingBar.guide"]')!.getBoundingClientRect().height,
+          sideways: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.deepEqual(bar, { out: [], rows: 3, line: 20, sideways: false }, at(`${where}: the bar`));
+      await one.context().close();
+    }));
+
     // A label without a case, chosen: as long as the list is open it says so; a list or Random opened shows every case, and goes on doing so.
     const VIEW = 'cfop:case-view:v1';
     const empty = await open(PHONE, {});
@@ -480,10 +595,9 @@ async function run(type: BrowserType) {
     await read(empty);
     await comesTo(listNow, ['Learning', 1, 0], at('a label with a case is kept'));
     // Emptied while the list is open: it stays until the list is opened again.
-    await its.button.click();
-    await its.menu.locator('[data-choose="learning"]').click();
-    await empty.locator('[data-ui="ListHeaderActions.none"]').click();
-    await empty.locator('[data-ui="ListHeaderActions.done"]').click();
+    await empty.locator('[data-ui="ListTools.choose"]').click();
+    await empty.locator('[data-ui="LabelPickingBar.none"]').click();
+    await empty.locator('[data-ui="LabelPickingBar.done"]').click();
     assert.deepEqual(await listNow(), ['Learning', 0, 1], at('a label emptied in the list stays'));
     await its.none.getByRole('button', { name: 'Choose cases' }).click();
     // Meanwhile the list is opened in another tab: here the choosing is over, and nothing goes to the selected cases.
@@ -491,7 +605,7 @@ async function run(type: BrowserType) {
     await beside.goto(`${BASE}/oll`);
     await read(beside);
     await comesTo(listNow, ['All', 57, 0], at('the list opened in another tab has every case, so this one too'));
-    assert.deepEqual([await empty.locator('[data-ui="ListHeaderActions.picking"]').count(), await empty.evaluate(() => localStorage.getItem('pll-app:oll-random-selection:v1'))], [0, null], at('and no longer has its cases chosen'));
+    assert.deepEqual([await empty.locator('[data-ui="LabelPickingBar"]').count(), await empty.evaluate(() => localStorage.getItem('pll-app:oll-random-selection:v1'))], [0, null], at('and no longer has its cases chosen'));
     await empty.context().close();
     // Opened directly, each list and its Random.
     for (const practice of ['oll', 'pll', 'f2l'] as const) await Promise.all(['', '/random'].map(async (page) => {
@@ -509,15 +623,15 @@ async function run(type: BrowserType) {
       await one.context().close();
     }));
 
-    // A long name is cut before the row wraps: its count and the gear are whole, at the narrowest too.
+    // A long name is cut before the row wraps: its count, the checkbox button and the gear are whole, at the narrowest too.
     const long = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([{ ...OLD, name: 'Cases to turn without looking at the notation by the competition' }]), 'cfop:case-view:v1': '{"oll":"old-1"}' });
     await long.goto(`${BASE}/oll`);
     await long.getByRole('button', { name: 'Cases to show: Cases to turn' }).waitFor();
     assert.deepEqual(await long.evaluate(() => {
       const row = document.querySelector('[data-ui="ListTools"] > div')!, [name, count] = row.querySelectorAll<HTMLElement>('[data-ui="ShowLabelMenu.button"] > span:not([aria-hidden])');
       const inside = (one: Element) => { const { left, right } = one.getBoundingClientRect(); return left >= 0 && right <= innerWidth && one.scrollWidth <= one.clientWidth; };
-      return { height: row.getBoundingClientRect().height, cut: name.scrollWidth > name.clientWidth, count: [count.textContent, count.getBoundingClientRect().right < row.querySelector('[data-ui="ListTools.display"]')!.getBoundingClientRect().left], gear: inside(row.querySelector('[data-ui="ListTools.display"]')!) };
-    }), { height: 32, cut: true, count: ['2', true], gear: true }, at('a long name in the row'));
+      return { height: row.getBoundingClientRect().height, cut: name.scrollWidth > name.clientWidth, count: [count.textContent, count.getBoundingClientRect().right < row.querySelector('[data-ui="ListTools.display"]')!.getBoundingClientRect().left], choose: inside(row.querySelector('[data-ui="ListTools.choose"]')!), gear: inside(row.querySelector('[data-ui="ListTools.display"]')!) };
+    }), { height: 32, cut: true, count: ['2', true], choose: true, gear: true }, at('a long name in the row'));
     await long.context().close();
 
     // A random practice says what it deals from in its gear's row: nothing in it or under it is elsewhere for that, and it goes with the gear as the timer runs.

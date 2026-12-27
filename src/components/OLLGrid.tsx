@@ -97,7 +97,6 @@ export function OLLGrid() {
       <ListHeaderActions
         practice="oll"
         info="list.oll"
-        total={OLL_IDS.length}
         picking={picking}
       />
       <ListTools practice="oll" total={OLL_IDS.length} picking={picking} />

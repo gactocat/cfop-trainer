@@ -43,8 +43,11 @@ selection, set) stay, because what is stored and reported must not change.
   (`narrowed` in `buttonClass`; no colour, as colours mean something, and it
   reads without them), and a screen reader hears "2 of 57 cases". The menu has
   every case and the labels, and, for those who have some, the selected cases,
-  which are not a label and so stand apart; own labels are made and edited
-  there.
+  which are not a label and so stand apart; own labels are made there.
+  A row only chooses what is shown.
+- Beside that menu, where what is shown can have its cases changed (Learning,
+  Learned, own labels, the selected cases): a checkbox button that starts
+  choosing them.
 - In a random practice, at the left end of the row its gear is in, where there
   is one: the label it deals from, or Selected cases (`PractisedLabel`), after
   the round's count when each case comes once. Never in the header, where it
@@ -70,25 +73,35 @@ What is typed as a name is starred in session recordings (`data-private`,
 
 ## Choosing a label's cases in the list
 
-- The pencil beside a label in the list's menu (not on the 2-Look ones, which
-  are fixed), Choose cases in a list with none, and a new label open it: the
-  list shows every case with a box, ticked for those that have the label
-  (`useLabelPicking`). Each press is saved at once.
-- A bar in the header says how many have it, with Select all, Deselect all and
-  Done, and stays in sight as the list scrolls. The two change many cases with
-  one press, so each can be undone until Done (or until the page is left):
-  Undo gives back the cases that press changed and leaves later presses.
+- The checkbox button beside the list's menu (not with every case or a 2-Look
+  one shown, which are fixed), Choose cases in a list with none, and a new label
+  open it: the list shows every case with a box, ticked for those that have the
+  label (`useLabelPicking`). Each press is saved at once.
+- A bar takes the menu's place, where one was looking (`LabelPickingBar`): the
+  label's mark and name where the menu's button had them, how many have it,
+  Select all, Deselect all and Done, and a line that says what to do. An own
+  label's pencil, right by its name, opens the dialog for its name, look and
+  deletion: it does not change its cases, so it is not after their count. The
+  bar sticks under the header, so all of it stays in sight as the list scrolls,
+  also when choosing starts down the list. The gear is away meanwhile, and so is
+  Random in the header (its place kept, so the logo stays): Done is the one
+  green button.
+- Select all and Deselect all change many cases with one press, so each can be
+  undone until Done (or until the page is left): Undo gives back the cases that
+  press changed and leaves later presses.
 - After Done the list shows the label chosen for, and Random deals from it.
 - The selected cases are chosen in the same way and have no label: what was
   selected in the list before there were labels is still there. They have a
   row in the menu only while there are some, but not all of the list's: a
   new visitor has none, and with no label chosen the list and Random then have
   every case, also where none are stored (an old Deselect all). Nothing is
-  written for that. While they are being chosen the row stays, also at 0; left
-  with none, the list shows what it did before (every case, if that was those
-  selected) and the row is gone. Selected later on another device, or in iOS
+  written for that. While they are being chosen it goes on, also at 0; left
+  with none, the list has every case and the row is gone. Selected later on another device, or in iOS
   1.0, which has the old Select button, they have it again.
-- The cards on screen keep their place as the others come and go.
+- The selected cases' mark is a dashed frame, which no label has, and not the
+  checkbox of the button beside it.
+- The cards on screen keep their place as the others come and go; one the bar
+  would cover stands right under it.
 
 ## How they are kept
 

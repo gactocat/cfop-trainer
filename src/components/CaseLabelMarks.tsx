@@ -7,8 +7,7 @@ import { useT } from '@/hooks/useT';
 import { labelsOf, type CaseLabel, type LabelColor, type LabelGlyph } from '@/lib/case-labels';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Practice } from '@/types/practice';
-import { SelectIcon } from './SelectIcon';
-import { buttonClass } from './ui';
+import { buttonClass, Icon } from './ui';
 
 /** The labels' icons, in the app's line style, simple enough to read at 16 px. */
 const GLYPHS: Record<LabelGlyph, ReactNode> = {
@@ -52,6 +51,15 @@ export function LabelMark({ look }: { look: { color: LabelColor | null; icon: La
       </svg>
     </span>
   );
+}
+
+/**
+ * The mark of the cases selected without a label, where a label's would be: a
+ * dashed frame, as one drawn round things to select them. Not SelectIcon, which
+ * is the button beside it that chooses a list's cases.
+ */
+export function SelectedMark({ className = '' }: { className?: string }) {
+  return <Icon className={`size-4 ${className}`}><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M11 3h2M21 11v2M13 21h-2M3 13v-2" /></Icon>;
 }
 
 /** Three marks at most, then how many more there are. */
@@ -117,7 +125,7 @@ export function PractisedLabel({ practice, some }: { practice: Practice; some: b
   return (
     <span data-ui="PractisedLabel" role="img" aria-label={`${t('common.randomPractice')}: ${name}`} title={name} {...privately(chosen)}
       className="flex min-w-0 items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-300">
-      {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" />}
+      {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-zinc-500 dark:text-zinc-400" />}
       <span className="truncate">{name}</span>
     </span>
   );

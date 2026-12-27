@@ -1,47 +1,39 @@
 'use client';
 
 import Link from '@/components/LocaleLink';
-import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { labelName } from '@/hooks/useCaseLabels';
 import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import type { LabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID } from '@/lib/header-slots';
 import { randomPracticePath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
 import type { HelpId } from '@/i18n/help';
-import { CaseLabelDialog } from './CaseLabelDialog';
-import { LabelMark, privately } from './CaseLabelMarks';
 import { InfoTip } from './InfoTip';
-import { SelectIcon } from './SelectIcon';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
-import { buttonClass, EditIcon, Icon, iconButtonClass, primaryIconButtonClass } from './ui';
-import { selectionHaptic } from '@/lib/haptics';
-
-const UndoIcon = () => <Icon className="size-4"><path d="M8.5 4 3.5 9l5 5M3.5 9H15a5.5 5.5 0 0 1 0 11h-4" /></Icon>;
+import { buttonClass, primaryIconButtonClass } from './ui';
 
 // A list page's part of the app header: the page's (i) after its title, and
 // Random (the cases the list shows, at random, apart from a case's own
 // practice), a page of its own. What changes the list is above it (ListTools).
-// While a label's cases are chosen, rows under the header stay in reach down
-// the list. With iPhone Duo's side strip Random is at the strip's foot.
-export function ListHeaderActions({ practice, info, total, picking }: { practice: Practice; info: HelpId; total: number; picking: LabelPicking }) {
+// While a label's cases are chosen there, Random is out of sight, so Done is the
+// one thing to go on with; its place is kept, so the title and the logo stay.
+// With iPhone Duo's side strip Random is at the strip's foot.
+export function ListHeaderActions({ practice, info, picking }: { practice: Practice; info: HelpId; picking: LabelPicking }) {
   const { t } = useT();
-  // The header's slots, once it has mounted them.
+  // The header's slot, once it has mounted it.
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
-  const toolbar = useHeaderSlot(HEADER_TOOLBAR_ID);
   const strip = useSideStrip();
-  // Left with none selected, the list shows what it did before, and Random deals that.
-  const random = { href: randomPracticePath(practice), title: t('common.randomPractice'), onClick: () => { if (picking.checked.size === 0) picking.stop(); } };
+  const random = { href: randomPracticePath(practice), title: t('common.randomPractice') };
+  const away = picking.target ? 'invisible' : '';
 
   return (
     <>
       {/* Random, the list's primary button, at the strip's foot. */}
       {strip && (
         <StripPortal primary>
-          <Link {...random} aria-label={random.title} className={primaryIconButtonClass()}>
+          <Link {...random} aria-label={random.title} className={`${primaryIconButtonClass()} ${away}`}>
             <ShuffleIcon />
           </Link>
         </StripPortal>
@@ -50,7 +42,7 @@ export function ListHeaderActions({ practice, info, total, picking }: { practice
         <>
           <InfoTip help={info} className="shrink-0" />
           {!strip && (
-            <Link {...random} className={`${buttonClass('primary')} ml-auto`}>
+            <Link {...random} className={`${buttonClass('primary')} ml-auto ${away}`}>
               <ShuffleIcon />
               {t('common.randomPractice')}
             </Link>
@@ -58,59 +50,6 @@ export function ListHeaderActions({ practice, info, total, picking }: { practice
         </>,
         actions,
       )}
-      {toolbar && picking.target && createPortal(
-        <PickingRows key={picking.target} practice={practice} total={total} picking={picking} />,
-        toolbar,
-      )}
     </>
-  );
-}
-
-/**
- * Over the list while a label's cases are chosen: whose they are (an own
- * label's pencil: its name, look and deletion), how many, all or none (one
- * press takes that back) and Done. Two rows on a phone, one from sm. It takes
- * the focus as it opens, so a screen reader says what the boxes are for, and
- * gives it to the label menu's button at the end.
- */
-function PickingRows({ practice, total, picking }: { practice: Practice; total: number; picking: LabelPicking }) {
-  const { t } = useT();
-  const [editing, setEditing] = useState(false);
-  const rows = useRef<HTMLDivElement>(null);
-  useEffect(() => { rows.current?.focus({ preventScroll: true }); }, []);
-  const { chosen } = picking.labels;
-  const name = chosen ? labelName(chosen, t) : t('labels.picked');
-  const edit = `${t('labels.edit')}: ${name}`;
-  const count = picking.checked.size;
-  const done = () => {
-    picking.stop();
-    document.querySelector<HTMLElement>('[data-ui="ShowLabelMenu.button"]')?.focus({ preventScroll: true });
-  };
-  return (
-    <div ref={rows} tabIndex={-1} role="group" aria-label={t('labels.chooseFor', { name })} data-ui="ListHeaderActions.picking"
-      className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-3 outline-none sm:px-4">
-      <div className="order-1 flex min-h-8 min-w-0 flex-1 items-center gap-2 sm:flex-none">
-        {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" />}
-        <span {...privately(chosen)} title={name} className="min-w-0 truncate text-sm font-semibold sm:max-w-56">{name}</span>
-        <span className="shrink-0 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
-          <span aria-hidden title={t('labels.count', { count, total })}>{count}/{total}</span>
-          <span role="status" className="sr-only">{t('labels.count', { count, total })}</span>
-        </span>
-        {chosen?.kind === 'own' && (
-          <button type="button" data-ui="ListHeaderActions.edit" aria-label={edit} title={edit} onClick={() => setEditing(true)} className={iconButtonClass()}><EditIcon /></button>
-        )}
-      </div>
-      <button type="button" data-ui="ListHeaderActions.done" onClick={done} className={`${buttonClass('primary')} order-2 sm:order-3 sm:ml-auto`}>{t('common.done')}</button>
-      <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto">
-        <button type="button" data-ui="ListHeaderActions.all" onClick={() => { selectionHaptic(); picking.all(); }} className={buttonClass('secondary')}>{t('labels.selectAll')}</button>
-        <button type="button" data-ui="ListHeaderActions.none" onClick={() => { selectionHaptic(); picking.none(); }} className={buttonClass('secondary')}>{t('labels.deselectAll')}</button>
-        {/* Its place is kept, so nothing moves as it comes. */}
-        <button type="button" data-ui="ListHeaderActions.undo" onClick={() => { selectionHaptic(); rows.current?.focus({ preventScroll: true }); picking.undo?.(); }} className={`${buttonClass('secondary')} ${picking.undo ? '' : 'invisible'}`}>
-          <UndoIcon />
-          {t('labels.undo')}
-        </button>
-      </div>
-      {editing && chosen && <CaseLabelDialog labels={picking.labels} label={chosen} cases={[]} practice={practice} onDeleted={picking.removed} onClose={() => setEditing(false)} />}
-    </div>
   );
 }

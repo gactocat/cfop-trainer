@@ -321,10 +321,10 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
     const cases = page.locator('[data-ui$="Grid.case"]');
     /** Gives the first case the label, or takes it off. */
     const press = async () => {
-      await page.locator('[data-ui="ShowLabelMenu.button"]').click();
-      await page.locator('[data-ui="ShowLabelMenu"] [data-choose="learning"]').click();
+      await choose('learning');
+      await page.locator('[data-ui="ListTools.choose"]').click();
       await cases.first().locator('[role="checkbox"]').click();
-      await page.locator('[data-ui="ListHeaderActions.done"]').click();
+      await page.locator('[data-ui="LabelPickingBar.done"]').click();
     };
     await choose('learning');
     await page.locator('[data-ui="NoCases"]').waitFor();

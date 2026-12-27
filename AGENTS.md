@@ -152,7 +152,7 @@ nothing on this machine from a fault of the app.
   `useCaseLabels`; the menus on a case's page and above the list in
   `CaseLabelMenus`, the icons on cards in `CaseLabelMarks`). What a list shows,
   Random and the neighbours is a label's cases, every case, or the selected
-  cases, which have no label (`useCaseSelection`); a pencil in the list's menu
+  cases, which have no label (`useCaseSelection`); a checkbox button beside the list's menu
   chooses any of these in the list (`useLabelPicking`). Labels are stored as the saved sets they once were.
   A solve's result, a solve's page and a practice time's page have, at their
   top, links to the records beside them in their list (older at the left,
@@ -410,7 +410,8 @@ nothing on this machine from a fault of the app.
   Random, Timer). What changes the screen's own content, such as a filter, a
   selection or display settings, sits directly above what it changes (a
   list's `ListTools`), so it scrolls away with it. While a label's cases are
-  chosen, the bar with their count and Done stays under the header.
+  chosen, a bar in the label menu's place (`LabelPickingBar`: name, count,
+  Done) stays in sight under the header, never in it, and Random is hidden.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.

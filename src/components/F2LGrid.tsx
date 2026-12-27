@@ -91,7 +91,6 @@ export function F2LGrid() {
       <ListHeaderActions
         practice="f2l"
         info="list.f2l"
-        total={F2L_IDS.length}
         picking={picking}
       />
       <ListTools practice="f2l" total={F2L_IDS.length} picking={picking} />

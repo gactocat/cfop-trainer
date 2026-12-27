@@ -12,9 +12,8 @@ import { ALL_CASES } from '@/lib/case-view-store';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Practice } from '@/types/practice';
 import { CaseLabelDialog } from './CaseLabelDialog';
-import { CaseLabelMarks, LabelMark, privately } from './CaseLabelMarks';
-import { SelectIcon } from './SelectIcon';
-import { buttonClass, EditIcon, Icon, iconButtonClass } from './ui';
+import { CaseLabelMarks, LabelMark, privately, SelectedMark } from './CaseLabelMarks';
+import { buttonClass, Icon } from './ui';
 
 const PlusIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M12 5v14M5 12h14" /></Icon>;
 const DownIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m6 9 6 6 6-6" /></Icon>;
@@ -64,11 +63,8 @@ function useMenu() {
     const step = { ArrowDown: 1, ArrowUp: -1, Tab: event.shiftKey ? -1 : 1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    // Tab also stops at a row's pencil.
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>(event.key === 'Tab' ? 'button' : 'button[data-row]')];
-    // From a row's pencil the arrows go on from its row.
-    const active = document.activeElement as HTMLElement | null;
-    const at = Math.max(stops.indexOf(active!), stops.indexOf(active?.previousElementSibling as HTMLElement));
+    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('button[data-row]')];
+    const at = stops.indexOf(document.activeElement as HTMLElement);
     stops[at < 0 && step < 0 ? stops.length - 1 : (at + step + stops.length) % stops.length]?.focus();
   };
   const menu = (label: string, name: string, children: ReactNode) => open && createPortal(
@@ -156,17 +152,17 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
 
 /**
  * What the list shows, as a menu right above it: every case, a label's, or,
- * for those who have some, the cases selected without one. A row's pencil
- * chooses its cases in the list (LabelPicking); a new label's are chosen as
- * soon as it is made. The button has the mark of what is shown, or a tag, its
- * name, cut where it is too long for the row, and how many cases it has, and
- * stands out while those are not every case.
+ * for those who have some, the cases selected without one. A row only chooses
+ * what is shown; which cases that has is changed with the button beside this
+ * one (ListTools), and a new label's as soon as it is made. The button has the
+ * mark of what is shown, or a tag, its name, cut where it is too long for the
+ * row, and how many cases it has, and stands out while those are not every case.
  */
 export function ShowLabelMenu({ practice, total, picking }: { practice: Practice; total: number; picking: LabelPicking }) {
   const { t } = useT();
   const { button, open, close, toggle, menu } = useMenu();
   const [creating, setCreating] = useState(false);
-  const { labels, selected, hasSelected, showsSelected, target } = picking;
+  const { labels, selected, hasSelected, showsSelected } = picking;
   const { chosen } = labels;
   const now = chosen ? labelName(chosen, t) : showsSelected ? t('labels.picked') : t('labels.all');
   const row = (view: string, on: boolean, name: string, count: number, mark: ReactNode, label?: CaseLabel) => {
@@ -175,36 +171,27 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
         selectionHaptic();
         track('case_label_chosen', { practice, label: label ? labelSort(label) : view === ALL_CASES ? 'all' : 'selected', cases: count });
       }
-      // The one whose cases are being chosen: nothing to change.
-      if (!on || target === null) picking.show(view);
+      picking.show(view);
       close();
     };
-    const choose = t('labels.chooseFor', { name });
     return (
-      <div key={view} className="flex items-center" {...privately(label)}>
-        <button type="button" role="radio" aria-checked={on} data-row data-label={view} onClick={show} className={`${ROW} ${on ? 'bg-zinc-100 font-semibold dark:bg-zinc-800' : ''}`}>
-          <span className="flex w-5 shrink-0 justify-center">{mark}</span>
-          <span className={NAME}>{name}</span>
-          <span className="text-xs font-normal tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>
-        </button>
-        {view === ALL_CASES || label?.kind === 'fixed' ? <span className="size-8 shrink-0" /> /* A pencil's place, so the counts are in one column. */ : (
-          <button type="button" data-ui="ShowLabelMenu.choose" data-choose={view} aria-label={choose} title={choose} onClick={() => { selectionHaptic(); close(); picking.start(view, 'menu'); }} className={iconButtonClass()}>
-            <EditIcon />
-          </button>
-        )}
-      </div>
+      <button key={view} type="button" role="radio" aria-checked={on} data-row data-label={view} onClick={show} {...privately(label)} className={`${ROW} ${on ? 'bg-zinc-100 font-semibold dark:bg-zinc-800' : ''}`}>
+        <span className="flex w-5 shrink-0 justify-center">{mark}</span>
+        <span className={NAME}>{name}</span>
+        <span className="text-xs font-normal tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>
+      </button>
     );
   };
   const count = chosen ? chosen.ids.length : showsSelected ? picking.checked.size : total;
   const title = `${t('labels.show')}: ${now}`;
   // Not every case is shown: it looks so, and is read as "2 of 57 cases".
   const narrowed = count < total;
-  const muted = 'size-4 text-zinc-500 dark:text-zinc-400', onButton = narrowed ? 'text-zinc-600 dark:text-zinc-300' : 'text-zinc-500 dark:text-zinc-400';
+  const muted = 'text-zinc-500 dark:text-zinc-400', onButton = narrowed ? 'text-zinc-600 dark:text-zinc-300' : muted;
   return (
     <>
       <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${narrowed ? t('labels.count', { count, total }) : count}`} title={title} onClick={toggle} {...privately(chosen)}
         className={`${buttonClass(narrowed ? 'narrowed' : 'secondary')} min-w-0 shrink! px-3!`}>
-        {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectIcon className={`size-4 ${onButton}`} /> : <TagIcon className={`size-4 ${onButton}`} />}
+        {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectedMark className={onButton} /> : <TagIcon className={`size-4 ${onButton}`} />}
         <span className="min-w-0 truncate">{now}</span>
         <span className={`shrink-0 text-xs font-normal tabular-nums ${onButton}`}>{count}</span>
         <DownIcon className={`-mr-1 size-3.5 shrink-0 ${onButton}`} />
@@ -216,7 +203,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
             <div className={RULE} />
             {labels.labels.map((label) => row(label.id, chosen?.id === label.id, labelName(label, t), label.ids.length, <LabelMark look={label} />, label))}
             {hasSelected && <div className={RULE} />}
-            {hasSelected && row(SELECTED, showsSelected, t('labels.picked'), selected.size, <SelectIcon className={muted} />)}
+            {hasSelected && row(SELECTED, showsSelected, t('labels.picked'), selected.size, <SelectedMark className={muted} />)}
           </div>
           <div className={RULE} />
           <NewRow onNew={() => { close(); setCreating(true); }} />

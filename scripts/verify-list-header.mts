@@ -11,8 +11,9 @@
 // directly and from the top page by a client-side move: the top page has no
 // header, so the header and the list mount together there, which once left the
 // controls out (the header's slot was looked up before it was in the
-// document). The gear then opens the settings in place, and a pencil in the
-// label menu the rows under the header to choose a label's cases, with Done.
+// document). The gear then opens the settings in place, and with a label shown
+// the button beside the menu opens the bar in the menu's place to choose its
+// cases, with Done: nothing of it is in the header, which loses only Random.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
@@ -87,10 +88,14 @@ async function checkRows(page: Page, where: string) {
   await page.locator(`${SETTINGS}[aria-expanded="true"]`).click();
   await settings.waitFor({ state: 'detached', timeout: 5_000 });
   await page.locator(LABELS).click();
-  await page.locator('[data-choose="learning"]').click();
-  const rows = await opens('a pencil did not open the rows to choose cases', '#header-toolbar [data-ui="ListHeaderActions.picking"]');
-  await rows.locator('[data-ui="ListHeaderActions.done"]').click();
+  await page.locator('[data-ui="ShowLabelMenu"] [data-label="learning"]').click();
+  await page.locator('[data-ui="ListTools"] [data-ui="ListTools.choose"]').click();
+  const rows = await opens('the button beside the menu did not open the bar to choose cases', 'main [data-ui="LabelPickingBar"]');
+  const pressed = await page.locator('[data-ui="AppHeader"] :is(a, button)').evaluateAll((all) => all.filter((one) => getComputedStyle(one).visibility !== 'hidden').map((one) => (one.closest('[data-ui="HeaderTitle"]') ? 'back' : one.closest('[data-ui="AppHeader.logo"]') ? 'logo' : one.matches('[data-ui^="InfoTip"], [data-ui^="InfoTip"] *') ? 'info' : one.outerHTML.slice(0, 120))));
+  assert.deepEqual(pressed.filter((one) => one !== 'logo'), ['back', 'info'], `${where}: while cases are chosen the header holds something else`);
+  await rows.locator('[data-ui="LabelPickingBar.done"]').click();
   await rows.waitFor({ state: 'detached', timeout: 5_000 });
+  await opens('Random did not come back after Done', '#header-actions a[href$="/random"]');
   // As it was: every case.
   await page.locator(LABELS).click();
   await page.locator('[data-label="all"]').click();

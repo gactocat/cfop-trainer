@@ -17,7 +17,7 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { STATS_FROM_PARAM } from '@/lib/stats-pages';
-import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
+import { HEADER_ACTIONS_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import type { SideStrip } from '@/lib/side-strip';
 import { SideStripColumn, useSideStrip } from './SideStrip';
 import { groupedIconButtonClass, iconButtonClass } from './ui';
@@ -266,9 +266,8 @@ function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string 
 }
 
 // The app's header, on every page but the top page: back and the page's
-// title, then what the page adds (a list page's Random, and the bar below
-// while a label's cases are chosen). It stays while timing; only the page's additions
-// step aside then (globals.css). The top page has none, only a strip as
+// title, then what the page adds (a list page's Random). It stays while
+// timing; only the page's additions step aside then (globals.css). The top page has none, only a strip as
 // tall as the safe area (a phone's notch) that keeps the page from
 // scrolling under the status bar. With iPhone Duo's side strip, the icons
 // go down the strip, and what is left (the title, its (i), the page's
@@ -292,7 +291,6 @@ export function AppHeader() {
             {title}
             {slots}
           </div>
-          <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
         </header>
         {nav}
       </>
@@ -306,7 +304,6 @@ export function AppHeader() {
         {slots}
         <HeaderLogo />
       </div>
-      <div id={HEADER_TOOLBAR_ID} ref={headerSlotRef[HEADER_TOOLBAR_ID]} />
     </header>
   );
 }

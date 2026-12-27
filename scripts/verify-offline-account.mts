@@ -478,13 +478,14 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     const at = (name: string) => d.page.locator(`[data-ui="${name}"]`);
     const ticked = () => at('PllGrid.case').getByRole('checkbox', { checked: true }).count();
     await press(at('ShowLabelMenu.button'));
-    await press(d.page.locator('[data-ui="ShowLabelMenu.choose"][data-choose="learned"]'));
+    await press(d.page.locator('[data-ui="ShowLabelMenu"] [data-label="learned"]'));
+    await press(at('ListTools.choose'));
     await until('her cases are ticked', async () => await ticked() === mine.length);
     d.server.losesAnswers = true;
-    await press(at('ListHeaderActions.none'));
+    await press(at('LabelPickingBar.none'));
     await until('none is ticked', async () => await ticked() === 0);
     await until('the account has it emptied', () => inAccount()?.length === 0);
-    await press(at('ListHeaderActions.undo'));
+    await press(at('LabelPickingBar.undo'));
     await until('they are ticked again', async () => await ticked() === mine.length);
     put(['V']);
     d.server.losesAnswers = false;
