@@ -457,7 +457,8 @@ async function run(type: BrowserType) {
       assert.ok(Math.abs(marked.fill - plain.fill) > 20 && Math.abs(marked.line - plain.line) > 60 && marked.second && !plain.second, at(`${where}: the button of a list with less than every case stands out (${JSON.stringify([plain, marked])})`));
       assert.deepEqual([marked.place, marked.says, plain.says], [plain.place, `Cases to show: Learned, 1 of ${total} cases`, `Cases to show: All, ${total}`], at(`${where}: in its place, and says so`));
       await one.reload();
-      await read(one);
+      // The prerendered button says All until React has read this device's choice.
+      await comesTo(() => opener.getAttribute('aria-label'), marked.says, at(`${where}: also as the page is loaded, what it says`));
       assert.deepEqual(await look(), marked, at(`${where}: also as the page is loaded`));
       assert.deepEqual(await shows('all'), plain, at(`${where}: with every case again, as before`));
       await one.context().close();
@@ -584,7 +585,8 @@ async function run(type: BrowserType) {
     await chooseIn('learning');
     await empty.reload();
     await read(empty);
-    await comesTo(listNow, ['All', 57, 0], at('an empty label is not kept by a reload'));
+    // With the choice as kept: the prerendered page shows every case too, before React has read this device's.
+    await comesTo(async () => [...await listNow(), await empty.evaluate((key) => localStorage.getItem(key), VIEW)], ['All', 57, 0, '{"oll":"all"}'], at('an empty label is not kept by a reload'));
     // A case given afterwards narrows nothing by itself.
     await empty.goto(`${BASE}/oll/OLL-33`);
     await read(empty);
@@ -619,7 +621,8 @@ async function run(type: BrowserType) {
         assert.equal(await one.locator('[data-ui="PractisedLabel"], [data-ui="EmptyLabel"]').count(), 0, at(`${where}: from every case`));
       } else {
         await read(one);
-        await comesTo(async () => [await one.locator('[data-ui="NoCases"]').count(), await one.locator('[data-case] a').count()], [0, { oll: 57, pll: 21, f2l: 41 }[practice]], at(`${where}: every case`));
+        // The prerendered page looks the same, so the choice as kept is waited for with it.
+        await comesTo(async () => [await one.locator('[data-ui="NoCases"]').count(), await one.locator('[data-case] a').count(), await one.evaluate((key) => localStorage.getItem(key), VIEW)], [0, { oll: 57, pll: 21, f2l: 41 }[practice], JSON.stringify({ [practice]: 'all' })], at(`${where}: every case`));
       }
       assert.deepEqual(await one.evaluate((key) => [JSON.parse(localStorage.getItem(key)!), Object.keys(localStorage).filter((name) => /selection/.test(name))], VIEW), [{ [practice]: 'all' }, []], at(`${where}: that is what is chosen from then on, and no label is written`));
       await one.context().close();
