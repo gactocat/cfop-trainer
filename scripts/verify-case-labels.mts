@@ -13,6 +13,7 @@
 // keyboard, with what a screen reader is told. The lists' prerendered HTML
 // has no label in it, and no card moves as the labels are read.
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { chromium, webkit, type BrowserType, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
 
@@ -29,6 +30,16 @@ await Promise.all(['oll', 'pll', 'f2l', 'oll/OLL-33', 'ja/oll', 'de/pll'].map(as
   const button = html.match(/<button[^>]*data-ui="ShowLabelMenu.button".*?<\/button>/)?.[0].replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean);
   if (all) assert.deepEqual(button, all.map(String), `/${path}: the row above the list has every case and how many`);
 }));
+
+/** What a page just loaded shows once it is live: its prerendered HTML is there before, with nothing of this device in it. */
+async function comesTo<T>(seen: () => Promise<T>, expected: T, name: string) {
+  const end = Date.now() + 10_000;
+  for (;;) {
+    const now = await seen();
+    if (isDeepStrictEqual(now, expected) || Date.now() > end) { assert.deepEqual(now, expected, name); return; }
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+  }
+}
 
 async function run(type: BrowserType) {
   const browser = await type.launch();
@@ -68,7 +79,7 @@ async function run(type: BrowserType) {
     await go('/oll');
     assert.equal(await showing(), 'All', at('with none chosen the list shows every case'));
     assert.equal(await countOf('Before'), 2, at('an old set is a label, with its cases'));
-    assert.deepEqual([await marksOf('OLL-1').getAttribute('aria-label'), await marksOf('OLL-2').count(), await marksOf('OLL-3').count()], ['Before', 1, 0], at('and marks them'));
+    await comesTo(async () => [await marksOf('OLL-1').getAttribute('aria-label'), await marksOf('OLL-2').count(), await marksOf('OLL-3').count()], ['Before', 1, 0], at('and marks them'));
 
     // Learning and Learned on one case, the menu open all along.
     await go('/oll/OLL-33');
@@ -80,7 +91,7 @@ async function run(type: BrowserType) {
     await page.keyboard.press('Escape');
     await page.reload();
     await read();
-    assert.equal(await button.getAttribute('aria-label'), 'Labels of OLL 33: Learning, Learned', at('both there after a reload'));
+    await comesTo(() => button.getAttribute('aria-label'), 'Labels of OLL 33: Learning, Learned', at('both there after a reload'));
     await go('/oll/OLL-34');
     await button.click();
     await tick('Learning').click();
@@ -92,7 +103,7 @@ async function run(type: BrowserType) {
     assert.deepEqual([await showing(), (await show.innerText()).split(/\s+/), await show.getAttribute('aria-label')], ['Learning', ['Learning', '2'], 'Cases to show: Learning, 2'], at('its button says so'));
     await page.reload();
     await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('title')?.endsWith('Learning'));
-    assert.deepEqual(await cards(), ['OLL-33', 'OLL-34'], at('and after a reload'));
+    await comesTo(cards, ['OLL-33', 'OLL-34'], at('and after a reload'));
     await page.locator('#header-actions a[href="/oll/random"]').click();
     assert.equal((await page.locator('[data-ui="PractisedLabel"]').textContent())?.trim(), 'Learning', at('Random says what it draws from'));
     const solved = new Set<string>();
@@ -140,7 +151,7 @@ async function run(type: BrowserType) {
     assert.deepEqual([await stored('learned'), await rows.getByRole('button', { name: 'Undo' }).count()], [5, 0], at('both taken back, one press each; then there is nothing to undo'));
     await page.reload();
     await read();
-    assert.deepEqual([(await cards()).length, await showing()], [5, 'Learned'], at('loaded again, the list shows the label'));
+    await comesTo(async () => [(await cards()).length, await showing()], [5, 'Learned'], at('loaded again, the list shows the label'));
     await pick('Learned');
     await act('Done');
     assert.deepEqual([(await cards()).length, await showing(), await rows.count()], [5, 'Learned', 0], at('as it does after Done'));
@@ -156,7 +167,7 @@ async function run(type: BrowserType) {
     await choose('Selected cases');
     await page.reload();
     await read();
-    assert.equal((await cards()).length, 3, at('and back to those selected, also after a reload'));
+    await comesTo(async () => (await cards()).length, 3, at('and back to those selected, also after a reload'));
     // Left with none, the list shows what it did before.
     await choose('All');
     await pick('Selected cases');
@@ -294,7 +305,7 @@ async function run(type: BrowserType) {
     const before = await open(PHONE, { 'pll-app:oll-random-selection:v1': '["OLL-7","OLL-8"]' });
     await before.goto(`${BASE}/oll`);
     await before.getByRole('button', { name: 'Cases to show: Selected cases' }).waitFor();
-    assert.equal(await before.locator('[data-ui="OLLGrid.case"] a').count(), 2, at('the cases selected before the update'));
+    await comesTo(() => before.locator('[data-ui="OLLGrid.case"] a').count(), 2, at('the cases selected before the update'));
     await before.locator('#header-actions a[href="/oll/random"]').click();
     for (let i = 0; i < 3; i++) assert.match(await attempt(before), /^OLL [78]$/, at('Random goes on with them'));
     await before.context().close();
@@ -310,7 +321,7 @@ async function run(type: BrowserType) {
     }), { height: 32, cut: true, count: ['2', true], gear: true }, at('a long name in the row'));
     await long.context().close();
 
-    // Cards stand where they were drawn first, on a device with labels and no times (a card grows by its Best line).
+    // The row and the cards stand where they were drawn first, on a device with labels and no times (a card grows by its Best line). Until the page is live they are not drawn at all there: a Loader is.
     const moved = await open(PHONE, { [KEY]: JSON.stringify([OLD]) });
     await moved.addInitScript(() => {
       const seen: Record<string, number> = {};
@@ -318,7 +329,7 @@ async function run(type: BrowserType) {
       w.__moved = [];
       const look = () => {
         const row = document.querySelector('[data-ui="ListTools"]')?.getBoundingClientRect();
-        if (row && row.height !== 32) w.__moved.push(`the row above, ${row.height} px`);
+        if (row?.height && row.height !== 32) w.__moved.push(`the row above, ${row.height} px`);
         for (const card of document.querySelectorAll('[data-ui="OLLGrid.case"]')) {
           const { top, height } = card.getBoundingClientRect();
           const id = card.textContent!.slice(0, 6);
