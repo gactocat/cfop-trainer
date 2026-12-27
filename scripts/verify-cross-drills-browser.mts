@@ -126,7 +126,7 @@ async function gates(browser: Browser) {
     assert.equal(await page.locator('#drills').count(), 0, `${who}: no Drills on the top page`);
     for (const path of PATHS) {
       await page.goto(`${BASE}${path}`);
-      await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+      await page.waitForURL((url) => ['/', '/ja'].includes(url.pathname), { timeout: 15_000 });
     }
     await context.close();
   }

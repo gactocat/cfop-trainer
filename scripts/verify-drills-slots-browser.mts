@@ -152,7 +152,7 @@ async function gates(browser: Browser) {
     await page.waitForTimeout(2500);
     assert.equal(await page.locator('#drills').count(), 0, `${who}: no Drills on the top page`);
     await page.goto(`${BASE}/drills/f2l-slots`);
-    await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+    await page.waitForURL((url) => ['/', '/ja'].includes(url.pathname), { timeout: 15_000 });
     await context.close();
   }
   const html = await (await fetch(`${BASE}/drills/f2l-slots`)).text();

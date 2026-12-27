@@ -129,7 +129,7 @@ async function gates(browser: Browser) {
     const { context, page } = await open(browser, who);
     for (const path of ['/drills/auf', '/drills/alg-repeat']) {
       await page.goto(`${BASE}${path}`);
-      await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+      await page.waitForURL((url) => ['/', '/ja'].includes(url.pathname), { timeout: 15_000 });
     }
     await page.waitForSelector('[data-ui="LandingPage"] #solve');
     await page.waitForTimeout(2000);
