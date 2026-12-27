@@ -10,7 +10,7 @@ import type { Practice } from '@/types/practice';
 
 /** The cases selected without a label, where a label's id would be. */
 export const SELECTED = 'selected';
-/** How picking was opened: a row's pencil in the label menu, the button in a list with no cases, or a new label. */
+/** How picking was opened: the button beside the label menu, the button in a list with no cases, or a new label. */
 export type PickingFrom = 'menu' | 'empty' | 'new';
 
 /** Select all or Deselect all, as it is taken back: only the cases it changed, so later presses stay. */
@@ -30,7 +30,7 @@ export interface LabelPicking {
   showsSelected: boolean;
   start: (target: string, from: PickingFrom) => void;
   stop: () => void;
-  /** Chosen in the header's menu: a label's id, ALL_CASES or SELECTED. */
+  /** Chosen in the menu above the list: a label's id, ALL_CASES or SELECTED. */
   show: (view: string) => void;
   /** An own label deleted: a list showing it shows every case. */
   removed: (labelId: string) => void;
@@ -41,16 +41,21 @@ export interface LabelPicking {
 }
 
 const cards = () => [...document.querySelectorAll<HTMLElement>('[data-case]')];
-const headerEnd = () => document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0;
+/** Where the list comes into sight: under the header and, while cases are chosen, the bar stuck to it. */
+const headerEnd = () => (document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0)
+  + (document.querySelector<HTMLElement>('[data-ui="LabelPickingBar"]')?.offsetHeight ?? 0);
+/** A card kept in place stands at least this far under them. */
+const CLEAR = 8;
 
 /**
- * The list keeps its place while the header grows or shrinks and cards come
- * and go: of the cards on screen, the first still there (and clear of the
- * header) stays where it was. At the page's top it stays at the top, unless
- * other cards came in above.
+ * The list keeps its place while the row above it grows or shrinks and cards
+ * come and go: of the cards on screen, the first still there (and clear of the
+ * header) stays where it was, or as little lower as clears the bar that came
+ * over the list. At the page's top it stays at the top, unless other cards
+ * came in above.
  */
 function useListPlace() {
-  const before = useRef<{ top: number; first: string | undefined; seen: { id: string; at: number }[] } | null>(null);
+  const before = useRef<{ clear: number; top: number; first: string | undefined; seen: { id: string; at: number }[] } | null>(null);
   useLayoutEffect(() => {
     const was = before.current;
     if (!was) return;
@@ -59,13 +64,14 @@ function useListPlace() {
     if (was.top <= 0 && now.keys().next().value === was.first) return;
     const clear = headerEnd();
     const kept = was.seen.filter(({ id }) => now.has(id));
-    const by = kept.find(({ at }) => at >= clear) ?? kept[0];
-    if (by) window.scrollBy({ top: now.get(by.id)!.getBoundingClientRect().top - by.at, behavior: 'instant' });
+    const by = kept.find(({ at }) => at >= was.clear) ?? kept[0];
+    if (by) window.scrollBy({ top: now.get(by.id)!.getBoundingClientRect().top - (by.at >= was.clear ? Math.max(by.at, clear + CLEAR) : by.at), behavior: 'instant' });
   });
   return () => {
     const all = cards();
     const clear = headerEnd();
     before.current = {
+      clear,
       top: window.scrollY,
       first: all[0]?.dataset.case,
       seen: all.map((card) => ({ id: card.dataset.case!, box: card.getBoundingClientRect() }))

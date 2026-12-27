@@ -329,6 +329,8 @@ export const th: TranslatedMessages = {
   'labels.picked': 'เคสที่เลือกไว้',
   'labels.choose': 'เลือกเคส',
   'labels.chooseFor': 'เลือกเคส: {name}',
+  'labels.guide': 'เลือกเคสสำหรับป้ายกำกับนี้',
+  'labels.guide.selected': 'เลือกเคสที่จะแสดงและฝึก',
   'labels.count': '{count} จาก {total} เคส',
   'labels.selectAll': 'ทั้งหมด',
   'labels.deselectAll': 'ไม่เลือก',

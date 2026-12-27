@@ -344,7 +344,6 @@ html:not([data-own-data]) [data-preview-loader] {
    the header step aside too (set by lib/timer-focus.ts); the header's back
    button and title stay. */
 html[data-timer-focus] #header-actions,
-html[data-timer-focus] #header-toolbar,
 html[data-timer-focus] [data-strip-hide],
 html[data-timer-focus] [data-timer-hide],
 html[data-timer-focus] body > footer {
@@ -359,6 +358,13 @@ html[data-timer-focus] body > footer {
 }
 :root[data-side-strip] {
   --app-header: 2.5rem;
+}
+/* While a label's cases are chosen, the bar stuck under the header
+   (LabelPickingBar) covers more of the window: a card reached with Tab is
+   scrolled clear of both. Not the page's scroll-padding: that would scroll
+   the list whenever one of the bar's own buttons took the focus. */
+[data-case] [role="checkbox"] {
+  scroll-margin-top: calc(var(--app-header) + env(safe-area-inset-top) + 8.5rem);
 }
 
 

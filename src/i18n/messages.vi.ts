@@ -324,6 +324,8 @@ export const vi: TranslatedMessages = {
   'labels.picked': 'Trường hợp đã chọn',
   'labels.choose': 'Chọn trường hợp',
   'labels.chooseFor': 'Chọn trường hợp: {name}',
+  'labels.guide': 'Chọn các trường hợp cho nhãn này.',
+  'labels.guide.selected': 'Chọn các trường hợp để hiển thị và luyện tập.',
   'labels.count': '{count}/{total} trường hợp',
   'labels.selectAll': 'Tất cả',
   'labels.deselectAll': 'Bỏ chọn',

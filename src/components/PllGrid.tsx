@@ -86,7 +86,6 @@ export function PllGrid() {
       <ListHeaderActions
         practice="pll"
         info="list.pll"
-        total={PLL_IDS.length}
         picking={picking}
       />
       <ListTools practice="pll" total={PLL_IDS.length} picking={picking} />

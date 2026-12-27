@@ -324,6 +324,8 @@ export const zhHans: TranslatedMessages = {
   'labels.picked': '所选情况',
   'labels.choose': '选择情况',
   'labels.chooseFor': '选择情况：{name}',
+  'labels.guide': '选择要加上此标签的情况。',
+  'labels.guide.selected': '选择要显示和练习的情况。',
   'labels.count': '{count}/{total} 种情况',
   'labels.selectAll': '全选',
   'labels.deselectAll': '全不选',

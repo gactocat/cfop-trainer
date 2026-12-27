@@ -324,6 +324,8 @@ export const zhHant: TranslatedMessages = {
   'labels.picked': '選取的情況',
   'labels.choose': '選取情況',
   'labels.chooseFor': '選取情況：{name}',
+  'labels.guide': '選取要加上此標籤的情況。',
+  'labels.guide.selected': '選取要顯示和練習的情況。',
   'labels.count': '{count}/{total} 種情況',
   'labels.selectAll': '全選',
   'labels.deselectAll': '全不選',

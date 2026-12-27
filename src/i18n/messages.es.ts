@@ -324,6 +324,8 @@ export const es: TranslatedMessages = {
   'labels.picked': 'Casos seleccionados',
   'labels.choose': 'Elegir casos',
   'labels.chooseFor': 'Elegir casos: {name}',
+  'labels.guide': 'Selecciona los casos para esta etiqueta.',
+  'labels.guide.selected': 'Selecciona los casos que quieres ver y practicar.',
   'labels.count': '{count} de {total} casos',
   'labels.selectAll': 'Todos',
   'labels.deselectAll': 'Ninguno',
