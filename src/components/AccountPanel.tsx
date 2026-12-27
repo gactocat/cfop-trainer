@@ -18,7 +18,7 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, INPUT, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, CARD, GUIDE, INPUT, LoaderArea } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
@@ -178,7 +178,7 @@ export function AccountPanel() {
   };
   const signedIn = !!state.userId && state.mode !== 'boot';
   return <div data-ui="AccountPanel" className="space-y-4">
-    <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{t('account.description')}</p>
+    <p className={`px-1 ${GUIDE}`}>{t('account.description')}</p>
     <StorageStatus />
     <div className={`${CARD} space-y-4 p-4`}>
     {!isAuthConfigured ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.unavailable')}</p> : <>
@@ -189,7 +189,7 @@ export function AccountPanel() {
         <p data-private className="break-all text-sm font-medium">{state.email}</p>
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <h3 className="text-sm font-medium">{t('account.firstLogin')}</h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.importDescription')}</p>
+          <p className={GUIDE}>{t('account.importDescription')}</p>
           <div className="flex flex-wrap gap-2">
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(true); }}>{t('account.importGuest')}</button>
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(false); }}>{t('account.startFresh')}</button>
@@ -211,7 +211,7 @@ export function AccountPanel() {
               <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
             </label> : reauth ? <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t('account.deleteReauthDone')}</p> : <>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
+              <p className={GUIDE}>{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
               <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
             </>}
             <div className="flex flex-wrap gap-3">
@@ -223,8 +223,8 @@ export function AccountPanel() {
       </div> : sentTo && !recovery ? <section data-ui="AccountPanel.checkEmail" className="space-y-3">
         <h3 className="text-sm font-medium">{t('account.checkEmail.title')}</h3>
         <p className="break-words text-sm">{t('account.checkEmail.sent', { email: sentTo })}</p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.checkEmail.open')}</p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('account.checkEmail.missing')}</p>
+        <p className={GUIDE}>{t('account.checkEmail.open')}</p>
+        <p className={GUIDE}>{t('account.checkEmail.missing')}</p>
         <button type="button" className={button} disabled={busy || !state.online} onClick={() => { void resend(); }}><BusyLabel busy={busy}>{t('account.checkEmail.resend')}</BusyLabel></button>
         <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signIn')}>{t('account.signIn')}</button>

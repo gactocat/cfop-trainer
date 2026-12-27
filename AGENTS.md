@@ -83,7 +83,8 @@ stays, drawing nothing, where its algorithm ends or is stopped, and no frame
 is empty as one takes the figure's or another's place),
 `verify-replay-seek.mts` (a replay's timeline clicked, tapped, dragged and
 swiped, in Chromium and WebKit: the knob, the clock and the cube at the time
-under the pointer), `verify-hold-area-browser.mts` (a solve timed by hand
+under the pointer), `verify-guide-text.mts` (guiding text has one look on
+the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by hand
 starts from a hold on the cube as drawn or on the scramble, never on the
 background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
@@ -438,6 +439,10 @@ nothing on this machine from a fault of the app.
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.
+- Guiding text (a line that says what to do now or next, or what will be in a
+  place still empty) has one look: `GUIDE` in `ui.tsx`, centred alone in an
+  empty space, else from the left. Not for headings, an (i), a control's own
+  label or hint, warnings, results, articles or guides with drawings.
 - An (i) is `InfoTip` with a help id; its text is `help.<id>` in
   `messages.<locale>.ts`, listed in `src/i18n/help.ts` (where it is), which the
   developers' `/help-texts` shows. It goes right after the name it explains

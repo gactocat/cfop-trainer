@@ -7,7 +7,7 @@ import { summarizeByCase, summarizeSession } from '@/lib/session-stats';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { TimerDigits } from './TimerDigits';
-import { CARD, LABEL, RECOGNITION_TEXT } from './ui';
+import { CARD, GUIDE, LABEL, RECOGNITION_TEXT } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 /**
@@ -49,7 +49,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
         </h3>
       )}
       {totals.count === 0 ? (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('trainer.noScramble.empty')}</p>
+        <p className={GUIDE}>{t('trainer.noScramble.empty')}</p>
       ) : (
         <>
           {/* The mean time first and largest, in the digits the timer runs in. */}

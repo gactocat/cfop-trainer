@@ -18,7 +18,7 @@ import { StepButtons } from './CubeSteps';
 import { HeaderPageLink } from './HeaderPageLink';
 import { RecordsIcon } from './SolveRecordsButton';
 import { TimeHistoryPanel } from './TimeHistoryPanel';
-import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
+import { AlgorithmsIcon, buttonClass, CARD, CubeIcon, GUIDE, Icon, Panel, primaryIconButtonClass, StopwatchIcon } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
@@ -247,7 +247,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
           </div>
         )}
         {records.length === 0 ? (
-          !adding && <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('detail.noAlgorithms')}</p>
+          !adding && <p className={`py-6 text-center ${GUIDE}`}>{t('detail.noAlgorithms')}</p>
         ) : (
           <ul data-ui="CaseDetail.algorithms" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
             {records.map((record) => (

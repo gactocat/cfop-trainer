@@ -11,11 +11,12 @@ import type { Practice } from '@/types/practice';
 import { F2LCaseTrainer } from './F2LRandomTrainer';
 import { OLLCaseTrainer } from './OLLRandomTrainer';
 import { PllCaseTrainer } from './RandomTrainer';
+import { GUIDE } from './ui';
 
 /** The algorithm named in the query is not one of this case's (deleted, or a link from elsewhere). */
 function Missing() {
   const { t } = useT();
-  return <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('casePractice.missing')}</p>;
+  return <p className={`py-16 text-center ${GUIDE}`}>{t('casePractice.missing')}</p>;
 }
 
 function useAlgorithmId() {

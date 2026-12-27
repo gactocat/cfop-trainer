@@ -47,7 +47,7 @@ import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { BusyLabel, buttonClass, ChevronIcon, CopyButton, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup } from './ui';
+import { BusyLabel, buttonClass, ChevronIcon, CopyButton, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -159,7 +159,7 @@ function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
 function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   const shown = cube.problem !== null || cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
   return (
-    <p aria-live="polite" className={`flex min-h-8 items-center justify-center text-center text-xs ${cube.problem ? 'text-amber-800 dark:text-amber-200' : 'text-zinc-500 dark:text-zinc-400'}`}>
+    <p aria-live="polite" className={`flex min-h-10 items-center justify-center text-center ${cube.problem ? 'text-sm text-amber-800 dark:text-amber-200' : GUIDE}`}>
       {shown && <span><CubeStatusText cube={cube} dialog /></span>}
     </p>
   );
@@ -202,7 +202,7 @@ function BluetoothOffGuide() {
       </p>
       {os === 'windows' ? (
         <div data-ui="SmartCubePanel.bluetoothCheck" className="space-y-2">
-          <p className="text-balance text-zinc-700 dark:text-zinc-200">{t('smartCube.bluetoothOff.checkWindows')}</p>
+          <p className={`text-balance ${GUIDE}`}>{t('smartCube.bluetoothOff.checkWindows')}</p>
           <WindowsBluetoothFigure words={{
             settings: t('smartCube.bluetoothOff.figure.settings'),
             page: t('smartCube.bluetoothOff.figure.page'),
@@ -211,14 +211,14 @@ function BluetoothOffGuide() {
           }} />
         </div>
       ) : (
-        <p className="text-balance text-zinc-700 dark:text-zinc-200">
+        <p className={`text-balance ${GUIDE}`}>
           {t(BLUETOOTH_STEPS[os] ?? 'smartCube.bluetoothOff.checkOther')}
         </p>
       )}
       {check && (
         <div data-ui="SmartCubePanel.bluetoothElsewhere" className="space-y-1">
           {noAdapter && <p className="text-balance font-medium text-zinc-700 dark:text-zinc-200">{t('smartCube.bluetoothOff.noSwitch')}</p>}
-          <p className="text-pretty text-zinc-600 dark:text-zinc-300">
+          <p className={`text-pretty ${GUIDE}`}>
             {t(noAdapter ? 'smartCube.bluetoothOff.elsewhere' : 'smartCube.bluetoothOff.elsewhereStillOff')}
           </p>
         </div>
@@ -253,7 +253,7 @@ function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
   return (
     <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
       <ConnectSteps at="cube" mac />
-      <p className="text-center text-zinc-600 dark:text-zinc-300">{t('smartCube.pick.title')}</p>
+      <p className={`text-center ${GUIDE}`}>{t('smartCube.pick.title')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {BRANDS.map((item) => (
           <button key={item.brand} type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(item.brand)} className={row}>
@@ -389,7 +389,7 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
           {cube.battery !== null && <span className="text-sm"><BatteryLevel level={cube.battery} labelled /></span>}
         </SettingRow>
         <div className="flex flex-col items-center gap-2 px-4 py-4">
-          <p className="text-center text-zinc-600 dark:text-zinc-300">{t('smartCube.verify.prompt')}</p>
+          <p className={`text-center ${GUIDE}`}>{t('smartCube.verify.prompt')}</p>
           <div data-ui="SmartCubePanel.verifyCube" className="w-full max-w-48"><LiveCube state={cube.state} className="w-full" /></div>
           {/* Until the first turn, faint dashes hold the place the turns will take. */}
           <p translate="no" className={`flex h-9 items-center font-mono text-2xl tracking-wide ${turns.length > 0 ? '' : 'text-zinc-300 dark:text-zinc-700'}`}>

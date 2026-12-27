@@ -14,7 +14,7 @@ import type { Practice } from '@/types/practice';
 import { Figure, Figures } from './Figure';
 import { TimerBadge } from './SolveRecords';
 import { RecordsIcon } from './SolveRecordsButton';
-import { ChevronIcon, LoaderArea, Panel } from './ui';
+import { ChevronIcon, GUIDE, LoaderArea, Panel } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 function formatRecordedAt(iso: string, intl: string): string {
@@ -51,7 +51,7 @@ export function TimeHistoryPanel<R extends CaseAlgorithm>({ practice, caseId, re
         {attempts === null ? (
           <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
         ) : attempts.length === 0 ? (
-          <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t('detail.noTimes')}</p>
+          <p className={`py-6 text-center ${GUIDE}`}>{t('detail.noTimes')}</p>
         ) : (
           <div className="mx-auto max-w-xl space-y-3">
             <Figures>

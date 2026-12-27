@@ -24,7 +24,7 @@ import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
-import { SmartCubeIcon, buttonClass, CARD, ChevronIcon, iconButtonClass, LoaderArea, Segmented, StarIcon, StopwatchIcon } from './ui';
+import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import { selectionHaptic } from '@/lib/haptics';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
@@ -304,7 +304,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
       {status === 'loading' ? (
         <LoaderArea page className="mt-4" loader="size-6 text-[#43bd89]" delayed />
       ) : solves.length === 0 ? (
-        <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">{t('solve.records.empty')}</p>
+        <p className={`mt-4 ${GUIDE}`}>{t('solve.records.empty')}</p>
       ) : (
         <>
           {/* The order and the favourites filter, quiet between the figures and the list. */}
@@ -325,7 +325,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           </div>
           {listed.length === 0 ? (
             // Only favourites, and none yet: where the list would start, saying how to make one.
-            <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">{t('solve.records.noFavorites')}</p>
+            <p className={`mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800 ${GUIDE}`}>{t('solve.records.noFavorites')}</p>
           ) : (
             <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
               {listed.slice(0, shown).map((record) => (

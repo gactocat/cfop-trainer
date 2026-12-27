@@ -24,7 +24,7 @@ import { ActivityGrid, ProgressChart, usePeriodOptions, windowed } from './Stats
 import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { StatsStages } from './StatsStages';
-import { CARD, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
+import { CARD, GUIDE, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
 import { measuredRecord } from '@/lib/solve/measured-record';
@@ -240,7 +240,7 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
           label={metrics.find((m) => m.value === metric)!.label}
           format={(v) => formatMetric(metric, v, { average: true, asIs: true })} axis={(v, step) => axisMetric(metric, v, step)} />
       ) : (
-        <p className="flex h-[13.5rem] items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">{t('stats.progress.none')}</p>
+        <p className={`flex h-[13.5rem] items-center justify-center ${GUIDE}`}>{t('stats.progress.none')}</p>
       )}
     </Section>
   );
@@ -269,7 +269,7 @@ function Empty() {
   return (
     <div data-ui="StatsEmpty" className="flex flex-col items-center gap-3 py-16 text-zinc-400 dark:text-zinc-500">
       <StatsIcon className="size-8" />
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('stats.empty')}</p>
+      <p className={GUIDE}>{t('stats.empty')}</p>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { useT } from '@/hooks/useT';
 import { labelsOf, type CaseLabel, type LabelColor, type LabelGlyph } from '@/lib/case-labels';
 import { selectionHaptic } from '@/lib/haptics';
 import type { Practice } from '@/types/practice';
-import { buttonClass, Icon } from './ui';
+import { buttonClass, GUIDE, Icon } from './ui';
 
 /** The labels' icons, in the app's line style, simple enough to read at 16 px. */
 const GLYPHS: Record<LabelGlyph, ReactNode> = {
@@ -89,7 +89,7 @@ export function EmptyLabel({ practice }: { practice: Practice }) {
     <div data-ui="EmptyLabel" className="mx-auto flex max-w-sm flex-col items-center gap-2 text-center">
       <LabelMark look={chosen} />
       <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
-      <p className="text-balance text-sm text-zinc-500 dark:text-zinc-400">{t('labels.empty.hint')}</p>
+      <p className={`text-balance ${GUIDE}`}>{t('labels.empty.hint')}</p>
     </div>
   );
 }

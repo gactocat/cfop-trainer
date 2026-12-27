@@ -23,7 +23,7 @@ import { SampleSwitch } from './SampleSwitch';
 import { RecordLead, SolveNeighbours } from './SolveRecords';
 import { SolveResult } from './SolveScreens';
 import { ShareButton } from './SolveShare';
-import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
+import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
 
 /**
  * Try again: the solve's own kind of solve, its screen (behind this page)
@@ -135,7 +135,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
     );
   }
   if (status === 'loading' || gone) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('solve.detail.missing')}</p>;
+  return <p className={`py-16 text-center ${GUIDE}`}>{t('solve.detail.missing')}</p>;
 }
 
 // One solve of a kind's records, a page under them

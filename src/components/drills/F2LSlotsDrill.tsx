@@ -37,7 +37,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame, TimerHead } from '../SolveSc
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, GUIDE, Icon, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline } from './DrillCharts';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -218,7 +218,7 @@ function Intro({ way, useSelected, selectedCount, oneCase, connected, onStart }:
         </div>
         {way === 'cube' && !connected ? (
           <div className="flex flex-col items-center gap-2">
-            <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+            <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
             <CubeConnection />
           </div>
         ) : (

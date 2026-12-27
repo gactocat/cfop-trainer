@@ -33,7 +33,7 @@ import { OptimalCrossPanel, useCrossPlay, useOptimalCrosses, type CrossPlay } fr
 import { SolveStages, STAGE_LABEL } from './SolveStages';
 import { StageOptimalDialog } from './StageOptimal';
 import { TimerDigits, timerDigitsEm } from './TimerDigits';
-import { buttonClass, CARD, Icon, LoaderArea, Panel } from './ui';
+import { buttonClass, CARD, GUIDE, Icon, LoaderArea, Panel } from './ui';
 import { SolveScale, useSolveScale } from './SolveScale';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvaluationContext, useEvalPreview, useSolveEvaluation } from './SolveEvaluation';
@@ -324,7 +324,7 @@ export function StatusLine({ children }: { children?: ReactNode }) {
     <div data-ui="StatusLine" aria-live="polite" className="flex h-10 w-full items-center justify-center text-center text-sm leading-5">
       {text && (
         <p role={problemKey ? 'alert' : undefined} title={typeof text === 'string' ? text : undefined}
-          className={`line-clamp-2 ${problemKey ? 'text-amber-800 dark:text-amber-200' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          className={`line-clamp-2 ${problemKey ? 'text-amber-800 dark:text-amber-200' : GUIDE}`}>
           {text}
         </p>
       )}

@@ -8,7 +8,7 @@ import { selectionHaptic } from '@/lib/haptics';
 import type { Practice } from '@/types/practice';
 import { CaseLabelDialog } from './CaseLabelDialog';
 import { LabelMark, privately, SelectedMark } from './CaseLabelMarks';
-import { buttonClass, EditIcon, Icon, iconButtonClass } from './ui';
+import { buttonClass, EditIcon, GUIDE, Icon, iconButtonClass } from './ui';
 
 const UndoIcon = () => <Icon className="size-4"><path d="M8.5 4 3.5 9l5 5M3.5 9H15a5.5 5.5 0 0 1 0 11h-4" /></Icon>;
 
@@ -59,7 +59,7 @@ export function LabelPickingBar({ practice, total, picking }: { practice: Practi
             </button>
           </div>
         </div>
-        <p data-ui="LabelPickingBar.guide" className="mt-1.5 text-sm leading-5 text-zinc-600 dark:text-zinc-300">{t(chosen ? 'labels.guide' : 'labels.guide.selected')}</p>
+        <p data-ui="LabelPickingBar.guide" className={`mt-1.5 ${GUIDE}`}>{t(chosen ? 'labels.guide' : 'labels.guide.selected')}</p>
       </div>
       {editing && chosen && <CaseLabelDialog labels={picking.labels} label={chosen} cases={[]} practice={practice} onDeleted={picking.removed} onClose={() => setEditing(false)} />}
     </div>

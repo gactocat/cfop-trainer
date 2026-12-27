@@ -40,7 +40,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
+import { buttonClass, CARD, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented, Switch } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillTimeline, DrillTrend } from './DrillCharts';
 import { DrillMoves } from './DrillMoves';
@@ -228,7 +228,7 @@ function LookaheadScreens() {
       <div className="mx-auto w-full max-w-md space-y-4">
         <DrillUseGuide guide={guide} />
         <section data-ui="LookaheadDrill.connect" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center`}>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('drills.connect')}</p>
+          <p className={GUIDE}>{t('drills.connect')}</p>
           <CubeConnection />
         </section>
       </div>

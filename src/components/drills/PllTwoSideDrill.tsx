@@ -32,7 +32,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -171,7 +171,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
           </div>
           {way === 'cube' && !connected ? (
             <div className="flex flex-col items-center gap-2">
-              <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+              <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
               <CubeConnection />
             </div>
           ) : (

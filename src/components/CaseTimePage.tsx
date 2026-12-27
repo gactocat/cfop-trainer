@@ -22,7 +22,7 @@ import { TimerBadge } from './SolveRecords';
 import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
-import { buttonClass, DeleteIcon, iconButtonClass, LoaderArea } from './ui';
+import { buttonClass, DeleteIcon, GUIDE, iconButtonClass, LoaderArea } from './ui';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
 import { formatSeconds } from '@/lib/stats';
 
@@ -134,7 +134,7 @@ function TimeById<R extends CaseAlgorithm>({ practice, caseId, name, ready, reco
     );
   }
   if (attempts === null) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  return <p className="py-16 text-center text-sm leading-5 text-zinc-500 dark:text-zinc-400">{t('detail.time.missing')}</p>;
+  return <p className={`py-16 text-center ${GUIDE}`}>{t('detail.time.missing')}</p>;
 }
 
 interface CaseTimePageProps<R extends CaseAlgorithm> {

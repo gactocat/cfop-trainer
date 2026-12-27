@@ -42,7 +42,7 @@ import { Figure, Figures } from '../Figure';
 import { ScrambleMoves, TimerHead } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
+import { buttonClass, CARD, GUIDE, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -314,7 +314,7 @@ function RepeatScreens() {
         {way === 'cube' ? (
           !connected ? (
             <div className="flex flex-col items-center gap-2">
-              <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">{t('drills.connect')}</p>
+              <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
               <CubeConnection />
             </div>
           ) : track ? (
@@ -325,7 +325,7 @@ function RepeatScreens() {
             className="flex w-full cursor-pointer touch-none flex-col items-center gap-1 select-none">
             <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
             {/* How to start is the guide band's; the line keeps its place for how to stop. */}
-            <p className="h-5 text-center text-xs text-zinc-500 dark:text-zinc-400">{timing !== null && t('drills.reps.stop')}</p>
+            <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
           </div>
         )}
       </section>
@@ -360,7 +360,7 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
           </>
         ) : (
           // What to do before the first turn is the guide band's.
-          started && <p className="text-zinc-500 dark:text-zinc-400">{t('drills.reps.going')}</p>
+          started && <p className={GUIDE}>{t('drills.reps.going')}</p>
         )}
       </div>
     </div>

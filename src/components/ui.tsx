@@ -22,6 +22,14 @@ export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zi
 /** The small label above a figure or a block on a card. */
 export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
 
+/**
+ * Guiding text: what to do now or next, or what will be in a place still
+ * empty (a list without records, a label without cases). Its place gives the
+ * alignment: centred alone in an empty space, else from the left. Not for a
+ * control's own hint, an error, a result or a guide with drawings.
+ */
+export const GUIDE = 'text-sm text-zinc-500 dark:text-zinc-400';
+
 /** Recognition's blue, wherever its time is shown: counting, under the timer, the result, the session. */
 export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
 
