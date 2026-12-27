@@ -1,3 +1,4 @@
+import { ALL_CASES, VIEW_KEY } from '@/lib/case-view-store';
 import { DISPLAY_HINT_KEY, LOCALE_OFFER_ATTRIBUTE, LOCALE_OFFER_CLOSED_KEY, LOCALE_PENDING_ATTRIBUTE, OWN_DATA_ATTRIBUTE } from '@/lib/display-hint';
 import { LOCALES, WORDS_FOLDER, WORDS_GLOBAL } from '@/i18n/locales';
 import { PATH_LOCALES, PATH_SEGMENTS } from '@/i18n/path-locales';
@@ -13,10 +14,10 @@ const GUEST_ALGORITHM_KEYS = {
   oll: 'pll-app:oll-algorithms:v1',
   f2l: 'pll-app:f2l-algorithms:v1',
 };
-// What else a list's cards follow: the cases selected and the saved
-// selections (the *-random-selection and *-selection-presets stores), and
-// how the cube is drawn (practice-settings-store, and the keys it read
-// before it, all of them).
+// What else a list's cards follow: the cases selected and the labels (the
+// *-random-selection and *-selection-presets stores; which of them it shows,
+// VIEW_KEY), and how the cube is drawn (practice-settings-store, and the keys
+// it read before it, all of them).
 const GUEST_LIST_KEYS = {
   pll: ['pll-app:pll-random-selection:v1', 'pll-app:pll-selection-presets:v1', 'pll-app:pll-trainer-settings:v1'],
   oll: ['pll-app:oll-random-selection:v1', 'pll-app:oll-selection-presets:v1', 'pll-app:oll-trainer-settings:v1'],
@@ -53,7 +54,7 @@ const FILE_QUERY = process.env.WORD_FILES_QUERY ?? '';
  * that practice's algorithms, or the AUF drawn other than on the cube. The
  * preview then stays hidden, so no one sees it change. A list (/pll, /oll,
  * /f2l) is drawn the same way, and also follows the cases selected, the
- * saved selections and any practice setting, so any of them counts too.
+ * labels and any practice setting, so any of them counts too.
  */
 export const DISPLAY_INIT_SCRIPT = `(function () {
   var d = document.documentElement;
@@ -109,6 +110,8 @@ export const DISPLAY_INIT_SCRIPT = `(function () {
       var keys = [${JSON.stringify(GUEST_ALGORITHM_KEYS)}[l[1]], ${JSON.stringify(GUEST_SETTINGS_KEY)}].concat(${JSON.stringify(GUEST_LIST_KEYS)}[l[1]]);
       var mine = false;
       for (var j = 0; !mine && j < keys.length; j++) mine = localStorage.getItem(keys[j]) !== null;
+      var view = mine ? '' : (JSON.parse(localStorage.getItem(${JSON.stringify(VIEW_KEY)}) || '{}') || {})[l[1]];
+      if (view && view !== ${JSON.stringify(ALL_CASES)}) mine = true;
       for (var k = 0; !mine && k < localStorage.length; k++) mine = String(localStorage.key(k)).indexOf('sb-') === 0;
     } catch (e) { mine = true; }
     if (mine) d.setAttribute(${JSON.stringify(OWN_DATA_ATTRIBUTE)}, '');

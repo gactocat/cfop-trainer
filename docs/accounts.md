@@ -208,7 +208,7 @@ build. See [Vercel environment variables](https://vercel.com/docs/environment-va
   Browser guest data and iOS guest data are separate; sign in to share data.
 - Signed-in accounts use a database document containing the same serialized
   formats. Settings (including language), algorithms, times, selected cases,
-  and saved selections are included. The client works on it in memory, sends
+  and labels on cases are included. The client works on it in memory, sends
   changes in the background, and keeps a copy on the device
   ([The copy on the device](#the-copy-on-the-device)). The auth SDK persists
   session credentials to maintain sign-in. iOS stores session credentials and
@@ -336,8 +336,12 @@ selection.
 | A setting, the language or a list's chosen cases changed on one side | That value |
 | The same one changed on both | The later change |
 | Different settings changed on both | Both |
-| A saved selection of the same name added on both | Both, one named "(2)" |
-| A saved selection edited differently on both | Both stay |
+| A case given a label on one side, or it taken off | That, whatever the other side did with the label's other cases |
+| Learning given on one side, Learned on the other | Both |
+| A label of the same name made on both | Both, one named "(2)"; one if they have the same cases |
+| A label renamed differently on both | Both stay |
+| A label's colour or icon changed on both | The server's |
+| A label deleted on one side, its name or cases changed on the other | It stays |
 | Sent without an answer, and all of it is there | It arrived: not taken for a new change |
 | Sent without an answer, and some of it is not there | It may never have arrived: what is missing is added |
 | Refused by the server | It never arrived, whatever the server has of the same |

@@ -266,8 +266,8 @@ function SideStripNav({ strip, pathname }: { strip: SideStrip; pathname: string 
 }
 
 // The app's header, on every page but the top page: back and the page's
-// title, then what the page adds (a list page's Select and Random, and its
-// selection tools below). It stays while timing; only the page's additions
+// title, then what the page adds (a list page's Random, and the bar below
+// while a label's cases are chosen). It stays while timing; only the page's additions
 // step aside then (globals.css). The top page has none, only a strip as
 // tall as the safe area (a phone's notch) that keeps the page from
 // scrolling under the status bar. With iPhone Duo's side strip, the icons

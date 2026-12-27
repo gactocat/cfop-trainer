@@ -90,9 +90,9 @@ plugin and asset changes, including Swift Package resolution files.
   every half second while there is a strip). The page then sets the header's
   icons in it (`SideStrip.tsx`, `lib/side-strip.ts`), in two capsules
   (`ICON_GROUP` in `ui.tsx`): home, back and forward in the middle, and the
-  page's own header icons (records, times, session, stats, Select) at the
-  foot, then the screen's primary button as a green icon (Random, Timer,
-  Next, Retry, Again; `primaryIconButtonClass`). Forward goes forward in the
+  page's own header icons (records, times, session, stats, what the list
+  shows and how) at the foot, then the screen's primary button as a green icon
+  (Random, Timer, Next, Retry, Again; `primaryIconButtonClass`). Forward goes forward in the
   web view's history (the Navigation API). The top page leaves the strip empty, and it steps aside while timing.
   The title, its (i) and buttons with words stay in a slim line at the top;
   the screens' own controls (smart cube, new scramble, settings, Share) stay

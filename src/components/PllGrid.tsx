@@ -1,20 +1,20 @@
 'use client';
 
-import { useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_PLLS } from '@/data/pll-definitions';
 import { useAlgorithms } from '@/hooks/useAlgorithms';
 import { usePllRandomSelection } from '@/hooks/usePllRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
-import { useSelectionPresets } from '@/hooks/useSelectionPresets';
+import { useCaseLabels } from '@/hooks/useCaseLabels';
+import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { presetsUnlisted } from '@/lib/storage';
 import type { MessageKey } from '@/i18n/messages';
-import { pllSelectionPresets } from '@/lib/pll-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { CaseCardStats } from './CaseCardStats';
@@ -51,24 +51,22 @@ export function PllGrid() {
     return { auf: first.auf, algorithm: first.rest };
   };
   const selection = usePllRandomSelection();
-  const presets = useSelectionPresets(pllSelectionPresets);
+  const { labels } = useCaseLabels('pll');
   const { t } = useT();
   const mounted = useMounted();
-  const [selectionMode, setSelectionMode] = useState(false);
-  // Checkboxes only render in selection mode (and after mount so SSR/hydration
-  // markup matches — the store returns "all selected" only on the client).
-  const showSelect = mounted && selectionMode;
-  // Normal mode hides deselected cases; selection mode (and pre-mount) shows
-  // every case.
+  const picking = useLabelPicking('pll', selection, PLL_IDS);
+  // While the cases of a label are chosen, every case is shown, with a box.
+  const choosing = mounted && picking.target !== null;
+  // Else the ones the list shows; before mount every case, as prerendered.
   const visibleFor = (items: typeof ALL_PLLS) =>
-    mounted && !selectionMode ? items.filter((p) => selection.isSelected(p.id)) : items;
+    mounted && !choosing ? items.filter((p) => selection.isSelected(p.id)) : items;
 
   const grouped = PLL_CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: ALL_PLLS.filter((p) => p.category === cat),
   }));
 
-  const totalVisible = mounted && !selectionMode ? selection.count : ALL_PLLS.length;
+  const totalVisible = mounted && !choosing ? selection.count : ALL_PLLS.length;
 
   // Card stats come from the starred algorithm's recorded times.
   const statsFor = (pllId: PllId) => {
@@ -82,21 +80,16 @@ export function PllGrid() {
 
   return (
     <div data-ui="PllGrid" className="space-y-8">
-      {/* The page title is in the header; Select and random practice sit beside it. */}
+      {/* The page title is in the header; its controls sit beside it. */}
       <h1 className="sr-only">{t('pll.grid.title')}</h1>
       <ListHeaderActions
         practice="pll"
         info="list.pll"
         total={PLL_IDS.length}
-        selection={selection}
-        presets={presets}
-        selectionMode={selectionMode}
-        onSelectionModeChange={setSelectionMode}
+        picking={picking}
       />
 
-      {mounted && !selectionMode && totalVisible === 0 && (
-        <p className="text-sm text-zinc-500 py-6 text-center">{t('pll.grid.noneSelected')}</p>
-      )}
+      {mounted && !choosing && totalVisible === 0 && <NoCases picking={picking} />}
 
       {grouped.map(({ category, items }) => {
         const visible = visibleFor(items);
@@ -112,14 +105,14 @@ export function PllGrid() {
               const { best, ao5 } = statsFor(pll.id);
               const displayAuf = shown?.auf ?? 'U0';
               const isSelected = selection.isSelected(pll.id);
-              // In selection mode the whole card is the toggle (a checkbox
+              // While choosing, the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until selection is done.
+              // link to the detail page until that is done.
               const card = (
                 <>
-                    <div className="flex flex-wrap items-start justify-between gap-1 mb-2">
+                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
                       <span className="flex items-center gap-1.5 min-w-0">
-                        {showSelect && (
+                        {choosing && (
                           <span
                             aria-hidden
                             className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
@@ -133,6 +126,7 @@ export function PllGrid() {
                         )}
                         <span className="font-medium text-sm">{pll.name}</span>
                       </span>
+                      {mounted && <CaseLabelMarks labels={labels} caseId={pll.id} />}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
@@ -142,25 +136,25 @@ export function PllGrid() {
                 </>
               );
               return (
-                <li key={pll.id} data-ui="PllGrid.case">
-                  {showSelect ? (
+                <li key={pll.id} data-ui="PllGrid.case" data-case={pll.id}>
+                  {choosing ? (
                     <div
                       role="checkbox"
                       aria-checked={isSelected}
-                      aria-label={t('pll.grid.includeInRandom', { name: pll.name })}
+                      aria-label={pll.name}
                       tabIndex={0}
-                      onClick={() => { selectionHaptic(); selection.toggle(pll.id); }}
+                      onClick={() => { selectionHaptic(); picking.toggle(pll.id); }}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
                           e.preventDefault();
                           selectionHaptic();
-                          selection.toggle(pll.id);
+                          picking.toggle(pll.id);
                         }
                       }}
                       className={`${CARD_CLASS} cursor-pointer select-none ${
                         isSelected
                           ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : 'opacity-50'
+                          : ''
                       }`}
                     >
                       {card}

@@ -18,6 +18,7 @@
 import type { PostHog } from 'posthog-js';
 import type { Locale } from '@/i18n/messages';
 import type { AufStart } from '@/lib/auf-start';
+import type { LabelSort } from '@/lib/case-labels';
 import { getDevModeSnapshot, subscribeDevMode } from '@/lib/dev-mode/dev-mode-settings';
 import { getDeveloperSnapshot, subscribeDeveloper } from '@/lib/dev-mode/developer-store';
 import { getPersistenceSnapshot, subscribePersistence } from '@/lib/persistence';
@@ -93,8 +94,8 @@ export interface AnalyticsEvents {
     | { step: 'verify_passed' };
   smart_cube_disconnected: { reason: 'user' | 'lost' | 'other' };
   smart_cube_reconnect: { success: boolean };
-  practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart; auto_next: number | null };
-  practice_attempt: { practice: Practice; scope: Scope; smart_cube: boolean; recognition: boolean } & SmartCubeKind;
+  practice_started: { practice: Practice; scope: Scope; setup: boolean; smart_cube: boolean; auf: AufStart; auto_next: number | null; label: LabelSort | null };
+  practice_attempt: { practice: Practice; scope: Scope; smart_cube: boolean; recognition: boolean; label: LabelSort | null } & SmartCubeKind;
   practice_session_viewed: { practice: Practice; scope: Scope };
   solve_started: { mode: SolveMode; smart_cube: boolean } & SmartCubeKind;
   solve_completed: { mode: SolveMode; smart_cube: boolean; penalty: 'none' | 'plus2' | 'dnf'; stages: boolean } & SmartCubeKind;
@@ -110,7 +111,14 @@ export interface AnalyticsEvents {
   practice_time_viewed: { practice: Practice; cube: boolean };
   case_detail_viewed: { practice: Practice; case_id: string };
   algorithm_starred: { practice: Practice; case_id: string };
+  /** An own label made or edited (a saved set of cases, as it was called before). */
   case_set_saved: { practice: Practice; cases: number; updated: boolean };
+  /** A label given to cases or taken off them; `cases`, how many it changed. */
+  case_label_changed: { practice: Practice; label: Exclude<LabelSort, '2look'>; change: 'added' | 'removed'; cases: number; from: 'case' | 'list' };
+  /** The list opened to choose a label's cases (`selected`: cases without a label). */
+  case_label_picking_opened: { practice: Practice; label: Exclude<LabelSort, '2look'> | 'selected'; from: 'menu' | 'empty' | 'new' };
+  /** What a list shows, chosen in its menu; `selected`: the cases selected without a label. */
+  case_label_chosen: { practice: Practice; label: LabelSort | 'all' | 'selected'; cases: number };
   account_signed_up: Record<string, never>;
   account_signed_in: { method: 'password' | 'google' | 'apple' };
   account_deleted: Record<string, never>;

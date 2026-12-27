@@ -1,0 +1,144 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CaseSelection } from '@/hooks/useCaseSelection';
+import { useCaseLabels, type CaseLabels } from '@/hooks/useCaseLabels';
+import { track } from '@/lib/analytics';
+import { labelSort, type LabelSort } from '@/lib/case-labels';
+import { ALL_CASES } from '@/lib/case-view-store';
+import type { Practice } from '@/types/practice';
+
+/** The cases selected without a label, where a label's id would be. */
+export const SELECTED = 'selected';
+/** How picking was opened: a row's pencil in the label menu, the button in a list with no cases, or a new label. */
+export type PickingFrom = 'menu' | 'empty' | 'new';
+
+/** Select all or Deselect all, as it is taken back: only the cases it changed, so later presses stay. */
+interface Bulk { target: string; ids: readonly string[]; within: boolean }
+
+export interface LabelPicking {
+  labels: CaseLabels;
+  /** The label whose cases are being chosen, by its id, or SELECTED; null: the list as it is. */
+  target: string | null;
+  /** The target's cases. */
+  checked: ReadonlySet<string>;
+  /** The cases selected without a label; none until some are, though the store then says all of them. */
+  selected: ReadonlySet<string>;
+  /** The list shows the selected cases. */
+  showsSelected: boolean;
+  start: (target: string, from: PickingFrom) => void;
+  stop: () => void;
+  /** Chosen in the header's menu: a label's id, ALL_CASES or SELECTED. */
+  show: (view: string) => void;
+  /** An own label deleted: a list showing it shows every case. */
+  removed: (labelId: string) => void;
+  toggle: (id: string) => void;
+  all: () => void;
+  none: () => void;
+  undo: (() => void) | null;
+  /** Before the header's height changes for another reason. */
+  keepPlace: () => void;
+}
+
+const NONE: ReadonlySet<string> = new Set();
+const cards = () => [...document.querySelectorAll<HTMLElement>('[data-case]')];
+const headerEnd = () => document.querySelector('[data-ui="AppHeader"]')?.getBoundingClientRect().bottom ?? 0;
+
+/**
+ * The list keeps its place while the header grows or shrinks and cards come
+ * and go: of the cards on screen, the first still there (and clear of the
+ * header) stays where it was. At the page's top it stays at the top, unless
+ * other cards came in above.
+ */
+function useListPlace() {
+  const before = useRef<{ top: number; first: string | undefined; seen: { id: string; at: number }[] } | null>(null);
+  useLayoutEffect(() => {
+    const was = before.current;
+    if (!was) return;
+    before.current = null;
+    const now = new Map(cards().map((card) => [card.dataset.case!, card]));
+    if (was.top <= 0 && now.keys().next().value === was.first) return;
+    const clear = headerEnd();
+    const kept = was.seen.filter(({ id }) => now.has(id));
+    const by = kept.find(({ at }) => at >= clear) ?? kept[0];
+    if (by) window.scrollBy({ top: now.get(by.id)!.getBoundingClientRect().top - by.at, behavior: 'instant' });
+  });
+  return () => {
+    const all = cards();
+    const clear = headerEnd();
+    before.current = {
+      top: window.scrollY,
+      first: all[0]?.dataset.case,
+      seen: all.map((card) => ({ id: card.dataset.case!, box: card.getBoundingClientRect() }))
+        .filter(({ box }) => box.bottom > clear && box.top < window.innerHeight).map(({ id, box }) => ({ id, at: box.top })),
+    };
+  };
+}
+
+/**
+ * Choosing which cases have a label: the list shows every case with a box,
+ * ticked for the label's, and each press is saved. The label is also what the
+ * list shows, so it is what stays once this is done. The same for the cases
+ * selected without a label; left with none, the list shows what it did before.
+ */
+export function useLabelPicking<Id extends string>(practice: Practice, selection: CaseSelection<Id>, ids: readonly Id[]): LabelPicking {
+  const labels = useCaseLabels(practice);
+  const [session, setSession] = useState<{ view: string | null; bulk: Bulk[] } | null>(null);
+  const keepPlace = useListPlace();
+  const { chosen } = labels;
+  const target = session ? chosen?.id ?? SELECTED : null;
+  const checked: ReadonlySet<string> = selection.selected;
+  // As prerendered: every case, none selected.
+  const every = !selection.ready || selection.picked.size === ids.length;
+  const selected: ReadonlySet<string> = every ? NONE : selection.picked;
+
+  const leave = () => { if (session && target === SELECTED && checked.size === 0) labels.choose(session.view); };
+  // Left by a move to another page: the same.
+  const last = useRef<() => void>(() => {});
+  useEffect(() => { last.current = leave; });
+  useEffect(() => () => last.current(), []);
+
+  const put = (cases: readonly string[], within: boolean) => {
+    if (!chosen) {
+      const next = new Set(selection.selected);
+      for (const id of cases as readonly Id[]) { if (within) next.add(id); else next.delete(id); }
+      selection.replace(next);
+      return;
+    }
+    labels.put(chosen.id, cases, within);
+    track('case_label_changed', { practice, label: labelSort(chosen) as Exclude<LabelSort, '2look'>, change: within ? 'added' : 'removed', cases: cases.length, from: 'list' });
+  };
+  const many = (cases: readonly string[], within: boolean) => {
+    if (!target || cases.length === 0) return;
+    put(cases, within);
+    setSession((now) => now && { ...now, bulk: [...now.bulk, { target, ids: cases, within }] });
+  };
+  const undoable = session?.bulk.findLast((bulk) => bulk.target === target) ?? null;
+  return {
+    labels, target, checked, selected, showsSelected: selection.ready && !chosen && !labels.all && (!every || target === SELECTED), keepPlace,
+    start: (next, from) => {
+      if (next === target) return;
+      keepPlace();
+      setSession((now) => now ?? { view: chosen?.id ?? (labels.all || every ? ALL_CASES : null), bulk: [] });
+      if (next === SELECTED) selection.replace(selected as ReadonlySet<Id>);
+      else labels.choose(next);
+      const label = labels.labels.find((one) => one.id === next);
+      track('case_label_picking_opened', { practice, label: next === SELECTED ? 'selected' : label ? labelSort(label) as Exclude<LabelSort, '2look'> : 'own', from });
+    },
+    stop: () => { keepPlace(); leave(); setSession(null); },
+    show: (view) => {
+      keepPlace();
+      setSession(null);
+      if (view === SELECTED) selection.replace(selected as ReadonlySet<Id>);
+      else labels.choose(view);
+    },
+    removed: (labelId) => { if (chosen?.id === labelId) { keepPlace(); setSession(null); labels.choose(ALL_CASES); } },
+    toggle: (id) => { if (target) put([id], !checked.has(id)); },
+    all: () => many(ids.filter((id) => !checked.has(id)), true),
+    none: () => many([...checked], false),
+    undo: undoable && (() => {
+      put(undoable.ids, !undoable.within);
+      setSession((now) => now && { ...now, bulk: now.bulk.filter((bulk) => bulk !== undoable) });
+    }),
+  };
+}

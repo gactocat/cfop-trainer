@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
+import { useCaseLabels } from '@/hooks/useCaseLabels';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
 import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
@@ -34,6 +35,7 @@ import { averageOfN, bestSeconds, formatSeconds } from '@/lib/stats';
 import { F2L_IDS, type F2LAlgorithmRecord, type F2LId } from '@/types/f2l';
 import type { Auf } from '@/types/pll';
 import type { TrainerState } from '@/lib/practice-screen';
+import { EmptyLabel } from './CaseLabelMarks';
 import { PracticeScreens } from './PracticeScreens';
 import { FACE_COLOUR, holdingFrame } from '@/lib/smart-cube/holding';
 import { pressStops } from '@/lib/solve/solve-screen';
@@ -143,6 +145,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   }, [round.round, round.nextCase, pool, ids, lastSolved]);
 
   const noneSelected = mounted && selected.size === 0;
+  const ofLabel = useCaseLabels('f2l').chosen !== null;
   // Recognition timed apart from the solve: chosen, and on a smart cube
   // (kept through an attempt with the flavor, so a cube lost mid-attempt
   // still times that one).
@@ -348,12 +351,12 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
         : undefined}
       progress={position && t('practice.round.progress', position)}
       recognition={recognitionOn}
-      empty={noneSelected && (
+      empty={noneSelected && (ofLabel ? <EmptyLabel practice="f2l" /> : (
         <div className="flex flex-col items-center gap-2 text-center text-zinc-500 dark:text-zinc-400">
           <div className="text-sm font-medium uppercase tracking-wider">{t('trainer.noneSelected')}</div>
           <div className="text-xs">{t('trainer.f2l.tickOne')}</div>
         </div>
-      )}
+      ))}
       roundDone={complete && round.round
         ? { total: round.round.order.length, results: round.results, listHref: '/f2l', onRestart: round.restart }
         : null}

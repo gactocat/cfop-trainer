@@ -4,6 +4,7 @@ import Link from '@/components/LocaleLink';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useAutoNext } from '@/hooks/useAutoNext';
+import { useCaseLabels } from '@/hooks/useCaseLabels';
 import type { useHoldTimer } from '@/hooks/useHoldTimer';
 import { useMounted } from '@/hooks/useMounted';
 import { useWarmCube } from '@/hooks/useWarmCube';
@@ -14,6 +15,7 @@ import type { SmartTrainerView } from '@/hooks/useSmartCubeTrainer';
 import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { track } from '@/lib/analytics';
+import { labelSort } from '@/lib/case-labels';
 import { cubeKind } from '@/lib/smart-cube-store';
 import { aufStartOf } from '@/lib/auf-start';
 import { autoNextOf } from '@/lib/practice-settings-store';
@@ -35,6 +37,7 @@ import { pressStops } from '@/lib/solve/solve-screen';
 import { Figure, Figures } from './Figure';
 import { useUpLink } from './AppHeader';
 import { HeaderPageLink } from './HeaderPageLink';
+import { PractisedLabel } from './CaseLabelMarks';
 import { InfoTip } from './InfoTip';
 import { PracticeResultView } from './PracticeResult';
 import { PracticeShareButton } from './SolveShare';
@@ -295,22 +298,25 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   const auf = aufStartOf(settings);
   // The result's wait before the next case by itself (only with a cube).
   const autoNext = autoNextOf(settings);
+  // Which kind of label a random practice draws from, never an own one's name.
+  const { chosen } = useCaseLabels(practice);
+  const label = scope === 'random' && chosen ? labelSort(chosen) : null;
   const startedAs = useRef<string | null>(null);
   useEffect(() => {
     if (state !== 'running') return;
     const autoNextSent = withCube ? autoNext : null;
-    const as = `${flavor}:${auf}:${autoNextSent}`;
+    const as = `${flavor}:${auf}:${autoNextSent}:${label}`;
     if (startedAs.current === as) return;
     startedAs.current = as;
-    track('practice_started', { practice, scope, setup: flavor === 'inverse' || flavor === 'smart-setup', smart_cube: withCube, auf, auto_next: autoNextSent });
-  }, [state, flavor, auf, autoNext, practice, scope, withCube]);
+    track('practice_started', { practice, scope, setup: flavor === 'inverse' || flavor === 'smart-setup', smart_cube: withCube, auf, auto_next: autoNextSent, label });
+  }, [state, flavor, auf, autoNext, practice, scope, withCube, label]);
   const latestKey = results[0]?.key ?? null;
   const reportedKey = useRef(latestKey);
   useEffect(() => {
     if (latestKey === null || latestKey === reportedKey.current) return;
     reportedKey.current = latestKey;
-    track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null, ...cubeKind(withCube) });
-  }, [latestKey, results, practice, scope, withCube]);
+    track('practice_attempt', { practice, scope, smart_cube: withCube, recognition: results[0]?.recognitionMs != null, label, ...cubeKind(withCube) });
+  }, [latestKey, results, practice, scope, withCube, label]);
 
   // The timer screen has the page to itself but the header's back and
   // title: the rest steps aside (after the hold timer's own effect, so this one has the last word).
@@ -326,7 +332,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
       href={`${practiceSessionPath(page)}${mounted ? window.location.search : ''}`}
       // Only once the session has a solve to show.
       show={results.length > 0}
-      lead={<InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />}
+      lead={<><InfoTip help={hintOf(practice, flavor, scope)} className="shrink-0" />{scope === 'random' && <PractisedLabel practice={practice} />}</>}
     />
   );
 

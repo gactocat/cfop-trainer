@@ -55,8 +55,10 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
 stand-in Supabase (there too `verify-hold-timer-browser.mts`: holding to start
 the timer, and the times saved, while the page's thread is blocked, and a finger that stops it and rests pressing nothing of the result, in Chromium and WebKit), and browser checks against the
-built app (Playwright): `verify-list-header.mts` (the list pages' Select and
-Random in the header, opened directly and from the top page),
+built app (Playwright): `verify-list-header.mts` (the list pages' header:
+Random and what the list shows, opened directly and from the top page),
+`verify-case-labels.mts` (labels on cases given, chosen in a list, made and
+deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
 frame by frame, the same after a link, back and forward as on a load), and
 `verify-translated-page.mts` (the main screens used while the browser's
@@ -139,6 +141,13 @@ nothing on this machine from a fault of the app.
   control panel is never shown). Between the
   case and its algorithms, links to the cases before and after, drawn small, step through the list's
   selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`).
+  A list's cases carry labels (`docs/case-labels.md`): Learning and Learned in
+  every list, the fixed 2-Look ones, and the user's own (`lib/case-labels.ts`,
+  `useCaseLabels`; the menus on a case's page and in the list's header in
+  `CaseLabelMenus`, the icons on cards in `CaseLabelMarks`). What a list shows,
+  Random and the neighbours is a label's cases, every case, or the selected
+  cases, which have no label (`useCaseSelection`); a pencil in the list's menu
+  chooses any of these in the list (`useLabelPicking`). Labels are stored as the saved sets they once were.
   A solve's result, a solve's page and a practice time's page have, at their
   top, links to the records beside them in their list (older at the left,
   newer at the right, its order and favourites filter, no wrapping round;

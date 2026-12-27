@@ -10,7 +10,8 @@
 // same app with other names for its scripts and styles, the earlier ones gone.
 // - After one page opened online, a new tab offline has the top page, the
 //   timers, the lists and the random practices, by a press and by their
-//   address, and they work: scramble, 3D cube, timer, the time kept.
+//   address, and they work: scramble, 3D cube, timer, the time kept, a list's
+//   labels.
 // - Only in the reader's language, the other languages' words last, so one can
 //   be chosen offline; other pages lead to the top page as before.
 // - A page runs with the files of one build, its worker too, after a deploy.
@@ -309,6 +310,19 @@ async function works(page: Page, app: Site, path: string, locale: Locale, solves
   if (/^\/(?:pll|oll|f2l)$/.test(what)) {
     const list = what.slice(1) as 'pll' | 'oll' | 'f2l';
     await page.locator('main h1', { hasText: MESSAGES[locale][`${list}.grid.title`] }).waitFor();
+    await page.locator('[data-ui$="Grid.case"]').nth(20).waitFor({ state: 'attached' });
+    await rest(page);
+    if (!solves) return;
+    // Its labels: one chosen is still what it shows after a load, and every case comes back.
+    const choose = async (label: string) => {
+      await page.locator('[data-ui="ShowLabelMenu.button"]').click();
+      await page.locator(`[data-ui="ShowLabelMenu"] [data-label="${label}"]`).click();
+    };
+    await choose('learning');
+    await page.locator('[data-ui="NoCases"]').waitFor();
+    await page.reload();
+    await page.locator('[data-ui="NoCases"]').waitFor();
+    await choose('all');
     await page.locator('[data-ui$="Grid.case"]').nth(20).waitFor({ state: 'attached' });
     await rest(page);
     return;

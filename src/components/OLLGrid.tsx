@@ -1,20 +1,20 @@
 'use client';
 
-import { useState } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_OLLS } from '@/data/oll-definitions';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
-import { useSelectionPresets } from '@/hooks/useSelectionPresets';
+import { useCaseLabels } from '@/hooks/useCaseLabels';
+import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { presetsUnlisted } from '@/lib/oll-storage';
 import type { MessageKey } from '@/i18n/messages';
-import { ollSelectionPresets } from '@/lib/oll-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { CaseCardStats } from './CaseCardStats';
@@ -62,24 +62,22 @@ export function OLLGrid() {
     return { auf: first.auf, algorithm: first.rest };
   };
   const selection = useOLLRandomSelection();
-  const presets = useSelectionPresets(ollSelectionPresets);
+  const { labels } = useCaseLabels('oll');
   const { t } = useT();
   const mounted = useMounted();
-  const [selectionMode, setSelectionMode] = useState(false);
-  // Checkboxes only render in selection mode (and after mount so SSR/hydration
-  // markup matches — the store returns "all selected" only on the client).
-  const showSelect = mounted && selectionMode;
-  // Normal mode hides deselected cases; selection mode (and pre-mount) shows
-  // every case.
+  const picking = useLabelPicking('oll', selection, OLL_IDS);
+  // While the cases of a label are chosen, every case is shown, with a box.
+  const choosing = mounted && picking.target !== null;
+  // Else the ones the list shows; before mount every case, as prerendered.
   const visibleFor = (items: typeof ALL_OLLS) =>
-    mounted && !selectionMode ? items.filter((p) => selection.isSelected(p.id)) : items;
+    mounted && !choosing ? items.filter((p) => selection.isSelected(p.id)) : items;
 
   const grouped = OLL_CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: ALL_OLLS.filter((p) => p.category === cat),
   }));
 
-  const totalVisible = mounted && !selectionMode ? selection.count : ALL_OLLS.length;
+  const totalVisible = mounted && !choosing ? selection.count : ALL_OLLS.length;
 
   // Card stats come from the starred algorithm's recorded times.
   const statsFor = (ollId: OLLId) => {
@@ -93,21 +91,16 @@ export function OLLGrid() {
 
   return (
     <div data-ui="OLLGrid" className="space-y-8">
-      {/* The page title is in the header; Select and random practice sit beside it. */}
+      {/* The page title is in the header; its controls sit beside it. */}
       <h1 className="sr-only">{t('oll.grid.title')}</h1>
       <ListHeaderActions
         practice="oll"
         info="list.oll"
         total={OLL_IDS.length}
-        selection={selection}
-        presets={presets}
-        selectionMode={selectionMode}
-        onSelectionModeChange={setSelectionMode}
+        picking={picking}
       />
 
-      {mounted && !selectionMode && totalVisible === 0 && (
-        <p className="text-sm text-zinc-500 py-6 text-center">{t('oll.grid.noneSelected')}</p>
-      )}
+      {mounted && !choosing && totalVisible === 0 && <NoCases picking={picking} />}
 
       {grouped.map(({ category, items }) => {
         const visible = visibleFor(items);
@@ -123,14 +116,14 @@ export function OLLGrid() {
               const { best, ao5 } = statsFor(oll.id);
               const displayAuf = shown?.auf ?? 'U0';
               const isSelected = selection.isSelected(oll.id);
-              // In selection mode the whole card is the toggle (a checkbox
+              // While choosing, the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until selection is done.
+              // link to the detail page until that is done.
               const card = (
                 <>
-                    <div className="flex flex-wrap items-start justify-between gap-1 mb-2">
+                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
                       <span className="flex items-center gap-1.5 min-w-0">
-                        {showSelect && (
+                        {choosing && (
                           <span
                             aria-hidden
                             className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
@@ -144,6 +137,7 @@ export function OLLGrid() {
                         )}
                         <span className="font-medium text-sm">{oll.name}</span>
                       </span>
+                      {mounted && <CaseLabelMarks labels={labels} caseId={oll.id} />}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
@@ -153,25 +147,25 @@ export function OLLGrid() {
                 </>
               );
               return (
-                <li key={oll.id} data-ui="OLLGrid.case">
-                  {showSelect ? (
+                <li key={oll.id} data-ui="OLLGrid.case" data-case={oll.id}>
+                  {choosing ? (
                     <div
                       role="checkbox"
                       aria-checked={isSelected}
-                      aria-label={t('oll.grid.includeInRandom', { name: oll.name })}
+                      aria-label={oll.name}
                       tabIndex={0}
-                      onClick={() => { selectionHaptic(); selection.toggle(oll.id); }}
+                      onClick={() => { selectionHaptic(); picking.toggle(oll.id); }}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
                           e.preventDefault();
                           selectionHaptic();
-                          selection.toggle(oll.id);
+                          picking.toggle(oll.id);
                         }
                       }}
                       className={`${CARD_CLASS} cursor-pointer select-none ${
                         isSelected
                           ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : 'opacity-50'
+                          : ''
                       }`}
                     >
                       {card}

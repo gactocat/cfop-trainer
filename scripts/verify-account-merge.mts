@@ -106,7 +106,7 @@ for (const theirs of [off, lang(setting({}, { trainerMode: 'standard' }, 1), 'ja
 is(settings(merged({}, setting({}, { solves: { cfop: { top: 'white', front: 'red' } } }, 5), setting({}, { solves: { cfop: { top: 'yellow', front: 'blue' }, ll: { inspection: false } } }, 2))).solves,
   { cfop: { top: 'white', front: 'red' }, ll: { inspection: false } }, 'a scramble\'s two colours go together');
 
-// Saved selections.
+// Labels (saved selections, as they were called before).
 const set = (id: string, name: string, ids: string[]) => ({ id, name, ids, createdAt: at(0) });
 const sets = (...list: object[]): AccountData => ({ [SETS]: JSON.stringify(list) });
 const names = (data: AccountData) => (JSON.parse(data[SETS]) as { name: string; ids: string[] }[]).map((s) => `${s.name}:${s.ids}`);
@@ -117,7 +117,53 @@ is(names(merged(sets(), sets(set('m', 'New', ['T', 'H'])), sets(set('n', 'New', 
 is(names(merged(sets(S), sets(), sets(S))), [], 'deleted stays deleted');
 is(names(merged(sets(S), sets(), sets({ ...S, ids: ['Aa'] }))), ['Corners:Aa'], 'unless changed since');
 is(names(merged(sets(S), sets({ ...S, name: 'C' }), sets({ ...S, ids: ['Aa'] }))), ['C:Aa'], 'renamed here, changed there');
-is(names(merged(sets(S), sets({ ...S, ids: ['Ab'] }), sets({ ...S, ids: ['Aa'] }))), ['Corners:Aa', 'Corners (2):Ab'], 'changed differently: both stay');
+is(names(merged(sets(S), sets({ ...S, ids: ['Ab', 'T'] }), sets({ ...S, ids: ['Aa', 'Ab', 'H'] }))), ['Corners:Ab,H,T'], 'changed on both: each case on its own');
+is(names(merged(sets(S), sets({ ...S, name: 'M' }), sets({ ...S, name: 'N' }))), ['N:Aa,Ab', 'M:Aa,Ab'], 'named differently: both stay');
+// Learning and Learned: one of each, and labels like any other.
+const builtIn = (id: 'learning' | 'learned', ...ids: string[]) => set(id, id === 'learning' ? 'Learning' : 'Learned', ids);
+is(names(merged({}, sets(builtIn('learning', 'Aa', 'T')), sets(builtIn('learning', 'Aa', 'H')))), ['Learning:Aa,H,T'], 'both began Learning: one, with both sides\' cases');
+is(names(merged({}, sets(builtIn('learning', 'Aa')), sets(builtIn('learned', 'Aa')))), ['Learned:Aa', 'Learning:Aa'], 'Learning here, Learned there: both');
+is(names(merged(sets(builtIn('learning', 'Aa', 'T')), sets(builtIn('learning', 'T'), builtIn('learned', 'Aa')), sets(builtIn('learning', 'Aa', 'T', 'H')))), ['Learning:T,H', 'Learned:Aa'], 'taken out of Learning here: another put in there does not bring it back');
+is(names(merged(sets(builtIn('learning', 'Aa')), sets(builtIn('learning')), sets(builtIn('learning', 'Aa'), builtIn('learned', 'Aa')))), ['Learning:', 'Learned:Aa'], 'nor Learned given there');
+is(names(merged(sets(builtIn('learning', 'Aa', 'T')), sets(builtIn('learning', 'Aa', 'T')), sets(builtIn('learning', 'T')))), ['Learning:T'], 'taken out there, nothing done here');
+is(names(merged(sets(builtIn('learning', 'Aa')), sets(builtIn('learning', 'Aa', 'T')), sets(builtIn('learning')))), ['Learning:T'], 'taken out there, another put in here');
+is(names(merged({}, sets(builtIn('learning', 'Aa')), sets(set('own', 'Learning', ['H'])))), ['Learning:H', 'Learning:Aa'], 'a label of one\'s own keeps its name beside it');
+is(names(merged({}, sets(builtIn('learning', 'Aa')), sets(set('own', 'Learning', ['Aa'])))), ['Learning:Aa', 'Learning:Aa'], 'also with the same cases');
+is(names(merged({}, sets(set('own', 'Learning', ['Aa'])), sets(builtIn('learning', 'Aa')))), ['Learning:Aa', 'Learning:Aa'], 'on either side');
+// Every way a case can have had, have here and have there each of the two, all at once: each label by itself.
+{
+  const ways = Array.from({ length: 64 }, (_, n) => [0, 1, 2, 3, 4, 5].map((bit) => (n >> bit & 1) === 1));
+  const having = (bit: number) => ways.flatMap((way, n) => (way[bit] ? [`case-${n}`] : []));
+  const side = (at: number) => sets(builtIn('learning', ...having(at)), builtIn('learned', ...having(at + 3)));
+  const after = JSON.parse(merged(side(0), side(1), side(2))[SETS]) as { id: string; ids: string[] }[];
+  for (const [label, first] of [['learning', 0], ['learned', 3]] as const) {
+    const ids = after.find((s) => s.id === label)!.ids;
+    ways.forEach((way, n) => {
+      const [before, here, there] = way.slice(first, first + 3);
+      is(ids.includes(`case-${n}`), here === there ? here : !before, `${label}: before ${before}, here ${here}, there ${there}`);
+    });
+    is(new Set(ids).size, ids.length, `${label}: no case twice`);
+  }
+}
+// Emptied by Deselect all and undone, whatever of it had reached the server: every case is back.
+const FULL = { ...S, id: 'learned', name: 'Learned', ids: ['Aa', 'Ab', 'T'] };
+const EMPTY = { ...FULL, ids: [] };
+const learned = (data: AccountData) => [...(JSON.parse(data[SETS]) as { id: string; ids: string[] }[]).find((s) => s.id === 'learned')!.ids].sort();
+is(learned(merged(sets(EMPTY), sets(FULL), sets(EMPTY))), ['Aa', 'Ab', 'T'], 'emptied, saved, then undone');
+is(learned(merged(sets(FULL), sets(FULL), sets(EMPTY), { sent: sets(EMPTY) })), ['Aa', 'Ab', 'T'], 'emptied, sent without an answer, then undone');
+is(learned(merged(sets(FULL), sets(FULL), sets({ ...EMPTY, ids: ['V'] }), { sent: sets(EMPTY) })), ['Aa', 'Ab', 'T', 'V'], 'and one given it on another device since');
+const PRESSED = { ...FULL, ids: [...FULL.ids, 'Z'] }, ELSEWHERE = { ...EMPTY, ids: ['V'] };
+is(learned(merged(sets(FULL), sets(PRESSED), sets(ELSEWHERE), { sent: sets(EMPTY), before: sets(FULL) })), ['Aa', 'Ab', 'T', 'V', 'Z'], 'and one more pressed, not in the copy on the device yet');
+is(learned(merged(sets(FULL), sets(FULL), sets(ELSEWHERE), { sent: sets(EMPTY), before: { ...sets(FULL), [LOCALE]: 'ja' } })), ['Aa', 'Ab', 'T', 'V'], 'or something else changed that is not');
+is(learned(merged(sets(EMPTY), sets(EMPTY), sets(FULL), { sent: sets(FULL), before: { ...sets(EMPTY), [LOCALE]: 'ja' } })), [], 'filled, sent without an answer, then undone, and something else changed');
+is(learned(merged(sets(EMPTY), sets({ ...EMPTY, ids: ['Z'] }), sets(PRESSED), { sent: sets(FULL), before: sets(EMPTY) })), ['Z'], 'or one more pressed');
+is(learned(merged(sets(FULL), sets(FULL), sets({ ...FULL, ids: ['Aa'] }), { sent: sets(FULL) })), ['Aa'], 'taken off on another device: off');
+// Their looks, and an older version, which drops them.
+const looks = (data: AccountData) => (JSON.parse(data[SETS]) as { color?: string; icon?: string }[]).map((s) => `${s.color}/${s.icon}`);
+const L = { ...S, color: 'pink', icon: 'flag' };
+is(looks(merged(sets(L), sets({ ...L, color: 'cyan' }), sets({ ...L, icon: 'gem', ids: ['Aa'] }))), ['cyan/gem'], 'a colour here, an icon there');
+is(looks(merged(sets(L), sets({ ...L, ids: ['Aa'] }), sets({ ...S, ids: ['Aa', 'Ab', 'T'] }))), ['pink/flag'], 'dropped there by an older version: kept from here');
+is(looks(merged(sets(L), sets({ ...S, ids: ['Aa'] }), sets({ ...L, ids: ['Aa', 'Ab', 'T'] }))), ['pink/flag'], 'dropped here by one: kept from there');
 
 // What cannot be read, and a cleared account.
 is(merged(base, { [ALGS]: 'not a list' }, edit(A, B, C))[ALGS], edit(A, B, C)[ALGS], 'unreadable here: theirs');

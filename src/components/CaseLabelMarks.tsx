@@ -1,0 +1,112 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { labelName, useCaseLabels } from '@/hooks/useCaseLabels';
+import { SELECTED, type LabelPicking } from '@/hooks/useLabelPicking';
+import { useT } from '@/hooks/useT';
+import { labelsOf, type CaseLabel, type LabelColor, type LabelGlyph } from '@/lib/case-labels';
+import { selectionHaptic } from '@/lib/haptics';
+import type { Practice } from '@/types/practice';
+import { SelectIcon } from './SelectIcon';
+import { buttonClass } from './ui';
+
+/** The labels' icons, in the app's line style, simple enough to read at 16 px. */
+const GLYPHS: Record<LabelGlyph, ReactNode> = {
+  book: <path d="M12 6.5C10 5 7 4.5 2.5 4.5V18c4.5 0 7.5.5 9.5 2 2-1.5 5-2 9.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20" />,
+  cap: <path d="M12 4.5 22 9.5 12 14.5 2 9.5zM6 12v4.5c0 1.5 3 3 6 3s6-1.5 6-3V12M22 9.5v6" />,
+  steps: <path d="M3 19.5h6.5v-7H16v-7h5" />,
+  bookmark: <path d="M18.5 21 12 16.5 5.5 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2z" />,
+  flag: <path d="M5 21.5V4c4.5-2.5 8.5 2.5 14.5 0v10.5c-6 2.5-10-2.5-14.5 0" />,
+  heart: <path d="M12 20.5C5.5 16 2.5 12.5 2.5 8.8A4.9 4.9 0 0 1 12 6.8a4.9 4.9 0 0 1 9.5 2c0 3.7-3 7.2-9.5 11.7z" />,
+  bolt: <path d="M13.5 2.5 4.5 13.5H11l-1 8 9.5-11.5h-6.5z" />,
+  eye: <><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.5" /></>,
+  target: <><circle cx="12" cy="12" r="9.5" /><circle cx="12" cy="12" r="4" /></>,
+  flame: <path d="M12.5 2.5c.5 4 6 6.5 6 12a6.5 6.5 0 0 1-13 0c0-2.5 1-4 2.5-5.5.2 1.8.9 2.8 2 3.3-.3-3.8.3-7.3 2.5-9.8z" />,
+  gem: <path d="M7 4h10l4.5 5.5L12 20.5 2.5 9.5zM2.5 9.5h19" />,
+};
+
+// Literal class names, so Tailwind finds them. Each is 3:1 or more on a card in its theme.
+const TEXT: Record<LabelColor, string> = {
+  violet: 'text-[#7c3aed] dark:text-[#a78bfa]', pink: 'text-[#c026d3] dark:text-[#e879f9]', cyan: 'text-[#0e7490] dark:text-[#22d3ee]',
+  brown: 'text-[#8a5a3c] dark:text-[#c49a7c]', gray: 'text-[#64748b] dark:text-[#94a3b8]',
+};
+/** A colour as a dot to choose. */
+export const LABEL_FILL: Record<LabelColor, string> = {
+  violet: 'bg-[#7c3aed] dark:bg-[#a78bfa]', pink: 'bg-[#c026d3] dark:bg-[#e879f9]', cyan: 'bg-[#0e7490] dark:bg-[#22d3ee]',
+  brown: 'bg-[#8a5a3c] dark:bg-[#c49a7c]', gray: 'bg-[#64748b] dark:bg-[#94a3b8]',
+};
+
+/** Screen recordings show a name the user typed as stars (analytics-replay.ts). */
+export const privately = (...labels: (CaseLabel | null | undefined)[]) => ({ 'data-private': labels.some((label) => label?.kind === 'own') || undefined });
+
+/** A label's icon in its colour, 16 px in a place 20 px tall, or as large as the side strip's icons. */
+export function LabelMark({ look, strip = false }: { look: { color: LabelColor | null; icon: LabelGlyph }; strip?: boolean }) {
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center ${strip ? '' : 'h-5 w-4'} ${look.color ? TEXT[look.color] : ''}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strip ? 2 : 2.25} strokeLinecap="round" strokeLinejoin="round" className={strip ? 'size-[23px]' : 'size-4'}>
+        {GLYPHS[look.icon]}
+      </svg>
+    </span>
+  );
+}
+
+/** Three marks at most, then how many more there are. */
+const SHOWN = 3;
+
+/** The labels a case has, as marks in a row as tall as a card's name: a fact, never pressed by itself. Nothing for a 2-look one. */
+export function CaseLabelMarks({ labels, caseId }: { labels: readonly CaseLabel[]; caseId: string }) {
+  const { t, tn } = useT();
+  const its = labelsOf(labels, caseId);
+  if (its.length === 0) return null;
+  const names = its.map((label) => labelName(label, t)).join(', ');
+  const more = its.length - SHOWN;
+  return (
+    <span data-ui="CaseLabelMarks" role="img" aria-label={names} title={names} {...privately(...its)} className="flex h-5 shrink-0 items-center gap-1">
+      {its.slice(0, SHOWN).map((label) => <LabelMark key={label.id} look={label} />)}
+      {more > 0 && <span title={tn('labels.more', more)} className="text-[11px] font-medium leading-none tabular-nums text-zinc-500 dark:text-zinc-400">+{more}</span>}
+    </span>
+  );
+}
+
+/** In place of a random practice's cube, with no case under the chosen label: how one is given it. */
+export function EmptyLabel({ practice }: { practice: Practice }) {
+  const { t } = useT();
+  const { chosen } = useCaseLabels(practice);
+  if (!chosen) return null;
+  return (
+    <div data-ui="EmptyLabel" className="mx-auto flex max-w-sm flex-col items-center gap-2 text-center">
+      <LabelMark look={chosen} />
+      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
+      <p className="text-balance text-sm text-zinc-500 dark:text-zinc-400">{t('labels.empty.hint')}</p>
+    </div>
+  );
+}
+
+/** In place of the cards, with none under what the list shows: that, and a button to choose some. */
+export function NoCases({ picking }: { picking: LabelPicking }) {
+  const { t } = useT();
+  const { chosen } = picking.labels;
+  return (
+    <div data-ui="NoCases" className="mx-auto flex max-w-sm flex-col items-center gap-2 py-6 text-center">
+      {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 text-zinc-500 dark:text-zinc-400" />}
+      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{chosen ? t('labels.empty', { name: labelName(chosen, t) }) : t('trainer.noneSelected')}</p>
+      <button type="button" data-ui="NoCases.choose" className={`${buttonClass('primary')} mt-2`} onClick={() => { selectionHaptic(); picking.start(chosen?.id ?? SELECTED, 'empty'); }}>
+        {t('labels.choose')}
+      </button>
+    </div>
+  );
+}
+
+/** Beside a random practice's title: the mark and name of the label it draws from. */
+export function PractisedLabel({ practice }: { practice: Practice }) {
+  const { t } = useT();
+  const { chosen } = useCaseLabels(practice);
+  if (!chosen) return null;
+  const name = labelName(chosen, t);
+  return (
+    <span data-ui="PractisedLabel" title={name} {...privately(chosen)} className="flex min-w-0 items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <LabelMark look={chosen} />
+      <span className="sr-only sm:not-sr-only sm:max-w-40 sm:truncate">{name}</span>
+    </span>
+  );
+}

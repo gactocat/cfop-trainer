@@ -1,33 +1,34 @@
+import { BUILT_IN_NAMES, isBuiltIn } from '@/lib/case-labels';
 import { createLocalStore } from '@/lib/local-store';
 
-// Named sets of cases for the random trainer ("saved selections"), one store
-// per practice (PLL, F2L). Same shape as the other localStorage stores, built
-// by a factory because the two practices only differ in id type and key.
+// A list's labels, one store per practice (PLL, OLL, F2L), under the keys
+// the saved selections always had: a record is a label and the cases that
+// have it, changed one by one. Learning and Learned are records too, with ids
+// of their own, written once they have a case (docs/case-labels.md).
 
 export interface SelectionPreset<Id extends string> {
   id: string;
   name: string;
   ids: Id[];
   createdAt: string;
+  /** Its look (LABEL_COLORS, LABEL_ICONS). Absent: saved before labels had one, or by an older version, which drops it. */
+  color?: string;
+  icon?: string;
 }
 
 export interface SelectionPresetsStore<Id extends string> {
   getSnapshot: () => SelectionPreset<Id>[];
   getServerSnapshot: () => SelectionPreset<Id>[];
   subscribe: (listener: () => void) => () => void;
-  // Saves the set under `name`; a set with the same name is replaced.
-  save: (name: string, ids: Iterable<Id>) => SelectionPreset<Id>;
-  // Gives the set `presetId` this name and these cases. Another set already
-  // under the name is replaced by it.
-  update: (presetId: string, name: string, ids: Iterable<Id>) => void;
-  remove: (presetId: string) => void;
-  // The set last loaded or saved on this list, which later changes to the
-  // selection belong to. Kept in memory for the visit, not saved: after a
-  // reload the set whose cases are the selection takes its place.
-  getCurrent: () => string | null;
-  getServerCurrent: () => string | null;
-  setCurrent: (presetId: string | null) => void;
+  /** A new label. One already under the name takes the cases and the look instead. */
+  save: (name: string, ids: Iterable<Id>, look?: LabelLook) => SelectionPreset<Id>;
+  /** A label's name and look; its cases stay. */
+  edit: (labelId: string, name: string, look: LabelLook) => void;
+  /** Gives cases a label, or takes it off them. No other label changes. */
+  put: (labelId: string, ids: Iterable<Id>, within: boolean) => void;
+  remove: (labelId: string) => void;
 }
+export interface LabelLook { color: string; icon: string }
 
 function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
@@ -40,14 +41,16 @@ export function createSelectionPresetsStore<Id extends string>(
 ): SelectionPresetsStore<Id> {
   const EMPTY: SelectionPreset<Id>[] = [];
 
+  // Fields this version does not know stay, so a newer one's are not lost here.
   const normalize = (raw: unknown): SelectionPreset<Id> | null => {
     if (typeof raw !== 'object' || raw === null) return null;
     const p = raw as Partial<SelectionPreset<Id>>;
     if (typeof p.id !== 'string' || typeof p.name !== 'string' || !Array.isArray(p.ids)) return null;
     return {
+      ...p,
       id: p.id,
       name: p.name,
-      ids: p.ids.filter(isValidId),
+      ids: [...new Set(p.ids.filter(isValidId))],
       createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date(0).toISOString(),
     };
   };
@@ -57,45 +60,45 @@ export function createSelectionPresetsStore<Id extends string>(
   );
   const { getSnapshot } = store;
   const write = (next: SelectionPreset<Id>[]) => store.mutate(() => next);
-  let current: string | null = null;
-  const setCurrent = (presetId: string | null) => {
-    if (presetId === current) return;
-    current = presetId;
-    store.notify();
-  };
   return {
     ...store,
-    save: (name, ids) => {
+    save: (name, ids, look) => {
       const trimmed = name.trim();
       const prev = getSnapshot();
-      const existing = prev.find((p) => p.name === trimmed);
+      const existing = prev.find((p) => p.name === trimmed && !isBuiltIn(p.id));
       const preset: SelectionPreset<Id> = {
+        ...existing,
         id: existing?.id ?? newId(),
         name: trimmed,
         ids: [...new Set(ids)],
         createdAt: existing?.createdAt ?? new Date().toISOString(),
+        ...look,
       };
       write(existing ? prev.map((p) => (p.id === preset.id ? preset : p)) : [...prev, preset]);
-      setCurrent(preset.id);
       return preset;
     },
-    update: (presetId, name, ids) => {
+    edit: (labelId, name, look) => {
       const trimmed = name.trim();
       const prev = getSnapshot();
-      if (!trimmed || !prev.some((p) => p.id === presetId)) return;
-      write(prev
-        .filter((p) => p.id === presetId || p.name !== trimmed)
-        .map((p) => (p.id === presetId ? { ...p, name: trimmed, ids: [...new Set(ids)] } : p)));
-      setCurrent(presetId);
+      if (!trimmed || isBuiltIn(labelId) || !prev.some((p) => p.id === labelId)) return;
+      write(prev.map((p) => (p.id === labelId ? { ...p, name: trimmed, ...look } : p)));
     },
-    remove: (presetId) => {
+    put: (labelId, ids, within) => {
+      const cases = [...new Set(ids)];
       const prev = getSnapshot();
-      if (!prev.some((p) => p.id === presetId)) return;
-      write(prev.filter((p) => p.id !== presetId));
-      if (current === presetId) setCurrent(null);
+      const label = prev.find((p) => p.id === labelId);
+      if (!label) {
+        // A built-in one's first case. An own one deleted in another tab stays deleted.
+        if (within && isBuiltIn(labelId) && cases.length > 0) write([...prev, { id: labelId, name: BUILT_IN_NAMES[labelId], ids: cases, createdAt: new Date().toISOString() }]);
+        return;
+      }
+      const next = within ? [...label.ids, ...cases.filter((id) => !label.ids.includes(id))] : label.ids.filter((id) => !cases.includes(id));
+      if (next.length !== label.ids.length) write(prev.map((p) => (p === label ? { ...p, ids: next } : p)));
     },
-    getCurrent: () => current,
-    getServerCurrent: () => null,
-    setCurrent,
+    remove: (labelId) => {
+      const prev = getSnapshot();
+      if (isBuiltIn(labelId) || !prev.some((p) => p.id === labelId)) return;
+      write(prev.filter((p) => p.id !== labelId));
+    },
   };
 }

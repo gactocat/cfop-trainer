@@ -2,13 +2,14 @@
 // npx playwright install chromium   # once
 // node scripts/verify-list-header.mts [base URL, default http://localhost:3000]
 //
-// The list pages' header controls (ListHeaderActions): Select and Random are
-// in the app header, whole, inside the window and clear of the title, at
+// The list pages' header controls (ListHeaderActions): the display settings,
+// the label menu and Random are in the app header, whole, inside the window and clear of the title, at
 // phone and desktop widths, in both themes and in English and Japanese. Each
 // list is opened directly and from the top page by a client-side move: the
 // top page has no header, so the header and the list mount together there,
 // which once left the controls out (the header's slot was looked up before
-// it was in the document). Select then opens the selection's row with Done.
+// it was in the document). The settings then open their row, and a pencil in
+// the label menu the rows to choose a label's cases, with Done.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
@@ -18,18 +19,24 @@ const WIDTHS = [320, 360, 382, 430, 1280];
 const SCHEMES = ['light', 'dark'] as const;
 const LOCALES = ['en-US', 'ja-JP'] as const;
 
+const SETTINGS = '#header-actions [data-ui="ListHeaderActions.display"]';
+const LABELS = '#header-actions [data-ui="ShowLabelMenu.button"]';
+
 type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 
 async function checkHeader(page: Page, list: string, width: number, where: string) {
   const random = page.locator(`#header-actions a[href="/${list}/random"]`);
-  const select = page.locator('#header-actions button[aria-pressed]');
+  const settings = page.locator(SETTINGS);
   await random.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
     throw new Error(`${where}: no Random in the header`);
   });
-  await select.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
-    throw new Error(`${where}: no Select in the header`);
+  await settings.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
+    throw new Error(`${where}: no settings button in the header`);
   });
-  const boxes = await page.evaluate((href) => {
+  await page.locator(LABELS).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
+    throw new Error(`${where}: no label menu in the header`);
+  });
+  const boxes = await page.evaluate(([href, settings, labels]) => {
     const box = (element: Element | null): Box | null => {
       if (!element) return null;
       const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
@@ -40,29 +47,42 @@ async function checkHeader(page: Page, list: string, width: number, where: strin
     return {
       random: box(random),
       randomClipped: random ? random.scrollWidth > random.clientWidth : true,
-      select: box(document.querySelector('#header-actions button[aria-pressed]')),
+      settings: box(document.querySelector(settings)),
+      labels: box(document.querySelector(labels)),
       title: box(title),
       scrollWidth: document.documentElement.scrollWidth,
     };
-  }, `/${list}/random`);
-  for (const [name, box] of [['Random', boxes.random], ['Select', boxes.select]] as const) {
+  }, [`/${list}/random`, SETTINGS, LABELS] as const);
+  for (const [name, box] of [['Random', boxes.random], ['The settings button', boxes.settings], ['The label menu', boxes.labels]] as const) {
     assert.ok(box && box.width > 0 && box.height > 0, `${where}: ${name} has no size`);
     assert.ok(box.left >= 0 && box.right <= width + 0.5, `${where}: ${name} is outside the window (${box.left}–${box.right} of ${width})`);
     assert.ok(boxes.title && box.left >= boxes.title.right - 0.5, `${where}: ${name} overlaps the title`);
   }
   assert.ok(!boxes.randomClipped, `${where}: Random's label is cut off`);
-  assert.ok(boxes.select!.right <= boxes.random!.left, `${where}: Select is not before Random`);
+  assert.ok(boxes.settings!.right <= boxes.labels!.left && boxes.labels!.right <= boxes.random!.left, `${where}: the settings, the label menu and Random are not in this order`);
   assert.ok(boxes.scrollWidth <= width + 0.5, `${where}: the page scrolls sideways (${boxes.scrollWidth} > ${width})`);
 }
 
-async function checkSelecting(page: Page, where: string) {
-  await page.locator('#header-actions button[aria-pressed]').click();
-  const toolbar = page.locator('#header-toolbar [data-ui="ListHeaderActions.selection"]');
-  await toolbar.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {
-    throw new Error(`${where}: Select did not open the selection's row`);
-  });
-  await page.locator('#header-actions button[aria-pressed="true"]').click();
-  await toolbar.waitFor({ state: 'detached', timeout: 5_000 });
+async function checkRows(page: Page, where: string) {
+  const opens = async (row: string, what: string) => {
+    const rows = page.locator(`#header-toolbar [data-ui="ListHeaderActions.${row}"]`);
+    await rows.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {
+      throw new Error(`${where}: ${what}`);
+    });
+    return rows;
+  };
+  await page.locator(SETTINGS).click();
+  const settings = await opens('settings', 'the settings button did not open its row');
+  await page.locator(`${SETTINGS}[aria-expanded="true"]`).click();
+  await settings.waitFor({ state: 'detached', timeout: 5_000 });
+  await page.locator(LABELS).click();
+  await page.locator('[data-choose="learning"]').click();
+  const rows = await opens('picking', 'a pencil did not open the rows to choose cases');
+  await rows.locator('[data-ui="ListHeaderActions.done"]').click();
+  await rows.waitFor({ state: 'detached', timeout: 5_000 });
+  // As it was: every case.
+  await page.locator(LABELS).click();
+  await page.locator('[data-label="all"]').click();
 }
 
 const browser = await chromium.launch();
@@ -79,7 +99,7 @@ try {
           const ja = locale === 'ja-JP' ? '/ja' : '';
           await page.goto(`${BASE}${ja}/${list}`, { waitUntil: 'networkidle' });
           await checkHeader(page, list, width, `${label} (opened directly)`);
-          await checkSelecting(page, `${label} (opened directly)`);
+          await checkRows(page, `${label} (opened directly)`);
 
           await page.goto(`${BASE}${ja || '/'}`, { waitUntil: 'networkidle' });
           // Marked so a full page load (the top page not yet hydrated) fails the check instead of hiding it.

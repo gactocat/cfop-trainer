@@ -29,6 +29,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-storage.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-merge.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-copy.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-case-label-rules.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-solve.mts
@@ -108,7 +109,8 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-one-language.mts http://localhost:3000
 
   # Solves and accounts, on a build with a stand-in Supabase (in the
-  # browser's requests; nothing reaches a real one).
+  # browser's requests; nothing reaches a real one), and what else this job
+  # has the time for.
   account-solves:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -127,7 +129,7 @@ jobs:
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, the pages kept for offline use, and the hold timer with the page busy
+      - name: Verify a signed-in user's solves reach the account, also those left on the device before, practising offline, short share links, the pages kept for offline use, the hold timer with the page busy, and labels on cases
         env:
           NEXT_DEPLOYMENT_ID: dpl_check
         run: |
@@ -139,6 +141,7 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-share-link-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-offline-pages.mts http://localhost:3000
           node scripts/verify-hold-timer-browser.mts http://localhost:3000
+          node scripts/verify-case-labels.mts http://localhost:3000
       - run: npm run build:ios:web
       - name: Verify practising offline while signed in with the iOS app's web files
         run: node scripts/verify-offline-account.mts out

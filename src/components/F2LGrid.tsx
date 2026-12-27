@@ -1,21 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from '@/components/LocaleLink';
 import { ALL_F2LS, F2L_CATEGORY_ORDER } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
-import { useSelectionPresets } from '@/hooks/useSelectionPresets';
+import { useCaseLabels } from '@/hooks/useCaseLabels';
+import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
 import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { warmLitCube } from '@/lib/lit-cube';
-import { f2lSelectionPresets } from '@/lib/f2l-selection-presets-store';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
 import { CaseCardStats } from './CaseCardStats';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { CaseMorph } from './PageTransition';
@@ -54,26 +55,24 @@ export function F2LGrid() {
     return { auf: first.auf, algorithm: first.rest };
   };
   const selection = useF2LRandomSelection();
-  const presets = useSelectionPresets(f2lSelectionPresets);
+  const { labels } = useCaseLabels('f2l');
   const { t } = useT();
   const mounted = useMounted();
   // A case's page draws its card's picture in the light at once (F2L3DPlayer's flatUntilDrawn).
   useEffect(warmLitCube, []);
-  const [selectionMode, setSelectionMode] = useState(false);
-  // Checkboxes only render in selection mode (and after mount so SSR/hydration
-  // markup matches — the store returns "all selected" only on the client).
-  const showSelect = mounted && selectionMode;
-  // Normal mode hides deselected cases; selection mode (and pre-mount, so the
-  // SSR/hydration output matches) shows every case.
+  const picking = useLabelPicking('f2l', selection, F2L_IDS);
+  // While the cases of a label are chosen, every case is shown, with a box.
+  const choosing = mounted && picking.target !== null;
+  // Else the ones the list shows; before mount every case, as prerendered.
   const visibleFor = (items: typeof ALL_F2LS) =>
-    mounted && !selectionMode ? items.filter((d) => selection.isSelected(d.id)) : items;
+    mounted && !choosing ? items.filter((d) => selection.isSelected(d.id)) : items;
 
   const grouped = F2L_CATEGORY_ORDER.map((cat) => ({
     category: cat,
     items: ALL_F2LS.filter((d) => d.category === cat),
   }));
 
-  const totalVisible = mounted && !selectionMode ? selection.count : ALL_F2LS.length;
+  const totalVisible = mounted && !choosing ? selection.count : ALL_F2LS.length;
 
   const statsFor = (f2lId: F2LId) => {
     const star = algReady ? starredFor(f2lId) : null;
@@ -86,21 +85,16 @@ export function F2LGrid() {
 
   return (
     <div data-ui="F2LGrid" className="space-y-8">
-      {/* The page title is in the header; Select and random practice sit beside it. */}
+      {/* The page title is in the header; its controls sit beside it. */}
       <h1 className="sr-only">{t('f2l.grid.title')}</h1>
       <ListHeaderActions
         practice="f2l"
         info="list.f2l"
         total={F2L_IDS.length}
-        selection={selection}
-        presets={presets}
-        selectionMode={selectionMode}
-        onSelectionModeChange={setSelectionMode}
+        picking={picking}
       />
 
-      {mounted && !selectionMode && totalVisible === 0 && (
-        <p className="text-sm text-zinc-500 py-6 text-center">{t('f2l.grid.noneSelected')}</p>
-      )}
+      {mounted && !choosing && totalVisible === 0 && <NoCases picking={picking} />}
 
       {grouped.map(({ category, items }) => {
         const visible = visibleFor(items);
@@ -116,14 +110,14 @@ export function F2LGrid() {
               const algForDisplay = shown?.algorithm ?? f2l.primaryAlg;
               const { best, ao5 } = statsFor(f2l.id);
               const isSelected = selection.isSelected(f2l.id);
-              // In selection mode the whole card is the toggle (a checkbox
+              // While choosing, the whole card is the toggle (a checkbox
               // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until selection is done.
+              // link to the detail page until that is done.
               const card = (
                 <>
-                    <div className="flex flex-wrap items-start justify-between gap-1 mb-2">
+                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
                       <span className="flex items-center gap-1.5 min-w-0">
-                        {showSelect && (
+                        {choosing && (
                           <span
                             aria-hidden
                             className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
@@ -139,6 +133,7 @@ export function F2LGrid() {
                           {t('common.f2lCase', { number: f2l.number })}
                         </span>
                       </span>
+                      {mounted && <CaseLabelMarks labels={labels} caseId={f2l.id} />}
                     </div>
                     <div className="flex justify-center mb-2">
                       {/* Grows into the case's page when the card is opened (CaseMorph). */}
@@ -156,25 +151,25 @@ export function F2LGrid() {
                 </>
               );
               return (
-                <li key={f2l.id} data-ui="F2LGrid.case">
-                  {showSelect ? (
+                <li key={f2l.id} data-ui="F2LGrid.case" data-case={f2l.id}>
+                  {choosing ? (
                     <div
                       role="checkbox"
                       aria-checked={isSelected}
-                      aria-label={t('f2l.grid.includeInRandom', { number: f2l.number })}
+                      aria-label={t('common.f2lCase', { number: f2l.number })}
                       tabIndex={0}
-                      onClick={() => { selectionHaptic(); selection.toggle(f2l.id); }}
+                      onClick={() => { selectionHaptic(); picking.toggle(f2l.id); }}
                       onKeyDown={(e) => {
                         if (e.key === ' ' || e.key === 'Enter') {
                           e.preventDefault();
                           selectionHaptic();
-                          selection.toggle(f2l.id);
+                          picking.toggle(f2l.id);
                         }
                       }}
                       className={`${CARD_CLASS} cursor-pointer select-none ${
                         isSelected
                           ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : 'opacity-50'
+                          : ''
                       }`}
                     >
                       {card}

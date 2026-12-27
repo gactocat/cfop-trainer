@@ -102,7 +102,7 @@ async function device() {
   const saves: { by: string; data: string }[] = [];
   const errors: string[] = [];
   const server = {
-    answers: true, refuses: false, refusesAfter: 0, gone: false, developer: false,
+    answers: true, /** What is saved is kept, but its answer gets lost. */ losesAnswers: false, refuses: false, refusesAfter: 0, gone: false, developer: false,
     /** Said to a renewal in place of Auth's own answer, and how often it was. */
     notAuth: null as { status: number; body: object } | null, notRenewed: 0,
   };
@@ -144,6 +144,7 @@ async function device() {
       if ((row?.revision ?? 0) !== body.p_revision) return json({ code: 'PT409', message: 'conflict' }, 409);
       saves.push({ by: who, data: JSON.stringify(body.p_data) });
       rows.set(who, { data: body.p_data, revision: body.p_revision + 1, writeId: body.p_write_id, updated_at: at() });
+      if (server.losesAnswers) { server.answers = false; return route.abort(); }
       return json(body.p_revision + 1);
     }
     if (pathname === '/rest/v1/account_data') {
@@ -462,6 +463,37 @@ const cases: Record<string, (d: Device) => Promise<string | void>> = {
     await until('the star is sent when she is back', () => starredOn(d.data()) !== starredOn(seed!.account));
     assert.equal(secondsOf(d.data()).length, 3);
     assert.equal(await d.copy(BEN), null);
+  },
+  /** A label emptied by one press, which the server keeps without its answer getting here, the press undone, and another device's case in the label: every case is in the account in the end. */
+  async labelUndone(d) {
+    const LABELS = 'pll-app:pll-selection-presets:v1', mine = ['Aa', 'Ab', 'T'];
+    const learned = (ids: string[]) => JSON.stringify([{ id: 'learned', name: 'Learned', ids, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }]);
+    const put = (ids: string[]) => { const row = d.rows.get(ANN.id)!; d.rows.set(ANN.id, { ...row, data: { ...row.data, [LABELS]: learned(ids) }, revision: row.revision + 1, writeId: crypto.randomUUID() }); };
+    const inAccount = () => (JSON.parse(d.data()?.[LABELS] ?? '[]') as { id: string; ids: string[] }[]).find(({ id }) => id === 'learned')?.ids.toSorted();
+    put(mine);
+    await d.home(86_400);
+    await d.visit(PAGES.list);
+    await looks(d.page, 'hers');
+    await moved(d.page);
+    const at = (name: string) => d.page.locator(`[data-ui="${name}"]`);
+    const ticked = () => at('PllGrid.case').getByRole('checkbox', { checked: true }).count();
+    await press(at('ShowLabelMenu.button'));
+    await press(d.page.locator('[data-ui="ShowLabelMenu.choose"][data-choose="learned"]'));
+    await until('her cases are ticked', async () => await ticked() === mine.length);
+    d.server.losesAnswers = true;
+    await press(at('ListHeaderActions.none'));
+    await until('none is ticked', async () => await ticked() === 0);
+    await until('the account has it emptied', () => inAccount()?.length === 0);
+    await press(at('ListHeaderActions.undo'));
+    await until('they are ticked again', async () => await ticked() === mine.length);
+    put(['V']);
+    d.server.losesAnswers = false;
+    d.server.answers = true;
+    const revision = d.rows.get(ANN.id)!.revision;
+    await press(d.page.locator('[data-ui="PllGrid.case"][data-case="Z"]').getByRole('checkbox'));
+    await until('sent', () => d.rows.get(ANN.id)!.revision > revision, 70_000);
+    await until('with every case', () => inAccount()?.join() === [...mine, 'V', 'Z'].toSorted().join());
+    await until('and on the page', async () => await ticked() === mine.length + 2);
   },
   /** The question whether the account is a developer's is turned away twice: asked again by itself, on a page left as it is. */
   async developer(d) {
