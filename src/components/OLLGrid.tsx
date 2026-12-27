@@ -1,6 +1,5 @@
 'use client';
 
-import Link from '@/components/LocaleLink';
 import { ALL_OLLS } from '@/data/oll-definitions';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
@@ -15,18 +14,14 @@ import type { MessageKey } from '@/i18n/messages';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
 import { ListTools } from './ListTools';
-import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
+import { NoCases } from './CaseLabelMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
-import { CaseCardStats } from './CaseCardStats';
+import { CaseCard } from './CaseCard';
 import { OLLLLView } from './OLLLLView';
 import { OLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { OLL_IDS, type OLLCategory, type OLLId } from '@/types/oll';
-import { selectionHaptic } from '@/lib/haptics';
 import type { Auf } from '@/types/pll';
-
-const CARD_CLASS =
-  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -116,67 +111,12 @@ export function OLLGrid() {
               const shown = shownFor(oll.id);
               const { best, ao5 } = statsFor(oll.id);
               const displayAuf = shown?.auf ?? 'U0';
-              const isSelected = picking.checked.has(oll.id);
-              // While choosing, the whole card is the toggle (a checkbox
-              // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until that is done.
-              const card = (
-                <>
-                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        {choosing && (
-                          <span
-                            aria-hidden
-                            className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
-                              isSelected
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'border-zinc-400 dark:border-zinc-600'
-                            }`}
-                          >
-                            {isSelected ? '✓' : ''}
-                          </span>
-                        )}
-                        <span className="font-medium text-sm">{oll.name}</span>
-                      </span>
-                      {mounted && <CaseLabelMarks labels={labels} caseId={oll.id} />}
-                    </div>
-                    <div className="flex justify-center mb-2">
-                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
-                      <CaseMorph name={caseMorphName('oll', oll.id)}><OLLLLView ollId={oll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>
-                    </div>
-                    <CaseCardStats best={best} ao5={ao5} />
-                </>
-              );
               return (
-                <li key={oll.id} data-ui="OLLGrid.case" data-case={oll.id}>
-                  {choosing ? (
-                    <div
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-label={oll.name}
-                      tabIndex={0}
-                      onClick={() => { selectionHaptic(); picking.toggle(oll.id); }}
-                      onKeyDown={(e) => {
-                        if (e.key === ' ' || e.key === 'Enter') {
-                          e.preventDefault();
-                          selectionHaptic();
-                          picking.toggle(oll.id);
-                        }
-                      }}
-                      className={`${CARD_CLASS} cursor-pointer select-none ${
-                        isSelected
-                          ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : ''
-                      }`}
-                    >
-                      {card}
-                    </div>
-                  ) : (
-                    <Link href={`/oll/${oll.id}`} className={CARD_CLASS}>
-                      {card}
-                    </Link>
-                  )}
-                </li>
+                <CaseCard key={oll.id} ui="OLLGrid.case" caseId={oll.id} name={oll.name} href={`/oll/${oll.id}`}
+                  labels={mounted ? labels : null} choosing={choosing} picked={picking.checked.has(oll.id)} onToggle={() => picking.toggle(oll.id)}
+                  best={best} ao5={ao5}
+                  // Grows into the case's page when the card is opened (CaseMorph).
+                  figure={<CaseMorph name={caseMorphName('oll', oll.id)}><OLLLLView ollId={oll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>} />
               );
             })}
           </ul>

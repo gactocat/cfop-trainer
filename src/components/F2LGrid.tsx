@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from '@/components/LocaleLink';
 import { ALL_F2LS, F2L_CATEGORY_ORDER } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
@@ -17,17 +16,13 @@ import { warmLitCube } from '@/lib/lit-cube';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
 import { ListTools } from './ListTools';
-import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
-import { CaseCardStats } from './CaseCardStats';
+import { NoCases } from './CaseLabelMarks';
+import { CaseCard } from './CaseCard';
 import { F2L3DPlayer } from './F2L3DPlayer';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { F2L_IDS, type F2LCategory, type F2LId } from '@/types/f2l';
-import { selectionHaptic } from '@/lib/haptics';
 import type { Auf } from '@/types/pll';
-
-const CARD_CLASS =
-  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -110,77 +105,22 @@ export function F2LGrid() {
               const shown = shownFor(f2l.id);
               const algForDisplay = shown?.algorithm ?? f2l.primaryAlg;
               const { best, ao5 } = statsFor(f2l.id);
-              const isSelected = picking.checked.has(f2l.id);
-              // While choosing, the whole card is the toggle (a checkbox
-              // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until that is done.
-              const card = (
-                <>
-                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        {choosing && (
-                          <span
-                            aria-hidden
-                            className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
-                              isSelected
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'border-zinc-400 dark:border-zinc-600'
-                            }`}
-                          >
-                            {isSelected ? '✓' : ''}
-                          </span>
-                        )}
-                        <span className="font-medium text-sm">
-                          {t('common.f2lCase', { number: f2l.number })}
-                        </span>
-                      </span>
-                      {mounted && <CaseLabelMarks labels={labels} caseId={f2l.id} />}
-                    </div>
-                    <div className="flex justify-center mb-2">
-                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
-                      <CaseMorph name={caseMorphName('f2l', f2l.id)} className="w-[144px] h-[144px]">
-                        <F2L3DPlayer
-                          algorithm={algForDisplay}
-                          setupAlg={f2l.setupAlg}
-                          auf={shown?.auf ?? 'U0'}
-                          flat
-                          className="w-full h-full"
-                        />
-                      </CaseMorph>
-                    </div>
-                    <CaseCardStats best={best} ao5={ao5} />
-                </>
-              );
               return (
-                <li key={f2l.id} data-ui="F2LGrid.case" data-case={f2l.id}>
-                  {choosing ? (
-                    <div
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-label={t('common.f2lCase', { number: f2l.number })}
-                      tabIndex={0}
-                      onClick={() => { selectionHaptic(); picking.toggle(f2l.id); }}
-                      onKeyDown={(e) => {
-                        if (e.key === ' ' || e.key === 'Enter') {
-                          e.preventDefault();
-                          selectionHaptic();
-                          picking.toggle(f2l.id);
-                        }
-                      }}
-                      className={`${CARD_CLASS} cursor-pointer select-none ${
-                        isSelected
-                          ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : ''
-                      }`}
-                    >
-                      {card}
-                    </div>
-                  ) : (
-                    <Link href={`/f2l/${f2l.id}`} className={CARD_CLASS}>
-                      {card}
-                    </Link>
-                  )}
-                </li>
+                <CaseCard key={f2l.id} ui="F2LGrid.case" caseId={f2l.id} name={t('common.f2lCase', { number: f2l.number })} href={`/f2l/${f2l.id}`}
+                  labels={mounted ? labels : null} choosing={choosing} picked={picking.checked.has(f2l.id)} onToggle={() => picking.toggle(f2l.id)}
+                  best={best} ao5={ao5}
+                  // Grows into the case's page when the card is opened (CaseMorph).
+                  figure={(
+                    <CaseMorph name={caseMorphName('f2l', f2l.id)} className="w-[144px] h-[144px]">
+                      <F2L3DPlayer
+                        algorithm={algForDisplay}
+                        setupAlg={f2l.setupAlg}
+                        auf={shown?.auf ?? 'U0'}
+                        flat
+                        className="w-full h-full"
+                      />
+                    </CaseMorph>
+                  )} />
               );
             })}
           </ul>

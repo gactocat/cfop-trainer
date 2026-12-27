@@ -18,7 +18,7 @@ import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, Sett
 // A setting kept in its own dialog: its name, what it is now, and an arrow.
 // As tall as a SettingRow; the second line is there from the start, so the
 // row keeps its height when what it is now becomes known in the browser.
-function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: MessageKey; detail: ReactNode; onClick: () => void }) {
+export function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: MessageKey; detail: ReactNode; onClick: () => void }) {
   const { t } = useT();
   return (
     <button type="button" onClick={onClick} data-ui="DialogRow"

@@ -82,7 +82,7 @@ function useMenu() {
 }
 
 /** A box ticked or empty, as a card's while a label's cases are chosen. */
-function Tick({ on }: { on: boolean }) {
+export function Tick({ on }: { on: boolean }) {
   return (
     <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center rounded border ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-400 dark:border-zinc-600'}`}>
       {on && <Icon className="size-3.5"><path strokeWidth="3" d="M19 7 10 17l-5-5" /></Icon>}

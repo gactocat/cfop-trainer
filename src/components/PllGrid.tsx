@@ -1,6 +1,5 @@
 'use client';
 
-import Link from '@/components/LocaleLink';
 import { ALL_PLLS } from '@/data/pll-definitions';
 import { useAlgorithms } from '@/hooks/useAlgorithms';
 import { usePllRandomSelection } from '@/hooks/usePllRandomSelection';
@@ -15,17 +14,13 @@ import type { MessageKey } from '@/i18n/messages';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
 import { ListTools } from './ListTools';
-import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
+import { NoCases } from './CaseLabelMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
-import { CaseCardStats } from './CaseCardStats';
+import { CaseCard } from './CaseCard';
 import { PllLLView } from './PllLLView';
 import { PLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { PLL_IDS, type Auf, type PllCategory, type PllId } from '@/types/pll';
-import { selectionHaptic } from '@/lib/haptics';
-
-const CARD_CLASS =
-  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -105,67 +100,12 @@ export function PllGrid() {
               const shown = shownFor(pll.id);
               const { best, ao5 } = statsFor(pll.id);
               const displayAuf = shown?.auf ?? 'U0';
-              const isSelected = picking.checked.has(pll.id);
-              // While choosing, the whole card is the toggle (a checkbox
-              // alone is too small a target on a phone), so it stops being a
-              // link to the detail page until that is done.
-              const card = (
-                <>
-                    <div className="flex h-5 items-center justify-between gap-1 mb-2">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        {choosing && (
-                          <span
-                            aria-hidden
-                            className={`h-5 w-5 shrink-0 rounded border flex items-center justify-center text-xs font-bold ${
-                              isSelected
-                                ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'border-zinc-400 dark:border-zinc-600'
-                            }`}
-                          >
-                            {isSelected ? '✓' : ''}
-                          </span>
-                        )}
-                        <span className="font-medium text-sm">{pll.name}</span>
-                      </span>
-                      {mounted && <CaseLabelMarks labels={labels} caseId={pll.id} />}
-                    </div>
-                    <div className="flex justify-center mb-2">
-                      {/* Grows into the case's page when the card is opened (CaseMorph). */}
-                      <CaseMorph name={caseMorphName('pll', pll.id)}><PllLLView pllId={pll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>
-                    </div>
-                    <CaseCardStats best={best} ao5={ao5} />
-                </>
-              );
               return (
-                <li key={pll.id} data-ui="PllGrid.case" data-case={pll.id}>
-                  {choosing ? (
-                    <div
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-label={pll.name}
-                      tabIndex={0}
-                      onClick={() => { selectionHaptic(); picking.toggle(pll.id); }}
-                      onKeyDown={(e) => {
-                        if (e.key === ' ' || e.key === 'Enter') {
-                          e.preventDefault();
-                          selectionHaptic();
-                          picking.toggle(pll.id);
-                        }
-                      }}
-                      className={`${CARD_CLASS} cursor-pointer select-none ${
-                        isSelected
-                          ? 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500'
-                          : ''
-                      }`}
-                    >
-                      {card}
-                    </div>
-                  ) : (
-                    <Link href={`/pll/${pll.id}`} className={CARD_CLASS}>
-                      {card}
-                    </Link>
-                  )}
-                </li>
+                <CaseCard key={pll.id} ui="PllGrid.case" caseId={pll.id} name={pll.name} href={`/pll/${pll.id}`}
+                  labels={mounted ? labels : null} choosing={choosing} picked={picking.checked.has(pll.id)} onToggle={() => picking.toggle(pll.id)}
+                  best={best} ao5={ao5}
+                  // Grows into the case's page when the card is opened (CaseMorph).
+                  figure={<CaseMorph name={caseMorphName('pll', pll.id)}><PllLLView pllId={pll.id} auf={displayAuf} algorithm={shown?.algorithm} size={144} /></CaseMorph>} />
               );
             })}
           </ul>

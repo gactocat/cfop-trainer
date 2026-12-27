@@ -330,7 +330,7 @@ const HINT_TONE = {
  * the name's press, which is stretched over the row, and 44 pt on a touch
  * screen.
  */
-function HintMark({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
+export function HintMark({ fewer, waiting, label, onClick }: { fewer: number | null; waiting: boolean; label: string; onClick: () => void }) {
   const state = waiting || fewer === null ? 'unknown' : fewer > 0 ? 'hint' : 'done';
   return (
     <button type="button" data-ui="SolveStages.hint" data-state={waiting ? 'waiting' : state} onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}

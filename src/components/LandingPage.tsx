@@ -65,7 +65,8 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
 // own border is faint, so the panel's outline is the one that reads.
 const TILE = 'press-shrink flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
 
-function Entry({ entry }: { entry: HomeEntry }) {
+/** A way into the app on the top page: a cube with its stage lit over its name. */
+export function HomeTile({ entry }: { entry: HomeEntry }) {
   const { href, name, sub, art, wide } = entry;
   return (
     <Link data-ui="LandingPage.entry" href={href} aria-label={sub ? `${name} ${sub}` : undefined}
@@ -86,7 +87,7 @@ function Entry({ entry }: { entry: HomeEntry }) {
 function Tiles({ entries }: { entries: readonly HomeEntry[] }) {
   return (
     <div className={`grid ${entries.length === 2 ? 'grid-cols-2' : entries.length === 1 ? 'grid-cols-1' : 'grid-cols-3'} gap-2 sm:gap-3`}>
-      {entries.map((entry) => <Entry key={entry.id} entry={entry} />)}
+      {entries.map((entry) => <HomeTile key={entry.id} entry={entry} />)}
     </div>
   );
 }
