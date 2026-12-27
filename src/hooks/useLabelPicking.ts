@@ -6,6 +6,7 @@ import { useCaseLabels, useOpenedWithCases, type CaseLabels } from '@/hooks/useC
 import { track } from '@/lib/analytics';
 import { labelSort, type LabelSort } from '@/lib/case-labels';
 import { ALL_CASES } from '@/lib/case-view-store';
+import { putInSamples } from '@/lib/prototype-label-samples';
 import type { Practice } from '@/types/practice';
 
 /** The cases selected without a label, where a label's id would be. */
@@ -90,6 +91,8 @@ function useListPlace() {
 export function useLabelPicking<Id extends string>(practice: Practice, selection: CaseSelection<Id>, ids: readonly Id[]): LabelPicking {
   useOpenedWithCases(practice);
   const labels = useCaseLabels(practice);
+  // Prototype only.
+  useEffect(() => { if (labels.ready) putInSamples(practice, labels); }, [practice, labels]);
   const [session, setSession] = useState<{ target: string; view: string | null; bulk: Bulk[] } | null>(null);
   const keepPlace = useListPlace();
   const { chosen } = labels;
