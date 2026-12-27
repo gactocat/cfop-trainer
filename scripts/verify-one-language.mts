@@ -30,13 +30,13 @@ const onlyIn = (locale: Locale) => (Object.keys(MESSAGES.en) as (keyof typeof ME
   .map((key) => MESSAGES[locale][key].slice(0, 40)).filter((text) => text.length > 15 && LOCALES.every((other) => other === locale || !Object.values(MESSAGES[other]).some((words) => words.startsWith(text))));
 
 async function scripts() {
-  const pages = ['/', '/pll', '/pll/T', '/solve/cfop', '/stats', '/pll/random', '/support', '/privacy', '/contact', '/help-texts', '/drills/auf', '/ja', '/ja/pll/T'];
+  const pages = ['/', '/pll', '/pll/T', '/solve/cfop', '/stats', '/pll/random', '/support', '/privacy', '/contact', '/help-texts', '/components', '/drills/auf', '/ja', '/ja/pll/T'];
   const names = new Set<string>();
   for (const path of pages) {
     const html = await (await fetch(`${BASE}${path}`)).text();
     for (const [name] of html.matchAll(/\/_next\/static\/chunks\/[\w.~-]+\.js/g)) names.add(name);
     // Developer mode's text has its place in no page's HTML, by its key neither.
-    assert.doesNotMatch(html, />(?:drills|devMode|devNotes|helpTexts|cubeMonitor)\.[\w.]+</, `${path}: a bare key in its HTML`);
+    assert.doesNotMatch(html, />(?:drills|devMode|devNotes|helpTexts|catalog|cubeMonitor)\.[\w.]+</, `${path}: a bare key in its HTML`);
   }
   const texts = await Promise.all([...names].map(async (name) => [name, await (await fetch(`${BASE}${name}`)).text()] as const));
   for (const locale of LOCALES) {

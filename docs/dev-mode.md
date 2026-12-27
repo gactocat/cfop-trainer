@@ -15,8 +15,8 @@ user id of a developer is written in the code.
 1. Sign in with a developer account. **Settings** on the top page then shows
    **Admin console** (管理コンソール), a screen of its own (`/console`,
    `components/AdminConsole.tsx`). Under **App** it has a **Developer mode**
-   switch (開発者モード), **Developer notes** (開発者メモ), **Inquiries** and
-   **Help texts**. **Developer notes** and **Inquiries** show how many are
+   switch (開発者モード), **Developer notes** (開発者メモ), **Inquiries**,
+   **Help texts** and **Components**. **Developer notes** and **Inquiries** show how many are
    still open (status `open`) in a small grey count before the chevron,
    read under the tables' developer-only policies each time the console is
    shown; none at 0 or when the count cannot be read. Under **External services**, links to the dashboards the
@@ -215,6 +215,42 @@ Its `target` has `kind: "help"` and `help`:
 
 To act on one, change `help.key` in `file` and in every other language's file. The notes list
 names the note by that key.
+
+## Component catalog
+
+**Components** (`/components`, コンポーネントカタログ, below **Help texts** in
+the admin console) shows the app's own parts with sample data, so that a
+request can say which part it means. Each has a Japanese name and the code's,
+one line on what it is for, its variants and states side by side, the rule it
+follows and the screens it is on. A name copies as
+`ボタン「主ボタン」（buttonClass / primary）`; `/components#button` and
+`/components#button.primary` lead to it. The search takes both names.
+
+- `components/catalog/parts.ts` is the list: names, variants, files, screens,
+  and `NOT_SHOWN`, the shared components without an entry and why. The
+  specimens are in the file of their group beside it, and the types want one
+  for every variant.
+- A new or changed shared part gets its entry in the same commit
+  (`scripts/verify-catalog.mts`, in CI). A part that has to come out of its
+  screen to be shown is moved as it is.
+- A specimen saves nothing and leads nowhere: its state is its own, a link in
+  it is held back, and `Still` holds back everything of one bound to a store.
+- One 3D cube, header or phone-width frame is live at a time, from a press.
+  **Phone width** (a wide window only) is this page in a frame of 390 px with
+  that part alone, so the app's own media queries choose what is drawn.
+- **Light** / **Dark** is for the page alone; the app's setting stays.
+- The page's code loads for a developer only, and its layout is in a
+  `<style>` of its own: a class only it used would be in the style sheet
+  every visitor fetches.
+
+A note written there carries `catalog` in its `target`: the specimen picked,
+those an area touches, or the one that opened the dialog picked (an open
+menu lies over the pen's layer here as on every screen, so the note goes on
+its button):
+
+```json
+[{ "name": "ボタン「主ボタン」（buttonClass / primary）", "file": "src/components/ui.tsx" }]
+```
 
 ## What a note keeps
 
@@ -585,6 +621,19 @@ drop table public.dev_users;
 ```
 
 ## Checks
+
+```sh
+node --import ./scripts/register-src-alias.mjs scripts/verify-catalog.mts
+node --import ./scripts/register-src-alias.mjs scripts/verify-catalog-browser.mts [base URL] [--engine chromium|webkit]
+```
+
+The first (no browser, under a second) fails when a shared component or an
+export of `ui.tsx` is neither in the catalog nor among its exceptions, and
+when an entry names something that is gone. The second wants a build with a
+stand-in Supabase (see its header): who gets the page, every variant drawn,
+every control pressed with nothing saved or sent, the search, addresses and
+copied names, one live thing at a time, a note's names, and 320 px. CI runs
+both in its `check` job.
 
 ```sh
 node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts

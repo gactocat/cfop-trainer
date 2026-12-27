@@ -102,7 +102,10 @@ never sees another or a bare key when they come late or not at all), and
 `verify-offline-pages.mts` (after one page opened online, in Chromium and
 WebKit: offline a new tab opens the top page, the timers, the lists and the
 random practices and they work, a deploy in between never mixing two builds;
-what is fetched for it, and when).
+what is fetched for it, and when). On a build with a stand-in Supabase the
+`check` job also runs `verify-catalog-browser.mts` (the component catalog: who
+gets it, every variant drawn and pressed with nothing saved, and a note's
+names, in Chromium and WebKit).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -181,6 +184,11 @@ nothing on this machine from a fault of the app.
   icon's and an F2L case's in line, both on purpose:
   after a change to the look, the colours or the angle, make them again
   (`scripts/make-share-cube.mts`, `docs/solve.md`).
+- `src/app/components/`, `components/ComponentCatalog.tsx`, `components/catalog/` —
+  the component catalog (`/components`, developers only, from the admin
+  console): the app's own parts with sample data, each with its Japanese and
+  code name, variants, rule and screens (`parts.ts` is the list). A note there
+  carries the names. See `docs/dev-mode.md`, Component catalog.
 - `src/hooks/` — React hooks that wrap a store (`useAlgorithms`,
   `useF2LAlgorithms`, `use*RandomSelection`, `use*RandomSolves`, settings
   toggles) plus `useSpacebar` and `useMounted`.
@@ -415,6 +423,10 @@ nothing on this machine from a fault of the app.
   list's `ListTools`), so it scrolls away with it. While a label's cases are
   chosen, a bar in the label menu's place (`LabelPickingBar`: name, count,
   Done) stays in sight under the header, never in it, and Random is hidden.
+- A new or changed shared part gets its entry in the component catalog
+  (`components/catalog/`) in the same commit, or a reason in `NOT_SHOWN`
+  (`scripts/verify-catalog.mts` checks it). Call parts by the catalog's names
+  in requests, commits and replies.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.

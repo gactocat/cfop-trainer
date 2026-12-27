@@ -62,6 +62,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-reports.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-sample-data.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-catalog.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline, the flat cube without WebGL, where a hold starts the timer, the Stats page's records, the one look of guiding text and labels on cases against the built app
@@ -84,6 +85,16 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-stats-records.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-guide-text.mts http://localhost:3000
           node scripts/verify-case-labels.mts http://localhost:3000
+      - name: Verify the component catalog, which only a developer's account opens, on a build with a stand-in Supabase
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
+        run: |
+          npm run build
+          npm start -- -p 3100 > /tmp/next-catalog.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3100/components && break; sleep 1; done
+          curl -sf -o /dev/null http://localhost:3100/components || { cat /tmp/next-catalog.log; exit 1; }
+          node --import ./scripts/register-src-alias.mjs scripts/verify-catalog-browser.mts http://localhost:3100
       - run: npm run build:ios:web
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
 
