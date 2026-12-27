@@ -42,7 +42,7 @@ import { Figure, Figures } from '../Figure';
 import { ScrambleMoves, TimerHead } from '../SolveScreens';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, NextIcon, Panel, primaryIconButtonClass, Segmented, Select, NOTICE_TEXT } from '../ui';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -319,7 +319,7 @@ function RepeatScreens() {
             </div>
           ) : track ? (
             <CubeProgress track={track} onGoOn={() => setTrack(goOnTrack(track))} onRestart={() => setTrack(startTrack(target.algorithm, frame, reps))} />
-          ) : <p className="text-sm text-rose-700 dark:text-rose-300">{t('drills.reps.unreadable')}</p>
+          ) : <p className={`text-sm ${ERROR_TEXT}`}>{t('drills.reps.unreadable')}</p>
         ) : (
           <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
             className="flex w-full cursor-pointer touch-none flex-col items-center gap-1 select-none">
@@ -352,7 +352,7 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
       <div className="flex min-h-10 flex-col items-center justify-center gap-2 text-center text-sm">
         {track.broken ? (
           <>
-            <p className="text-rose-700 dark:text-rose-300">{t('drills.reps.mistake', { n: track.done.length + 1 })}</p>
+            <p className={ERROR_TEXT}>{t('drills.reps.mistake', { n: track.done.length + 1 })}</p>
             <div className="flex gap-2">
               <button data-ui="RepeatDrill.goOn" type="button" onClick={onGoOn} className={buttonClass('primary', 'sm')}>{t('drills.reps.goOn')}</button>
               <button data-ui="RepeatDrill.restart" type="button" onClick={onRestart} className={buttonClass('secondary', 'sm')}>{t('drills.restart')}</button>
@@ -416,7 +416,7 @@ function RepRows({ reading, labels }: { reading: RepReading; labels: readonly st
                 {rep.stops.map((stop) => (
                   <span key={stop.before} className="absolute inset-y-0.5 flex items-start justify-center rounded-sm bg-rose-500/15 dark:bg-rose-400/20"
                     style={{ left: `${x(stop.at)}%`, width: `${Math.max(1, x(stop.at + stop.ms) - x(stop.at))}%` }}>
-                    <span translate="no" className="-mt-0.5 truncate font-mono text-[10px] font-semibold text-rose-700 dark:text-rose-300">{labels[stop.before]}</span>
+                    <span translate="no" className={`-mt-0.5 truncate font-mono text-[10px] font-semibold ${ERROR_TEXT}`}>{labels[stop.before]}</span>
                   </span>
                 ))}
                 <span className="absolute top-[60%] right-0 left-0 h-px bg-zinc-300 dark:bg-zinc-700" />
@@ -464,7 +464,7 @@ function StopsByMove({ reading, labels }: { reading: RepReading; labels: readonl
             <span key={i} className="flex min-w-8 flex-col items-center rounded-md border border-zinc-200 px-1 py-0.5 dark:border-zinc-700">
               <span translate="no" className="font-mono text-xs font-semibold text-body">{label}</span>
               <span className={`font-mono text-[11px] tabular-nums ${n === 0 ? 'text-zinc-400 dark:text-zinc-500'
-                : n >= Math.max(2, clean / 2) ? 'font-semibold text-rose-700 dark:text-rose-300' : NOTICE_TEXT}`}>
+                : n >= Math.max(2, clean / 2) ? `font-semibold ${ERROR_TEXT}` : NOTICE_TEXT}`}>
                 {n}
               </span>
             </span>

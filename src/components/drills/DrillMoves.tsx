@@ -8,7 +8,7 @@ import { isTwoLayerStage } from '@/lib/solve/cfop-split';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from '../CubeColourMark';
 import { STAGE_LABEL } from '../SolveStages';
-import { ChevronIcon, MarkChip, TOUCH_TARGET } from '../ui';
+import { ChevronIcon, ERROR_TEXT, MarkChip, TOUCH_TARGET } from '../ui';
 import { BeatDot, MISSED_BEAT } from './DrillCharts';
 import { StopCube } from './StopCube';
 
@@ -86,7 +86,7 @@ function PairName({ part, colours }: { part: DrillPart; colours: StageColours })
 }
 
 /** A stop's seconds on the line's shade. */
-const STOP = 'inline-flex h-5 items-center rounded-sm bg-rose-500/15 px-1 font-mono text-xs font-semibold tabular-nums text-rose-700 sm:h-6 sm:px-1.5 sm:text-sm dark:bg-rose-400/20 dark:text-rose-300';
+const STOP = `inline-flex h-5 items-center rounded-sm bg-rose-500/15 px-1 font-mono text-xs font-semibold tabular-nums sm:h-6 sm:px-1.5 sm:text-sm dark:bg-rose-400/20 ${ERROR_TEXT}`;
 
 /** A stop among the moves: a button that shows its cube, told by its chevron, turned up while it does. */
 function Stop({ ms, open, controls, onPress }: { ms: number; open: boolean; controls: string; onPress: (() => void) | null }) {

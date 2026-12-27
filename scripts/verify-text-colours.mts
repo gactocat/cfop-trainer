@@ -79,16 +79,6 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}PracticeResult.tsx`, ['text-amber-700/80', 'dark:text-amber-300/80'], 'moves not in the algorithm, but for the one the replay is at: NOTICE_TEXT, quieter'],
   [`${C}ReportCharts.tsx`, ['text-rose-600', 'dark:text-rose-400'], 'a change for the worse'],
   [`${C}ReportCharts.tsx`, ['text-emerald-700', 'dark:text-emerald-400'], 'a change for the better, 11 px small: GOOD_TEXT, darker in light'],
-  // Mistakes in a shade of their own
-  [`${C}drills/AlgRepeatDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a wrong turn'],
-  [`${C}drills/AlgRepeatDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a stop, on the line'],
-  [`${C}drills/AlgRepeatDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a move with many stops'],
-  [`${C}drills/AlgRepeatDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'an algorithm that cannot be read'],
-  [`${C}drills/AufDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a wrong answer'],
-  [`${C}drills/CrossDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a cross not made'],
-  [`${C}drills/DrillMoves.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a stop, on its tint'],
-  [`${C}drills/F2LSlotsDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a wrong pair'],
-  [`${C}drills/PllTwoSideDrill.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a wrong answer'],
   // What the developer's cube monitor tells apart, and the colours a user gives a label
   [`${C}CubeMonitor.tsx`, ['text-sky-700', 'dark:text-sky-300'], 'a turn read as a slice'],
   [`${C}CubeMonitor.tsx`, ['text-sky-700', 'dark:text-sky-300'], 'its tag'],

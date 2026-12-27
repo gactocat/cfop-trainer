@@ -32,7 +32,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -281,7 +281,7 @@ function Feedback({ answer, next }: { answer: Answer | null; next: ReactNode }) 
         </span>
       ) : (
         <>
-          <span className="text-rose-700 dark:text-rose-300">
+          <span className={ERROR_TEXT}>
             {answer.turned !== undefined && t(answer.turned ? 'drills.twoSide.turned' : 'drills.twoSide.notRead', { name: answer.turned ? name(answer.turned) : '' })}
             {answer.turned !== undefined && ' · '}
             {t('drills.twoSide.wrong', { name: name(attempt.caseId) })}

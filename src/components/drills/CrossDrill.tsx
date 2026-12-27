@@ -42,7 +42,7 @@ import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
 import { TimerDigits } from '../TimerDigits';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, iconButtonClass, Loader, NextIcon, Panel, PlayIcon, primaryIconButtonClass, Segmented, StopIcon, Switch, NOTICE_TEXT } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { ColumnChart, RowChart, type KeyItem, type Row } from './CrossDrillCharts';
 import { DrillResultGuide, DrillUseGuide, GUIDED_ROOM, USE_GUIDES } from './DrillGuide';
@@ -501,7 +501,7 @@ function AttemptResult({ result, drill, action }: { result: Result; drill: Drill
   const over = attempt.solved && attempt.moves !== undefined && attempt.fewest !== undefined ? attempt.moves - attempt.fewest : null;
   const best = easiest(fewest, colours);
   const verdict = attempt.solved ? 'drills.cross.verdict.solved' : attempt.broke ? 'drills.cross.verdict.broke' : 'drills.cross.verdict.missed';
-  const tone = attempt.solved ? DONE_TEXT : attempt.broke ? NOTICE_TEXT : 'text-rose-700 dark:text-rose-300';
+  const tone = attempt.solved ? DONE_TEXT : attempt.broke ? NOTICE_TEXT : ERROR_TEXT;
   const choseLonger = drill === 'neutral' && attempt.way === 'choose' && attempt.colour && best.count !== null && attempt.fewest !== undefined && attempt.fewest > best.count;
   const time = (ms: number) => formatSolveTime(ms);
   return (

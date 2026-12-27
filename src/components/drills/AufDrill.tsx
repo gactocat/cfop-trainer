@@ -34,7 +34,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -300,7 +300,7 @@ function QuizFeedback({ question, answer, next }: { question: AufQuestion | null
         </span>
       ) : (
         <>
-          <span className="text-rose-700 dark:text-rose-300">{t('drills.auf.wrong', { auf: right })}</span>
+          <span className={ERROR_TEXT}>{t('drills.auf.wrong', { auf: right })}</span>
           {next}
         </>
       ))}
