@@ -444,6 +444,7 @@ export const en = {
   "reports.cube.cut": "{shown} of {total} listed",
   "reports.cube.more": "Show {count} more",
   'helpTexts.title': 'Help texts',
+  'catalog.title': 'Components',
   'helpTexts.count': 'Every (i) in the app, {count} texts. Their messages are help.<id> in src/i18n/messages.en.ts.',
   'helpTexts.source': 'Source',
   'helpTexts.request': 'Request a change',
@@ -1376,7 +1377,7 @@ export const en = {
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
 
-const DEV_PREFIXES = ['devMode.', 'devNotes.', 'devInquiries.', 'helpTexts.', 'smartCube.test.', 'help.dev.', 'cubeMonitor.', 'drills.'] as const;
+const DEV_PREFIXES = ['devMode.', 'devNotes.', 'devInquiries.', 'helpTexts.', 'smartCube.test.', 'help.dev.', 'cubeMonitor.', 'catalog.', 'drills.'] as const;
 type DevKey = Extract<MessageKey, `${(typeof DEV_PREFIXES)[number]}${string}`>;
 /** A language that leaves developer-mode text in English. */
 export type TranslatedMessages = Record<Exclude<MessageKey, DevKey>, string>;

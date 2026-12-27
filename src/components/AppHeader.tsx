@@ -92,6 +92,7 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   if (first === 'reports' && id === 'release') return { title: t('reports.title'), up: { href: '/reports?tab=releases', label: t('reports.releases') } };
   if (first === 'reports') return { title: t('reports.title'), up: id ? { href: '/reports', label: t('reports.title') } : adminConsole };
   if (first === 'help-texts') return { title: t('helpTexts.title'), up: adminConsole };
+  if (first === 'components') return { title: t('catalog.title'), up: adminConsole };
   if (first === 'cube-monitor') return { title: t('cubeMonitor.title'), up: adminConsole };
   // The drills (developer mode only for now) are opened from the top page.
   if (first === 'drills' && id === 'f2l-lookahead') return { title: t('drills.lookahead.title'), up: home };

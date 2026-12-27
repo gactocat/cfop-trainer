@@ -30,6 +30,7 @@ import { BusyLabel, buttonClass, ChevronIcon, Icon, Select, SettingRow, Settings
 const DEV_MODE_ICON = <Icon><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></Icon>;
 const DEV_NOTES_ICON = <Icon><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z" /><path d="M15 3v6h6" /></Icon>;
 const HELP_TEXTS_ICON = <Icon><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></Icon>;
+const CATALOG_ICON = <Icon><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M17 13.5v7M13.5 17h7" /></Icon>;
 const DEV_CUBE_ICON = (
   <Icon>
     <path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />
@@ -177,6 +178,12 @@ function DevModeSettings() {
         className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
         {rowIcon(HELP_TEXTS_ICON)}
         <span className="min-w-0 flex-1 text-sm font-medium">{t('helpTexts.title')}</span>
+        <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
+      </Link>
+      <Link href="/components" data-ui="DevModeSettings.catalog"
+        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+        {rowIcon(CATALOG_ICON)}
+        <span className="min-w-0 flex-1 text-sm font-medium">{t('catalog.title')}</span>
         <ChevronIcon className="size-4 text-zinc-400 dark:text-zinc-500" />
       </Link>
       {enabled && (

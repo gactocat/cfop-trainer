@@ -1,0 +1,713 @@
+// The component catalog's list (/components, docs/dev-mode.md): each shared
+// part's names, what it is for, its variants and where it is. Data alone, so
+// scripts/verify-catalog.mts reads it in Node; what is drawn for each variant
+// is in basics.tsx, controls.tsx, surfaces.tsx, words.tsx, cube.tsx and
+// records.tsx, typed by this list (a variant without a specimen is a type
+// error). Read by developers only and kept out of the app's words, which every
+// visitor fetches: Japanese, and English in every other language.
+
+/** Japanese, English. */
+export type Say = readonly [ja: string, en: string];
+
+export type GroupId = 'basics' | 'controls' | 'surfaces' | 'words' | 'cube' | 'records';
+
+export const GROUPS: Record<GroupId, Say> = {
+  basics: ['基礎', 'Basics'],
+  controls: ['操作', 'Controls'],
+  surfaces: ['入れ物', 'Surfaces'],
+  words: ['文字', 'Words'],
+  cube: ['キューブ', 'Cube'],
+  records: ['記録と結果', 'Records and results'],
+};
+
+/** The screens a part's "where" leads to. */
+export const SCREENS = {
+  home: { name: ['トップ', 'Top page'], href: '/' },
+  pll: { name: ['PLL の一覧', 'PLL list'], href: '/pll' },
+  oll: { name: ['OLL の一覧', 'OLL list'], href: '/oll' },
+  f2l: { name: ['F2L の一覧', 'F2L list'], href: '/f2l' },
+  case: { name: ['ケースのページ', 'Case page'], href: '/pll/T' },
+  random: { name: ['ランダム練習', 'Random practice'], href: '/pll/random' },
+  solve: { name: ['Full Solve', 'Full Solve'], href: '/solve/cfop' },
+  cross: { name: ['Cross', 'Cross'], href: '/solve/cross' },
+  records: { name: ['記録', 'Records'], href: '/solve/cfop/records' },
+  stats: { name: ['統計', 'Stats'], href: '/stats' },
+  account: { name: ['アカウント', 'Account'], href: '/account' },
+  contact: { name: ['お問い合わせ', 'Contact'], href: '/contact' },
+  support: { name: ['サポート', 'Support'], href: '/support' },
+  console: { name: ['管理画面', 'Admin console'], href: '/console' },
+  helpTexts: { name: ['説明一覧', 'Help texts'], href: '/help-texts' },
+  auf: { name: ['AUF ドリル', 'AUF drill'], href: '/drills/auf' },
+  reps: { name: ['繰り返しドリル', 'Repeat drill'], href: '/drills/alg-repeat' },
+  slots: { name: ['スロットのドリル', 'Slots drill'], href: '/drills/f2l-slots' },
+} as const satisfies Record<string, { name: Say; href: string }>;
+export type ScreenId = keyof typeof SCREENS;
+
+export interface CatalogPart {
+  group: GroupId;
+  name: Say;
+  /** The exports it shows (components, or the functions and class names they are made with). The first is what it is called in the source. */
+  code: readonly string[];
+  /** Its `data-ui` marks. */
+  ui?: readonly string[];
+  /** Where the first of `code` is. */
+  file: string;
+  /** What it is for, and when to use it rather than its neighbour. */
+  use: Say;
+  /** The rule it follows (AGENTS.md, docs/). */
+  rule?: Say;
+  where: readonly ScreenId[];
+  /** Each variant's or state's name in Japanese, by its name in English (and in the source, where it has one). */
+  variants: Readonly<Record<string, string>>;
+  /** Drawn as wide as the page: every variant, or these. */
+  wide?: true | readonly string[];
+  /** Wide ones two in a row where there is room. */
+  pairs?: true;
+}
+
+const UI = 'src/components/ui.tsx';
+
+export const PARTS = {
+  // --- Basics
+  'text-colour': {
+    group: 'basics', name: ['文字の色', 'Text colour'],
+    code: ['GOOD_TEXT', 'BAD_TEXT', 'RECOGNITION_TEXT'], file: 'src/components/SolveEvaluation.tsx',
+    use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
+    rule: ['色は意味だけを表す。押せることは色ではなく形で示す。', 'Colour carries meaning only; what can be pressed is told by its shape.'],
+    where: ['solve', 'records', 'stats'],
+    variants: { body: '本文', secondary: '補助', faint: '控えめ', good: '良い（緑）', bad: '悪い（オレンジ）', hint: 'ヒント・注意（アンバー）', error: 'エラー・削除（赤）', recognition: '認識の時間（空色）' },
+  },
+  'surface-colour': {
+    group: 'basics', name: ['面の色', 'Surface colour'],
+    code: ['bg-surface', 'bg-surface-inset'], file: 'src/app/globals.css',
+    use: ['重なる面を 1 段ずつ変える色。', 'Nested surfaces, a step apart.'],
+    rule: ['新しいカードやパネルは自前の白や黒でなくこの色を使う。', 'A new card or panel takes these, not a white or black of its own.'],
+    where: ['home', 'solve'],
+    variants: { page: 'ページの地', 'surface-inset': 'パネルの面', surface: 'カードの面', primary: '主ボタンの緑' },
+  },
+  'sticker-colour': {
+    group: 'basics', name: ['ステッカーの色', 'Sticker colour'],
+    code: ['STICKER_COLOURS'], file: 'src/lib/cube-colors.ts',
+    use: ['図と 3D キューブで共通の 6 色。', 'The six colours, the same in figures and 3D cubes.'],
+    where: ['pll', 'solve'],
+    variants: { white: '白', yellow: '黄', green: '緑', blue: '青', red: '赤', orange: 'オレンジ' },
+  },
+  'stage-colour': {
+    group: 'basics', name: ['ステージの色', 'Stage colour'],
+    code: ['StageMark'], file: 'src/components/SolveStages.tsx',
+    use: ['ステージ名の前に置く色の印。帯とタイムラインも同じ色。', 'The mark before a stage’s name; bars and timelines use the same colours.'],
+    where: ['solve', 'stats'],
+    variants: { cross: 'Cross', f2l1: 'F2L 1', f2l2: 'F2L 2', f2l3: 'F2L 3', f2l4: 'F2L 4', oll: 'OLL', pll: 'PLL', faint: '薄い', tall: '縦長' },
+  },
+  'text-size': {
+    group: 'basics', name: ['文字の大きさ', 'Text size'],
+    code: ['text-*'], file: 'src/app/globals.css',
+    use: ['小さい順。画面の大きい時間だけは「タイマーの数字」。', 'Smallest first; the big times are Timer digits.'],
+    where: ['home', 'records'],
+    variants: { '10px': '札・目盛り（10 px）', '11px': '小見出し・行の補足（11 px）', 'text-xs': '補足（12 px）', '13px': 'ボタン（13 px）', 'text-sm': '本文・見出し（14 px）', 'text-base': '画面名（16 px）', 'text-lg': '画面名（広い画面、18 px）', 'text-2xl': '入口のタイル（24 px）' },
+  },
+  corner: {
+    group: 'basics', name: ['角丸', 'Corner'],
+    code: ['rounded-*'], file: 'src/app/globals.css',
+    use: ['面が大きいほど丸い。', 'The larger the surface, the rounder.'],
+    where: ['home', 'solve'],
+    variants: { rounded: '札（4 px）', 'rounded-md': 'ボタン・入力欄（6 px）', 'rounded-lg': '切り替え・吹き出し（8 px）', 'rounded-xl': 'カード・メニュー（12 px）', 'rounded-2xl': 'パネル（16 px）', 'rounded-full': '丸ボタン・帯' },
+  },
+  height: {
+    group: 'basics', name: ['高さ', 'Height'],
+    code: ['h-*'], file: UI,
+    use: ['1 行に並ぶ部品の高さ。', 'How tall the parts of a row are.'],
+    rule: ['指で押す所は見た目が低くても 44 px で受ける。', 'A finger’s press is taken over 44 px, however low the part is drawn.'],
+    where: ['pll', 'solve'],
+    variants: { '18px': '札（18 px）', '28px': '小さいボタン（28 px）', '32px': 'ボタン・プルダウン（32 px）', '44px': '大きいボタン（44 px）', '56px': '設定の行（56 px）' },
+  },
+  spacing: {
+    group: 'basics', name: ['余白', 'Spacing'],
+    code: ['gap-*'], file: 'src/app/globals.css',
+    use: ['間の広さと、使う所。', 'How wide the gaps are, and where.'],
+    where: ['home', 'pll'],
+    variants: { '6px': 'アイコンと文字（6 px）', '8px': 'ボタンどうし・カードの間（スマホ、8 px）', '12px': 'カードの間（広い画面、12 px）', '16px': 'パネルの内側・区画の間（スマホ、16 px）', '24px': '区画の間（広い画面、24 px）', '32px': '一覧の分類の間（32 px）' },
+  },
+  icon: {
+    group: 'basics', name: ['アイコン', 'Icon'],
+    code: ['Icon', 'CloseIcon', 'EditIcon', 'DeleteIcon', 'StarIcon', 'StopwatchIcon', 'AlgorithmsIcon', 'CubeIcon', 'SmartCubeIcon', 'GearIcon', 'PlayIcon', 'StopIcon', 'PauseIcon', 'ReplayIcon', 'SkipIcon', 'NextIcon', 'NeighbourIcon', 'ChevronIcon', 'SlipIcon', 'CopyIcon', 'ShuffleIcon', 'SelectIcon', 'StatsIcon', 'RecordsIcon', 'BOOK_ICON', 'SECTION_ICON'],
+    file: UI,
+    use: ['線の太さと大きさをそろえた絵。名前で指せる。', 'Drawings of one line and size, each with a name.'],
+    rule: ['前後のアイコンは隣の項目へ移るリンクだけに使う。', 'NeighbourIcon is for links to an item’s neighbours only.'],
+    where: ['home', 'case', 'solve'],
+    variants: {
+      close: '閉じる', edit: '鉛筆', delete: 'ごみ箱', 'star-off': '星（なし）', 'star-on': '星（付き）', copy: 'コピー', gear: '歯車', chevron: '矢印（進む）',
+      previous: '前へ', next: '次へ', 'next-arrow': '矢印（次）', play: '再生', pause: '一時停止', stop: '停止', replay: 'もう一度', skip: '端まで', shuffle: 'シャッフル', select: 'ケースを選ぶ',
+      stopwatch: 'ストップウォッチ', algorithms: 'アルゴリズム', cube: 'キューブ', 'smart-cube': 'スマートキューブ', drills: 'ドリル', stats: '統計', records: '記録', book: '本', slip: '無駄な手',
+    },
+  },
+  brand: {
+    group: 'basics', name: ['アプリの名前', 'App name'],
+    code: ['BrandStack'], ui: ['AppHeader.logo'], file: 'src/components/BrandName.tsx',
+    use: ['CFOP の下に Trainer。横のアイコンと同じ高さに組む。', 'CFOP over Trainer, as tall as the icon beside it.'],
+    where: ['home', 'pll'],
+    variants: { header: 'ヘッダー', home: 'トップ' },
+  },
+  loader: {
+    group: 'basics', name: ['読み込み中の印', 'Loader'],
+    code: ['Loader', 'LoaderArea', 'BusyLabel'], file: UI,
+    use: ['待つ間に出す。ボタンの中では文字と入れ替わり、幅は変わらない。', 'Shown while waiting; in a button it takes the words’ place and the width stays.'],
+    where: ['solve', 'records'],
+    variants: { small: '小', normal: '標準', area: '場所の中央', busy: 'ボタンの中' },
+    wide: ['area'],
+  },
+
+  // --- Controls
+  button: {
+    group: 'controls', name: ['ボタン', 'Button'],
+    code: ['buttonClass'], file: UI,
+    use: ['言葉のあるボタン。主ボタンは 1 か所に 1 つ、並ぶ操作は副ボタン、行の中は枠なし。', 'A button with words: one primary per place, secondary beside it, ghost within a row.'],
+    rule: ['緑の塗りは主ボタンだけ。', 'The green fill is the primary button’s alone.'],
+    where: ['pll', 'solve', 'account'],
+    variants: {
+      primary: '主ボタン', secondary: '副ボタン', ghost: '枠なし', ghostAccent: '枠なし（緑）', ghostDanger: '枠なし（削除）', danger: '削除', pressed: '押したまま', narrowed: '絞り込み中', google: 'Google', apple: 'Apple',
+      sm: '小（28 px）', lg: '大（44 px）', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
+    },
+  },
+  'icon-button': {
+    group: 'controls', name: ['アイコンボタン', 'Icon button'],
+    code: ['iconButtonClass'], file: UI,
+    use: ['絵だけのボタン。ヘッダーや単独では枠あり、行やカードの中では枠なし。', 'A button that is only an icon: outlined in the header or alone, ghost within a row or card.'],
+    where: ['pll', 'case', 'records'],
+    variants: { outline: '枠あり', ghost: '枠なし', ghostAccent: '枠なし（緑）', ghostStarred: '星付き', pressed: 'オン', sm: '小（28 px）', disabled: '押せない' },
+  },
+  'icon-group': {
+    group: 'controls', name: ['アイコンの束', 'Icon group'],
+    code: ['ICON_GROUP', 'groupedIconButtonClass', 'primaryIconButtonClass'], ui: ['SideStrip.nav'], file: UI,
+    use: ['iPhone Duo の横の帯に縦に並ぶボタン。ほかの端末ではヘッダーに出る。', 'The buttons down iPhone Duo’s side strip; in the header everywhere else.'],
+    where: ['pll', 'solve'],
+    variants: { group: '束', pressed: 'オン', primary: '主ボタン' },
+  },
+  link: {
+    group: 'controls', name: ['文中のリンク', 'Text link'],
+    code: ['LINK'], file: UI,
+    use: ['文の中や設定の下で動く言葉。文の外ならボタンにする。', 'A word that acts in running text; outside it, use a button.'],
+    rule: ['文中や末尾のリンクには下線を付ける。', 'A link in running text or at a page’s foot is underlined.'],
+    where: ['support', 'contact'],
+    variants: { underlined: '下線あり', plain: '下線なし', disabled: '押せない' },
+  },
+  copy: {
+    group: 'controls', name: ['コピー', 'Copy'],
+    code: ['CopyButton', 'CopyText'], ui: ['CopyText'], file: UI,
+    use: ['ボタンだけの形と、写す文字ごと囲んだ形。', 'The button alone, or with the text it copies.'],
+    where: ['solve', 'account'],
+    variants: { button: 'ボタン', text: '文字と一緒', long: '長い文字' },
+    wide: ['text', 'long'],
+  },
+  segmented: {
+    group: 'controls', name: ['切り替え', 'Segmented'],
+    code: ['Segmented'], ui: ['Segmented'], file: UI,
+    use: ['少ない選択肢から 1 つ。全部を並べて見せる。多い時はプルダウン、オンとオフはスイッチ。', 'One of a few, all in sight; Select for a longer list, Switch for on and off.'],
+    rule: ['選択中は浮いた面。緑では塗らない。', 'The chosen one is a raised white pill, never the green fill.'],
+    where: ['home', 'stats', 'case'],
+    variants: { normal: '標準', icons: 'アイコンだけ', mono: '手順（等幅）', swatches: '色', vertical: '縦並び', none: '未選択', disabled: '一部押せない' },
+    wide: ['vertical'],
+  },
+  select: {
+    group: 'controls', name: ['プルダウン', 'Select'],
+    code: ['Select'], ui: ['Select'], file: UI,
+    use: ['並べきれない選択肢から 1 つ（言語など）。開くと端末の一覧が出る。', 'One of a list too long to show; opens the device’s own list.'],
+    where: ['home', 'solve'],
+    variants: { normal: '標準', placeholder: '未選択', disabled: '押せない', long: '長い文字' },
+  },
+  switch: {
+    group: 'controls', name: ['スイッチ', 'Switch'],
+    code: ['Switch'], ui: ['Switch'], file: UI,
+    use: ['オンとオフ。すぐ効く設定に使う。', 'On or off, taking effect at once.'],
+    where: ['solve', 'random', 'console'],
+    variants: { on: 'オン', off: 'オフ', disabled: '押せない' },
+  },
+  slider: {
+    group: 'controls', name: ['スライダー', 'Slider'],
+    code: ['Slider'], ui: ['Slider'], file: UI,
+    use: ['順に並んだ値から 1 つ。値は右に出る。', 'One of values in order, written at its right.'],
+    where: ['solve', 'console'],
+    variants: { stops: '目盛りあり', many: '目盛りなし（値が多い）', disabled: '押せない' },
+  },
+  checkbox: {
+    group: 'controls', name: ['チェックの箱', 'Tick box'],
+    code: ['Tick'], file: 'src/components/CaseLabelMenus.tsx',
+    use: ['いくつでも選べる時の箱。行やカード全体が押せる。', 'Where any number can be chosen; the whole row or card is pressed.'],
+    where: ['pll', 'case'],
+    variants: { on: 'オン', off: 'オフ' },
+  },
+  input: {
+    group: 'controls', name: ['入力欄', 'Input'],
+    code: ['INPUT', 'INPUT_SM', 'TEXTAREA'], file: UI,
+    use: ['文字を打つ所。小は開発者の画面だけ。', 'Where words are typed; the small one is in developers’ screens only.'],
+    where: ['account', 'contact', 'case'],
+    variants: { empty: '空', filled: '入力済み', disabled: '押せない', small: '小', textarea: '複数行' },
+    wide: ['textarea'],
+  },
+  'label-menu': {
+    group: 'controls', name: ['表示するケースのメニュー', 'Show label menu'],
+    code: ['ShowLabelMenu'], ui: ['ShowLabelMenu.button', 'ShowLabelMenu'], file: 'src/components/CaseLabelMenus.tsx',
+    use: ['一覧に出すケースをラベルで選ぶ。押すとメニューが開く。', 'Chooses the cases a list shows by label; opens a menu.'],
+    where: ['pll', 'oll', 'f2l'],
+    variants: { all: 'すべて', label: 'ラベルで絞り込み', long: '長いラベル名' },
+  },
+  'label-button': {
+    group: 'controls', name: ['ラベルを付けるボタン', 'Label button'],
+    code: ['CaseLabelButton'], ui: ['CaseLabelButton', 'CaseLabelMenu'], file: 'src/components/CaseLabelMenus.tsx',
+    use: ['ケースのページで、そのケースのラベルを見て変える。', 'On a case’s page: its labels, and the menu that changes them.'],
+    where: ['case'],
+    variants: { normal: '標準' },
+  },
+  swatches: {
+    group: 'controls', name: ['色選び', 'Swatches'],
+    code: ['Swatches'], ui: ['Swatches'], file: 'src/components/SolveSettings.tsx',
+    use: ['キューブの 6 色から 1 つ。設定の中で使う。', 'One of the cube’s six colours, in the settings.'],
+    rule: ['選択中は濃い輪で囲む。', 'The chosen one has a dark ring.'],
+    where: ['solve', 'random'],
+    variants: { normal: '標準', narrowed: '一部選べない', disabled: '押せない' },
+  },
+  steps: {
+    group: 'controls', name: ['コマ送り', 'Step buttons'],
+    code: ['StepButtons'], ui: ['StepButtons'], file: 'src/components/CubeSteps.tsx',
+    use: ['キューブを 1 手ずつ進めて戻す。', 'Steps a cube through its moves.'],
+    where: ['case', 'solve'],
+    variants: { normal: '標準', play: '再生付き', quiet: '枠なし', start: '最初（戻れない）' },
+  },
+  'replay-speed': {
+    group: 'controls', name: ['再生の速さ', 'Replay speed'],
+    code: ['ReplaySpeedControl'], ui: ['ReplaySpeed', 'ReplaySpeed.bubble'], file: 'src/components/ReplaySpeed.tsx',
+    use: ['再生の速さ。押すと縦のスライダーが出る。', 'How fast a replay plays; opens a slider.'],
+    where: ['solve', 'random'],
+    variants: { normal: '標準' },
+  },
+  penalty: {
+    group: 'controls', name: ['ペナルティー', 'Penalty buttons'],
+    code: ['PenaltyButtons'], ui: ['PenaltyButtons'], file: 'src/components/SolvePenalty.tsx',
+    use: ['結果に +2 か DNF を付けて外す。', 'Puts +2 or DNF on a result, and takes it off.'],
+    where: ['solve'],
+    variants: { none: 'なし', plus2: '+2', dnf: 'DNF' },
+  },
+  favourite: {
+    group: 'controls', name: ['お気に入りの星', 'Favourite star'],
+    code: ['FavoriteButton'], ui: ['FavoriteButton'], file: 'src/components/SolvePenalty.tsx',
+    use: ['ソルブをお気に入りにする。', 'Stars a solve.'],
+    where: ['records'],
+    variants: { off: 'なし', on: '付き' },
+  },
+  share: {
+    group: 'controls', name: ['共有ボタン', 'Share button'],
+    code: ['ShareButton', 'PracticeShareButton'], ui: ['SolveShare.button'], file: 'src/components/SolveShare.tsx',
+    use: ['結果の画像とリンクを共有する。', 'Shares a result’s image and link.'],
+    where: ['solve', 'random'],
+    variants: { normal: '標準', sm: '小' },
+  },
+  'cube-connection': {
+    group: 'controls', name: ['キューブの接続', 'Cube connection'],
+    code: ['CubeConnection'], ui: ['CubeConnection'], file: 'src/components/SolveToolbar.tsx',
+    use: ['スマートキューブをつなぐ。つながると名前と電池に変わる。', 'Connects a smart cube; then its name and battery.'],
+    where: ['solve', 'random', 'auf'],
+    variants: { now: '今の状態' },
+  },
+
+  // --- Surfaces
+  header: {
+    group: 'surfaces', name: ['ヘッダー', 'Header'],
+    code: ['AppHeader', 'HeaderPageLink'], ui: ['AppHeader', 'HeaderTitle'], file: 'src/components/AppHeader.tsx',
+    use: ['戻る、画面名、ロゴ、ほかの画面へのリンク。', 'Back, the screen’s name, the logo and links to other screens.'],
+    rule: ['今いる所と行ける所だけを置く。画面の中身を変える操作は、変わる物のすぐ上に置く。', 'Only where you are and where you can go; what changes the content sits right above it.'],
+    where: ['pll', 'case', 'solve'],
+    variants: { list: '一覧', case: 'ケースのページ', timer: 'タイマー' },
+    wide: true,
+  },
+  panel: {
+    group: 'surfaces', name: ['パネル', 'Panel'],
+    code: ['Panel'], ui: ['Panel'], file: UI,
+    use: ['名前のある区画。中にカードや行を置く。名前がいらなければカード。', 'A named section holding cards or rows; without a name, a card.'],
+    where: ['home', 'solve', 'stats'],
+    variants: { normal: '標準', info: '(i) 付き', action: '右にボタン', aside: '右に補足' },
+    pairs: true,
+    wide: true,
+  },
+  card: {
+    group: 'surfaces', name: ['カード', 'Card'],
+    code: ['CARD'], file: UI,
+    use: ['1 つのまとまり。パネルより 1 段明るい。', 'One thing of its own, a step lighter than a panel.'],
+    where: ['records', 'account'],
+    variants: { normal: '標準', 'in-panel': 'パネルの中' },
+    pairs: true,
+    wide: true,
+  },
+  settings: {
+    group: 'surfaces', name: ['設定の行', 'Setting row'],
+    code: ['SettingRow', 'SettingsGroup', 'DialogRow'], ui: ['SettingRow', 'SettingsGroup', 'DialogRow'], file: UI,
+    use: ['左に名前、右に操作。別の画面やダイアログを開く時は矢印の行。', 'A name and its control; a row with an arrow where it opens a dialog.'],
+    where: ['home', 'solve', 'console'],
+    variants: { switch: 'スイッチ', segmented: '切り替え', detail: '補足付き', stacked: '2 段', open: '開く行（矢印）', group: '行の束' },
+    pairs: true,
+    wide: true,
+  },
+  dialog: {
+    group: 'surfaces', name: ['ダイアログ', 'Dialog'],
+    code: ['AppModal', 'TitleBar'], ui: ['AppModal', 'TitleBar'], file: 'src/components/AppModal.tsx',
+    use: ['今の画面の上で済む用事。続けて見る物はページにする。', 'Something done over the screen; what is read or returned to is a page.'],
+    where: ['solve', 'account', 'home'],
+    variants: { normal: '標準', roomy: '少し広い', wide: '広い' },
+  },
+  menu: {
+    group: 'surfaces', name: ['一覧の上の行', 'Row above a list'],
+    code: ['ListTools'], ui: ['ListTools'], file: 'src/components/ListTools.tsx',
+    use: ['左に出すケースのメニュー、右に表示の設定。', 'What the list shows at the left, its display settings at the right.'],
+    where: ['pll', 'oll', 'f2l'],
+    variants: { normal: '標準', narrowed: '絞り込み中' },
+    wide: true,
+  },
+  'picking-bar': {
+    group: 'surfaces', name: ['ケースを選ぶ間のバー', 'Picking bar'],
+    code: ['LabelPickingBar'], ui: ['LabelPickingBar'], file: 'src/components/LabelPickingBar.tsx',
+    use: ['ラベルのケースを選ぶ間、一覧の上に出てヘッダーの下に残る。', 'In the menu’s place while a label’s cases are chosen; stays under the header.'],
+    rule: ['ヘッダーの中には置かない。出ている間はランダムを隠す。', 'Never in the header; Random is hidden meanwhile.'],
+    where: ['pll', 'oll', 'f2l'],
+    variants: { learning: '練習中', own: '自分のラベル', long: '長いラベル名' },
+    wide: true,
+  },
+  'guide-band': {
+    group: 'surfaces', name: ['使い方の帯', 'Guide band'],
+    code: ['GuideBand', 'DrillUseGuide', 'DrillResultGuide'], ui: ['DrillGuide'], file: 'src/components/GuideBand.tsx',
+    use: ['1 行の説明。押すと手順まで開く。', 'One line that opens to the steps.'],
+    where: ['auf', 'reps', 'slots'],
+    variants: { use: '使い方', result: '結果の読み方', 'one-line': '1 行に収める' },
+    pairs: true,
+    wide: true,
+  },
+  tile: {
+    group: 'surfaces', name: ['入口のタイル', 'Home tile'],
+    code: ['HomeTile'], ui: ['LandingPage.entry'], file: 'src/components/LandingPage.tsx',
+    use: ['トップから各画面へ入る。', 'The way into each screen from the top page.'],
+    where: ['home'],
+    variants: { solve: 'ソルブ', algorithms: 'アルゴリズム', wide: '横いっぱい' },
+    wide: ['wide'],
+  },
+  intro: {
+    group: 'surfaces', name: ['ページの紹介', 'Page intro'],
+    code: ['PageIntro'], ui: ['PageIntro'], file: 'src/components/PageIntro.tsx',
+    use: ['ページの終わりで、何のページかを数行で言う。', 'A page’s last panel: what the page is for.'],
+    where: ['home', 'pll', 'oll', 'f2l'],
+    variants: { normal: '標準' },
+    wide: true,
+  },
+  footer: {
+    group: 'surfaces', name: ['フッターのリンク', 'Footer links'],
+    code: ['PublicLinks'], ui: ['PublicLinks', 'AppFooter'], file: 'src/components/PublicLinks.tsx',
+    use: ['プライバシーとサポートへのリンク。', 'Links to the privacy policy and support.'],
+    where: ['home', 'account'],
+    variants: { normal: '標準' },
+  },
+
+  // --- Words
+  heading: {
+    group: 'words', name: ['見出し', 'Heading'],
+    code: ['LABEL'], file: UI,
+    use: ['分類の名前。パネルの名前は「パネル」。', 'A section’s name; a panel’s is Panel’s own.'],
+    where: ['pll', 'helpTexts', 'random'],
+    variants: { list: '一覧の分類', section: '開発者の画面の区画', label: '小見出し' },
+  },
+  guide: {
+    group: 'words', name: ['案内文', 'Guiding text'],
+    code: ['GUIDE', 'NoCases', 'StatusLine'], ui: ['NoCases', 'EmptyLabel', 'StatusLine'], file: UI,
+    use: ['次にすることか、まだ空の所に何が入るかを言う。', 'What to do now or next, or what will be in a place still empty.'],
+    rule: ['見た目は GUIDE の 1 つだけ。空の所では中央、ほかは左から。', 'One look, GUIDE: centred alone in an empty space, else from the left.'],
+    where: ['solve', 'pll', 'stats'],
+    variants: { left: '左から', empty: '空の所', status: '状態の行', 'no-cases': 'ケースがない' },
+    wide: ['empty', 'status', 'no-cases'],
+  },
+  info: {
+    group: 'words', name: ['説明の (i)', 'Info tip'],
+    code: ['InfoTip', 'HELP_BUBBLE', 'HelpBody'], ui: ['InfoTip', 'InfoTip.bubble'], file: 'src/components/InfoTip.tsx',
+    use: ['名前のすぐ後に置く。押すと説明の吹き出しが出る。', 'Right after a name; opens a bubble that explains it.'],
+    rule: ['それが何か、どう使うかの順に 2 から 4 文。', 'What it is, then how it is used, in 2 to 4 sentences.'],
+    where: ['pll', 'solve', 'helpTexts'],
+    variants: { closed: '閉じた形', open: '吹き出し' },
+  },
+  message: {
+    group: 'words', name: ['警告とエラー', 'Warning and error'],
+    code: ['role="alert"'], file: 'src/components/SolveScreens.tsx',
+    use: ['うまくいかなかったことと、できること。色は赤、注意はアンバー。', 'What went wrong and what can be done: rose, or amber for a warning.'],
+    where: ['account', 'contact', 'solve'],
+    variants: { error: 'エラー', warning: '警告' },
+  },
+  chip: {
+    group: 'words', name: ['札', 'Chip'],
+    code: ['MarkChip', 'LinkChip', 'Chip'], ui: ['MarkChip', 'LinkChip', 'Chip'], file: UI,
+    use: ['短い名前。押すと移る札は実線と矢印、押せない札は破線。', 'A short name: a solid outline and a chevron where it leads to a page, dashed where it is not pressed.'],
+    rule: ['押せるかどうかは形で示す。', 'What can be pressed is told by its shape.'],
+    where: ['solve', 'stats', 'case'],
+    variants: { link: '移る札', mark: '押せない札', status: '状態の札' },
+  },
+  'value-tag': {
+    group: 'words', name: ['評価の札', 'Value tag'],
+    code: ['ValueTag', 'BestTag', 'StageTag'], file: 'src/components/SolveEvaluation.tsx',
+    use: ['数字の角に付き、いつもとの違いを言う。', 'On a figure’s corner: how it compares with the usual.'],
+    where: ['solve', 'records'],
+    variants: { best: 'Best', fast: 'Fast', slow: 'Slow', lg: '大（時間）', sm: '中（数値）' },
+  },
+  'timer-badge': {
+    group: 'words', name: ['計測方法の印', 'Timer badge'],
+    code: ['TimerBadge'], ui: ['TimerBadge'], file: 'src/components/SolveRecords.tsx',
+    use: ['手で計ったかスマートキューブか。', 'Timed by hand or by a smart cube.'],
+    where: ['records', 'case'],
+    variants: { hand: '手', cube: 'スマートキューブ' },
+  },
+  'label-mark': {
+    group: 'words', name: ['ラベルの印', 'Label mark'],
+    code: ['LabelMark', 'SelectedMark', 'CaseLabelMarks'], ui: ['CaseLabelMarks'], file: 'src/components/CaseLabelMarks.tsx',
+    use: ['ラベルの色と絵。カードには絵だけを並べる。', 'A label’s colour and icon; cards show the icons alone.'],
+    where: ['pll', 'case'],
+    variants: { learning: '練習中', learned: '習得済み', fixed: '2-Look', own: '自分のラベル', selected: '選んだケース', row: 'カードの上' },
+  },
+  'colour-mark': {
+    group: 'words', name: ['色の印', 'Colour mark'],
+    code: ['CrossColourMark', 'CubeColourMark', 'JoinedColours', 'ColourUnderline'], ui: ['CrossColourMark'], file: 'src/components/CubeColourMark.tsx',
+    use: ['キューブの色を小さく示す。', 'A cube’s colour, small.'],
+    where: ['records', 'stats', 'f2l'],
+    variants: { cross: 'クロスの色', colour: '1 色', joined: '2 色', underline: '下線（ペアの 2 色）' },
+  },
+  battery: {
+    group: 'words', name: ['電池', 'Battery'],
+    code: ['BatteryLevel'], file: 'src/components/BatteryLevel.tsx',
+    use: ['スマートキューブの電池の残り。', 'What is left of the smart cube’s battery.'],
+    where: ['solve'],
+    variants: { full: '多い', half: '半分', low: '少ない', labelled: '数字付き' },
+  },
+
+  // --- Cube
+  figure: {
+    group: 'cube', name: ['ケースの図', 'Case figure'],
+    code: ['PllLLView', 'OLLLLView', 'F2L3DPlayer', 'LastLayerPlayer'], file: 'src/components/PllLLView.tsx',
+    use: ['一覧と名前の横に置く平らな図。動かす時は 3D キューブ。', 'The flat drawing in lists and beside names; to play it, the 3D cube.'],
+    where: ['pll', 'oll', 'f2l'],
+    variants: { pll: 'PLL', oll: 'OLL', f2l: 'F2L', small: '小' },
+  },
+  cube: {
+    group: 'cube', name: ['3D キューブ', '3D cube'],
+    code: ['VirtualCube'], ui: ['VirtualCube'], file: 'src/components/VirtualCube.tsx',
+    use: ['回して見る、手順を動かす。このページでは一度に 1 つだけ動く。', 'Turned and played; one at a time on this page.'],
+    where: ['solve', 'case', 'random'],
+    variants: { full: '全色', f2l: 'F2L', oll: 'OLL', pll: 'PLL' },
+  },
+  'case-card': {
+    group: 'cube', name: ['ケースのカード', 'Case card'],
+    code: ['CaseCard', 'CaseCardStats'], ui: ['PllGrid.case', 'OLLGrid.case', 'F2LGrid.case', 'CaseCardStats'], file: 'src/components/CaseCard.tsx',
+    use: ['一覧の 1 件。名前、ラベル、図、タイム。', 'A case in its list: name, labels, figure and times.'],
+    where: ['pll', 'oll', 'f2l'],
+    variants: { normal: '標準', times: 'タイムとラベル付き', unpicked: '選ぶ間（オフ）', picked: '選ぶ間（オン）' },
+  },
+  moves: {
+    group: 'cube', name: ['手順', 'Moves'],
+    code: ['Tokens', 'ScrambleMoves'], ui: ['ScrambleMoves'], file: 'src/components/CubeSteps.tsx',
+    use: ['等幅の回転記号。再生すると今の手に線が付く。', 'Notation in monospace; the move being played is marked.'],
+    where: ['case', 'solve'],
+    variants: { plain: '標準', playing: '再生中', undo: '戻す手', slip: '無駄な手' },
+    wide: true,
+  },
+  scramble: {
+    group: 'cube', name: ['スクランブル', 'Scramble'],
+    code: ['ScrambleHead', 'ScramblePanel'], ui: ['ScrambleHead', 'ScramblePanel'], file: 'src/components/SolveScreens.tsx',
+    use: ['ソルブの前に回す手順。下に状態の行が付く。', 'The moves before a solve, a status line under them.'],
+    where: ['solve', 'random'],
+    variants: { ready: '標準', following: '回している途中', loading: '準備中', failed: '作れなかった', result: '結果の中' },
+    pairs: true,
+    wide: true,
+  },
+  'algorithm-row': {
+    group: 'cube', name: ['アルゴリズムの行', 'Algorithm row'],
+    code: ['AlgorithmRow'], ui: ['AlgorithmRow'], file: 'src/components/AlgorithmRow.tsx',
+    use: ['ケースのアルゴリズム 1 つ。再生、星、編集、削除。', 'One of a case’s algorithms: play, star, edit, delete.'],
+    where: ['case'],
+    variants: { starred: '星付き・タイムあり', plain: '星なし', playing: '再生中', long: '長い手順' },
+    wide: true,
+  },
+  neighbours: {
+    group: 'cube', name: ['前後へのリンク', 'Neighbour links'],
+    code: ['CaseNeighbours', 'RecordNeighbours'], ui: ['CaseNeighbours', 'RecordNeighbours'], file: 'src/components/CaseNeighbours.tsx',
+    use: ['一覧の隣へ移る。ケースは図と名前、記録はタイムと日時。', 'To the next in the list: a case’s figure and name, a record’s time and date.'],
+    where: ['case', 'records'],
+    variants: { case: 'ケース', record: '記録', 'record-end': '記録（片側だけ）' },
+    pairs: true,
+    wide: true,
+  },
+
+  // --- Records and results
+  'timer-digits': {
+    group: 'records', name: ['タイマーの数字', 'Timer digits'],
+    code: ['TimerDigits', 'TimerHead', 'DigitsArea', 'ReplayClock'], ui: ['TimerDigits'], file: 'src/components/TimerDigits.tsx',
+    use: ['画面でいちばん大事な時間。表や行では普通の数字。', 'A screen’s main time; plain figures in tables and rows.'],
+    where: ['solve', 'random', 'stats'],
+    variants: { plain: '標準', held: '押している（赤）', ready: '離すと開始（緑）', dnf: 'DNF', plus2: '+2', minutes: '1 分以上', md: '中', replay: '再生中の時計' },
+    pairs: true,
+    wide: true,
+  },
+  'judged-time': {
+    group: 'records', name: ['結果の時間', 'Judged time'],
+    code: ['JudgedTime', 'AverageLine', 'BestValue'], ui: ['ResultTime.judged', 'ResultTime.averages'], file: 'src/components/SolveEvaluation.tsx',
+    use: ['結果の時間と、その下の ao5 / ao12。', 'A result’s time, and ao5 / ao12 under it.'],
+    where: ['solve', 'random'],
+    variants: { best: '自己ベスト', averages: 'ao5 / ao12', 'averages-best': 'ao5 / ao12（ベスト）' },
+    pairs: true,
+    wide: true,
+  },
+  figures: {
+    group: 'records', name: ['数値', 'Figures'],
+    code: ['Figure', 'Figures', 'FIGURE_LABEL', 'SolveFigures'], ui: ['Figures', 'Figure'], file: 'src/components/Figure.tsx',
+    use: ['名前と値の組を横に並べる。', 'Names over values, side by side.'],
+    rule: ['数値は押せない。', 'Figures are never pressed.'],
+    where: ['solve', 'records', 'stats'],
+    variants: { md: '標準', sm: '小', fill: '横いっぱい', solve: 'ソルブの結果', best: 'ベスト付き' },
+    pairs: true,
+    wide: true,
+  },
+  'record-row': {
+    group: 'records', name: ['記録の行', 'Record row'],
+    code: ['SolveRow', 'TimeRow'], ui: ['SolveRow', 'TimeRow'], file: 'src/components/SolveRecords.tsx',
+    use: ['一覧の 1 件。行全体が押せる。', 'One record in a list; the whole row is pressed.'],
+    where: ['records', 'case', 'stats'],
+    variants: { cube: 'スマートキューブ', hand: '手', plus2: '+2・お気に入り', dnf: 'DNF', practice: '練習のタイム', 'practice-cube': '練習のタイム（スマートキューブ）' },
+    pairs: true,
+    wide: true,
+  },
+  'record-lead': {
+    group: 'records', name: ['記録の日時', 'Record lead'],
+    code: ['RecordLead'], ui: ['RecordLead'], file: 'src/components/SolveRecords.tsx',
+    use: ['結果の左上で、いつ、どう計ったか。', 'At a result’s top left: when, and how it was timed.'],
+    where: ['records'],
+    variants: { hand: '手', cube: 'スマートキューブ' },
+  },
+  stages: {
+    group: 'records', name: ['ステージの表', 'Stages table'],
+    code: ['SolveStages'], ui: ['SolveStages'], file: 'src/components/SolveStages.tsx',
+    use: ['「段階」のパネル。Cross から PLL までの内訳。行を押すとそこから再生する。', 'Cross to PLL; a row pressed plays from there.'],
+    where: ['solve', 'records'],
+    variants: { normal: '標準', hints: 'ヒントの印付き', playing: '再生中', judged: '評価付き' },
+    pairs: true,
+    wide: true,
+  },
+  'stage-bar': {
+    group: 'records', name: ['ステージの帯', 'Stage bar'],
+    code: ['StageBar'], ui: ['StageBar'], file: 'src/components/SolveStages.tsx',
+    use: ['1 回のソルブの配分を 1 本で見せる。', 'A solve’s shares in one bar.'],
+    where: ['records', 'stats'],
+    variants: { normal: '標準', dnf: 'DNF（途中まで）' },
+    wide: true,
+  },
+  'recog-share': {
+    group: 'records', name: ['認識の割合', 'Recognition share'],
+    code: ['RecogShare', 'RecogRing'], ui: ['RecogShare'], file: 'src/components/SolveStages.tsx',
+    use: ['全体のうち、見て考えた時間の割合。', 'The share of the time spent looking.'],
+    where: ['solve', 'records', 'stats'],
+    variants: { normal: '標準', low: '低い（良い）' },
+  },
+  'hint-mark': {
+    group: 'records', name: ['ヒントの印', 'Hint mark'],
+    code: ['HintMark'], ui: ['SolveStages.hint'], file: 'src/components/SolveStages.tsx',
+    use: ['手順の行の終わり。押すと最短手順が開く。数字は減らせる手数。', 'At the end of a row’s moves; opens the fewest moves. The number is how many fewer.'],
+    rule: ['その場で開く物は、色の付いた小さい箱。', 'What opens in place is a small tinted box.'],
+    where: ['solve', 'records'],
+    variants: { hint: '減らせる', done: '最短', unknown: '計算前', waiting: '計算中' },
+  },
+  'slip-mark': {
+    group: 'records', name: ['無駄な手の印', 'Slip mark'],
+    code: ['SlipMark'], ui: ['SolveStages.slip'], file: 'src/components/SolveStages.tsx',
+    use: ['その行に、余分に回した手がある。', 'The row has a face turned more than needed.'],
+    where: ['solve', 'records'],
+    variants: { normal: '標準' },
+  },
+  timeline: {
+    group: 'records', name: ['タイムライン', 'Timeline'],
+    code: ['ReplayControls', 'PracticeRuns'], ui: ['ReplayControls', 'PracticeResult.timeline'], file: 'src/components/ReplayControls.tsx',
+    use: ['再生の位置。線を押すかなぞると、その時間へ移る。', 'Where a replay is; press or drag the line to go to a time.'],
+    where: ['solve', 'random'],
+    variants: { solve: 'ソルブ', practice: '練習' },
+    pairs: true,
+    wide: true,
+  },
+  'progress-chart': {
+    group: 'records', name: ['推移のグラフ', 'Progress chart'],
+    code: ['ProgressChart'], ui: ['ProgressChart'], file: 'src/components/StatsCharts.tsx',
+    use: ['期間ごとの平均とベスト。', 'The mean and best of each period.'],
+    where: ['stats'],
+    variants: { normal: '標準', few: '点が少ない' },
+    pairs: true,
+    wide: true,
+  },
+  activity: {
+    group: 'records', name: ['練習の記録表', 'Activity grid'],
+    code: ['ActivityGrid'], ui: ['ActivityGrid'], file: 'src/components/StatsCharts.tsx',
+    use: ['1 日ごとの練習量。', 'How much was done each day.'],
+    where: ['stats'],
+    variants: { normal: '標準', empty: '空' },
+    wide: true,
+  },
+  session: {
+    group: 'records', name: ['セッションの表', 'Session stats'],
+    code: ['SessionStats'], ui: ['SessionStats'], file: 'src/components/SessionStats.tsx',
+    use: ['今の練習の平均と、ケースごとの内訳。', 'This practice’s figures and each case’s.'],
+    where: ['random'],
+    variants: { normal: '標準', empty: '空' },
+    pairs: true,
+    wide: true,
+  },
+  'drill-bars': {
+    group: 'records', name: ['ドリルの棒グラフ', 'Drill bars'],
+    code: ['DrillBars', 'Swatch', 'DrillTimeline'], ui: ['DrillBars', 'DrillTimeline'], file: 'src/components/drills/DrillBars.tsx',
+    use: ['1 問ごとの結果を並べる。1 回の手の流れは線で見せる。', 'Each question’s result side by side; one attempt’s moves on a line.'],
+    where: ['auf', 'reps', 'slots'],
+    variants: { bars: '棒', timeline: '1 回の流れ' },
+    pairs: true,
+    wide: true,
+  },
+} as const satisfies Record<string, CatalogPart>;
+
+export type PartId = keyof typeof PARTS;
+export type VariantId<P extends PartId> = keyof (typeof PARTS)[P]['variants'] & string;
+export const PART_IDS = Object.keys(PARTS) as PartId[];
+
+/** What a part's variants draw, one for each. */
+export type Specimens<G extends GroupId, Node> = {
+  [P in PartId as (typeof PARTS)[P]['group'] extends G ? P : never]: { [V in VariantId<P>]: Node };
+};
+
+/**
+ * Shared components (used by two files or more, or in ui.tsx) with no entry,
+ * and why. Checked by scripts/verify-catalog.mts, which also fails for one
+ * listed here that has an entry or is gone.
+ */
+export const NOT_SHOWN: Readonly<Record<string, string>> = {
+  // No look of their own.
+  CaseMorph: 'moves a case’s picture from its card to its page, drawing nothing',
+  SolveScale: 'tells the parts in it to take a large window’s sizes, drawing nothing',
+  StripPortal: 'puts its children in iPhone Duo’s side strip; what it holds is icon-group',
+  WithSupportEmail: 'puts the support address in a sentence as a link; its look is link',
+  TOUCH_TARGET: 'how far around a control a finger is taken, not seen; the rule is in height',
+  TOUCH_AFTER_GAP: 'as TOUCH_TARGET, for a control beside another',
+  TOUCH_BEFORE_END: 'as TOUCH_TARGET, for a row’s last control',
+  // Whole screens, or most of one: their parts are the entries.
+  SolveFrame: 'the frame of the timer’s and result’s whole screen',
+  PracticeScreens: 'a random or a case’s practice, a whole screen',
+  LastLayerRandomTrainer: 'OLL’s and PLL’s random practice, a whole screen',
+  CaseDetail: 'a case’s whole page: figure, algorithm-row, neighbours',
+  SolveResult: 'a whole result: judged-time, figures, stages, timeline',
+  PracticeResultView: 'a whole result: figures, moves, timeline',
+  // Drawn only where they are.
+  EmptyLabel: 'reads the list’s own chosen label; NoCases, in guide, has the same look',
+  CaseLabelDialog: 'opens from label-menu’s and picking-bar’s specimens',
+  SolveNeighbours: 'neighbours of the saved solves; its look is RecordNeighbours, in neighbours',
+  ListHeaderActions: 'goes into the page’s own header; seen in header’s list',
+  MarkSolvedButton: 'only with a smart cube connected: a secondary button or a link',
+  SampleSwitch: 'developer mode’s own, beside a title while it is on',
+  // Developers’ reports.
+  Change: 'a report’s own figure, on /reports only',
+  BreakdownBars: 'a report’s own chart, on /reports only',
+  FunnelBands: 'a report’s own chart, on /reports only',
+  // Not used by any screen.
+  Note: 'no screen uses it',
+  SaveIcon: 'no screen uses it',
+};

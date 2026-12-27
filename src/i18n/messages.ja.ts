@@ -362,6 +362,7 @@ export const ja: Messages = {
   "reports.cube.cut": "{total} 回のうち {shown} 回を表示",
   "reports.cube.more": "残り {count} 回を表示",
   'helpTexts.title': '説明一覧',
+  'catalog.title': 'コンポーネントカタログ',
   'helpTexts.count': 'アプリのすべての (i) の説明で、{count} 件です。文は src/i18n/messages.en.ts の help.<id> にあります。',
   'helpTexts.source': '原文',
   'helpTexts.request': '修正を指示',

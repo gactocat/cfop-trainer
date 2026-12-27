@@ -36,6 +36,13 @@ export interface HelpNoteTarget {
   ja: string;
 }
 
+/** A part of the component catalog (/components) a note is on: what it is called there and where it is written. */
+export interface CatalogNote {
+  /** Both sides' names, the variant's too on a specimen: `ボタン「主ボタン」（buttonClass / primary）`. */
+  name: string;
+  file: string;
+}
+
 export interface NoteTarget {
   kind: 'element' | 'area' | 'help';
   /** Where it is in the window, in CSS pixels. */
@@ -52,6 +59,8 @@ export interface NoteTarget {
   shot?: ShotInfo;
   /** A help text's note: which text to change. */
   help?: HelpNoteTarget;
+  /** On the component catalog: the specimen (or the part's entry) picked, or an area's, in page order. */
+  catalog?: CatalogNote[];
   /**
    * The screen's state when the part was picked (diagnostics.ts NoteContext):
    * what the screen registered (a practice's case and settings, the smart
@@ -79,6 +88,10 @@ export interface ShotInfo {
 
 /** Marks what developer mode draws, so it is never picked or drawn into a screenshot. */
 export const DEV_LAYER_ATTRIBUTE = 'data-dev-layer';
+/** The catalog's marks on an entry or a specimen (components/catalog/frame.tsx): what it is called, its file, and the specimen pressed last. */
+export const CATALOG_NAME = 'data-catalog-name';
+export const CATALOG_FILE = 'data-catalog-file';
+export const CATALOG_OPENED = 'data-catalog-opened';
 const TEXT_MAX = 160;
 const PATH_MAX = 8;
 const INSIDE_MAX = 16;
@@ -156,10 +169,30 @@ function pathOf(element: Element): string[] {
   return path;
 }
 
-/** What a note's part is called: its mark, else its tag and the nearest mark around it. */
-export function partName(target: Pick<NoteTarget, 'part' | 'path' | 'help'>): string {
-  const { part, path, help } = target;
+const catalogNote = (element: Element): CatalogNote => ({ name: element.getAttribute(CATALOG_NAME)!, file: element.getAttribute(CATALOG_FILE) ?? '' });
+
+/**
+ * The catalog's entry or specimen an element is in. A dialog a specimen
+ * opened is outside it: the specimen pressed last.
+ */
+export function catalogOf(element: Element): CatalogNote | null {
+  const own = element.closest(`[${CATALOG_NAME}]`)
+    ?? (element.closest('dialog') ? document.querySelector(`[${CATALOG_OPENED}]`) : null);
+  return own && catalogNote(own);
+}
+
+/** The specimens an area touches, or the entry it is in. */
+function catalogIn(holder: Element, overlaps: (element: Element) => boolean): CatalogNote[] {
+  const inside = [...holder.querySelectorAll(`[data-catalog-variant]`)].filter(overlaps).slice(0, INSIDE_MAX).map(catalogNote);
+  const around = catalogOf(holder);
+  return inside.length > 0 ? inside : around ? [around] : [];
+}
+
+/** What a note's part is called: the catalog's names for one there, else its mark, else its tag and the nearest mark around it. */
+export function partName(target: Pick<NoteTarget, 'part' | 'path' | 'help' | 'catalog'>): string {
+  const { part, path, help, catalog } = target;
   if (help) return help.key;
+  if (catalog?.length) return catalog.map(({ name }) => name).join('、');
   if (part?.ui) return part.ui;
   const tag = part?.tag ?? '';
   return path?.[0] ? `${tag} · ${path[0]}` : tag;
@@ -169,7 +202,8 @@ const scroll = () => ({ x: Math.round(window.scrollX), y: Math.round(window.scro
 
 export function elementTarget(element: Element): NoteTarget {
   const part = describe(element);
-  return { kind: 'element', rect: part.rect, scroll: scroll(), part, path: pathOf(element) };
+  const catalog = catalogOf(element);
+  return { kind: 'element', rect: part.rect, scroll: scroll(), part, path: pathOf(element), ...(catalog && { catalog: [catalog] }) };
 }
 
 const contains = (outer: DOMRect, inner: Rect) => outer.left <= inner.x + 1 && outer.top <= inner.y + 1
@@ -204,14 +238,17 @@ export function holderOf(rect: Rect, maxHeight = Infinity): Element {
 
 export function areaTarget(rect: Rect): NoteTarget {
   const holder = holderOf(rect);
+  const overlaps = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && box.right > rect.x && box.left < rect.x + rect.width
+      && box.bottom > rect.y && box.top < rect.y + rect.height;
+  };
   const inside: { ui: string; text: string }[] = [];
   for (const element of holder.querySelectorAll('[data-ui]')) {
     if (inside.length >= INSIDE_MAX) break;
-    const box = element.getBoundingClientRect();
-    const overlaps = box.width > 0 && box.height > 0 && box.right > rect.x && box.left < rect.x + rect.width
-      && box.bottom > rect.y && box.top < rect.y + rect.height;
-    if (overlaps && !isLayer(element)) inside.push({ ui: markOf(element)!, text: collapse(textOf(element), 80) });
+    if (overlaps(element) && !isLayer(element)) inside.push({ ui: markOf(element)!, text: collapse(textOf(element), 80) });
   }
   const rounded = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
-  return { kind: 'area', rect: rounded, scroll: scroll(), part: describe(holder), path: pathOf(holder), inside };
+  const catalog = catalogIn(holder, overlaps);
+  return { kind: 'area', rect: rounded, scroll: scroll(), part: describe(holder), path: pathOf(holder), inside, ...(catalog.length > 0 && { catalog }) };
 }

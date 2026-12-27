@@ -6,7 +6,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { COMMENT_MAX, saveDevNote, type NewDevNote } from '@/lib/dev-mode/dev-notes';
 import { collectNoteContext, type NoteContext } from '@/lib/dev-mode/diagnostics';
-import { areaTarget, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
+import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, partName, type NoteTarget, type Rect } from '@/lib/dev-mode/note-target';
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
 import { isNativeApp } from '@/lib/native';
 import { getTimerFocus, getTimerFocusServerSnapshot, subscribeTimerFocus } from '@/lib/timer-focus';
@@ -60,6 +60,8 @@ function useHost(): HTMLElement {
 
 /** What a part is called on its frame: its mark, else its tag and the nearest mark around it. */
 function nameOf(element: Element): string {
+  const catalog = catalogOf(element);
+  if (catalog) return catalog.name;
   const own = element.getAttribute('data-ui');
   if (own) return own;
   const around = element.parentElement?.closest('[data-ui]')?.getAttribute('data-ui');
