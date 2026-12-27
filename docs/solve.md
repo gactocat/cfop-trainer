@@ -93,9 +93,15 @@ screen is on and what the timer shows are worked out in
   cube is uncovered; the press is held from there, 0.000 showing its colour
   with the count going on under it. Escape ends an inspection. Starting is
   never in a hurry, so the press that holds (or starts the inspection)
-  counts only near the scramble or digits and the cube (`SolveFrame`'s
-  `pressNear`: their box together, 24 px wider all round); the margins, the
-  header and the controls' row start nothing. Practice starts the same way.
+  counts only where it begins on the cube or the scramble (`SolveFrame`'s
+  `pressNear="parts"`; a finger that slides off while holding goes on): the
+  cube as drawn, 12 px wider all round, not its canvas's empty corners
+  (`onDrawnCube`, `lib/start-area.ts`), and the scramble's panel under its
+  name, or during the inspection the digits in its place. The background,
+  the header and the controls' row start nothing
+  (`scripts/verify-hold-area-browser.mts`). A practice still starts from
+  anywhere in the box that holds its setup or digits and its cube, 24 px
+  wider all round (`pressNear`).
   The edge swipes back stay on throughout, as on every screen: leaving
   drops the attempt unrecorded (`useNativeTimer`). While the timer runs, a
   touch from the screen's side edge stops it on lifting, not on touching,

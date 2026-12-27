@@ -64,7 +64,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shader-marker.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline and the flat cube without WebGL against the built app
+      - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline, the flat cube without WebGL and where a hold starts the timer against the built app
         run: |
           npm start -- -p 3000 > /tmp/next-start.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/oll && break; sleep 1; done
@@ -80,6 +80,7 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000
           node scripts/verify-case-playback.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
+          node scripts/verify-hold-area-browser.mts http://localhost:3000
       - run: npm run build:ios:web
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-native-intros.mts out
 

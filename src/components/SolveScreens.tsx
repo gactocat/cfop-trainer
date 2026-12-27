@@ -40,6 +40,7 @@ import { AverageLine, BestValue, EvaluationFreshContext, JudgedTime, StageEvalua
 import { NO_EVALUATION } from '@/lib/solve/solve-evaluation';
 import { formatTps, shownPace } from '@/lib/shown-time';
 import { arriveResult, noteTimerLeft } from '@/lib/result-arrival';
+import { onDrawnCube, START_REACH } from '@/lib/start-area';
 
 // The three screens of a solve from a scramble (scramble, timer, result),
 // built from the app's parts so every kind of solve looks and works the
@@ -213,6 +214,29 @@ const nearPress = (event: ReactPointerEvent<HTMLElement>) => {
     && y >= Math.min(...boxes.map((box) => box.top)) - NEAR && y <= Math.max(...boxes.map((box) => box.bottom)) + NEAR;
 };
 
+/**
+ * A press on one of those parts itself, for a solve: the cube as drawn
+ * (onDrawnCube: not its canvas's empty corners), or the scramble's block,
+ * from under its panel's name to the panel's edges, the gaps between its
+ * moves and lines included (the digits, which take its place in the
+ * inspection, have no panel: START_REACH round them). Between and beside the
+ * parts is background, where a hand resting on the screen starts nothing.
+ */
+const partPress = (event: ReactPointerEvent<HTMLElement>) => {
+  const { clientX: x, clientY: y } = event;
+  return [...event.currentTarget.querySelectorAll<HTMLElement>('[data-press-near]')].some((part) => {
+    if (part.dataset.pressNear === 'cube') {
+      const player = part.querySelector('twisty-player');
+      return player !== null && onDrawnCube(x, y, player.getBoundingClientRect());
+    }
+    const box = part.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return false;
+    const panel = part.closest('[data-ui="Panel"]')?.getBoundingClientRect();
+    return y >= box.top - START_REACH && y <= (panel?.bottom ?? box.bottom + START_REACH)
+      && x >= (panel?.left ?? box.left - START_REACH) && x <= (panel?.right ?? box.right + START_REACH);
+  });
+};
+
 /** Redraws every frame while `on`; returns performance.now(). */
 export function useNow(on: boolean): number {
   const [now, setNow] = useState(0);
@@ -235,7 +259,8 @@ export function useNow(on: boolean): number {
  * context) stays mounted (large while scrambling and timing, hidden on the
  * result), and what goes below it (with a large cube, in a line kept for it).
  * Pressing the screen outside its buttons calls `onPress`; with `pressNear`,
- * only near the scramble (or digits) and the cube (nearPress). On a large
+ * only near the scramble (or digits) and the cube (nearPress), or on one of
+ * them (`"parts"`, partPress). On a large
  * window, a screen around the cube (`fit` "set", any with a cube in its
  * frame) takes its own zoom, and a result the result's (globals.css).
  */
@@ -253,8 +278,8 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
   cubeSize: keyof typeof CUBE_SIZE;
   tail?: ReactNode;
   onPress?: (event: ReactPointerEvent) => void;
-  /** `onPress` starts the timer (or the inspection): only a press near the scramble and the cube counts. */
-  pressNear?: boolean;
+  /** `onPress` starts the timer (or the inspection): only a press near the scramble and the cube counts, or (`"parts"`, a solve) on one of the two. */
+  pressNear?: boolean | 'parts';
   /** Which zoom the frame takes on a large window: a screen around the cube's or a result's. */
   fit?: 'set' | 'result';
 }) {
@@ -264,7 +289,7 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
   return (
     <section data-ui="SolveFrame" data-solve-guided={guide ? '' : undefined} data-solve-scaled={scaled || undefined} data-solve-columns={aroundCube || undefined} data-solve-fit={scaled ? fit : undefined}
       aria-label={label}
-      onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || nearPress(event))) onPress(event); } : undefined}
+      onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || (pressNear === 'parts' ? partPress : nearPress)(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
       className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 max-[375px]:p-3 max-[360px]:p-2 sm:p-6 ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
         ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
@@ -275,7 +300,7 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
         {head}
       </div>
       <div className={`${CUBE_PLACE[cubeSize]} ${aroundCube ? `${scaled ? STACKED.place : ''} ${BESIDE.place}` : ''}`}>
-        <div data-press-near className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
+        <div data-press-near="cube" className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
       </div>
       {aroundCube ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${FILLED.over} ${scaled ? STACKED.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
     </section>
