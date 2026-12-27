@@ -541,7 +541,7 @@ async function run(type: BrowserType) {
       }));
     }
 
-    // The bar in every language at the narrowest: each control and the line whole and on one line, also with Undo there.
+    // The bar in every language at the narrowest: each control and the line whole and on one line, also with Undo there; the line with room to spare, as another device's font may be wider.
     for (const path of ['', 'de/', 'es/', 'fr/', 'vi/', 'th/', 'ja/', 'zh-hans/', 'zh-hant/']) await Promise.all(['old-1', ''].map(async (view) => {
       const where = `/${path}oll, 320 px, ${view ? 'an own label' : 'the selected cases'}`;
       const one = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([OLD]), 'pll-app:oll-random-selection:v1': '["OLL-1","OLL-2"]', ...(view && { 'cfop:case-view:v1': JSON.stringify({ oll: view }) }) });
@@ -560,6 +560,8 @@ async function run(type: BrowserType) {
         };
       });
       assert.deepEqual(bar, { out: [], rows: 3, line: 20, sideways: false }, at(`${where}: the bar`));
+      const [words, room] = await one.locator('[data-ui="LabelPickingBar.guide"]').evaluate((line: HTMLElement) => { const range = document.createRange(); range.selectNodeContents(line); return [range.getBoundingClientRect().width, line.clientWidth]; });
+      assert.ok(words <= room * 0.97, at(`${where}: the line has room to spare (${words.toFixed(1)} of ${room} px)`));
       await one.context().close();
     }));
 

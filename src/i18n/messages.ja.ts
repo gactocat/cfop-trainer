@@ -395,7 +395,7 @@ export const ja: Messages = {
   'labels.picked': '選択したケース',
   'labels.choose': 'ケースを選ぶ',
   'labels.chooseFor': 'ケースを選ぶ: {name}',
-  'labels.guide': 'ラベルを付けるケースを選択してください',
+  'labels.guide': 'ラベルのケースを選択してください',
   'labels.guide.selected': '表示するケースを選択してください',
   'labels.count': '{total} ケース中 {count} ケース',
   'labels.selectAll': '全選択',
