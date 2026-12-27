@@ -32,12 +32,19 @@ selection, set) stay, because what is stored and reported must not change.
   most, then "+2" (`CaseLabelMarks`).
 - On a case's page, in the Case panel's head: the same icons, or **Add label**,
   opening the labels to tick (`CaseLabelButton`).
-- In a list's header, beside Random: what the list shows, as a menu
-  (`ShowLabelMenu`): every case, the labels, and the selected cases, which are
-  not a label and so stand apart; own labels are made and edited there. On a
-  phone the button has the icon alone; its name says the label. In iPhone Duo's
-  side strip it is one of the strip's buttons, and its menu opens beside the strip.
+- In the row right above a list (`ListTools`): what the list shows, as a menu
+  (`ShowLabelMenu`), its button saying the icon, the name and how many cases on
+  every width. A long name is cut with …; the count never is. The menu has
+  every case, the labels, and the selected cases, which are not a label and so
+  stand apart; own labels are made and edited there.
 - Beside a random practice's title: the label it deals from.
+
+The row also has the gear of the list's display settings (AUF, the bottom
+colour, an F2L case's slot), which open under it. The header has Random alone:
+it says where one is and where one can go, and what changes the list is right
+above the list (the rule is in [AGENTS.md](../AGENTS.md), Conventions).
+The row is as tall before the device's labels are read as after, and its
+prerendered HTML says All and the full count.
 
 What is typed as a name is starred in session recordings (`data-private`,
 `privately()`), and never sent as an event ([analytics](analytics.md)).

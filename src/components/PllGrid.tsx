@@ -14,6 +14,7 @@ import { presetsUnlisted } from '@/lib/storage';
 import type { MessageKey } from '@/i18n/messages';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { ListTools } from './ListTools';
 import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
@@ -80,7 +81,7 @@ export function PllGrid() {
 
   return (
     <div data-ui="PllGrid" className="space-y-8">
-      {/* The page title is in the header; its controls sit beside it. */}
+      {/* The page title is in the header. */}
       <h1 className="sr-only">{t('pll.grid.title')}</h1>
       <ListHeaderActions
         practice="pll"
@@ -88,6 +89,7 @@ export function PllGrid() {
         total={PLL_IDS.length}
         picking={picking}
       />
+      <ListTools practice="pll" total={PLL_IDS.length} picking={picking} />
 
       {mounted && !choosing && totalVisible === 0 && <NoCases picking={picking} />}
 

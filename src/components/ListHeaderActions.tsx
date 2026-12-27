@@ -10,60 +10,34 @@ import { useT } from '@/hooks/useT';
 import { HEADER_ACTIONS_ID, HEADER_TOOLBAR_ID } from '@/lib/header-slots';
 import { randomPracticePath } from '@/lib/practice-pages';
 import type { Practice } from '@/types/practice';
-import { AufDisplaySetting } from './AufModeToggle';
-import { CubeTopSetting } from './CubeTopSetting';
-import { F2LSlotSetting } from './F2LSlotSetting';
 import type { HelpId } from '@/i18n/help';
 import { CaseLabelDialog } from './CaseLabelDialog';
 import { LabelMark, privately } from './CaseLabelMarks';
-import { ShowLabelMenu } from './CaseLabelMenus';
 import { InfoTip } from './InfoTip';
 import { SelectIcon } from './SelectIcon';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { ShuffleIcon } from './ShuffleIcon';
-import { buttonClass, EditIcon, groupedIconButtonClass, Icon, iconButtonClass, primaryIconButtonClass } from './ui';
+import { buttonClass, EditIcon, Icon, iconButtonClass, primaryIconButtonClass } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
-const SlidersIcon = () => <Icon><path d="M3 7.5h9M18 7.5h3M3 16.5h3M12 16.5h9" /><circle cx="15" cy="7.5" r="3" /><circle cx="9" cy="16.5" r="3" /></Icon>;
 const UndoIcon = () => <Icon className="size-4"><path d="M8.5 4 3.5 9l5 5M3.5 9H15a5.5 5.5 0 0 1 0 11h-4" /></Icon>;
 
-// A list page's controls, in the app header: the page's (i) after its
-// title, then the list's display (an icon), what the list shows (every case, a
-// label's or those selected; ShowLabelMenu) and Random (those cases at random,
-// apart from a case's own practice). Rows under them, in reach down a long
-// list: while a label's cases are chosen, whose they are, how many, all, none
-// and Done; and with the display open, the AUF, the cube's top or F2L's bottom,
-// and F2L's slot. Random is a page of its own. With iPhone Duo's side strip,
-// they go in the strip's lower group, Random at its foot.
+// A list page's part of the app header: the page's (i) after its title, and
+// Random (the cases the list shows, at random, apart from a case's own
+// practice), a page of its own. What changes the list is above it (ListTools).
+// While a label's cases are chosen, rows under the header stay in reach down
+// the list. With iPhone Duo's side strip Random is at the strip's foot.
 export function ListHeaderActions({ practice, info, total, picking }: { practice: Practice; info: HelpId; total: number; picking: LabelPicking }) {
   const { t } = useT();
   // The header's slots, once it has mounted them.
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
   const toolbar = useHeaderSlot(HEADER_TOOLBAR_ID);
   const strip = useSideStrip();
-  const [display, setDisplay] = useState(false);
-  const displayLabel = t('labels.display');
-  const settings = (
-    <button
-      type="button"
-      data-ui="ListHeaderActions.display"
-      aria-expanded={display}
-      aria-label={displayLabel}
-      title={displayLabel}
-      onClick={() => { selectionHaptic(); picking.keepPlace(); setDisplay(!display); }}
-      // In the side strip's lower group, as the strip's other buttons.
-      className={strip ? groupedIconButtonClass(display) : iconButtonClass('outline', display)}
-    >
-      <SlidersIcon />
-    </button>
-  );
-  const show = <ShowLabelMenu practice={practice} total={total} picking={picking} />;
   // Left with none selected, the list shows what it did before, and Random deals that.
   const random = { href: randomPracticePath(practice), title: t('common.randomPractice'), onClick: () => { if (picking.checked.size === 0) picking.stop(); } };
 
   return (
     <>
-      {strip && <StripPortal>{settings}{show}</StripPortal>}
       {/* Random, the list's primary button, at the strip's foot. */}
       {strip && (
         <StripPortal primary>
@@ -75,31 +49,17 @@ export function ListHeaderActions({ practice, info, total, picking }: { practice
       {actions && createPortal(
         <>
           <InfoTip help={info} className="shrink-0" />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            {!strip && settings}
-            {!strip && show}
-            {!strip && (
-              <Link {...random} className={buttonClass('primary')}>
-                <ShuffleIcon />
-                {t('common.randomPractice')}
-              </Link>
-            )}
-          </div>
+          {!strip && (
+            <Link {...random} className={`${buttonClass('primary')} ml-auto`}>
+              <ShuffleIcon />
+              {t('common.randomPractice')}
+            </Link>
+          )}
         </>,
         actions,
       )}
-      {toolbar && (picking.target || display) && createPortal(
-        // Every control is 32 px (md buttons, the AUF choice).
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 pb-3 sm:px-4">
-          {picking.target && <PickingRows key={picking.target} practice={practice} total={total} picking={picking} />}
-          {display && (
-            <div data-ui="ListHeaderActions.settings" role="group" aria-label={displayLabel} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <AufDisplaySetting practice={practice} />
-              <CubeTopSetting practice={practice} />
-              {practice === 'f2l' && <F2LSlotSetting />}
-            </div>
-          )}
-        </div>,
+      {toolbar && picking.target && createPortal(
+        <PickingRows key={picking.target} practice={practice} total={total} picking={picking} />,
         toolbar,
       )}
     </>
@@ -128,7 +88,7 @@ function PickingRows({ practice, total, picking }: { practice: Practice; total: 
   };
   return (
     <div ref={rows} tabIndex={-1} role="group" aria-label={t('labels.chooseFor', { name })} data-ui="ListHeaderActions.picking"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 outline-none">
+      className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-3 outline-none sm:px-4">
       <div className="order-1 flex min-h-8 min-w-0 flex-1 items-center gap-2 sm:flex-none">
         {chosen ? <LabelMark look={chosen} /> : <SelectIcon className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" />}
         <span {...privately(chosen)} title={name} className="min-w-0 truncate text-sm font-semibold sm:max-w-56">{name}</span>

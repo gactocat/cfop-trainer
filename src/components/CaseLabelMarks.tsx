@@ -39,11 +39,11 @@ export const LABEL_FILL: Record<LabelColor, string> = {
 /** Screen recordings show a name the user typed as stars (analytics-replay.ts). */
 export const privately = (...labels: (CaseLabel | null | undefined)[]) => ({ 'data-private': labels.some((label) => label?.kind === 'own') || undefined });
 
-/** A label's icon in its colour, 16 px in a place 20 px tall, or as large as the side strip's icons. */
-export function LabelMark({ look, strip = false }: { look: { color: LabelColor | null; icon: LabelGlyph }; strip?: boolean }) {
+/** A label's icon in its colour, 16 px in a place 20 px tall. */
+export function LabelMark({ look }: { look: { color: LabelColor | null; icon: LabelGlyph } }) {
   return (
-    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center ${strip ? '' : 'h-5 w-4'} ${look.color ? TEXT[look.color] : ''}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strip ? 2 : 2.25} strokeLinecap="round" strokeLinejoin="round" className={strip ? 'size-[23px]' : 'size-4'}>
+    <span aria-hidden className={`inline-flex shrink-0 items-center h-5 w-4 justify-center ${look.color ? TEXT[look.color] : ''}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="size-4">
         {GLYPHS[look.icon]}
       </svg>
     </span>

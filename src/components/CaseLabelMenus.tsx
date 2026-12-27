@@ -14,8 +14,7 @@ import type { Practice } from '@/types/practice';
 import { CaseLabelDialog } from './CaseLabelDialog';
 import { CaseLabelMarks, LabelMark, privately } from './CaseLabelMarks';
 import { SelectIcon } from './SelectIcon';
-import { useSideStrip } from './SideStrip';
-import { buttonClass, EditIcon, groupedIconButtonClass, Icon, iconButtonClass } from './ui';
+import { buttonClass, EditIcon, Icon, iconButtonClass } from './ui';
 
 const PlusIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M12 5v14M5 12h14" /></Icon>;
 const DownIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m6 9 6 6 6-6" /></Icon>;
@@ -34,15 +33,15 @@ const RULE = 'mx-2.5 my-1 h-px bg-zinc-200 dark:bg-zinc-800';
  * a press outside (which does only that), Escape, or with the button out of
  * sight. Opened from the keyboard it starts on the row that is on; the arrow
  * keys move between the rows, Tab stays inside, and closed it gives the focus
- * back to its button. `beside`: the side it opens to (placeMenu).
+ * back to its button.
  */
-function useMenu(beside: 'left' | 'right' | null = null) {
+function useMenu() {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<'pointer' | 'keys' | null>(null);
   const hide = useCallback(() => setOpen(null), []);
   const close = () => { hide(); button.current?.focus({ preventScroll: true }); };
-  const place = useCallback(() => { if (panel.current && button.current) placeMenu(panel.current, button.current, beside); }, [beside]);
+  const place = useCallback(() => { if (panel.current && button.current) placeMenu(panel.current, button.current); }, []);
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     place();
@@ -156,16 +155,15 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
 }
 
 /**
- * What the list shows, as a menu in the header: every case, a label's, or the
+ * What the list shows, as a menu right above it: every case, a label's, or the
  * cases selected without one. A row's pencil chooses its cases in the list
  * (LabelPicking); a new label's are chosen as soon as it is made. The button
- * has the mark of what is shown, or a tag, and says it in words where there is
- * room. In iPhone Duo's side strip it is one of the strip's round buttons.
+ * has the mark of what is shown, or a tag, its name, cut where it is too long
+ * for the row, and how many cases it has.
  */
 export function ShowLabelMenu({ practice, total, picking }: { practice: Practice; total: number; picking: LabelPicking }) {
   const { t } = useT();
-  const strip = useSideStrip();
-  const { button, open, close, toggle, menu } = useMenu(strip && (strip.side === 'right' ? 'left' : 'right'));
+  const { button, open, close, toggle, menu } = useMenu();
   const [creating, setCreating] = useState(false);
   const { labels, selected, showsSelected, target } = picking;
   const { chosen } = labels;
@@ -196,20 +194,17 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
       </div>
     );
   };
+  const count = chosen ? chosen.ids.length : showsSelected ? picking.checked.size : total;
   const title = `${t('labels.show')}: ${now}`;
-  const muted = strip ? '' : 'size-4 text-zinc-500 dark:text-zinc-400';
+  const muted = 'size-4 text-zinc-500 dark:text-zinc-400';
   return (
     <>
-      <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={title} title={title} onClick={toggle} {...privately(chosen)}
-        className={strip ? groupedIconButtonClass() : `${buttonClass('secondary')} px-2! sm:px-3!`}>
-        {chosen ? <LabelMark look={chosen} strip={!!strip} /> : showsSelected ? <SelectIcon className={muted} /> : <TagIcon className={muted} />}
-        {!strip && (
-          <>
-            <span className="hidden max-w-40 truncate sm:inline">{now}</span>
-            {/* Not on the narrowest phones, where the list's title needs the room. */}
-            <DownIcon className="-mr-0.5 size-3.5 text-zinc-500 max-[359px]:hidden dark:text-zinc-400" />
-          </>
-        )}
+      <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${count}`} title={title} onClick={toggle} {...privately(chosen)}
+        className={`${buttonClass('secondary')} min-w-0 shrink! px-3!`}>
+        {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectIcon className={muted} /> : <TagIcon className={muted} />}
+        <span className="min-w-0 truncate">{now}</span>
+        <span className="shrink-0 text-xs font-normal tabular-nums text-zinc-500 dark:text-zinc-400">{count}</span>
+        <DownIcon className="-mr-1 size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
       </button>
       {menu(t('labels.show'), 'ShowLabelMenu', (
         <>
@@ -218,7 +213,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
             <div className={RULE} />
             {labels.labels.map((label) => row(label.id, chosen?.id === label.id, labelName(label, t), label.ids.length, <LabelMark look={label} />, label))}
             <div className={RULE} />
-            {row(SELECTED, showsSelected, t('labels.picked'), showsSelected ? picking.checked.size : selected.size, <SelectIcon className="size-4 text-zinc-500 dark:text-zinc-400" />)}
+            {row(SELECTED, showsSelected, t('labels.picked'), showsSelected ? count : selected.size, <SelectIcon className="size-4 text-zinc-500 dark:text-zinc-400" />)}
           </div>
           <div className={RULE} />
           <NewRow onNew={() => { close(); setCreating(true); }} />

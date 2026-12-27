@@ -14,13 +14,12 @@ import { chromium, type Page } from 'playwright';
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 /** A page and the page that links to it. */
 const PAGES = [['/f2l', '/'], ['/oll', '/'], ['/pll', '/'], ['/pll/Ua', '/pll'], ['/solve/cfop', '/'], ['/stats', '/']] as const;
-/** The lists: Select, the labels' pull-down and Random leave no room for the logo on a phone, so its icon is checked from a wider window. */
+/** The lists' headers hold Random alone (ListHeaderActions), so the logo has room there at 320 px too. */
 const LISTS: readonly string[] = ['/f2l', '/oll', '/pll'];
-/** Widths at which the row leaves no room for the logo (a list's three buttons, or a long title): it never shows there. */
-const NO_ROOM = [[390, LISTS], [320, ['/pll', '/solve/cfop']]] as const;
-/** Widths and the logo each shows, on every page above. */
-const WIDTHS = [[1440, 'full'], [500, 'icon'], [390, 'icon']] as const;
-const pagesAt = (width: number) => PAGES.filter(([path]) => width === 1440 || LISTS.includes(path) === (width === 500));
+/** A page whose row leaves no room for the logo at 320 px (a long title): it never shows there. */
+const NO_ROOM = ['/solve/cfop'];
+/** Widths and the logo each shows on every page above (320 px: on the lists). */
+const WIDTHS = [[1440, 'full'], [390, 'icon'], [320, 'icon']] as const;
 
 /** Per frame: the logo's kind (none with a header and no logo, - with no header) and its box. */
 function recordFrames() {
@@ -28,7 +27,7 @@ function recordFrames() {
   w.frames_ = [];
   const tick = () => {
     const logo = document.querySelector('[data-ui="AppHeader.logo"]');
-    // The page's icons (a list's Select and Random) are marked +: the logo is placed with them.
+    // The page's icons (a list's Random) are marked +: the logo is placed with them.
     const icons = document.querySelector('#header-actions')?.children.length ? '+' : '';
     let frame = document.querySelector('[data-ui="AppHeader"]') ? `none${icons}` : '-';
     if (logo) {
@@ -68,7 +67,8 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 800 } });
     await context.addInitScript(recordFrames);
     const page = await context.newPage();
-    for (const [path, from] of pagesAt(width)) {
+    for (const [path, from] of PAGES) {
+      if (width === 320 && !LISTS.includes(path)) continue;
       const where = `${path} ${width}px`;
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
       const loaded = await frames(page);
@@ -115,24 +115,22 @@ try {
     }
     await context.close();
   }
-  for (const [width, paths] of NO_ROOM) {
-    const context = await browser.newContext({ viewport: { width, height: 700 } });
-    await context.addInitScript(recordFrames);
-    const page = await context.newPage();
-    for (const path of paths) {
-      await page.goto(BASE + path, { waitUntil: 'networkidle' });
-      const loaded = await frames(page);
-      assert.ok(loaded.every((frame) => frame.startsWith('none') || frame === '-'), `${path} ${width}px (opened directly): ${loaded.join(' > ')}`);
-      await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-      await frames(page);
-      await page.click(`a[href="${path}"]`);
-      await page.waitForURL(BASE + path);
-      const moved = await frames(page);
-      assert.ok(moved.every((frame) => frame.startsWith('none') || frame === '-'), `${path} ${width}px (by a link): ${moved.join(' > ')}`);
-      checked++;
-    }
-    await context.close();
+  const context = await browser.newContext({ viewport: { width: 320, height: 700 } });
+  await context.addInitScript(recordFrames);
+  const page = await context.newPage();
+  for (const path of NO_ROOM) {
+    await page.goto(BASE + path, { waitUntil: 'networkidle' });
+    const loaded = await frames(page);
+    assert.ok(loaded.every((frame) => frame.startsWith('none') || frame === '-'), `${path} 320px (opened directly): ${loaded.join(' > ')}`);
+    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await frames(page);
+    await page.click(`a[href="${path}"]`);
+    await page.waitForURL(BASE + path);
+    const moved = await frames(page);
+    assert.ok(moved.every((frame) => frame.startsWith('none') || frame === '-'), `${path} 320px (by a link): ${moved.join(' > ')}`);
+    checked++;
   }
+  await context.close();
 } finally {
   await browser.close();
 }

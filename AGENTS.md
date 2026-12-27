@@ -55,8 +55,9 @@ CI (`.github/workflows/ci.yml`) runs the same three steps on every PR, the
 `verify-share-link-browser.mts` (the Share dialog's short link, and one opened) on builds with a
 stand-in Supabase (there too `verify-hold-timer-browser.mts`: holding to start
 the timer, and the times saved, while the page's thread is blocked, and a finger that stops it and rests pressing nothing of the result, in Chromium and WebKit), and browser checks against the
-built app (Playwright): `verify-list-header.mts` (the list pages' header:
-Random and what the list shows, opened directly and from the top page),
+built app (Playwright): `verify-list-header.mts` (the list pages' header
+holding Random alone, and the row above the list what it shows and how it is
+drawn, opened directly and from the top page),
 `verify-case-labels.mts` (labels on cases given, chosen in a list, made and
 deleted, a label's cases chosen there, and undone, in Chromium and WebKit),
 `verify-solve-header.mts`, `verify-header-logo.mts` (the header's logo,
@@ -143,7 +144,7 @@ nothing on this machine from a fault of the app.
   selection in the list's order, round from one end to the other (`CaseNeighbours`, `lib/case-order.ts`).
   A list's cases carry labels (`docs/case-labels.md`): Learning and Learned in
   every list, the fixed 2-Look ones, and the user's own (`lib/case-labels.ts`,
-  `useCaseLabels`; the menus on a case's page and in the list's header in
+  `useCaseLabels`; the menus on a case's page and above the list in
   `CaseLabelMenus`, the icons on cards in `CaseLabelMarks`). What a list shows,
   Random and the neighbours is a label's cases, every case, or the selected
   cases, which have no label (`useCaseSelection`); a pencil in the list's menu
@@ -399,6 +400,12 @@ nothing on this machine from a fault of the app.
   text is underlined (`PublicLinks`, `LINK` with `underline`). An action
   outside running text is never coloured words alone: it is a button
   (`buttonClass('secondary', 'sm')` for a quiet one).
+- The header says where you are and where you can go: back, the screen's name
+  and its (i), the logo, and links to other screens (times, session, stats,
+  Random, Timer). What changes the screen's own content, such as a filter, a
+  selection or display settings, sits directly above what it changes (a
+  list's `ListTools`), so it scrolls away with it. While a label's cases are
+  chosen, the bar with their count and Done stays under the header.
 - Screens' main blocks and the shared controls carry `data-ui="<Component>"`
   (or `<Component>.<part>`), which developer-mode notes report; mark a new
   screen's blocks the same way.

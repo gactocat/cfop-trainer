@@ -2,14 +2,17 @@
 // npx playwright install chromium   # once
 // node scripts/verify-list-header.mts [base URL, default http://localhost:3000]
 //
-// The list pages' header controls (ListHeaderActions): the display settings,
-// the label menu and Random are in the app header, whole, inside the window and clear of the title, at
-// phone and desktop widths, in both themes and in English and Japanese. Each
-// list is opened directly and from the top page by a client-side move: the
-// top page has no header, so the header and the list mount together there,
-// which once left the controls out (the header's slot was looked up before
-// it was in the document). The settings then open their row, and a pencil in
-// the label menu the rows to choose a label's cases, with Done.
+// The header says where one is and where one can go; what changes a list is
+// right above it. So a list's header (ListHeaderActions) holds the way back,
+// the name with its (i), the logo and Random and nothing else, and the row
+// above the list (ListTools) the label menu and the settings' gear. Both are
+// whole, inside the window and clear of each other, at phone and desktop
+// widths, in both themes and in English and Japanese. Each list is opened
+// directly and from the top page by a client-side move: the top page has no
+// header, so the header and the list mount together there, which once left the
+// controls out (the header's slot was looked up before it was in the
+// document). The gear then opens the settings in place, and a pencil in the
+// label menu the rows under the header to choose a label's cases, with Done.
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 
@@ -19,8 +22,8 @@ const WIDTHS = [320, 360, 382, 430, 1280];
 const SCHEMES = ['light', 'dark'] as const;
 const LOCALES = ['en-US', 'ja-JP'] as const;
 
-const SETTINGS = '#header-actions [data-ui="ListHeaderActions.display"]';
-const LABELS = '#header-actions [data-ui="ShowLabelMenu.button"]';
+const SETTINGS = '[data-ui="ListTools"] [data-ui="ListTools.display"]';
+const LABELS = '[data-ui="ListTools"] [data-ui="ShowLabelMenu.button"]';
 
 type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 
@@ -31,10 +34,10 @@ async function checkHeader(page: Page, list: string, width: number, where: strin
     throw new Error(`${where}: no Random in the header`);
   });
   await settings.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
-    throw new Error(`${where}: no settings button in the header`);
+    throw new Error(`${where}: no settings button above the list`);
   });
   await page.locator(LABELS).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
-    throw new Error(`${where}: no label menu in the header`);
+    throw new Error(`${where}: no label menu above the list`);
   });
   const boxes = await page.evaluate(([href, settings, labels]) => {
     const box = (element: Element | null): Box | null => {
@@ -50,34 +53,42 @@ async function checkHeader(page: Page, list: string, width: number, where: strin
       settings: box(document.querySelector(settings)),
       labels: box(document.querySelector(labels)),
       title: box(title),
+      /** What can be pressed in the header, by its place there. */
+      header: [...document.querySelectorAll('[data-ui="AppHeader"] :is(a, button)')].map((one) => (one.closest('[data-ui="HeaderTitle"]') ? 'back' : one.closest('[data-ui="AppHeader.logo"]') ? 'logo' : one === random ? 'Random' : one.matches('[data-ui^="InfoTip"], [data-ui^="InfoTip"] *') ? 'info' : one.outerHTML.slice(0, 120))),
+      row: [...document.querySelectorAll('[data-ui="ListTools"] :is(a, button)')].map((one) => one.getAttribute('data-ui')),
+      firstCard: box(document.querySelector('[data-case]')),
+      under: box(document.querySelector('[data-ui="AppHeader"]')),
       scrollWidth: document.documentElement.scrollWidth,
     };
   }, [`/${list}/random`, SETTINGS, LABELS] as const);
+  assert.deepEqual(boxes.header.filter((one) => one !== 'logo'), ['back', 'info', 'Random'], `${where}: the header holds something else`);
+  assert.deepEqual(boxes.row, ['ShowLabelMenu.button', 'ListTools.display'], `${where}: the row above the list holds something else`);
   for (const [name, box] of [['Random', boxes.random], ['The settings button', boxes.settings], ['The label menu', boxes.labels]] as const) {
     assert.ok(box && box.width > 0 && box.height > 0, `${where}: ${name} has no size`);
     assert.ok(box.left >= 0 && box.right <= width + 0.5, `${where}: ${name} is outside the window (${box.left}–${box.right} of ${width})`);
-    assert.ok(boxes.title && box.left >= boxes.title.right - 0.5, `${where}: ${name} overlaps the title`);
   }
+  assert.ok(boxes.title && boxes.random!.left >= boxes.title.right - 0.5, `${where}: Random overlaps the title`);
   assert.ok(!boxes.randomClipped, `${where}: Random's label is cut off`);
-  assert.ok(boxes.settings!.right <= boxes.labels!.left && boxes.labels!.right <= boxes.random!.left, `${where}: the settings, the label menu and Random are not in this order`);
+  assert.ok(boxes.labels!.right <= boxes.settings!.left, `${where}: the label menu is not before the settings`);
+  assert.ok(boxes.labels!.top >= boxes.under!.bottom && Math.max(boxes.labels!.bottom, boxes.settings!.bottom) <= boxes.firstCard!.top, `${where}: the row is not between the header and the cards`);
   assert.ok(boxes.scrollWidth <= width + 0.5, `${where}: the page scrolls sideways (${boxes.scrollWidth} > ${width})`);
 }
 
 async function checkRows(page: Page, where: string) {
-  const opens = async (row: string, what: string) => {
-    const rows = page.locator(`#header-toolbar [data-ui="ListHeaderActions.${row}"]`);
+  const opens = async (what: string, selector: string) => {
+    const rows = page.locator(selector);
     await rows.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {
       throw new Error(`${where}: ${what}`);
     });
     return rows;
   };
   await page.locator(SETTINGS).click();
-  const settings = await opens('settings', 'the settings button did not open its row');
+  const settings = await opens('the gear did not open the settings under it', '[data-ui="ListTools"] [data-ui="ListTools.settings"]');
   await page.locator(`${SETTINGS}[aria-expanded="true"]`).click();
   await settings.waitFor({ state: 'detached', timeout: 5_000 });
   await page.locator(LABELS).click();
   await page.locator('[data-choose="learning"]').click();
-  const rows = await opens('picking', 'a pencil did not open the rows to choose cases');
+  const rows = await opens('a pencil did not open the rows to choose cases', '#header-toolbar [data-ui="ListHeaderActions.picking"]');
   await rows.locator('[data-ui="ListHeaderActions.done"]').click();
   await rows.waitFor({ state: 'detached', timeout: 5_000 });
   // As it was: every case.

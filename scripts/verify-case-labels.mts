@@ -25,6 +25,9 @@ await Promise.all(['oll', 'pll', 'f2l', 'oll/OLL-33', 'ja/oll', 'de/pll'].map(as
   const html = await (await fetch(`${BASE}/${path}`)).text();
   assert.ok(html.includes('data-ui="'), `/${path}: the page is there`);
   assert.ok(!/data-label=|data-ui="CaseLabelMarks"|2-Look/.test(html), `/${path}: no label in the prerendered HTML`);
+  const all = { oll: ['All', 57], pll: ['All', 21], f2l: ['All', 41], 'ja/oll': ['すべて', 57], 'de/pll': ['Alle', 21] }[path];
+  const button = html.match(/<button[^>]*data-ui="ShowLabelMenu.button".*?<\/button>/)?.[0].replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean);
+  if (all) assert.deepEqual(button, all.map(String), `/${path}: the row above the list has every case and how many`);
 }));
 
 async function run(type: BrowserType) {
@@ -49,7 +52,7 @@ async function run(type: BrowserType) {
     const option = (name: string) => menu.getByRole('radio', { name: new RegExp(`^${name} \\d`) });
     const choose = async (name: string) => { await show.click(); await option(name).click(); await menu.waitFor({ state: 'detached' }); };
     const countOf = async (name: string) => { await show.click(); const text = await option(name).innerText(); await page.keyboard.press('Escape'); return Number(text.match(/\d+$/)![0]); };
-    const showing = async () => (await show.getAttribute('aria-label'))!.replace('Cases to show: ', '');
+    const showing = async () => (await show.getAttribute('title'))!.replace('Cases to show: ', '');
     const cards = async () => (await page.locator('[data-ui="OLLGrid.case"] a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!.split('/').pop()!))).sort();
     const tick = (name: string) => page.locator('[data-ui="CaseLabelMenu"]').getByRole('checkbox', { name });
     /** The button is in the prerendered HTML, before this device's labels are read: until React has taken the page over and drawn once more. */
@@ -82,13 +85,13 @@ async function run(type: BrowserType) {
     await button.click();
     await tick('Learning').click();
 
-    // The list shows a label, on a phone by its icon alone, its button saying which; also after a reload.
+    // The list shows a label, its button right above saying which and how many cases it has; also after a reload.
     await go('/oll');
     await choose('Learning');
     assert.deepEqual(await cards(), ['OLL-33', 'OLL-34'], at('the list shows Learning'));
-    assert.deepEqual([await showing(), (await show.innerText()).trim()], ['Learning', ''], at('its button says so without words'));
+    assert.deepEqual([await showing(), (await show.innerText()).split(/\s+/), await show.getAttribute('aria-label')], ['Learning', ['Learning', '2'], 'Cases to show: Learning, 2'], at('its button says so'));
     await page.reload();
-    await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('aria-label')?.endsWith('Learning'));
+    await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('title')?.endsWith('Learning'));
     assert.deepEqual(await cards(), ['OLL-33', 'OLL-34'], at('and after a reload'));
     await page.locator('#header-actions a[href="/oll/random"]').click();
     assert.equal((await page.locator('[data-ui="PractisedLabel"]').textContent())?.trim(), 'Learning', at('Random says what it draws from'));
@@ -227,7 +230,7 @@ async function run(type: BrowserType) {
     await rows.getByRole('button', { name: 'Edit label: Harder' }).click();
     await page.locator('[data-ui="CaseLabelDialog.delete"]').click();
     await page.locator('[data-ui="CaseLabelDialog.deleteConfirm"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('aria-label')?.endsWith('All'));
+    await page.waitForFunction(() => document.querySelector('[data-ui="ShowLabelMenu.button"]')?.getAttribute('title')?.endsWith('All'));
     assert.deepEqual([(await cards()).length, await rows.count()], [57, 0], at('deleted, the list shows every case'));
 
     // The 2-look one: chosen only, never offered for a case nor marked on one.
@@ -296,11 +299,16 @@ async function run(type: BrowserType) {
     for (let i = 0; i < 3; i++) assert.match(await attempt(before), /^OLL [78]$/, at('Random goes on with them'));
     await before.context().close();
 
-    // On a wide window the button has the words too.
-    const wide = await open({ width: 1280, height: 800 }, { [KEY]: JSON.stringify([OLD]), 'cfop:case-view:v1': '{"oll":"old-1"}' });
-    await wide.goto(`${BASE}/oll`);
-    await wide.getByRole('button', { name: 'Cases to show: Before' }).getByText('Before').waitFor();
-    await wide.context().close();
+    // A long name is cut before the row wraps: its count and the gear are whole, at the narrowest too.
+    const long = await open({ width: 320, height: 640 }, { [KEY]: JSON.stringify([{ ...OLD, name: 'Cases to turn without looking at the notation by the competition' }]), 'cfop:case-view:v1': '{"oll":"old-1"}' });
+    await long.goto(`${BASE}/oll`);
+    await long.getByRole('button', { name: 'Cases to show: Cases to turn' }).waitFor();
+    assert.deepEqual(await long.evaluate(() => {
+      const row = document.querySelector('[data-ui="ListTools"] > div')!, [name, count] = row.querySelectorAll<HTMLElement>('[data-ui="ShowLabelMenu.button"] > span:not([aria-hidden])');
+      const inside = (one: Element) => { const { left, right } = one.getBoundingClientRect(); return left >= 0 && right <= innerWidth && one.scrollWidth <= one.clientWidth; };
+      return { height: row.getBoundingClientRect().height, cut: name.scrollWidth > name.clientWidth, count: [count.textContent, count.getBoundingClientRect().right < row.querySelector('[data-ui="ListTools.display"]')!.getBoundingClientRect().left], gear: inside(row.querySelector('[data-ui="ListTools.display"]')!) };
+    }), { height: 32, cut: true, count: ['2', true], gear: true }, at('a long name in the row'));
+    await long.context().close();
 
     // Cards stand where they were drawn first, on a device with labels and no times (a card grows by its Best line).
     const moved = await open(PHONE, { [KEY]: JSON.stringify([OLD]) });
@@ -309,6 +317,8 @@ async function run(type: BrowserType) {
       const w = window as unknown as { __moved: string[] };
       w.__moved = [];
       const look = () => {
+        const row = document.querySelector('[data-ui="ListTools"]')?.getBoundingClientRect();
+        if (row && row.height !== 32) w.__moved.push(`the row above, ${row.height} px`);
         for (const card of document.querySelectorAll('[data-ui="OLLGrid.case"]')) {
           const { top, height } = card.getBoundingClientRect();
           const id = card.textContent!.slice(0, 6);

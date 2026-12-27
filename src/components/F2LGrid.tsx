@@ -16,6 +16,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { warmLitCube } from '@/lib/lit-cube';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
+import { ListTools } from './ListTools';
 import { CaseLabelMarks, NoCases } from './CaseLabelMarks';
 import { CaseCardStats } from './CaseCardStats';
 import { F2L3DPlayer } from './F2L3DPlayer';
@@ -85,7 +86,7 @@ export function F2LGrid() {
 
   return (
     <div data-ui="F2LGrid" className="space-y-8">
-      {/* The page title is in the header; its controls sit beside it. */}
+      {/* The page title is in the header. */}
       <h1 className="sr-only">{t('f2l.grid.title')}</h1>
       <ListHeaderActions
         practice="f2l"
@@ -93,6 +94,7 @@ export function F2LGrid() {
         total={F2L_IDS.length}
         picking={picking}
       />
+      <ListTools practice="f2l" total={F2L_IDS.length} picking={picking} />
 
       {mounted && !choosing && totalVisible === 0 && <NoCases picking={picking} />}
 

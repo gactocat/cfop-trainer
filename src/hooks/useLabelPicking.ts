@@ -36,8 +36,6 @@ export interface LabelPicking {
   all: () => void;
   none: () => void;
   undo: (() => void) | null;
-  /** Before the header's height changes for another reason. */
-  keepPlace: () => void;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -115,7 +113,7 @@ export function useLabelPicking<Id extends string>(practice: Practice, selection
   };
   const undoable = session?.bulk.findLast((bulk) => bulk.target === target) ?? null;
   return {
-    labels, target, checked, selected, showsSelected: selection.ready && !chosen && !labels.all && (!every || target === SELECTED), keepPlace,
+    labels, target, checked, selected, showsSelected: selection.ready && !chosen && !labels.all && (!every || target === SELECTED),
     start: (next, from) => {
       if (next === target) return;
       keepPlace();
