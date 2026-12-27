@@ -85,8 +85,8 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
         </ol>
       )}
       <dl className={`grid gap-x-4 ${figures ? 'grid-cols-[max-content_minmax(0,1fr)] gap-y-1' : 'grid-cols-1 gap-y-1.5 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-1'}`}>
-        {rows.map((row) => (
-          <Row key={row.label} row={row} wide={figures} />
+        {rows.map((row, i) => (
+          <Row key={i} row={row} wide={figures} />
         ))}
       </dl>
     </GuideBand>

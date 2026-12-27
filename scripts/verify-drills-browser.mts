@@ -19,6 +19,8 @@
 // case it was is shown, Next goes on) and then right, and the session's
 // summary; then on the developer cube, a wrong PLL turned (read as that
 // case) and the case's own solution (right), each after its setup.
+// First, words that come after the page is drawn: a drill's guide has each row
+// once, none left empty from before them.
 // `--shots` saves each screen at 390 and 1440 px, light and dark, in Japanese.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -426,8 +428,28 @@ async function twoSideCube(browser: Browser, width: number, scheme: 'light' | 'd
   console.log(`cube: ${first} turned as Jb (wrong), then right in ${ms} s`);
 }
 
+/** The guide's rows are drawn before developer mode's words are in, all with an empty name, and none may stay when the named ones come. */
+async function guideRows(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', locale: 'ja-JP' });
+  await standIn(context, true);
+  await context.addInitScript((entries) => { for (const [key, value] of entries) localStorage.setItem(key, value); }, [['sb-127-auth-token', JSON.stringify(session)], ['cfop:dev-mode:v1', '{"enabled":true}'], ['pll-app:locale:v1', 'ja']]);
+  let held = false;
+  await context.route(/\/_next\/static\/media\/dev\.ja\.\w+\.json/, async (route) => { held = true; await new Promise((resolve) => setTimeout(resolve, 1500)); await route.continue(); });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/drills/f2l-lookahead`);
+  const guide = page.locator('[data-ui="DrillGuide"]');
+  await guide.locator('dt', { hasText: /\S/ }).first().waitFor({ state: 'attached', timeout: 15_000 });
+  assert.ok(held, 'no words were held back');
+  const names = await guide.locator('dl > div > dt').allTextContents();
+  assert.ok(names.length > 0 && names.every((name) => name.trim() !== ''), `the guide's rows: ${JSON.stringify(names)}`);
+  assert.equal(new Set(names).size, names.length, `the guide's rows: ${JSON.stringify(names)}`);
+  await context.close();
+  console.log(`guide: ${names.length} rows once its words are in, each named`);
+}
+
 const browser = await chromium.launch();
 try {
+  await guideRows(browser);
   await gates(browser);
   await lookahead(browser, 390, 'light', true);
   await twoSideQuiz(browser, 390, 'light');
