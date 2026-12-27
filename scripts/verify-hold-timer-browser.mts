@@ -23,6 +23,16 @@
 // down, and Space on a practice's result, which goes on and holds at once.
 // And the Space that stops the timer, its result half a second in drawing:
 // the result stays, and only the next Space goes on from it.
+//
+// The times taken: from the release to the press that stops, both real, with
+// the page blocked as it is let go, as it is stopped, both and not at all
+// (what a blocked page is told, it is told BLOCK_MS late or nearly). The time
+// saved (the account's solve, the algorithm's time, the drill's attempt on
+// the device), not only the one shown, is set against this script's own
+// clock, within CLOCK_MS, and against the events' own times to the
+// millisecond. The digits meanwhile never step back nor below zero. On
+// /solve/cross, with an inspection, the inspection and the solve add up to
+// the time from the first press to the last.
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type BrowserType, type CDPSession, type Page } from 'playwright';
 import { expectWorkingBrowser } from './browser-state.mts';
@@ -33,6 +43,16 @@ const only = option('--only');
 const BASE = (args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'http://localhost:3100').replace(/\/$/, '');
 const SUPABASE = 'http://127.0.0.1:54321';
 const HOLD_MS = 300;
+/** How long the page is blocked around a press that starts or stops the time. */
+const BLOCK_MS = 600;
+/**
+ * How far a saved time may be from this script's own clock: the way of the
+ * two presses from here to the browser, which this script cannot see. 4 ms at
+ * most were measured, 23 once with every core taken; a page that times by when it
+ * hears of a press was off by 480 to 600. 100 lies far from both, so neither
+ * a hiccup of a CI machine nor half of such a fault is taken for the other.
+ */
+const CLOCK_MS = 100;
 const RESULT = '[data-ui="ResultTime"], [data-ui="PracticeResult.time"], [data-ui="RepeatDrill.result"]';
 
 const PLACES = [
@@ -56,13 +76,16 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 const data = {
   'pll-app:locale:v1': 'en',
   // No inspection, so the first press holds; practice without a setup.
-  'pll-app:practice-settings:v1': JSON.stringify({ aufDisplay: 'cube', trainerMode: 'standard', randomAuf: false, alignAuf: true, solves: { cfop: { inspection: false } } }),
+  'pll-app:practice-settings:v1': JSON.stringify({ aufDisplay: 'cube', trainerMode: 'standard', randomAuf: false, alignAuf: true, solves: { cfop: { inspection: false }, cross: { inspection: true } } }),
   'pll-app:algorithms:v1': JSON.stringify([{
     id: 'alg-t', pllId: 'T', auf: 'U0', algorithm: "R U R' U' R' F R2 U' R' U' R U R' F'", times: [], isStarred: true, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
   }]),
 };
 
-async function open(browser: Browser) {
+/** What the account was given to keep: solves, and the times of the practice's algorithm (seconds, in the order they came). */
+interface Saved { solves: { ms: number; inspectionMs?: number }[]; practice: { id: string; seconds: number }[] }
+
+async function open(browser: Browser, saved: Saved) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', locale: 'en-US' });
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
@@ -72,7 +95,15 @@ async function open(browser: Browser) {
     if (path === '/auth/v1/user') return json(user);
     if (path.startsWith('/auth/v1/token')) return json(session);
     if (path === '/rest/v1/rpc/is_developer') return json(true);
-    if (path === '/rest/v1/rpc/save_account_data') return json(2);
+    if (path === '/rest/v1/rpc/save_account_data') {
+      const list = JSON.parse(request.postDataJSON().p_data['pll-app:algorithms:v1']) as { id: string; times: Saved['practice'] }[];
+      saved.practice.push(...list.find((a) => a.id === 'alg-t')!.times.filter(({ id }) => !saved.practice.some((time) => time.id === id)));
+      return json(2);
+    }
+    if (path === '/rest/v1/rpc/save_solves') {
+      saved.solves.push(...request.postDataJSON().p_solves);
+      return json(request.postDataJSON().p_solves.length);
+    }
     if (path.startsWith('/rest/v1/rpc/')) return json(null);
     if (path === '/rest/v1/account_data') {
       const row = { data, revision: 1 };
@@ -94,11 +125,22 @@ async function open(browser: Browser) {
 interface Tools {
   /** The last press and release by their own times, and when the digits turned green. */
   press: number; release: number; green: number;
+  /** How late the last press and release were handled. */
+  pressLate: number; releaseLate: number;
+  /** The digits as drawn from the next release (once `watchNext`) until the press after it. */
+  watchNext: boolean; digits: number[];
   /** The next result to show blocks the thread for this long as it does. */
   resultTakes: number;
+  /**
+   * For how long the next F9, a key the app has no use for, blocks the
+   * thread. Presses are handled in order, before the page's own tasks, so one
+   * made after it finds the page blocked, however busy that is by itself.
+   */
+  blockByKey: number;
   /** The next press blocks the thread from `after` to `until` ms after it. */
   blockNext(after: number, until: number): void;
-  made(input: 'mouse' | 'touch' | 'Space', x: number, y: number, ms: number, order: 'release first' | 'timer first' | 'both late'): Promise<void>;
+  /** Makes a press of `ms`; returns how long it was by its events (longer where the machine stopped the browser in between). */
+  made(input: 'mouse' | 'touch' | 'Space', x: number, y: number, ms: number, order: 'release first' | 'timer first' | 'both late'): Promise<number>;
 }
 declare global { interface Window { hold: Tools } }
 
@@ -106,17 +148,39 @@ function inPage([HOLD_MS, RESULT]: [number, string]) {
   const until = (time: number) => { while (performance.now() < time); };
   /** The next task, without a timer. */
   const next = () => new Promise<void>((resolve) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => resolve(); port2.postMessage(null); });
+  let watching = false;
   let block: { after: number; until: number } | null = null;
   const down = (event: Event) => {
+    if (event instanceof KeyboardEvent && event.code === 'F9' && tools.blockByKey) {
+      const end = performance.now() + tools.blockByKey;
+      tools.blockByKey = 0;
+      until(end);
+    }
     if (event instanceof KeyboardEvent && (event.code !== 'Space' || event.repeat)) return;
     tools.press = event.timeStamp;
+    tools.pressLate = performance.now() - event.timeStamp;
+    watching = false;
     tools.green = NaN;
     if (!block) return;
     const { after, until: end } = block;
     block = null;
-    setTimeout(() => until(event.timeStamp + end), after);
+    setTimeout(() => until(event.timeStamp + end), Math.max(0, after - tools.pressLate));
   };
-  const up = (event: Event) => { tools.release = event.timeStamp; };
+  const up = (event: Event) => {
+    if (event instanceof KeyboardEvent && event.code !== 'Space') return;
+    tools.release = event.timeStamp;
+    tools.releaseLate = performance.now() - event.timeStamp;
+    if (!tools.watchNext) return;
+    tools.watchNext = false;
+    tools.digits = [];
+    watching = true;
+  };
+  const watch = () => {
+    const digits = document.querySelector('[data-ui="TimerDigits"]')?.textContent;
+    if (watching && digits) tools.digits.push(Number(digits));
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
   addEventListener('pointerdown', down, true);
   addEventListener('keydown', down, true);
   addEventListener('pointerup', up, true);
@@ -131,7 +195,7 @@ function inPage([HOLD_MS, RESULT]: [number, string]) {
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 
   const tools: Tools = {
-    press: NaN, release: NaN, green: NaN, resultTakes: 0,
+    press: NaN, release: NaN, green: NaN, resultTakes: 0, pressLate: NaN, releaseLate: NaN, watchNext: false, digits: [], blockByKey: 0,
     blockNext(after, until) { block = { after, until }; },
     async made(input, x, y, ms, order) {
       const target = input === 'Space' ? document.body : document.elementFromPoint(x, y)!;
@@ -149,7 +213,7 @@ function inPage([HOLD_MS, RESULT]: [number, string]) {
         target.dispatchEvent(press);
         await next();
         document.body.dispatchEvent(release);
-        return;
+        return release.timeStamp - press.timeStamp;
       }
       target.dispatchEvent(press);
       await next();
@@ -162,6 +226,7 @@ function inPage([HOLD_MS, RESULT]: [number, string]) {
         await next();
       }
       document.body.dispatchEvent(release);
+      return release.timeStamp - press.timeStamp;
     },
   };
   window.hold = tools;
@@ -196,21 +261,52 @@ async function expectAfter(page: Page, started: boolean, what: string) {
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-timer-focus'));
 }
 
+/** Once a page just opened is done with work of its own (its cube, its first view transition): its thread free for 300 ms. */
+const settled = (page: Page) => page.evaluate(async () => {
+  for (let last = performance.now(), since = last; last - since < 300;) {
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    const now = performance.now();
+    if (now - last > 50) since = now;
+    last = now;
+  }
+});
+
+/**
+ * The middle of the place to press, once a press there reaches it: during a
+ * view transition (the page's first comes late on a busy machine) presses go
+ * to the root element.
+ */
+async function middle(page: Page, press: string): Promise<readonly [number, number]> {
+  const box = (await page.locator(press).first().boundingBox())!;
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.waitForFunction(([x, y]) => ![null, document.documentElement].includes(document.elementFromPoint(x, y) as HTMLElement | null), at);
+  return at;
+}
+
+/** The page blocked for BLOCK_MS, 60 ms ago. Not waited for: it answers once it is free again. */
+async function block(page: Page) {
+  await page.evaluate((ms) => { window.hold.blockByKey = ms; }, BLOCK_MS);
+  void page.keyboard.press('F9');
+  await sleep(60);
+}
+
+/** A press's start or end, by the browser itself. */
+async function send(page: Page, touch: CDPSession | null, input: Input, x: number, y: number, end: boolean): Promise<void> {
+  if (input === 'Space') await (end ? page.keyboard.up('Space') : page.keyboard.down('Space'));
+  else if (input === 'mouse') await (end ? page.mouse.up() : page.mouse.down());
+  else await touch!.send('Input.dispatchTouchEvent', { type: end ? 'touchEnd' : 'touchStart', touchPoints: end ? [] : [{ x, y }] });
+}
+
 /** A press by the browser itself, let go `ms` later whether the page answers or not. Its length by the events. */
 async function realPress(page: Page, touch: CDPSession | null, input: Input, x: number, y: number, ms: number, block: [number, number] | null): Promise<number> {
   if (block) await page.evaluate(([after, until]) => window.hold.blockNext(after, until), block);
-  const send = (end: boolean): Promise<unknown> => {
-    if (input === 'Space') return end ? page.keyboard.up('Space') : page.keyboard.down('Space');
-    if (input === 'mouse') return end ? page.mouse.up() : page.mouse.down();
-    return touch!.send('Input.dispatchTouchEvent', { type: end ? 'touchEnd' : 'touchStart', touchPoints: end ? [] : [{ x, y }] });
-  };
   if (input === 'mouse') await page.mouse.move(x, y);
   const beforeDown = performance.now();
-  await send(false);
+  await send(page, touch, input, x, y, false);
   const afterDown = performance.now();
   await sleep(ms);
   const beforeUp = performance.now();
-  await send(true);
+  await send(page, touch, input, x, y, true);
   const afterUp = performance.now();
   const lasted = await page.evaluate(() => window.hold.release - window.hold.press);
   // The events' own times are the press's: no shorter and no longer than this script saw it.
@@ -219,23 +315,107 @@ async function realPress(page: Page, touch: CDPSession | null, input: Input, x: 
   return lasted;
 }
 
+// --- The times taken
+
+const BLOCKS = [['not blocked', false, false], ['blocked as it starts', true, false], ['blocked as it stops', false, true], ['blocked at both', true, true]] as const;
+/** The largest differences seen, by the script's clock and by the events'. */
+const off = { clock: 0, events: 0 };
+/** How much longer than asked a made press was, at most. */
+let overrun = 0;
+
+/**
+ * One time taken by real presses, the page blocked as the press is let go
+ * and as the one that stops is made, and what was saved of it.
+ */
+async function time(page: Page, touch: CDPSession | null, saved: Saved, place: (typeof PLACES)[number], input: Input, start: boolean, stop: boolean, where: string, inspect = false) {
+  const [x, y] = await middle(page, place.press);
+  const late = async (key: 'pressLate' | 'releaseLate') => assert.ok(await page.evaluate((key) => window.hold[key], key) > BLOCK_MS / 3, `${where}: the page was busy at the ${key === 'pressLate' ? 'press' : 'release'}`);
+  if (input === 'mouse') await page.mouse.move(x, y);
+  let inspected = { at: 0, sent: 0 };
+  if (inspect) {
+    // A tap starts the inspection, handled late as well.
+    await block(page);
+    const sent = performance.now();
+    await send(page, touch, input, x, y, false);
+    await send(page, touch, input, x, y, true);
+    await late('pressLate');
+    inspected = { at: await page.evaluate(() => window.hold.press), sent };
+    await sleep(300);
+  }
+  await page.evaluate(() => { window.hold.watchNext = true; });
+  await send(page, touch, input, x, y, false);
+  await sleep(440);
+  await (start ? block(page) : sleep(60));
+  const released = performance.now();
+  await send(page, touch, input, x, y, true);
+  await sleep(Math.max(100, released + BLOCK_MS + 500 - performance.now()));
+  if (start) await late('releaseLate');
+  const from = await page.evaluate(() => window.hold.release);
+  if (stop) await block(page);
+  const kept = () => (place.name === 'solve' ? saved.solves : saved.practice).length;
+  const before = kept();
+  const stopped = performance.now();
+  await send(page, touch, input, x, y, false);
+  await send(page, touch, input, x, y, true);
+  if (stop) await late('pressLate');
+  await page.locator(RESULT).first().waitFor().catch(() => assert.fail(`${where}: no result`));
+  const { to, digits, text } = await page.evaluate((RESULT) => ({
+    to: window.hold.press, digits: window.hold.digits, text: document.querySelector<HTMLElement>(RESULT)!.innerText,
+  }), RESULT);
+  let ms: number, inspectionMs: number | undefined;
+  if (place.name === 'drill') ms = await page.evaluate(() => JSON.parse(localStorage.getItem('cfop:drills:v1')!).reps.at(-1).ms);
+  else {
+    for (const end = performance.now() + 10_000; kept() === before;) {
+      assert.ok(performance.now() < end, `${where}: saved`);
+      await sleep(20);
+    }
+    if (place.name === 'solve') ({ ms, inspectionMs } = saved.solves.at(-1)!);
+    else ms = Math.round(saved.practice.at(-1)!.seconds * 1000);
+  }
+  const compare = (what: string, got: number, byClock: number, byEvents: number) => {
+    checks += 2;
+    off.clock = Math.max(off.clock, Math.abs(got - byClock));
+    off.events = Math.max(off.events, Math.abs(got - byEvents));
+    if (Math.abs(got - byClock) > CLOCK_MS) failures.push(`${where}: ${what} ${got} ms saved, ${Math.round(byClock)} by this script's clock`);
+    if (Math.abs(got - byEvents) > 1) failures.push(`${where}: ${what} ${got} ms saved, ${Math.round(byEvents)} by the events`);
+  };
+  compare('the time', ms, stopped - released, to - from);
+  if (inspect) {
+    compare('the inspection', inspectionMs!, released - inspected.sent, from - inspected.at);
+    compare('the inspection and the time together', inspectionMs! + ms, stopped - inspected.sent, to - inspected.at);
+  }
+  checks += 2;
+  if (!(text.replace(/\s+(?=\d{3}\b)/g, '').match(/\d+\.\d+/g) ?? []).some((figure) => Math.abs(Number(figure) * 1000 - ms) <= 10)) failures.push(`${where}: ${ms} ms saved, shown as ${text.slice(0, 60)}`);
+  if (digits.length === 0 || digits.some((figure, i) => !(figure >= (digits[i - 1] ?? 0)))) failures.push(`${where}: the digits went ${digits.join(' ')}`);
+  // On to the next, by a press later than the one that stopped.
+  await sleep(420);
+  await page.keyboard.press('Space');
+  await page.locator(place.press).first().waitFor();
+  await page.locator(RESULT).first().waitFor({ state: 'detached' });
+}
+
+const scrambled = (page: Page) => page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
+
 async function check(browser: Browser, name: string, place: (typeof PLACES)[number]) {
-  const context = await open(browser);
+  const saved: Saved = { solves: [], practice: [] };
+  const context = await open(browser, saved);
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
   page.on('pageerror', (error) => { if (!/Transition was aborted|ResizeObserver loop/.test(error.message)) failures.push(`${name}: ${error.message}`); });
   const touch = name === 'chromium' ? await context.newCDPSession(page) : null;
   await page.goto(`${BASE}${place.path}`);
   await page.locator(place.press).first().waitFor();
-  if (place.name === 'solve') await page.waitForFunction(() => (document.querySelector('[data-ui="ScrambleMoves"]')?.textContent?.match(/[RLUDFB]/g)?.length ?? 0) >= 5);
+  if (place.name === 'solve') await scrambled(page);
   await sleep(600);
-  const at = async () => { const box = (await page.locator(place.press).first().boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
+  await settled(page);
+  const at = () => middle(page, place.press);
   for (const input of INPUTS) {
     const where = `${name}, ${place.name}, ${input}`;
     for (const [ms, order] of [[500, 'release first'], [150, 'timer first'], [500, 'both late'], [150, 'both late']] as const) {
       const [x, y] = await at();
-      await page.evaluate(([input, x, y, ms, order]) => window.hold.made(input, x, y, ms, order), [input, x, y, ms, order] as const);
-      await expectAfter(page, ms >= HOLD_MS, `${where}: ${ms} ms, ${order}`);
+      const lasted = await page.evaluate(([input, x, y, ms, order]) => window.hold.made(input, x, y, ms, order), [input, x, y, ms, order] as const);
+      overrun = Math.max(overrun, lasted - ms);
+      await expectAfter(page, lasted >= HOLD_MS, `${where}: ${Math.round(lasted)} ms, ${order}`);
     }
     if (input === 'touch' && !touch) continue;
     for (const [ms, block] of [[500, [100, 900]], [150, [50, 700]]] as const) {
@@ -274,6 +454,24 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
   }
   await page.locator(place.press).first().waitFor();
 
+  // The times taken, as saved.
+  const inputs = INPUTS.filter((input) => input !== 'touch' || touch);
+  for (const input of inputs) {
+    for (const [what, start, stop] of BLOCKS) {
+      if (place.name === 'solve') await scrambled(page);
+      await time(page, touch, saved, place, input, start, stop, `${name}, ${place.name}, ${input}, ${what}`);
+    }
+  }
+  if (place.name === 'solve') {
+    await page.goto(`${BASE}/solve/cross`);
+    await scrambled(page);
+    await settled(page);
+    for (const input of inputs) {
+      await scrambled(page);
+      await time(page, touch, saved, place, input, true, true, `${name}, an inspection, ${input}, blocked at all three`, true);
+    }
+  }
+
   // Space on a practice's result goes on and holds at once.
   if (place.name !== 'practice') { await context.close(); return; }
   for (const [ms, order] of [[500, 'release first'], [150, 'timer first'], [500, 'both late'], [150, 'both late']] as const) {
@@ -281,8 +479,9 @@ async function check(browser: Browser, name: string, place: (typeof PLACES)[numb
     await sleep(200);
     await page.keyboard.press('Space');
     await page.locator('[data-ui="PracticeResult.time"]').waitFor();
-    await page.evaluate(([ms, order]) => window.hold.made('Space', 0, 0, ms, order), [ms, order] as const);
-    await expectAfter(page, ms >= HOLD_MS, `${name}, a practice's result, Space: ${ms} ms, ${order}`);
+    const lasted = await page.evaluate(([ms, order]) => window.hold.made('Space', 0, 0, ms, order), [ms, order] as const);
+    overrun = Math.max(overrun, lasted - ms);
+    await expectAfter(page, lasted >= HOLD_MS, `${name}, a practice's result, Space: ${Math.round(lasted)} ms, ${order}`);
     await page.locator(place.press).first().waitFor();
   }
   await context.close();
@@ -303,7 +502,7 @@ for (const type of [chromium, webkit] as BrowserType[]) {
     throw error;
   }
   await browser.close();
-  console.log(`${name}: ${((performance.now() - from) / 1000).toFixed(1)} s`);
+  console.log(`${name}: ${((performance.now() - from) / 1000).toFixed(1)} s; saved times off by ${off.clock.toFixed(1)} ms at most by this script's clock, ${off.events.toFixed(1)} by the events; made presses up to ${overrun.toFixed(0)} ms too long`);
 }
 assert.deepEqual(failures, [], `${failures.length} of ${checks} checks`);
 console.log(`the hold timer with the page busy: ok (${checks} checks)`);

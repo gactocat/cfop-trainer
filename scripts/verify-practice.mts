@@ -14,7 +14,7 @@ import { aufStartOf, aufStartPatch, caseOffset, type AufStart } from '@/lib/auf-
 import { rotationNeutral } from '@/lib/cube-rotation';
 import { appendUTurn, prefixAuf, splitF2LAuf } from '@/lib/f2l-auf';
 import { buildF2LSetup, seededRandom } from '@/lib/f2l-scramble';
-import { eventTime, HOLD_MS, heldLongEnough, holdStep, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
+import { evenParts, eventTime, handTime, HOLD_MS, heldLongEnough, holdStep, momentOf, type HoldInput, type HoldPhase } from '@/lib/hold-timer';
 import { saveCubeSolve, type SavedTime, type TimeScope } from '@/lib/practice-log';
 import { practiceTimes } from '@/lib/practice-times';
 import { casePracticePath, caseTimesPath, practicePageOf, practicePathOf, practiceSessionPath, randomPracticePath } from '@/lib/practice-pages';
@@ -124,6 +124,32 @@ ok(['idle', 'running', 'stopped'].every((phase) => letGo(phase as HoldPhase, 100
 ok(eventTime(1000, 1000.4) === 1000 && eventTime(1000, 1900) === 1000 && eventTime(1001, 1000) === 1001, 'an event\'s time, also handled late or rounded up');
 ok(eventTime(0, 1000) === null && eventTime(NaN, 1000) === null && eventTime(1.7e12, 1000) === null && eventTime(1000, 90_000) === null,
   'no time: none given, one by the calendar, one of another clock');
+
+// The times taken: from the release to the press that stops, by their own times where they have any, each on its own.
+ok(handTime(momentOf(1000, 1250, 500), momentOf(3000, 3000), 3000) === 2000 && handTime(momentOf(1000, 1000, 500), momentOf(3000, 3250), 3250) === 2000
+  && handTime(momentOf(1000, 1250, 500), momentOf(3000, 3400), 3400) === 2000, 'handled late at the start, at the stop or at both: the same time');
+ok(momentOf(1000, 1250, 1000) === 1250 && momentOf(900, 1250, 1000) === 1250, "a release with its press's time (iOS's on-screen keyboard), or an earlier one: as it is handled");
+ok(momentOf(1000, 1250, null) === 1000, 'a press without a time does not take the release\'s away');
+for (const wrong of [0, NaN, 1.7e12, 90_000]) {
+  ok(momentOf(wrong, 1250, 500) === 1250 && handTime(1000, momentOf(wrong, 3250), 3250) === 2250, `${wrong}: no time, so as it is handled, at that end alone`);
+}
+ok(handTime(1250, momentOf(1100, 1400), 1400) === 150, 'a stop that seems to come before a start taken late: as it is handled, never below zero');
+ok(momentOf(1040, 1000) === 1000 && handTime(1000, 1000, 1000) === 0, 'never later than now, so the digits begin at zero');
+{
+  const random = seededRandom(3);
+  const exact = Array.from({ length: 500 }, () => {
+    const tap = 1000 + random() * 1e6;
+    const release = tap + 300 + random() * 20_000;
+    const stop = release + random() * 60_000;
+    const [a, b, c] = [tap, release, stop].map((at) => momentOf(at, at + random() * 700));
+    return handTime(a, b, b) + handTime(b, c, c) === handTime(a, c, c) && Math.abs(handTime(a, c, c) - (stop - tap)) < 1;
+  });
+  ok(exact.every(Boolean), 'an inspection and its solve add up to the whole, to the millisecond');
+  ok([1000, 1001, 7, 0, 98_765].every((ms) => [1, 3, 5, 7, 10].every((count) => {
+    const parts = evenParts(ms, count);
+    return parts.length === count && parts.reduce((a, b) => a + b, 0) === ms && Math.max(...parts) - Math.min(...parts) <= 1;
+  })), 'repetitions timed as one add up to it, none more than a millisecond longer');
+}
 
 // --- The practice's screens: the case, the timer once a press is held (or the attempt runs), the result
 ok(practiceScreenOf({ state: 'idle', hold: 'idle' }) === 'case', 'a case waits on the case screen');

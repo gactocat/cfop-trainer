@@ -9,6 +9,7 @@ import { useAlgorithms } from '@/hooks/useAlgorithms';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
+import { evenParts, handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useKeepAwake } from '@/hooks/useNativeTimer';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
@@ -202,17 +203,17 @@ function RepeatScreens() {
   // --- Without a cube: the hold timer, all the repetitions in one time.
   const [timing, setTiming] = useState<number | null>(null);
   const byTimer = mounted && way === 'timer' && result === null;
-  const stopTimer = () => {
+  const stopTimer = (at: number) => {
     if (timing === null) return;
-    const ms = Math.round(performance.now() - timing);
+    const ms = handTime(timing, at, performance.now());
     setTiming(null);
-    save({ ms, repMs: Array.from({ length: reps }, () => Math.round(ms / reps)) }, null);
+    save({ ms, repMs: evenParts(ms, reps) }, null);
   };
   const hold = useHoldTimer({
     active: byTimer,
     state: timing !== null ? 'running' : 'idle',
     pressOnNext: false,
-    onStart: () => setTiming(performance.now()),
+    onStart: setTiming,
     onStop: stopTimer,
     onAbort: () => setTiming(null),
     onNext: () => {},

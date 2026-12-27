@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
+import { handTime, pressMoment } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useWarmCube } from '@/hooks/useWarmCube';
 import { useKeepAwake, useNativeTimer } from '@/hooks/useNativeTimer';
@@ -173,15 +174,15 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     inspectionMs: ms,
     ...(inspectionPenalty(ms, inspectionSeconds) ? { penalty: inspectionPenalty(ms, inspectionSeconds)! } : {}),
   });
-  const begin = (by: 'hand' | 'cube', inspectionMs: number | null) => {
+  const begin = (by: 'hand' | 'cube', since: number, inspectionMs: number | null) => {
     if (!scramble) return;
     setInspecting(null);
-    setTimer({ by, since: performance.now(), scramble, ...fromInspection(inspectionMs) });
+    setTimer({ by, since, scramble, ...fromInspection(inspectionMs) });
     track('solve_started', { mode, smart_cube: by === 'cube', ...cubeKind(by === 'cube') });
   };
-  // Stopped on screen: a cube solve stopped this way is timed on screen too.
-  const stopByHand = (penalty?: Penalty) => {
-    if (timer) record(modeHandSolve(mode, timer.scramble, performance.now() - timer.since, { penalty: penalty ?? timer.penalty, inspectionMs: timer.inspectionMs }));
+  // Stopped on screen, by the press made at `at`: a cube solve stopped this way is timed on screen too.
+  const stopByHand = (at: number, penalty?: Penalty) => {
+    if (timer) record(modeHandSolve(mode, timer.scramble, handTime(timer.since, at, performance.now()), { penalty: penalty ?? timer.penalty, inspectionMs: timer.inspectionMs }));
   };
 
   // With a smart cube: guided scramble, then the cube starts and stops.
@@ -193,7 +194,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     active: byCube,
     scramble,
     holding: settings,
-    onStart: (inspectionMs) => begin('cube', inspectionMs),
+    onStart: (inspectionMs) => begin('cube', performance.now(), inspectionMs),
     onStop: (solve) => record({ ...solve, ...(timer?.penalty ? { penalty: timer.penalty } : {}), ...(timer?.inspectionMs !== undefined ? { inspectionMs: Math.round(timer.inspectionMs) } : {}) }),
   });
   const screen = cubeSolve.screen;
@@ -212,23 +213,24 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     { kind: 'unscramble', alg: invertAlg(scramble), grip: settings.frame },
   ], { until: SOLVE_UNTIL[SOLVE_MODE[mode].goal], frame: settings.frame, cross: FACE_COLOUR[settings.frame.U] });
   // A DNF from the timer screen: the solve stops (before the first turn, with no time).
-  const dnf = () => {
-    if (timer) stopByHand('dnf');
+  const dnf = (at: number) => {
+    if (timer) stopByHand(at, 'dnf');
     else if (scramble) {
       const since = cubeInspectionSince ?? inspecting;
-      record(modeHandSolve(mode, scramble, 0, { penalty: 'dnf', ...(since !== null ? { inspectionMs: performance.now() - since } : {}) }));
+      record(modeHandSolve(mode, scramble, 0, { penalty: 'dnf', ...(since !== null ? { inspectionMs: handTime(since, at, performance.now()) } : {}) }));
     }
   };
 
   // Without one: a tap starts the inspection (when on); then hold, let go, press to stop.
   const tapToInspect = mounted && !byCube && inspectionOn && result === null && inspecting === null && timer === null && scramble !== null;
-  const startInspection = useCallback(() => setInspecting(performance.now()), []);
+  const startInspection = useCallback((at: number) => setInspecting(at), []);
   const hold = useHoldTimer({
     active: mounted && scramble !== null && !byCube && !cubeRunning && result === null && !tapToInspect,
     state: timer?.by === 'hand' ? 'running' : 'idle',
     pressOnNext: false,
-    onStart: () => begin('hand', inspecting === null ? null : performance.now() - inspecting),
-    onStop: () => stopByHand(),
+    // The inspection ends and the solve begins at one moment, the release.
+    onStart: (at) => begin('hand', at, inspecting === null ? null : Math.max(0, at - inspecting)),
+    onStop: (at) => stopByHand(at),
     onAbort: () => setTimer(null),
     onNext: () => {},
   });
@@ -261,7 +263,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
       abandon: cubeRunning ? abortCube : () => { setTimer(null); setInspecting(null); },
     };
   });
-  const onSpaceStop = useCallback(() => latestHandlers.current.stopByHand(), []);
+  const onSpaceStop = useCallback((at: number) => latestHandlers.current.stopByHand(at), []);
   const onEscapeCube = useCallback(() => latestHandlers.current.abortCube(), []);
   const onLeave = useCallback(() => latestHandlers.current.abandon(), []);
   const cancelInspection = useCallback(() => setInspecting(null), []);
@@ -356,7 +358,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
     // see pressStopsCube). Without one, the press held starts it (the hold
     // timer listens on the window once held, and stops the solve on any
     // press while it runs).
-    const press = withCube ? (pressStopsCube ? () => stopByHand() : undefined)
+    const press = withCube ? (pressStopsCube ? (event: ReactPointerEvent) => stopByHand(pressMoment(event.nativeEvent)) : undefined)
       : timer === null ? hold.pressProps.onPointerDown : undefined;
     const label = timer !== null && (!withCube || pressStopsCube) ? t('trainer.tapToStopAria')
       : withCube ? t('solve.cube.timerAria')
@@ -382,7 +384,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
   // The scramble screen: without a cube, pressing near the scramble or the
   // cube starts the inspection (when on) or the press held that starts the timer.
   const press = !mounted || byCube || !scramble ? undefined
-    : tapToInspect ? (event: { preventDefault: () => void }) => { event.preventDefault(); startInspection(); }
+    : tapToInspect ? (event: ReactPointerEvent) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); }
       : hold.pressProps.onPointerDown;
   return (
     <>

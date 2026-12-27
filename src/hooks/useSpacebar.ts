@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { eventTime } from '@/lib/hold-timer';
+import { pressMoment } from '@/lib/hold-timer';
 import { canWriteData } from '@/lib/persistence';
 
 // Fire `handler` when the user presses Space anywhere on the page, EXCEPT
@@ -29,8 +29,7 @@ export function useSpacebar(handler: (pressedAt: number) => void, active = true)
         return;
       }
       e.preventDefault();
-      const now = performance.now();
-      handler(eventTime(e.timeStamp, now) ?? now);
+      handler(pressMoment(e));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -70,7 +70,17 @@ screen is on and what the timer shows are worked out in
   (`event.timeStamp`), not by which callback a busy page runs first
   (`heldLongEnough`; `scripts/verify-hold-timer-browser.mts`), and so is
   whether a Space on the result is a new press or the one that stopped the
-  timer. A press anywhere or Space stops it; Escape abandons it. With
+  timer. A press anywhere or Space stops it; Escape abandons it. The time
+  taken by hand is the stop press's own time minus the release's, however
+  late a busy page handles either: `useHoldTimer` hands both on as moments
+  (`onStart(at)`, `onStop(at)`), `useSpacebar` its press's, `pressMoment`
+  gives any other press's, and `handTime` the time between
+  (`lib/hold-timer.ts`; practice and the drills the same). An event without a
+  time to go by (none, off the page's clock, or a release with its press's
+  time, as iOS's on-screen keyboard gives it) counts from when it is handled,
+  start and stop each on its own. The inspection ends and the solve begins at
+  the one moment, so they add up. When a stop is handled late the digits step
+  back to it. A smart cube's time is the cube's and passes none of this. With
   inspection on, a tap (or Space) on the scramble screen starts the
   inspection on the timer screen first, as a WCA judge starts it when the
   cube is uncovered; the press is held from there, 0.000 showing its colour

@@ -7,6 +7,7 @@ import { useCubeSolve } from '@/hooks/useCubeSolve';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
+import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useKeepAwake } from '@/hooks/useNativeTimer';
 import { useCaseHolding } from '@/hooks/usePracticeSettings';
@@ -381,8 +382,8 @@ function TimerAttempt({ planned, progress, onDone }: { planned: Planned; progres
     active: setup !== null,
     state: since !== null ? 'running' : 'idle',
     pressOnNext: false,
-    onStart: () => setSince(performance.now()),
-    onStop: () => { if (since !== null) onDone({ correct: true, ms: Math.round(performance.now() - since) }); },
+    onStart: setSince,
+    onStop: (at) => { if (since !== null) onDone({ correct: true, ms: handTime(since, at, performance.now()) }); },
     onAbort: () => setSince(null),
     onNext: () => {},
   });

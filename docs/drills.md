@@ -286,6 +286,8 @@ scramble orientation). The cross colour set is the bottom of F2L's cases
 (white unless chosen). With a smart cube the scramble is guided and the
 cube ready starts the inspection; without one a tap starts it, then the
 timer is held and let go as a solve's.
+Times taken by hand go by the presses' own times (`docs/solve.md`), a quiz
+answer's by its click's.
 
 - **Cross planning**: a Cross or an XCross (the cross and any one pair).
   The inspection is 15 s or without a limit, and can show the fewest moves

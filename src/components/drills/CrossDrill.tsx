@@ -19,7 +19,7 @@ import {
 import {
   addCrossAttempt, getServerSnapshot, getSnapshot, newId, setDrillSettings, subscribe, type CrossAttempt, type CrossDrill as Drill,
 } from '@/lib/drills/drill-store';
-import { toneOf } from '@/lib/hold-timer';
+import { handTime, pressMoment, toneOf } from '@/lib/hold-timer';
 import { invertAlg } from '@/lib/invert-alg';
 import { selectionHaptic } from '@/lib/haptics';
 import { holdingColours, oppositeColour, turnedDown, userNotation, type CubeColour } from '@/lib/smart-cube/holding';
@@ -242,18 +242,18 @@ function CrossScreens({ drill }: { drill: Drill }) {
 
   // Without one: a tap starts the inspection, then hold, let go, press to stop, and say how it went.
   const tapToInspect = mounted && !connected && scramble !== null && result === null && inspecting === null && run === null && report === null;
-  const startInspection = useCallback(() => setInspecting(performance.now()), []);
+  const startInspection = useCallback((at: number) => setInspecting(at), []);
   const hold = useHoldTimer({
     active: mounted && !connected && scramble !== null && result === null && report === null && !tapToInspect,
     state: run?.by === 'hand' ? 'running' : 'idle',
     pressOnNext: false,
-    onStart: () => {
-      const now = performance.now();
-      setRun({ by: 'hand', since: now, planMs: inspecting === null ? null : Math.round(now - inspecting) });
+    // The plan ends and the turning begins at one moment, the release.
+    onStart: (at) => {
+      setRun({ by: 'hand', since: at, planMs: inspecting === null ? null : Math.max(0, at - inspecting) });
       setInspecting(null);
     },
-    onStop: () => {
-      if (run?.by === 'hand') setReport({ planMs: run.planMs, execMs: Math.round(performance.now() - run.since) });
+    onStop: (at) => {
+      if (run?.by === 'hand') setReport({ planMs: run.planMs, execMs: handTime(run.since, at, performance.now()) });
       setRun(null);
     },
     onAbort: () => setRun(null),
@@ -401,7 +401,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
     <SolveFrame
       label={t(plan ? 'drills.cross.title' : 'drills.neutral.title')}
       guide={<DrillUseGuide guide={useGuide} />}
-      onPress={tapToInspect ? (event) => { event.preventDefault(); startInspection(); } : undefined}
+      onPress={tapToInspect ? (event) => { event.preventDefault(); startInspection(pressMoment(event.nativeEvent)); } : undefined}
       pressNear
       cube={cubeView}
       cubeSize="large"

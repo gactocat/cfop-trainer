@@ -32,13 +32,14 @@ export function useSmartSetupPractice({
   /** Record a solve outside the session (the algorithm's times, the cube's record); returns where its time went. */
   record: (info: PracticeCase, seconds: number, solve: SmartSolve | null) => SavedTime | null;
   onStart: () => void;
-  /** Stop the trainer: seconds on the cube clock, or null to time it itself. Returns the seconds it settled on. */
-  onStop: (seconds: number | null) => number;
+  /** Stop the trainer: seconds on the cube clock, or null to time it itself, to `at` (the press that stopped it; now without one). Returns the seconds it settled on. */
+  onStop: (seconds: number | null, at?: number) => number;
   onAdvance: () => void;
 }): {
   view: SmartTrainerView | null;
   connected: boolean;
-  stopByHand: () => void;
+  /** Stopped by a press made at `at` (momentOf). */
+  stopByHand: (at: number) => void;
   next: () => void;
 } {
   const connected = useSmartCube().status === 'connected';
@@ -46,8 +47,8 @@ export function useSmartSetupPractice({
   useEffect(() => { callbacks.current = { recognition, describe, record, onStop, onAdvance }; });
   useKeepAwake(active && connected);
 
-  const finish = (cubeSeconds: number | null, timed: SmartSolve | null) => {
-    const seconds = callbacks.current.onStop(cubeSeconds);
+  const finish = (cubeSeconds: number | null, timed: SmartSolve | null, at?: number) => {
+    const seconds = callbacks.current.onStop(cubeSeconds, at);
     const info = callbacks.current.describe();
     // Recognition not measured is kept nowhere, the cube's record included.
     const solve = timed && !callbacks.current.recognition ? { ...timed, recognitionMs: null } : timed;
@@ -71,13 +72,13 @@ export function useSmartSetupPractice({
     scramble: active ? scramble : null,
     trainerState,
     onStart,
-    onStop: finish,
+    onStop: (seconds, timed) => finish(seconds, timed),
   });
 
   return {
     view: active ? view : null,
     connected,
-    stopByHand: () => { if (trainerState === 'running') finish(null, null); },
+    stopByHand: (at) => { if (trainerState === 'running') finish(null, null, at); },
     next: () => {
       if (trainerState !== 'stopped') return;
       callbacks.current.onAdvance();

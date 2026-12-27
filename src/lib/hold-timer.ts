@@ -40,6 +40,28 @@ export function heldLongEnough(pressedAt: number | null, releasedAt: number | nu
   return pressedAt === null || releasedAt === null || releasedAt <= pressedAt ? null : releasedAt - pressedAt >= HOLD_MS;
 }
 
+/**
+ * When a press or release happened, for the times taken from it: by its
+ * event, else `now`, as it is handled. `after` is what it cannot come before
+ * (a release's press, a stop's start): one that does has no time to go by
+ * either. Never later than `now`, so a time never begins below zero, and in
+ * whole milliseconds, so the parts of a time add up to the whole.
+ */
+export function momentOf(timeStamp: number, now: number, after: number | null = null): number {
+  const at = eventTime(timeStamp, now);
+  return Math.floor(at === null || (after !== null && at <= after) ? now : Math.min(at, now));
+}
+
+/** A press's moment (momentOf), as its event is handled. */
+export const pressMoment = (event: { timeStamp: number }): number => momentOf(event.timeStamp, performance.now());
+
+/** A time taken by hand, ms: from `since` to the moment of the press that stopped it, handled `now`. */
+export const handTime = (since: number, stoppedAt: number, now: number): number => Math.max(0, momentOf(stoppedAt, now, since) - Math.floor(since));
+
+/** A time in `count` parts of the same length, whole milliseconds that add up to it. */
+export const evenParts = (ms: number, count: number): number[] =>
+  Array.from({ length: count }, (_, i) => Math.round((ms * (i + 1)) / count) - Math.round((ms * i) / count));
+
 /** What the trainer does on the way: start or stop timing, drop the attempt, or go on from the result. */
 export type HoldEffect = 'start' | 'stop' | 'abort' | 'next' | null;
 

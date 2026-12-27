@@ -5,6 +5,7 @@ import { getF2LDefinition } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useHoldTimer } from '@/hooks/useHoldTimer';
+import { handTime } from '@/lib/hold-timer';
 import { useMounted } from '@/hooks/useMounted';
 import { useF2LSlot, usePracticeHolding, usePracticeSettings } from '@/hooks/usePracticeSettings';
 import { useSpacebar } from '@/hooks/useSpacebar';
@@ -151,7 +152,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   useEffect(() => {
     if (state !== 'running') return;
     const tick = () => {
-      setElapsed((Date.now() - startRef.current) / 1000);
+      setElapsed((performance.now() - startRef.current) / 1000);
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -171,7 +172,8 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
     setDrawn(pickRandom());
   }
 
-  const start = useCallback(() => {
+  /** `at`: when the timer was let go; now for a start by the cube. */
+  const start = useCallback((at = performance.now()) => {
     if (!mounted || noneSelected || complete) return;
     // The case already shown is timed (one is drawn now only if none is).
     if (!current) {
@@ -179,7 +181,7 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       if (!next) return;
       setDrawn(next);
     }
-    startRef.current = Date.now();
+    startRef.current = at;
     setElapsed(0);
     setState('running');
   }, [pickRandom, mounted, noneSelected, complete, current]);
@@ -244,8 +246,8 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
 
   // Without a cube: stopping records the solve in the session and the
   // algorithm's times at once.
-  const stop = useCallback(() => {
-    const seconds = (Date.now() - startRef.current) / 1000;
+  const stop = useCallback((at: number) => {
+    const seconds = handTime(startRef.current, at, performance.now()) / 1000;
     stopWith(seconds);
     if (!current || !shown || seconds <= 0) return;
     const moveCount = shown.body ? solutionMoves(shown.effectiveAuf, shown.body) : null;
@@ -282,9 +284,9 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
       saveSmart: (smart, saved) => recordSmartSolve(smart, info.caseId, saved
         ? { id: saved.timeId, algorithmId: saved.algorithmId, solution: info.solution, seconds, scope: times.scope } : null),
     }),
-    onStart: start,
-    onStop: (seconds: number | null) => {
-      const settled = seconds ?? (Date.now() - startRef.current) / 1000;
+    onStart: () => start(),
+    onStop: (seconds: number | null, at = performance.now()) => {
+      const settled = seconds ?? handTime(startRef.current, at, performance.now()) / 1000;
       stopWith(settled);
       return settled;
     },
@@ -315,11 +317,11 @@ export function F2LTrainer({ ids, selected, algorithmFor, times, caseTimes }: F2
   const linkUp = useCubeLinkUp();
   // With a cube, Space goes on from the result; while timing, the cube stops
   // the solve, and Space only while its link is down or gone (pressStops).
-  const onSpace = useCallback(() => {
+  const onSpace = useCallback((at: number) => {
     if (state === 'idle') {
-      if (!noneSelected && !startBlockedRef.current) start();
+      if (!noneSelected && !startBlockedRef.current) start(at);
     } else if (state === 'running') {
-      if (pressStops('cube', linkUp)) cube.stopByHand();
+      if (pressStops('cube', linkUp)) cube.stopByHand(at);
     }
     else cube.next();
   }, [state, start, noneSelected, cube, linkUp]);

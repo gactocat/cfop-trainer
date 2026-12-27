@@ -124,9 +124,10 @@ export function useNoScrambleTrainer({
   onStart: () => void;
   /**
    * The attempt stopped: seconds on the cube clock, or null when the trainer
-   * times it itself. Returns the seconds the trainer settled on.
+   * times it itself, to `at`, the press that stopped it (now without one).
+   * Returns the seconds the trainer settled on.
    */
-  onStop: (seconds: number | null) => number;
+  onStop: (seconds: number | null, at?: number) => number;
   /** The attempt was reset while timing: go back to the start screen with the same case. */
   onAbort: () => void;
   /** Show the next case. */
@@ -135,7 +136,8 @@ export function useNoScrambleTrainer({
   view: NoScrambleView | null;
   connected: boolean;
   reset: () => void;
-  stopByHand: () => void;
+  /** Stopped by a press made at `at` (momentOf). */
+  stopByHand: (at: number) => void;
   next: () => void;
 } {
   const cube = useSmartCube();
@@ -161,10 +163,10 @@ export function useNoScrambleTrainer({
   }, [holder, active, practice, holding, scramble, trainerState]);
 
   // The attempt just stopped: record it and wait for the cube to rest.
-  const finish = (cubeSeconds: number | null) => {
+  const finish = (cubeSeconds: number | null, at?: number) => {
     const session = holder.session;
     if (!session) return;
-    const seconds = callbacks.current.onStop(cubeSeconds);
+    const seconds = callbacks.current.onStop(cubeSeconds, at);
     const info = callbacks.current.describe();
     // Recognition not measured is kept nowhere, the cube's record included.
     const measured = callbacks.current.recognition;
@@ -220,11 +222,11 @@ export function useNoScrambleTrainer({
     });
   }, [holder, active, connected]);
 
-  const stopByHand = () => {
+  const stopByHand = (at: number) => {
     const session = holder.session;
     if (!session || session.phase !== 'running') return;
     holder.set(manualStopVirtual(session), false);
-    finish(null);
+    finish(null, at);
   };
 
   const next = () => {

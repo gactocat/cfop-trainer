@@ -18,7 +18,7 @@ import { cubeKind } from '@/lib/smart-cube-store';
 import { aufStartOf } from '@/lib/auf-start';
 import { autoNextOf } from '@/lib/practice-settings-store';
 import { registerNoteContext } from '@/lib/dev-mode/diagnostics';
-import { toneOf } from '@/lib/hold-timer';
+import { pressMoment, toneOf } from '@/lib/hold-timer';
 import type { PracticeResult } from '@/lib/practice-log';
 import { pbLabel } from '@/lib/personal-best';
 import { usePbHaptic } from '@/hooks/usePersonalBest';
@@ -214,7 +214,7 @@ export interface PracticeScreensProps {
   roundDone?: { total: number; results: readonly PracticeResult[]; listHref: string; onRestart: () => void } | null;
   onNext: () => void;
   onRetry: () => void;
-  onStopByHand: () => void;
+  onStopByHand: (at: number) => void;
   onReset: () => void;
   /** The case on screen and how it was drawn, for a developer note (diagnostics.ts). */
   describeCase?: () => Record<string, unknown> | null;
@@ -442,7 +442,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           // With a cube, the cube stops the solve (a press only once it has
           // dropped); without one, the press held starts it and a press
           // anywhere stops it (useHoldTimer).
-          onPress={withCube ? (state === 'running' && pressStopsCube ? onStopByHand : undefined) : hold.pressProps.onPointerDown}
+          onPress={withCube ? (state === 'running' && pressStopsCube ? (event) => onStopByHand(pressMoment(event.nativeEvent)) : undefined) : hold.pressProps.onPointerDown}
           pressNear={!withCube}
           // The cube stays as on the case screen: with a setup, the case it makes,
           // the same size in the same place (only the setup steps aside).

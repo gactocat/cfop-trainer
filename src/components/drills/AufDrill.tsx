@@ -12,6 +12,7 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
+import { handTime, pressMoment } from '@/lib/hold-timer';
 import {
   addAufAttempt, getServerSnapshot, getSnapshot, newId, setDrillSettings, subscribe, type AufAttempt, type AufWay,
 } from '@/lib/drills/drill-store';
@@ -129,11 +130,12 @@ function AufScreens() {
     setPhase('answered');
   }, [session]);
 
-  const quizAnswer = (given: AufTurn | null) => {
+  /** `at`: the answer's press, by its own time (pressMoment). */
+  const quizAnswer = (given: AufTurn | null, at: number) => {
     if (!session || !question || phase !== 'question') return;
     save({
       id: newId(), session: session.id, at: new Date().toISOString(), way: 'quiz', caseId: question.caseId, ask: question.ask,
-      answer: given, correct: given !== null && question.answers.includes(given), ms: Math.round(performance.now() - shownAt.current),
+      answer: given, correct: given !== null && question.answers.includes(given), ms: handTime(shownAt.current, at, performance.now()),
     });
   };
 
@@ -227,7 +229,7 @@ function AufScreens() {
     <section data-ui="AufDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 p-4 sm:p-5`}>
       <div className="flex w-full items-center justify-between">
         {progress}
-        <button type="button" disabled={phase !== 'question'} onClick={() => quizAnswer(null)}
+        <button type="button" disabled={phase !== 'question'} onClick={(event) => quizAnswer(null, pressMoment(event.nativeEvent))}
           className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>
       </div>
       <div data-ui="AufDrill.cube" className="size-56 sm:size-64">
@@ -261,7 +263,7 @@ function IntroCube({ top }: { top: ReturnType<typeof holdingColours>['top'] }) {
 
 /** None, U, U', U2: answered, the right ones turn green and a wrong pick red. */
 function AufAnswers({ question, answer, disabled, onAnswer }: {
-  question: AufQuestion | null; answer: Answer | null; disabled: boolean; onAnswer: (turn: AufTurn) => void;
+  question: AufQuestion | null; answer: Answer | null; disabled: boolean; onAnswer: (turn: AufTurn, at: number) => void;
 }) {
   const { t } = useT();
   return (
@@ -272,7 +274,7 @@ function AufAnswers({ question, answer, disabled, onAnswer }: {
         const picked = answer?.attempt.answer === turn && !answer.attempt.correct;
         return (
           <button key={turn} type="button" translate={turn === 0 ? undefined : 'no'} disabled={disabled}
-            onClick={() => { selectionHaptic(); onAnswer(turn); }}
+            onClick={(event) => { selectionHaptic(); onAnswer(turn, pressMoment(event.nativeEvent)); }}
             className={`h-11 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-default ${turn === 0 ? '' : 'font-mono'} ${right
               ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
               : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'

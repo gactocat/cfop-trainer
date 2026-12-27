@@ -13,6 +13,7 @@ import { useSmartCube } from '@/hooks/useSmartCube';
 import { useSpacebar } from '@/hooks/useSpacebar';
 import { useT } from '@/hooks/useT';
 import { useOfferTestCubeMoves } from '@/hooks/useTestCube';
+import { handTime, pressMoment } from '@/lib/hold-timer';
 import {
   addTwoSideAttempt, getServerSnapshot, getSnapshot, newId, setDrillSettings, subscribe, type TwoSideAttempt, type TwoSideWay,
 } from '@/lib/drills/drill-store';
@@ -131,6 +132,9 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
     setPhase('answered');
   }, [session, look, phase, way]);
 
+  /** From the question on screen to the press that answered it (its own time, however late it is handled). */
+  const answeredIn = (at: number) => handTime(shownAt.current, at, performance.now());
+
   const goOn = useCallback(() => { if (session) ask(session); }, [session, ask]);
   // A right answer goes on by itself; a wrong one waits for Next.
   useEffect(() => {
@@ -199,7 +203,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
     return (
       <SolveScale value>
         <CubeQuestion look={look} answer={answer} active={phase === 'question'} progress={progress}
-          onSkip={() => record(null, performance.now() - shownAt.current, null)}
+          onSkip={(at) => record(null, answeredIn(at), null)}
           onTurned={(turned, ms) => record(null, ms, turned)} next={nextButton} />
       </SolveScale>
     );
@@ -209,7 +213,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
     <section data-ui="TwoSideDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 p-4 sm:p-5`}>
       <div className="flex w-full items-center justify-between">
         {progress}
-        <button type="button" disabled={phase !== 'question'} onClick={() => record(null, performance.now() - shownAt.current)}
+        <button type="button" disabled={phase !== 'question'} onClick={(event) => record(null, answeredIn(pressMoment(event.nativeEvent)))}
           className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>
       </div>
       <div data-ui="TwoSideDrill.cube" className="size-56 sm:size-64">
@@ -220,7 +224,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
       </div>
       <Feedback answer={answer} next={nextButton} />
       <Answers look={look} answer={answer} disabled={phase !== 'question'}
-        onAnswer={(id) => record(id, performance.now() - shownAt.current)} />
+        onAnswer={(id, at) => record(id, answeredIn(at))} />
     </section>
   );
 }
@@ -238,7 +242,7 @@ const holdingWithTop = (top: ReturnType<typeof holdingColours>['top']) => twoSid
  * The 21 names, a row per family of look-alikes, wide enough to press on a
  * phone. Answered, the right one turns green and a wrong pick red.
  */
-function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | null; answer: Answer | null; disabled: boolean; onAnswer: (id: PllId) => void }) {
+function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | null; answer: Answer | null; disabled: boolean; onAnswer: (id: PllId, at: number) => void }) {
   const { t } = useT();
   return (
     <div data-ui="TwoSideDrill.answers" role="group" aria-label={t('drills.twoSide.answers')} className="flex w-full flex-col gap-1.5">
@@ -250,7 +254,7 @@ function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | nul
             const picked = answer?.attempt.answer === id && !answer.attempt.correct;
             return (
               <button key={id} type="button" translate="no" disabled={disabled}
-                onClick={() => { selectionHaptic(); onAnswer(id); }}
+                onClick={(event) => { selectionHaptic(); onAnswer(id, pressMoment(event.nativeEvent)); }}
                 className={`h-11 w-[calc((100%-1.875rem)/6)] rounded-lg border font-mono text-sm font-semibold transition-colors disabled:cursor-default ${right
                   ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
                   : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
@@ -301,7 +305,7 @@ function CubeQuestion({ look, answer, active, progress, onSkip, onTurned, next }
   answer: Answer | null;
   active: boolean;
   progress: ReactNode;
-  onSkip: () => void;
+  onSkip: (at: number) => void;
   onTurned: (turned: PllId | null, recognitionMs: number) => void;
   next: ReactNode;
 }) {
@@ -380,7 +384,7 @@ function CubeQuestion({ look, answer, active, progress, onSkip, onTurned, next }
       className="large:[--solve-room:13rem] large:[--solve-tail:2.25rem]"
       head={(
         <ScrambleHead
-          toolbar={!answer && <button type="button" onClick={onSkip} className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>}
+          toolbar={!answer && <button type="button" onClick={(event) => onSkip(pressMoment(event.nativeEvent))} className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>}
           lead={progress}
           action={<CubeConnection />}
           scramble={setup}

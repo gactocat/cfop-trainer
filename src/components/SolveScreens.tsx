@@ -9,6 +9,7 @@ import { useSolveSettings } from '@/hooks/useSolveSettings';
 import { useShownSolve } from '@/hooks/useSolves';
 import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
+import { pressMoment } from '@/lib/hold-timer';
 import { FACE_COLOUR, type Frame } from '@/lib/smart-cube/holding';
 import { solveTps, type SolveStage } from '@/lib/solve/cfop-split';
 import { inspectionCall, inspectionShown, type InspectionSeconds } from '@/lib/solve/inspection';
@@ -504,10 +505,10 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
 }
 
 /** Ends the solve as a DNF; quiet, so it is there without drawing the eye. */
-export function DnfButton({ onDnf }: { onDnf: () => void }) {
+export function DnfButton({ onDnf }: { onDnf: (at: number) => void }) {
   const { t } = useT();
   return (
-    <button data-ui="DnfButton" type="button" onClick={onDnf} aria-label={t('solve.penalty.dnfAria')} title={t('solve.penalty.dnfAria')}
+    <button data-ui="DnfButton" type="button" onClick={(event) => onDnf(pressMoment(event.nativeEvent))} aria-label={t('solve.penalty.dnfAria')} title={t('solve.penalty.dnfAria')}
       className={`${buttonClass('secondary', 'sm')} font-mono`}>
       DNF
     </button>
