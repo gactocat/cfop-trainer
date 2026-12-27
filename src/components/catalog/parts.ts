@@ -71,11 +71,11 @@ export const PARTS = {
   // --- Basics
   'text-colour': {
     group: 'basics', name: ['文字の色', 'Text colour'],
-    code: ['GOOD_TEXT', 'BAD_TEXT', 'RECOGNITION_TEXT'], file: 'src/components/SolveEvaluation.tsx',
+    code: ['GOOD_TEXT', 'BAD_TEXT', 'ERROR_TEXT', 'WARNING_TEXT', 'RECOGNITION_TEXT'], file: UI,
     use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
     rule: ['色は意味だけを表す。押せることは色ではなく形で示す。', 'Colour carries meaning only; what can be pressed is told by its shape.'],
     where: ['solve', 'records', 'stats'],
-    variants: { body: '本文', secondary: '補助', faint: '控えめ', good: '良い（緑）', bad: '悪い（オレンジ）', hint: 'ヒント・注意（アンバー）', error: 'エラー・削除（赤）', recognition: '認識の時間（空色）' },
+    variants: { body: '本文', secondary: '補助', faint: '控えめ', good: '良い（緑）', bad: '悪い（オレンジ）', hint: 'ヒント・注意（アンバー）', error: 'エラー（赤）', recognition: '認識の時間（空色）' },
   },
   'surface-colour': {
     group: 'basics', name: ['面の色', 'Surface colour'],
@@ -431,8 +431,9 @@ export const PARTS = {
   },
   message: {
     group: 'words', name: ['警告とエラー', 'Warning and error'],
-    code: ['role="alert"'], file: 'src/components/SolveScreens.tsx',
+    code: ['ERROR_TEXT', 'WARNING_TEXT', 'role="alert"'], file: UI,
     use: ['うまくいかなかったことと、できること。色は赤、注意はアンバー。', 'What went wrong and what can be done: rose, or amber for a warning.'],
+    rule: ['赤とアンバーは 1 色ずつ。どの面でも 4.5:1 以上で読める濃さ。', 'One red and one amber, which read at 4.5:1 or more on every surface.'],
     where: ['account', 'contact', 'solve'],
     variants: { error: 'エラー', warning: '警告' },
   },

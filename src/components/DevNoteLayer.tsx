@@ -10,7 +10,7 @@ import { areaTarget, catalogOf, DEV_LAYER_ATTRIBUTE, elementTarget, partAt, part
 import { aroundPart, captureArea } from '@/lib/dev-mode/note-screenshot';
 import { isNativeApp } from '@/lib/native';
 import { getTimerFocus, getTimerFocusServerSnapshot, subscribeTimerFocus } from '@/lib/timer-focus';
-import { buttonClass, CARD, Icon, iconButtonClass, TEXTAREA } from './ui';
+import { buttonClass, CARD, ERROR_TEXT, Icon, iconButtonClass, TEXTAREA } from './ui';
 
 // Developer mode's notes on the screen (loaded only while it is on). The
 // pen in the bottom right corner starts choosing: a part lights up under the pointer (or
@@ -268,7 +268,7 @@ export default function DevNoteLayer() {
                   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void save();
                 }} />
               <div className="mt-2 flex items-center justify-end gap-2">
-                <span role="status" className="mr-auto min-w-0 truncate text-xs text-rose-600 dark:text-rose-400">{failed ? t('devMode.saveFailed') : ''}</span>
+                <span role="status" className={`mr-auto min-w-0 truncate text-xs ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
                 <button type="button" onClick={stop} className={buttonClass('secondary', 'sm')}>{t('common.cancel')}</button>
                 <button type="submit" disabled={!comment.trim() || saving} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
               </div>

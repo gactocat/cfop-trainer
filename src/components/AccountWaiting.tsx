@@ -7,7 +7,7 @@ import {
 } from '@/lib/account-waiting';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { AppModal } from './AppModal';
-import { BusyLabel, buttonClass } from './ui';
+import { BusyLabel, buttonClass, ERROR_TEXT } from './ui';
 
 /** Changes left on this device by a user the server signed out, or whose account is gone (account-waiting.ts). */
 export function AccountWaiting() {
@@ -25,7 +25,7 @@ export function AccountWaiting() {
     <AppModal title={t('account.waiting.title')} onClose={closeWaitingNotice}>
       <div data-ui="AccountWaiting">
         <p className="text-sm text-zinc-600 dark:text-zinc-300">{t(notice.gone ? 'account.waiting.gone' : 'account.waiting.refused')}</p>
-        {failed && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{t('account.waiting.failed')}</p>}
+        {failed && <p role="alert" className={`mt-3 text-sm ${ERROR_TEXT}`}>{t('account.waiting.failed')}</p>}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           {notice.gone ? <>
             <button type="button" data-ui="AccountWaiting.drop" disabled={!!busy} className={buttonClass('secondary')} onClick={() => { void settle('drop'); }}><BusyLabel busy={busy === 'drop'}>{t('account.waiting.drop')}</BusyLabel></button>

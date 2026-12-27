@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { INQUIRIES_PAGE, inquiryText, listInquiries, replyMailto, setInquiryNote, setInquiryStatus, type Inquiry, type InquiryStatus } from '@/lib/inquiry/dev-inquiries';
 import { isInquiryCategory } from '@/lib/inquiry/inquiry';
-import { buttonClass, CARD, CopyButton, LoaderArea, Segmented, TEXTAREA } from './ui';
+import { buttonClass, CARD, CopyButton, ERROR_TEXT, LoaderArea, Segmented, TEXTAREA } from './ui';
 
 // The inquiries sent with the contact form (/inquiries), for developers only
 // (anyone else is sent to the top page), as the developer notes' page is:
@@ -101,7 +101,7 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
           onChange={(event) => { setNote(event.target.value); setNoteState('idle'); }} className={`${TEXTAREA} mt-1 font-normal`} />
       </label>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed || noteState === 'failed' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed || noteState === 'failed' ? ERROR_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
           {failed || noteState === 'failed' ? t('devInquiries.changeFailed') : noteState === 'saved' ? t('devInquiries.noteSaved') : ''}
         </span>
         {note.trim() !== savedNote && (

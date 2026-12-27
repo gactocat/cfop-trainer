@@ -20,7 +20,7 @@ import { connectTestCube } from '@/lib/test-cube-store';
 import { BatteryLevel } from './BatteryLevel';
 import { Figure, Figures } from './Figure';
 import { cubeStatusKey } from './SmartCubePanel';
-import { buttonClass, SmartCubeIcon, Icon, Panel, SettingRow, SettingsGroup } from './ui';
+import { buttonClass, ERROR_TEXT, SmartCubeIcon, Icon, Panel, SettingRow, SettingsGroup, WARNING_TEXT } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 
 // Developer mode's cube monitor (/cube-monitor): the connected smart cube as
@@ -83,9 +83,9 @@ function statusOf(cube: SmartCubeSnapshot): Status {
 }
 const STATUS_TONE: Record<Status, string> = {
   connected: 'text-emerald-700 dark:text-emerald-300',
-  reconnecting: 'text-amber-700 dark:text-amber-300',
+  reconnecting: WARNING_TEXT,
   connecting: 'text-zinc-700 dark:text-zinc-300',
-  disconnected: 'text-rose-700 dark:text-rose-300',
+  disconnected: ERROR_TEXT,
   idle: 'text-zinc-500 dark:text-zinc-400',
 };
 
@@ -311,7 +311,7 @@ function TurnsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnap
           </table>
           {rows.length === 0 && <p className="px-3 py-6 text-center font-sans text-sm text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.turns.empty')}</p>}
         </div>
-        <p className="min-h-4 px-1 text-xs text-amber-700 dark:text-amber-300">{noClock ? t('cubeMonitor.turns.noClock') : ''}</p>
+        <p className={`min-h-4 px-1 text-xs ${WARNING_TEXT}`}>{noClock ? t('cubeMonitor.turns.noClock') : ''}</p>
         <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{t('cubeMonitor.turns.note', { limit: monitor.TURN_LIMIT })}</p>
       </div>
     </Panel>
@@ -327,8 +327,8 @@ const PacketLine = memo(function PacketLine({ packet, invalidLabel }: { packet: 
         <span className="text-zinc-500 dark:text-zinc-400">{clockTime(packet.t)}</span>
         <span className={`w-12 ${tone}`}>{packet.op}</span>
         <span className="text-zinc-500 dark:text-zinc-400">{shortUuid(packet.characteristic)}</span>
-        {packet.valid === false && <span className="font-sans text-rose-700 dark:text-rose-300">{invalidLabel}</span>}
-        {packet.error && <span className="min-w-0 truncate font-sans text-rose-700 dark:text-rose-300">{packet.error}</span>}
+        {packet.valid === false && <span className={`font-sans ${ERROR_TEXT}`}>{invalidLabel}</span>}
+        {packet.error && <span className={`min-w-0 truncate font-sans ${ERROR_TEXT}`}>{packet.error}</span>}
       </div>
       <p className="break-all text-xs text-zinc-900 dark:text-zinc-100">{bytes(packet.data)}</p>
       {plain && <p className="break-all text-xs text-emerald-800 dark:text-emerald-300">{bytes(plain)}</p>}
@@ -395,7 +395,7 @@ function PacketsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSn
         </span>
       )}>
       <div data-ui="CubeMonitor.packets" className="space-y-2">
-        <p role="status" className={`truncate px-1 text-xs ${MONO} ${copied === 'failed' ? 'text-rose-700 dark:text-rose-300' : live.paused ? 'text-amber-700 dark:text-amber-300' : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <p role="status" className={`truncate px-1 text-xs ${MONO} ${copied === 'failed' ? ERROR_TEXT : live.paused ? WARNING_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
           {status}
         </p>
         <div className={SCROLL_BOX}>

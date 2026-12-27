@@ -13,8 +13,8 @@ import { RecordsIcon } from '../SolveRecordsButton';
 import { StageMark } from '../SolveStages';
 import { StatsIcon } from '../StatsIcon';
 import {
-  AlgorithmsIcon, buttonClass, BusyLabel, ChevronIcon, CloseIcon, CopyIcon, CubeIcon, DeleteIcon, EditIcon, GearIcon, Loader, LoaderArea, NeighbourIcon, NextIcon,
-  PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon,
+  AlgorithmsIcon, buttonClass, BusyLabel, ChevronIcon, CloseIcon, CopyIcon, CubeIcon, DeleteIcon, EditIcon, ERROR_TEXT, GearIcon, Loader, LoaderArea, NeighbourIcon, NextIcon,
+  PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon, WARNING_TEXT,
 } from '../ui';
 import type { Specimens } from './parts';
 
@@ -34,8 +34,8 @@ const Logo = () => <Image src="/logo.svg" alt="" width={100} height={98} classNa
 export const BASICS: Specimens<'basics', ReactNode> = {
   'text-colour': {
     body: <Words className="text-zinc-900 dark:text-zinc-50" />, secondary: <Words className="text-zinc-600 dark:text-zinc-300" />, faint: <Words className="text-zinc-500 dark:text-zinc-400" />,
-    good: <Words className={GOOD_TEXT} />, bad: <Words className={BAD_TEXT} />, hint: <Words className="text-amber-700 dark:text-amber-300" />,
-    error: <Words className="text-rose-600 dark:text-rose-400" />, recognition: <Words className={RECOGNITION_TEXT} />,
+    good: <Words className={GOOD_TEXT} />, bad: <Words className={BAD_TEXT} />, hint: <Words className={WARNING_TEXT} />,
+    error: <Words className={ERROR_TEXT} />, recognition: <Words className={RECOGNITION_TEXT} />,
   },
   'surface-colour': {
     page: <Face className="bg-zinc-50 dark:bg-zinc-950" />, 'surface-inset': <Face className="bg-surface-inset" />, surface: <Face className="bg-surface" />, primary: <Face className="bg-emerald-600" />,

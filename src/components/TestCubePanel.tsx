@@ -16,7 +16,7 @@ import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel,
 import { HUMAN_LEVELS, PACE_STAGES, type HumanLevel, type PaceStage } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
-import { INPUT_SM, Segmented } from './ui';
+import { INPUT_SM, Segmented, WARNING_TEXT } from './ui';
 
 const FACE_MOVES = ['U', "U'", 'D', "D'", 'R', "R'", 'L', "L'", 'F', "F'", 'B', "B'"];
 const OTHER_MOVES = ['M', "M'", 'x', "x'", 'y', "y'", 'z', "z'"];
@@ -228,7 +228,7 @@ export function TestCubePanel() {
         </div>
       </form>
       </details>
-      {invalid && <p role="alert" className="mt-1 text-xs text-amber-800 dark:text-amber-200">{t('smartCube.test.invalid')}</p>}
+      {invalid && <p role="alert" className={`mt-1 text-xs ${WARNING_TEXT}`}>{t('smartCube.test.invalid')}</p>}
 
       <details className="mt-2 text-xs">
         <summary className="cursor-pointer text-zinc-600 dark:text-zinc-300">{t('smartCube.test.keys')}</summary>

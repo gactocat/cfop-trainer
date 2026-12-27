@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { useT } from '@/hooks/useT';
 import { markSolved } from '@/lib/smart-cube-store';
-import { buttonClass } from './ui';
+import { buttonClass, WARNING_TEXT } from './ui';
 
 // "Mark as solved": when the screen no longer matches the cube in hand and
 // that cube is solved, reset what the cube and the app take its state to be.
@@ -30,7 +30,7 @@ export function MarkSolvedButton({ variant }: { variant: 'button' | 'link' }) {
     setResult(ok ? 'done' : 'failed');
   };
   const message = result && (
-    <span role="status" className={result === 'done' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-200'}>
+    <span role="status" className={result === 'done' ? 'text-emerald-700 dark:text-emerald-300' : WARNING_TEXT}>
       {t(result === 'done' ? 'smartCube.markSolved.done' : 'smartCube.markSolved.failed')}
     </span>
   );

@@ -30,6 +30,15 @@ export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-zinc
  */
 export const GUIDE = 'text-sm text-zinc-500 dark:text-zinc-400';
 
+/**
+ * Words that say what went wrong, and words of warning: one red and one
+ * amber, which read at 4.5:1 or more on every surface (rose-600 does not on
+ * the page or a panel). Not for a control, nor for a result (GOOD_TEXT and
+ * BAD_TEXT in SolveEvaluation).
+ */
+export const ERROR_TEXT = 'text-rose-700 dark:text-rose-400';
+export const WARNING_TEXT = 'text-amber-700 dark:text-amber-300';
+
 /** Recognition's blue, wherever its time is shown: counting, under the timer, the result, the session. */
 export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
 

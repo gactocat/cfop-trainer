@@ -18,7 +18,7 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, GUIDE, INPUT, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GUIDE, INPUT, LoaderArea } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
@@ -268,7 +268,7 @@ export function AccountPanel() {
         {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
       {notice && <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{t(notice)}</p>}
-      {(error || callbackError) && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
+      {(error || callbackError) && <p role="alert" className={`text-xs ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>
     <div className="px-1"><PublicLinks onNavigate={closeAppDialog} /></div>

@@ -8,7 +8,7 @@ import { useT } from '@/hooks/useT';
 import { listDevNotePeople, listDevNoteReplies, listDevNotes, loadDevNoteScreenshot, NOTES_PAGE, setDevNoteStatus, type DevNote, type NoteStatus } from '@/lib/dev-mode/dev-notes';
 import type { DevNoteReply } from '@/lib/dev-mode/note-replies';
 import { partName } from '@/lib/dev-mode/note-target';
-import { buttonClass, CARD, Icon, LoaderArea, Segmented } from './ui';
+import { buttonClass, CARD, ERROR_TEXT, Icon, LoaderArea, Segmented } from './ui';
 
 // The notes developers wrote in developer mode (/dev-notes), every
 // developer's (each with its writer's short name) once the shared notes'
@@ -121,7 +121,7 @@ function NoteRow({ note, replies, people, status, onMoved }: {
       {note.has_screenshot && <NoteShot id={note.id} />}
       {replies.length > 0 && <NoteReplies replies={replies} />}
       <div className="mt-2 flex items-center justify-end gap-2">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${failed ? ERROR_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
           {failed ? t('devNotes.changeFailed')
             : status === 'done' && note.status === 'done' && note.resolved_at
               ? (resolver ? t('devNotes.doneBy', { name: resolver, when: format.format(new Date(note.resolved_at)) })

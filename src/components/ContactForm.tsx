@@ -14,7 +14,7 @@ import { INQUIRY_CATEGORIES, INQUIRY_MESSAGE_MAX, isEmail, type InquiryCategory,
 import { INQUIRY_FORM_ON, sendInquiry, type SendResult } from '@/lib/inquiry/send-inquiry';
 import { analyticsModel } from '@/lib/smart-cube/protocols';
 import { SupportEmail, WithSupportEmail } from './SupportEmail';
-import { BusyLabel, buttonClass, CARD, INPUT, LINK, Select, Switch, TEXTAREA } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, INPUT, LINK, Select, Switch, TEXTAREA } from './ui';
 
 // The contact form (/contact): a message, an optional topic and, signed
 // out, an optional address for the reply; signed in, the reply goes to the
@@ -152,7 +152,7 @@ function ContactForm() {
             onChange={(event) => { setEmail(event.target.value); if (result === 'invalid-email') setResult(null); }}
             aria-describedby={`${ids}-email-hint`} aria-invalid={result === 'invalid-email' || undefined}
             className={`${INPUT} mt-1.5`} data-private />
-          <p id={`${ids}-email-hint`} className={`mt-1 text-xs ${result === 'invalid-email' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          <p id={`${ids}-email-hint`} className={`mt-1 text-xs ${result === 'invalid-email' ? ERROR_TEXT : 'text-zinc-500 dark:text-zinc-400'}`}>
             {t(result === 'invalid-email' ? 'contact.emailInvalid' : 'contact.replyEmail.hint')}
           </p>
         </>}
@@ -194,7 +194,7 @@ function ContactForm() {
 
       {/* The failure goes beside the button, which stays where it is (the row only grows below it). */}
       <div className="flex items-start gap-3">
-        <p data-ui="ContactForm.status" role="alert" className="min-w-0 flex-1 pt-1.5 text-sm leading-5 text-rose-600 dark:text-rose-400">
+        <p data-ui="ContactForm.status" role="alert" className={`min-w-0 flex-1 pt-1.5 text-sm leading-5 ${ERROR_TEXT}`}>
           {result && result !== 'invalid-email' ? <WithSupportEmail text={t(FAILURE[result], { email: '{email}' })} /> : null}
         </p>
         <button type="submit" data-ui="ContactForm.send" disabled={busy || !message.trim()} className={`${buttonClass('primary')} shrink-0`}>

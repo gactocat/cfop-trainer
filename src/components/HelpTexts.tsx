@@ -13,7 +13,7 @@ import { COMMENT_MAX, saveDevNote } from '@/lib/dev-mode/dev-notes';
 import { elementTarget } from '@/lib/dev-mode/note-target';
 import { isNativeApp } from '@/lib/native';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
-import { buttonClass, CARD, TEXTAREA } from './ui';
+import { buttonClass, CARD, ERROR_TEXT, TEXTAREA } from './ui';
 
 // Developer mode's list of help texts (/help-texts): every (i) in the app,
 // from i18n/help.ts, with where it is and its text in each language as the
@@ -75,7 +75,7 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
       <textarea value={comment} onChange={(event) => setComment(event.target.value)} rows={3} maxLength={COMMENT_MAX}
         aria-label={t('helpTexts.instruction')} placeholder={t('helpTexts.instruction')} autoFocus className={TEXTAREA} />
       <div className="flex items-center justify-end gap-2">
-        <span role="status" className="mr-auto min-w-0 truncate text-xs text-rose-600 dark:text-rose-400">{failed ? t('devMode.saveFailed') : ''}</span>
+        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
         <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('ghost', 'sm')}>{t('common.cancel')}</button>
         <button type="submit" disabled={saving || !comment.trim()} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
       </div>

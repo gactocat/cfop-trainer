@@ -16,7 +16,7 @@ import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { AppModal } from './AppModal';
 import { SampleIcon } from './SampleSwitch';
-import { BusyLabel, buttonClass, ChevronIcon, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
+import { BusyLabel, buttonClass, ChevronIcon, ERROR_TEXT, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // The admin console (/console), for the accounts the database lists as
 // developers only (others are sent to the top page): the app's developer
@@ -80,7 +80,7 @@ function ResetEverything() {
       {asking && (
         <AppModal title={t('devMode.reset.confirmTitle')} onClose={() => { if (!busy) setAsking(false); }}>
           {failed
-            ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('devMode.reset.failed')}</p>
+            ? <p role="alert" className={`text-sm ${ERROR_TEXT}`}>{t('devMode.reset.failed')}</p>
             : <p className="text-sm text-zinc-600 dark:text-zinc-300">{t('devMode.reset.confirmBody')}</p>}
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>

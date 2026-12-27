@@ -453,6 +453,8 @@ nothing on this machine from a fault of the app.
 - Layout stays put: a message that comes and goes takes a place kept for it
   (the solve and practice screens' status line, a row's second line) or
   replaces words in place, so nothing around it moves.
+- Words that say what went wrong are `ERROR_TEXT`, words of warning `WARNING_TEXT`
+  (`ui.tsx`), never a red or amber of their own.
 - Guiding text (a line that says what to do now or next, or what will be in a
   place still empty) has one look: `GUIDE` in `ui.tsx`, centred alone in an
   empty space, else from the left. Not for headings, an (i), a control's own

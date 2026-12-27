@@ -47,7 +47,7 @@ import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
 import { SmartCubeMacGuide } from './SmartCubeMacGuide';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
-import { BusyLabel, buttonClass, ChevronIcon, CopyButton, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup } from './ui';
+import { BusyLabel, buttonClass, ChevronIcon, CopyButton, GUIDE, Icon, INPUT, LINK, Loader, MarkChip, SettingRow, SettingsGroup, WARNING_TEXT } from './ui';
 
 export const UNSUPPORTED: Record<SmartCubeUnsupported, MessageKey> = {
   ios: 'smartCube.unsupported.ios',
@@ -159,7 +159,7 @@ function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
 function StatusLine({ cube }: { cube: SmartCubeSnapshot }) {
   const shown = cube.problem !== null || cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
   return (
-    <p aria-live="polite" className={`flex min-h-10 items-center justify-center text-center ${cube.problem ? 'text-sm text-amber-800 dark:text-amber-200' : GUIDE}`}>
+    <p aria-live="polite" className={`flex min-h-10 items-center justify-center text-center ${cube.problem ? `text-sm ${WARNING_TEXT}` : GUIDE}`}>
       {shown && <span><CubeStatusText cube={cube} dialog /></span>}
     </p>
   );
@@ -197,7 +197,7 @@ function BluetoothOffGuide() {
   };
   return (
     <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-xl bg-surface-inset px-4 py-4 text-center">
-      <p className="font-medium text-amber-800 dark:text-amber-200">
+      <p className={`font-medium ${WARNING_TEXT}`}>
         {t(noAdapter ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb')}
       </p>
       {os === 'windows' ? (
@@ -227,7 +227,7 @@ function BluetoothOffGuide() {
         <button type="button" data-ui="SmartCubePanel.bluetoothRetry" className={buttonClass('primary')} disabled={checking} onClick={() => void retry()}>
           <BusyLabel busy={checking}>{t('smartCube.bluetoothOff.retry')}</BusyLabel>
         </button>
-        <p aria-live="polite" className="flex h-4 items-center text-xs text-amber-800 dark:text-amber-200">
+        <p aria-live="polite" className={`flex h-4 items-center text-xs ${WARNING_TEXT}`}>
           {stillOff && t(noAdapter ? 'smartCube.bluetoothOff.stillNotFound' : 'smartCube.bluetoothOff.stillOff')}
         </p>
       </div>
@@ -313,7 +313,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
       <ConnectSteps at="mac" mac />
       <SettingsGroup>
         <SettingRow label={name ?? t('smartCube.device')} detail={(
-          <span aria-live="polite" className={cube.problem ? 'text-amber-800 dark:text-amber-200' : ''}>
+          <span aria-live="polite" className={cube.problem ? WARNING_TEXT : ''}>
             {cube.problem || busy ? <CubeStatusText cube={cube} dialog /> : t('smartCube.mac.once')}
           </span>
         )} wrapDetail />
@@ -333,7 +333,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
               </div>
               <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-4 items-center gap-1 text-xs ${note === 'match'
                 ? 'text-emerald-700 dark:text-emerald-300'
-                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : 'text-amber-800 dark:text-amber-200'}`}>
+                : note === 'hint' ? 'text-zinc-500 dark:text-zinc-400' : WARNING_TEXT}`}>
                 {note === 'match' && CHECK}
                 <span className="truncate">{noteText}</span>
               </p>
@@ -473,7 +473,7 @@ function SettingsView() {
           <SettingRow
             label={name ? `${name}${model}` : t('smartCube.device')}
             detail={(
-              <span aria-live="polite" className={cube.problem && !connected ? 'text-amber-800 dark:text-amber-200' : ''}>
+              <span aria-live="polite" className={cube.problem && !connected ? WARNING_TEXT : ''}>
                 <CubeStatusText cube={cube} dialog />
                 {cube.problem === 'bluetooth-denied' && !connected && (
                   <>{' '}<button type="button" className={`${LINK} underline`} onClick={() => void openBluetoothSettings()}>{t('smartCube.openSettings')}</button></>
