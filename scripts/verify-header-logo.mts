@@ -23,8 +23,8 @@ const NO_ROOM = ['/solve/cfop'];
 const WIDTHS = [[1440, 'full'], [390, 'icon'], [320, 'icon']] as const;
 /** The random practices, in every language, on a phone: a label chosen in their list takes no room from the logo. */
 const RANDOM = ['en', 'ja', 'de', 'es', 'fr', 'vi', 'th', 'zh-Hans', 'zh-Hant'].flatMap((language) => LISTS.map((list) => ({ language, path: `${list}/random` })));
-/** Whose titles there ("Zufällige OLLs") leave no room for the logo at 390 px, with every case too. */
-const LONG_TITLES = ['de', 'vi'];
+/** Whose titles there leave the logo room at 390 px in any machine's fonts; the others' ("OLL aleatorios") do or do not by a few pixels. */
+const ROOMY = ['en', 'ja', 'th', 'zh-Hans'];
 
 /** Per frame: the logo's kind (none with a header and no logo, - with no header) and its box. */
 function recordFrames() {
@@ -143,6 +143,7 @@ try {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { width, language, path } = job;
       const logos: string[] = [];
+      const rows: string[] = [];
       for (const label of [null, 'learning']) {
         const context = await browser.newContext({ viewport: { width, height: 800 } });
         await context.addInitScript(recordFrames);
@@ -160,11 +161,17 @@ try {
         await page.locator('[data-ui="PracticeToolbar"]').waitFor();
         if (label) await page.locator('[data-ui="PractisedLabel"]').waitFor();
         logos.push(logoOf((await frames(page)).at(-1)!));
+        // What the header holds and where: its title and the page's icons.
+        rows.push(await page.evaluate(() => [document.querySelector('[data-ui="HeaderTitle"]')!, ...document.querySelector('#header-actions')!.children].map((part) => {
+          const { left, width } = part.getBoundingClientRect();
+          return `${part.textContent} ${left.toFixed(1)}+${width.toFixed(1)}`;
+        }).join(' | ')));
         await context.close();
       }
       const where = `${path} ${language} ${width}px`;
-      if (width === 390) assert.ok(logos[0].startsWith(LONG_TITLES.includes(language) ? 'none' : 'icon@'), `${where}: with every case the logo is ${logos[0]}`);
+      if (width === 390 && ROOMY.includes(language)) assert.ok(logos[0].startsWith('icon@'), `${where}: with every case the logo is ${logos[0]}`);
       assert.equal(logos[1], logos[0], `${where}: with a label chosen, the logo should be as with every case`);
+      assert.equal(rows[1], rows[0], `${where}: with a label chosen, the header should hold what it does with every case`);
       checked++;
     }
   }));
