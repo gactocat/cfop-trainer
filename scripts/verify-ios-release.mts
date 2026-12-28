@@ -49,6 +49,7 @@ need(!has(/getUserMedia|CameraSolve\.|cfop-camera:|video-reader\/|onnxruntime/),
 if (app) {
   const info = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', join(ROOT, 'Info.plist')], { encoding: 'utf8' })) as Record<string, unknown>;
   for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSPhotoLibraryUsageDescription']) need(!(key in info), `${key} is in Info.plist`);
+  need(info.CFBundleName === 'CFOP Trainer', `iOS asks to sign in with Google for “${info.CFBundleName}”`);
   const binary = readFileSync(join(ROOT, String(info.CFBundleExecutable)), 'latin1');
   need(!/AVCaptureSession|CameraFramesPlugin|VideoFramesPlugin|MLModel/.test(binary), 'the camera, the video reader or Core ML is in the app’s code');
   // Only a build signed for a device carries its profile; Apple's sheet fails without the entitlement.
