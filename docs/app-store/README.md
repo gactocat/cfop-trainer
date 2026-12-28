@@ -153,8 +153,9 @@ changed by this preparation. The owner's steps are in
   password is entered only in App Store Connect.
 - `review-reply-1.0-build7.md`: the reply to the rejection, in Japanese. It
   does not claim a confirmed cause.
-- `screenshots/`: five screenshots per locale and size, taken on iOS 27.2
-  simulators with fictional data (see below).
+- `screenshots/`: six screenshots per locale and size, taken on iOS 27.2
+  simulators with fictional data by `scripts/store-screenshots.mts` (see
+  below).
 
 ### Screenshots
 
@@ -165,37 +166,56 @@ longer prepared. The iPhone Duo slot accepts 1398 x 2034 or 2034 x 1398 (the
 outer display) and 2007 x 2853 or 2853 x 2007 (the inner display), up to 10
 images; Apple's screenshot specifications list both displays without saying
 which is preferred, and they become required in April 2027 for apps built
-with the iOS 27.1 SDK or later. Both portrait sets are kept; the slot takes
-either, and the inner display shows the app larger. Folders:
+with the iOS 27.1 SDK or later. The inner display's set is kept, which shows
+the app larger; 1.0 had one of the outer display too. Folders:
 
 | Folder | Device | Pixels |
 | --- | --- | --- |
 | `screenshots/<locale>/iphone-63/` | iPhone 18 Pro, Dynamic Island medium (required) | 1206 x 2622 |
 | `screenshots/<locale>/iphone-duo-inner/` | iPhone Duo, open (inner display, portrait) | 2007 x 2853 |
-| `screenshots/<locale>/iphone-duo-outer/` | iPhone Duo, closed (outer display, portrait) | 1398 x 2034 |
 | `screenshots/<locale>/ipad-13/` | iPad Pro 13-inch (M5), iPad 13-inch (required) | 2064 x 2752 |
 
-Each folder has, in order: `01-home` (the top page), `02-pll-list`,
-`03-case-3d` (T Perm, its starred algorithm playing on the 3D cube),
-`04-practice` (PLL Random with its setup and 3D cube) and
-`05-solve-stages` (a CFOP solve timed by a smart cube, with its Stages). In
-`05` the cube stays at the top while the page scrolls, so each shot stops
-where nothing is cut under it: the iPad is not scrolled, the iPhone and the
-Duo's outer display are scrolled just past the scramble (the time, Moves and
-the first stages show), and the Duo's inner display is scrolled until the
-time is under the cube, which shows every stage.
+Locales are `en-US` and `ja`; the store shows the English ones in the seven
+other languages. Each folder has, in the store's order (a search shows the
+first three):
 
-All were retaken from `main` on December 1, 2026. They are in the light
-appearance: the sticker colours and the green controls read best on white,
-the cards and their outlines stay distinct at thumbnail size, and the App
-Store page around them is light for most people. They show
-guest use with developer mode off and no developer cube. The solves and
-practice times are fictional: generated with the app's own CFOP solver and
-scramble code at a plausible pace (about 9 to 13 seconds, paced stage by
-stage: a slower cross and F2L, faster OLL and PLL), with no real
-person's records or names. Simulator screenshots carry an alpha channel,
-which App Store Connect rejects, so each was re-encoded as RGB PNG
-(`ffmpeg -i in.png -pix_fmt rgb24 out.png`).
+| File | Screen | Why |
+| --- | --- | --- |
+| `01-result` | a solve timed by a smart cube: its time, a personal best, over the replay | new in 1.1, and what the app is for at a glance |
+| `02-stages` | the same solve where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
+| `03-stats` | Stats | new in 1.1 |
+| `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
+| `05-list` | the PLL list, with labels and best times | labels are new in 1.1 |
+| `06-practice` | PLL Random, a case set up, with Connect for a smart cube | random practice is one of the main uses, and no other image shows it |
+
+No smart cube can be connected in the simulator, so the cubes 1.1 adds are
+not shown by name: the first two images are of a solve one timed.
+
+To take all of them again (after a change to the look, or for a new version),
+on a Mac with Xcode, `ffmpeg` and `axe`, with the settings of `.env.local` a
+store build has:
+
+```bash
+node --import ./scripts/register-src-alias.mjs scripts/store-screenshots.mts --sheets <folder>
+```
+
+It builds the app, invents the records, makes a simulator for each device and
+language, takes the shots, checks their size and that they have no alpha
+channel (which App Store Connect rejects), and deletes the simulators and
+the build; `--sheets` adds a contact sheet per device and language. `--app`,
+`--device`, `--locale` and `--only` take fewer (the script's head explains
+them). The steps are found by the parts' `data-ui` names and the page is
+scrolled so that no line of words is cut at the bottom, so new spacing needs
+no change there; look at every image at full size all the same.
+
+They are in the light appearance: the sticker colours and the green controls
+read best on white, the cards and their outlines stay distinct at thumbnail
+size, and the App Store page around them is light for most people. They show
+guest use with developer mode off, 9:41 and a full battery. The solves and
+practice times are fictional, with no real person's records or names: half a
+year of solves made with the app's own scramble and CFOP solver code
+(`scripts/invented-solves.mts`), from about 17 to 12 seconds, always the same
+ones, their dates counted back from the day they are taken.
 
 ### App Privacy and encryption review
 
