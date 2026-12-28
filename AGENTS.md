@@ -74,6 +74,9 @@ translation swaps the text for `<font>`, as Chrome's does),
 `verify-deploy-watch.mts` (after a deploy, a move is a full page load, but
 not while a smart cube is connected; moving on while a page still loads gets
 there in Safari too, and a page whose part does not load loads itself anew),
+`verify-link-press.mts` (a link pressed again and again while its page's
+answer is held back: asked for once, open with the first answer, in Chromium
+and WebKit),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-share-cube.mts` (the share images' cube is the page's 3D cube),
@@ -544,6 +547,11 @@ nothing on this machine from a fault of the app.
   `data-nav="back"`. A step through history is held and handed on to
   Next.js inside its view transition, and the page is put back where it was
   scrolled there (scroll restoration is manual).
+- A link pressed again while its page is on its way does nothing
+  (`lib/move-under-way.ts`, `docs/links.md`): Next.js would drop the move and
+  ask for the page anew. The app's `Link` and `useRouter` see to it; replace
+  a page's URL with `renamePage` (`lib/page-motion.ts`), never
+  `history.replaceState` alone.
 - Browser translation: visitors whose language the app lacks read it
   through Chrome's translation, which swaps text nodes for `<font>`. A head
   script (`lib/translation-guard.ts`) keeps React's removeChild /

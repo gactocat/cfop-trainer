@@ -86,6 +86,7 @@ jobs:
           node scripts/verify-solve-header.mts http://localhost:3000
           node scripts/verify-sw-rsc.mts http://localhost:3000
           node scripts/verify-deploy-watch.mts http://localhost:3000
+          node scripts/verify-link-press.mts http://localhost:3000
           node scripts/verify-tap-after-back.mts http://localhost:3000 --quick
           node scripts/verify-cube-look.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-replay-seek.mts http://localhost:3000

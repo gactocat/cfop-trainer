@@ -25,6 +25,8 @@
 // before it is captured. The place is kept per entry and put back as the
 // page is drawn (pageDrawn).
 
+import { moveOver } from '@/lib/move-under-way';
+
 export type Move = 'forward' | 'back';
 
 /**
@@ -107,6 +109,8 @@ function stepOf(href: string): Move {
  */
 export function pageDrawn(href: string) {
   if (entries[index]?.href !== href) {
+    // Not for the page loaded: it is told of late at times, with a link already pressed.
+    if (index >= 0) moveOver();
     entries.length = index + 1;
     entries.push({ href, y: 0 });
     index = entries.length - 1;
@@ -123,6 +127,7 @@ export const pageBefore = (): string | undefined => entries[index - 1]?.href;
 
 /** The page shown gets another URL in place (its language's, LocaleUrl): the same entry, where it was scrolled, and nothing drawn. */
 export function pageRenamed(href: string) {
+  moveOver();
   mark = null;
   if (entries[index]) entries[index].href = href;
 }
@@ -147,6 +152,7 @@ let replaying = false;
 
 function onPopState(event: PopStateEvent) {
   if (replaying) return;
+  moveOver();
   keepPlace();
   const step = stepOf(location.href);
   restoreTo = entries[index]?.y ?? 0;
@@ -455,7 +461,11 @@ export function pressedElement(event: PointerEvent): Element | null {
 // Kept 'auto' for a reload (the page is put back where it was) and for
 // whatever comes after leaving: set on the entry being left.
 const autoOnLeave = () => { history.scrollRestoration = 'auto'; };
-const manualAgain = (event: PageTransitionEvent) => { if (event.persisted) history.scrollRestoration = 'manual'; };
+const manualAgain = (event: PageTransitionEvent) => {
+  if (!event.persisted) return;
+  history.scrollRestoration = 'manual';
+  moveOver();
+};
 
 /** Follows presses and steps through history for the moves to draw. Returns its stop. */
 export function startPageMotion(): () => void {

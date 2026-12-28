@@ -8,6 +8,7 @@ import { useDevMode } from '@/hooks/useDevMode';
 import { usePersistence } from '@/hooks/usePersistence';
 import { useT } from '@/hooks/useT';
 import { useColorTheme } from '@/hooks/useColorTheme';
+import { renamePage } from '@/lib/page-motion';
 import {
   listReleases, listReports, loadRelease, loadReport, ReportsError,
   type ReleaseDetail, type ReleaseSummary, type ReportDay, type ReportSummary,
@@ -184,7 +185,7 @@ export function ReportsHome() {
           // router.replace: after a load at ?tab=releases, Next.js 16.2 keeps
           // that URL as the bare path's canonical one, and a move to
           // '/reports' stays at ?tab=releases.
-          if (next !== tab) window.history.replaceState(null, '', next === 'releases' ? RELEASES_TAB_HREF : '/reports');
+          if (next !== tab) renamePage(next === 'releases' ? RELEASES_TAB_HREF : '/reports');
         }}
         options={[{ value: 'daily', label: t('reports.daily') }, { value: 'releases', label: t('reports.releases') }]} />
       {tab === 'daily' ? <DailyList /> : <ReleaseList />}

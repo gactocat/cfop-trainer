@@ -31,6 +31,7 @@
 
 import { getTimerFocus } from '@/lib/timer-focus';
 import { leaveHeld, linkHeld } from '@/lib/leave-guard';
+import { startsMove } from '@/lib/move-under-way';
 import { isNativeApp } from '@/lib/native';
 import { onWordsLost } from '@/i18n/words';
 
@@ -107,7 +108,7 @@ function onClick(event: MouseEvent) {
     if (!mayMoveWhole()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    location.assign(url.href);
+    if (startsMove(url.href)) location.assign(url.href);
     return;
   }
   const pending = checking;
@@ -117,7 +118,7 @@ function onClick(event: MouseEvent) {
   event.stopImmediatePropagation();
   void Promise.race([pending, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]).then(() => {
     if ((stale && mayMoveWhole()) || !anchor.isConnected) {
-      location.assign(url.href);
+      if (startsMove(url.href)) location.assign(url.href);
       return;
     }
     passing = anchor;
