@@ -11,7 +11,9 @@
 // - another link pressed meanwhile is gone to instead;
 // - an answer that never comes is asked for again by a press later on;
 // - after a deploy, when a link is a full page load, that is not begun anew
-//   either.
+//   either;
+// - on a case's page the cases before and after are fetched ahead of the
+//   other links' pages.
 import assert from 'node:assert/strict';
 import { createServer, request as ask } from 'node:http';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
@@ -175,6 +177,19 @@ const cases: Record<string, (browser: Browser) => Promise<string>> = {
     await end();
     site.close();
     return '4 presses';
+  },
+  async 'the cases before and after are fetched first'(browser) {
+    const site = await slowSite(({ kind }) => (kind === 'ahead' ? 300 : 0));
+    const { page, end } = await visit(browser, site, '/f2l/F2L-20', '/f2l/F2L-19');
+    for (let seen = -1; seen !== site.all.length;) { seen = site.all.length; await page.waitForTimeout(1500); }
+    const ahead = site.all.filter(({ kind }) => kind === 'ahead');
+    const last = new Map(ahead.map(({ path }, index) => [path, index]));
+    const order = [...last].sort((a, b) => a[1] - b[1]).map(([path]) => path);
+    assert.ok(order.length > 3, `other links are fetched too: ${order.join(', ')}`);
+    assert.deepEqual(order.slice(0, 2).sort(), ['/f2l/F2L-19', '/f2l/F2L-21'], `whole in this order: ${order.join(', ')}`);
+    await end();
+    site.close();
+    return `${ahead.length} requests`;
   },
 };
 

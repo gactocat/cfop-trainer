@@ -29,6 +29,16 @@ there instead, as before.
   is left alone for twice as long. Before, a second press asked again at once,
   which was quicker in this one case.
 
+## What is fetched ahead first
+
+Next.js has four such requests under way at a time and takes the links' routes
+first, then their parts, the link that asked last first. On a case's page the
+cases before and after came last, behind the practice's page and the header's
+links. `CaseNeighbours` asks for them by name: the same requests, in another
+order. With answers of 0.4 s they are there after 1.7 s instead of 4.3 s.
+
+The top page's links are fetched as Next.js does it: 35 small requests, 26 kB.
+
 ## Checking
 
 `scripts/verify-link-press.mts` (in CI) runs it in Chromium and WebKit, through

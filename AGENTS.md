@@ -75,8 +75,8 @@ translation swaps the text for `<font>`, as Chrome's does),
 not while a smart cube is connected; moving on while a page still loads gets
 there in Safari too, and a page whose part does not load loads itself anew),
 `verify-link-press.mts` (a link pressed again and again while its page's
-answer is held back: asked for once, open with the first answer, in Chromium
-and WebKit),
+answer is held back: asked for once, open with the first answer, and the cases
+before and after a case fetched first, in Chromium and WebKit),
 `verify-card-images.mts` (every page and shared link names a card image,
 and robots.txt lets crawlers fetch it; plain requests, no browser),
 `verify-share-cube.mts` (the share images' cube is the page's 3D cube),
