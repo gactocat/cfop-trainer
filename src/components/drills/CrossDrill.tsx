@@ -312,7 +312,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         <AttemptResult result={result} drill={drill} action={!strip && (
           <button type="button" onClick={goNext} className={buttonClass('primary')}>
             {nextLabel}
-            <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
           </button>
         )} />
         <Session attempts={sessionAttempts} drill={drill} colours={colours} done={sessionDone} />
@@ -378,7 +378,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
         options={[{ value: 'cross', label: 'Cross' }, { value: 'xcross', label: X_CROSSES[0] }]} />
       <Segmented label={t('drills.cross.limit')} value={String(s.crossLimit)} onChange={(value) => setDrillSettings({ crossLimit: value === '0' ? 0 : 15 })}
         options={[{ value: '15', label: t('drills.cross.limit15') }, { value: '0', label: t('drills.cross.noLimit') }]} />
-      <label className="inline-flex items-center gap-2 text-read text-body">
+      <label className="inline-flex items-center gap-2 text-xs text-body">
         <Switch checked={s.crossTarget} onChange={(on) => setDrillSettings({ crossTarget: on })} label={t('drills.cross.showTarget')} />
         {t('drills.cross.showTarget')}
       </label>
@@ -432,7 +432,7 @@ function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: Cros
   const { t } = useT();
   const name = shape === 'xcross' ? X_CROSSES[0] : 'Cross';
   return (
-    <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-body ${drill === 'neutral' && way === 'given' ? 'text-lead' : 'text-read'}`}>
+    <span data-ui="CrossDrill.colour" className={`inline-flex items-center gap-2 font-semibold text-body ${drill === 'neutral' && way === 'given' ? 'text-base' : 'text-sm'}`}>
       <span className="flex gap-1">
         {colours.map((c) => <CrossColourMark key={c} colour={c} className={drill === 'neutral' && way === 'given' ? 'size-5' : 'size-3.5'} />)}
       </span>
@@ -507,12 +507,12 @@ function AttemptResult({ result, drill, action }: { result: Result; drill: Drill
   return (
     <section data-ui="CrossDrill.attempt" className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
       <div className="flex flex-col items-center gap-1 text-center">
-        <p data-ui="CrossDrill.verdict" className={`text-lead font-semibold ${tone}`}>
+        <p data-ui="CrossDrill.verdict" className={`text-base font-semibold ${tone}`}>
           {t(verdict, { moves: attempt.madeAt ?? '' })}
         </p>
         {attempt.colour && <ColourBadge drill={drill} shape={attempt.shape} way="given" colours={[attempt.colour]} />}
         {choseLonger && (
-          <p data-ui="CrossDrill.easier" className={`text-read ${NOTICE_TEXT}`}>
+          <p data-ui="CrossDrill.easier" className={`text-sm ${NOTICE_TEXT}`}>
             {t('drills.neutral.easier', { colour: best.colours.map((c) => t(COLOUR_LABEL[c])).join(', '), count: best.count! })}
           </p>
         )}
@@ -609,12 +609,12 @@ function Ways({ result }: { result: Result }) {
               className={iconButtonClass('ghostAccent', false, 'sm')}>
               {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
             </button>
-            <span className="flex items-center gap-1.5 text-note font-medium text-body">{way.label}</span>
-            <span translate="no" className="min-w-0 break-words font-mono text-read text-body">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-body">{way.label}</span>
+            <span translate="no" className="min-w-0 break-words font-mono text-[13px] text-body">
               {way.rotation && <span className="text-faint">{way.rotation} </span>}
               {way.moves.join(' ')}
             </span>
-            <span className="text-right font-mono text-read font-semibold tabular-nums text-body">{way.moves.length}</span>
+            <span className="text-right font-mono text-[13px] font-semibold tabular-nums text-body">{way.moves.length}</span>
           </div>
         ))}
       </div>
@@ -632,7 +632,7 @@ function Session({ attempts, drill, colours, done }: { attempts: readonly CrossA
   const perColour = drill === 'neutral' ? byColour(attempts, colours) : [];
   return (
     <Panel title={t(done ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-      aside={<span className="font-mono text-note tabular-nums text-faint">{Math.min(attempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
+      aside={<span className="font-mono text-xs tabular-nums text-faint">{Math.min(attempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
       <div data-ui="CrossDrill.session" className={`${CARD} flex flex-col gap-5 p-3 sm:p-4`}>
         <Figures fill>
           <Figure label="Solved" value={`${Math.round(summary.share * 100)}%`} />

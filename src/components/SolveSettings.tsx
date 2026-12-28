@@ -29,7 +29,7 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
   const { t } = useT();
   return (
     <div data-ui="Swatches" role="radiogroup" aria-label={label} className="flex items-center gap-3">
-      <span className="w-10 shrink-0 text-note font-medium text-faint">{label}</span>
+      <span className="w-10 shrink-0 text-xs font-medium text-faint">{label}</span>
       <span className="flex flex-wrap gap-1.5">
         {CUBE_COLOURS.map((colour) => {
           const on = colour === value;
@@ -96,7 +96,7 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
           />
         </SettingRow>
       </SettingsGroup>
-      {readOnly && <p className={`px-1 text-read ${NOTICE_TEXT}`}>{t('solve.settings.readOnly')}</p>}
+      {readOnly && <p className={`px-1 text-xs ${NOTICE_TEXT}`}>{t('solve.settings.readOnly')}</p>}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function TitleBar({ title, titleId, lead, underline, info, onClose, hidde
   const { t } = useT();
   return (
     <div data-ui="TitleBar" className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white pl-4 pr-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${hidden ? 'invisible' : ''}`}>
-      <h2 id={titleId} className="flex min-w-0 items-center gap-1 text-lead font-semibold">
+      <h2 id={titleId} className="flex min-w-0 items-center gap-1 text-base font-semibold">
         {lead}
         {underline ? (
           // The line sits outside the truncated text, which would clip it.

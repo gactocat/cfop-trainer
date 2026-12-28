@@ -165,21 +165,21 @@ const TAG_FILL: Record<ValueTagKind, string> = {
 const TAG_WORD: Record<ValueTagKind, string> = { best: 'Best', fast: 'Fast', slow: 'Slow' };
 const TAG_UI: Record<ValueTagKind, string> = { best: 'BestTag', fast: 'FastTag', slow: 'SlowTag' };
 
-/** On a small figure a sticker is a mark, seen by its colour and its shape, and no words to read: smaller than any words, so it stands clear of the digits. */
-const MARK = 'text-[9px] tracking-wide';
-
 /**
  * A value's sticker, set on its upper right corner (over it a little,
  * taking no room): `lg` on the result's time, `sm` on a small value (ao5,
- * ao12, Moves, TPS), `xs` on a stages table's figure, in a box as low
- * as its letters (none goes below the line), 1 px or more over the digits. It pops in after `delay` when `pop`, else is simply there.
+ * ao12, Moves, TPS), `xs` on a stages table's figure, smaller on the
+ * narrowest phones. It pops in after `delay` when `pop`, else is simply there.
  */
 export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-note leading-none tracking-wide'
+    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-[13px] leading-none sm:text-[15px] tracking-wide'
     : size === 'sm'
-      ? `top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px leading-none ${MARK}`
-      : `right-0 bottom-0 translate-x-[30%] rounded-[3px] px-1 h-[9px] leading-[9px] ${MARK}`;
+      ? 'top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px text-[9px] leading-none tracking-wide'
+      : 'right-0 bottom-0 translate-x-[30%] rounded-[3px] px-1 h-[9px] text-[9px] leading-[9px] tracking-wide '
+        // A size smaller on the narrowest phones, as the table's figures are.
+        + 'max-[360px]:h-[8px] max-[360px]:px-[3px] max-[360px]:text-[8px] max-[360px]:leading-[8px] '
+        + 'group-data-[fit=2]/stages:h-[8px] group-data-[fit=2]/stages:px-[3px] group-data-[fit=2]/stages:text-[8px] group-data-[fit=2]/stages:leading-[8px]';
   const tag = (
     <span translate="no" data-ui={TAG_UI[kind]}
       className={`pointer-events-none absolute z-10 font-sans font-bold whitespace-nowrap ${TAG_FILL[kind]} ${shape} ${pop ? 'eval-pop' : ''}`}
@@ -187,11 +187,10 @@ export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; s
       {TAG_WORD[kind]}
     </span>
   );
-  // A stages table's row has little room above its figures (8 px or so): the tag stands over the digits' own tops (0.37 em
-  // over their line's middle, whatever the figure's size), not on the line's, so it stays within its row. 1.75 px over
-  // them, as a browser rounds where a line's letters stand, by up to 0.75 px: 1 px or more is left.
+  // A stages table's row has little room above its figures (6 px or so): the tag stands on the digits' tops, a
+  // little over a quarter of the figure's own size below its line's top, not on the line's, so it stays within its row.
   if (size === 'xs') {
-    return <span className="pointer-events-none absolute top-[calc(0.5lh-0.37em-1.75px)] right-0 h-0 w-full">{tag}</span>;
+    return <span className="pointer-events-none absolute top-[0.3em] right-0 h-0 w-full max-[360px]:top-[0.25em] group-data-[fit=2]/stages:top-[0.25em]">{tag}</span>;
   }
   return tag;
 }
@@ -256,7 +255,7 @@ export function AverageLine({ ao5, ao12 }: { ao5: Average | null; ao12: Average 
   const items = [['ao5', ao5], ['ao12', ao12]] as const;
   if (!ao5 && !ao12) return null;
   return (
-    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-4 text-note">
+    <span data-ui="ResultTime.averages" translate="no" className="flex items-baseline gap-4 text-xs">
       {items.map(([name, average]) => {
         if (!average) return null;
         const value = (

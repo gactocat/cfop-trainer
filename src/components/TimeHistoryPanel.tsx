@@ -89,11 +89,11 @@ export function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttem
     <li data-ui="TimeRow">
       <Link href={href} className="press-shrink -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
         <span className="min-w-0 flex-1">
-          <span className="block font-mono text-lead font-semibold tabular-nums text-body">{formatSeconds(time.seconds)}</span>
-          {summary && <span className="block font-mono text-note text-faint">{summary}</span>}
-          {algorithm && <span className="block truncate font-mono text-note text-faint">{algorithm}</span>}
+          <span className="block font-mono text-base font-semibold tabular-nums text-body">{formatSeconds(time.seconds)}</span>
+          {summary && <span className="block font-mono text-[11px] text-faint">{summary}</span>}
+          {algorithm && <span className="block truncate font-mono text-[11px] text-faint">{algorithm}</span>}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-note tabular-nums text-faint">
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-faint">
           {formatRecordedAt(time.recordedAt, intl)}
           <TimerBadge record={{ timer: cube ? 'cube' : 'hand' }} />
         </span>

@@ -321,7 +321,7 @@ export function StatusLine({ children }: { children?: ReactNode }) {
   const problemKey = mounted && problem && status !== 'connected' ? PROBLEM[problem] : null;
   const text = problemKey ? t(problemKey) : children;
   return (
-    <div data-ui="StatusLine" aria-live="polite" className="flex h-10 w-full items-center justify-center text-center text-read leading-5">
+    <div data-ui="StatusLine" aria-live="polite" className="flex h-10 w-full items-center justify-center text-center text-sm leading-5">
       {text && (
         <p role={problemKey ? 'alert' : undefined} title={typeof text === 'string' ? text : undefined}
           className={`line-clamp-2 ${problemKey ? NOTICE_TEXT : GUIDE}`}>
@@ -361,7 +361,7 @@ const MOVES_FLOOR = 'pointer-coarse:large:text-[max(1rem,calc(17px/var(--solve-z
  */
 export function ScrambleMoves({ tokens, done = null, undo }: { tokens: readonly string[]; done?: number | null; undo?: string }) {
   return (
-    <p data-ui="ScrambleMoves" translate="no" className={`w-full text-center font-mono text-lead font-semibold leading-6 tracking-wide text-balance break-words text-body ${MOVES_FLOOR}`}>
+    <p data-ui="ScrambleMoves" translate="no" className={`w-full text-center font-mono text-[15px] font-semibold leading-6 tracking-wide text-balance break-words text-body sm:text-base ${MOVES_FLOOR}`}>
       {done === null ? <Tokens tokens={tokens} done={null} /> : (
         <span className="relative block">
           <span aria-hidden className="invisible"><Tokens tokens={tokens} done={null} /></span>
@@ -452,7 +452,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
           className={`mx-auto ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>
           <div data-press-near aria-live="polite" className={`flex w-full flex-col justify-center ${MOVES_ROOM[lines]}`}>
             {scramble ? <ScrambleMoves tokens={tokens} done={done} undo={undo} /> : (
-              failed ? <p className="text-center text-read text-secondary">{t('solve.scramble.failed')}</p>
+              failed ? <p className="text-center text-base text-secondary">{t('solve.scramble.failed')}</p>
                 : <LoaderArea loader="size-6 text-[#43bd89]" label={t('solve.scramble.making')} />
             )}
           </div>
@@ -477,7 +477,7 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
     <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? `${HEAD_ROOM} ${BESIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
-      <div className="flex h-5 items-center text-read font-medium" aria-live="polite">{under}</div>
+      <div className="flex h-5 items-center text-sm font-medium" aria-live="polite">{under}</div>
     </div>
   );
 }
@@ -517,7 +517,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   }, []);
   const over = (
     <div ref={keepPlace} data-ui="TimerHead.label" data-running={face.kind === 'running' || undefined} className="flex h-5 w-[5.5rem] items-end sm:h-8 sm:w-[8.8rem]">
-      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-1.5`}>{t('solve.inspection')}</span>}
+      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-1.5 sm:text-[17.6px]`}>{t('solve.inspection')}</span>}
     </div>
   );
   return (
@@ -556,14 +556,14 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
   const tps = moves === undefined ? null : solveTps(moves, record.ms);
   const crossColour = shownCross(record);
   const figures = [
-    moves !== undefined && <Figure key="moves" label={t('solve.moves')} value={evaluation.moves ? (
+    moves !== undefined && <Figure key="moves" size="sm" label={t('solve.moves')} value={evaluation.moves ? (
       <BestValue ui="SolveFigures.movesBest">{moves}</BestValue>
     ) : String(moves)} />,
-    tps !== null && <Figure key="tps" label="TPS" value={evaluation.tps ? (
+    tps !== null && <Figure key="tps" size="sm" label="TPS" value={evaluation.tps ? (
       <BestValue ui="SolveFigures.tpsBest">{formatTps(tps)}</BestValue>
     ) : formatTps(tps)} />,
-    record.inspectionMs !== undefined && <Figure key="inspection" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
-    crossColour && <Figure key="cross" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-1 size-4" />} />,
+    record.inspectionMs !== undefined && <Figure key="inspection" size="sm" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
+    crossColour && <Figure key="cross" size="sm" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-1 size-4" />} />,
   ].filter(Boolean);
   if (figures.length === 0) return null;
   return <Figures fill={figures.length > 1}>{figures}</Figures>;

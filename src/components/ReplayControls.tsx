@@ -162,7 +162,7 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
     <div data-ui="ReplayControls.timeline" ref={track}
       {...timelineSlider({ label: t('solve.steps.timeline'), at: state.timed ? held ?? clockAt(replay, step) : 0, from: 0, to: total, step, last, go: state.go, stage: state.stage ? t(STAGE_LABEL[state.stage]) : '' })}
       className="relative col-span-full h-11 min-w-0 cursor-pointer touch-pan-y rounded-md select-none *:pointer-events-none focus-visible:outline-2 focus-visible:outline-emerald-600">
-      <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[7px] h-3.5 text-note font-medium leading-3.5">
+      <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[7px] h-3.5 text-[11px] font-medium leading-3.5">
         {state.over ?? names.map((name) => (
           <span key={name.text} style={{ left: name.left }}
             className={`absolute top-0 whitespace-nowrap transition-colors ${state.stage && name.stages.includes(state.stage) ? 'text-body' : 'text-zinc-400 dark:text-zinc-500'}`}>
@@ -212,8 +212,8 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
         </button>
       </StepButtons>
       {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}
-      <p data-ui="ReplayControls.position" aria-live="polite" className="w-14 justify-self-end text-right font-mono text-note tabular-nums text-faint">
-        <span className="text-read font-medium text-body">{state.timed ? counted(replay, step) : step}</span>/<span className="text-note">{state.timed ? counted(replay, last) : last}</span>
+      <p data-ui="ReplayControls.position" aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-faint">
+        <span className="text-sm font-medium text-body">{state.timed ? counted(replay, step) : step}</span>/<span className="text-[10px]">{state.timed ? counted(replay, last) : last}</span>
         {state.stage && <span className="sr-only"> {t(STAGE_LABEL[state.stage])}</span>}
       </p>
     </div>

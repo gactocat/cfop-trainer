@@ -12,7 +12,7 @@ export function CaseCardStats({ best, ao5 }: { best: number | null; ao5: number 
   const { t } = useT();
   if (best === null) return null;
   return (
-    <div data-ui="CaseCardStats" className="mt-auto flex flex-wrap justify-center gap-x-3 pt-2 font-mono text-note tabular-nums">
+    <div data-ui="CaseCardStats" className="mt-auto flex flex-wrap justify-center gap-x-3 pt-2 font-mono text-xs tabular-nums">
       <Stat label={t('stats.bestShort')} value={best} />
       {ao5 !== null && <Stat label={t('common.ao5')} value={ao5} />}
     </div>

@@ -49,7 +49,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
   if (label && deleting) {
     return (
       <AppModal title={t('labels.edit')} roomy onClose={onClose}>
-        <p {...privately(label)} className="break-words text-read text-secondary">{t('labels.confirmDelete', { name: label.name })}</p>
+        <p {...privately(label)} className="break-words text-sm text-secondary">{t('labels.confirmDelete', { name: label.name })}</p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={() => setDeleting(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
           <button type="button" data-ui="CaseLabelDialog.deleteConfirm" onClick={() => { labels.remove(label.id); onDeleted?.(label.id); onClose(); }} className={buttonClass('danger')}>{t('common.delete')}</button>
@@ -60,28 +60,28 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
   return (
     <AppModal title={t(label ? 'labels.edit' : 'labels.new')} roomy onClose={onClose}>
       <form data-ui="CaseLabelDialog" onSubmit={submit}>
-        <label className="block text-read font-medium">
+        <label className="block text-sm font-medium">
           {t('labels.name')}
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
             value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT} mt-1 font-normal`} />
         </label>
-        <p role="status" className="mt-1.5 min-h-5 text-read text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
+        <p role="status" className="mt-1.5 min-h-4 text-xs leading-4 text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
         <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
           <div>
-            <div className="mb-1 text-read font-medium">{t('labels.color')}</div>
+            <div className="mb-1 text-sm font-medium">{t('labels.color')}</div>
             <Segmented label={t('labels.color')} value={look.color} onChange={(color) => setLook({ ...look, color })}
               options={LABEL_COLORS.map((color) => ({ value: color, name: t(`labels.color.${color}`), icon: <span className={`size-4 rounded-full ${LABEL_FILL[color]}`} /> }))} />
           </div>
           <div>
-            <div className="mb-1 text-read font-medium">{t('labels.icon')}</div>
+            <div className="mb-1 text-sm font-medium">{t('labels.icon')}</div>
             {/* Two rows of six at every width, as wide as the colours' one. */}
             <Segmented label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px]"
               options={LABEL_ICONS.map((icon) => ({ value: icon, name: t(`labels.icon.${icon}`), icon: <LabelMark look={{ color: look.color, icon }} /> }))} />
           </div>
         </div>
-        <p {...privately(sameIcon)} className="mt-1.5 min-h-5 text-read text-secondary">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
+        <p {...privately(sameIcon)} className="mt-1.5 min-h-4 text-xs leading-4 text-secondary">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
         {/* On the narrowest phones the three buttons have less at their sides: German and French ones ran out of the dialog. */}
-        <div className="mt-3 flex items-center gap-2 max-[359px]:[&>button]:px-1.5">
+        <div className="mt-3 flex items-center gap-2 max-[359px]:[&>button]:px-2">
           {label && <button type="button" data-ui="CaseLabelDialog.delete" onClick={() => setDeleting(true)} className={`${buttonClass('danger')} mr-auto`}>{t('common.delete')}</button>}
           <button type="button" onClick={onClose} className={`${buttonClass('secondary')} ${label ? '' : 'ml-auto'}`}>{t('common.cancel')}</button>
           <button type="submit" disabled={!trimmed || taken} className={buttonClass('primary')}>{t(label ? 'common.save' : 'labels.create')}</button>

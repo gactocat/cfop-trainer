@@ -72,7 +72,7 @@ function RecognitionCount({ since }: { since: number }) {
   return (
     <div aria-live="off">
       <Figures>
-        <Figure label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since), { recog: true })}</span>} />
+        <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since), { recog: true })}</span>} />
       </Figures>
     </div>
   );
@@ -130,13 +130,13 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
         ) : (
           <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
             {nextLabel}
-            <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
             {autoLine}
           </button>
         )}
       </div>
-      <div className="flex h-7 items-center gap-3 text-read" aria-live="polite">
-        {caseStats && <span className="font-mono text-note text-faint">{caseStats}</span>}
+      <div className="flex h-7 items-center gap-3 text-sm" aria-live="polite">
+        {caseStats && <span className="font-mono text-xs text-faint">{caseStats}</span>}
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // first case to its last, and what a random practice deals from.
   const lead = (
     <div className="flex h-8 min-w-0 items-center gap-2.5">
-      {progress && <span className="shrink-0 text-read font-medium tabular-nums text-faint" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
+      {progress && <span className="shrink-0 text-sm font-medium tabular-nums text-faint" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
       {mounted && scope === 'random' && <PractisedLabel practice={practice} some={some} />}
     </div>
   );

@@ -21,8 +21,8 @@ import { AlgorithmsIcon, CARD, CubeIcon, Icon, LinkChip, Panel } from './ui';
 import { VirtualCube } from './VirtualCube';
 
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const MOVES = 'min-w-0 font-mono text-read leading-7 text-body';
-const COUNT = 'text-right font-mono text-read font-semibold tabular-nums text-body';
+const MOVES = 'min-w-0 font-mono text-sm leading-7 text-body';
+const COUNT = 'text-right font-mono text-sm font-semibold tabular-nums text-body';
 /** The cube at a case's size (CASE_CUBE) where the window has room for it and the moves under it, smaller where it has not. */
 const CUBE = 'size-[clamp(11rem,min(66vw,30dvh),18rem)]';
 const MUTED = 'text-faint';
@@ -152,8 +152,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
               <VirtualCube practice={null} holding={null} guide={guide} focus={focus} className="h-full w-full" />
             </div>
             <StepButtons step={play.step} last={play.last} go={play.go} ends>
-              <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-note tabular-nums text-faint">
-                <span className="text-read font-medium text-body">{play.step}</span>/<span className="text-note">{play.last}</span>
+              <p data-ui="StageOptimal.position" aria-live="polite" className="w-14 text-center font-mono text-xs tabular-nums text-faint">
+                <span className="text-sm font-medium text-body">{play.step}</span>/<span className="text-[10px]">{play.last}</span>
               </p>
             </StepButtons>
           </div>
@@ -205,7 +205,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                         {tokens(i + 1, solution.moves)}
                       </span>
                       <span role="gridcell" className={COUNT}>{solution.moves.length}</span>
-                      <span role="gridcell" className={`text-right font-mono text-read tabular-nums ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
+                      <span role="gridcell" className={`text-right font-mono text-sm tabular-nums ${MUTED}`}>{fewer(solution.moves.length, count)}</span>
                     </div>
                   ))}
                 </div>

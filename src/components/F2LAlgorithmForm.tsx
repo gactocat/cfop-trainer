@@ -66,7 +66,7 @@ export function F2LAlgorithmForm({
         <div className="flex items-center gap-2">
           <label
             htmlFor="f2l-preset-picker"
-            className="text-note text-faint shrink-0"
+            className="text-xs text-faint shrink-0"
           >
             {t('algForm.presets', { count: presets.length })}
           </label>

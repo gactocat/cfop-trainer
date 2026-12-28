@@ -187,7 +187,7 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
 }
 
 /**
- * The algorithm as written, quiet, its moves a little closer (a PLL's fourteen in a line on a phone) and none left alone on a second line. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
+ * The algorithm as written, quiet. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
  */
 function AlgorithmMoves({ player, follow = false, className = '' }: { player: Player; follow?: boolean; className?: string }) {
   const { replay, step } = player;
@@ -195,7 +195,7 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
   let made = 0;
   for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
   return (
-    <p translate="no" className={`font-mono text-note leading-5 text-pretty break-words [word-spacing:-0.1em] text-faint ${className}`}>
+    <p translate="no" className={`font-mono text-xs leading-5 break-words text-faint ${className}`}>
       {replay.expected.map((move, i) => (
         <span key={i}>
           {i > 0 && ' '}
@@ -249,8 +249,8 @@ function Controls({ player }: { player: Player }) {
         after={end(last, step >= last, t('solve.steps.last'), <SkipIcon />)}>
         <PlayButton player={player} />
       </StepButtons>
-      <p aria-live="polite" className="w-14 justify-self-end text-right font-mono text-note tabular-nums text-faint">
-        <span className="text-read font-medium text-body">{step}</span>/<span className="text-note">{last}</span>
+      <p aria-live="polite" className="w-14 justify-self-end text-right font-mono text-xs tabular-nums text-faint">
+        <span className="text-sm font-medium text-body">{step}</span>/<span className="text-[10px]">{last}</span>
       </p>
     </div>
   );
@@ -289,9 +289,9 @@ function ResultFigures({ result }: { result: PracticeResult }) {
   const { t } = useT();
   return (
     <Figures fill>
-      <Figure label={t('solve.moves')} value={result.moveCount ?? '-'} />
-      <Figure label="TPS" value={tpsOf(result)} />
-      {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs, { recog: true })}</span>} />}
+      <Figure size="sm" label={t('solve.moves')} value={result.moveCount ?? '-'} />
+      <Figure size="sm" label="TPS" value={tpsOf(result)} />
+      {result.recognitionMs != null && <Figure size="sm" label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs, { recog: true })}</span>} />}
     </Figures>
   );
 }
@@ -393,7 +393,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
 
 
 /** The case's name over its moves: words alone, no fill, as nothing happens on a press (the result screens show what can be pressed by its shape). */
-const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-read leading-5 font-semibold text-body">{name}</p>;
+const CaseName = ({ name }: { name: string }) => <p data-ui="PracticeResult.case" className="text-sm leading-5 font-semibold text-body">{name}</p>;
 
 /** The result's cube: as a solve's result's, from a phone's 10rem to 18rem; on a wide window as large as its column lets it. */
 const CUBE = 'size-[clamp(10rem,min(40vw,30dvh),18rem)] wide:size-[clamp(10rem,min(28vw,42dvh),20rem)]';
@@ -443,7 +443,7 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">
             <CaseName name={result.name} />
-            <p translate="no" className="mt-1 font-mono text-note leading-5 break-words text-faint">{result.solution}</p>
+            <p translate="no" className="mt-1 font-mono text-xs leading-5 break-words text-faint">{result.solution}</p>
           </div>
         </div>
       </Panel>

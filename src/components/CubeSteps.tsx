@@ -31,7 +31,7 @@ function Slip({ quarters }: { quarters: readonly string[] }) {
     <span data-ui="Tokens.slip">
       <span className={SLIP_TEXT}>{quarters.join(' ')}</span>
       {' '}
-      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-note font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
+      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-[10px] font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
     </span>
   );
 }

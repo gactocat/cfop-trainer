@@ -26,14 +26,14 @@ const FACE_COLOURS: Record<string, string> = {
 };
 
 const button =
-  'rounded-md border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-read font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none';
+  'rounded-md border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none';
 const primaryButton =
-  'rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-read font-semibold disabled:opacity-40 disabled:pointer-events-none';
+  'rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-      <h2 className="mb-2 text-note font-semibold uppercase tracking-wider text-faint">{title}</h2>
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-faint">{title}</h2>
       {children}
     </section>
   );
@@ -41,7 +41,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-3 py-0.5 text-read">
+    <div className="flex justify-between gap-3 py-0.5 text-sm">
       <span className="text-faint">{label}</span>
       <span className="font-mono text-right break-all">{children}</span>
     </div>
@@ -133,8 +133,8 @@ export function GanI4Spike() {
   return (
     <div className="flex flex-col gap-4 pb-8">
       <div>
-        <h1 className="text-lead font-semibold">GAN i4 Bluetooth spike</h1>
-        <p className="text-read text-secondary">
+        <h1 className="text-xl font-semibold">GAN i4 Bluetooth spike</h1>
+        <p className="text-sm text-secondary">
           Development only (next dev). Not part of production builds. Use Chrome or Edge on desktop.
         </p>
       </div>
@@ -147,14 +147,14 @@ export function GanI4Spike() {
 
       <Card title="Connection">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-read">
+          <label className="flex flex-col gap-1 text-sm">
             <span className="text-faint">MAC address (optional if read automatically or saved)</span>
             <input
               value={macInput}
               onChange={(e) => setMacInput(e.target.value)}
               placeholder="AB:12:CD:34:EF:56"
               spellCheck={false}
-              className="w-56 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1.5 font-mono text-read"
+              className="w-56 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1.5 font-mono text-sm"
             />
           </label>
           <button type="button" className={primaryButton} disabled={busy || connected} onClick={() => void session.connect(macInput)}>
@@ -168,7 +168,7 @@ export function GanI4Spike() {
         </div>
         <div className="mt-3">
           <Row label="Status">{s.status}</Row>
-          {s.message && <p className="my-1 rounded bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-read text-amber-800 dark:text-amber-200">{s.message}</p>}
+          {s.message && <p className="my-1 rounded bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-sm text-amber-800 dark:text-amber-200">{s.message}</p>}
           <Row label="Device">{s.deviceName ?? '-'}</Row>
           <Row label="MAC">{s.mac ? `${s.mac} (${s.macSource})` : '-'}</Row>
           <Row label="Connected for">{s.connectedAt !== null ? clock(s.now - s.connectedAt) : '-'}</Row>
@@ -178,7 +178,7 @@ export function GanI4Spike() {
             <Row key={i} label={`Drop ${i + 1}`}>{`${d.connectedMs === null ? '-' : clock(d.connectedMs)} after connecting: ${d.reason}`}</Row>
           ))}
           {s.notifications >= 10 && validRatio < 0.5 && (
-            <p className="my-1 rounded bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-read text-rose-800 dark:text-rose-200">
+            <p className="my-1 rounded bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-sm text-rose-800 dark:text-rose-200">
               Most packets fail validation: the MAC is probably wrong.
             </p>
           )}
@@ -192,7 +192,7 @@ export function GanI4Spike() {
           <button type="button" className={button} disabled={!connected} onClick={() => void session.command('REQUEST_HARDWARE')}>Request hardware</button>
           <button type="button" className={button} disabled={!connected} onClick={() => void session.command('REQUEST_RESET')}>Mark cube as solved</button>
         </div>
-        <p className="mt-2 text-read text-secondary">
+        <p className="mt-2 text-xs text-secondary">
           Mark cube as solved resets the cube&apos;s own state; use it only while the physical cube is solved.
         </p>
       </Card>
@@ -238,11 +238,11 @@ export function GanI4Spike() {
               <Row label="Solved">{s.facelets.facelets === SOLVED_FACELETS ? 'yes' : 'no'}</Row>
               <Row label="Serial">{s.facelets.serial}</Row>
               <Row label="Received">{`${s.faceletsCount} times, last ${seconds(s.now - s.facelets.t)} s ago`}</Row>
-              <p className="mt-1 font-mono text-note break-all text-faint">{s.facelets.facelets}</p>
+              <p className="mt-1 font-mono text-xs break-all text-faint">{s.facelets.facelets}</p>
             </div>
           </div>
         ) : (
-          <p className="text-read text-faint">No FACELETS event yet. Moves are ignored until the first one arrives.</p>
+          <p className="text-sm text-faint">No FACELETS event yet. Moves are ignored until the first one arrives.</p>
         )}
       </Card>
 
@@ -255,12 +255,12 @@ export function GanI4Spike() {
             value={markerInput}
             onChange={(e) => setMarkerInput(e.target.value)}
             placeholder="Custom marker"
-            className="w-44 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1.5 text-read"
+            className="w-44 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2 py-1.5 text-sm"
           />
           <button type="button" className={button} onClick={() => { session.addMarker(markerInput); setMarkerInput(''); }}>Add marker</button>
         </div>
         {s.markers.length > 0 && (
-          <ul className="mt-2 text-read">
+          <ul className="mt-2 text-sm">
             {s.markers.map((m, i) => (
               <li key={i} className="font-mono">{`${seconds(m.t)} s  #${m.moveIndex}  ${m.label}`}</li>
             ))}
@@ -269,10 +269,10 @@ export function GanI4Spike() {
       </Card>
 
       <Card title="Setup check">
-        <p className="text-read">
+        <p className="text-sm">
           Hold the cube with white on top and green in front, press the Setup marker, then turn:
         </p>
-        <p className="my-2 font-mono text-lead">
+        <p className="my-2 font-mono text-lg">
           {setupTokens.map((token, i) => (
             <span
               key={i}
@@ -288,7 +288,7 @@ export function GanI4Spike() {
 
       <Card title={`Moves (latest ${MOVE_ROWS}, newest first)`}>
         <div className="max-h-[28rem] overflow-auto">
-          <table className="w-full text-left font-mono text-note">
+          <table className="w-full text-left font-mono text-xs">
             <thead className="sticky top-0 bg-white dark:bg-zinc-900 text-faint">
               <tr>
                 <th className="py-1 pr-3">#</th>
@@ -328,18 +328,18 @@ export function GanI4Spike() {
               })}
             </tbody>
           </table>
-          {rows.length === 0 && <p className="py-2 text-read text-faint">No moves yet.</p>}
+          {rows.length === 0 && <p className="py-2 text-sm text-faint">No moves yet.</p>}
         </div>
       </Card>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primaryButton} disabled={!s.ready} onClick={download}>Save log as JSON</button>
         <button type="button" className={button} disabled={!s.ready} onClick={() => { if (window.confirm('Clear the recorded log?')) session.clearLog(); }}>Clear log</button>
-        <span className="self-center text-read text-faint">
+        <span className="self-center text-sm text-faint">
           {`${s.recordCount} records kept across reloads, ${s.unsavedRecords} not in a saved JSON${s.exportedAt ? ` (last saved ${new Date(s.exportedAt).toLocaleTimeString()})` : ''}`}
         </span>
         {s.persistError && (
-          <p className="w-full rounded bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-read text-rose-800 dark:text-rose-200">{`Not kept across reloads: ${s.persistError}`}</p>
+          <p className="w-full rounded bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-sm text-rose-800 dark:text-rose-200">{`Not kept across reloads: ${s.persistError}`}</p>
         )}
       </div>
     </div>

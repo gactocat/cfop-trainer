@@ -192,7 +192,7 @@ function PageTitle({ pathname, search }: { pathname: string; search: string }) {
   const { t } = useT();
   const opened = useSyncExternalStore(subscribeOpenedLink, getOpenedLink, getOpenedLinkServer);
   const page = pageFor(pathname, t, search, opened);
-  return page && <span className="min-w-0 truncate text-lead font-semibold tracking-tight">{page.title}</span>;
+  return page && <span className="min-w-0 truncate text-base font-semibold tracking-tight sm:text-lg">{page.title}</span>;
 }
 
 // The header's left side: a back button to the page one level up and the

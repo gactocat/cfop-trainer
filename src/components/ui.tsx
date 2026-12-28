@@ -20,7 +20,7 @@ import { selectionHaptic } from '@/lib/haptics';
 export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zinc-800';
 
 /** The small label above a figure or a block on a card. */
-export const LABEL = 'text-note font-medium uppercase tracking-wider text-faint';
+export const LABEL = 'text-[11px] font-medium uppercase tracking-wider text-faint';
 
 /**
  * Guiding text: what to do now or next, or what will be in a place still
@@ -29,7 +29,7 @@ export const LABEL = 'text-note font-medium uppercase tracking-wider text-faint'
  * control's own hint, an error, a result or a guide with drawings. A sentence
  * to read, so in the grey of one.
  */
-export const GUIDE = 'text-read text-secondary';
+export const GUIDE = 'text-sm text-secondary';
 
 // Coloured words, by what the colour means; words take one of these names,
 // never a colour of their own (scripts/verify-text-colours.mts lists the
@@ -85,15 +85,15 @@ export const TOUCH_BEFORE_END = 'pointer-coarse:after:left-0 pointer-coarse:afte
 
 const FIELD = 'min-w-0 rounded-md border border-zinc-300 bg-white text-body focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950';
 /** A text box or select, as tall as a md button (16 px text on a phone, so it does not zoom). */
-export const INPUT = `${FIELD} h-8 w-full px-2.5 text-lead`;
+export const INPUT = `${FIELD} h-8 w-full px-2.5 text-base sm:text-[13px]`;
 /** A select among sm buttons in a toolbar. */
-export const INPUT_SM = `${FIELD} h-7 px-2 text-lead`;
+export const INPUT_SM = `${FIELD} h-7 px-2 text-xs`;
 /** A box for a few lines of text, with an input's text and border. */
-export const TEXTAREA = `${FIELD} block w-full resize-none px-2.5 py-1.5 text-lead`;
+export const TEXTAREA = `${FIELD} block w-full resize-none px-2.5 py-1.5 text-base sm:text-[13px]`;
 
 const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
 /** `lg`: one of a few choices stacked in a dialog (where to share), a finger's 44 px tall. */
-const BUTTON_SIZE = { md: 'h-8 px-3.5 text-read', sm: 'h-7 px-2.5 text-read', lg: 'h-11 px-4 text-read' } as const;
+const BUTTON_SIZE = { md: 'h-8 px-3.5 text-[13px]', sm: 'h-7 px-2.5 text-xs', lg: 'h-11 px-4 text-sm' } as const;
 const BUTTON_VARIANT = {
   /** The screen's action: Next, Save, Connect. One per place. */
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700 pressed:bg-emerald-700',
@@ -295,7 +295,7 @@ export function BusyLabel({ busy, children }: { busy: boolean; children: ReactNo
  */
 export function Note({ icon, children, className = '', title }: { icon?: ReactNode; children: ReactNode; className?: string; title?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-note text-faint ${className}`}>
+    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-faint ${className}`}>
       {icon}
       {children}
     </span>
@@ -309,7 +309,7 @@ export function Note({ icon, children, className = '', title }: { icon?: ReactNo
  */
 export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-note font-semibold uppercase leading-none tracking-wider text-faint dark:border-zinc-700 ${className}`}>
+    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-[10px] font-semibold uppercase leading-none tracking-wider text-faint dark:border-zinc-700 ${className}`}>
       {children}
     </span>
   );
@@ -324,7 +324,7 @@ export function Chip({ children, className = '' }: { children: ReactNode; classN
 export function LinkChip({ children, href, className = '' }: { children: ReactNode; href: string; className?: string }) {
   return (
     <Link data-ui="LinkChip" href={href}
-      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-note font-medium leading-none text-body transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
+      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-[11px] font-medium leading-none text-body transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
       {children}
       <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-faint" />
     </Link>
@@ -338,7 +338,7 @@ export function LinkChip({ children, href, className = '' }: { children: ReactNo
  */
 export function MarkChip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-note font-medium leading-none text-faint dark:border-zinc-600 ${className}`}>
+    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-[11px] font-medium leading-none text-faint dark:border-zinc-600 ${className}`}>
       {children}
     </span>
   );
@@ -414,7 +414,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 export function CopyText({ text, className = '' }: { text: string; className?: string }) {
   return (
     <div data-ui="CopyText" className={`flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
-      <code className="min-w-0 flex-1 select-all break-all font-mono text-note text-body">{text}</code>
+      <code className="min-w-0 flex-1 select-all break-all font-mono text-xs text-body">{text}</code>
       <CopyButton text={text} />
     </div>
   );
@@ -472,7 +472,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
               if (option.value !== value) selectionHaptic();
               onChange(option.value);
             }}
-            className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
               iconOnly ? 'w-9 justify-center' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5'
             } ${mono ? 'font-mono' : ''} ${active && !swatches
               ? 'bg-white text-body shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:ring-white/10'
@@ -524,7 +524,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
         lang={chosen?.lang}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-lead font-medium disabled:cursor-default ${chosen ? '' : empty}`}
+        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-base font-medium disabled:cursor-default sm:text-[13px] ${chosen ? '' : empty}`}
       >
         {!chosen && <option value="" disabled hidden>{placeholder}</option>}
         {options.map((option) => (
@@ -613,7 +613,7 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
         <span aria-hidden style={{ left: at(index) }}
           className={`absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 bg-white shadow-sm dark:bg-zinc-900 ${disabled ? 'border-zinc-400 dark:border-zinc-500' : 'border-emerald-600'}`} />
       </div>
-      <span aria-hidden className="w-9 text-right text-read font-medium tabular-nums text-body">{format(value)}</span>
+      <span aria-hidden className="w-9 text-right text-sm font-medium tabular-nums text-body">{format(value)}</span>
     </div>
   );
 }
@@ -644,7 +644,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-read font-semibold text-body ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
+    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-sm font-semibold text-body ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
       <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}
@@ -689,11 +689,11 @@ export function SettingRow({ icon, label, info, infoParams, detail, wrapDetail =
       <div className="flex min-w-0 items-center gap-3">
         {icon && <span className="shrink-0 text-faint">{icon}</span>}
         <div className="min-w-0">
-          <div className="flex items-center gap-1 text-read font-medium">
+          <div className="flex items-center gap-1 text-sm font-medium">
             <span id={id}>{label}</span>
             {info && <InfoTip help={info} params={infoParams} />}
           </div>
-          {detail !== undefined && <div className={`${wrapDetail ? 'break-words text-read text-secondary' : 'truncate text-note text-faint'}`}>{detail}</div>}
+          {detail !== undefined && <div className={`text-xs ${wrapDetail ? 'break-words text-secondary' : 'truncate text-faint'}`}>{detail}</div>}
         </div>
       </div>
       {typeof children === 'function' ? children(id) : children}

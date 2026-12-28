@@ -110,9 +110,9 @@ function Line() {
   return <div className="w-full max-w-md space-y-2"><DrillTimeline moves={moves} reading={reading} /><Swatch className="bg-rose-500 dark:bg-rose-400">{say(['止まった所', 'A stop'])}</Swatch></div>;
 }
 
-function Labelled() {
+function Labelled({ size }: { size: 'sm' | 'md' }) {
   const { t } = useT();
-  return <Figures><Figure label={t('solve.moves')} value="58" /><Figure label="TPS" value="3.55" /><Figure label="ao5" value="19.12" /></Figures>;
+  return <Figures><Figure size={size} label={t('solve.moves')} value="58" /><Figure size={size} label="TPS" value="3.55" /><Figure size={size} label="ao5" value="19.12" /></Figures>;
 }
 
 export const RECORDS: Specimens<'records', ReactNode> = {
@@ -125,7 +125,7 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     averages: <AverageLine ao5={{ ms: 19_840, best: false, previous: 19_120 }} ao12={EVALUATION.ao12} />, 'averages-best': <AverageLine ao5={EVALUATION.ao5} ao12={EVALUATION.ao12} />,
   },
   figures: {
-    plain: <Labelled />, fill: <div className="w-full max-w-xl"><Figures fill><Figure label="ao5" value="19.12" /><Figure label="ao12" value="20.03" /></Figures></div>,
+    md: <Labelled size="md" />, sm: <Labelled size="sm" />, fill: <div className="w-full max-w-xl"><Figures fill><Figure label="ao5" value="19.12" /><Figure label="ao12" value="20.03" /></Figures></div>,
     solve: <div className="w-full max-w-xl"><SolveFigures record={CUBE_SOLVE} /></div>, best: <div className="w-full max-w-xl"><Judged><SolveFigures record={CUBE_SOLVE} /></Judged></div>,
   },
   'record-row': {

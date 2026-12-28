@@ -43,7 +43,7 @@ const SCRAMBLE_TOKENS = SCRAMBLE.split(' ');
 // R U' R' F with the U' made as U U U, and a U U' that came to nothing before the F.
 const SLIPPED = ['R', "U'", "R'", 'F'];
 const SLIPS: MarkedMoves = { slips: [null, ['U', 'U', 'U'], null, null], dropped: [[], [], [], ['U', "U'"], []] };
-const Moves = ({ children }: { children: ReactNode }) => <p translate="no" className="font-mono text-lead leading-6 break-words">{children}</p>;
+const Moves = ({ children }: { children: ReactNode }) => <p translate="no" className="font-mono text-base leading-6 break-words">{children}</p>;
 
 function Scramble({ kind }: { kind: 'ready' | 'following' | 'loading' | 'failed' }) {
   const say = useSay();

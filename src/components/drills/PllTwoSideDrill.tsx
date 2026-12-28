@@ -185,7 +185,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
   if (phase === 'summary') return <Summary session={session} onAgain={start} />;
 
   const progress = (
-    <span data-ui="TwoSideDrill.progress" className="font-mono text-note tabular-nums text-faint">
+    <span data-ui="TwoSideDrill.progress" className="font-mono text-xs tabular-nums text-faint">
       {session.asked.length} / {session.ids.length}
     </span>
   );
@@ -255,7 +255,7 @@ function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | nul
             return (
               <button key={id} type="button" translate="no" disabled={disabled}
                 onClick={(event) => { selectionHaptic(); onAnswer(id, pressMoment(event.nativeEvent)); }}
-                className={`h-11 w-[calc((100%-1.875rem)/6)] rounded-lg border font-mono text-read font-semibold transition-colors disabled:cursor-default ${right
+                className={`h-11 w-[calc((100%-1.875rem)/6)] rounded-lg border font-mono text-sm font-semibold transition-colors disabled:cursor-default ${right
                   ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
                   : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
                     : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`}>
@@ -274,7 +274,7 @@ function Feedback({ answer, next }: { answer: Answer | null; next: ReactNode }) 
   const { t } = useT();
   const attempt = answer?.attempt;
   return (
-    <div data-ui="TwoSideDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-read font-medium">
+    <div data-ui="TwoSideDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-sm font-medium">
       {attempt && (attempt.correct ? (
         <span className={DONE_TEXT}>
           {t('drills.twoSide.correct')} <span translate="no" className="ml-1 font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
@@ -412,7 +412,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
         ['Slow', 'drillGuide.twoSide.slow'], ['Missed', 'drillGuide.twoSide.missed'],
       ]} />
       <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
-        <h2 className="text-read font-semibold text-body">{t('drills.sessionDone')}</h2>
+        <h2 className="text-sm font-semibold text-body">{t('drills.sessionDone')}</h2>
         <Figures fill className="w-full">
           <Figure label="Correct" value={`${Math.round(summary.share * 100)}%`} />
           <Figure label="Median" value={formatSolveTime(summary.medianMs, { recog: true })} />
@@ -439,7 +439,7 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
 export function CaseRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex w-full flex-col items-center gap-1.5">
-      <span className="text-note font-medium text-faint">{label}</span>
+      <span className="text-[11px] font-medium text-faint">{label}</span>
       <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
     </div>
   );

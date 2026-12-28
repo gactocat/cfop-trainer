@@ -51,7 +51,7 @@ function View({ view, stickers, marked }: { view: FlatView; stickers: readonly S
         {/* Over the line, with a dark edge, so a white sticker is told from a white line. */}
         {cells.map((cell, i) => cell.on && <path key={`on${i}`} d={cell.d} fill={cell.colour} strokeWidth={0.07} className="stroke-zinc-950" />)}
       </svg>
-      <figcaption aria-hidden className="text-note text-faint">{name}</figcaption>
+      <figcaption aria-hidden className="text-xs text-faint">{name}</figcaption>
     </figure>
   );
 }

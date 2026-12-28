@@ -134,7 +134,7 @@ function SlotsScreens() {
 
   const current = session.plan[Math.min(session.index, session.plan.length - 1)];
   const progress = (
-    <span data-ui="SlotsDrill.progress" className="font-mono text-note tabular-nums text-faint">
+    <span data-ui="SlotsDrill.progress" className="font-mono text-xs tabular-nums text-faint">
       {Math.min(session.index + 1, session.plan.length)} / {session.plan.length}
     </span>
   );
@@ -159,12 +159,12 @@ function SlotsScreens() {
           {!strip && (
             <button data-ui="SlotsDrill.next" type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         </section>
         <Panel title={t('drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-          aside={<span className="font-mono text-note tabular-nums text-faint">{sessionAttempts.length} / {session.plan.length}</span>}>
+          aside={<span className="font-mono text-xs tabular-nums text-faint">{sessionAttempts.length} / {session.plan.length}</span>}>
           <div className={`${CARD} space-y-6 p-3 sm:p-4`}>
             <SlotTrend attempts={sessionAttempts} total={session.plan.length} />
             <SlotCompare attempts={sessionAttempts} measure="ms" />
@@ -253,8 +253,8 @@ function TargetLead({ planned, progress }: { planned: Planned; progress: ReactNo
   return (
     <span data-ui="SlotsDrill.target" data-place={planned.place} className="flex items-center gap-2">
       {progress}
-      <span translate="no" className="font-mono text-note font-semibold text-body">{caseName(planned.caseId)}</span>
-      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-note font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
+      <span translate="no" className="font-mono text-xs font-semibold text-body">{caseName(planned.caseId)}</span>
+      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
     </span>
   );
 }
@@ -448,10 +448,10 @@ function Verdict({ attempt }: { attempt: SlotAttempt }) {
   if (attempt.way !== 'cube') return null;
   return (
     <div data-ui="SlotsDrill.verdict" className="flex flex-col items-center gap-1 text-center">
-      <p className={`text-read font-medium ${attempt.correct ? DONE_TEXT : ERROR_TEXT}`}>
+      <p className={`text-sm font-medium ${attempt.correct ? DONE_TEXT : ERROR_TEXT}`}>
         {attempt.correct ? t('drills.slots.right', { place: place(attempt.place) }) : t('drills.slots.wrong', { place: place(attempt.wrongPlace ?? attempt.place), meant: place(attempt.place) })}
       </p>
-      {attempt.regrips === null && <p className="text-read text-secondary">{t('drills.slots.noGyro')}</p>}
+      {attempt.regrips === null && <p className="text-xs text-secondary">{t('drills.slots.noGyro')}</p>}
     </div>
   );
 }
@@ -475,7 +475,7 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
             <button type="button" onClick={onAgain} aria-label={t('drills.newSession')} title={t('drills.newSession')} className={primaryIconButtonClass()}><NextIcon /></button>
           </StripPortal>
         )}
-        <h2 className="text-read font-semibold text-body">{t('drills.sessionDone')}</h2>
+        <h2 className="text-sm font-semibold text-body">{t('drills.sessionDone')}</h2>
         <SummaryFigures attempts={attempts} wrong={wrong} regrips={way === 'cube' && regrips.length ? regrips.reduce((a, b) => a + b, 0) : null} cube={way === 'cube'} />
         <BackLine attempts={attempts} />
         <div className="w-full space-y-6">
@@ -519,7 +519,7 @@ function BackLine({ attempts }: { attempts: readonly SlotAttempt[] }) {
   if (!back) return null;
   const seconds = formatSolveTime(Math.abs(back.ms), { average: true });
   return (
-    <p data-ui="SlotsDrill.back" className="text-center text-read text-secondary">
+    <p data-ui="SlotsDrill.back" className="text-center text-sm text-secondary">
       {back.ms >= 0
         ? t('drills.slots.backSlower', { seconds, share: Math.round(back.share * 100) })
         : t('drills.slots.backFaster', { seconds })}

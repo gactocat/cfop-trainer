@@ -95,7 +95,7 @@ const DEFINED = /^export const (\w+_TEXT) = '(text-[a-z]+-\d+ dark:text-[a-z]+-\
 /** A token's own dark or light partner: each has both themes in it. */
 const PARTNER = /(?<![\w-])dark:[\w:-]*text-(?:body|secondary|faint)(?![\w-])/g;
 /** Words drawn in an SVG take their colour as a fill (a chart's ticks: fill-faint). */
-const DRAWN = /(?<![\w-])(?:dark:)?fill-[a-z]+-\d+(?=[^'"`]*text-(?:note|read|\[\d))/g;
+const DRAWN = /(?<![\w-])(?:dark:)?fill-[a-z]+-\d+(?=[^'"`]*text-\[\d)/g;
 
 /** White is for words on a fill, in both themes; as a dark theme's grey it is one more. A hex colour is grey when its channels are close. */
 function isGrey(name: string): boolean {

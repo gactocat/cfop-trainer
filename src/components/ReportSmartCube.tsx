@@ -29,7 +29,7 @@ const RESULT_LOOK: Record<AttemptResult, string> = {
 function ResultLabel({ result }: { result: AttemptResult }) {
   const { t } = useT();
   return (
-    <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-note font-medium leading-none ${RESULT_LOOK[result]}`}>
+    <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium leading-none ${RESULT_LOOK[result]}`}>
       {t(`reports.cube.result.${result}` as MessageKey)}
     </span>
   );
@@ -59,10 +59,10 @@ function StepTrack({ attempt }: { attempt: SmartCubeAttempt }) {
           return <li key={step} title={name(i)} className={`h-2 w-3 rounded-sm sm:w-3.5 ${look}`} />;
         })}
       </ol>
-      <span className={`min-w-0 truncate text-note ${MUTED}`}>
+      <span className={`min-w-0 truncate text-xs ${MUTED}`}>
         {reached}
         {/* On a phone the stage goes here, leaving the first line to the device. */}
-        {attempt.stage && attempt.result !== 'connected' && <span translate="no" className="font-mono text-note sm:hidden"> · {attempt.stage}</span>}
+        {attempt.stage && attempt.result !== 'connected' && <span translate="no" className="font-mono text-[11px] sm:hidden"> · {attempt.stage}</span>}
       </span>
     </div>
   );
@@ -74,16 +74,16 @@ const clock = (time: string) => time.slice(11, 16);
 const deviceOf = (attempt: SmartCubeAttempt) => [attempt.os, attempt.browser].filter(Boolean).join(' · ') || '–';
 const cubeOf = (attempt: SmartCubeAttempt) => [BRAND_NAMES[attempt.brand] ?? attempt.brand, attempt.model].filter(Boolean).join(' ') || '–';
 
-const ROW = 'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[3rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_9.5rem]';
+const ROW = 'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[3rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_8.5rem]';
 
 function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
   const { t } = useT();
   return (
     <li data-ui="Reports.cubeAttempt" className={`${ROW} py-2`}>
-      <span translate="no" className="font-mono text-note tabular-nums text-faint">{clock(attempt.time)}</span>
-      <span className="flex min-w-0 items-center gap-1.5 text-read">
+      <span translate="no" className="font-mono text-xs tabular-nums text-faint">{clock(attempt.time)}</span>
+      <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
         {attempt.platform && (
-          <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-zinc-300 px-1 text-note font-medium leading-none text-faint dark:border-zinc-600">
+          <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-zinc-300 px-1 text-[10px] font-medium leading-none text-faint dark:border-zinc-600">
             {attempt.platform === 'ios' ? 'iOS app' : 'Web'}
           </span>
         )}
@@ -93,10 +93,10 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
       <span className="flex items-center justify-end gap-1.5 sm:order-last sm:justify-start">
         <ResultLabel result={attempt.result} />
         {attempt.stage && attempt.result !== 'connected' && (
-          <span translate="no" className={`truncate font-mono text-note max-sm:hidden ${MUTED}`}>{attempt.stage}</span>
+          <span translate="no" className={`truncate font-mono text-[11px] max-sm:hidden ${MUTED}`}>{attempt.stage}</span>
         )}
       </span>
-      <span translate="no" className="col-start-2 col-end-4 min-w-0 truncate text-read text-body sm:col-auto">
+      <span translate="no" className="col-start-2 col-end-4 min-w-0 truncate text-[13px] text-body sm:col-auto">
         <span className="sr-only">{t('reports.cube.col.cube')}: </span>{cubeOf(attempt)}
       </span>
       <span className="col-start-2 col-end-4 min-w-0 sm:col-auto"><StepTrack attempt={attempt} /></span>
@@ -107,15 +107,15 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
 function Attempts({ section }: { section: SmartCubeReport }) {
   const { t } = useT();
   const { attempts, attemptsTotal } = section;
-  const head = `text-note font-medium ${MUTED}`;
+  const head = `text-[11px] font-medium ${MUTED}`;
   const rest = attempts.slice(SHOWN);
   const counts = { connected: 0, failed: 0, left: 0 };
   for (const attempt of attempts) counts[attempt.result]++;
   return (
     <section data-ui="Reports.cubeAttempts" className={`${CARD} px-3 py-3 sm:px-4`}>
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-read font-semibold">{t('reports.cube.attempts')}</h3>
-        <p className={`text-note ${MUTED}`}>
+        <h3 className="text-sm font-semibold">{t('reports.cube.attempts')}</h3>
+        <p className={`text-xs ${MUTED}`}>
           {(['connected', 'failed', 'left'] as const).map((result) => `${t(`reports.cube.result.${result}`)} ${counts[result]}`).join(' · ')}
           {attemptsTotal !== null && ` · ${t('reports.cube.cut', { shown: attempts.length, total: attemptsTotal })}`}
         </p>
@@ -133,7 +133,7 @@ function Attempts({ section }: { section: SmartCubeReport }) {
       </ol>
       {rest.length > 0 && (
         <details data-ui="Reports.cubeAttemptsMore" className="group border-t border-zinc-200/70 dark:border-zinc-800/70">
-          <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 pt-2 text-read font-medium ${MUTED}`}>
+          <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 pt-2 text-xs font-medium ${MUTED}`}>
             <ChevronIcon className="size-3.5 transition-transform group-open:rotate-90" />
             {t('reports.cube.more', { count: rest.length })}
           </summary>
@@ -169,9 +169,9 @@ function AttemptBar({ counts }: { counts: Record<AttemptResult, number> }) {
 function Block({ title, ui, note, children }: { title: string; ui: string; note?: string; children: ReactNode }) {
   return (
     <section data-ui={ui} className={`${CARD} px-4 py-3`}>
-      <h3 className="mb-2.5 text-read font-semibold">{title}</h3>
+      <h3 className="mb-2.5 text-sm font-semibold">{title}</h3>
       {children}
-      {note && <p className="mt-2.5 text-pretty text-read leading-relaxed text-secondary">{note}</p>}
+      {note && <p className="mt-2.5 text-pretty text-xs leading-relaxed text-secondary">{note}</p>}
     </section>
   );
 }
@@ -197,7 +197,7 @@ export function SmartCubeSection({ section }: { section: SmartCubeReport }) {
         )}
         {section.attempts.length > 0 && <Attempts section={section} />}
         {section.notes.length > 0 && (
-          <ul className="max-w-3xl list-disc space-y-1 px-1 pl-5 text-read leading-relaxed text-secondary">
+          <ul className="max-w-3xl list-disc space-y-1 px-1 pl-5 text-xs leading-relaxed text-secondary">
             {section.notes.map((note, i) => <li key={i}>{note}</li>)}
           </ul>
         )}

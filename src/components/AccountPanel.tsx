@@ -24,7 +24,7 @@ type Mode = 'signIn' | 'signUp' | 'reset';
 const button = buttonClass('secondary', 'sm');
 const input = `${INPUT} mt-1 font-normal`;
 /** Words for an action that should not draw the eye (Delete account). */
-const quietAction = 'press-dim text-read text-faint underline underline-offset-4 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50';
+const quietAction = 'press-dim text-xs text-faint underline underline-offset-4 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50';
 function authError(error: unknown): MessageKey {
   // A paused or failing server, a timeout or no network: say so, not "try again".
   if (isAuthRetryableFetchError(error)) return 'account.serverUnavailable';
@@ -181,14 +181,14 @@ export function AccountPanel() {
     <p className={`px-1 ${GUIDE}`}>{t('account.description')}</p>
     <StorageStatus />
     <div className={`${CARD} space-y-4 p-4`}>
-    {!isAuthConfigured ? <p className="text-read text-secondary">{t('account.unavailable')}</p> : <>
+    {!isAuthConfigured ? <p className="text-xs text-secondary">{t('account.unavailable')}</p> : <>
       {state.mode === 'boot' && !state.error && !recovery ? (
         // The session is not known yet: neither the sign-in form nor the account.
         <LoaderArea className="min-h-48" loader="size-6 text-[#43bd89]" delayed />
       ) : signedIn && !recovery ? <div className="space-y-3">
-        <p data-private className="break-all text-read font-medium">{state.email}</p>
+        <p data-private className="break-all text-sm font-medium">{state.email}</p>
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-          <h3 className="text-read font-medium">{t('account.firstLogin')}</h3>
+          <h3 className="text-sm font-medium">{t('account.firstLogin')}</h3>
           <p className={GUIDE}>{t('account.importDescription')}</p>
           <div className="flex flex-wrap gap-2">
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(true); }}>{t('account.importGuest')}</button>
@@ -204,13 +204,13 @@ export function AccountPanel() {
             for by quiet words; the danger colour waits for the confirmation. */}
         <section data-ui="AccountPanel.delete" className="mt-8 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {deleting ? <form onSubmit={(event) => { void confirmDelete(event); }} className="space-y-3">
-            <h3 className="text-read font-medium">{t('account.delete')}</h3>
-            <p className="text-read text-secondary">{t('account.deleteWarning')}</p>
+            <h3 className="text-sm font-medium">{t('account.delete')}</h3>
+            <p className="text-xs text-secondary">{t('account.deleteWarning')}</p>
             {deleteWith === 'password' && state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
-            {deleteWith === 'password' ? <label className="block text-read font-medium">{t('account.deletePassword')}
+            {deleteWith === 'password' ? <label className="block text-sm font-medium">{t('account.deletePassword')}
               <input type="password" id="account-delete-password" name="password" autoComplete="current-password" required maxLength={1024} disabled={busy}
                 value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} className={input} />
-            </label> : reauth ? <p role="status" className={`text-read ${GOOD_TEXT}`}>{t('account.deleteReauthDone')}</p> : <>
+            </label> : reauth ? <p role="status" className={`text-xs ${GOOD_TEXT}`}>{t('account.deleteReauthDone')}</p> : <>
               <p className={GUIDE}>{t('account.deleteReauth', { provider: deleteWith === 'google' ? 'Google' : 'Apple' })}</p>
               <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
             </>}
@@ -221,8 +221,8 @@ export function AccountPanel() {
           </form> : <button type="button" disabled={busy || !state.online} className={quietAction} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
         </section>
       </div> : sentTo && !recovery ? <section data-ui="AccountPanel.checkEmail" className="space-y-3">
-        <h3 className="text-read font-medium">{t('account.checkEmail.title')}</h3>
-        <p className="break-words text-read">{t('account.checkEmail.sent', { email: sentTo })}</p>
+        <h3 className="text-sm font-medium">{t('account.checkEmail.title')}</h3>
+        <p className="break-words text-sm">{t('account.checkEmail.sent', { email: sentTo })}</p>
         <p className={GUIDE}>{t('account.checkEmail.open')}</p>
         <p className={GUIDE}>{t('account.checkEmail.missing')}</p>
         <button type="button" className={button} disabled={busy || !state.online} onClick={() => { void resend(); }}><BusyLabel busy={busy}>{t('account.checkEmail.resend')}</BusyLabel></button>
@@ -231,11 +231,11 @@ export function AccountPanel() {
           <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signUp')}>{t('account.checkEmail.otherAddress')}</button>
         </div>
       </section> : <>
-        {(recovery || mode !== 'signIn') && <h3 className="text-read font-medium">{t(recovery ? 'account.newPassword' : `account.${mode}`)}</h3>}
+        {(recovery || mode !== 'signIn') && <h3 className="text-sm font-medium">{t(recovery ? 'account.newPassword' : `account.${mode}`)}</h3>}
         {!recovery && mode !== 'reset' && providers.length > 0 && <>
           <OAuthButtons providers={providers} busy={busy} pending={pending} disabled={!state.online || (state.mode === 'boot' && !state.error)}
             onSelect={(provider) => { void withProvider(provider, 'signIn'); }} />
-          <div className="flex items-center gap-3 text-note text-faint" aria-hidden="true">
+          <div className="flex items-center gap-3 text-xs text-faint" aria-hidden="true">
             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />{t('account.or')}<span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
         </>}
@@ -246,15 +246,15 @@ export function AccountPanel() {
             address is the login's username; a new password is saved under
             the signed-in address, given in a hidden field. */}
         <form key={recovery ? 'recovery' : mode} id={`account-${recovery ? 'recovery' : mode}`} onSubmit={(event) => { void submit(event); }} className="space-y-3">
-          {!recovery ? <label className="block text-read font-medium">{t('account.email')}
+          {!recovery ? <label className="block text-sm font-medium">{t('account.email')}
             <input type="email" id="account-email" name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required defaultValue={email} onChange={(event) => setEmail(event.target.value)} className={input} />
           </label> : state.email && <input type="email" name="email" autoComplete="username" value={state.email} readOnly hidden />}
-          {(mode !== 'reset' || recovery) && <label className="block text-read font-medium">{t('account.password')}
+          {(mode !== 'reset' || recovery) && <label className="block text-sm font-medium">{t('account.password')}
             <input type="password" id="account-password" name="password" autoComplete={mode === 'signIn' && !recovery ? 'current-password' : 'new-password'} minLength={mode === 'signIn' && !recovery ? undefined : 8} required className={input} />
           </label>}
           {(mode === 'signUp' || recovery) && <>
-            <p className="text-read text-secondary">{t('account.passwordHint')}</p>
-            <label className="block text-read font-medium">{t('account.confirmPassword')}
+            <p className="text-xs text-secondary">{t('account.passwordHint')}</p>
+            <label className="block text-sm font-medium">{t('account.confirmPassword')}
               <input type="password" id="account-confirm-password" name="confirm-password" autoComplete="new-password" minLength={8} required className={input} />
             </label>
           </>}
@@ -267,8 +267,8 @@ export function AccountPanel() {
         </div>}
         {(recovery || state.error === 'session') && <button className={button} disabled={busy} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>}
       </>}
-      {notice && <p role="status" className={`text-read ${GOOD_TEXT}`}>{t(notice)}</p>}
-      {(error || callbackError) && <p role="alert" className={`text-read ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
+      {notice && <p role="status" className={`text-xs ${GOOD_TEXT}`}>{t(notice)}</p>}
+      {(error || callbackError) && <p role="alert" className={`text-xs ${ERROR_TEXT}`}>{t(error ?? callbackError ?? 'account.linkFailed')}</p>}
     </>}
     </div>
     <div className="px-1"><PublicLinks onNavigate={closeAppDialog} /></div>

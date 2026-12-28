@@ -17,7 +17,7 @@ import {
 } from '../ui';
 import type { Specimens } from './parts';
 
-const Words = ({ className }: { className: string }) => <span className={`text-read font-medium ${className}`}>あア Aa 12.34</span>;
+const Words = ({ className }: { className: string }) => <span className={`text-sm font-medium ${className}`}>あア Aa 12.34</span>;
 const Face = ({ className }: { className: string }) => <span className={`h-10 w-20 rounded-md border border-zinc-300 dark:border-zinc-700 ${className}`} />;
 const Sticker = ({ colour }: { colour: StickerColour }) => <span className="size-9 rounded-md border border-zinc-300 dark:border-zinc-700" style={{ backgroundColor: STICKER_COLOURS[colour] }} />;
 const Size = ({ className }: { className: string }) => <span className={className}>あア Aa 12.34</span>;
@@ -47,7 +47,8 @@ export const BASICS: Specimens<'basics', ReactNode> = {
     faint: <StageMark stage="oll" faint />, tall: <span className="flex h-10"><StageMark stage="oll" tall /></span>,
   },
   'text-size': {
-    note: <Size className="text-note" />, read: <Size className="text-read" />, lead: <Size className="text-lead" />, hero: <Size className="text-hero" />,
+    '10px': <Size className="text-[10px]" />, '11px': <Size className="text-[11px]" />, 'text-xs': <Size className="text-xs" />, '13px': <Size className="text-[13px]" />,
+    'text-sm': <Size className="text-sm" />, 'text-base': <Size className="text-base" />, 'text-lg': <Size className="text-lg" />, 'text-2xl': <Size className="text-2xl" />,
   },
   corner: {
     rounded: <Corner className="rounded" />, 'rounded-md': <Corner className="rounded-md" />, 'rounded-lg': <Corner className="rounded-lg" />, 'rounded-xl': <Corner className="rounded-xl" />,
