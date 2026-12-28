@@ -1,0 +1,4 @@
+/* Shown when the app first asks to use Bluetooth. */
+"NSBluetoothAlwaysUsageDescription" = "CFOP Trainer usa Bluetooth para conectar tu cubo inteligente y leer sus giros.";
+/* Shown when the share sheet first saves an image to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "CFOP Trainer guarda la imagen de una resolución en tus fotos cuando eliges «Guardar imagen».";

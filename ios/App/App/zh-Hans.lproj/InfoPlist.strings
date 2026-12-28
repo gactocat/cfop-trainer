@@ -1,0 +1,4 @@
+/* Shown when the app first asks to use Bluetooth. */
+"NSBluetoothAlwaysUsageDescription" = "CFOP Trainer 使用蓝牙连接你的智能魔方并读取它的转动。";
+/* Shown when the share sheet first saves an image to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "当你选择“保存图像”时，CFOP Trainer 会将还原成绩的分享图片保存到你的照片。";
