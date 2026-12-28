@@ -89,6 +89,7 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-flat-player.mts http://localhost:3000
           node scripts/verify-hold-area-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-stats-records.mts http://localhost:3000
+          node --import ./scripts/register-src-alias.mjs scripts/verify-activity-months.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-guide-text.mts http://localhost:3000
           node scripts/verify-case-labels.mts http://localhost:3000

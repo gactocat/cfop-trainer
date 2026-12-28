@@ -86,15 +86,7 @@ const SHOTS: Shot[] = [
       await end('[data-ui="SolveStages"]', device === 'ipad-13' ? 200 : 30);
     },
   },
-  {
-    name: '03-stats', path: '/stats',
-    act: async ({ see }) => {
-      const grid = await see('[data-ui="ActivityGrid"]');
-      // The year is scrolled to its end where it does not fit: a month's name half out of it is left out.
-      const left = grid.getBoundingClientRect().left - 4;
-      for (const name of grid.querySelectorAll<HTMLElement>('span.whitespace-nowrap')) if (name.getBoundingClientRect().left < left) name.style.visibility = 'hidden';
-    },
-  },
+  { name: '03-stats', path: '/stats' },
   {
     name: '04-case', path: '/pll/T',
     act: async ({ press, see, sleep }) => {

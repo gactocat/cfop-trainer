@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { DayCount, Period, PeriodPoint } from '@/lib/solve/solve-analysis';
 import { activityLevels, activityWeeks, dayKey } from '@/lib/solve/solve-analysis';
@@ -226,7 +226,8 @@ const SHADE = [
  * Practice day by day over the last year, as GitHub shows contributions: a
  * square a day, a week a column (Sunday at the top), the months over them,
  * each day shaded by how much was practised. On a narrow screen it starts
- * scrolled to the latest weeks. A press on a day gives its count in the line
+ * scrolled to the latest weeks; a month's name half out of its window is not
+ * shown. A press on a day gives its count in the line
  * under it (kept for it); until then, the year's.
  */
 export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCount>; today: Date }) {
@@ -251,10 +252,21 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
   const weekday = useMemo(() => new Intl.DateTimeFormat(intl, { weekday: 'short' }), [intl]);
   // As wide as the panel lets the year be (squares of 11 to 16 px), scrolled to the latest weeks where it does not fit.
   const cell = Math.max(CELL, Math.min(16, Math.floor((width - DAY_NAMES) / weeks.length) - GAP));
+  // Again in another language, whose days' names beside the squares may be wider.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [cell]);
+  }, [cell, weekday]);
+  // Only the months' names that are whole in the scroller's window, as it is scrolled. Set on the
+  // elements themselves: a render for each step of a scroll would draw the whole year again.
+  const showWholeNames = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const { left, right } = el.getBoundingClientRect();
+    const names = [...el.querySelectorAll<HTMLElement>('[data-month]')].map((name) => ({ name, at: name.getBoundingClientRect() }));
+    for (const { name, at } of names) name.style.visibility = at.left >= left - 0.5 && at.right <= right + 0.5 ? '' : 'hidden';
+  }, []);
+  useLayoutEffect(showWholeNames, [showWholeNames, cell, width, weeks, monthName]);
 
   const year = useMemo(() => {
     let solves = 0;
@@ -272,7 +284,8 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
 
   return (
     <div ref={box} data-ui="ActivityGrid">
-      <div ref={scroller} className="-mx-1 overflow-x-auto overflow-y-hidden px-1 pb-1">
+      {/* Room above for the marks over Thai letters, which the scroller would cut. */}
+      <div ref={scroller} onScroll={showWholeNames} className="-mx-1 -mt-1 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1">
         <div className="mx-auto flex w-max gap-[3px]">
           {/* Mon, Wed and Fri beside their rows. */}
           <div className="mr-1 flex flex-col gap-[3px] pt-[17px] text-note text-faint">
@@ -289,7 +302,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
               : start.getMonth() !== weeks[w - 1][0]!.getMonth() ? monthName.format(start) : '';
             return (
               <div key={w} className="flex flex-col gap-[3px]">
-                <span className="h-[14px] whitespace-nowrap text-note leading-none text-faint" style={{ width: cell }}>{month}</span>
+                <span className="h-[14px] whitespace-nowrap text-note leading-none text-faint" style={{ width: cell }}>{month && <span data-month>{month}</span>}</span>
                 {week.map((day, d) => {
                   if (!day) return <span key={d} style={{ width: cell, height: cell }} />;
                   const key = dayKey(day);
