@@ -3,6 +3,9 @@
 CFOP Trainer 1.0 (build 7) is live on the App Store since December 28, 2026:
 <https://apps.apple.com/app/id6814041928> (no country in the path, so each
 visitor gets their own store). See [Approved](#approved-on-december-28-2026).
+Version 1.1 (build 8) is prepared for submission: the owner's steps are in
+[submit-1.1.md](submit-1.1.md), its privacy answers in
+[1.1-privacy.md](1.1-privacy.md).
 
 ## Registration
 
@@ -10,7 +13,8 @@ visitor gets their own store). See [Approved](#approved-on-december-28-2026).
 - Apple app ID: `6814041928`
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
-- Primary language: English (US); additional localization: Japanese
+- Primary language: English (US); additional localization: Japanese. From 1.1
+  the app itself is in nine languages; the listing stays in these two.
 - Version: 1.0 (build 7, released), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories
@@ -123,8 +127,9 @@ Build 2 screenshots and the dedicated review account remain unchanged.
   20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
   last screen and haptics.
 - Build 7, the released one, still has the Haptics switch in the top page's
-  settings; the next build removes it (haptics always on), and
-  `review-notes.txt` is written for that build.
+  settings; the next build removes it (haptics always on).
+  `review-notes.txt` is 1.0's; 1.1's notes are in
+  [submit-1.1.md](submit-1.1.md).
 
 ## Resubmission of 1.0 (build 7)
 
@@ -191,13 +196,16 @@ which App Store Connect rejects, so each was re-encoded as RGB PNG
 
 ### App Privacy and encryption review
 
-The App Privacy answers below stay as they are.
+The App Privacy answers below stay as they are for 1.0; 1.1 changes them
+([1.1-privacy.md](1.1-privacy.md)).
 
 - Solve records synced to an account (including a smart cube's turns) are
   user content already declared as "Other User Content", linked to the user,
   for app functionality.
 - Smart cube MAC addresses, the last cube and cube-timed case practice stay on
-  the device and are not collected.
+  the device and are not collected. For case practice this holds for 1.0
+  (build 7) only: since `d21362d`, in 1.1, a signed-in person's cube-timed
+  attempts are saved to the account with their turns, as solves are.
 - Developer mode is available only to accounts in `dev_users` (the developer);
   no data is collected from other users through it.
 - The contact form (docs/support.md, off until `NEXT_PUBLIC_INQUIRY_FORM` is
@@ -247,6 +255,9 @@ questions.
   released automatically. At 13:03 JST its pages for Japan and the US opened.
 
 ## App Privacy answers
+
+These are the answers for 1.0; those for 1.1 are in
+[1.1-privacy.md](1.1-privacy.md).
 
 Choose that data is collected. Guest practice records stay on-device, but
 optional account use sends data to Supabase and service providers retain logs.

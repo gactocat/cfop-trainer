@@ -93,6 +93,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 ・ログイン中も、オフラインで練習できます。
 ・ドイツ語、スペイン語、フランス語、ベトナム語、タイ語、簡体字中国語、繁体字中国語に対応しました。
 ・アプリから問い合わせを送れます。
+・iPhone や iPad のキーボードで入力したアルゴリズムを再生、練習できない問題を直しました。
 ・デザインを全体に見直し、動作を安定させました。
 ```
 
@@ -108,6 +109,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 • Practice offline while signed in.
 • Now also in German, Spanish, French, Vietnamese, Thai, and Simplified and Traditional Chinese.
 • Send us a message from the app.
+• Fixed: algorithms typed on an iPhone or iPad keyboard could not be played or practiced.
 • A refreshed design and many fixes.
 ```
 
