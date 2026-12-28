@@ -19,6 +19,9 @@ import type { Player } from '../PracticeResult';
 import { PracticeRuns } from '../PracticeRuns';
 import { ReplayClock } from '../ReplayClock';
 import { ReplayControls, type ReplayState } from '../ReplayControls';
+import type { CaseSummary } from '@/lib/solve/solve-analysis';
+import { CaseRows } from '../CaseRows';
+import { CasePart } from '../StatsCases';
 import { SessionStats } from '../SessionStats';
 import { AverageLine, JudgedTime, StageEvaluationContext } from '../SolveEvaluation';
 import { RecordLead, SolveRow } from '../SolveRecords';
@@ -34,6 +37,9 @@ import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATIO
 
 const Judged = ({ children }: { children: ReactNode }) => <StageEvaluationContext.Provider value={EVALUATION}>{children}</StageEvaluationContext.Provider>;
 const List = ({ children }: { children: ReactNode }) => <ol className={`${CARD} w-full max-w-xl px-4 py-1`}><Still>{children}</Still></ol>;
+const SLOW: CaseSummary[] = [['OLL-53', 14, 3292, 912], ['OLL-18', 16, 3131, 818], ['OLL-27', 46, 1624, 383]].map(([id, count, ms, recognitionMs]) => (
+  { id: String(id), count: Number(count), ms: Number(ms), recognitionMs: Number(recognitionMs), executionMs: Number(ms) - Number(recognitionMs) }));
+const SlowCases = () => <CaseRows kind="oll" cases={SLOW} slowest={SLOW[0].ms} label="Slowest" hrefOf={(id) => `/stats/oll/solves?case=${id}`} />;
 const Solve = ({ record }: { record: SolveRecord }) => <List><SolveRow record={record} href="/solve/cfop/records" /></List>;
 
 const FEWEST: Partial<Record<SolveStage, number>> = Object.fromEntries(STAGES.map(({ stage, moves }, i) => [stage, Math.max(1, moves - (i % 3))]));
@@ -130,7 +136,12 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   },
   'record-row': {
     cube: <Solve record={CUBE_SOLVE} />, hand: <Solve record={HAND_SOLVE} />, plus2: <Solve record={PLUS2_SOLVE} />, dnf: <Solve record={DNF_SOLVE} />,
+    part: <List><SolveRow record={CUBE_SOLVE} href="/solve/cfop/records" part={<CasePart stage={{ ...STAGES.find((s) => s.stage === 'oll')!, skip: false }} />} /></List>,
     practice: <List><TimeRow attempt={HAND_ATTEMPT} named={false} href="/pll/T" practice="pll" /></List>, 'practice-cube': <List><TimeRow attempt={CUBE_ATTEMPT} named href="/pll/T" practice="pll" /></List>,
+  },
+  'case-rows': {
+    wide: <div className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>,
+    narrow: <div className={`${CARD} w-[16.5rem] p-3`}><Still><SlowCases /></Still></div>,
   },
   'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },

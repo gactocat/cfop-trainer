@@ -2,14 +2,12 @@
 
 import { ALL_OLLS } from '@/data/oll-definitions';
 import { useOLLAlgorithms } from '@/hooks/useOLLAlgorithms';
+import { useShownOLL } from '@/hooks/useShownAlgorithm';
 import { useOLLRandomSelection } from '@/hooks/useOLLRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useCaseLabels } from '@/hooks/useCaseLabels';
 import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
-import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
-import { splitAuf } from '@/lib/auf-from-algorithm';
-import { presetsUnlisted } from '@/lib/oll-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
@@ -21,7 +19,6 @@ import { CaseCard } from './CaseCard';
 import { OLLLLView } from './OLLLLView';
 import { OLL_CATEGORY_ORDER } from '@/lib/case-order';
 import { OLL_IDS, type OLLCategory, type OLLId } from '@/types/oll';
-import type { Auf } from '@/types/pll';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -46,17 +43,8 @@ const CATEGORY_KEYS: Record<OLLCategory, MessageKey> = {
 };
 
 export function OLLGrid() {
-  const { ready: algReady, all, starredFor } = useOLLAlgorithms();
-  // Before a new list's presets are listed (the prerendered page, and while
-  // the session is checked: AccountBoundary's preview), a card shows the
-  // case as the list will have it, the first preset starred.
-  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
-  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
-    const star = algReady ? starredFor(id) : null;
-    if (star || !unlisted) return star;
-    const first = splitAuf(OLL_PRESET_ALGORITHMS[id][0]);
-    return { auf: first.auf, algorithm: first.rest };
-  };
+  const { ready: algReady, starredFor } = useOLLAlgorithms();
+  const shownFor = useShownOLL();
   const selection = useOLLRandomSelection();
   const { labels } = useCaseLabels('oll');
   const { t } = useT();

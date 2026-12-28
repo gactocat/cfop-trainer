@@ -118,6 +118,9 @@ export function pageDrawn(href: string) {
   waiting?.();
 }
 
+/** The page a step back in this tab's history leads to, as this page has seen it; undefined where it has not. */
+export const pageBefore = (): string | undefined => entries[index - 1]?.href;
+
 /** The page shown gets another URL in place (its language's, LocaleUrl): the same entry, where it was scrolled, and nothing drawn. */
 export function pageRenamed(href: string) {
   mark = null;

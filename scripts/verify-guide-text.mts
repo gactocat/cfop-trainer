@@ -53,6 +53,7 @@ const SCREENS: { where: string; keys: Key[]; go: (page: Page) => Promise<void>; 
     go: async (page) => { await seedOldSolve(page); await page.goto(`${BASE}/solve/cfop/records`); await page.locator('[data-ui="SolveRecords.favorites"]').click(); },
   },
   { where: 'Stats, without a solve', keys: ['stats.empty'], go: opened('/stats') },
+  { where: "Stats' PLL cases, without a solve", keys: ['stats.cases.none'], go: opened('/stats/pll') },
   { where: "Stats' progress, without a solve in its period", keys: ['stats.progress.none'], go: async (page) => { await seedOldSolve(page); await page.goto(`${BASE}/stats`); } },
   { where: "a solve that is not there", keys: ['solve.detail.missing'], go: opened('/solve/cfop/records/detail?id=none') },
   { where: "a time that is not there", keys: ['detail.time.missing'], go: opened('/oll/OLL-1/times/detail?id=none') },

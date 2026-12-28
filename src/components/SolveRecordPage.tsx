@@ -15,6 +15,7 @@ import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { isSampleId } from '@/lib/dev-mode/dev-mode-settings';
 import { deleteSolve } from '@/lib/solve-store';
 import { RECORD_PARAM, solveRecordsPath } from '@/lib/solve/solve-pages';
+import { caseSolvesIn, caseSolvesPath, type CaseSolvesPage } from '@/lib/stats-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { AppModal } from './AppModal';
 import { useGoUp } from './AppHeader';
@@ -81,7 +82,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   );
 }
 
-function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; onDelete: () => void }) {
+function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode; record: SolveRecord; history: readonly SolveRecord[]; from: CaseSolvesPage | null; onDelete: () => void }) {
   const { t } = useT();
   return (
     <SolveResult
@@ -96,18 +97,21 @@ function RecordView({ mode, record, history, onDelete }: { mode: SolveMode; reco
         </div>
       )}
       lead={<RecordLead record={record} />}
-      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} />}
+      nav={<SolveNeighbours mode={mode} id={record.id} solves={history} from={from} />}
     />
   );
 }
 
 function RecordById({ mode }: { mode: SolveMode }) {
   const { t } = useT();
-  const id = useSearchParams().get(RECORD_PARAM);
+  const query = useSearchParams();
+  const id = query.get(RECORD_PARAM);
+  // Opened from the solves a case came up in: deleted, it leads back there.
+  const met = caseSolvesIn(query);
   const { solves, status } = usePastSolves(mode, id ?? undefined);
   const { active } = useDevMode();
   const router = useRouter();
-  const goUp = useGoUp(solveRecordsPath(mode));
+  const goUp = useGoUp(met ? caseSolvesPath(met) : solveRecordsPath(mode));
   // A solve being deleted, or a sample's as the sample is switched off,
   // stays on screen as it was until the records are.
   const [leaving, setLeaving] = useState<{ record: SolveRecord; solves: readonly SolveRecord[] } | null>(null);
@@ -130,7 +134,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
     return (
       <>
         {sampled && <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleSwitch onChoose={() => setLeaving({ record, solves })} />} />}
-        <RecordView mode={mode} record={record} history={held?.solves ?? solves} onDelete={() => { setLeaving({ record, solves }); goUp(); }} />
+        <RecordView mode={mode} record={record} history={held?.solves ?? solves} from={met} onDelete={() => { setLeaving({ record, solves }); goUp(); }} />
       </>
     );
   }

@@ -1,0 +1,229 @@
+// Run with Node 24, against the built app:
+//   npm run build && npm start -- -p 3100
+//   node --import ./scripts/register-src-alias.mjs scripts/verify-stats-cases-browser.mts [base URL] [--only chromium|webkit]
+//
+// Stats' F2L, OLL and PLL cases, in Chromium and WebKit, for a guest whose
+// cube solves (scripts/evaluation-solves.mjs) are put in this browser's
+// IndexedDB; nothing is sent. Checked: five rows at most, with the way to
+// every case only where there are more; each row's picture (flat, no canvas),
+// count and bar, on one scale with every case's page; Time as Recog plus
+// Exec; the latest 100 and 12 carried on; a row opens as many solves as its
+// count, and one of them its solve; back, by the header and by the browser,
+// to each page as it was left (range and place), after a reload too; no
+// solve timed by a cube, and no page for an unknown case.
+import assert from 'node:assert/strict';
+import { chromium, webkit, type Browser, type Page } from 'playwright';
+import type { SolveRecord } from '@/lib/solve/solve-record';
+import { expectWorkingBrowser } from './browser-state.mts';
+import { evaluationFixtures } from './evaluation-solves.mjs';
+
+const args = process.argv.slice(2);
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+const BASE = (args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--only') ?? 'http://localhost:3100').replace(/\/$/, '');
+
+const base = (evaluationFixtures().cfop as SolveRecord[]).filter((s) => s.timer === 'cube');
+/** The same solves again, older, so there are more than 100. */
+const many: SolveRecord[] = [0, 1].flatMap((n) => base.map((s, i) => ({
+  ...s, id: `00000000-0000-4000-800${n}-${String(i).padStart(12, '0')}`, recordedAt: new Date(Date.now() - (n * base.length + i + 1) * 3_600_000).toISOString(),
+})));
+const byHand: SolveRecord[] = [{ id: '00000000-0000-4000-8009-000000000000', version: 1, event: 'cfop', recordedAt: new Date().toISOString(), scramble: "R U R' U'", ms: 20_000, timer: 'hand' }];
+
+async function seed(page: Page, records: readonly SolveRecord[]) {
+  await page.goto(`${BASE}/robots.txt`);
+  await page.evaluate(async (records) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('cfop-solves', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction('solves', 'readwrite');
+    for (const record of records) tx.objectStore('solves').put(record);
+    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); });
+    db.close();
+  }, records as SolveRecord[]);
+}
+
+interface Row { id: string; count: number; time: number; recognition: number; execution: number; bar: number; pictures: number; canvases: number }
+/** The rows as drawn: figures in ms as written, the bar's share of its place. */
+const rowsIn = (page: Page, within: string): Promise<Row[]> => page.evaluate((within) => [...document.querySelectorAll<HTMLElement>(`${within} [data-ui="CaseRows.case"]`)].map((row) => {
+  const seconds = [...row.innerText.matchAll(/(\d+)\.(\d{3})s/g)].map((m) => Number(m[1]) * 1000 + Number(m[2]));
+  const bar = row.querySelector('[data-ui="SplitBar"]')!;
+  return {
+    id: row.dataset.case!, count: Number(/Count\s*(\d+)/.exec(row.innerText.replace(/\n/g, ' '))?.[1]), time: seconds[0], recognition: seconds[1], execution: seconds[2],
+    bar: bar.getBoundingClientRect().width / bar.parentElement!.getBoundingClientRect().width,
+    pictures: row.querySelectorAll('[data-ui="CasePicture"] svg').length, canvases: row.querySelectorAll('canvas').length,
+  };
+}), within);
+
+const READY = '[data-ui="StatsStages.cases"]';
+const at = (page: Page) => { const url = new URL(page.url()); return `${url.pathname.replace(/\/$/, '')}${url.search}`; };
+/**
+ * The move to this page is drawn. A step through history as a link's move
+ * starts (within some 20 ms, sooner than anybody steps) drops that move,
+ * which React reports as an error on any page (lib/page-motion.ts).
+ */
+const arrived = (page: Page) => page.waitForTimeout(500);
+const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 2, `${what}: ${a}, not ${b}`);
+const range = (page: Page) => page.locator('[data-ui="Panel"]', { has: page.locator('[data-ui="StatsStages"]') }).last().getByRole('radiogroup').first();
+const fits = async (page: Page, where: string) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
+
+function checkRows(rows: Row[], where: string) {
+  assert.ok(rows.length > 0, where);
+  for (const [i, row] of rows.entries()) {
+    assert.equal(row.pictures, 1, `${where} ${row.id}: a picture`);
+    assert.equal(row.canvases, 0, `${where} ${row.id}: drawn flat`);
+    assert.equal(row.recognition + row.execution, row.time, `${where} ${row.id}: Recog and Exec make Time`);
+    assert.ok(row.count > 0, `${where} ${row.id}: its count`);
+    assert.ok(i === 0 || rows[i - 1].time >= row.time, `${where}: slowest first`);
+    assert.ok(Math.abs(row.bar - row.time / rows[0].time) < 0.02, `${where} ${row.id}: its bar ${row.bar.toFixed(3)} on the slowest's scale`);
+  }
+}
+
+async function verify(name: string, browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  // WebKit reports the charts' resize observers settling a frame later, and a page fetched ahead that a load cut short, as errors.
+  page.on('pageerror', (error) => { if (!/ResizeObserver loop|[?&]_rsc=\S+ due to access control checks/.test(error.message)) errors.push(error.message); });
+  await seed(page, many);
+  await page.goto(`${BASE}/stats`);
+  await page.waitForSelector(READY);
+
+  // Each kind's rows here and on its page, in each range.
+  for (const asked of ['all', '12', '100'] as const) {
+    if (asked !== 'all') await range(page).getByText(asked, { exact: true }).click();
+    const query = asked === 'all' ? '' : `?range=${asked}`;
+    await page.waitForFunction((search) => location.search === search, query);
+    for (const kind of ['f2l', 'oll', 'pll']) {
+      const card = `[data-ui="StatsStages.${kind}"]`;
+      const rows = await rowsIn(page, card);
+      checkRows(rows, `${name} ${kind} ${asked}`);
+      assert.ok(rows.length <= 5);
+      const all = page.locator(`${card} [data-ui="StatsStages.allCases"]`);
+      if (await all.count() === 0) continue;
+      assert.equal(rows.length, 5, 'the way to every case only with more than five');
+      if (asked === '12') continue;
+      const total = Number(/\d+/.exec(await all.innerText())![0]);
+      assert.ok(total > 5);
+      await all.click();
+      await page.waitForURL((url) => url.pathname.startsWith(`/stats/${kind}`));
+      const every = await page.waitForSelector('[data-ui="StatsCases"] [data-ui="CaseRows.case"]').then(() => rowsIn(page, '[data-ui="StatsCases"]'));
+      assert.equal(at(page), `/stats/${kind}${query}`);
+      assert.equal(every.length, total, `${kind}: every case`);
+      checkRows(every, `${name} every ${kind} ${asked}`);
+      assert.deepEqual(every.slice(0, 5).map((row) => ({ ...row, bar: 0 })), rows.map((row) => ({ ...row, bar: 0 })), `${kind}: the same figures`);
+      await fits(page, `/stats/${kind}`);
+      await arrived(page);
+      await page.goBack();
+      await page.waitForSelector(READY);
+      assert.equal(at(page), `/stats${query}`);
+    }
+  }
+
+  // A case twice in one solve, or the most met: as many rows as its count.
+  await page.goto(`${BASE}/stats/f2l?range=100`);
+  await page.waitForSelector('[data-ui="CaseRows.case"]');
+  await page.reload();
+  await page.waitForSelector('[data-ui="CaseRows.case"]');
+  for (const { id, count } of (await rowsIn(page, '[data-ui="StatsCases"]')).sort((a, b) => b.count - a.count).slice(0, 2)) {
+    await page.goto(`${BASE}/stats/f2l/solves?case=${id}&range=100`);
+    await page.waitForSelector('[data-ui="SolveRow"]');
+    assert.match(await page.locator('[data-ui="StatsCases.range"]').innerText(), /Latest 100/);
+    const more = page.locator('[data-ui="StatsCaseSolves"] button', { hasText: /more/i });
+    while (await more.count()) await more.click();
+    assert.equal(await page.locator('[data-ui="SolveRow"]').count(), count, `${id}: a row for each time it came`);
+    assert.equal(await page.locator('[data-ui="StatsCaseSolves.part"]').count(), count);
+  }
+
+  // Stats, a case's solves, a solve, and back twice: by the header, then by the browser.
+  for (const by of ['header', 'browser'] as const) {
+    const back = () => (by === 'header' ? page.locator('[data-ui="AppHeader"] a[data-nav="back"]').first().click() : page.goBack());
+    await page.goto(`${BASE}/stats`);
+    await page.waitForSelector(READY);
+    await range(page).getByText('100', { exact: true }).click();
+    const row = page.locator('[data-ui="StatsStages.pll"] [data-ui="CaseRows.case"] a').nth(2);
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const stats = { at: at(page), y: await scrolled(page) };
+    assert.ok(stats.y > 200, 'down the page');
+    await row.click();
+    await page.waitForSelector('[data-ui="StatsCaseSolves"] [data-ui="SolveRow"]');
+    const list = { at: at(page), y: 0 };
+    assert.match(list.at, /^\/stats\/pll\/solves\?case=\w+&range=100$/);
+    const solve = page.locator('[data-ui="SolveRow"] a').nth(3);
+    await solve.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    list.y = await scrolled(page);
+    await solve.click();
+    await page.waitForSelector('[data-ui="ResultTime"]');
+    assert.match(at(page), /^\/solve\/cfop\/records\/detail\?id=/);
+    await arrived(page);
+    await back();
+    await page.waitForSelector('[data-ui="StatsCaseSolves"] [data-ui="SolveRow"]');
+    await arrived(page);
+    assert.equal(at(page), list.at, `${name} ${by}: back to the case's solves`);
+    near(await scrolled(page), list.y, `${name} ${by}: the list where it was left`);
+    await back();
+    await page.waitForSelector(READY);
+    await arrived(page);
+    assert.equal(at(page), stats.at, `${name} ${by}: back to Stats, its range kept`);
+    near(await scrolled(page), stats.y, `${name} ${by}: Stats where it was left`);
+  }
+
+  // From every case's page, the header's back one page at a time; and after loads, by the paths alone.
+  await page.locator('[data-ui="StatsStages.oll"] [data-ui="StatsStages.allCases"]').click();
+  await page.waitForSelector('[data-ui="StatsCases"] [data-ui="CaseRows.case"]');
+  await page.locator('[data-ui="CaseRows.case"] a').last().click();
+  await page.waitForSelector('[data-ui="StatsCaseSolves"] [data-ui="SolveRow"]');
+  await page.locator('[data-ui="SolveRow"] a').first().click();
+  await page.waitForSelector('[data-ui="ResultTime"]');
+  const headerBack = page.locator('[data-ui="AppHeader"] a[data-nav="back"]').first();
+  for (const reload of [false, true]) {
+    if (reload) {
+      for (const next of ['StatsCases', 'StatsCaseSolves', 'ResultTime']) {
+        await arrived(page);
+        await page.goForward();
+        await page.waitForSelector(`[data-ui="${next}"]`);
+      }
+    }
+    for (const [selector, path] of [['[data-ui="StatsCaseSolves"] [data-ui="SolveRow"]', /^\/stats\/oll\/solves\?case=OLL-\d+&range=100&from=cases$/], ['[data-ui="StatsCases"] [data-ui="CaseRows.case"]', /^\/stats\/oll\?range=100$/], [READY, /^\/stats\?range=100$/]] as const) {
+      if (reload) await page.reload();
+      await arrived(page);
+      await headerBack.click();
+      await page.waitForSelector(selector);
+      assert.match(at(page), path);
+    }
+  }
+
+  // The pictures only read the lists' algorithms: listing a new visitor's presets, which an account would save, is the lists' own.
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('algorithms'))), [], `${name}: nothing is written by looking`);
+
+  // No such case; none timed by a cube.
+  await page.goto(`${BASE}/stats/oll/solves?case=OLL-99`);
+  await page.getByText('No solves to show.').waitFor();
+  assert.equal((await page.goto(`${BASE}/stats/cmll`))?.status(), 404);
+  assert.deepEqual(errors, [], `${name}: errors`);
+  await context.close();
+
+  for (const records of [[], byHand]) {
+    const other = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: 'en-US', serviceWorkers: 'block' });
+    const empty = await other.newPage();
+    await seed(empty, records);
+    await empty.goto(`${BASE}/stats/pll`);
+    await empty.getByText('No solves to show.').waitFor();
+    await fits(empty, 'an empty list');
+    await other.close();
+  }
+  console.log(`${name}: Stats' cases, their solves and the way back`);
+}
+
+for (const [name, type] of [['chromium', chromium], ['webkit', webkit]] as const) {
+  if (only && only !== name) continue;
+  const browser = await type.launch();
+  try {
+    await expectWorkingBrowser(browser);
+    await verify(name, browser);
+  } finally { await browser.close(); }
+}

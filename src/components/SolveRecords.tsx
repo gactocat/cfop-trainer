@@ -15,7 +15,7 @@ import type { SolveEvent, SolveRecord } from '@/lib/solve/solve-record';
 import { hasSolves } from '@/lib/solve/solve-library';
 import { SOLVE_MODE, type SolveMode } from '@/lib/solve/solve-modes';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
-import { statsPath } from '@/lib/stats-pages';
+import { fromCaseSolves, statsPath, type CaseSolvesPage } from '@/lib/stats-pages';
 import { countedMs, formatInspection, formatSolveTime, solveStats } from '@/lib/solve/solve-stats';
 import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
@@ -120,8 +120,9 @@ function RowFigure({ label, children }: { label: string; children: ReactNode }) 
 // (StageBar) and recognition's share at its end (RecogShare), its place
 // kept when there is none so every bar ends at one place. Only what is
 // known is shown, its line left out when nothing of it is: a solve timed by
-// hand has two lines, or one without inspection.
-export function SolveRow({ record, href }: { record: SolveRecord; href: string }) {
+// hand has two lines, or one without inspection. `part` goes under them: what a
+// list is about in each solve (a case's time in it, StatsCases).
+export function SolveRow({ record, href, part }: { record: SolveRecord; href: string; part?: ReactNode }) {
   const { t } = useT();
   const time = (ms: number) => formatSolveTime(ms);
   const summary = useMovesSummary(record);
@@ -172,6 +173,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
               <span className="flex w-[5.25rem] shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
             </span>
           )}
+          {part}
         </span>
         <ChevronIcon className="size-4 shrink-0 text-faint" />
       </Link>
@@ -248,8 +250,9 @@ export function listedSolves(solves: readonly SolveRecord[], order: SolveRecords
  * and among what it shows (the favourites only, when this solve is one;
  * else every solve), the one under it at the left and the one over it at
  * the right (with the newest first, older and newer), no wrapping round.
+ * `from`: the case's solves this one was opened from, which back still leads to.
  */
-export function SolveNeighbours({ mode, id, solves }: { mode: SolveMode; id: string; solves: readonly SolveRecord[] }) {
+export function SolveNeighbours({ mode, id, solves, from = null }: { mode: SolveMode; id: string; solves: readonly SolveRecord[]; from?: CaseSolvesPage | null }) {
   const { order, favoritesOnly } = useSolveRecordsView();
   const { intl } = useT();
   const listed = useMemo(() => {
@@ -259,7 +262,7 @@ export function SolveNeighbours({ mode, id, solves }: { mode: SolveMode; id: str
   const i = listed.findIndex((r) => r.id === id);
   if (i < 0) return null;
   const at = (record: SolveRecord | undefined): NeighbourRecord | null => record ? {
-    href: solveRecordPath(mode, record.id),
+    href: fromCaseSolves(solveRecordPath(mode, record.id), from),
     time: record.penalty === 'dnf' ? 'DNF' : `${formatSolveTime(countedMs(record))}s${record.penalty === 'plus2' ? '+' : ''}`,
     when: new Intl.DateTimeFormat(intl, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(record.recordedAt)),
   } : null;

@@ -16,7 +16,9 @@ import { solvePageOf, solveRecordsPath } from '@/lib/solve/solve-pages';
 import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
-import { STATS_FROM_PARAM } from '@/lib/stats-pages';
+import { appPath } from '@/lib/locale-path';
+import { pageBefore } from '@/lib/page-motion';
+import { caseSolvesIn, caseSolvesPath, STATS_FROM_PARAM, statsCasesPath, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
 import type { SideStrip } from '@/lib/side-strip';
 import { SideStripColumn, useSideStrip } from './SideStrip';
@@ -64,7 +66,12 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   }
   const solve = solvePageOf(pathname);
   if (solve?.kind === 'records') return { title: SOLVE_MODE[solve.mode].label, up: { href: SOLVE_MODE[solve.mode].href, label: SOLVE_MODE[solve.mode].label } };
-  if (solve?.kind === 'record') return { title: SOLVE_MODE[solve.mode].label, up: { href: solveRecordsPath(solve.mode), label: t('solve.records.title') } };
+  if (solve?.kind === 'record') {
+    // Opened from the solves a case came up in (Stats), back leads there.
+    const met = caseSolvesIn(new URLSearchParams(search));
+    const up = met ? { href: caseSolvesPath(met), label: caseName(met.kind, met.id, t) ?? met.id } : { href: solveRecordsPath(solve.mode), label: t('solve.records.title') };
+    return { title: SOLVE_MODE[solve.mode].label, up };
+  }
   if (practice?.kind === 'random') {
     return { title: t(RANDOM_TITLE[practice.practice]), up: { href: `/${practice.practice}`, label: STAGES[practice.practice] } };
   }
@@ -102,6 +109,16 @@ function pageFor(pathname: string, t: Translate, search: string, opened: string 
   if (first === 'drills' && id === 'f2l-slots') return { title: t('drills.slots.title'), up: home };
   if (first === 'drills' && id === 'cross-plan') return { title: t('drills.cross.title'), up: home };
   if (first === 'drills' && id === 'color-neutral') return { title: t('drills.neutral.title'), up: home };
+  // Stats' cases of a kind, and the solves one came up in (its name in the query).
+  const cases = statsPageOf(pathname);
+  if (cases) {
+    const query = new URLSearchParams(search);
+    const stats = { href: statsPath(undefined, rangeIn(query)), label: t('stats.title') };
+    if (cases.page === 'cases') return { title: STAGES[cases.kind], up: stats };
+    const met = caseSolvesIn(query);
+    const title = met ? caseName(met.kind, met.id, t) ?? met.id : STAGES[cases.kind];
+    return { title, up: met?.fromCases ? { href: statsCasesPath(met.kind, met.range), label: STAGES[met.kind] } : stats };
+  }
   if (first === 'stats') {
     // Opened from Full Solve's records, back leads there.
     const up = new URLSearchParams(search).get(STATS_FROM_PARAM) === 'records' ? { href: solveRecordsPath('cfop'), label: t('solve.records.title') } : home;
@@ -132,6 +149,14 @@ function track(pathname: string) {
   currentPath = path;
 }
 
+/** Whether the page just left, or the one a step back leads to (this page was come back to), is `href`'s. */
+function isBehind(href: string): boolean {
+  const target = normalize(href.split('?')[0]);
+  if (previousPath === target) return true;
+  const before = pageBefore();
+  return before !== undefined && normalize(appPath(new URL(before).pathname)) === target;
+}
+
 /**
  * A link up to `href` that steps back in history instead when the page
  * just left is that one, so it comes back as it was left (scrolled down a
@@ -141,7 +166,7 @@ export function useUpLink(href: string) {
   const router = useRouter();
   return useCallback((event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    if (previousPath !== normalize(href.split('?')[0])) return;
+    if (!isBehind(href)) return;
     event.preventDefault();
     router.back();
   }, [href, router]);
@@ -155,7 +180,7 @@ export function useUpLink(href: string) {
 export function useGoUp(href: string) {
   const router = useRouter();
   return useCallback(() => {
-    if (previousPath === normalize(href.split('?')[0])) router.back();
+    if (isBehind(href)) router.back();
     else router.replace(href);
   }, [href, router]);
 }

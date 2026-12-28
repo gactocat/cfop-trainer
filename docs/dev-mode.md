@@ -137,8 +137,8 @@ URL survives a reload; the dates are counted back from today, the last
 session always yesterday's. The scrambles are the app's own, made once by
 `scripts/sample-scrambles.mts`.
 
-- It is shown on `/stats`, Full Solve's records and a sample record's page
-  (`usePastSolves`). Every other screen, other kinds of solve and a real
+- It is shown on `/stats`, the pages of its cases, Full Solve's records and a
+  sample record's page (`usePastSolves`). Every other screen, other kinds of solve and a real
   solve's page keep the real records; solving, its results and their
   evaluation too, so a solve made meanwhile is saved as usual and is in the
   list once the sample is off.

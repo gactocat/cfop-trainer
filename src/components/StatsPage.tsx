@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { usePastSolves, useSampleData } from '@/hooks/usePastSolves';
+import { useSampleData } from '@/hooks/usePastSolves';
 import { useSolves } from '@/hooks/useSolves';
+import { useStatsSolves } from '@/hooks/useStatsSolves';
 import { useT } from '@/hooks/useT';
 import { track } from '@/lib/analytics';
 import * as f2lStore from '@/lib/f2l-storage';
@@ -12,7 +13,6 @@ import {
   activityByDay, BETTER, progressOf, recordRows, streaks, summaryOf, topSolves,
   type Metric, type Period, type Solve,
 } from '@/lib/solve/solve-analysis';
-import { factsOf, getFactsServerVersion, getFactsVersion, levelRead, requestFacts, subscribeFacts } from '@/lib/solve/stats-client';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
 import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
@@ -27,8 +27,6 @@ import { StatsStages } from './StatsStages';
 import { CARD, GUIDE, Icon, LABEL, LoaderArea, Panel, Segmented } from './ui';
 import { TimerDigits } from './TimerDigits';
 import { formatTps, shownMs, shownTps } from '@/lib/shown-time';
-import { measuredRecord } from '@/lib/solve/measured-record';
-import { shownFacts } from '@/lib/solve/shown-solve';
 
 const SUMMARY_ICON = <Icon><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></Icon>;
 const ACTIVITY_ICON = <Icon><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></Icon>;
@@ -283,16 +281,9 @@ function Empty() {
 // is read in a worker (stats-client.ts); the page waits for the figures,
 // and its parts for the cases and the fewest moves.
 export function StatsPage() {
-  const snapshot = usePastSolves('cfop');
-  const records = snapshot.solves;
-  const version = useSyncExternalStore(subscribeFacts, getFactsVersion, getFactsServerVersion);
-  // Read from the records measured; shown as developer mode scales them (shown-solve.ts).
-  useEffect(() => { requestFacts(records.map(measuredRecord)); }, [records]);
-  const level = useMemo(() => (version >= 0 ? levelRead(records) : -1), [records, version]);
-  const solves = useMemo<Solve[]>(() => (version >= 0 ? records.map((record) => ({ record, facts: shownFacts(factsOf(record.id)) })) : []), [records, version]);
+  const { records, solves, level, loading } = useStatsSolves();
   useEffect(() => { track('stats_opened', {}); }, []);
 
-  const loading = snapshot.status === 'loading' || level < 0;
   let body: ReactNode;
   if (loading) body = <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   else if (records.length === 0) body = <Empty />;

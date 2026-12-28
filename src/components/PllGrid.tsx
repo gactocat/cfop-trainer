@@ -2,14 +2,12 @@
 
 import { ALL_PLLS } from '@/data/pll-definitions';
 import { useAlgorithms } from '@/hooks/useAlgorithms';
+import { useShownPll } from '@/hooks/useShownAlgorithm';
 import { usePllRandomSelection } from '@/hooks/usePllRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useCaseLabels } from '@/hooks/useCaseLabels';
 import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
-import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
-import { splitAuf } from '@/lib/auf-from-algorithm';
-import { presetsUnlisted } from '@/lib/storage';
 import type { MessageKey } from '@/i18n/messages';
 import { averageOfN, bestSeconds } from '@/lib/stats';
 import { ListHeaderActions } from './ListHeaderActions';
@@ -20,7 +18,7 @@ import { caseMorphName } from '@/lib/page-motion';
 import { CaseCard } from './CaseCard';
 import { PllLLView } from './PllLLView';
 import { PLL_CATEGORY_ORDER } from '@/lib/case-order';
-import { PLL_IDS, type Auf, type PllCategory, type PllId } from '@/types/pll';
+import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -35,17 +33,8 @@ const CATEGORY_KEYS: Record<PllCategory, MessageKey> = {
 
 
 export function PllGrid() {
-  const { ready: algReady, all, starredFor } = useAlgorithms();
-  // Before a new list's presets are listed (the prerendered page, and while
-  // the session is checked: AccountBoundary's preview), a card shows the
-  // case as the list will have it, the first preset starred.
-  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
-  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
-    const star = algReady ? starredFor(id) : null;
-    if (star || !unlisted) return star;
-    const first = splitAuf(PRESET_ALGORITHMS[id][0]);
-    return { auf: first.auf, algorithm: first.rest };
-  };
+  const { ready: algReady, starredFor } = useAlgorithms();
+  const shownFor = useShownPll();
   const selection = usePllRandomSelection();
   const { labels } = useCaseLabels('pll');
   const { t } = useT();

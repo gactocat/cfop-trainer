@@ -92,7 +92,8 @@ the screens a guest comes to), `verify-hold-area-browser.mts` (a solve timed by 
 starts from a hold on the cube as drawn or on the scramble, never on the
 background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.mts`
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
-enough for, and no other row, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
+enough for, and no other row, in Chromium and WebKit), `verify-stats-cases-browser.mts`
+(Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),
 `verify-language-change.mts` (after a change of language, in Chromium and
@@ -129,7 +130,8 @@ nothing on this machine from a fault of the app.
   (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao10000, progress, the five
   best and the stages; `lib/solve/solve-analysis.ts`, each solve read in a
-  worker by `record-facts.ts` / `stats-client.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
+  worker by `record-facts.ts` / `stats-client.ts`) with every F2L, OLL or PLL case met
+  (`/stats/oll`) and the solves one came up in (`/stats/oll/solves?case=OLL-27`; `StatsCases`, `lib/stats-pages.ts`), `/cube-monitor` (developer mode), `/contact` (the contact form,
   `lib/inquiry/`) and `/inquiries` (what it brings, developers only), one solve of them
   (`/solve/cfop/records/detail?id=<record id>`, `lib/solve/solve-pages.ts`;
   the old stage pages `…/stage` redirect to it in `next.config.ts`), a

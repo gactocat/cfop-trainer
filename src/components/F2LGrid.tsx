@@ -3,14 +3,12 @@
 import { useEffect } from 'react';
 import { ALL_F2LS, F2L_CATEGORY_ORDER } from '@/data/f2l-definitions';
 import { useF2LAlgorithms } from '@/hooks/useF2LAlgorithms';
+import { useShownF2L } from '@/hooks/useShownAlgorithm';
 import { useF2LRandomSelection } from '@/hooks/useF2LRandomSelection';
 import { useMounted } from '@/hooks/useMounted';
 import { useCaseLabels } from '@/hooks/useCaseLabels';
 import { useLabelPicking } from '@/hooks/useLabelPicking';
 import { useT } from '@/hooks/useT';
-import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
-import { splitF2LAuf } from '@/lib/f2l-auf';
-import { presetsUnlisted } from '@/lib/f2l-storage';
 import type { MessageKey } from '@/i18n/messages';
 import { warmLitCube } from '@/lib/lit-cube';
 import { averageOfN, bestSeconds } from '@/lib/stats';
@@ -22,7 +20,6 @@ import { F2L3DPlayer } from './F2L3DPlayer';
 import { CaseMorph } from './PageTransition';
 import { caseMorphName } from '@/lib/page-motion';
 import { F2L_IDS, type F2LCategory, type F2LId } from '@/types/f2l';
-import type { Auf } from '@/types/pll';
 
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
@@ -39,17 +36,8 @@ const CATEGORY_KEYS: Record<F2LCategory, MessageKey> = {
 };
 
 export function F2LGrid() {
-  const { ready: algReady, all, starredFor } = useF2LAlgorithms();
-  // Before a new list's presets are listed (the prerendered page, and while
-  // the session is checked: AccountBoundary's preview), a card shows the
-  // case as the list will have it, the first preset starred.
-  const unlisted = !algReady || (all.length === 0 && presetsUnlisted());
-  const shownFor = (id: Parameters<typeof starredFor>[0]): { auf: Auf; algorithm: string } | null => {
-    const star = algReady ? starredFor(id) : null;
-    if (star || !unlisted) return star;
-    const first = splitF2LAuf(F2L_PRESET_ALGORITHMS[id][0]);
-    return { auf: first.auf, algorithm: first.rest };
-  };
+  const { ready: algReady, starredFor } = useF2LAlgorithms();
+  const shownFor = useShownF2L();
   const selection = useF2LRandomSelection();
   const { labels } = useCaseLabels('f2l');
   const { t } = useT();

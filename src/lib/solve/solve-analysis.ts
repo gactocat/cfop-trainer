@@ -276,8 +276,10 @@ export interface StageSummary {
 export interface CaseSummary {
   id: string;
   count: number;
+  /** Means over the times it was met: the time, and its recognition and execution (they add up to it). */
   ms: number;
   recognitionMs: number;
+  executionMs: number;
 }
 
 export interface CaseStats {
@@ -324,8 +326,52 @@ export interface StageStats {
 const PAIRS = ['f2l1', 'f2l2', 'f2l3', 'f2l4'] as const;
 const ORDER: readonly SolveStage[] = ['cross', 'f2l1', 'f2l2', 'f2l3', 'f2l4', ...LAYER_STAGES, 'oll', 'pll', ...ROUX_STAGES];
 
-/** A stage's solves by case: how many, their mean time and recognition, slowest first. */
-function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSummary[] {
+/** The stages whose cases have a table each: the four pairs together, OLL, PLL. */
+export type CaseKind = 'f2l' | 'oll' | 'pll';
+
+/** A case a solve met, with its stage's figures. */
+export interface CaseMet { id: string; stage: StageFacts }
+
+/**
+ * The cases a solve met that count among its kind's: up to four for F2L (the
+ * same one twice is two), one for OLL and PLL. No skip, nor an OLL met as a
+ * ZBLL. Every figure by case is made of these, so a case's count is the
+ * number of its times (caseTimes).
+ */
+export function casesMet({ facts }: Solve, kind: CaseKind): CaseMet[] {
+  return (facts?.stages ?? []).flatMap((stage) => {
+    if (kind === 'f2l' ? !(PAIRS as readonly string[]).includes(stage.stage) : stage.stage !== kind) return [];
+    if (stage.skip || stage.kind) return [];
+    const id = facts?.cases?.[stage.stage as (typeof PAIRS)[number] | 'oll' | 'pll'];
+    return id && id !== 'skip' ? [{ id, stage }] : [];
+  });
+}
+
+/** One time a case was met: the solve, and the stage it was. */
+export interface CaseTime { solve: Solve; stage: StageFacts }
+
+/** Every time a case was met in `solves`, in their order (newest first), a solve's pairs in the order they were made. */
+export const caseTimes = (solves: readonly Solve[], kind: CaseKind, id: string): CaseTime[] =>
+  solves.flatMap((solve) => casesMet(solve, kind).flatMap((met) => (met.id === id ? [{ solve, stage: met.stage }] : [])));
+
+/** The solves the stages are of: all of them, or the latest 100 or 12. */
+export type StageRange = 'all' | '100' | '12';
+const LATEST = ['100', '12'] as const;
+
+/** The solves with stages (timed by a smart cube, no DNF), newest first. */
+export const stagedSolves = (solves: readonly Solve[]): Solve[] => solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf');
+
+/** The ranges that tell `count` solves with stages apart. */
+export const stageRanges = (count: number): StageRange[] => ['all', ...LATEST.filter((n) => count > Number(n))];
+
+/** The solves of a range among those with stages, and the range they are: every solve when there are no more than it asks for. */
+export function inRange(staged: readonly Solve[], asked: StageRange): { range: StageRange; solves: readonly Solve[] } {
+  const range = stageRanges(staged.length).includes(asked) ? asked : 'all';
+  return { range, solves: range === 'all' ? staged : staged.slice(0, Number(range)) };
+}
+
+/** Times a kind of case was met, by case: how many and their means, slowest first. */
+export function byCase(entries: readonly CaseMet[]): CaseSummary[] {
   const groups = new Map<string, StageFacts[]>();
   for (const { id, stage } of entries) {
     const group = groups.get(id);
@@ -337,6 +383,7 @@ function byCase(entries: readonly { id: string; stage: StageFacts }[]): CaseSumm
     count: stages.length,
     ms: mean(stages.map((s) => s.ms))!,
     recognitionMs: mean(stages.map((s) => s.recognitionMs))!,
+    executionMs: mean(stages.map((s) => s.executionMs))!,
   })).sort((a, b) => b.ms - a.ms || b.count - a.count);
 }
 
@@ -344,7 +391,6 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
   let met = 0;
   let skips = 0;
   const seen = new Set<string>();
-  const entries: { id: string; stage: StageFacts }[] = [];
   for (const { facts } of solves) {
     const figures = facts?.stages?.find((s) => s.stage === stage);
     if (!figures) continue;
@@ -353,9 +399,8 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
     const id = facts?.cases?.[stage];
     if (!id || id === 'skip' || figures.skip) continue;
     seen.add(id);
-    if (!figures.kind) entries.push({ id, stage: figures });
   }
-  return met ? { met, skips, cases: byCase(entries), seen: seen.size } : null;
+  return met ? { met, skips, cases: byCase(solves.flatMap((solve) => casesMet(solve, stage))), seen: seen.size } : null;
 }
 
 /**
@@ -364,7 +409,7 @@ function caseStats(solves: readonly Solve[], stage: 'oll' | 'pll'): CaseStats | 
  * their fewest moves.
  */
 export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
-  const timed = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf');
+  const timed = stagedSolves(solves);
   if (timed.length === 0) return null;
   const byStage = new Map<SolveStage, StageFacts[]>();
   // Each method's solves by themselves, so a stage's share is of the solves that have it.
@@ -428,10 +473,6 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     return fewest === undefined ? [] : [stage.moves - fewest];
   });
   const twoLayers = timed.filter((s) => s.facts!.stages!.some((st) => isTwoLayerStage(st.stage)));
-  const pairCases = pairs.flatMap(({ solve, stage }) => {
-    const id = solve.facts!.cases?.[stage.stage as (typeof PAIRS)[number]];
-    return id && id !== 'skip' ? [{ id, stage }] : [];
-  });
 
   return {
     solves: timed.length,
@@ -450,7 +491,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
       overFewest: mean(pairOver),
       lbl: twoLayers.filter((s) => s.facts!.layers === 'lbl').length / twoLayers.length,
       m2l: twoLayers.filter((s) => s.facts!.layers === 'm2l').length / twoLayers.length,
-      cases: byCase(pairCases),
+      cases: byCase(twoLayers.flatMap((s) => casesMet(s, 'f2l'))),
     } : null,
     oll: caseStats(timed, 'oll'),
     pll: caseStats(timed, 'pll'),

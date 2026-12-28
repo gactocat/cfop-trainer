@@ -844,10 +844,36 @@ Progress and Top 5, Stages across):
   cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
   inspection; the cross's colours, its moves over
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
-  moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest
-  F2L cases; OLL and PLL skips, cases not met yet and the slowest cases
-  (each to its page). A stage's share, and its bar, are of its own method's
+  moves over the fewest (`shortestPairs`) and LBL / M2L shares; OLL and PLL
+  skips and cases not met yet; the five slowest cases of each of the three
+  (Stats' cases, below). The range is in the query (`?range=100`), so it is
+  kept on the way back. A stage's share, and its bar, are of its own method's
   mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
+
+**Stats' cases** (`CaseRows`): each case met with its picture as its list
+draws it (`CasePicture`, flat, the starred algorithm), how often it came
+(Count), its mean Time, Recog and Exec, and a bar as long as Time, Recog
+(sky) then Exec (grey). The bars of a kind share one scale, its slowest
+case's mean, on Stats and on the page of every case alike. A skip and an
+OLL met as a ZBLL are in none (`casesMet`), Exec is written as what is left
+of Time once both are rounded, so the thousandths add up (`formatSplit`).
+Two pages under Stats (`StatsCases.tsx`, `lib/stats-pages.ts`), for the solver's own
+data as Stats itself: noindex, out of the sitemap, one URL in every language.
+
+- `/stats/oll?range=100` (and f2l, pll): every case met, from the button
+  under the five, there with six cases or more.
+- `/stats/oll/solves?case=OLL-27&range=100`: the solves a case came up in,
+  from its row; newest first, a records row each (`SolveRow`) with the
+  stage and its Time, Recog and Exec under it. A row for each time it came,
+  so an F2L case met twice in a solve has two and the rows are as many as
+  Count. The case's own page is behind its name at the top.
+
+A solve opened there keeps the case's query (`fromCaseSolves`), which the
+header's back, its neighbours and Delete follow. The header's back steps
+back in history wherever the entry before is the page it leads to
+(`isBehind` in `AppHeader`), so each page comes back where it was scrolled.
+`scripts/verify-stats-cases.mts` checks the figures and paths,
+`verify-stats-cases-browser.mts` the pages and the way back.
 
 What the page needs of a solve is read from its turns in a worker
 (`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a

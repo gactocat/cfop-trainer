@@ -156,6 +156,17 @@ export function formatSolveTime(ms: number | null, { average = false, ...how }: 
 }
 
 /**
+ * A time and the recognition and execution that make it, each written with
+ * its unit ("4.893s"; `unit` '' for none) and adding up as written: execution is what is left of
+ * the time once both are rounded (means end between two milliseconds).
+ */
+export function formatSplit({ ms, recognitionMs }: { ms: number; recognitionMs: number }, unit = 's'): { time: string; recognition: string; execution: string } {
+  const [time, recognition] = [Math.round(shown(ms, {})), Math.round(shown(recognitionMs, {}))];
+  const write = (value: number) => `${formatSolveTime(value, { asIs: true })}${unit}`;
+  return { time: write(time), recognition: write(recognition), execution: write(Math.max(0, time - recognition)) };
+}
+
+/**
  * A time as the big timer shows it, in two parts so the thousandths can be
  * drawn smaller: seconds (minutes when longer, "1:02") and the thousandths
  * (".345"), cut rather than rounded as a timer is. The time is the

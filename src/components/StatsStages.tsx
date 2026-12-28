@@ -1,27 +1,27 @@
 'use client';
 
+import Link from '@/components/LocaleLink';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
-import { recognitionSeries, stageStatsOf, type CaseSummary, type Period, type Solve, type StageStats } from '@/lib/solve/solve-analysis';
-import { stageCaseHref, stageCaseName, type PagedCase } from '@/lib/solve/stage-case';
+import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Period, type Solve, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
+import { caseSolvesPath, rangeIn, STATS_FROM_PARAM, statsCasesPath, statsPath } from '@/lib/stats-pages';
+import { pageRenamed } from '@/lib/page-motion';
 import { formatSolveTime, formatStageTime } from '@/lib/solve/solve-stats';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
-import type { F2LId } from '@/types/f2l';
-import type { OLLId } from '@/types/oll';
-import type { PllId } from '@/types/pll';
+import { CaseRows } from './CaseRows';
 import { CrossColourMark } from './CubeColourMark';
-import { Figure, Figures, FIGURE_LABEL } from './Figure';
+import { Figure, Figures } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
-import { CARD, Icon, LinkChip, Loader, Panel, Segmented } from './ui';
+import { buttonClass, CARD, Icon, Loader, Panel, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
 const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 
-type Range = 'all' | '100' | '12';
 /** A share in whole percent; one above none but under half a percent is "<1%", not 0 %. */
 const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`);
 
@@ -41,37 +41,24 @@ function StageCard({ title, mark, children, ui }: { title: ReactNode; mark: Para
   );
 }
 
-/** The slowest cases met, slowest first: the case (to its page), how often, its mean time and recognition. */
-function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[]; caseOf: (id: string) => PagedCase; limit?: number }) {
+/** How many of a kind's cases are listed here; the rest are on a page of their own. */
+const LISTED = 5;
+
+/** The slowest cases met of a kind, and the way to every one of them. */
+function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly CaseSummary[]; range: StageRange }) {
   const { t } = useT();
-  const shown = cases.slice(0, limit);
-  if (shown.length === 0) return null;
-  const head = `${FIGURE_LABEL} px-0 text-right`;
+  if (cases.length === 0) return null;
   return (
-    <div data-ui="StatsStages.cases" role="table" aria-label={t('stats.slowest')} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-2">
-      <div role="row" className="col-span-full grid grid-cols-subgrid">
-        <span role="columnheader" className={`${FIGURE_LABEL} px-0 text-left`}>{t('stats.slowest')}</span>
-        <span role="columnheader" className={head}>{t('stats.count')}</span>
-        <span role="columnheader" className={head}>{t('solve.time')}</span>
-        <span role="columnheader" className={head}>{t('solve.stage.recognition')}</span>
-      </div>
-      {shown.map((c) => {
-        const met = caseOf(c.id);
-        return (
-          <div key={c.id} role="row" className="col-span-full grid grid-cols-subgrid items-center py-1">
-            <span role="rowheader" className="min-w-0"><LinkChip href={stageCaseHref(met)}>{stageCaseName(met)}</LinkChip></span>
-            <span role="cell" className={`${NUM} text-right`}>{c.count}</span>
-            <span role="cell" className={`${CELL_TIME} text-right`}>{caseTime(c.ms)}</span>
-            <span role="cell" className={`${NUM} text-right`}>{caseTime(c.recognitionMs)}</span>
-          </div>
-        );
-      })}
+    <div data-ui="StatsStages.cases">
+      <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })} />
+      {cases.length > LISTED && (
+        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'sm')} mt-2 w-full`}>
+          {t('stats.cases.all', { count: cases.length })}
+        </Link>
+      )}
     </div>
   );
 }
-/** A case's mean time to the thousandth, with its unit as the stages table's times have theirs. */
-const caseTime = (ms: number) => `${formatSolveTime(ms, { average: true })}s`;
-const CELL_TIME = 'font-mono tabular-nums text-read font-semibold text-body';
 
 /** A mean with no stage to take it of (every one a skip), as the solve's table shows a TPS without one. */
 const NONE = '-';
@@ -137,7 +124,7 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   const points = useMemo(() => windowed(recognitionSeries(solves, period), period, today), [solves, period, today]);
   if (points.length === 0) return null;
   return (
-    <section data-ui="StatsStages.recog" className={`${CARD} min-w-0 self-start p-3`}>
+    <section data-ui="StatsStages.recog" className={`${CARD} p-3`}>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
         <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
@@ -147,37 +134,37 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   );
 }
 
-const f2lCase = (id: string) => ({ stage: 'f2l4', id: id as F2LId }) as const;
-const ollCase = (id: string) => ({ stage: 'oll', id: id as OLLId }) as const;
-const pllCase = (id: string) => ({ stage: 'pll', id: id as PllId }) as const;
-
 // The stages of the solves a smart cube timed (DNFs left out), all of them
 // or the latest 100 or 12: the mean solve stage by stage (a bar, and the
 // stages table's figures as means, with each stage's share, best and
 // skips), recognition's share and how it went over time, the inspection,
 // then the cross (its colours, its moves against the fewest, how often in
-// 8 or fewer), F2L (a pair's moves against the fewest, LBL and M2L, the
-// slowest cases), and OLL and PLL (skips, cases not met yet, the slowest
-// cases). Each part only where the kind of solve has its stages; the cases
-// and the fewest moves show a loader in their place until they are read.
+// 8 or fewer), F2L (a pair's moves against the fewest, LBL and M2L), and
+// OLL and PLL (skips, cases not met yet), each of the last three with its
+// slowest cases (CaseRows), which open the solves they came up in, and the
+// way to every case met (StatsCases). Each part only where the kind of solve
+// has its stages; the cases and the fewest moves show a loader in their
+// place until they are read.
 export function StatsStages({ solves, level, className = '' }: { solves: readonly Solve[]; level: number; className?: string }) {
   const { t } = useT();
-  const [range, setRange] = useState<Range>('all');
-  const timed = useMemo(() => {
-    const cube = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf');
-    return range === 'all' ? cube : cube.slice(0, Number(range));
-  }, [solves, range]);
+  const query = useSearchParams();
+  const asked = rangeIn(query);
+  const staged = useMemo(() => stagedSolves(solves), [solves]);
+  const { range, solves: timed } = useMemo(() => inRange(staged, asked), [staged, asked]);
+  // The range is the query's, so a step back, a load and the cases' pages have it: the history entry is replaced in place (as ReportsHome's tab).
+  const setRange = (next: StageRange) => {
+    if (next === range) return;
+    const to = statsPath(query.get(STATS_FROM_PARAM) === 'records' ? 'records' : undefined, next);
+    pageRenamed(new URL(to, location.href).href);
+    window.history.replaceState(null, '', to);
+  };
   const stats = useMemo(() => stageStatsOf(timed), [timed]);
   if (!stats) return null;
   const cases = level >= 1;
   const fewest = level >= 2;
   // A bar for each method's mean solve: CFOP's (with the layers), then Roux's.
   const bars = [false, true].map((roux) => stats.stages.filter((s) => isRouxStage(s.stage) === roux).map((s): StageResult => ({ stage: s.stage, ms: s.share, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: false, notation: '' }))).filter((bar) => bar.length > 0);
-  const total = solves.filter((s) => s.facts?.stages && s.record.penalty !== 'dnf').length;
-  const ranges = [
-    { value: 'all' as const, label: t('stats.all') },
-    ...(['100', '12'] as const).filter((n) => total > Number(n)).map((n) => ({ value: n, label: n, name: t('stats.lastN', { count: n }) })),
-  ];
+  const ranges = stageRanges(staged.length).map((value) => (value === 'all' ? { value, label: t('stats.all') } : { value, label: value, name: t('stats.lastN', { count: value }) }));
   const figures = [
     <Figure key="solves" label={t('stats.solves')} value={String(stats.solves)} />,
     stats.stages.length > 1 && <Figure key="mean" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
@@ -187,7 +174,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   return (
     <Panel title={t('solve.stage.section')} info="stats.stages" icon={STAGES_ICON} className={`min-w-0 ${className}`}
       action={ranges.length > 1 && <Segmented label={t('stats.range')} value={range} onChange={setRange} options={ranges} />}>
-      <div data-ui="StatsStages" className="grid gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-5 xl:grid-rows-none">
+      <div data-ui="StatsStages" className="grid gap-4 lg:grid-cols-2 lg:gap-x-5">
         <div className="min-w-0 space-y-4">
           <Figures fill>{figures}</Figures>
           {stats.stages.length > 1 && (
@@ -204,9 +191,8 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           )}
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
-        {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
-        {/* The cards: two columns, each card down its column (they differ in height); beside the table and the trend from lg; four in a row under them from xl. */}
-        <div className="min-w-0 gap-4 empty:hidden sm:columns-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:columns-1 xl:col-span-full xl:row-span-1 xl:row-start-2 xl:grid xl:grid-cols-4 xl:items-start [&>*]:mb-4 [&>*]:break-inside-avoid xl:[&>*]:mb-0">
+        <div className="min-w-0 space-y-4 empty:hidden">
+          {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
           {stats.cross && (
             <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -225,6 +211,9 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
               </Figures>
             </StageCard>
           )}
+        </div>
+        {/* The kinds with cases: side by side where each has the room for its rows, else one under the other. */}
+        <div className="grid gap-4 empty:hidden lg:col-span-2 lg:grid-cols-3">
           {stats.f2l && (
             <StageCard ui="StatsStages.f2l" title="F2L" mark="f2l1">
               <Figures fill>
@@ -235,7 +224,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                 {stats.f2l.lbl > 0 && <Figure label={t('solve.stage.lbl')} value={pct(stats.f2l.lbl)} />}
                 {stats.f2l.m2l > 0 && <Figure label={t('solve.stage.m2l')} value={pct(stats.f2l.m2l)} />}
               </Figures>
-              {cases ? <CaseList cases={stats.f2l.cases} caseOf={f2lCase} /> : <CasesWaiting />}
+              {cases ? <SlowestCases kind="f2l" cases={stats.f2l.cases} range={range} /> : <CasesWaiting />}
             </StageCard>
           )}
           {stats.oll && (
@@ -244,7 +233,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                 <Figure label={t('solve.stage.skip')} value={pct(stats.oll.skips / stats.oll.met)} />
                 {cases ? <Figure label={t('stats.unseen')} value={String(OLL_IDS.length - stats.oll.seen)} /> : <Figure label={t('stats.unseen')} value={<Waiting />} />}
               </Figures>
-              {cases ? <CaseList cases={stats.oll.cases} caseOf={ollCase} /> : <CasesWaiting />}
+              {cases ? <SlowestCases kind="oll" cases={stats.oll.cases} range={range} /> : <CasesWaiting />}
             </StageCard>
           )}
           {stats.pll && (
@@ -253,7 +242,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                 <Figure label={t('solve.stage.skip')} value={pct(stats.pll.skips / stats.pll.met)} />
                 {cases ? <Figure label={t('stats.unseen')} value={String(PLL_IDS.length - stats.pll.seen)} /> : <Figure label={t('stats.unseen')} value={<Waiting />} />}
               </Figures>
-              {cases ? <CaseList cases={stats.pll.cases} caseOf={pllCase} /> : <CasesWaiting />}
+              {cases ? <SlowestCases kind="pll" cases={stats.pll.cases} range={range} /> : <CasesWaiting />}
             </StageCard>
           )}
         </div>
@@ -262,5 +251,5 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   );
 }
 
-/** The cases' place while they are read: as tall as five rows. */
-const CasesWaiting = () => <div className="flex h-[11.5rem] items-center justify-center"><Loader className="size-5 text-[#43bd89]" /></div>;
+/** The cases' place while they are read: about as tall as five rows. */
+const CasesWaiting = () => <div className="flex h-[22rem] items-center justify-center"><Loader className="size-5 text-[#43bd89]" /></div>;
