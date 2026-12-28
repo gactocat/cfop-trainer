@@ -423,11 +423,16 @@ nothing on this machine from a fault of the app.
   words), amber worth a look and no mistake (`NOTICE_TEXT`: warnings, hints,
   Slow, a figure worse than before, moves not in the algorithm), red a
   mistake, a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted
-  moves), sky recognition (`RECOGNITION_TEXT`). No yellow or orange. Three
+  moves). No other: no yellow, orange or sky. Recognition and execution have
+  none: their words take the grey of their role, and where they are drawn (a
+  case's bar and its squares, the share ring) recognition, waiting, is the
+  fainter grey and execution, moving, the stronger, by their names in `ui.tsx`
+  (`RECOGNITION_FILL`, `EXECUTION_FILL`, `RECOGNITION_ARC`, `EXECUTION_ARC`). Three
   exceptions: the timer's digits, the favourite star, green on buttons and
   links. Bars and dots beside such words take the same colour.
   `scripts/verify-text-colours.mts` fails on any other coloured text class but
-  those it lists with a reason (words on a tinted surface, ...).
+  those it lists with a reason (words on a tinted surface, ...), and on a fill
+  or arc of recognition's or execution's outside those names.
 - Words have four sizes by their role, the same at every width, theme tokens
   too. In doubt, ask in this order: does it go with something else (a date, a
   unit, a tick, a table's head and small figures, a second line under a name,
