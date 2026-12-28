@@ -1,0 +1,26 @@
+{
+  "smart-cube": {
+    "headline": ["Cronometra con tu", "cubo inteligente"],
+    "explain": ["Conéctalo y gira. El cronómetro y el", "análisis arrancan con tu primer giro."]
+  },
+  "stages": {
+    "headline": ["Descubre dónde", "pierdes tiempo"],
+    "explain": ["Con un cubo inteligente: cada etapa, de", "Cross a PLL, y la repetición en 3D."]
+  },
+  "stats": {
+    "headline": ["Mira tu progreso", "en números"],
+    "explain": ["Mejores marcas, promedios y práctica", "diaria, todo en una sola página."]
+  },
+  "algorithms": {
+    "headline": ["Aprende", "algoritmos en 3D"],
+    "explain": ["Los 119 casos de F2L, OLL y PLL. Míralos", "giro a giro y luego practícalos."]
+  },
+  "random": {
+    "headline": ["Practica casos", "al azar"],
+    "explain": ["Elige tus casos y entrena el", "reconocimiento, sin cubo inteligente."]
+  },
+  "cases": {
+    "headline": ["Cada caso,", "a tu ritmo"],
+    "explain": ["Con etiquetas como “Aprendiendo” y", "“Aprendido”, y Best y ao5 de cada caso."]
+  }
+}

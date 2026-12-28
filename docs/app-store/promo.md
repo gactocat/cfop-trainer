@@ -1,28 +1,54 @@
 # App Store promotional images
 
-`scripts/store-promo.mts` sets the plain screenshots (`screenshots/`, made by
-`scripts/store-screenshots.mts`) in a drawn frame under a headline and an
-explanation. Status: three looks to choose from; the chosen one is not
-decided, and nothing is uploaded.
+A headline, an explanation and the app's screen in a drawn frame, on the dark
+share image's backdrop: its colour and the cube's colours washed into it, read
+from `src/lib/share-image/backdrop.ts` by both. The washes are centred on the
+edges between the images and go on from one to the next, so side by side the
+six are one picture. Six images, three devices, nine languages: 162. Which
+folder goes where in App Store Connect is in
+[README.md](README.md#screenshots) and, step by step, in
+[submit-1.1.md](submit-1.1.md).
 
 ```bash
-node scripts/store-promo.mts --look a            # every language and device that has words
-node scripts/store-promo.mts --look a,b,c --locale ja --device iphone-63 --out <folder>
+npm run store:images -- --out <folder>                # all of it: screenshots, images, check, contact sheets
+npm run store:images -- --out <folder> --keep-shots   # only words or layout changed
+node --import ./scripts/register-src-alias.mjs scripts/verify-store-images.mts <folder>/final   # the check alone
 ```
 
-It writes `promo/<locale>/<device>/` in the exact sizes, RGB without alpha.
-Run it again after new screenshots. Needs Playwright's Chromium and ffmpeg.
+All of it took 45 minutes on a Mac mini (M4) on December 28, 2026: 1 to build
+the app, 42 for the 162 screens, 2 for the images and the check. The app is
+installed once for each device, which with the first language takes 1 to 2
+minutes; each language after it starts in 4 seconds, on the iPad in 14. With
+`--keep-shots` it is 2 minutes.
 
 - Words: `promo-text/<locale>.json`, a string a line. Lines are broken by hand
-  and never by the browser; the script fails on one that does not fit. A new
-  language needs its words here and its plain screenshots (`LOCALES` in
-  `store-screenshots.mts` has English and Japanese so far).
-- Looks: `a` dark, the icon's cube behind the phone, seen from the next side in
-  each image; `b` light, the practice calendar's squares and green words; `c`
-  one colour an image.
-- Fonts: Geist and Noto Sans JP, SC, TC and Thai, from google/fonts at one
-  commit with their hashes checked, all under the SIL OFL 1.1. They are kept in
-  `node_modules/.cache/store-promo-fonts`, not in Git.
+  and never by the browser. All headlines of a language have one size, the
+  largest its longest line fits in, so shorten a long line rather than make all
+  six smaller; the check fails below 93 % of the full size. Label names are the
+  app's (`labels.learning`, `labels.learned`), the rest follows `metadata/`.
+  What stays English is in [i18n.md](../i18n.md).
+- Not in the words: the cube's trademark, the makers of smart cubes, ranks,
+  prices, other platforms. CI runs `verify-store-images.mts --words`.
+- Layout: `scripts/store-promo-layout.mts`. The app's screen is made smaller
+  once, to the exact size, so its text stays sharp. Its width in the frame also
+  says where the bottom edge cuts it. When the app's spacing changed and the
+  check finds a line of words cut there, change that width a little.
+- Glows: `GLOW` is how much stronger they are than the share image's. The
+  explanation is light enough to read over the brightest of them; the check
+  measures its contrast.
+- The images are not in Git: they are 249 MB, and en-US and ja alone 57 MB.
+
+## Fonts
+
+Geist, and Noto Sans JP, SC, TC and Thai, from google/fonts at one commit with
+their hashes checked. They are downloaded once to
+`node_modules/.cache/store-promo-fonts`. Each language has the Noto of its own
+country, and the check asks Chromium which font drew each letter, so no
+Japanese form gets into a Chinese image and no letter comes from the Mac's
+fonts. All are under the
+[SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/),
+which allows commercial use and says that it does not apply to documents made
+with the fonts, so the images need no notice.
 
 ## Apple's rules, read on December 28, 2026
 
@@ -42,6 +68,5 @@ Run it again after new screenshots. Needs Playwright's Chromium and ffmpeg.
   no buttons, camera or Dynamic Island, so it is no picture of an Apple product.
 
 The makers of smart cubes are trademarks of others, so the explanation without
-their names (`explain`) is the safer one and the default; `--names` uses
-`explainNames`. No rule forbids naming compatible hardware, and the store
-description already does.
+their names is the safer one, and the owner chose it. No rule forbids naming
+compatible hardware, and the store description already does.

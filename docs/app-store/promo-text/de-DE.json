@@ -1,0 +1,26 @@
+{
+  "smart-cube": {
+    "headline": ["Zeiten stoppen", "mit Smart Cube"],
+    "explain": ["Verbinden und einfach drehen. Timer und", "Analyse starten mit deinem ersten Zug."]
+  },
+  "stages": {
+    "headline": ["Sieh, wo deine", "Zeit bleibt"],
+    "explain": ["Mit Smart Cube: jeder Abschnitt von Cross", "bis PLL, und der Solve noch einmal in 3D."]
+  },
+  "stats": {
+    "headline": ["Dein Fortschritt", "in Zahlen"],
+    "explain": ["Rekorde, Durchschnitte und Aktivität", "Tag für Tag, alles auf einer Seite."]
+  },
+  "algorithms": {
+    "headline": ["Algorithmen", "in 3D lernen"],
+    "explain": ["Alle 119 Fälle von F2L, OLL und PLL.", "Zug für Zug ansehen, dann gleich üben."]
+  },
+  "random": {
+    "headline": ["Fälle zufällig", "trainieren"],
+    "explain": ["Wähl deine Fälle und trainiere das", "Erkennen. Auch ohne Smart Cube."]
+  },
+  "cases": {
+    "headline": ["Jeder Fall", "in deinem Tempo"],
+    "explain": ["Mit Labels wie „Lerne ich“ und „Kann ich“,", "dazu Best und ao5 für jeden Fall."]
+  }
+}

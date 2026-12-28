@@ -1,0 +1,26 @@
+{
+  "smart-cube": {
+    "headline": ["Bấm giờ bằng", "smart cube"],
+    "explain": ["Kết nối rồi cứ xoay. Bấm giờ và phân tích", "bắt đầu ngay từ bước xoay đầu tiên."]
+  },
+  "stages": {
+    "headline": ["Biết ngay mình", "chậm ở đâu"],
+    "explain": ["Với smart cube: từng giai đoạn từ Cross", "đến PLL, và xem lại lượt giải trên cube 3D."]
+  },
+  "stats": {
+    "headline": ["Thấy rõ tiến bộ", "qua con số"],
+    "explain": ["Kỷ lục cá nhân, trung bình và luyện tập", "mỗi ngày, tất cả trên một trang."]
+  },
+  "algorithms": {
+    "headline": ["Học công thức", "trên cube 3D"],
+    "explain": ["Đủ 119 trường hợp F2L, OLL và PLL.", "Xem từng bước rồi luyện ngay."]
+  },
+  "random": {
+    "headline": ["Luyện tập", "ngẫu nhiên"],
+    "explain": ["Chọn trường hợp bạn muốn và luyện", "nhận diện. Không cần smart cube."]
+  },
+  "cases": {
+    "headline": ["Mọi trường hợp,", "theo nhịp của bạn"],
+    "explain": ["Gắn nhãn “Đang học”, “Đã thuộc”, và xem", "Best, ao5 của từng trường hợp."]
+  }
+}

@@ -20,7 +20,8 @@
     "ios:resolve": "xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App -scmProvider system",
     "ios:open": "npm run ios:resolve && cap open ios",
     "ios:run": "npm run ios:sync && cap run ios",
-    "ios:build": "npm run ios:sync && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData build"
+    "ios:build": "npm run ios:sync && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData build",
+    "store:images": "node --import ./scripts/register-src-alias.mjs scripts/store-images.mts"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",

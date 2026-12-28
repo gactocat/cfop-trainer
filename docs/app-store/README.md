@@ -25,8 +25,6 @@ Version 1.1 (build 8) is prepared for submission: the owner's steps are in
 - Release option: automatically after approval
 - Owner reports completing the EU declaration as a non-trader
 
-Promotional images around the screenshots: [promo.md](promo.md).
-
 [App Store Connect](https://appstoreconnect.apple.com/apps/6814041928/distribution)
 
 ## Uploaded material
@@ -155,8 +153,10 @@ changed by this preparation. The owner's steps are in
   password is entered only in App Store Connect.
 - `review-reply-1.0-build7.md`: the reply to the rejection, in Japanese. It
   does not claim a confirmed cause.
-- `screenshots/`: six screenshots per locale and size, taken on iOS 27.2
-  simulators with fictional data by `scripts/store-screenshots.mts` (see
+- `promo-text/`: the headlines and explanations of the promotional images, a
+  file per locale ([promo.md](promo.md)).
+- `screenshots/`: the plain screenshots under them, en-US and ja, taken on iOS
+  27.2 simulators with fictional data by `scripts/store-screenshots.mts` (see
   below).
 
 ### Screenshots
@@ -169,46 +169,59 @@ outer display) and 2007 x 2853 or 2853 x 2007 (the inner display), up to 10
 images; Apple's screenshot specifications list both displays without saying
 which is preferred, and they become required in April 2027 for apps built
 with the iOS 27.1 SDK or later. The inner display's set is kept, which shows
-the app larger; 1.0 had one of the outer display too. Folders:
+the app larger; 1.0 had one of the outer display too.
 
-| Folder | Device | Pixels |
+From 1.1 the store gets promotional images: a headline and an explanation over
+the app's screen in a frame, in nine languages, 162 images. They are not in
+Git (their size is in [promo.md](promo.md)); on the owner's Mac they are in
+`~/Library/Caches/cfop-trainer-private/store-promo/final/`:
+
+| Folder | Slot in App Store Connect | Pixels |
 | --- | --- | --- |
-| `screenshots/<locale>/iphone-63/` | iPhone 18 Pro, Dynamic Island medium (required) | 1206 x 2622 |
-| `screenshots/<locale>/iphone-duo-inner/` | iPhone Duo, open (inner display, portrait) | 2007 x 2853 |
-| `screenshots/<locale>/ipad-13/` | iPad Pro 13-inch (M5), iPad 13-inch (required) | 2064 x 2752 |
+| `final/<locale>/iphone-63/` | iPhone with Dynamic Island (medium display), required | 1206 x 2622 |
+| `final/<locale>/iphone-duo-inner/` | iPhone Duo | 2007 x 2853 |
+| `final/<locale>/ipad-13/` | iPad 13-inch, required | 2064 x 2752 |
 
-Locales are `en-US` and `ja`; the store shows the English ones in the seven
-other languages. Each folder has, in the store's order (a search shows the
-first three):
+`<locale>` is the folder's name in `metadata/`: `en-US` English (U.S.), `ja`
+Japanese, `de-DE` German, `es-MX` Spanish (Mexico), `fr-FR` French, `vi`
+Vietnamese, `th` Thai, `zh-Hans` Chinese (Simplified), `zh-Hant` Chinese
+(Traditional). Each folder has `01.png` to `06.png`, in the store's order (a
+search shows the first three):
 
-| File | Screen | Why |
-| --- | --- | --- |
-| `01-result` | a solve timed by a smart cube: its time, a personal best, over the replay | new in 1.1, and what the app is for at a glance |
-| `02-stages` | the same solve where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
-| `03-stats` | Stats | new in 1.1 |
-| `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
-| `05-list` | the PLL list, with labels and best times | labels are new in 1.1 |
-| `06-practice` | PLL Random, a case set up, with Connect for a smart cube | random practice is one of the main uses, and no other image shows it |
+| Image | Plain screenshot | Screen | Why |
+| --- | --- | --- | --- |
+| `01` | `01-result` | a solve timed by a smart cube: its time, a personal best, over the replay | new in 1.1, and what the app is for at a glance |
+| `02` | `02-stages` | the same solve where OLL begins, with the time, moves and pace of every stage | new in 1.1: the replay follows the stages, fewer moves are pointed out |
+| `03` | `03-stats` | Stats: the personal best and the practice by day, on iPad the charts too | new in 1.1, and among the three a search shows |
+| `04` | `04-case` | T Perm, its algorithm stopped halfway on the 3D cube | the algorithms, and the 3D cube's new look |
+| `05` | `06-practice` | PLL Random, a case set up, with Connect for a smart cube | random practice is one of the main uses, and needs no smart cube |
+| `06` | `05-list` | the PLL list, with labels and best times | labels are new in 1.1 |
 
 No smart cube can be connected in the simulator, so the cubes 1.1 adds are
 not shown by name: the first two images are of a solve one timed.
 
-To take all of them again (after a change to the look, or for a new version),
+To make all of them again (after a change to the look, or for a new version),
 on a Mac with Xcode, `ffmpeg` and `axe`, with the settings of `.env.local` a
 store build has:
 
 ```bash
-node --import ./scripts/register-src-alias.mjs scripts/store-screenshots.mts --sheets <folder>
+npm run store:images -- --out ~/Library/Caches/cfop-trainer-private/store-promo
 ```
 
-It builds the app, invents the records, makes a simulator for each device and
-language, takes the shots, checks their size and that they have no alpha
-channel (which App Store Connect rejects), and deletes the simulators and
-the build; `--sheets` adds a contact sheet per device and language. `--app`,
-`--device`, `--locale` and `--only` take fewer (the script's head explains
-them). The steps are found by the parts' `data-ui` names and the page is
+`scripts/store-images.mts` runs the three steps: `store-screenshots.mts` builds
+the app, invents the records, and for each device makes a simulator, installs
+the app once and takes the screens in every language; `store-promo.mts` sets
+them under their words; `verify-store-images.mts` checks that all 162 are
+there in the exact size without an alpha channel (which App Store Connect
+rejects), that no line of words runs out of its place and no headline has over
+two lines. It also makes contact sheets (`sheets/`). `--app` takes a build made
+before, and `--keep-shots` the screenshots, when only words or layout changed.
+The steps in the app are found by the parts' `data-ui` names and the page is
 scrolled so that no line of words is cut at the bottom, so new spacing needs
 no change there; look at every image at full size all the same.
+
+`store-screenshots.mts` alone, without options, takes the plain ones of
+`screenshots/` again (en-US and ja).
 
 They are in the light appearance: the sticker colours and the green controls
 read best on white, the cards and their outlines stay distinct at thumbnail

@@ -40,6 +40,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-x-cross-zbll.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-algorithm-presets.mts
       - run: node scripts/verify-store-listing.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-store-images.mts --words
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-shown-time.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-flat-cube.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-stage-algorithm.mts

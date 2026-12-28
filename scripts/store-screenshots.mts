@@ -2,9 +2,11 @@
 // node --import ./scripts/register-src-alias.mjs scripts/store-screenshots.mts [options]
 //
 // Takes every App Store screenshot again (docs/app-store/screenshots), after
-// the look changed or for a new version: the app built as for the store, in
-// simulators made for it and deleted after, one at a time, each with the same
-// invented records (below: nobody's) and a clean status bar.
+// the look changed or for a new version: the app built as for the store, in a
+// simulator made for each device and deleted after, one at a time, with the same
+// invented records (below: nobody's) and a clean status bar. The simulator is
+// started and the app installed once; between two languages only the language
+// and the records change.
 //
 // The app is not changed for it. A copy of the built App.app gets, in its web
 // files, a page that writes the records where the app keeps a guest's, and a
@@ -14,7 +16,8 @@
 //
 // Options:
 //   --app <App.app>   a Release build for the simulator made before; else one is built (npm run ios:sync, xcodebuild)
-//   --locale <l>      one of en-US, ja        --device <d>   one folder of DEVICES
+//   --locale <l,...>  some of LOCALES, or all (the default: those kept in the repository, en-US and ja)
+//   --device <d>      one folder of DEVICES
 //   --only <text>     the shots whose name has it          --out <folder>   instead of docs/app-store/screenshots
 //   --sheets <folder> a contact sheet per device and language there
 //   --wait <command>  run before each heavy step (the build, each simulator), to wait for a free machine
@@ -42,13 +45,27 @@ const BUILT = 'ios/DerivedData/store-screenshots';
 
 // --- The devices App Store Connect has a place for, and the languages with images of their own
 
-interface Device { folder: string; type: string; width: number; height: number; /** The display to take, where there are two. */ display?: string; open?: true; /** How far down the Dynamic Island's middle is, px. */ island?: number }
+interface Device { folder: string; type: string; width: number; height: number; /** The display to take, where there are two. */ display?: string; open?: true; /** How far down the Dynamic Island's middle is, px. */ island?: number; /** Where the bar's time is: width, height, left, top. */ clock: string }
 const DEVICES: Device[] = [
-  { folder: 'iphone-63', type: 'iPhone 18 Pro', width: 1206, height: 2622, island: 95 },
-  { folder: 'iphone-duo-inner', type: 'iPhone Duo', width: 2007, height: 2853, display: '3', open: true },
-  { folder: 'ipad-13', type: 'iPad Pro 13-inch (M5)', width: 2064, height: 2752 },
+  { folder: 'iphone-63', type: 'iPhone 18 Pro', width: 1206, height: 2622, island: 95, clock: '110:50:190:72' },
+  { folder: 'iphone-duo-inner', type: 'iPhone Duo', width: 2007, height: 2853, display: '3', open: true, clock: '110:50:1652:118' },
+  { folder: 'ipad-13', type: 'iPad Pro 13-inch (M5)', width: 2064, height: 2752, clock: '60:30:48:18' },
 ];
-const LOCALES: Record<string, { app: string; system: string }> = { 'en-US': { app: 'en', system: 'en_US' }, ja: { app: 'ja', system: 'ja_JP' } };
+/** The listing's languages (docs/app-store/metadata): the app's own, and the system's language and region. */
+const LOCALES: Record<string, { app: string; language: string; region: string }> = {
+  'en-US': { app: 'en', language: 'en-US', region: 'en_US' },
+  ja: { app: 'ja', language: 'ja-JP', region: 'ja_JP' },
+  'de-DE': { app: 'de', language: 'de-DE', region: 'de_DE' },
+  'es-MX': { app: 'es', language: 'es-MX', region: 'es_MX' },
+  'fr-FR': { app: 'fr', language: 'fr-FR', region: 'fr_FR' },
+  vi: { app: 'vi', language: 'vi-VN', region: 'vi_VN' },
+  th: { app: 'th', language: 'th-TH', region: 'th_TH' },
+  'zh-Hans': { app: 'zh-Hans', language: 'zh-Hans-CN', region: 'zh_CN' },
+  'zh-Hant': { app: 'zh-Hant', language: 'zh-Hant-TW', region: 'zh_TW' },
+};
+const asked = (option('--locale') ?? 'en-US,ja').split(',');
+const locales = asked[0] === 'all' ? Object.keys(LOCALES) : asked;
+for (const locale of locales) assert.ok(LOCALES[locale], `--locale ${locale}: not one of ${Object.keys(LOCALES)}`);
 
 // --- The shots, in the order the store shows them
 
@@ -84,6 +101,9 @@ const SHOTS: Shot[] = [
       await press('[data-ui="SolveStages"] [role="rowgroup"] > :nth-child(6) [data-press-up]');
       // On an iPad to the page's end, past the figures over the table.
       await end('[data-ui="SolveStages"]', device === 'ipad-13' ? 200 : 30);
+      // The stages' panel begins right under the replay, which stays in view: no row of figures between them without its names.
+      const panel = (await see('[data-ui="SolveStages"]')).closest('[data-ui="Panel"]')!;
+      window.scrollBy({ top: panel.getBoundingClientRect().top - (await see('[data-ui="ReplayCube"]')).getBoundingClientRect().bottom - 12, behavior: 'instant' });
     },
   },
   { name: '03-stats', path: '/stats' },
@@ -332,7 +352,7 @@ function prepare(app: string, to: string): string {
 interface Sim { id: string; device: Device }
 let running: Sim | null = null;
 
-async function boot(device: Device, app: string, locale: string): Promise<Sim> {
+async function boot(device: Device, app: string): Promise<Sim> {
   const { runtimes } = JSON.parse(simctl('list', 'runtimes', '-j')) as { runtimes: { identifier: string; isAvailable: boolean; version: string; supportedDeviceTypes: { name: string; identifier: string }[] }[] };
   const runtime = runtimes.filter((r) => r.isAvailable && r.supportedDeviceTypes.some((t) => t.name.startsWith(device.type)))
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
@@ -343,9 +363,6 @@ async function boot(device: Device, app: string, locale: string): Promise<Sim> {
   const preferences = join(homedir(), 'Library/Developer/CoreSimulator/Devices', id, 'data/Library/Preferences');
   mkdirSync(preferences, { recursive: true });
   const plist = (name: string, dict: string) => writeFileSync(join(preferences, name), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>${dict}</dict></plist>`);
-  // The system in the shots' language too: the iPad's bar has the date.
-  const system = LOCALES[locale].system;
-  plist('.GlobalPreferences.plist', `<key>AppleLanguages</key><array><string>${system.replace('_', '-')}</string></array><key>AppleLocale</key><string>${system}</string>`);
   // The iPad's Full Screen Apps (Settings, Multitasking & Gestures): no window's corner to pull over the page.
   if (device.type.startsWith('iPad')) plist('com.apple.springboard.plist', '<key>SBChamoisWindowingEnabled</key><false/><key>SBMedusaMultitaskingEnabled</key><false/>');
   simctl('boot', id);
@@ -355,6 +372,16 @@ async function boot(device: Device, app: string, locale: string): Promise<Sim> {
     '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', ...(device.type.startsWith('iPad') ? [] : ['--cellularMode', 'active', '--cellularBars', '4', '--operatorName', '']));
   simctl('install', id, app);
   return running;
+}
+
+/** The system in the shots' language too: the iPad's bar has the date, which its home screen writes and reads the language for only as it starts. */
+async function speak({ id, device }: Sim, locale: string) {
+  const { language, region } = LOCALES[locale];
+  simctl('spawn', id, 'defaults', 'write', '-g', 'AppleLanguages', '-array', language);
+  simctl('spawn', id, 'defaults', 'write', '-g', 'AppleLocale', region);
+  if (!device.type.startsWith('iPad')) return;
+  simctl('spawn', id, 'launchctl', 'kickstart', '-k', 'user/501/com.apple.SpringBoard');
+  await pause(8000);
 }
 
 /** Opens iPhone Duo and stands it upright: it opens lying on its side, and does not always turn when first told. */
@@ -396,11 +423,14 @@ async function take({ id, device }: Sim, file: string) {
   const raw = `${file}.raw.png`;
   for (let tries = 0; ; tries++) {
     simctl('io', id, 'screenshot', '--type=png', '--mask=ignored', ...(device.display ? [`--display=${device.display}`] : []), raw);
-    if (!device.island) break;
+    /** The darkest and the lightest there, 0 to 255. */
+    const range = (crop: string) => { const grey = execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-vf', `crop=${crop}`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']); return [Math.min(...grey), Math.max(...grey)]; };
     // An empty Dynamic Island is not in a screenshot, but for some seconds after a launch it can be: black, at the top's middle.
-    const middle = execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-vf', `crop=2:2:${device.width / 2 - 1}:${device.island}`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
-    if (middle[0] > 128) break;
-    assert.ok(tries < 20, `${file}: the Dynamic Island stays in the picture`);
+    const island = !!device.island && range(`2:2:${device.width / 2 - 1}:${device.island}`)[0] <= 128;
+    // And after the home screen started again the bar is empty for a while: the time dark on white.
+    const [dark, light] = range(device.clock);
+    if (!island && dark < 80 && light > 200) break;
+    assert.ok(tries < 40, `${file}: ${island ? 'the Dynamic Island stays in the picture' : 'no time in the bar'}`);
     await pause(1000);
   }
   // App Store Connect takes no alpha channel. The simulator leaves a black speck of 3 px in the iPhones' top left corner: covered with what is beside it.
@@ -433,19 +463,25 @@ process.on('SIGTERM', () => process.exit(143));
 const shots = SHOTS.filter((s) => s.name.includes(option('--only') ?? ''));
 const app = prepare(built ?? buildApp(), temporary);
 for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d.folder))) {
-  for (const locale of Object.keys(LOCALES).filter((l) => l === (option('--locale') ?? l))) {
-    wait();
-    const sim = await boot(device, app, locale);
+  wait();
+  const started = Date.now();
+  const sim = await boot(device, app);
+  console.log(`${device.folder}: started and installed in ${Math.round((Date.now() - started) / 1000)} s`);
+  for (const [nth, locale] of locales.entries()) {
+    const from = Date.now();
+    await speak(sim, locale);
     await open(sim, '/store-shots', `${locale}/${device.folder}/seed`);
+    console.log(`${device.folder} ${locale}: language and records in ${Math.round((Date.now() - from) / 1000)} s`);
     // Only now: just booted, the simulator is too busy to follow its hinge.
-    if (device.open) await unfold(sim);
+    if (device.open && nth === 0) await unfold(sim);
     const folder = join(OUT, locale, device.folder);
     mkdirSync(folder, { recursive: true });
     for (const shot of shots) {
       const file = join(folder, `${shot.name}.png`);
+      const from = Date.now();
       await open(sim, shot.path, `${locale}/${device.folder}/${shot.name}`);
       await take(sim, file);
-      console.log(`${file} (${(statSync(file).size / 1000).toFixed(0)} KB)`);
+      console.log(`${file} (${(statSync(file).size / 1000).toFixed(0)} KB, ${Math.round((Date.now() - from) / 1000)} s)`);
     }
     // A whole set taken: those of an earlier one go.
     if (!option('--only')) for (const name of readdirSync(folder)) if (name.endsWith('.png') && !shots.some((s) => `${s.name}.png` === name)) rmSync(join(folder, name));
@@ -455,7 +491,8 @@ for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d
       sheet(readdirSync(folder).filter((name) => name.endsWith('.png')).sort().map((name) => join(folder, name)), to);
       console.log(to);
     }
-    clean();
   }
+  clean();
+  console.log(`${device.folder}: ${locales.length} languages in ${Math.round((Date.now() - started) / 1000)} s`);
 }
 assert.ok(existsSync(OUT));
