@@ -7,6 +7,7 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
 ## 仕組みの要約
 
 - Web (cfop.app) の Apple: Supabase の `signInWithOAuth` で Apple のページへ移り、Supabase の callback を通って `https://cfop.app/account` に戻ります。
+- 戻ったあとの `/account`: トップページにアカウントのダイアログを重ねた画面です。ログインが済んでダイアログが閉じると (自分で閉じたときも)、アドレスはその場でトップページのもの (`/`、日本語なら `/ja`) に変わります。読み込み直しても、ダイアログはもう開きません。
 - Web (cfop.app) の Google: Supabase を通らず、Google のページから `https://cfop.app/auth/google` に直接戻ります (2026-12-28 から)。`NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` で決まります。くわしくは「Google の戻り先を cfop.app にする」を見てください。
 - iOS アプリ: アプリの中でサインインし、受け取った ID トークンを Supabase の `signInWithIdToken` に渡します。
   - Apple は iOS の Sign in with Apple のシート (AuthenticationServices) を使います。
@@ -183,7 +184,7 @@ Supabase を通る前の方法に戻すときは、次の順に行います。�
 - ID トークンは戻った URL の `#` の後ろに入ります。`<head>` の最初のスクリプト (`src/lib/google-return.ts`) が、ほかのどのスクリプトよりも先に URL から取り除きます。送る先は Supabase だけです。
 - `state` と nonce は毎回作る乱数で、そのタブの sessionStorage に置き、10 分で切れ、一度しか使えません。`state` が合わないと、Supabase には何も送りません。Google には nonce の SHA-256 を、Supabase には元の値を渡します。
 - sessionStorage に書けないブラウザーでは確かめようがないので、Google へは移らず、アカウントの画面に「ログインできませんでした」と出します。ボタンはもう一度押せます。
-- 戻ってから失敗したときは、どの場合も `/account` で「ログインできませんでした」と出ます。接続がなくてページが開けないときは、Service Worker がトップページを開いて同じことを伝えます。
+- 戻ってから失敗したときは、どの場合も `/account` で「ログインできませんでした」と出ます。ダイアログを閉じると、アドレスはトップページのものに変わります。接続がなくてページが開けないときは、Service Worker がトップページを開いて同じことを伝えます。
 
 同じ人が同じアカウントになる理由: Supabase の Auth は、どちらの方法でも Google の ID トークンを同じように読み、同じ処理 (`createAccountFromExternalIdentity`) でユーザーを決めます。まず Google の利用者 ID (`sub`) で探し、なければ確認済みのメールアドレスが同じユーザーにつなぎます。セッションに残るログインの方法 (`oauth`) と時刻も同じなので、削除の前の確認も同じように通ります。
 
@@ -209,7 +210,7 @@ Supabase を通る前の方法に戻すときは、次の順に行います。�
 設定が終わったら、次の順に確かめます。
 
 1. Web: cfop.app の「設定」→「アカウント」に 2 つのボタンが出ること。
-2. Web: 「Google でログイン」を押し、Google のアカウントを選ぶと cfop.app に戻り、ダイアログが閉じてログインした状態になること。「Apple でサインイン」も同じ。
+2. Web: 「Google でログイン」を押し、Google のアカウントを選ぶと cfop.app に戻り、ダイアログが閉じてログインした状態になること。そのあと読み込み直しても、ダイアログが開かないこと。「Apple でサインイン」も同じ。
    - Google のページに `「CFOP Trainer」に移動` と出ること。
 3. Web: 今のメールとパスワードのアカウントと同じアドレスの Google でログインすると、同じ記録と設定が見えること (同じアカウント)。
 4. アプリ: 実機で「Apple でサインイン」を押すと Apple のシートが出て、Face ID などで続けるとログインすること。「Google でログイン」は「"CFOP Trainer" がサインインのために "google.com" を使用しようとしています」の確認のあと Google のページが開き、選ぶとアプリに戻ってログインすること。

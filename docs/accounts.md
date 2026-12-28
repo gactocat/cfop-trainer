@@ -110,6 +110,17 @@ confirmation/reset email links using `{{ .ConfirmationURL }}`. The app passes
 page for confirmation and password recovery. Normal sign-in opens from Account
 in the settings on the top page (the header's back button leads there).
 
+`/account` opens the dialog once. When the dialog closes, by hand, by itself
+after a sign-in or by a link in it, the address becomes the top page's own in
+the language shown (`/`, `/ja`), in place: the same history entry, no request,
+nothing drawn again (`AppDialogs.tsx`). So a reload, a restored tab or going
+away and back does not open it again. While it is open the address stays
+`/account`, and a reload keeps the dialog: a password recovery, a new
+account's start, a failed sign-in. Closed before the session is known, only
+the path changes, as Supabase still has to read what follows the `#`. Page
+views count both, `/account` and then the top page. The iOS app has no such
+address and leaves it alone.
+
 See [password authentication](https://supabase.com/docs/guides/auth/passwords)
 and [redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls).
 

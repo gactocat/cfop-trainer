@@ -112,7 +112,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
   const said: string[] = [];
   const errors: string[] = [];
   const elsewhere: string[] = [];
-  const supabase = { refuse: false, down: false, delay: 0, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
+  const supabase = { refuse: false, down: false, delay: 0, userDelay: 0, idTokens: [] as Record<string, unknown>[], deleted: [] as string[], deletions: [] as number[], rows: new Map<string, { data: Record<string, string>; revision: number }>([[OLD.id, { data: {}, revision: 3 }], [ALONE.id, { data: {}, revision: 2 }]]) };
   const json = (route: Route, value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   const whoOf = (authorization: string | undefined) => {
     const claims = authorization?.split('.')[1];
@@ -146,6 +146,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
       supabase.deletions.push(answer.status);
       return { status: answer.status, body: await answer.text() };
     }
+    if (pathname.endsWith('/auth/v1/user') && supabase.userDelay) await new Promise((resolve) => setTimeout(resolve, supabase.userDelay));
     if (pathname.startsWith('/auth/')) return json(pathname.endsWith('/user') ? who?.user : {});
     if (!who) return json({ code: '42501', message: 'permission denied' }, 401);
     if (pathname.endsWith('/is_developer')) return json(false);
@@ -365,6 +366,32 @@ const sessionAddress = (who: Person, type = '') => {
   return `${BASE}/account#access_token=${access_token}&refresh_token=${refresh_token}&expires_in=${expires_in}&expires_at=${expires_at}&token_type=bearer${type && `&type=${type}`}`;
 };
 
+/** A device analytics counts, and what its pages send, as they send it. */
+async function withAnalytics(d: Device) {
+  await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }); });
+  // What the page sends, as it sends it: a beacon's body is not in the browser's word of a request.
+  const bodies: { url: string; body: string }[] = [];
+  await d.context.exposeFunction('sentBody', (url: string, body: string) => { bodies.push({ url, body }); });
+  await d.context.addInitScript(() => {
+    const tell = async (url: unknown, body: unknown) => {
+      if (body === undefined || body === null) return;
+      const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer());
+      let text = '';
+      for (const byte of bytes) text += String.fromCharCode(byte);
+      void (window as unknown as { sentBody: (url: string, body: string) => void }).sentBody(String(url), btoa(text));
+    };
+    const { fetch: ask } = window;
+    window.fetch = (input, init) => { void tell(input instanceof Request ? input.url : input, init?.body); return ask(input, init); };
+    const beacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (url, body) => { void tell(url, body); return beacon(url, body); };
+    const { open, send } = XMLHttpRequest.prototype;
+    const urls = new WeakMap<XMLHttpRequest, unknown>();
+    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, ...rest: unknown[]) { urls.set(this, rest[1]); return (open as (...all: unknown[]) => void).apply(this, rest); };
+    XMLHttpRequest.prototype.send = function (body) { void tell(urls.get(this), body); send.call(this, body); };
+  });
+  return bodies;
+}
+
 /** /account is the top page's address once its dialog has closed (docs/accounts.md). */
 const addressCases: Record<string, Case> = {
   async 'the address: closed by hand'(browser) {
@@ -441,6 +468,37 @@ const addressCases: Record<string, Case> = {
     await d.page.reload();
     await choice.click();
     await staysClosed(d);
+    await d.context.close();
+  },
+  async 'the address: closed before the session in it is read, with analytics on'(browser) {
+    const d = await device(browser, { seen: true });
+    const bodies = await withAnalytics(d);
+    d.supabase.userDelay = 2500;
+    const address = sessionAddress(OLD).replace(BASE, LIVE);
+    const token = new URLSearchParams(new URL(address).hash.slice(1)).get('access_token')!;
+    await d.page.goto(address);
+    await shown(d.page).waitFor();
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForURL((url) => url.pathname === '/');
+    assert.ok(d.page.url().includes(token), 'Supabase has it still to read');
+    await signedIn(d, OLD);
+    // Supabase leaves the '#' itself.
+    await d.page.waitForURL((url) => url.pathname === '/' && !url.hash);
+    await noDialog(d.page);
+    const all = () => [...d.sent, ...bodies.map(({ url, body }) => ({ url, headers: '', body: Buffer.from(body, 'base64') }))];
+    for (const end = Date.now() + 25_000; !all().some(({ url, body }) => url.includes('posthog.com') && readings(body).some((text) => text.includes('$snapshot')));) {
+      assert.ok(Date.now() < end, 'PostHog\'s stand-in got no recording, so this proves nothing');
+      await d.page.mouse.move(100 + Date.now() % 90, 300);
+      await d.page.waitForTimeout(250);
+    }
+    await d.page.goto('about:blank');
+    await d.page.waitForTimeout(500);
+    // Web Analytics' stand-in also says where it was loaded, which the real one does not.
+    const analytics = all().filter(({ url, body }) => (url.includes('posthog.com') || url.includes('/_vercel/')) && !body.toString().startsWith('{"loaded"'));
+    const says = (words: string) => analytics.some(({ body }) => readings(body).some((text) => text.includes(words)));
+    assert.ok(says('$pageview') && says('"view"'), 'both told of the pages');
+    assert.deepEqual(analytics.filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
+    assert.deepEqual([d.errors, d.elsewhere], [[], []]);
     await d.context.close();
   },
   async 'the address: a link in the dialog'(browser) {
@@ -667,27 +725,7 @@ const cases: Record<string, Case> = {
   ...Object.fromEntries(LOCALES.map((locale) => [`in ${locale}, dark and light`, inLanguage(locale)])),
   async 'the ID token goes to Supabase alone, with analytics on'(browser) {
     const d = await device(browser, { seen: true });
-    await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }); });
-    // What the page sends, as it sends it: a beacon's body is not in the browser's word of a request.
-    const bodies: { url: string; body: string }[] = [];
-    await d.context.exposeFunction('sentBody', (url: string, body: string) => { bodies.push({ url, body }); });
-    await d.context.addInitScript(() => {
-      const tell = async (url: unknown, body: unknown) => {
-        if (body === undefined || body === null) return;
-        const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer());
-        let text = '';
-        for (const byte of bytes) text += String.fromCharCode(byte);
-        void (window as unknown as { sentBody: (url: string, body: string) => void }).sentBody(String(url), btoa(text));
-      };
-      const { fetch: ask } = window;
-      window.fetch = (input, init) => { void tell(input instanceof Request ? input.url : input, init?.body); return ask(input, init); };
-      const beacon = navigator.sendBeacon.bind(navigator);
-      navigator.sendBeacon = (url, body) => { void tell(url, body); return beacon(url, body); };
-      const { open, send } = XMLHttpRequest.prototype;
-      const urls = new WeakMap<XMLHttpRequest, unknown>();
-      XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, ...rest: unknown[]) { urls.set(this, rest[1]); return (open as (...all: unknown[]) => void).apply(this, rest); };
-      XMLHttpRequest.prototype.send = function (body) { void tell(urls.get(this), body); send.call(this, body); };
-    });
+    const bodies = await withAnalytics(d);
     const asked = await leave(d.page, LIVE);
     // Slow enough for anything that reads the address to do so meanwhile, and an error that quotes it.
     d.supabase.delay = 2500;
