@@ -287,7 +287,8 @@ screen is on and what the timer shows are worked out in
   keeps no padding at its sides there). In two columns they span theirs.
   The stages table spreads over a panel wider than a phone's (24rem, a
   container query): the room is shared out between the figures' columns
-  so they stand evenly apart, and the figures are a size larger.
+  so they stand evenly apart. Their sizes are a phone's, the small words a
+  pixel more in a window from 1024px (`--size-note`, as everywhere).
 
   On a touch screen (`pointer: coarse`, whatever its size) every button
   reaches past what is drawn to 44 by 44 pt at least (Apple's least touch
@@ -372,7 +373,7 @@ figure; from @sm, where the columns share the room out, they are
 right-aligned with the rest. At the right of the panel's head, recognition's share
 of the whole solve: a 20 px ring, the share as its arc in the timer
 digits' colour over a gray track (execution, the rest), and "Recog 32%"
-at 11 px, no taller than the head's line (`Panel`'s `aside`). It is the
+in `text-note`, no taller than the head's line (`Panel`'s `aside`). It is the
 table's recognition and execution added up (`lib/solve/recog-exec.ts`, rounded to whole percent), always the
 final figures, and not shown for a DNF or a solve with no recognition (the
 cross alone; the first stage's look is the inspection's). Under each stage's figures, a second line gives the moves
@@ -573,8 +574,8 @@ table (`fitTable` in `SolveStages.tsx`) writes the set and the name where they
 leave the time 5 px and do not widen the table; else Sune and Antisune by the
 list's letters ("S Left Bar", "As Right Bar"); else the set alone ("Sune",
 "Pi"), and its letter where even that would make a slow solve's table scroll.
-Of the 42, with stages under 10 s, 10 name the case at 320 px, 25 at 390 and
-all at 430 and 1280. Screen readers always get the whole name. The share
+Of the 42, with stages under 10 s, 7 name the case at 320 px, 21 at 390, 40 at
+430 and at 1280. Screen readers always get the whole name. The share
 image does the same by a width estimated from the letters.
 
 What a Roux solve leaves out: the cross's colour (the figures, the records'
@@ -710,7 +711,7 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   ZBLL with those of its set, and an ordinary Cross or OLL with neither
   (`recordStageKinds`), so with fewer than 20 of a kind it has no word. The tags
   (English in every language) sit on the figure's upper right within its
-  row, a size smaller under 360 px, and pop in one after another, top to
+  row, and pop in one after another, top to
   bottom, after the time's moment (`STAGE_TAG_LOOK`), still on a record
   reopened and with Reduce Motion.
 - Under the time: ao5 and ao12 as of the solve, each once there are
@@ -1317,14 +1318,16 @@ move a bell 0.8 of the usual move wide (50 ms at least) summed, divided
 near the first and last moves by the part of the bell inside the attempt,
 so a quick pair is smoothed in, a pause falls to 0 and the ends do not
 sag; gray, the part played in the clock's colour over it. Each pause's
-time (as the stages table writes it, 0.4s) is in its gap where it fits.
+time (as the stages table writes it, 0.4s) is in its gap where it fits, all
+of them in one size: `text-note`'s, or down to 10 px where one fits only so.
 Each run's moves are written over its block as buttons (a press goes to
 the move, the one the cube is at is darker, a move not in the algorithm
 amber); a press or a drag anywhere else on the timeline goes to the time
 under the pointer, as on a solve's line. The words stay on
 one row: each as near its block's middle as it can be (the least squared
 shift, WORD_GAP 8 px apart, inside the line) while still covering 12 px
-of its block (or all of a narrower block), in the first of 12 px, 11 px,
+of its block (or all of a narrower block), in the first of 12 px (on the
+screen only where `text-note` is 12), 11 px,
 11 px with the moves 0.2 em closer, 10 px so, that fits. Only when none
 does, every other run's words go under the band (a thin line from the
 block to them), and those that fit back over it return; an attempt too

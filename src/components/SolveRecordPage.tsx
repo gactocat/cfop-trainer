@@ -63,7 +63,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
       </button>
       {asking && (
         <AppModal title={t('solve.detail.deleteTitle')} onClose={() => setAsking(false)}>
-          <p className="text-sm text-secondary">{t('solve.detail.deleteBody')}</p>
+          <p className="text-read text-secondary">{t('solve.detail.deleteBody')}</p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="SolveRecordPage.deleteConfirm" type="button" className={buttonClass('danger')}

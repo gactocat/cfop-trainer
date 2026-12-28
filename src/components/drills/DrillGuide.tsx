@@ -96,7 +96,7 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
 function Row({ row, wide }: { row: GuideRow; wide: boolean }): ReactNode {
   return (
     <div className={`grid grid-cols-subgrid ${wide ? 'col-span-2' : 'sm:col-span-2'}`}>
-      <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-faint text-xs sm:text-sm`}>{row.label}</dt>
+      <dt translate={row.figure ? 'no' : undefined} className={`font-medium leading-6 text-faint text-note`}>{row.label}</dt>
       <dd className="min-w-0">{keepTerms(row.text)}</dd>
     </div>
   );

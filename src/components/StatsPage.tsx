@@ -109,13 +109,13 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
   const summary = useMemo(() => summaryOf(solves), [solves]);
   const { best, mean } = summary;
   const pairs = [
-    best.moves && <Figure key="moves" size="lg" label={t('stats.bestMoves')} value={String(best.moves.value)} />,
-    best.tps && <Figure key="tps" size="lg" label={t('stats.bestTps')} value={formatTps(best.tps.value)} />,
+    best.moves && <Figure key="moves" label={t('stats.bestMoves')} value={String(best.moves.value)} />,
+    best.tps && <Figure key="tps" label={t('stats.bestTps')} value={formatTps(best.tps.value)} />,
   ].filter(Boolean);
   const means = [
-    mean.time !== null && <Figure key="time" size="sm" label={t('stats.meanTime')} value={formatSolveTime(mean.time, { average: true })} />,
-    mean.moves !== null && <Figure key="moves" size="sm" label={t('stats.meanMoves')} value={mean.moves.toFixed(1)} />,
-    mean.tps !== null && <Figure key="tps" size="sm" label={t('stats.meanTps')} value={formatTps(mean.tps)} />,
+    mean.time !== null && <Figure key="time" label={t('stats.meanTime')} value={formatSolveTime(mean.time, { average: true })} />,
+    mean.moves !== null && <Figure key="moves" label={t('stats.meanMoves')} value={mean.moves.toFixed(1)} />,
+    mean.tps !== null && <Figure key="tps" label={t('stats.meanTps')} value={formatTps(mean.tps)} />,
   ].filter(Boolean);
   return (
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
@@ -135,9 +135,9 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
           </div>
         )}
         <Figures fill>
-          <Figure size="sm" label={t('stats.solves')} value={String(summary.count)} />
-          <Figure size="sm" label={t('stats.totalTime')} value={duration(summary.totalMs)} />
-          {summary.totalMoves !== null && <Figure size="sm" label={t('stats.totalMoves')} value={summary.totalMoves.toLocaleString('en-US')} />}
+          <Figure label={t('stats.solves')} value={String(summary.count)} />
+          <Figure label={t('stats.totalTime')} value={duration(summary.totalMs)} />
+          {summary.totalMoves !== null && <Figure label={t('stats.totalMoves')} value={summary.totalMoves.toLocaleString('en-US')} />}
         </Figures>
         {means.length > 0 && <Figures fill>{means}</Figures>}
       </div>
@@ -165,7 +165,7 @@ function Activity() {
       {days && streak ? (
         <>
           <ActivityGrid days={days} today={today} />
-          <p data-ui="StatsActivity.streak" className="mt-1.5 text-[11px] text-faint">
+          <p data-ui="StatsActivity.streak" className="mt-1.5 text-note text-faint">
             {t('stats.activity.streak', { current: tn('stats.days', streak.current), longest: tn('stats.days', streak.longest) })}
           </p>
         </>
@@ -180,7 +180,7 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
   const rows = useMemo(() => recordRows(records), [records]);
   // On a wide screen the rows share the height of the panel beside this one: closer when many, and larger figures when few.
   const pad = 'px-2 py-2 lg:py-1';
-  const cell = `${pad} text-right font-mono text-base tabular-nums ${rows.length <= 3 ? 'lg:text-xl' : ''}`;
+  const cell = `${pad} text-right font-mono text-lead tabular-nums`;
   // A space where there is no value (Best with nothing but DNFs), so the row is as tall as one with figures.
   const value = (n: number, ms: number | null) => (ms === null ? '\u00a0' : formatSolveTime(ms, { average: n > 1 }));
   return (
@@ -188,7 +188,7 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
       <div className="flex-1">
         <table data-ui="StatsRecords" className="w-full table-fixed lg:h-full">
           <thead>
-            <tr className="h-5 border-b border-zinc-200 text-[11px] font-medium text-faint dark:border-zinc-800">
+            <tr className="h-5 border-b border-zinc-200 text-note font-medium text-faint dark:border-zinc-800">
               <th className="w-1/3 px-2 pb-1 text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
               <th className="px-2 pb-1 text-right font-medium">{t('solve.records.best')}</th>
               <th className="px-2 pb-1 text-right font-medium">{t('stats.last')}</th>
@@ -197,7 +197,7 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
           <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {rows.map((row) => (
               <tr key={row.n}>
-                <th scope="row" className={`${pad} text-left text-sm font-medium text-body`}>{row.n === 1 ? 'Single' : `ao${row.n}`}</th>
+                <th scope="row" className={`${pad} text-left text-read font-medium text-body`}>{row.n === 1 ? 'Single' : `ao${row.n}`}</th>
                 <td className={`${cell} font-semibold text-body`}>{value(row.n, row.best)}</td>
                 <td className={`${cell} font-medium text-faint`}>{value(row.n, row.last)}</td>
               </tr>

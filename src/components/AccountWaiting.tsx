@@ -24,8 +24,8 @@ export function AccountWaiting() {
   return (
     <AppModal title={t('account.waiting.title')} onClose={closeWaitingNotice}>
       <div data-ui="AccountWaiting">
-        <p className="text-sm text-secondary">{t(notice.gone ? 'account.waiting.gone' : 'account.waiting.refused')}</p>
-        {failed && <p role="alert" className={`mt-3 text-sm ${ERROR_TEXT}`}>{t('account.waiting.failed')}</p>}
+        <p className="text-read text-secondary">{t(notice.gone ? 'account.waiting.gone' : 'account.waiting.refused')}</p>
+        {failed && <p role="alert" className={`mt-3 text-read ${ERROR_TEXT}`}>{t('account.waiting.failed')}</p>}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           {notice.gone ? <>
             <button type="button" data-ui="AccountWaiting.drop" disabled={!!busy} className={buttonClass('secondary')} onClick={() => { void settle('drop'); }}><BusyLabel busy={busy === 'drop'}>{t('account.waiting.drop')}</BusyLabel></button>

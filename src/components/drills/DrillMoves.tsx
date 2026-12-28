@@ -79,14 +79,14 @@ function PairName({ part, colours }: { part: DrillPart; colours: StageColours })
   const { t } = useT();
   const slot = slotOf(colours, part);
   return (
-    <span translate="no" className="text-sm leading-5 font-medium text-body sm:leading-6">
+    <span translate="no" className="text-read leading-5 font-medium text-body sm:leading-6">
       <span className="relative inline-block leading-5">{t(STAGE_LABEL[part.stage])}{slot && <ColourUnderline colours={slot} />}</span>
     </span>
   );
 }
 
 /** A stop's seconds on the line's shade. */
-const STOP = `inline-flex h-5 items-center rounded-sm bg-rose-500/15 px-1 font-mono text-xs font-semibold tabular-nums sm:h-6 sm:px-1.5 sm:text-sm dark:bg-rose-400/20 ${ERROR_TEXT}`;
+const STOP = `inline-flex h-5 items-center rounded-sm bg-rose-500/15 px-1 font-mono text-note font-semibold tabular-nums dark:bg-rose-400/20 ${ERROR_TEXT}`;
 
 /** A stop among the moves: a button that shows its cube, told by its chevron, turned up while it does. */
 function Stop({ ms, open, controls, onPress }: { ms: number; open: boolean; controls: string; onPress: (() => void) | null }) {
@@ -117,7 +117,7 @@ function Item({ item }: { item: Exclude<DrillItem, { kind: 'stop' }> }) {
   const off = item.onBeat === false;
   return (
     <span data-ui="DrillMoves.move" data-beat={item.onBeat === null ? undefined : off ? 'off' : 'on'} title={off ? t('drills.lookahead.legend.off') : undefined}
-      className="inline-flex min-w-6 flex-col items-center font-mono text-sm sm:min-w-7 sm:text-base text-body">
+      className="inline-flex min-w-6 flex-col items-center font-mono text-lead sm:min-w-7 text-body">
       <span className="leading-5 whitespace-nowrap sm:leading-6">{item.text}</span>
       {item.onBeat !== null && <BeatDot on={item.onBeat} className="size-2" />}
       {off && <span className="sr-only"> {t('drills.lookahead.legend.off')}</span>}

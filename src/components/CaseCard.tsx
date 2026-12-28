@@ -39,7 +39,7 @@ export function CaseCard({ ui, caseId, name, href, labels, choosing, picked, onT
       <div className="flex h-5 items-center justify-between gap-1 mb-2">
         <span className="flex items-center gap-1.5 min-w-0">
           {choosing && <Tick on={picked} />}
-          <span className="font-medium text-sm">{name}</span>
+          <span className="font-medium text-read">{name}</span>
         </span>
         {labels && <CaseLabelMarks labels={labels} caseId={caseId} />}
       </div>

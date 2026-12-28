@@ -122,8 +122,8 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
     primary: <Glyph className={primaryIconButtonClass()}><StopwatchIcon className="size-5" /></Glyph>,
   },
   link: {
-    underlined: <button type="button" className={`${LINK} text-sm underline`}><Said words={['サポート', 'Support']} /></button>, plain: <button type="button" className={`${LINK} text-sm`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
-    disabled: <button type="button" disabled className={`${LINK} text-sm`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
+    underlined: <button type="button" className={`${LINK} text-read underline`}><Said words={['サポート', 'Support']} /></button>, plain: <button type="button" className={`${LINK} text-read`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
+    disabled: <button type="button" disabled className={`${LINK} text-read`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
   },
   copy: { button: <CopyButton text={SCRAMBLE} />, text: <CopyText text="AB:12:34:56:78:9A" />, long: <CopyText text={SCRAMBLE} className="w-full" /> },
   segmented: {

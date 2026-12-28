@@ -190,17 +190,17 @@ function placeRow(runs: readonly Run[], widths: readonly number[], width: number
 
 /**
  * The runs' words on one row over the band if they can be, in the first
- * of RUN_TEXTS they fit in; failing all, in the smallest, the runs that
+ * of `texts` they fit in; failing all, in the smallest, the runs that
  * keep them from fitting under the band (fewest first, by how far each
  * would have to move), so a few drop and the rest stay over it.
  */
-export function placeRuns(runs: readonly Run[], width: number, scale: RunScale, measure: (run: Run, text: RunText) => number): { text: RunText; placed: PlacedRun[] | null } {
-  for (const text of RUN_TEXTS) {
+export function placeRuns(runs: readonly Run[], width: number, scale: RunScale, measure: (run: Run, text: RunText) => number, texts = RUN_TEXTS): { text: RunText; placed: PlacedRun[] | null } {
+  for (const text of texts) {
     const widths = runs.map((run) => measure(run, text));
     const lefts = placeRow(runs, widths, width, scale);
     if (lefts) return { text, placed: runs.map((run, i) => ({ ...run, left: lefts[i], width: widths[i], below: false })) };
   }
-  const text = RUN_TEXTS[RUN_TEXTS.length - 1];
+  const text = texts[texts.length - 1];
   const widths = runs.map((run) => measure(run, text));
   // Drop every other run under the band, starting with the one that would fit worst: two rows, each with room.
   const order = runs.map((_, i) => i);

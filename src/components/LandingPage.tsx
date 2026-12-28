@@ -74,11 +74,11 @@ export function HomeTile({ entry }: { entry: HomeEntry }) {
       <span className="size-14 sm:size-18"><Cube stage={art} /></span>
       {sub ? (
         <span className="flex flex-col items-center">
-          <span className="text-lg leading-6 font-semibold tracking-tight sm:text-2xl sm:leading-7">{name}</span>
-          <span className="text-[10px] leading-3 font-medium tracking-wide text-faint sm:text-xs sm:leading-4">{sub}</span>
+          <span className="text-hero leading-6 font-semibold tracking-tight">{name}</span>
+          <span className="text-note leading-3.5 font-medium sm:leading-4.5 tracking-wide text-faint">{sub}</span>
         </span>
       ) : (
-        <span className="text-lg font-semibold tracking-tight sm:text-2xl">{name}</span>
+        <span className="text-hero font-semibold tracking-tight">{name}</span>
       )}
     </Link>
   );

@@ -65,7 +65,7 @@ export function AlgorithmForm({
         <div className="flex items-center gap-2">
           <label
             htmlFor="preset-picker"
-            className="text-xs text-faint shrink-0"
+            className="text-note text-faint shrink-0"
           >
             {t('algForm.presets', { count: presets.length })}
           </label>

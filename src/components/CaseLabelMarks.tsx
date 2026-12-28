@@ -75,7 +75,7 @@ export function CaseLabelMarks({ labels, caseId }: { labels: readonly CaseLabel[
   return (
     <span data-ui="CaseLabelMarks" role="img" aria-label={names} title={names} {...privately(...its)} className="flex h-5 shrink-0 items-center gap-1">
       {its.slice(0, SHOWN).map((label) => <LabelMark key={label.id} look={label} />)}
-      {more > 0 && <span title={tn('labels.more', more)} className="text-[11px] font-medium leading-none tabular-nums text-faint">+{more}</span>}
+      {more > 0 && <span title={tn('labels.more', more)} className="text-note font-medium leading-none tabular-nums text-faint">+{more}</span>}
     </span>
   );
 }
@@ -88,7 +88,7 @@ export function EmptyLabel({ practice }: { practice: Practice }) {
   return (
     <div data-ui="EmptyLabel" className="mx-auto flex max-w-sm flex-col items-center gap-2 text-center">
       <LabelMark look={chosen} />
-      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
+      <p {...privately(chosen)} className="max-w-full break-words text-read font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
       <p className={`text-balance ${GUIDE}`}>{t('labels.empty.hint')}</p>
     </div>
   );
@@ -102,7 +102,7 @@ export function NoCases({ picking }: { picking: LabelPicking }) {
   return (
     <div data-ui="NoCases" className="mx-auto flex max-w-sm flex-col items-center gap-2 py-6 text-center">
       <LabelMark look={chosen} />
-      <p {...privately(chosen)} className="max-w-full break-words text-sm font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
+      <p {...privately(chosen)} className="max-w-full break-words text-read font-medium">{t('labels.empty', { name: labelName(chosen, t) })}</p>
       <button type="button" data-ui="NoCases.choose" className={`${buttonClass('primary')} mt-2`} onClick={() => { selectionHaptic(); picking.start(chosen.id, 'empty'); }}>
         {t('labels.choose')}
       </button>
@@ -124,7 +124,7 @@ export function PractisedLabel({ practice, some }: { practice: Practice; some: b
   const name = chosen ? labelName(chosen, t) : t('labels.picked');
   return (
     <span data-ui="PractisedLabel" role="img" aria-label={`${t('common.randomPractice')}: ${name}`} title={name} {...privately(chosen)}
-      className="flex min-w-0 items-center gap-1.5 text-sm text-body">
+      className="flex min-w-0 items-center gap-1.5 text-read text-body">
       {chosen ? <LabelMark look={chosen} /> : <SelectedMark className="shrink-0 text-faint" />}
       <span className="truncate">{name}</span>
     </span>

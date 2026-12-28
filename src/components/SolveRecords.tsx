@@ -74,7 +74,7 @@ export function RecordLead({ record }: { record: SolveRecord }) {
   return (
     <div data-ui="RecordLead" className="flex items-center gap-1.5">
       <FavoriteButton record={record} />
-      <div className="flex items-center gap-1.5 text-xs text-faint">
+      <div className="flex items-center gap-1.5 text-note text-faint">
         <span className="tabular-nums">{when}</span>
         <TimerBadge record={record} />
       </div>
@@ -105,7 +105,7 @@ function useRowStages(record: SolveRecord) {
 function RowFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <span className="text-[11px] text-faint">{label}</span>
+      <span className="text-note text-faint">{label}</span>
       {children}
     </span>
   );
@@ -132,7 +132,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
     <span className="flex shrink-0 items-center gap-2">
       {inspection !== undefined && (
         <RowFigure label={t('solve.inspection')}>
-          <span className="font-mono text-[11px] font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
+          <span className="font-mono text-note font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
         </RowFigure>
       )}
       {cross && <RowFigure label={t('solve.stage.cross')}><CrossColourMark colour={cross} /></RowFigure>}
@@ -144,13 +144,13 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
             <span className="flex items-baseline font-mono tabular-nums">
-              <span className="text-base font-semibold text-body">{time(countedMs(record))}</span>
-              {record.penalty === 'plus2' && <span className="text-base font-semibold text-body">+</span>}
+              <span className="text-lead font-semibold text-body">{time(countedMs(record))}</span>
+              {record.penalty === 'plus2' && <span className="text-lead font-semibold text-body">+</span>}
               {record.penalty === 'dnf' && (
-                <span className="ml-1.5 text-[11px] text-faint">({time(record.ms)})</span>
+                <span className="ml-1.5 text-note text-faint">({time(record.ms)})</span>
               )}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-faint">
+            <span className="inline-flex shrink-0 items-center gap-1 text-note tabular-nums text-faint">
               {record.favorite && (
                 <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
                   <StarIcon filled className="size-3" />
@@ -162,7 +162,7 @@ export function SolveRow({ record, href }: { record: SolveRecord; href: string }
           </span>
           {(summary || figures) && (
             <span className="mt-1 flex items-center justify-between gap-2">
-              {summary ? <span className="min-w-0 truncate font-mono text-[11px] text-faint">{summary}</span> : <span />}
+              {summary ? <span className="min-w-0 truncate font-mono text-note text-faint">{summary}</span> : <span />}
               {figures}
             </span>
           )}
@@ -186,7 +186,7 @@ function LoadFailed({ event }: { event: SolveEvent }) {
   const { t } = useT();
   return (
     <div data-ui="LoadFailed" role="alert" className="mt-3">
-      <p className={`text-[11px] ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
+      <p className={`text-read ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
       <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('solve.records.reload')}</button>
     </div>
   );
@@ -195,7 +195,7 @@ function LoadFailed({ event }: { event: SolveEvent }) {
 function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
   const { t } = useT();
   return (
-    <div data-ui="ImportOffer" className="mt-3 rounded-xl border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <div data-ui="ImportOffer" className="mt-3 rounded-xl border border-zinc-200 p-3 text-note dark:border-zinc-800">
       <p className="text-secondary">{t('solve.records.offer', { count })}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary', 'sm')}>
@@ -296,7 +296,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <Figure label="ao12" value={average(stats.ao12)} />
       </Figures>
       {(stats.bestAo5 !== null || stats.bestAo12 !== null) && (
-        <p className="mt-2 text-center text-[11px] text-faint">
+        <p className="mt-2 text-center text-note text-faint">
           {t('solve.records.bestAverages', { ao5: average(stats.bestAo5), ao12: average(stats.bestAo12) })}
         </p>
       )}

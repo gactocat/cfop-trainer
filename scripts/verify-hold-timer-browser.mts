@@ -540,8 +540,8 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
     await page.keyboard.press('Space');
     await result.waitFor({ state: 'detached' });
   };
-  /** Runs the timer and stops it by `down` where the result then has `text`; returns where. */
-  const stopOver = async (text: string, down: (x: number, y: number) => Promise<unknown>) => {
+  /** Runs the timer and stops it by `down` where the result then has `text`; returns where. `up` lets go of what `down` pressed, where the result has it elsewhere. */
+  const stopOver = async (text: string, down: (x: number, y: number) => Promise<unknown>, up: () => Promise<unknown> = () => (cdp ? fingers('touchEnd') : page.mouse.up())) => {
     for (let known = 0; ; known++) {
       await page.locator(place.press).first().waitFor();
       if (place.name === 'solve') await scrambled(page);
@@ -558,7 +558,7 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
       } else await page.keyboard.press('Space');
       // Not known yet, or this result is laid out otherwise (the first one's is): seen now, and stopped there the next time.
       assert.ok(known < 4, `${name}, ${place.name}: ${text} stays in one place`);
-      if (at) await (cdp ? fingers('touchEnd') : page.mouse.up());
+      if (at) await up();
       await result.waitFor();
       await sleep(400);
       const box = (await button(text).boundingBox())!;
@@ -654,7 +654,7 @@ async function rests(browser: Browser, name: string, { place, buttons, ways }: (
   }
   if (ways) {
     for (const ms of [100, 800]) {
-      const [x, y] = await stopOver(text, async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); });
+      const [x, y] = await stopOver(text, async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); }, () => page.mouse.up());
       await sleep(ms);
       await page.mouse.up();
       await sleep(40);

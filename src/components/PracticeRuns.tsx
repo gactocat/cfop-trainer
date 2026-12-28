@@ -18,7 +18,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { useSeekGesture } from '@/hooks/useReplaySeek';
 import { useT } from '@/hooks/useT';
 import { formatStageTime } from '@/lib/solve/solve-stats';
-import { movesInRuns, paceLine, placeRuns, runScale, smoothPath, type PlacedRun, type Run, type RunScale, type RunText } from '@/lib/practice-runs';
+import { movesInRuns, paceLine, placeRuns, RUN_TEXTS, runScale, smoothPath, type PlacedRun, type Run, type RunScale, type RunText } from '@/lib/practice-runs';
 import type { TrainerPractice } from '@/lib/smart-cube/trainer-session';
 import { timelineSlider } from './CubeSteps';
 import { moveTone, PRACTICE_COLOUR, useLineProgress, type Player } from './PracticeResult';
@@ -35,10 +35,15 @@ interface Fit {
   text: RunText;
   /** Null: too long for the line, the runs as one wrapped paragraph. */
   placed: PlacedRun[] | null;
+  /** The pauses' times, all in one size. */
   gaps: { label: string; centre: number; fits: boolean }[];
+  gapSize: number;
 }
 
-/** The runs and the pauses' times placed for the line's width, in the page's mono font, again when the width changes (before the first paint). */
+/** The least size of the words here, px: where text-note's does not fit, the moves and the pauses' times go down to it. */
+const LEAST = RUN_TEXTS[RUN_TEXTS.length - 1].size;
+
+/** The runs and the pauses' times placed for the line's width, in the page's mono font and at most text-note's size, again when the width changes (before the first paint). */
 function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement | null>, runs: readonly Run[], scale: RunScale, text: (run: Run) => string, moves: Player['replay']['moves']): Fit | null {
   const [fit, setFit] = useState<Fit | null>(null);
   useLayoutEffect(() => {
@@ -49,7 +54,9 @@ function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement
     let gone = false;
     const place = () => {
       if (gone) return;
-      const family = getComputedStyle(sample).fontFamily;
+      const style = getComputedStyle(sample);
+      const family = style.fontFamily;
+      const note = parseFloat(style.getPropertyValue('font-size'));
       const width = element.clientWidth;
       const measure = (run: Run, t: RunText) => {
         context.font = `${t.size}px ${family}`;
@@ -57,15 +64,21 @@ function useFit(box: RefObject<HTMLElement | null>, probe: RefObject<HTMLElement
         const spaces = run.to - run.from;
         return Math.ceil(context.measureText(words).width + spaces * t.spacing * t.size);
       };
-      const { text: chosen, placed } = placeRuns(runs, width, scale, measure);
-      context.font = `10px ${family}`;
+      const { text: chosen, placed } = placeRuns(runs, width, scale, measure, RUN_TEXTS.filter(({ size }) => size <= note));
       const gaps = runs.slice(1).map((run, k) => {
         const label = formatStageTime(moves[run.from].dt);
         const from = scale.share(runs[k].end) * width;
         const to = scale.share(run.start) * width;
-        return { label, centre: (from + to) / 2, fits: Math.ceil(context.measureText(label).width) + 6 <= to - from };
+        return { label, centre: (from + to) / 2, room: to - from };
       });
-      setFit({ width, text: chosen, placed, gaps });
+      const fits = (gap: (typeof gaps)[number], size: number) => {
+        context.font = `${size}px ${family}`;
+        return Math.ceil(context.measureText(gap.label).width) + 6 <= gap.room;
+      };
+      // As large as leaves out no time that a smaller size would have room for.
+      let gapSize = note;
+      while (gapSize > LEAST && gaps.some((gap) => fits(gap, LEAST) && !fits(gap, gapSize))) gapSize--;
+      setFit({ width, text: chosen, placed, gaps: gaps.map((gap) => ({ ...gap, fits: fits(gap, gapSize) })), gapSize });
     };
     const observer = new ResizeObserver(place);
     observer.observe(element);
@@ -136,7 +149,7 @@ function PaceArea({ player, scale, width }: { player: Player; scale: RunScale; w
       {svg(false)}
       <span className="absolute inset-0" style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`, transition: `clip-path ${ms}ms ${ease}` }}>{svg(true)}</span>
       {ticks.map((tick, k) => (
-        <span key={tick.tps} className="absolute right-0 font-mono text-[9px] leading-[9px] whitespace-nowrap tabular-nums text-faint" style={{ top: tick.y + 1.5 }}>
+        <span key={tick.tps} className="absolute right-0 font-mono text-note leading-3 whitespace-nowrap tabular-nums text-faint" style={{ top: tick.y + 1.5 }}>
           {k === ticks.length - 1 ? `${tick.tps} TPS` : tick.tps}
         </span>
       ))}
@@ -180,12 +193,12 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
       )}
       <div ref={box} className="relative w-full cursor-pointer touch-pan-y"
         style={{ height: below ? BELOW_TOP + WORDS_HEIGHT + 2 : BAND_TOP + 14, marginTop: fit && !fit.placed ? -AREA_TOP + 4 : 0 }}>
-        <span ref={probe} aria-hidden className="invisible absolute font-mono" />
+        <span ref={probe} aria-hidden className="invisible absolute font-mono text-note" />
         {fit && <PaceArea player={player} scale={scale} width={fit.width} />}
         <Band player={player} practice={practice} scale={scale} runs={runs} />
         {fit?.gaps.map((gap, k) => gap.fits && (
-          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono text-[10px] leading-3 whitespace-nowrap tabular-nums text-faint"
-            style={{ left: gap.centre, top: BAND_TOP - 3 }}>
+          <span key={k} aria-hidden className="absolute -translate-x-1/2 font-mono leading-3 whitespace-nowrap tabular-nums text-faint"
+            style={{ fontSize: fit.gapSize, left: gap.centre, top: BAND_TOP - 3 }}>
             {gap.label}
           </span>
         ))}

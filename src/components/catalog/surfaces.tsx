@@ -19,7 +19,7 @@ import { usePickingSample } from './picking';
 
 const Said = ({ words }: { words: Say }) => useSay()(words);
 const CONTENT: Say = ['ここに中身が入る。', 'What it holds goes here.'];
-const Content = () => <div className={`${CARD} px-3 py-2 text-sm`}><Said words={CONTENT} /></div>;
+const Content = () => <div className={`${CARD} px-3 py-2 text-read`}><Said words={CONTENT} /></div>;
 const TIMER: Say = ['タイマー', 'Timer'];
 
 function SwitchRow() {
@@ -77,7 +77,7 @@ export const SURFACES: Specimens<'surfaces', ReactNode> = {
     aside: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} aside={<span className={LABEL}>12 / 50</span>} className="w-full max-w-md"><Content /></Panel>,
   },
   card: {
-    normal: <div className={`${CARD} w-full max-w-md p-4 text-sm`}><Said words={CONTENT} /></div>,
+    normal: <div className={`${CARD} w-full max-w-md p-4 text-read`}><Said words={CONTENT} /></div>,
     'in-panel': <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} className="w-full max-w-md"><Content /></Panel>,
   },
   settings: {
@@ -90,7 +90,7 @@ export const SURFACES: Specimens<'surfaces', ReactNode> = {
   'guide-band': {
     use: <div className="w-full max-w-2xl"><DrillUseGuide guide={USE_GUIDES.twoSideQuiz} /></div>,
     result: <div className="w-full max-w-2xl"><DrillResultGuide summary="drillGuide.auf.result.cube" rows={[['Pre-AUF', 'drillGuide.auf.preAuf'], ['Post-AUF', 'drillGuide.auf.postAuf'], ['Time', 'drillGuide.auf.time']]} /></div>,
-    'one-line': <div className="w-full max-w-sm"><GuideBand ui="GuideBand" title="Mac" summary="Chrome" oneLine><p className="text-sm"><Said words={CONTENT} /></p></GuideBand></div>,
+    'one-line': <div className="w-full max-w-sm"><GuideBand ui="GuideBand" title="Mac" summary="Chrome" oneLine><p className="text-read"><Said words={CONTENT} /></p></GuideBand></div>,
   },
   tile: { solve: <Tile art="cross" />, algorithms: <Tile art="pll" />, wide: <Tile wide /> },
   intro: { normal: <div className="w-full"><PageIntro title="PLL" text="list.intro.pll" /></div> },

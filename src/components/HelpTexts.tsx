@@ -75,7 +75,7 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
       <textarea value={comment} onChange={(event) => setComment(event.target.value)} rows={3} maxLength={COMMENT_MAX}
         aria-label={t('helpTexts.instruction')} placeholder={t('helpTexts.instruction')} autoFocus className={TEXTAREA} />
       <div className="flex items-center justify-end gap-2">
-        <span role="status" className={`mr-auto min-w-0 truncate text-xs ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
+        <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
         <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('ghost', 'sm')}>{t('common.cancel')}</button>
         <button type="submit" disabled={saving || !comment.trim()} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
       </div>
@@ -92,12 +92,12 @@ function Entry({ id }: { id: HelpId }) {
     <li data-ui="HelpTexts.entry" data-help={id} className={`${CARD} px-4 py-3`}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <p className="break-all font-mono text-sm font-medium">{helpKey(id)}</p>
-          <p className="text-xs text-faint">{entry.screen} · {entry.ui}</p>
+          <p className="break-all font-mono text-read font-medium">{helpKey(id)}</p>
+          <p className="text-note text-faint">{entry.screen} · {entry.ui}</p>
         </div>
         {!requesting && (
           <span className="flex shrink-0 items-center gap-2">
-            <span role="status" className={`text-xs ${DONE_TEXT}`}>{saved ? t('helpTexts.saved') : ''}</span>
+            <span role="status" className={`text-read ${DONE_TEXT}`}>{saved ? t('helpTexts.saved') : ''}</span>
             <button type="button" onClick={() => { setRequesting(true); setSaved(false); }} className={buttonClass('secondary', 'sm')}>
               {t('helpTexts.request')}
             </button>
@@ -107,17 +107,17 @@ function Entry({ id }: { id: HelpId }) {
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {LOCALES.map((locale) => (
           <div key={locale} lang={locale} className="min-w-0">
-            <p className="mb-1 text-[11px] font-medium text-faint">{LOCALE_LABELS[locale]}</p>
+            <p className="mb-1 text-note font-medium text-faint">{LOCALE_LABELS[locale]}</p>
             <div className={`${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
               <HelpBody text={helpText(makeTranslator(locale).t, id)} />
             </div>
           </div>
         ))}
       </div>
-      <details className="mt-2 text-xs text-faint">
+      <details className="mt-2 text-note text-faint">
         <summary className="cursor-pointer select-none">{t('helpTexts.source')}</summary>
         {LOCALES.map((locale) => (
-          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-[11px] text-secondary dark:bg-zinc-800">
+          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-read text-secondary dark:bg-zinc-800">
             {makeTranslator(locale).t(helpKey(id))}
           </pre>
         ))}
@@ -144,10 +144,10 @@ export function HelpTexts() {
   if (!developer) return null;
   return (
     <div data-ui="HelpTexts" className="mx-auto w-full max-w-3xl space-y-6">
-      <p className="text-sm text-secondary">{t('helpTexts.count', { count: HELP_IDS.length })}</p>
+      <p className="text-read text-secondary">{t('helpTexts.count', { count: HELP_IDS.length })}</p>
       {(Object.keys(GROUPS) as Group[]).map((group) => (
         <section key={group} aria-labelledby={`help-${group}`}>
-          <h2 id={`help-${group}`} className="mb-2 px-1 text-sm font-semibold text-body">
+          <h2 id={`help-${group}`} className="mb-2 px-1 text-read font-semibold text-body">
             {t(GROUPS[group])}
           </h2>
           <ul className="space-y-2">
