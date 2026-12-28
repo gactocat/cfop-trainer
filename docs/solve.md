@@ -849,7 +849,9 @@ Progress and Top 5, Stages across):
   share and its trend; an XCross and a ZBLL are, like a skip, out of their
   stage's means and best and counted under its row ("XCross 9%"), out of the
   cross's moves and the slowest OLLs, but the ZBLL's OLL is met; the
-  inspection; the cross's colours, its moves over
+  inspection; the cross's colours, its means as the table's Cross row has
+  them (`cross.means`, the same summary; its times to the thousandth, Recog and
+  Exec adding up to Time), Time alone at the top of a narrow card, its moves over
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
   moves over the fewest (`shortestPairs`) and LBL / M2L shares; OLL and PLL
   skips and cases not met yet; the five slowest cases of each of the three

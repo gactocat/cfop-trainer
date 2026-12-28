@@ -16,12 +16,12 @@ import { modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages } from '@
 import { recordFacts, type RecordFacts } from '@/lib/solve/record-facts';
 import { generateScramble, scrambleState } from '@/lib/solve/scramble';
 import {
-  activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, firstPeriod, metricOf, periodSeries, periodStart, progressOf, recordRows,
-  stageStatsOf, streaks, summaryOf, topSolves, type Solve,
+  activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, firstPeriod, inRange, metricOf, periodSeries, periodStart, progressOf, recordRows,
+  stagedSolves, stageStatsOf, streaks, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { modeGoal } from '@/lib/solve/solve-goal';
 import type { Penalty, SolveRecord } from '@/lib/solve/solve-record';
-import { averageOf, averageTrim, bestAverageOf, bestAveragesOf, countedMs, DNF } from '@/lib/solve/solve-stats';
+import { averageOf, averageTrim, bestAverageOf, bestAveragesOf, countedMs, DNF, formatSplit } from '@/lib/solve/solve-stats';
 import { solveCfop } from '@/lib/solver/cfop-solver';
 
 let checks = 0;
@@ -245,6 +245,35 @@ near(stats.stages[0].ms, counted.reduce((s, f) => s + f.stages![0].ms, 0) / 3, '
 eq(stats.stages[0].recognitionMs, 0, 'the cross has no recognition');
 eq(stats.inspectionMs, 8000, 'the mean inspection');
 eq(stats.cross!.colours, [{ colour: 'white', count: 3, share: 1 }], 'the cross colours');
+
+// The cross's card shows the table's Cross row, in every range: an XCross and a skipped cross in neither's means.
+{
+  const cross = facts[0].stages![0];
+  const made = Array.from({ length: 150 }, (_, i): Solve => {
+    const recognitionMs = i % 4 ? 0 : 120 + i;
+    const executionMs = 900 + ((i * 7919) % 997);
+    const kind = i % 10 === 3 ? { kind: 'xcross' as const } : {};
+    const skip = i % 25 === 7;
+    const own = skip ? { ...cross, ms: 0, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: true, skip } : { ...cross, ms: recognitionMs + executionMs, recognitionMs, executionMs, moves: 5 + (i % 6), tps: 4, ...kind };
+    return { record: { ...cube[0], id: `cross-${i}` }, facts: { ...facts[0], id: `cross-${i}`, stages: [own, ...facts[0].stages!.slice(1)] } };
+  });
+  const seen = (['all', '100', '12'] as const).map((asked) => {
+    const { range, solves: latest } = inRange(stagedSolves(made), asked);
+    eq(range, asked, `${asked}: its own range`);
+    const { stages, cross: card } = stageStatsOf(latest)!;
+    const row = stages.find((s) => s.stage === 'cross')!;
+    eq(card!.means, row, `${asked}: the card's means are the table's Cross row`);
+    const alone = latest.map((s) => s.facts!.stages![0]).filter((s) => !s.skip && !s.kind);
+    near(row.ms, alone.reduce((s, c) => s + c.ms, 0) / alone.length, `${asked}: of the crosses alone`);
+    near(row.moves, alone.reduce((s, c) => s + c.moves, 0) / alone.length, `${asked}: their moves too`);
+    near(row.recognitionMs! + row.executionMs!, row.ms!, `${asked}: Recog and Exec make Time`);
+    const [time, recognition, execution] = Object.values(formatSplit({ ms: row.ms!, recognitionMs: row.recognitionMs! }, '')).map((s) => Math.round(Number(s) * 1000));
+    eq(recognition + execution, time, `${asked}: as written too`);
+    return row.ms;
+  });
+  eq(new Set(seen).size, 3, 'each range has means of its own');
+  eq(stageStatsOf([]), null, 'no solves: no card');
+}
 ok(stats.cross!.overFewest! >= 0 && stats.f2l!.overFewest! >= 0, 'moves over the fewest are never fewer');
 eq(stats.oll!.met, 3, 'OLL met in each');
 eq(stats.oll!.cases.reduce((s, c) => s + c.count, 0) + stats.oll!.skips, 3, 'each OLL a case or a skip');

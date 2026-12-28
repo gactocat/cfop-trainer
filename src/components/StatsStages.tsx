@@ -8,7 +8,7 @@ import { isRouxStage, type StageResult } from '@/lib/solve/cfop-split';
 import { inRange, recognitionSeries, stagedSolves, stageRanges, stageStatsOf, type CaseKind, type CaseSummary, type Period, type Solve, type StageRange, type StageStats } from '@/lib/solve/solve-analysis';
 import { caseSolvesPath, rangeIn, STATS_FROM_PARAM, statsCasesPath, statsPath } from '@/lib/stats-pages';
 import { pageRenamed } from '@/lib/page-motion';
-import { formatSolveTime, formatStageTime } from '@/lib/solve/solve-stats';
+import { formatSolveTime, formatSplit, formatStageTime } from '@/lib/solve/solve-stats';
 import { OLL_IDS } from '@/types/oll';
 import { PLL_IDS } from '@/types/pll';
 import { CaseRows } from './CaseRows';
@@ -115,6 +115,38 @@ function MeansTable({ stats }: { stats: StageStats }) {
   );
 }
 
+/**
+ * The cross's figures: its row of the table, in the same order, then the
+ * cross's own. In a wide card one row of equal columns (1 + 4 + 2); in a
+ * narrow one Time by itself, as the lead, then the rest of the table's row,
+ * then the cross's own.
+ */
+function CrossFigures({ cross, fewest }: { cross: NonNullable<StageStats['cross']>; fewest: boolean }) {
+  const { t } = useT();
+  const { ms, recognitionMs, moves, tps } = cross.means;
+  const split = ms === null || recognitionMs === null ? null : formatSplit({ ms, recognitionMs }, '');
+  const over = !fewest || cross.overFewest !== null;
+  return (
+    <div className="@container">
+      <div className={`grid gap-part @min-[30rem]:gap-0 ${over ? '@min-[30rem]:grid-cols-[1fr_4fr_2fr]' : '@min-[30rem]:grid-cols-[1fr_4fr_1fr]'}`}>
+        <Figures fill>
+          <Figure label={t('solve.time')} value={split?.time ?? NONE} />
+        </Figures>
+        <Figures fill>
+          <Figure label={t('solve.moves')} value={moves === null ? NONE : moves.toFixed(1)} />
+          <Figure label="TPS" value={formatTps(tps, NONE)} />
+          <Figure label={t('solve.stage.recognition')} value={split?.recognition ?? NONE} />
+          <Figure label={t('solve.stage.execution')} value={split?.execution ?? NONE} />
+        </Figures>
+        <Figures fill>
+          {over && <Figure label={t('stats.overFewest')} value={fewest ? `+${cross.overFewest!.toFixed(1)}` : <Waiting />} />}
+          <Figure label={t('stats.withinEight')} value={cross.withinEight === null ? NONE : pct(cross.withinEight)} />
+        </Figures>
+      </div>
+    </div>
+  );
+}
+
 /** Recognition's share period by period: is the look-ahead getting better. */
 function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   const { t } = useT();
@@ -202,13 +234,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
                   </span>
                 ))}
               </div>
-              <Figures fill>
-                <Figure label={t('solve.moves')} value={stats.cross.moves === null ? NONE : stats.cross.moves.toFixed(1)} />
-                {(!fewest || stats.cross.overFewest !== null) && (
-                  <Figure label={t('stats.overFewest')} value={fewest ? `+${stats.cross.overFewest!.toFixed(1)}` : <Waiting />} />
-                )}
-                <Figure label={t('stats.withinEight')} value={stats.cross.withinEight === null ? NONE : pct(stats.cross.withinEight)} />
-              </Figures>
+              <CrossFigures cross={stats.cross} fewest={fewest} />
             </StageCard>
           )}
         </div>

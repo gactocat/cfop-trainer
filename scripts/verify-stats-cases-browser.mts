@@ -8,7 +8,8 @@
 // every case only where there are more; each row's picture (flat, no canvas),
 // count and bar, on one scale with every case's page; Time as Recog plus
 // Exec; the latest 100 and 12 carried on; a row opens as many solves as its
-// count, and one of them its solve; back, by the header and by the browser,
+// count, and one of them its solve; the Cross card's figures those of the
+// table's Cross row in each range; back, by the header and by the browser,
 // to each page as it was left (range and place), after a reload too; no
 // solve timed by a cube, and no page for an unknown case.
 import assert from 'node:assert/strict';
@@ -81,6 +82,22 @@ function checkRows(rows: Row[], where: string) {
   }
 }
 
+/** The Cross card's figures are the table's Cross row: in its order, the times to the thousandth and adding up. */
+async function checkCross(page: Page, where: string) {
+  const row = await page.locator('[data-ui="StatsStages.table"] [role="rowgroup"] [role="row"]').first().locator('[role="cell"]').allInnerTexts();
+  const figures = await page.locator('[data-ui="StatsStages.cross"] [data-ui="Figure"]').evaluateAll((all) => all.map((f) => [f.querySelector('dt')!.innerText, f.querySelector('dd')!.innerText]));
+  assert.deepEqual(figures.slice(0, 5).map(([label]) => label), ['Time', 'Moves', 'TPS', 'Recog', 'Exec'], `${where}: the table's figures, in its order`);
+  const [time, moves, tps, recognition, execution] = figures.map(([, value]) => value);
+  assert.deepEqual([moves, tps], [row[1], row[2]], `${where}: Moves and TPS as the table's`);
+  const ms = (value: string) => { assert.match(value, /^\d+\.\d{3}$/, where); return Math.round(Number(value) * 1000); };
+  assert.equal(ms(recognition) + ms(execution), ms(time), `${where}: Recog and Exec make Time`);
+  // The table's are cut to the tenth, these rounded to the thousandth.
+  for (const [value, tenths] of [[time, row[0]], [recognition, row[3]], [execution, row[4]]]) {
+    const over = ms(value) - Number(tenths.replace('s', '')) * 1000;
+    assert.ok(over > -1.5 && over < 101.5, `${where}: ${value} is the table's ${tenths}`);
+  }
+}
+
 async function verify(name: string, browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
   const page = await context.newPage();
@@ -96,6 +113,7 @@ async function verify(name: string, browser: Browser) {
     if (asked !== 'all') await range(page).getByText(`Latest ${asked}`, { exact: true }).click();
     const query = asked === 'all' ? '' : `?range=${asked}`;
     await page.waitForFunction((search) => location.search === search, query);
+    await checkCross(page, `${name} ${asked}`);
     for (const kind of ['f2l', 'oll', 'pll']) {
       const card = `[data-ui="StatsStages.${kind}"]`;
       const rows = await rowsIn(page, card);

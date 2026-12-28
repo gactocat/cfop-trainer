@@ -327,8 +327,8 @@ export interface StageStats {
   cross: {
     /** `share` of the solves with a cross. */
     colours: { colour: CubeColour; count: number; share: number }[];
-    /** Of the crosses alone, as every figure of their moves here (no XCross); null with none. */
-    moves: number | null;
+    /** The cross's own summary, the same as in `stages`: its means, of the crosses alone (no XCross), as the figures under here. */
+    means: StageSummary;
     /** Mean moves over the fewest, of the solves whose fewest is known. */
     overFewest: number | null;
     /** Share of crosses in 8 moves or fewer. */
@@ -506,7 +506,7 @@ export function stageStatsOf(solves: readonly Solve[]): StageStats | null {
     inspectionMs: mean(inspections),
     cross: crosses.length ? {
       colours: [...colourCounts.entries()].map(([colour, count]) => ({ colour, count, share: count / crosses.length })).sort((a, b) => b.count - a.count),
-      moves: mean(alone.map((c) => c.cross.moves)),
+      means: stages.find((s) => s.stage === 'cross')!,
       overFewest: mean(crossOver),
       withinEight: alone.length ? alone.filter((c) => c.cross.moves <= 8).length / alone.length : null,
     } : null,
