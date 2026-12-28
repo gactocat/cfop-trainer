@@ -1,6 +1,6 @@
 # CFOP Trainer 1.1 (ビルド 8) の提出の手順
 
-1.0 (ビルド 7) は 2026-12-28 に公開された。この文書は、その次の 1.1 (ビルド 8) を提出するときに、オーナーが Xcode と App Store Connect でする作業をまとめたもの。リポジトリ側の準備はブランチ `gactocat/ios-1.1` に入っている。まだ `main` には入れない (下の「提出する日に main へ入れる」)。
+1.0 (ビルド 7) は 2026-12-28 に公開された。この文書は、その次の 1.1 (ビルド 8) を提出するときに、オーナーが Xcode と App Store Connect でする作業をまとめたもの。リポジトリ側の準備は `main` に入っている。ブランチ `gactocat/ios-1.1` に残してあるのは、プライバシーポリシーと、Sign in with Apple の capability の 2 つのコミットだけ (下の「ブランチの 2 つを main へ入れる」)。
 
 ## 先に決めること
 
@@ -11,7 +11,7 @@
 
 ## ビルドに入れる値を足す
 
-アーカイブを作るのは、いつもの `~/src/github.com/gactocat/cfop-trainer`。そこの `.env.local` には Supabase の 2 つの値しかないので、1.1 を `main` に入れたあとで次の 5 行を足す。値はコミットしない。
+アーカイブを作るのは、いつもの `~/src/github.com/gactocat/cfop-trainer`。そこの `.env.local` には Supabase の 2 つの値しかないので、ブランチの 2 つを `main` に入れたあとで次の 5 行を足す。値はコミットしない。
 
 ```sh
 NEXT_PUBLIC_POSTHOG_KEY=<PostHog のプロジェクトの API キー。phc_ で始まる>
@@ -23,15 +23,21 @@ NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID=939541951899-tg6n39822p8u5pr55k147q9lj6pin4rh.a
 
 - `NEXT_PUBLIC_POSTHOG_KEY` は、Vercel の cfop-trainer の「Settings」→「Environment Variables」にある同じ名前の値と同じもの。PostHog では「Settings」→「Project」の「Project API key」。ないと、アプリのエラーが届かない
 - `NEXT_PUBLIC_INQUIRY_FORM=1` がないと、アプリに問い合わせフォームが出ない
-- 下の 3 行で、Google と Apple のログインのボタンが出る。クライアント ID は秘密の値ではない。`main` にログインの設定 (capability) が入る前に足すと、Apple のボタンが動かないビルドになる
+- 下の 3 行で、Google と Apple のログインのボタンが出る。クライアント ID は秘密の値ではない。`main` に Sign in with Apple の capability が入る前に足すと、Apple のボタンが動かないビルドになる
 
-## 提出する日に main へ入れる
+## ブランチの 2 つを main へ入れる
 
-ブランチには、cfop.app のプライバシーポリシーを 1.1 に合わせて変えるコミットがある。`main` に入れると数分で cfop.app に出るので、提出する日に入れる。
+`gactocat/ios-1.1` に残してある 2 つは、次の理由で `main` に入れていない。
 
-1. `gactocat/ios-1.1` を最新の `main` に載せ直す。
-2. ポリシーの日付 (`src/i18n/messages.<言語>.ts` の `privacy.intro`、9 言語) を、その日の日付にする。
-3. `main` に入れて push し、https://cfop.app/privacy の日付が変わったことを見る。
+- `docs(privacy): what the iOS app sends from 1.1 on, in every language`: `main` に入れると、数分で cfop.app のプライバシーポリシーが変わる。提出する日に入れる
+- `feat(ios): add the Sign in with Apple capability`: この Mac の Xcode に Apple Developer のアカウントが入るまでは、プロファイルを作り直せず、`main` から iPhone に入れる開発用のビルドが止まる。入ったあとなら、提出する日より前に入れてもよい
+
+提出する日に次の順で入れる。
+
+1. Xcode のメニューの「Xcode」→「Settings」→「Accounts」に、Apple Developer のアカウントが入っていることを見る。2026-12-28 の時点では入っていない。なければ左下の「+」からサインインする。
+2. `gactocat/ios-1.1` を最新の `main` に載せ直す。
+3. ポリシーの日付 (`src/i18n/messages.<言語>.ts` の `privacy.intro`、9 言語) を、その日の日付にする。
+4. `main` に入れて push し、https://cfop.app/privacy の日付が変わったことを見る。
 
 ## アーカイブを作る
 
@@ -51,11 +57,10 @@ mise exec node@24 -- npm run ios:open
 
 Xcode が開いたら:
 
-1. メニューの「Xcode」→「Settings」→「Accounts」に、Apple Developer のアカウントが入っていることを見る。2026-12-28 の時点で、この Mac の Xcode には入っていない。なければ左下の「+」からサインインする。Sign in with Apple を含むプロファイルを Xcode が作り直すのに要る。
-2. 左のナビゲーターの「App」プロジェクト →「App」ターゲット →「General」で、「Version」が 1.1、「Build」が 8 になっていることを見る。
-3. 「Signing & Capabilities」の「Team」が、いつものチームになっていて、「Sign in with Apple」が並んでいることを見る。プロビジョニングプロファイルのエラーが出たら「Try Again」を押す。
-4. 上のツールバーの実行先で「Any iOS Device (arm64)」を選ぶ。
-5. メニューの「Product」→「Archive」。終わると Organizer が開く。
+1. 左のナビゲーターの「App」プロジェクト →「App」ターゲット →「General」で、「Version」が 1.1、「Build」が 8 になっていることを見る。
+2. 「Signing & Capabilities」の「Team」が、いつものチームになっていて、「Sign in with Apple」が並んでいることを見る。プロビジョニングプロファイルのエラーが出たら「Try Again」を押す。
+3. 上のツールバーの実行先で「Any iOS Device (arm64)」を選ぶ。
+4. メニューの「Product」→「Archive」。終わると Organizer が開く。
 
 ## 実機で確かめる
 

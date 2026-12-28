@@ -146,7 +146,7 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
    iOS のクライアント ID は秘密の値ではありません (アプリの中に入ります)。アプリでは、Apple が出ているときだけ Google を出します (App Store の審査ガイドライン 4.8)。
 2. `npm run ios:sync` を実行し、`npm run ios:open` で Xcode を開きます。
 3. 左のナビゲーターで「App」プロジェクト →「TARGETS」の「App」→「Signing & Capabilities」を開きます。
-4. 「Sign in with Apple」が並んでいることを見ます。1.1 から `App/App.entitlements` と `project.pbxproj` に入っているので、「+ Capability」で足す必要はありません。
+4. 「Sign in with Apple」が並んでいることを見ます。`App/App.entitlements` と `project.pbxproj` のコミットは、この Mac の Xcode に Apple Developer のアカウントが入るまでブランチ `gactocat/ios-1.1` にあります ([1.1 の提出の手順](../app-store/submit-1.1.md))。それを `main` に入れれば、「+ Capability」で足す必要はありません。
 5. URL スキームは足さなくてかまいません。Google の戻り先 (`com.googleusercontent.apps.…:/oauth2redirect`) は ASWebAuthenticationSession が受け取り、メールのリンクの `cfoptrainer://` はもう登録してあります。
 6. 実機で動かすときは、Xcode の自動署名がプロビジョニングプロファイルを作り直します。「Xcode」→「Settings」→「Accounts」に Apple Developer のアカウントが入っている必要があります。入っていないと `No Accounts` というエラーになります。「Signing & Capabilities」にエラーが出たら、「Try Again」を押します。
 
