@@ -25,7 +25,8 @@
 // - Otherwise (no client ID, another origin; Apple) the sign-in goes through
 //   Supabase's redirect.
 // - Once the account dialog has closed, by hand or by itself, /account becomes
-//   the top page's own address in place, so a reload does not open it again.
+//   the top page's own address in place, so a reload does not open it again,
+//   and the tab has the top page's name.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -350,6 +351,7 @@ const moved = (page: Page) => page.evaluate(async () => { await (document as { _
 async function staysClosed({ page, errors }: Device, home = '/') {
   await shown(page).waitFor({ state: 'detached' });
   await page.waitForURL(`${BASE}${home}`);
+  await page.waitForFunction(() => document.title === 'CFOP Trainer');
   await page.reload();
   await noDialog(page);
   await page.locator(`main a[href="${home === '/' ? '' : home}/pll"]`).first().click();
@@ -500,6 +502,27 @@ const addressCases: Record<string, Case> = {
     assert.deepEqual(analytics.filter((one) => carries(one, token) || carries(one, 'access_token')).map(({ url }) => url), []);
     assert.deepEqual([d.errors, d.elsewhere], [[], []]);
     await d.context.close();
+  },
+  async 'the address: the tab\'s name, also come back to'(browser) {
+    for (const [locale, home] of [['en-US', '/'], ['ja-JP', '/ja']] as const) {
+      const d = await device(browser, { locale });
+      await d.page.goto(`${BASE}/account`);
+      await d.page.locator('#account-email').waitFor();
+      await d.page.keyboard.press('Escape');
+      await d.page.waitForURL(`${BASE}${home}`);
+      assert.equal(await d.page.title(), 'CFOP Trainer');
+      const list = `${home === '/' ? '' : home}/pll`;
+      await d.page.locator(`main a[href="${list}"]`).first().click();
+      await d.page.waitForURL(`${BASE}${list}`);
+      await moved(d.page);
+      assert.match(await d.page.title(), /PLL/);
+      await d.page.goBack();
+      await d.page.waitForURL(`${BASE}${home}`);
+      await d.page.waitForTimeout(1000);
+      assert.equal(await d.page.title(), 'CFOP Trainer');
+      assert.deepEqual(d.errors, []);
+      await d.context.close();
+    }
   },
   async 'the address: a link in the dialog'(browser) {
     const d = await device(browser);

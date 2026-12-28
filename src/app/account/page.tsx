@@ -1,7 +1,7 @@
 import { LandingPage } from '@/components/LandingPage';
-import { privatePage } from '@/lib/page-metadata';
+import { accountMetadata } from '@/lib/page-metadata';
 
-export const metadata = privatePage('Account', '/account');
+export const metadata = accountMetadata();
 
 // Email callbacks keep their existing URL: the top page, where the settings
 // are, with the account dialog open.

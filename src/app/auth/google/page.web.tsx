@@ -1,7 +1,7 @@
 import { GoogleReturn } from '@/components/GoogleReturn';
-import { privatePage } from '@/lib/page-metadata';
+import { accountMetadata } from '@/lib/page-metadata';
 
-export const metadata = privatePage('Account', '/account');
+export const metadata = accountMetadata();
 
 // Where Google's sign-in on the web returns to (lib/google-return.ts). Not
 // in the iOS app, which signs in natively.

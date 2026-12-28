@@ -7,7 +7,7 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
 ## 仕組みの要約
 
 - Web (cfop.app) の Apple: Supabase の `signInWithOAuth` で Apple のページへ移り、Supabase の callback を通って `https://cfop.app/account` に戻ります。
-- 戻ったあとの `/account`: トップページにアカウントのダイアログを重ねた画面です。ログインが済んでダイアログが閉じると (自分で閉じたときも)、アドレスはその場でトップページのもの (`/`、日本語なら `/ja`) に変わります。読み込み直しても、ダイアログはもう開きません。
+- 戻ったあとの `/account`: トップページにアカウントのダイアログを重ねた画面です。ログインが済んでダイアログが閉じると (自分で閉じたときも)、アドレスはその場でトップページのもの (`/`、日本語なら `/ja`) に変わります。読み込み直しても、ダイアログはもう開きません。タブの名前は、はじめからトップページと同じ「CFOP Trainer」です。
 - Web (cfop.app) の Google: Supabase を通らず、Google のページから `https://cfop.app/auth/google` に直接戻ります (2026-12-28 から)。`NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` で決まります。くわしくは「Google の戻り先を cfop.app にする」を見てください。
 - iOS アプリ: アプリの中でサインインし、受け取った ID トークンを Supabase の `signInWithIdToken` に渡します。
   - Apple は iOS の Sign in with Apple のシート (AuthenticationServices) を使います。

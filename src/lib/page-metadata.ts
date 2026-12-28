@@ -55,6 +55,14 @@ export function pageMetadata({ title, description, path, index = true, locale = 
 export const privatePage = (title: string, path: string, locale: PageLocale = 'en') =>
   pageMetadata({ title: `${title} | ${SITE_NAME}`, description: PAGE_WORDS[locale].ownData, path, index: false, locale });
 
+/**
+ * /account, also after Google's return: the top page with the account dialog
+ * over it. Its name is the top page's (the same in every language), as its
+ * address becomes that once the dialog has closed (components/AppDialogs.tsx).
+ */
+export const accountMetadata = () =>
+  pageMetadata({ title: SITE_NAME, description: PAGE_WORDS.en.ownData, path: '/account', index: false });
+
 /** A solve's records (`detail`: one solve of them) in a language with pages of its own: not listed either. */
 export const recordsMetadata = (mode: SolveMode, detail: boolean, locale: PageLocale) =>
   privatePage(PAGE_WORDS[locale].records(SOLVE_MODE[mode].label), `${SOLVE_MODE[mode].href}/records${detail ? '/detail' : ''}`, locale);

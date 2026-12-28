@@ -119,7 +119,8 @@ away and back does not open it again. While it is open the address stays
 account's start, a failed sign-in. Closed before the session is known, only
 the path changes, as Supabase still has to read what follows the `#`. Page
 views count both, `/account` and then the top page. The iOS app has no such
-address and leaves it alone.
+address and leaves it alone. The page's title is the top page's from the start
+(`accountMetadata`), so the tab has the right name after that too.
 
 See [password authentication](https://supabase.com/docs/guides/auth/passwords)
 and [redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls).
