@@ -98,7 +98,6 @@ Never commit that account's password. Register the app under the intended Apple
 Developer team, increment the build number, Archive, and distribute through
 TestFlight before submitting to the App Store.
 
-The paid Apple team is configured. Version 1.0 (build 4) was submitted on
-September 20, 2026 and is waiting for App Review. Release is automatic after
-approval. See [App Store release](app-store/README.md)
+The paid Apple team is configured. Version 1.0 (build 7) was approved on
+December 28, 2026 and is live on the App Store. See [App Store release](app-store/README.md)
 for registration, metadata, screenshots, validation and submission status.

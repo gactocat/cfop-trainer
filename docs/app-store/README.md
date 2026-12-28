@@ -1,5 +1,9 @@
 # App Store release
 
+CFOP Trainer 1.0 (build 7) is live on the App Store since December 28, 2026:
+<https://apps.apple.com/app/id6814041928> (no country in the path, so each
+visitor gets their own store). See [Approved](#approved-on-december-28-2026).
+
 ## Registration
 
 - Store name: CFOP Trainer: Cube Practice
@@ -7,7 +11,7 @@
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
 - Primary language: English (US); additional localization: Japanese
-- Version: 1.0 (build 7, prepared for resubmission), iOS 18+, iPhone and iPad
+- Version: 1.0 (build 7, released), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories
 - Calculated age rating: 4+; not enrolled in the Kids category
@@ -60,7 +64,9 @@ The automated email-link tests used a simulator, not a physical iPhone.
 Physical-device testing of email links, rotation, background transitions and
 offline operation is still useful before wider distribution.
 
-## Submission status
+## First submission (build 4)
+
+History: this submission was replaced by builds 6 and 7 below.
 
 Version 1.0 (build 4) was submitted on September 20, 2026 at 12:11 JST
 (03:11 UTC). Apple returned and readback confirmed `WAITING_FOR_REVIEW` for both
@@ -70,7 +76,6 @@ the submission and app version. The selected build is
 The published App Privacy answers passed submission validation. The review
 submission is `0aadab72-7578-4303-9132-aa5a31f940eb`. Release remains
 `AFTER_APPROVAL`, with free pricing and all 175 available territories selected.
-The app is awaiting Apple's review; it is not approved or publicly released yet.
 
 Build 3 replaces the small, unevenly spaced icon with a larger regular grid.
 The 21 tiles retain their original colors and arrangement. At 1024px, each tile
@@ -90,8 +95,6 @@ The icon was visually checked on the iPhone simulator Home Screen. The web
 checks, native Release build, signed archive, export and Apple processing passed.
 The production web icon matches the updated asset.
 Build 2 screenshots and the dedicated review account remain unchanged.
-Monitor the existing submission for review results. Do not create duplicate
-submissions or alter the dedicated review account while review is pending.
 
 ## Builds 5 to 7
 
@@ -113,13 +116,13 @@ submissions or alter the dedicated review account while review is pending.
   `vercel.json` call `/api/supabase-keepalive` three times a day so the Free
   project does not pause. Production sign-up and confirmation worked again on
   November 30, 2026.
-- Version 1.0 was never released, so it is resubmitted as 1.0 with build 7.
+- Version 1.0 had not been released, so it was resubmitted as 1.0 with build 7.
   Build 7 also carries the app as it is now: solves (CFOP, cross, F2L, LL)
   with scrambles, inspection, records synced to the account and Stages, GAN
   Gen4 smart cubes, the reworked practice, 3D playback on case pages, the
   20% larger icon (`0e3ecc7`), and in the app swipe back, reopening on the
   last screen and haptics.
-- Build 7, in review, still has the Haptics switch in the top page's
+- Build 7, the released one, still has the Haptics switch in the top page's
   settings; the next build removes it (haptics always on), and
   `review-notes.txt` is written for that build.
 
@@ -234,8 +237,14 @@ questions.
 - China mainland was removed from availability: App Store Connect now asks
   apps sold there for a security assessment report and an AI generated content
   filing.
-- The reply to the rejection was sent and the submission resubmitted. Record
-  the review result here when it arrives.
+- The reply to the rejection was sent and the submission resubmitted.
+
+### Approved on December 28, 2026
+
+- 1.0 (build 7) was resubmitted on December 13, 2026 with a demo video of the
+  smart cube.
+- Approved on December 28, 2026 at 12:54 JST (Ready for Distribution), and
+  released automatically. At 13:03 JST its pages for Japan and the US opened.
 
 ## App Privacy answers
 
