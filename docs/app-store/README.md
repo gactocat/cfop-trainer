@@ -5,7 +5,9 @@ CFOP Trainer 1.0 (build 7) is live on the App Store since December 28, 2026:
 visitor gets their own store). See [Approved](#approved-on-december-28-2026).
 Version 1.1 (build 8) is prepared for submission: the owner's steps are in
 [submit-1.1.md](submit-1.1.md), its privacy answers in
-[1.1-privacy.md](1.1-privacy.md).
+[1.1-privacy.md](1.1-privacy.md). App Store Connect is filled in from the
+files here by a script, for this and later releases:
+[app-store-connect.md](app-store-connect.md).
 
 ## Registration
 
@@ -131,8 +133,8 @@ Build 2 screenshots and the dedicated review account remain unchanged.
   last screen and haptics.
 - Build 7, the released one, still has the Haptics switch in the top page's
   settings; the next build removes it (haptics always on).
-  `review-notes.txt` is 1.0's; 1.1's notes are in
-  [submit-1.1.md](submit-1.1.md).
+  `review-notes.txt` was 1.0's then (`git show d9544922:docs/app-store/review-notes.txt`);
+  now it is the coming release's.
 
 ## Resubmission of 1.0 (build 7)
 

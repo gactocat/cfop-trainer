@@ -80,7 +80,7 @@ Organizer の「Archives」で、いま作った CFOP Trainer 1.0 (7) を選ぶ�
 同じページの下の「App Review に関する情報」で:
 
 1. 「サインインが必要です」にチェックが入っていることを確かめ、「ユーザ名」と「パスワード」に審査用アカウントを入れる (今の値のままでよい)。
-2. 「メモ」に `docs/app-store/review-notes.txt` の中身をそのまま貼る (前のメモは消す)。
+2. 「メモ」に `docs/app-store/review-notes.txt` (1.0 のときのものは `git show d9544922:docs/app-store/review-notes.txt`) の中身をそのまま貼る (前のメモは消す)。
 3. 連絡先 (名前、電話番号、メール) が今も正しいかを見る。
 
 ページ右上の「保存」を押す。

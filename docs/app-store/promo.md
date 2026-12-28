@@ -6,8 +6,8 @@ from `src/lib/share-image/backdrop.ts` by both. The washes are centred on the
 edges between the images and go on from one to the next, so side by side the
 six are one picture. Six images, three devices, nine languages: 162. Which
 folder goes where in App Store Connect is in
-[README.md](README.md#screenshots) and, step by step, in
-[submit-1.1.md](submit-1.1.md).
+[README.md](README.md#screenshots); `npm run store:connect` puts them there
+([app-store-connect.md](app-store-connect.md)).
 
 ```bash
 npm run store:images -- --out <folder>                # all of it: screenshots, images, check, contact sheets

@@ -21,7 +21,8 @@
     "ios:open": "npm run ios:resolve && cap open ios",
     "ios:run": "npm run ios:sync && cap run ios",
     "ios:build": "npm run ios:sync && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData build",
-    "store:images": "node --import ./scripts/register-src-alias.mjs scripts/store-images.mts"
+    "store:images": "node --import ./scripts/register-src-alias.mjs scripts/store-images.mts",
+    "store:connect": "node --no-warnings --env-file-if-exists=$HOME/.appstoreconnect/cfop-trainer.env --import ./scripts/register-src-alias.mjs scripts/app-store-connect.mts"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",

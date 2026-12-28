@@ -227,4 +227,4 @@ Supabase を通る前の方法に戻すときは、次の順に行います。�
 
 ## App Store の審査メモ
 
-Google と Apple のログインを含む審査メモは、[1.1 の提出の手順](../app-store/submit-1.1.md) にあります。
+Google と Apple のログインを含む審査メモは、[review-notes.txt](../app-store/review-notes.txt) にあります。

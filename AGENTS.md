@@ -46,6 +46,7 @@ npm run check         # lint + typecheck + build, same as CI
 npm run ios:sync      # static export + copy assets/plugins into iOS project
 npm run ios:build     # sync and build the iOS simulator app (macOS/Xcode)
 npm run ios:open      # open the native project in Xcode
+npm run store:connect # what a release changes in App Store Connect; --apply makes it (docs/app-store/app-store-connect.md)
 ```
 
 There is no test suite. Before finishing a change, run `npm run check` and
