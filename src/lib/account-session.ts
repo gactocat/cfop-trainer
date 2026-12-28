@@ -5,7 +5,7 @@ import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
 import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
-import { finishGoogleReturn, readOAuthReturn, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
+import { finishGoogleReturn, readOAuthReturn, takeLinkError, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
 import { atGoogleReturn, leaveGoogleReturn } from '@/lib/google-return';
 import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
@@ -39,7 +39,7 @@ export function setReauth(value: Reauth | null) {
   reauth = value;
   notify();
 }
-export function reportAccountLinkError(key: MessageKey = 'account.linkFailed') {
+export function reportAccountLinkError(key: MessageKey | null = 'account.linkFailed') {
   callbackError = key;
   notify();
 }
@@ -57,6 +57,7 @@ export async function startAccountSession() {
   started = true;
   // A Google or Apple sign-in coming back, read before Supabase takes it from the URL.
   let oauthReturn: OAuthReturn | null = isNativeApp() ? null : readOAuthReturn();
+  const linkError = isNativeApp() || oauthReturn ? null : takeLinkError();
   // Google's own return: the session is made first, as Supabase makes one from the URL.
   const fromGoogle = atGoogleReturn();
   if (fromGoogle) {
@@ -68,7 +69,8 @@ export async function startAccountSession() {
   }
   // A link or a provider brings its own session: whose device it was does not matter then.
   const arriving = !isNativeApp() && (!!oauthReturn?.intent || /(?:^#|&)access_token=/.test(window.location.hash));
-  if (oauthReturn?.error) reportAccountLinkError('account.providerFailed');
+  if (linkError) reportAccountLinkError(linkError === 'link' ? 'account.linkFailed' : 'account.providerFailed');
+  else if (oauthReturn?.error) reportAccountLinkError('account.providerFailed');
   else if (oauthReturn?.intent.purpose === 'delete' && oauthReturn.intent.userId) {
     // Back to confirm a deletion: the dialog stays open on it.
     reauth = { provider: oauthReturn.intent.provider, userId: oauthReturn.intent.userId, at: oauthReturn.intent.at };
@@ -206,6 +208,8 @@ export async function startAccountSession() {
       notify();
     }
     if (event === 'SIGNED_OUT') finishRecovery();
+    // Signed in after all: what failed before it says nothing any more. (Supabase also says so of a session it finds here.)
+    if (event === 'SIGNED_IN' && callbackError && getPersistenceSnapshot().mode === 'guest') reportAccountLinkError(null);
     queueMicrotask(() => acceptSession(session, event === 'SIGNED_OUT'));
   });
   void client.auth.getSession().then(({ data, error }) => {

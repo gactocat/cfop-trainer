@@ -151,7 +151,7 @@ export const fr: TranslatedMessages = {
   "account.signupDisabled": "Il n’est pas possible de créer de compte pour le moment. Réessayez plus tard ou écrivez à gactocat@gmail.com. Vous pouvez continuer à vous entraîner sans compte.",
   "account.emailInvalid": "Cette adresse e-mail ne peut pas être utilisée. Vérifiez-la, ou utilisez une autre adresse.",
   "account.alreadyRegistered": "Cette adresse e-mail a déjà un compte. Connectez-vous, ou réinitialisez votre mot de passe si vous l’avez oublié.",
-  "account.linkFailed": "Le lien de l’e-mail n’a pas pu vous connecter. Il a peut-être expiré ou déjà été utilisé. Si c’était un lien de confirmation, votre adresse est peut-être déjà confirmée : connectez-vous avec votre mot de passe.",
+  "account.linkFailed": "Le lien de l’e-mail n’a pas pu vous connecter. Il a peut-être expiré ou déjà été utilisé. Si c’était un lien de confirmation, votre adresse est peut-être déjà confirmée : connectez-vous avec votre mot de passe. S’il servait à choisir un nouveau mot de passe, appuyez sur « Réinitialiser le mot de passe » pour recevoir un nouvel e-mail.",
   "account.unavailable": "La connexion à un compte n’est pas encore disponible. Vous pouvez continuer à enregistrer sur cet appareil.",
   "account.choose": "Choisissez comment commencer à utiliser votre compte.",
   "account.offline": "Hors ligne, et le stockage de cet appareil est inutilisable : votre compte est en lecture seule jusqu’au retour de la connexion.",

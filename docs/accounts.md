@@ -122,6 +122,13 @@ views count both, `/account` and then the top page. The iOS app has no such
 address and leaves it alone. The page's title is the top page's from the start
 (`accountMetadata`), so the tab has the right name after that too.
 
+A link in an email that has expired or was used comes back to `/account` with
+`#error=…&error_code=otp_expired…`. The dialog then says so and what to do
+(`account.linkFailed`); any other error there is a provider's sign-in this tab
+no longer knows of (`account.providerFailed`). `takeLinkError` in
+`lib/oauth.ts` reads it and clears it from the address, so a reload opens the
+plain dialog and analytics never see it. The words go once someone signs in.
+
 See [password authentication](https://supabase.com/docs/guides/auth/passwords)
 and [redirect URL configuration](https://supabase.com/docs/guides/auth/redirect-urls).
 

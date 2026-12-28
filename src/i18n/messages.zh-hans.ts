@@ -245,7 +245,7 @@ export const zhHans: TranslatedMessages = {
   "account.signupDisabled": "目前无法创建新账号。请稍后再试或联系 gactocat@gmail.com。不使用账号也可以继续练习。",
   "account.emailInvalid": "无法使用此邮箱地址。请检查输入，或使用其他地址。",
   "account.alreadyRegistered": "此邮箱地址已有账号。请登录；如果忘记了密码，请重置密码。",
-  "account.linkFailed": "无法通过邮件链接登录。链接可能已过期或已被使用。如果是确认链接，你的地址可能已经确认：请用密码登录。",
+  "account.linkFailed": "无法通过邮件链接登录。链接可能已过期或已被使用。如果是确认链接，你的地址可能已经确认：请用密码登录。如果是用于设置新密码的链接，请点按“重置密码”重新获取邮件。",
   "account.unavailable": "账号登录暂不可用。你可以继续保存在此设备上。",
   "account.choose": "请选择如何开始使用你的账号。",
   "account.offline": "离线，且无法使用此设备的存储：重新联网之前，账号只能查看。",

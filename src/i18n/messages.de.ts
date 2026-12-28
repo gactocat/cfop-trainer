@@ -155,7 +155,7 @@ export const de: TranslatedMessages = {
   "account.signupDisabled": "Zurzeit lassen sich keine neuen Konten erstellen. Versuch es später noch einmal oder schreib an gactocat@gmail.com. Du kannst ohne Konto weiterüben.",
   "account.emailInvalid": "Diese E-Mail-Adresse geht nicht. Prüfe sie oder nimm eine andere.",
   "account.alreadyRegistered": "Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze dein Passwort zurück, wenn du es vergessen hast.",
-  "account.linkFailed": "Dieser Link konnte dich nicht anmelden. Er ist vielleicht abgelaufen oder wurde schon benutzt. War es ein Bestätigungslink, ist deine Adresse vielleicht schon bestätigt: Melde dich mit deinem Passwort an.",
+  "account.linkFailed": "Dieser Link konnte dich nicht anmelden. Er ist vielleicht abgelaufen oder wurde schon benutzt. War es ein Bestätigungslink, ist deine Adresse vielleicht schon bestätigt: Melde dich mit deinem Passwort an. War er für ein neues Passwort, tippe auf „Passwort zurücksetzen“, um eine neue E-Mail zu bekommen.",
   "account.unavailable": "Die Anmeldung ist noch nicht verfügbar. Du kannst weiter auf diesem Gerät speichern.",
   "account.choose": "Wähle, wie du mit deinem Konto starten möchtest.",
   "account.offline": "Offline, und der Speicher dieses Geräts ist nicht verfügbar: Dein Konto lässt sich nur ansehen, bis du wieder online bist.",

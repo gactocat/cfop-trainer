@@ -245,7 +245,7 @@ export const es: TranslatedMessages = {
   "account.signupDisabled": "Ahora mismo no se pueden crear cuentas nuevas. Inténtalo más tarde o escribe a gactocat@gmail.com. Puedes seguir practicando sin cuenta.",
   "account.emailInvalid": "Este correo electrónico no se puede usar. Revísalo o usa otra dirección.",
   "account.alreadyRegistered": "Este correo electrónico ya tiene una cuenta. Inicia sesión o restablece tu contraseña si la olvidaste.",
-  "account.linkFailed": "El enlace del correo no pudo iniciar tu sesión. Puede que haya caducado o que ya se haya usado. Si era un enlace de confirmación, puede que tu dirección ya esté confirmada: inicia sesión con tu contraseña.",
+  "account.linkFailed": "El enlace del correo no pudo iniciar tu sesión. Puede que haya caducado o que ya se haya usado. Si era un enlace de confirmación, puede que tu dirección ya esté confirmada: inicia sesión con tu contraseña. Si era para una contraseña nueva, pulsa «Restablecer contraseña» para recibir otro correo.",
   "account.unavailable": "El inicio de sesión con cuenta aún no está disponible. Puedes seguir guardando en este dispositivo.",
   "account.choose": "Elige cómo empezar a usar tu cuenta.",
   "account.offline": "Sin conexión, y no se puede usar el almacenamiento de este dispositivo: tu cuenta es de solo lectura hasta que vuelvas a tener conexión.",

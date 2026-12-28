@@ -147,7 +147,7 @@ export const vi: TranslatedMessages = {
   "account.signupDisabled": "Hiện chưa thể tạo tài khoản mới. Hãy thử lại sau hoặc liên hệ gactocat@gmail.com. Bạn vẫn có thể tiếp tục luyện tập mà không cần tài khoản.",
   "account.emailInvalid": "Không thể dùng địa chỉ email này. Hãy kiểm tra lại, hoặc dùng địa chỉ khác.",
   "account.alreadyRegistered": "Địa chỉ email này đã có tài khoản. Hãy đăng nhập, hoặc đặt lại mật khẩu nếu bạn quên.",
-  "account.linkFailed": "Liên kết trong email không đăng nhập được cho bạn. Có thể nó đã hết hạn hoặc đã được dùng. Nếu đó là liên kết xác nhận, có thể địa chỉ của bạn đã được xác nhận: hãy đăng nhập bằng mật khẩu.",
+  "account.linkFailed": "Liên kết trong email không đăng nhập được cho bạn. Có thể nó đã hết hạn hoặc đã được dùng. Nếu đó là liên kết xác nhận, có thể địa chỉ của bạn đã được xác nhận: hãy đăng nhập bằng mật khẩu. Nếu liên kết dùng để đặt mật khẩu mới, hãy nhấn “Đặt lại mật khẩu” để nhận email mới.",
   "account.unavailable": "Chưa thể đăng nhập tài khoản. Bạn có thể tiếp tục lưu trên thiết bị này.",
   "account.choose": "Chọn cách bắt đầu dùng tài khoản của bạn.",
   "account.offline": "Ngoại tuyến và không dùng được bộ nhớ của thiết bị này: tài khoản chỉ xem được cho đến khi có kết nối lại.",

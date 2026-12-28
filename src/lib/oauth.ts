@@ -96,6 +96,21 @@ export function readOAuthReturn(): OAuthReturn | null {
   return { intent, error };
 }
 
+/**
+ * What Supabase says of a link that signed nobody in, on /account: a link in
+ * an email that has expired or was used before (`#error_code=otp_expired`), or
+ * a provider's sign-in this tab no longer knows of. Cleared from the address,
+ * so it is said once.
+ */
+export function takeLinkError(): 'link' | 'provider' | null {
+  const { pathname, search, hash } = window.location;
+  if (!/^\/account\/?$/.test(pathname)) return null;
+  const said = [hash.slice(1), search.slice(1)].map((part) => new URLSearchParams(part)).find((part) => part.has('error') || part.has('error_code'));
+  if (!said) return null;
+  window.history.replaceState(window.history.state, '', pathname);
+  return said.get('error_code') === 'otp_expired' ? 'link' : 'provider';
+}
+
 /** Back from Google without a connection (public/sw.js): said once, on the top page. */
 export function takeOfflineReturn(): boolean {
   if (window.location.hash !== RETURN_OFFLINE_HASH) return false;

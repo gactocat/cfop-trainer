@@ -147,7 +147,7 @@ export const zhHant: TranslatedMessages = {
   "account.signupDisabled": "目前無法建立新帳號。請稍後再試，或聯絡 gactocat@gmail.com。沒有帳號也能繼續練習。",
   "account.emailInvalid": "無法使用這個電子郵件地址。請檢查，或改用其他地址。",
   "account.alreadyRegistered": "這個電子郵件地址已有帳號。請登入，忘記密碼的話請重設。",
-  "account.linkFailed": "無法透過這個郵件連結登入。連結可能已過期或已使用過。如果是確認連結，你的地址可能已經確認，請使用密碼登入。",
+  "account.linkFailed": "無法透過這個郵件連結登入。連結可能已過期或已使用過。如果是確認連結，你的地址可能已經確認，請使用密碼登入。如果是用來設定新密碼的連結，請點按「重設密碼」重新取得郵件。",
   "account.unavailable": "目前還無法登入帳號。你可以繼續儲存在這部裝置上。",
   "account.choose": "請選擇如何開始使用你的帳號。",
   "account.offline": "目前離線，且無法使用這部裝置的儲存空間：恢復連線之前，帳號只能檢視。",

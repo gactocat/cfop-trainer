@@ -27,6 +27,8 @@
 // - Once the account dialog has closed, by hand or by itself, /account becomes
 //   the top page's own address in place, so a reload does not open it again,
 //   and the tab has the top page's name.
+// - A link in an email that has expired says so in the dialog, once; what it
+//   came back with stays in no address and reaches no analytics.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -141,6 +143,7 @@ async function device(browser: Browser, { locale = 'en-US', dark = false, worker
       if (supabase.refuse || claims.nonce !== sha256(body.nonce)) return json({ error: 'invalid nonce', error_description: 'Nonces mismatch' }, 400);
       return json(session(PEOPLE.find(({ id }) => id === claims.sub)!));
     }
+    if (pathname === '/auth/v1/token' && searchParams.get('grant_type') === 'password') return json(session(PEOPLE.find(({ user }) => user.email === (JSON.parse(sentBody) as { email: string }).email)!));
     const who = whoOf(headers.authorization);
     if (pathname === '/functions/v1/delete-account') {
       const answer = await deleteAccount(new Request(address, { method: 'POST', headers: { authorization: headers.authorization, 'content-type': 'application/json', origin: BASE }, body: sentBody }));
@@ -368,6 +371,9 @@ const sessionAddress = (who: Person, type = '') => {
   return `${BASE}/account#access_token=${access_token}&refresh_token=${refresh_token}&expires_in=${expires_in}&expires_at=${expires_at}&token_type=bearer${type && `&type=${type}`}`;
 };
 
+/** What Supabase adds to the address for a link that is too old or was used. */
+const EXPIRED = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=';
+
 /** A device analytics counts, and what its pages send, as they send it. */
 async function withAnalytics(d: Device) {
   await d.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }); });
@@ -523,6 +529,51 @@ const addressCases: Record<string, Case> = {
       assert.deepEqual(d.errors, []);
       await d.context.close();
     }
+  },
+  async 'an email\'s link that has expired'(browser) {
+    for (const [who, locale] of [[null, 'en'], [ALONE, 'en'], ...LOCALES.filter((one) => one !== 'en').map((one) => [null, one])] as [Person | null, Locale][]) {
+      const d = await device(browser, { signedInAs: who, locale: TAGS[locale] });
+      await d.page.goto(`${BASE}/account${EXPIRED}`);
+      await failed(d, MESSAGES[locale]['account.linkFailed']);
+      await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
+      if (!who && locale === 'en') {
+        // Signed in after all, it is not said any more.
+        await d.page.locator('#account-email').fill(OLD.user.email);
+        await d.page.locator('#account-password').fill('password-1');
+        await d.page.locator('#account-signIn button').click();
+        await shown(d.page).waitFor({ state: 'detached' });
+        await d.page.locator('main').getByRole('button', { name: MESSAGES.en['account.title'] }).first().click();
+        await shown(d.page).locator(`text=${OLD.user.email}`).waitFor();
+        assert.equal(await shown(d.page).locator('[role="alert"]').count(), 0, 'signed in after all');
+      } else {
+        // Said once: a reload opens the plain dialog.
+        await d.page.reload();
+        await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
+        await d.page.waitForTimeout(500);
+        assert.equal(await shown(d.page).locator('[role="alert"]').count(), 0);
+      }
+      await d.context.close();
+    }
+  },
+  async 'an email\'s link that has expired, with analytics on'(browser) {
+    const d = await device(browser, { seen: true });
+    const bodies = await withAnalytics(d);
+    await d.page.goto(`${LIVE}/account${EXPIRED}`);
+    await d.page.locator(`${DIALOG} [role="alert"]`).waitFor();
+    assert.equal(d.page.url(), `${LIVE}/account`);
+    const all = () => [...d.sent, ...bodies.map(({ url, body }) => ({ url, headers: '', body: Buffer.from(body, 'base64') }))];
+    for (const end = Date.now() + 25_000; !all().some(({ url, body }) => url.includes('posthog.com') && readings(body).some((text) => text.includes('$snapshot')));) {
+      assert.ok(Date.now() < end, 'PostHog\'s stand-in got no recording, so this proves nothing');
+      await d.page.mouse.move(100 + Date.now() % 90, 300);
+      await d.page.waitForTimeout(250);
+    }
+    await d.page.goto('about:blank');
+    await d.page.waitForTimeout(500);
+    const analytics = all().filter(({ url }) => url.includes('posthog.com') || url.includes('/_vercel/'));
+    assert.ok(analytics.some(({ body }) => readings(body).some((text) => text.includes('$pageview'))), 'told of the page');
+    assert.deepEqual(analytics.filter((one) => carries(one, 'otp_expired') || carries(one, 'error_description')).map(({ url, body }) => `${url} ${body.toString().slice(0, 120)}`), []);
+    assert.deepEqual([d.errors, d.elsewhere], [[], []]);
+    await d.context.close();
   },
   async 'the address: a link in the dialog'(browser) {
     const d = await device(browser);

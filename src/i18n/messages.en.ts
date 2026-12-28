@@ -141,7 +141,7 @@ export const en = {
   "account.signupDisabled": "New accounts cannot be created right now. Try again later or contact gactocat@gmail.com. You can keep practicing without an account.",
   "account.emailInvalid": "This email address cannot be used. Check it, or use a different address.",
   "account.alreadyRegistered": "This email address already has an account. Sign in, or reset your password if you forgot it.",
-  "account.linkFailed": "The email link could not sign you in. It may have expired or been used already. If it was a confirmation link, your address may already be confirmed: sign in with your password.",
+  "account.linkFailed": "The email link could not sign you in. It may have expired or been used already. If it was a confirmation link, your address may already be confirmed: sign in with your password. If it was for a new password, press Reset password to get a new email.",
   "account.unavailable": "Account sign-in is not available yet. You can continue saving on this device.",
   "account.choose": "Choose how to start using your account.",
   "account.offline": "Offline, and this device’s storage cannot be used: your account is view-only until you are back online.",
