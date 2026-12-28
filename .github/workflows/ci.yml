@@ -29,6 +29,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-storage.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-merge.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-account-copy.mts
+      - run: node --import ./scripts/register-src-alias.mjs scripts/verify-device-own.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-case-label-rules.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice-settings.mts
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-practice.mts

@@ -157,6 +157,16 @@ function accountSolves<R extends LibraryRecord>(parse: (raw: unknown) => R | nul
   };
 }
 
+/** Whether this device keeps any solve or practice attempt of its own; rejects when it cannot tell. */
+export async function hasDeviceSolves(): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return false;
+  return withDb((db) => within(new Promise<boolean>((resolve, reject) => {
+    const request = db.transaction(SOLVES, 'readonly').objectStore(SOLVES).count();
+    request.onsuccess = () => resolve(request.result > 0);
+    request.onerror = () => reject(request.error);
+  })));
+}
+
 const device = deviceSolves<SolveRecord>(parseSolveRecord);
 const account = accountSolves<SolveRecord>(parseSolveRecord);
 

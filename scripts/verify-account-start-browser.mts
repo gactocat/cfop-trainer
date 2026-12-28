@@ -334,6 +334,35 @@ const cases: Record<string, () => Promise<void>> = {
     await until('both times are in the account', () => timesOf(d.server.rows.get(NEW.id)?.data[PLL]) === 2);
     await d.close();
   },
+  async 'nothing on the device: not asked'() {
+    const d = await device({ empty: true });
+    const page = await d.open('/');
+    // Looked round first: the presets are listed, and nothing is the person's own.
+    for (const path of ['/pll', '/f2l', '/oll', '/solve/cfop', '/']) {
+      await d.open(path, page);
+      await page.locator(PAGES[path]).filter({ visible: true }).first().waitFor();
+    }
+    await signIn(page);
+    await page.locator(DIALOG).waitFor({ state: 'detached' });
+    assert.deepEqual(d.server.rows.get(NEW.id), { data: {}, revision: 1 });
+    await d.open('/pll', page);
+    await page.locator('[data-case]').first().waitFor();
+    assert.deepEqual([...d.seen], []);
+    await d.close();
+  },
+  async 'only a solve on the device: asked'() {
+    const d = await device({ empty: true });
+    const page = await d.open('/');
+    await solve(d, page);
+    await d.open('/', page);
+    await signIn(page);
+    await page.getByRole('button', { name: IMPORT }).click();
+    await page.locator(DIALOG).waitFor({ state: 'detached' });
+    // Solves are brought in as a list of them is read (solve-library.ts).
+    assert.equal(await records(d, page), 1);
+    await until('the solve is in the account', () => d.server.solves.get(NEW.id)!.length === 1);
+    await d.close();
+  },
   async 'the session refused while undecided'() {
     const d = await device();
     const page = await undecided(d);

@@ -10,7 +10,7 @@ import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
 import { noteGoneAccounts, noteWaiting } from '@/lib/account-waiting';
 import {
-  getPersistenceSnapshot, lockSession, notifyGuestStorageChanged, openAccount, sessionUnanswered, setStorageOnline, tidyCopies, wouldLose,
+  getPersistenceSnapshot, guestData, lockSession, notifyGuestStorageChanged, openAccount, sessionUnanswered, setStorageOnline, tidyCopies, wouldLose,
   activateAccountStorage, activateGuestStorage, lookForStart, reportGuestStorageError, type AccountBackend,
 } from '@/lib/persistence';
 
@@ -114,6 +114,10 @@ export async function startAccountSession() {
       if (session?.user.id !== userId) return false;
       const { error } = await client.auth.getUser(session.access_token);
       return error?.code === 'user_not_found';
+    },
+    nothingHere: async () => {
+      const { hasOwnData } = await import('@/lib/device-own');
+      return !hasOwnData(guestData()) && !await (await import('@/lib/solve-store')).hasDeviceSolves();
     },
     signedIn: (userId) => { const stored = storedUserId(); return stored === undefined || stored === userId; },
     ended: (userId, why) => {

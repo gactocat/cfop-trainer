@@ -249,6 +249,11 @@ bring this device's data in or to start fresh is still to be chosen
 (`mode: 'choice'` in `lib/persistence.ts`). The account dialog asks, and may be
 closed without an answer.
 
+- **Nothing to bring in**: on a device with nothing of the person's own, both
+  answers are the same, so the account is started without the question.
+  `lib/device-own.ts` says what counts: anything but what the app writes by
+  itself (untouched presets, default settings), and any solve or attempt. What
+  cannot be read counts, and a start that could not be saved is asked about.
 - **Until then the app works as signed out**: every page shows this device's
   data, and saves to it, solves too (`solveSource` in `lib/solve-store.ts`).
   Nothing goes to the server. A line atop every page (`AccountChoice`) says the

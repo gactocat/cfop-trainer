@@ -45,6 +45,8 @@ export interface AccountBackend {
   revision?: (userId: string) => Promise<number | null>;
   /** Whether the server says this user no longer exists. */
   gone?: (userId: string) => Promise<boolean>;
+  /** Whether this device holds nothing a new account would take in: then how to start is not asked. */
+  nothingHere?: () => Promise<boolean>;
   /** Called once it does, or this device no longer has the user's session. */
   ended?: (userId: string, why: 'gone' | 'signed-out') => void;
   /** Whether this device still has the user's session (another tab may have signed out). */
@@ -648,6 +650,12 @@ async function pull(anew = false): Promise<boolean> {
       return false;
     }
     if (!still()) return false;
+    // Only before anything of this device's is shown.
+    if (row === null && state.mode === 'loading' && !waits(own) && await nothingHere(remote) && still()) {
+      const started = await startEmpty(remote, userId!, still);
+      if (started) return started === 'elsewhere' ? await pull(true) : true;
+    }
+    if (!still()) return false;
     if (row && state.mode === 'choice' && getTimerFocus()) { afterTimer(); return true; }
     if (row !== 'same' && !receive(row, asked) && state.mode === 'loading') throw new Error('An older version was loaded');
     seen = true;
@@ -733,7 +741,37 @@ function afterTimer() {
   });
 }
 
-function guestData(): AccountData {
+/** In doubt, or without an answer in time, there may be something. */
+async function nothingHere(remote: AccountBackend): Promise<boolean> {
+  let nothing = false;
+  await soon(remote.nothingHere?.().then((answer) => { nothing = answer; }), SILENT_MS);
+  return nothing;
+}
+/**
+ * A new account on a device with nothing to bring in: started as "Start
+ * fresh" would, without the question. Not saved, for whatever reason, the
+ * choice is asked as ever. The solves' own choice stays open: what is timed
+ * here signed out later is still offered.
+ */
+async function startEmpty(remote: AccountBackend, userId: string, still: () => boolean): Promise<false | 'here' | 'elsewhere'> {
+  let revision: number;
+  try { revision = await remote.save({}, 0, crypto.randomUUID(), userId); }
+  catch (error) {
+    // Begun in another tab or on another device this very moment.
+    return still() && typeof error === 'object' && error !== null && 'code' in error && error.code === 'PT409' ? 'elsewhere' : false;
+  }
+  if (!still()) return false;
+  own = { data: {}, base: {}, revision, sent: null };
+  seen = true;
+  failures = 0;
+  update({ mode: 'account', dirty: false, stalled: false, error: null });
+  invalidate();
+  setTimeout(() => { void keep(); }, 0);
+  return 'here';
+}
+
+/** This device's own data, as an account takes it in. */
+export function guestData(): AccountData {
   const data: AccountData = {};
   for (const key of DATA_KEYS) {
     const value = readGuestValue(key);

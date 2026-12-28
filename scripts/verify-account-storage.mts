@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   activateAccountStorage, activateGuestStorage, canWriteData, flushAccount, getPersistenceSnapshot,
   initializeAccount, lockSession, readStoredValue, reloadAccount,
-  lookForStart, setStorageOnline, type AccountBackend,
+  lookForStart, setStorageOnline, subscribePersistence, type AccountBackend,
 } from '@/lib/persistence';
 import { createLocalStore } from '@/lib/local-store';
 import { createSelectionPresetsStore } from '@/lib/selection-presets-store';
@@ -264,6 +264,35 @@ down = false;
 setStorageOnline(true);
 await tick(); await tick();
 assert.deepEqual([getPersistenceSnapshot().mode, store.getSnapshot()], ['account', [41]], 'the account, once there is an answer');
+
+// Nothing on the device to bring in: started without the question, and only then.
+const modes: string[] = [];
+const watch = subscribePersistence(() => { modes.push(getPersistenceSnapshot().mode); });
+for (const [what, nothingHere, want] of [
+  ['nothing here', async () => true, 'account'],
+  ['something here', async () => false, 'choice'],
+  ['storage that cannot tell', async () => { throw new Error('No answer'); }, 'choice'],
+] as const) {
+  activateGuestStorage();
+  server = null;
+  modes.length = 0;
+  await activateAccountStorage('user-i', 'i@example.test', { ...backend, nothingHere });
+  assert.equal(getPersistenceSnapshot().mode, want, what);
+  if (want === 'account') assert.deepEqual([modes.includes('choice'), server!.data, server!.revision], [false, {}, 1], what);
+  else assert.equal(server, null, what);
+}
+activateGuestStorage();
+server = null;
+fail = true;
+await activateAccountStorage('user-i', 'i@example.test', { ...backend, nothingHere: async () => true });
+assert.equal(getPersistenceSnapshot().mode, 'choice', 'not saved: asked');
+fail = false;
+activateGuestStorage();
+server = null;
+modes.length = 0;
+await activateAccountStorage('user-i', 'i@example.test', { ...backend, nothingHere: async () => { server = { data: { [key]: '[51]' }, revision: 1, writeId: crypto.randomUUID() }; return true; } });
+assert.deepEqual([getPersistenceSnapshot().mode, modes.includes('choice'), store.getSnapshot()], ['account', false, [51]], 'begun elsewhere that moment: that account');
+watch();
 
 // Failed reads cannot fall back to a guest document or enable writes.
 activateGuestStorage();
