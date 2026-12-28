@@ -20,8 +20,10 @@
 // - The ID token is in no request but the one to Supabase, nor in anything
 //   the page keeps: seen on https://cfop.app, where analytics and session
 //   replay are on (stand-ins too).
-// - Otherwise (no client ID, another origin, no sessionStorage; Apple) the
-//   sign-in goes through Supabase's redirect as before.
+// - A browser that cannot write sessionStorage gets the message, and neither
+//   Google nor Supabase is asked: Google refuses the way through Supabase.
+// - Otherwise (no client ID, another origin; Apple) the sign-in goes through
+//   Supabase's redirect.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -623,7 +625,7 @@ const cases: Record<string, Case> = {
     assert.ok(!(await (await fetch(`${BASE}/sitemap.xml`)).text()).includes('/auth/'));
     for (const folder of ['ja', 'de', 'zh-hans']) assert.equal((await fetch(`${BASE}/${folder}/auth/google`)).status, 404);
   },
-  async 'Apple, another origin and no sessionStorage: through Supabase'(browser) {
+  async 'Apple and another origin: through Supabase'(browser) {
     const d = await device(browser);
     await d.page.goto(`${BASE}/account`);
     await d.page.locator('button[data-provider="apple"]').click();
@@ -631,11 +633,30 @@ const cases: Record<string, Case> = {
     await d.page.goto('http://127.0.0.1:3000/account');
     await d.page.locator(GOOGLE_BUTTON).click();
     await throughSupabase(d.page, 'google', 'http://127.0.0.1:3000', 'select_account');
-    await d.context.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (this === sessionStorage) throw new DOMException('no', 'QuotaExceededError'); set.call(this, key, value); }; });
-    await d.page.goto(`${BASE}/account`);
-    await d.page.locator(GOOGLE_BUTTON).click();
-    await throughSupabase(d.page, 'google', BASE, 'select_account');
     await d.context.close();
+  },
+  async 'no sessionStorage: the message, and nobody is asked'(browser) {
+    for (const [purpose, origin] of [['signIn', BASE], ['signIn', LIVE], ['delete', BASE]] as const) {
+      const d = await device(browser, { signedInAs: purpose === 'delete' ? ALONE : null });
+      await d.context.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (this === sessionStorage && !('room' in window)) throw new DOMException('no', 'QuotaExceededError'); set.call(this, key, value); }; });
+      await d.page.goto(`${origin}/account`);
+      if (purpose === 'delete') await shown(d.page).getByRole('button', { name: MESSAGES.en['account.delete'], exact: true }).click();
+      await d.page.locator(`${GOOGLE_BUTTON}:enabled`).waitFor();
+      await d.page.evaluate(() => { Object.assign(window, { stayed: true }); });
+      const before = d.sent.length;
+      await d.page.locator(GOOGLE_BUTTON).click();
+      await failed(d);
+      await d.page.locator(`${GOOGLE_BUTTON}:enabled`).waitFor();
+      // Time for a page to leave after all.
+      await d.page.waitForTimeout(500);
+      const asked = d.sent.slice(before).map(({ url }) => url).filter((url) => url.startsWith(GOOGLE) || url.startsWith(purpose === 'delete' ? `${SUPABASE}/auth/` : SUPABASE));
+      assert.ok(await d.page.evaluate(() => 'stayed' in window), 'the page was never left');
+      assert.deepEqual([asked, d.supabase.idTokens, d.supabase.deletions, d.errors, d.elsewhere], [[], [], [], [], []]);
+      // The button is ready: with room to write, the next press leaves for Google.
+      await d.page.evaluate(() => { Object.assign(window, { room: true }); });
+      assert.equal((await leave(d.page, origin)).get('redirect_uri'), `${origin}/auth/google`);
+      await d.context.close();
+    }
   },
   async 'a return through Supabase still signs in'(browser) { await supabaseReturn(browser); },
 };
