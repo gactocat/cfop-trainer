@@ -418,6 +418,8 @@ const cases: Record<string, Case> = {
     const d = await device(browser);
     await back(d.page, answerTo(await leave(d.page), NEW));
     await signedIn(d, NEW);
+    // The session is there a moment before the dialog opens, so no dialog says nothing until the account is saved.
+    for (let i = 0; i < 150 && !d.supabase.rows.has(NEW.id); i++) await d.page.waitForTimeout(100);
     await shown(d.page).waitFor({ state: 'detached' });
     assert.deepEqual(d.supabase.rows.get(NEW.id), { data: {}, revision: 1 });
     assert.deepEqual(d.errors, []);
