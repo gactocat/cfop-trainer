@@ -56,8 +56,6 @@ type Palette = typeof DARK;
  * the same time cannot see each other's.
  */
 let T: Palette = DARK;
-/** Study only: Recog's colour in way B (lib/recog-study.ts), null for the figures' own grey. */
-let RECOG: string | null = null;
 const rule = () => `${u(1)}px solid ${T[800]}`;
 const SANS = 'Geist';
 const MONO = 'Geist Mono';
@@ -366,7 +364,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
       </div>
       <div style={{ display: 'flex', margin: `0 ${u(-8)}px`, padding: `0 ${u(8)}px ${u(4)}px`, borderBottom: rule(), fontFamily: SANS, fontWeight: 500, fontSize: u(11), color: T[400] }}>
         <div style={{ display: 'flex', flex: 1 }} />
-        {columns(heads, (i) => (i === 0 ? { color: T[100] } : i === 3 && RECOG ? { color: RECOG } : {}))}
+        {columns(heads, (i) => (i === 0 ? { color: T[100] } : {}))}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
         {stages.map((stage, row) => {
@@ -403,7 +401,7 @@ function NarrowStages({ payload, text, width, height }: { payload: SharePayload;
                   </div>
                 ) : columns(cells(stage), (i) => (i === 0
                   ? { fontFamily: MONO, fontWeight: 600, fontSize: u(14), color: T[100] }
-                  : { fontFamily: MONO, fontSize: u(12), color: i === 3 && RECOG ? RECOG : T[400] }))}
+                  : { fontFamily: MONO, fontSize: u(12), color: T[400] }))}
               </div>
               {!stage.skipped && stage.notation && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', paddingTop: u(2), fontFamily: MONO, fontSize: u(note), lineHeight: `${u(note * 1.3)}px`, color: T[400] }}>
@@ -628,7 +626,7 @@ function PracticeFigures({ payload, text, width }: { payload: PracticeSharePaylo
       {figures.map(([label, value]) => (
         <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'center', width: '100%', borderBottom: `${u(1)}px solid ${T[800]}`, padding: `0 ${u(4)}px ${u(4)}px`, fontFamily: SANS, fontWeight: 500, fontSize: u(11), color: T[400] }}>{label}</div>
-          <div style={{ display: 'flex', height: u(30), alignItems: 'center', paddingTop: u(6), fontFamily: MONO, fontWeight: 600, fontSize: u(16), color: RECOG && label === text['trainer.cube.recognition'] ? RECOG : T[50] }}>{value}</div>
+          <div style={{ display: 'flex', height: u(30), alignItems: 'center', paddingTop: u(6), fontFamily: MONO, fontWeight: 600, fontSize: u(16), color: T[50] }}>{value}</div>
         </div>
       ))}
     </div>
@@ -886,8 +884,7 @@ function expand(node: ReactNode): ReactNode {
 export interface CardAssets { logo: string; cube: CubeDrawer }
 
 /** The share image's drawing for `payload`, in its theme, ready for Satori. */
-export function shareCard(payload: AnySharePayload, { logo, cube }: CardAssets, coloured = false): ReactNode {
-  RECOG = coloured ? (payload.theme === 'light' ? '#365070' : '#adc6e0') : null;
+export function shareCard(payload: AnySharePayload, { logo, cube }: CardAssets): ReactNode {
   T = LOOKS[payload.theme].palette;
   drawCube = cube;
   return expand(<ShareCard payload={payload} logo={logo} />);
@@ -895,7 +892,6 @@ export function shareCard(payload: AnySharePayload, { logo, cube }: CardAssets, 
 
 /** A share link's card (LINK_IMAGE), for its page's Open Graph and X card. */
 export function linkCard(payload: AnySharePayload, { logo, cube }: CardAssets): ReactNode {
-  RECOG = null;
   T = LOOKS[payload.theme].palette;
   drawCube = cube;
   return expand(<ShareCard payload={payload} logo={logo} link />);

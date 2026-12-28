@@ -1,20 +1,21 @@
 'use client';
 
 // Study only (branch gactocat/recog-colour, never for main): Recog's look on
-// every screen, switched in place: 今 (as on main), A (no colour of its own)
-// or B (one quiet blue-grey), and 印, the small squares that say which part
-// of a case's bar is Recog. 見本 fills the screens on a preview, which has
+// every screen, switched in place: 今 (as on main) or A (no colour of its own),
+// 1 to 4, how a solve's share is drawn beside "Recog 32%" (in A), and 印, the
+// small squares that say which part of a case's bar is Recog. 見本 fills the screens on a preview, which has
 // no accounts: made-up solves, recognition measured in practice, and a
 // developer cube (キューブ) to turn on the screen. It steps aside while timing.
 import { useState, useSyncExternalStore } from 'react';
 import { useSmartCube } from '@/hooks/useSmartCube';
 import { selectionHaptic } from '@/lib/haptics';
 import { setMeasureRecognition } from '@/lib/practice-settings-store';
-import { getRecogStudy, getRecogStudyServer, setRecogStudy, subscribeRecogStudy, type RecogWay } from '@/lib/recog-study';
+import { getRecogStudy, getRecogStudyServer, setRecogStudy, subscribeRecogStudy, type RecogWay, type ShareWay } from '@/lib/recog-study';
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 
-const WAYS: readonly [RecogWay, string, string][] = [['now', '今', '今の main のまま'], ['a', 'A', '専用の色なし'], ['b', 'B', '静かな青灰']];
+const WAYS: readonly [RecogWay, string, string][] = [['now', '今', '今の main のまま'], ['a', 'A', '専用の色なし']];
+const SHARES: readonly [ShareWay, string][] = [['1', '割合: 二つの濃さの輪'], ['2', '割合: 短い棒'], ['3', '割合: 数字だけ'], ['4', '割合: 今の輪']];
 
 export function RecogStudySwitch() {
   const study = useSyncExternalStore(subscribeRecogStudy, getRecogStudy, getRecogStudyServer);
@@ -22,7 +23,7 @@ export function RecogStudySwitch() {
   const [folded, setFolded] = useState(false);
   if (!study.shown) return null;
   const testCube = cube.virtual && cube.status === 'connected';
-  const face = (on: boolean) => `press-none flex h-control min-w-8 items-center justify-center rounded-control px-1 text-note leading-none font-medium ${on ? 'bg-white text-body shadow-sm dark:bg-zinc-600' : ''}`;
+  const face = (on: boolean) => `press-none flex h-control min-w-7 items-center justify-center rounded-control px-1 text-note leading-none font-medium ${on ? 'bg-white text-body shadow-sm dark:bg-zinc-600' : ''}`;
   const toggle = (label: string, title: string, on: boolean, press: () => void) => (
     <button type="button" aria-pressed={on} title={title} onClick={() => { selectionHaptic(); press(); }} className={face(on)}>{label}</button>
   );
@@ -36,6 +37,16 @@ export function RecogStudySwitch() {
               <button key={way} type="button" role="radio" aria-checked={way === study.way} title={title} className={face(way === study.way)}
                 onClick={() => { if (way !== study.way) { selectionHaptic(); setRecogStudy({ way }); } }}>{label}</button>
             ))}
+          </div>
+          <span aria-hidden className="mx-1 h-4 w-px bg-zinc-400/60" />
+          <div role="radiogroup" aria-label="割合" className="flex gap-px">
+            {SHARES.map(([share, title]) => {
+              const on = study.way !== 'now' && share === study.share;
+              return (
+                <button key={share} type="button" role="radio" aria-checked={on} title={title} className={face(on)}
+                  onClick={() => { if (!on) { selectionHaptic(); setRecogStudy({ share, way: 'a' }); } }}>{share}</button>
+              );
+            })}
           </div>
           <span aria-hidden className="mx-1 h-4 w-px bg-zinc-400/60" />
           {toggle('印', '棒の濃さの小さい四角を Recog と Exec の前に', study.mark && study.way !== 'now', () => setRecogStudy({ mark: !study.mark }))}

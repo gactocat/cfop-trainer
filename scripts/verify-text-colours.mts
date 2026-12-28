@@ -24,13 +24,13 @@ import { join } from 'node:path';
 const C = 'src/components/';
 const PLACEHOLDER = ['placeholder:text-zinc-400', 'dark:placeholder:text-zinc-600'];
 /** Coloured words by what the colour means, each defined in components/ui.tsx for both themes. */
-const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT', 'RECOGNITION_MORE_TEXT']; // green twice, amber, red twice, recognition's by the way chosen
+const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT']; // green twice, amber, red twice, recognition's by the way chosen
 /**
  * Study (branch gactocat/recog-colour): RECOGNITION_TEXT is the way's chosen on
- * the screen (globals.css). Way A takes it out of NAMES and RECOGNITION_FILL
- * is a grey; way B gives it one pair of colours; either way this goes.
+ * the screen (globals.css): sky as on main, or in A its place's own grey. A
+ * takes it out of NAMES, and this goes.
  */
-const BY_WAY: Readonly<Record<string, string>> = { RECOGNITION_TEXT: 'text-recog', RECOGNITION_MORE_TEXT: 'text-recog-more' };
+const BY_WAY: Readonly<Record<string, string>> = { RECOGNITION_TEXT: 'text-recog' };
 /** Sky with a meaning of its own, by file: a drawing's or a chart's, never recognition's. */
 const SKY: Readonly<Record<string, string>> = {
   [`${C}BluetoothFigures.tsx`]: 'the connect guide: where to look in a drawing',

@@ -100,7 +100,7 @@ export async function handleShareImage(request: Request): Promise<Response> {
   if (!payload) return fail(400, 'payload');
 
   try {
-    const png = await draw(payload, (assets) => shareCard(payload, assets, new URL(request.url).searchParams.get('recog') === 'b'), anyShareImageSize(payload));
+    const png = await draw(payload, (assets) => shareCard(payload, assets), anyShareImageSize(payload));
     return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'no-store', ...cors } });
   } catch (error) {
     console.error('share image', error);

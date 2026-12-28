@@ -34,7 +34,7 @@ export const BASICS: Specimens<'basics', ReactNode> = {
   'text-colour': {
     body: <Words className="text-body" />, secondary: <Words className="text-secondary" />, faint: <Words className="text-faint" />,
     good: <Words className={GOOD_TEXT} />, error: <Words className={ERROR_TEXT} />, recognition: <span data-recog="now"><Words className={RECOGNITION_TEXT} /></span>,
-    'recognition-a': <span data-recog="a"><Words className={RECOGNITION_TEXT} /></span>, 'recognition-b': <span data-recog="b"><Words className={RECOGNITION_TEXT} /></span>,
+    'recognition-a': <span data-recog="a"><Words className={RECOGNITION_TEXT} /></span>,
     notice: <Words className={NOTICE_TEXT} />,
   },
   'surface-colour': {

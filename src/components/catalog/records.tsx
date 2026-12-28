@@ -142,12 +142,17 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   'case-rows': {
     wide: <div className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>,
     narrow: <div className={`${CARD} w-[16.5rem] p-3`}><Still><SlowCases /></Still></div>,
-    ...Object.fromEntries((['now', 'a', 'b'] as const).map((way) => [way, <div key={way} data-recog={way} className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>])) as Record<'now' | 'a' | 'b', ReactNode>,
+    ...Object.fromEntries((['now', 'a'] as const).map((way) => [way, <div key={way} data-recog={way} className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>])) as Record<'now' | 'a', ReactNode>,
   },
   'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },
   'stage-bar': { normal: <StageBar stages={STAGES} className="w-full max-w-xl" />, dnf: <StageBar stages={STAGES.slice(0, 4)} of={CUBE_SOLVE.ms} className="w-full max-w-xl" /> },
-  'recog-share': { normal: <RecogShare split={SPLIT} />, low: <RecogShare split={SPLIT} low={EVALUATION.recogShare} /> },
+  'recog-share': {
+    normal: <RecogShare split={SPLIT} />, low: <RecogShare split={SPLIT} low={EVALUATION.recogShare} />,
+    ...Object.fromEntries((['1', '2', '3', '4'] as const).map((way) => [`way-${way}`, (
+      <div key={way} data-recog="a" data-recog-share={way} className="flex flex-wrap gap-6"><RecogShare split={SPLIT} /><RecogShare split={SPLIT} low={EVALUATION.recogShare} /></div>
+    )])) as Record<'way-1' | 'way-2' | 'way-3' | 'way-4', ReactNode>,
+  },
   'hint-mark': {
     hint: <HintMark fewer={3} waiting={false} label="3" onClick={() => {}} />, done: <HintMark fewer={0} waiting={false} label="0" onClick={() => {}} />, unknown: <HintMark fewer={null} waiting={false} label="?" onClick={() => {}} />,
     waiting: <HintMark fewer={null} waiting label="..." onClick={() => {}} />,

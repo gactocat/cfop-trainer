@@ -171,7 +171,7 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
           {stages && (
             <span className="mt-1 flex h-5 items-center gap-3">
               <StageBar stages={stages} of={record.penalty === 'dnf' ? record.ms : 0} className="flex-1" />
-              <span className="flex w-[5.25rem] shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
+              <span className="flex w-share shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
             </span>
           )}
           {part}

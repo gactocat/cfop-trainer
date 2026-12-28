@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, RECOGNITION_MORE_TEXT, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { DONE_TEXT, EXECUTION_ARC, EXECUTION_FILL, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, RECOGNITION_FILL, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -223,11 +223,43 @@ const RING_C = 2 * Math.PI * RING_R;
  */
 export function RecogRing({ pct, className = 'size-5', good = false }: { pct: number; className?: string; good?: boolean }) {
   return (
-    <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
+    <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`share-ring ${className} shrink-0 -rotate-90`}>
       <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : RECOGNITION_ARC}
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-zinc-900 dark:stroke-zinc-50'}
         strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
     </svg>
+  );
+}
+
+/** The gap at each end of the split ring's arcs, as the bars' hairline. */
+const RING_GAP = 1.4;
+/**
+ * Study's way 1: both parts as arcs in the cases' bars' shades, recognition's
+ * from the top round, execution's the rest. A low share turns only its figure
+ * green: a green arc beside the strong shade is as bright as it in dark, and
+ * the bars it goes with are never judged.
+ */
+export function SplitRing({ pct, className = 'size-5' }: { pct: number; className?: string }) {
+  const recog = (pct / 100) * RING_C;
+  const arc = (from: number, length: number, tone: string) => (
+    <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={tone}
+      strokeDasharray={`${Math.max(0, length - RING_GAP)} ${RING_C}`} strokeDashoffset={-(from + RING_GAP / 2)} />
+  );
+  return (
+    <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`share-split ${className} shrink-0 -rotate-90`}>
+      {arc(recog, RING_C - recog, EXECUTION_ARC)}
+      {arc(0, recog, RECOGNITION_ARC)}
+    </svg>
+  );
+}
+
+/** Study's way 2: a short bar in the cases' bars' look and order, its shades kept for a low share as the ring's are. */
+export function ShareBar({ pct }: { pct: number }) {
+  return (
+    <span aria-hidden className="share-bar h-1.5 w-9 shrink-0 gap-px overflow-hidden rounded-full">
+      <span className={RECOGNITION_FILL} style={{ width: `${pct}%` }} />
+      <span className={`flex-1 ${EXECUTION_FILL}`} />
+    </span>
   );
 }
 
@@ -241,11 +273,14 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
   const { t } = useT();
   const share = (
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
+      {/* Study: one of the three is shown, or none (globals.css, data-recog-share). */}
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
+      <SplitRing pct={split.recognitionPct} className={ring} />
+      <ShareBar pct={split.recognitionPct} />
       <span className="flex items-baseline gap-1">
         <span className="text-note font-medium text-faint">{t('solve.stage.recognition')}</span>
         <span className={`relative isolate font-mono text-note font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
-          <span className={low ? undefined : RECOGNITION_MORE_TEXT}>{split.recognitionPct}%</span>
+          {split.recognitionPct}%
           {low && <StageTag kind="fast" index={0} />}
         </span>
       </span>
@@ -480,7 +515,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
             <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}><span className={RECOGNITION_MORE_TEXT}>{t('solve.stage.recognition')}</span></span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED} ${LAST}`}>{t('solve.stage.execution')}</span>
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
@@ -533,7 +568,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={TIME}>{judged(stage.stage, 'time', formatStageTime(stage.ms))}</span>
                       <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{judged(stage.stage, 'tps', formatTps(stage.tps))}</span>
-                      <span role="cell" className={NUM}><span className={RECOGNITION_MORE_TEXT}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span></span>
+                      <span role="cell" className={NUM}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span>
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
                         const read = stage.stage === 'oll' || stage.stage === 'pll' || stage.stage === 'cmll' ? lastLayer[stage.stage] : undefined;

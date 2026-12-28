@@ -7,7 +7,7 @@ import type { CaseKind, CaseSummary } from '@/lib/solve/solve-analysis';
 import { formatSplit } from '@/lib/solve/solve-stats';
 import { stageCaseName, type PagedCase } from '@/lib/solve/stage-case';
 import { CasePicture } from './CasePicture';
-import { ChevronIcon, EXECUTION_FILL, RECOGNITION_FILL, RECOGNITION_MORE_TEXT } from './ui';
+import { ChevronIcon, EXECUTION_FILL, RECOGNITION_FILL } from './ui';
 
 /** A case of a kind by its id; F2L's of any pair, named the same. */
 export const caseOf = (kind: CaseKind, id: string) => ({ stage: kind === 'f2l' ? 'f2l4' : kind, id }) as PagedCase;
@@ -58,7 +58,7 @@ export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
         <span className="col-span-full row-start-1 @md:col-end-3">{label}</span>
         <span aria-hidden className={`${head} [grid-area:count]`}>{t('stats.count')}</span>
         <span aria-hidden className={`${head} [grid-area:time]`}>{t('solve.time')}</span>
-        <span aria-hidden className={`${head} [grid-area:recog]`}><Mark fill={RECOGNITION_FILL} /><span className={RECOGNITION_MORE_TEXT}>{t('solve.stage.recognition')}</span></span>
+        <span aria-hidden className={`${head} [grid-area:recog]`}><Mark fill={RECOGNITION_FILL} />{t('solve.stage.recognition')}</span>
         <span aria-hidden className={`${head} [grid-area:exec]`}><Mark fill={EXECUTION_FILL} />{t('solve.stage.execution')}</span>
       </div>
       <ol aria-label={label} className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -74,7 +74,7 @@ export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
                 <span className="whitespace-nowrap text-right font-mono text-read font-semibold tabular-nums text-body [grid-area:time]"><span className="sr-only">{t('solve.time')} </span>{time}</span>
                 <span className="py-1 [grid-area:bar]"><SplitBar ms={met.ms} recognitionMs={met.recognitionMs} of={slowest} /></span>
                 <span className="flex flex-wrap justify-between gap-x-2 [grid-area:split] @md:contents">
-                  <span className={`${FIGURE} @md:text-right @md:[grid-area:recog]`}><Name mark={RECOGNITION_FILL}>{t('solve.stage.recognition')}</Name><span className={RECOGNITION_MORE_TEXT}>{recognition}</span></span>
+                  <span className={`${FIGURE} @md:text-right @md:[grid-area:recog]`}><Name mark={RECOGNITION_FILL}>{t('solve.stage.recognition')}</Name>{recognition}</span>
                   <span className={`${FIGURE} @md:text-right @md:[grid-area:exec]`}><Name mark={EXECUTION_FILL}>{t('solve.stage.execution')}</Name>{execution}</span>
                 </span>
                 <ChevronIcon className="size-4 text-faint [grid-area:go] @max-[17rem]:-mx-0.5" />

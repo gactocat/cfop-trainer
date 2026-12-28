@@ -73,7 +73,7 @@ export const PARTS = {
     group: 'basics', name: ['文字の色', 'Text colour'],
     code: [
       'text-body', 'text-secondary', 'text-faint',
-      'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT', 'RECOGNITION_MORE_TEXT',
+      'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT',
       'NOTICE_TEXT',
     ], file: UI,
     use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
@@ -84,7 +84,7 @@ export const PARTS = {
       good: '緑: 良い・できた（Best・Fast・正解・完了）',
       notice: 'アンバー: 気に留めてほしいこと。間違いではない（警告・ヒント・Slow・前より悪い値・アルゴリズムにない手）',
       error: '赤: 間違い・失敗・削除（エラー・不正解・無駄な手・削除のボタン）',
-      recognition: '今。空色: 練習の Recog（見て考えた時間）。ソルブと Stats は灰色', 'recognition-a': 'A。Recog に専用の色はない: 置かれた所の灰色（見に来た数字は本文、主役のそばは控えめ）', 'recognition-b': 'B。青灰: Recog の時間と割合。どの画面でも',
+      recognition: '今。空色: 練習の Recog（見て考えた時間）。ソルブと Stats は灰色', 'recognition-a': 'A。Recog に専用の色はない: 置かれた所の灰色（見に来た数字は本文、主役のそばは控えめ）',
     },
   },
   'surface-colour': {
@@ -594,9 +594,9 @@ export const PARTS = {
     group: 'records', name: ['ケースの行', 'Case rows'],
     code: ['CaseRows', 'SplitBar', 'CasePicture', 'RECOGNITION_FILL', 'EXECUTION_FILL'], ui: ['CaseRows', 'SplitBar', 'CasePicture'], file: 'src/components/CaseRows.tsx',
     use: ['ケースごとの平均。絵、回数、Time、Recog、Exec と横棒。押すと、そのケースが出たソルブの一覧。', 'Each case’s means: its picture, count, Time, Recog, Exec and a bar. A press opens the solves it came up in.'],
-    rule: ['棒の長さは Time。同じ種類のいちばん遅いケースを端までとし、左が Recog、右が Exec。今は空色と灰色、A は濃い灰色（ダークでは明るい灰色）と灰色、B は青灰と灰色。A と B は名前の前の小さい四角が棒のどちらかを示す。', 'A bar is as long as Time, the slowest of its kind the full width; Recog at the left, Exec at the right. Today sky and grey; A a stronger grey and a grey; B blue-grey and grey. In A and B a small square before each name says which part it is.'],
+    rule: ['棒の長さは Time。同じ種類のいちばん遅いケースを端までとし、左が Recog、右が Exec。今は空色と灰色。A は、待っている Recog が薄い灰色、動いている Exec が濃い灰色（ダークでは明るい灰色）で、名前の前の小さい四角が棒のどちらかを示す。', 'A bar is as long as Time, the slowest of its kind the full width; Recog at the left, Exec at the right. Today sky and grey. In A the waiting Recog is the faint grey and the moving Exec the strong one, and a small square before each name says which part it is.'],
     where: ['stats'],
-    variants: { wide: '広い所', narrow: '狭い所', now: '今', a: 'A', b: 'B' },
+    variants: { wide: '広い所', narrow: '狭い所', now: '今', a: 'A' },
     pairs: true,
     wide: true,
   },
@@ -626,10 +626,10 @@ export const PARTS = {
   },
   'recog-share': {
     group: 'records', name: ['認識の割合', 'Recognition share'],
-    code: ['RecogShare', 'RecogRing', 'RECOGNITION_ARC'], ui: ['RecogShare'], file: 'src/components/SolveStages.tsx',
+    code: ['RecogShare', 'RecogRing', 'SplitRing', 'ShareBar', 'RECOGNITION_ARC', 'EXECUTION_ARC'], ui: ['RecogShare'], file: 'src/components/SolveStages.tsx',
     use: ['全体のうち、見て考えた時間の割合。', 'The share of the time spent looking.'],
     where: ['solve', 'records', 'stats'],
-    variants: { normal: '標準', low: '低い（良い）' },
+    variants: { normal: '標準', low: '低い（良い）', 'way-1': '1 二つの濃さの輪', 'way-2': '2 短い棒', 'way-3': '3 数字だけ', 'way-4': '4 今の輪' },
   },
   'hint-mark': {
     group: 'records', name: ['ヒントの印', 'Hint mark'],

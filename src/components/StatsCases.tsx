@@ -16,7 +16,7 @@ import { HeaderPageLink } from './HeaderPageLink';
 import { SampleSwitch } from './SampleSwitch';
 import { SolveRow } from './SolveRecords';
 import { StageMark, STAGE_LABEL } from './SolveStages';
-import { buttonClass, CARD, GUIDE, LinkChip, LoaderArea, RECOGNITION_MORE_TEXT } from './ui';
+import { buttonClass, CARD, GUIDE, LinkChip, LoaderArea } from './ui';
 
 const PAGE = 50;
 
@@ -77,10 +77,10 @@ export function StatsCasesPage({ kind }: { kind: CaseKind }) {
 export function CasePart({ stage }: { stage: CaseTime['stage'] }) {
   const { t } = useT();
   const { time, recognition, execution } = formatSplit(stage);
-  const figure = (name: string, value: string, tone: string, own?: string) => (
+  const figure = (name: string, value: string, tone: string) => (
     <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
       <span className="text-note text-faint">{name}</span>
-      <span className={`font-mono text-note tabular-nums ${tone}`}>{own ? <span className={own}>{value}</span> : value}</span>
+      <span className={`font-mono text-note tabular-nums ${tone}`}>{value}</span>
     </span>
   );
   return (
@@ -88,7 +88,7 @@ export function CasePart({ stage }: { stage: CaseTime['stage'] }) {
       <span className="mr-auto inline-flex items-center gap-1.5 text-note font-medium text-body"><StageMark stage={stage.stage} />{t(STAGE_LABEL[stage.stage])}</span>
       {figure(t('solve.time'), time, 'font-semibold text-body')}
       <span className="flex items-baseline gap-x-2">
-        {figure(t('solve.stage.recognition'), recognition, 'text-faint', RECOGNITION_MORE_TEXT)}
+        {figure(t('solve.stage.recognition'), recognition, 'text-faint')}
         {figure(t('solve.stage.execution'), execution, 'text-faint')}
       </span>
     </span>
@@ -125,7 +125,7 @@ function CaseSolves({ page }: { page: CaseSolvesPage }) {
           <Figures fill className="mt-4">
             <Figure label={t('stats.count')} value={String(summary.count)} />
             <Figure label={t('solve.time')} value={means.time} />
-            <Figure label={t('solve.stage.recognition')} value={<span className={RECOGNITION_MORE_TEXT}>{means.recognition}</span>} />
+            <Figure label={t('solve.stage.recognition')} value={means.recognition} />
             <Figure label={t('solve.stage.execution')} value={means.execution} />
           </Figures>
           <ol className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">

@@ -642,58 +642,47 @@ html[data-theme="dark"] {
   }
 }
 
-/*
- * Study only (branch gactocat/recog-colour, never for main): Recog's colours
- * by the way chosen on the screen (lib/recog-study.ts). `now` as on main, `a`
- * the grey of its place, `b` one quiet blue-grey. A colour left `initial`
+/**
+ * Study only (branch gactocat/recog-colour, never for main): Recog's shades by
+ * the way chosen on the screen (lib/recog-study.ts). `now` as on main, `a` no
+ * colour of its own, Recog the fainter part and Exec the stronger; `a0` is
+ * round one's A, for the pictures. A's shades are nearer each other than the
+ * palette's steps, so that a page of bars, mostly Exec, is not heavy, and
+ * still 3:1 apart. A colour left `initial`
  * makes `color: var(...)` inherit: the words take their place's own. Any
  * element may carry data-recog, so the catalog shows the ways side by side.
  *   --recog       words in sky on main (practice)
- *   --recog-more  words in grey on main, coloured in b alone (solves, Stats)
- *   --recog-fill, --exec-fill  the two parts of a case's bar
- *   --recog-arc   the share ring's arc
+ *   --recog-fill, --exec-fill  the two parts of a bar, its squares and a split ring
  */
 :root, [data-recog="now"] {
   --recog: var(--color-sky-700);
-  --recog-more: initial;
   --recog-fill: var(--color-sky-600);
   --exec-fill: var(--color-zinc-400);
-  --recog-arc: var(--color-zinc-900);
 }
 [data-recog="a"] {
   --recog: initial;
-  --recog-more: initial;
+  --recog-fill: #a3a3ad;
+  --exec-fill: var(--color-zinc-600);
+}
+[data-recog="a0"] {
+  --recog: initial;
   --recog-fill: var(--color-zinc-700);
   --exec-fill: var(--color-zinc-400);
-  --recog-arc: var(--color-zinc-900);
-}
-[data-recog="b"] {
-  --recog: #365070;
-  --recog-more: #365070;
-  --recog-fill: #365070;
-  --exec-fill: var(--color-zinc-400);
-  --recog-arc: #365070;
 }
 :root[data-theme="dark"], [data-theme="dark"] [data-recog="now"] {
   --recog: var(--color-sky-300);
-  --recog-more: initial;
   --recog-fill: var(--color-sky-400);
   --exec-fill: var(--color-zinc-500);
-  --recog-arc: var(--color-zinc-50);
 }
 :root[data-theme="dark"][data-recog="a"], [data-theme="dark"] [data-recog="a"] {
   --recog: initial;
-  --recog-more: initial;
+  --recog-fill: #62626c;
+  --exec-fill: #b8b8c0;
+}
+:root[data-theme="dark"][data-recog="a0"], [data-theme="dark"] [data-recog="a0"] {
+  --recog: initial;
   --recog-fill: var(--color-zinc-300);
   --exec-fill: var(--color-zinc-500);
-  --recog-arc: var(--color-zinc-50);
-}
-:root[data-theme="dark"][data-recog="b"], [data-theme="dark"] [data-recog="b"] {
-  --recog: #adc6e0;
-  --recog-more: #adc6e0;
-  --recog-fill: #adc6e0;
-  --exec-fill: var(--color-zinc-600);
-  --recog-arc: #adc6e0;
 }
 /* The small square before Recog and Exec where a bar shows both: not on main, so not in `now`. */
 .recog-mark { display: none; }
@@ -701,9 +690,22 @@ html[data-theme="dark"] {
 [data-recog-key="on"] [data-recog]:not([data-recog="now"]) .recog-mark { display: inline-block; }
 [data-recog-key] [data-recog="now"] .recog-mark { display: none; }
 @utility text-recog { color: var(--recog); }
-@utility text-recog-more { color: var(--recog-more); }
 @utility bg-recog { background-color: var(--recog-fill); }
 @utility bg-exec { background-color: var(--exec-fill); }
-@utility stroke-recog { stroke: var(--recog-arc); }
+@utility stroke-recog { stroke: var(--recog-fill); }
+@utility stroke-exec { stroke: var(--exec-fill); }
+/*
+ * How a solve's share is drawn beside "Recog 32%" (RecogShare): 1 a ring in
+ * both shades, 2 a short bar, 3 nothing, 4 the ring as on main. --share-room
+ * is what a row keeps for it at the end of the stages' bar.
+ */
+:root, [data-recog-share="4"] { --share-split: none; --share-bar: none; --share-ring: block; --share-room: 5.25rem; }
+[data-recog-share="1"] { --share-split: block; --share-bar: none; --share-ring: none; --share-room: 5.25rem; }
+[data-recog-share="2"] { --share-split: none; --share-bar: flex; --share-ring: none; --share-room: 6.5rem; }
+[data-recog-share="3"] { --share-split: none; --share-bar: none; --share-ring: none; --share-room: 3.875rem; }
+.share-split { display: var(--share-split); }
+.share-bar { display: var(--share-bar); }
+.share-ring { display: var(--share-ring); }
+@utility w-share { width: var(--share-room); }
 /* The developer cube's panel, opened by the switch's キューブ, over the switch. */
 :root:has([data-ui="RecogStudySwitch"]) :is([data-ui="TestCubePanel"], [data-ui="TestCubePanel"] ~ button) { bottom: 3.5rem; }

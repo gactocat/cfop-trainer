@@ -424,7 +424,8 @@ nothing on this machine from a fault of the app.
   Slow, a figure worse than before, moves not in the algorithm), red a
   mistake, a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted
   moves), and on this branch recognition by the way chosen on the screen (`RECOGNITION_TEXT`,
-  `RECOGNITION_FILL`, `lib/recog-study.ts`; way A leaves three colours). No yellow or orange. Three
+  `RECOGNITION_FILL`, `lib/recog-study.ts`; way A leaves three colours, with
+  recognition the fainter part of a bar and execution the stronger). No yellow or orange. Three
   exceptions: the timer's digits, the favourite star, green on buttons and
   links. Bars and dots beside such words take the same colour.
   `scripts/verify-text-colours.mts` fails on any other coloured text class but

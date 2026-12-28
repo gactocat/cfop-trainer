@@ -1,5 +1,4 @@
 import { isNativeApp } from '@/lib/native';
-import { getRecogStudy } from '@/lib/recog-study';
 import type { AnySharePayload } from './payload';
 
 // A solve's share image on the device: asked of the server (POST
@@ -24,7 +23,7 @@ export async function fetchShareImage(payload: AnySharePayload, name: string): P
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ShareImageError('offline');
   let response: Response;
   try {
-    response = await fetch(getRecogStudy().way === 'b' ? `${ENDPOINT}?recog=b` : ENDPOINT, {
+    response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

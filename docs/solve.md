@@ -372,7 +372,8 @@ wider Moves, or they sit a gap from the TPS beside them and read as one
 figure; from @sm, where the columns share the room out, they are
 right-aligned with the rest. At the right of the panel's head, recognition's share
 of the whole solve: a 20 px ring, the share as its arc in the timer
-digits' colour over a gray track (execution, the rest), and "Recog 32%"
+digits' colour over a gray track (execution, the rest), or on this branch
+one of three other ways (`data-recog-share`), and "Recog 32%"
 in `text-note`, no taller than the head's line (`Panel`'s `aside`). It is the
 table's recognition and execution added up (`lib/solve/recog-exec.ts`, rounded to whole percent), always the
 final figures, and not shown for a DNF or a solve with no recognition (the
@@ -854,7 +855,8 @@ Progress and Top 5, Stages across):
 draws it (`CasePicture`, flat, the starred algorithm), how often it came
 (Count), its mean Time, Recog and Exec, and a bar as long as Time, Recog
 then Exec (`RECOGNITION_FILL` and `EXECUTION_FILL` in `ui.tsx`,
-by the way chosen on this branch). The bars of a kind share one scale, its slowest
+by the way chosen on this branch; in A recognition, waiting, the
+fainter and execution, moving, the stronger). The bars of a kind share one scale, its slowest
 case's mean, on Stats and on the page of every case alike. A skip and an
 OLL met as a ZBLL are in none (`casesMet`), Exec is written as what is left
 of Time once both are rounded, so the thousandths add up (`formatSplit`).
