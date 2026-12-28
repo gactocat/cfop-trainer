@@ -67,9 +67,16 @@ function walk(selector: string) {
     const first = scroller.scrollLeft;
     const before = places();
     let least = names.length;
-    for (let at = 0; at < far + 7; at += 7) {
+    // The browser says it has scrolled as it draws, which on a busy machine is later than
+    // two frames of this page's: its clock is fixed, so they are timers.
+    const scrollTo = (at: number) => new Promise<void>((resolve) => {
+      const from = scroller.scrollLeft;
+      scroller.addEventListener('scroll', () => resolve(), { once: true });
       scroller.scrollLeft = at;
-      await frame();
+      if (scroller.scrollLeft === from) resolve();
+    });
+    for (let at = 0; at < far + 7; at += 7) {
+      await scrollTo(at);
       least = Math.min(least, look());
     }
     return { wrong: [...wrong], moved: places() !== before, far, first, least, words: names.map((name) => name.textContent) };
