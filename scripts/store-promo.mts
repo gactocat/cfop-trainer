@@ -58,7 +58,7 @@ interface Device {
 }
 const DEVICES: Device[] = [
   { folder: 'iphone-63', width: 1206, height: 2622, top: 122, frameTop: 676, headline: 128, explain: 46, screen: 912, bezel: 20, corner: 104 },
-  { folder: 'iphone-duo-inner', width: 2007, height: 2853, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1500, bezel: 26, corner: 84 },
+  { folder: 'iphone-duo-inner', width: 2007, height: 2853, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1440, bezel: 26, corner: 84 },
   { folder: 'ipad-13', width: 2064, height: 2752, top: 122, frameTop: 800, headline: 156, explain: 60, screen: 1560, bezel: 34, corner: 56 },
 ];
 
