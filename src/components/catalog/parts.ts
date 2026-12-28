@@ -218,7 +218,7 @@ export const PARTS = {
     use: ['少ない選択肢から 1 つ。全部を並べて見せる。多い時はプルダウン、オンとオフはスイッチ。', 'One of a few, all in sight; Select for a longer list, Switch for on and off.'],
     rule: ['選択中は浮いた面。緑では塗らない。', 'The chosen one is a raised white pill, never the green fill.'],
     where: ['home', 'stats', 'case'],
-    variants: { normal: '標準', icons: 'アイコンだけ', mono: '手順（等幅）', swatches: '色', vertical: '縦並び', none: '未選択', disabled: '一部押せない' },
+    variants: { normal: '標準', icons: 'アイコンだけ', mono: '手順（等幅）', swatches: '色', picker: 'フォームの色とアイコン', vertical: '縦並び', none: '未選択', disabled: '一部押せない' },
     wide: ['vertical'],
   },
   select: {

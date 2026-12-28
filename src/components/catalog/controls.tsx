@@ -30,16 +30,16 @@ const Glyph = ({ className, disabled, children }: { className: string; disabled?
 );
 const SAVE: Say = ['保存', 'Save'], RETRY: Say = ['もう一度', 'Try again'], CHANGE: Say = ['編集', 'Edit'], REMOVE: Say = ['削除', 'Delete'];
 
-function SegmentedSample({ kind }: { kind: 'normal' | 'icons' | 'mono' | 'swatches' | 'vertical' | 'none' | 'disabled' }) {
+function SegmentedSample({ kind }: { kind: 'normal' | 'icons' | 'mono' | 'swatches' | 'picker' | 'vertical' | 'none' | 'disabled' }) {
   const say = useSay();
   const [value, setValue] = useState<string | null>(kind === 'none' ? null : 'a');
   const swatch = (colour: string) => <span className="size-4 rounded-mark border border-zinc-400" style={{ backgroundColor: colour }} />;
-  const options = kind === 'icons' ? [{ value: 'a', icon: <AlgorithmsIcon />, name: 'List' }, { value: 'b', icon: <StopwatchIcon />, name: 'Timer' }, { value: 'c', icon: <CubeIcon />, name: 'Cube' }]
+  const options = kind === 'icons' || kind === 'picker' ? [{ value: 'a', icon: <AlgorithmsIcon />, name: 'List' }, { value: 'b', icon: <StopwatchIcon />, name: 'Timer' }, { value: 'c', icon: <CubeIcon />, name: 'Cube' }]
     : kind === 'mono' ? ['-', 'U', 'U2', "U'"].map((label, i) => ({ value: 'abcd'[i], label }))
     : kind === 'swatches' ? [['white', '#ffffff'], ['yellow', '#f5d83b'], ['green', '#43bd89']].map(([name, colour], i) => ({ value: 'abc'[i], icon: swatch(colour), name }))
     : kind === 'vertical' ? [say(['すべてのアルゴリズム', 'Every algorithm']), say(['星を付けたものだけ', 'Starred only'])].map((label, i) => ({ value: 'ab'[i], label }))
     : [say(['日', 'Day']), say(['週', 'Week']), say(['月', 'Month'])].map((label, i) => ({ value: 'abc'[i], label, disabled: kind === 'disabled' && i === 2 }));
-  return <Segmented label={kind} value={value} options={options} onChange={setValue} vertical={kind === 'vertical'} mono={kind === 'mono'} swatches={kind === 'swatches'} />;
+  return <Segmented label={kind} value={value} options={options} onChange={setValue} vertical={kind === 'vertical'} mono={kind === 'mono'} swatches={kind === 'swatches'} picker={kind === 'picker'} />;
 }
 
 function SelectSample({ kind }: { kind: 'normal' | 'placeholder' | 'disabled' | 'long' }) {
@@ -127,7 +127,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   },
   copy: { button: <CopyButton text={SCRAMBLE} />, text: <CopyText text="AB:12:34:56:78:9A" />, long: <CopyText text={SCRAMBLE} className="w-full" /> },
   segmented: {
-    normal: <SegmentedSample kind="normal" />, icons: <SegmentedSample kind="icons" />, mono: <SegmentedSample kind="mono" />, swatches: <SegmentedSample kind="swatches" />,
+    normal: <SegmentedSample kind="normal" />, icons: <SegmentedSample kind="icons" />, mono: <SegmentedSample kind="mono" />, swatches: <SegmentedSample kind="swatches" />, picker: <SegmentedSample kind="picker" />,
     vertical: <div className="max-w-xs"><SegmentedSample kind="vertical" /></div>, none: <SegmentedSample kind="none" />, disabled: <SegmentedSample kind="disabled" />,
   },
   select: { normal: <SelectSample kind="normal" />, placeholder: <SelectSample kind="placeholder" />, disabled: <SelectSample kind="disabled" />, long: <SelectSample kind="long" /> },

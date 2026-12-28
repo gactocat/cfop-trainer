@@ -33,7 +33,7 @@ const STATES = ['on', 'google', 'apple'];
 /** Others, a line of source each: the file, that line's classes as written, and why. */
 const KEPT: readonly (readonly [file: string, classes: readonly string[], why: string])[] = [
   // Corners
-  [`${C}ui.tsx`, ['rounded-[calc(var(--radius-control)-2px)]', 'h-[calc(var(--spacing-control)-4px)]'], "a segmented choice's option, 2 px inside its track on every side"],
+  [`${C}ui.tsx`, ['rounded-[calc(var(--radius-control)-2px)]', 'h-[calc(var(--spacing-control)-4px)]', 'pointer-coarse:h-[calc(var(--spacing-row)-4px)]'], "a segmented choice's option, 2 px inside its track on every side"],
   // Heights
   [`${C}ui.tsx`, ['size-[46px]'], "iPhone Duo's side strip, as wide as the bar's clock and Wi-Fi ring"],
   [`${C}ui.tsx`, ['h-[18px]'], 'a tag, also one that leads to a page (LinkChip): as low as the words it stands beside'],

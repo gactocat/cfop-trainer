@@ -77,6 +77,8 @@ const TOUCH_REACH = "pointer-coarse:after:absolute pointer-coarse:after:inset-y-
 const TOUCH = `${TOUCH_REACH} pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))]`;
 /** A segmented choice's options stand 2 px apart (on a touch screen each is 42 px wide at least), so they reach only up and down. */
 const TOUCH_Y = `${TOUCH_REACH} pointer-coarse:after:inset-x-0`;
+/** An option 40 px tall among lines of them 4 px apart: the 2 px to the middle of the gap, so a line's areas end where the next's begin. */
+const TOUCH_PICKER = "pointer-coarse:after:absolute pointer-coarse:after:-inset-y-0.5 pointer-coarse:after:inset-x-0 pointer-coarse:after:content-['']";
 /** The touch reach for a control styled in place (an (i)): `relative` and TOUCH. */
 export const TOUCH_TARGET = `relative ${TOUCH}`;
 /**
@@ -438,9 +440,12 @@ export interface SegmentedOption<T extends string> {
  * instead, as the solve settings' `Swatches` do. `value` null shows none
  * chosen (before the stored choice is known in the browser). `vertical`
  * stacks long options. The track is as tall as a button, an option what it
- * leaves inside its 2 px, its corner as far inside the track's.
+ * leaves inside its 2 px, its corner as far inside the track's. `picker`
+ * (a form's choice among colours or icons, on lines of its own) makes that a
+ * row's height for a finger: its options are then about square and as far
+ * apart down as across, however many lines they take.
  */
-export function Segmented<T extends string>({ label, value, options, onChange, vertical = false, mono = false, swatches = false, className = '' }: {
+export function Segmented<T extends string>({ label, value, options, onChange, vertical = false, mono = false, swatches = false, picker = false, className = '' }: {
   /** The choice's name, for screen readers. */
   label: string;
   value: T | null;
@@ -449,11 +454,12 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
   vertical?: boolean;
   mono?: boolean;
   swatches?: boolean;
+  picker?: boolean;
   className?: string;
 }) {
   return (
     <div role="radiogroup" aria-label={label} data-ui="Segmented"
-      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${className}`}>
+      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${picker ? 'pointer-coarse:gap-y-1' : ''} ${className}`}>
       {options.map((option) => {
         const active = option.value === value;
         const iconOnly = option.icon && option.label === undefined;
@@ -471,7 +477,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
               if (option.value !== value) selectionHaptic();
               onChange(option.value);
             }}
-            className={`relative ${TOUCH_Y} inline-flex h-[calc(var(--spacing-control)-4px)] items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`relative ${picker ? TOUCH_PICKER : TOUCH_Y} inline-flex h-[calc(var(--spacing-control)-4px)] ${picker ? 'pointer-coarse:h-[calc(var(--spacing-row)-4px)]' : ''} items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
               iconOnly ? 'w-9 justify-center pointer-coarse:w-10 pointer-coarse:min-[340px]:w-[2.625rem]' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5 pointer-coarse:min-w-[2.625rem]'
             } ${mono ? 'font-mono' : ''} ${active && !swatches
               ? 'bg-white text-body shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:ring-white/10'

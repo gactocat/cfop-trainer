@@ -69,13 +69,13 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
         <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
           <div>
             <div className="mb-1 text-read font-medium">{t('labels.color')}</div>
-            <Segmented label={t('labels.color')} value={look.color} onChange={(color) => setLook({ ...look, color })}
+            <Segmented picker label={t('labels.color')} value={look.color} onChange={(color) => setLook({ ...look, color })}
               options={LABEL_COLORS.map((color) => ({ value: color, name: t(`labels.color.${color}`), icon: <span className={`size-4 rounded-full ${LABEL_FILL[color]}`} /> }))} />
           </div>
           <div>
             <div className="mb-1 text-read font-medium">{t('labels.icon')}</div>
             {/* Two rows of six at every width, as wide as the colours' one. */}
-            <Segmented label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px] pointer-coarse:w-[254px] pointer-coarse:gap-y-4 pointer-coarse:min-[340px]:w-[266px]"
+            <Segmented picker label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px] pointer-coarse:w-[254px] pointer-coarse:min-[340px]:w-[266px]"
               options={LABEL_ICONS.map((icon) => ({ value: icon, name: t(`labels.icon.${icon}`), icon: <LabelMark look={{ color: look.color, icon }} /> }))} />
           </div>
         </div>
