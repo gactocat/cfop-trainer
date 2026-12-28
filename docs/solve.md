@@ -575,7 +575,7 @@ leave the time 5 px and do not widen the table; else Sune and Antisune by the
 list's letters ("S Left Bar", "As Right Bar"); else the set alone ("Sune",
 "Pi"), and its letter where even that would make a slow solve's table scroll.
 Of the 42, with stages under 10 s, 7 name the case at 320 px, 21 at 390, 40 at
-430 and all at 1280. Screen readers always get the whole name. The share
+430 and at 1280. Screen readers always get the whole name. The share
 image does the same by a width estimated from the letters.
 
 What a Roux solve leaves out: the cross's colour (the figures, the records'
