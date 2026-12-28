@@ -810,7 +810,6 @@ export const fr: TranslatedMessages = {
   "stats.overFewest": "vs Fewest",
   "stats.withinEight": "≤ 8 Moves",
   "stats.pairMoves": "Pair Moves",
-  "stats.share": "Share",
   "stats.recogShare": "Recog %",
   "stats.count": "Count",
   "stats.hoursMinutes": "{h}h {m}m",

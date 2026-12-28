@@ -846,9 +846,8 @@ Progress and Top 5, Stages across):
   the fewest (`crossDistances`) and the share in 8 moves or fewer; a pair's
   moves over the fewest (`shortestPairs`), LBL / M2L shares and the slowest
   F2L cases; OLL and PLL skips, cases not met yet and the slowest cases
-  (each to its page); the last layer's time and share. A stage's share,
-  and its bar, are of its own method's mean solve: Roux's stages beside
-  CFOP's change none of CFOP's figures.
+  (each to its page). A stage's share, and its bar, are of its own method's
+  mean solve: Roux's stages beside CFOP's change none of CFOP's figures.
 
 What the page needs of a solve is read from its turns in a worker
 (`record-facts.ts`, `stats-worker.ts`, `stats-client.ts`), a level at a
