@@ -13,7 +13,7 @@ import { StageMark } from '../SolveStages';
 import { StatsIcon } from '../StatsIcon';
 import {
   AlgorithmsIcon, buttonClass, BusyLabel, ChevronIcon, CloseIcon, CopyIcon, CubeIcon, DeleteIcon, EditIcon, ERROR_TEXT, GearIcon, GOOD_TEXT, Loader, LoaderArea, NeighbourIcon, NextIcon,
-  NOTICE_TEXT, PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon,
+  NOTICE_TEXT, PauseIcon, PlayIcon, ReplayIcon, SkipIcon, SlipIcon, SmartCubeIcon, StarIcon, StopIcon, StopwatchIcon,
 } from '../ui';
 import type { Specimens } from './parts';
 
@@ -33,7 +33,7 @@ const Logo = () => <Image src="/logo.svg" alt="" width={100} height={98} classNa
 export const BASICS: Specimens<'basics', ReactNode> = {
   'text-colour': {
     body: <Words className="text-body" />, secondary: <Words className="text-secondary" />, faint: <Words className="text-faint" />,
-    good: <Words className={GOOD_TEXT} />, error: <Words className={ERROR_TEXT} />, recognition: <Words className={RECOGNITION_TEXT} />,
+    good: <Words className={GOOD_TEXT} />, error: <Words className={ERROR_TEXT} />,
     notice: <Words className={NOTICE_TEXT} />,
   },
   'surface-colour': {

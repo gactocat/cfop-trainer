@@ -371,8 +371,9 @@ phone (the share image too) their one or two digits are centred under the
 wider Moves, or they sit a gap from the TPS beside them and read as one
 figure; from @sm, where the columns share the room out, they are
 right-aligned with the rest. At the right of the panel's head, recognition's share
-of the whole solve: a 20 px ring, the share as its arc in the timer
-digits' colour over a gray track (execution, the rest), and "Recog 32%"
+of the whole solve: a 20 px ring in the cases' bars' two shades
+(`RecogRing`: recognition's share the faint arc from the top, execution the
+strong rest, a hairline between them), and "Recog 32%"
 in `text-note`, no taller than the head's line (`Panel`'s `aside`). It is the
 table's recognition and execution added up (`lib/solve/recog-exec.ts`, rounded to whole percent), always the
 final figures, and not shown for a DNF or a solve with no recognition (the
@@ -695,8 +696,9 @@ and they have no reason line. The numbers are `EVALUATION`'s and `EVALUATION_LOO
   Moves and TPS when it beats every earlier one of the kind (ao: the PB
   rule; Moves fewer, TPS higher, against the solves with them, DNFs left
   out, ties no Best, never the first), judged as of the solve.
-- Recognition's share, against the last 50 cube solves with stages: green
-  ring and figure in the lowest fifth, the figure tagged Fast.
+- Recognition's share, against the last 50 cube solves with stages: the
+  figure green and tagged Fast in the lowest fifth, the ring as it is (a green
+  arc is about as bright as execution's in dark).
 - Each CFOP or Roux stage, against the same stage (not LBL / M2L layers): Time in the fastest tenth or TPS
   in the highest green and tagged Fast; Time or Recog in the slowest tenth
   amber and tagged Slow. A green figure that beats every earlier cube
@@ -853,7 +855,9 @@ Progress and Top 5, Stages across):
 **Stats' cases** (`CaseRows`): each case met with its picture as its list
 draws it (`CasePicture`, flat, the starred algorithm), how often it came
 (Count), its mean Time, Recog and Exec, and a bar as long as Time, Recog
-(sky) then Exec (grey). The bars of a kind share one scale, its slowest
+(waiting, the faint grey) then Exec (moving, the strong one), a small square
+in its shade before each name (`RECOGNITION_FILL`, `EXECUTION_FILL` in
+`ui.tsx`; the share ring has the same two). The bars of a kind share one scale, its slowest
 case's mean, on Stats and on the page of every case alike. A skip and an
 OLL met as a ZBLL are in none (`casesMet`), Exec is written as what is left
 of Time once both are rounded, so the thousandths add up (`formatSplit`).

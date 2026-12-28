@@ -49,7 +49,7 @@ import { SolveScale } from './SolveScale';
 import { DigitsArea, ScrambleHead, SolveFrame, useNow } from './SolveScreens';
 import { CubeConnection } from './SolveToolbar';
 import { TimerDigits } from './TimerDigits';
-import { buttonClass, Icon, iconButtonClass, NextIcon, primaryIconButtonClass, RECOGNITION_TEXT, ReplayIcon } from './ui';
+import { buttonClass, Icon, iconButtonClass, NextIcon, primaryIconButtonClass, ReplayIcon } from './ui';
 import { StripPortal, useSideStrip } from './SideStrip';
 import { VirtualCube } from './VirtualCube';
 
@@ -72,7 +72,7 @@ function RecognitionCount({ since }: { since: number }) {
   return (
     <div aria-live="off">
       <Figures>
-        <Figure label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatSolveTime(Math.max(0, now - since), { recog: true })}</span>} />
+        <Figure label={t('trainer.cube.recognition')} value={formatSolveTime(Math.max(0, now - since), { recog: true })} />
       </Figures>
     </div>
   );
@@ -468,7 +468,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           fit="set"
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
-              <span className={`font-mono tabular-nums ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs, { recog: true })}</span>
+              <span className="font-mono tabular-nums text-faint">{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs, { recog: true })}</span>
             )}>
               <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={withCube ? 'plain' : toneOf(hold.phase)} />
             </DigitsArea>

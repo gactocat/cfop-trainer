@@ -52,7 +52,7 @@ import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import type { TimeJudgement } from '@/lib/solve/solve-evaluation';
 import { STAGE_COLOUR } from './SolveStages';
-import { Icon, iconButtonClass, NOTICE_TEXT, Panel, PauseIcon, PLAY_BUTTON, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon } from './ui';
+import { Icon, iconButtonClass, NOTICE_TEXT, Panel, PauseIcon, PLAY_BUTTON, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { formatTps, shownPace } from '@/lib/shown-time';
 
@@ -291,7 +291,7 @@ function ResultFigures({ result }: { result: PracticeResult }) {
     <Figures fill>
       <Figure label={t('solve.moves')} value={result.moveCount ?? '-'} />
       <Figure label="TPS" value={tpsOf(result)} />
-      {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={<span className={RECOGNITION_TEXT}>{formatTimerTime(result.recognitionMs, { recog: true })}</span>} />}
+      {result.recognitionMs != null && <Figure label={t('trainer.cube.recognition')} value={formatTimerTime(result.recognitionMs, { recog: true })} />}
     </Figures>
   );
 }

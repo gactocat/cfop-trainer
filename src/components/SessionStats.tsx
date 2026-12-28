@@ -7,7 +7,7 @@ import { summarizeByCase, summarizeSession } from '@/lib/session-stats';
 import { formatSolveTime } from '@/lib/solve/solve-stats';
 import { Figure, Figures, FIGURE_LABEL } from './Figure';
 import { TimerDigits } from './TimerDigits';
-import { CARD, GUIDE, LABEL, RECOGNITION_TEXT } from './ui';
+import { CARD, GUIDE, LABEL } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 /**
@@ -70,7 +70,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
           </div>
           <Figures className="mt-4">
             {totals.meanRecognition && (
-              <Figure label={t('trainer.session.meanRecognition')} value={<span className={RECOGNITION_TEXT}>{time(totals.meanRecognition.mean, totals.meanRecognition.count, true)}</span>} />
+              <Figure label={t('trainer.session.meanRecognition')} value={time(totals.meanRecognition.mean, totals.meanRecognition.count, true)} />
             )}
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={formatTps(totals.meanTps)} />
@@ -80,7 +80,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
               <thead className="text-note text-faint">
                 <tr>
                   <th className={`${th} w-[32%] ${nameColumn}`}>{t('trainer.session.case')}</th>
-                  {withRecognition && <th className={`${th} ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')}</th>}
+                  {withRecognition && <th className={th}>{t('trainer.cube.recognition')}</th>}
                   <th className={th}>{t('trainer.cube.solve')}</th>
                   <th className={th}>{t('trainer.session.moves')}</th>
                   <th className={th}>TPS</th>
@@ -94,7 +94,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
                       {showCounts && <span className="text-note text-faint">{t('trainer.session.count', { count: row.count })}</span>}
                     </td>
                     {withRecognition && (
-                      <td className={`${td} ${RECOGNITION_TEXT}`}>
+                      <td className={td}>
                         {row.recognition ? <>{time(row.recognition.mean, row.recognition.count, true)}{row.recognition.count > 1 && best(row.recognition.best, true)}</> : '-'}
                       </td>
                     )}

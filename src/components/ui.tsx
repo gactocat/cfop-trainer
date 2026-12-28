@@ -60,8 +60,16 @@ export const SLIP_TEXT = 'text-rose-600 dark:text-rose-400';
  * choice).
  */
 export const NOTICE_TEXT = 'text-amber-700 dark:text-amber-300';
-/** Sky: recognition, wherever its time is shown: counting, under the timer, the result, the session. */
-export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
+/**
+ * A time's two parts where they are drawn, in greys (globals.css): recognition,
+ * spent waiting, the fainter, and execution, moving, the stronger. The bars'
+ * fills and the share ring's arcs; no other for either, and none for their
+ * words, which take the grey of their role.
+ */
+export const RECOGNITION_FILL = 'bg-recog';
+export const EXECUTION_FILL = 'bg-exec';
+export const RECOGNITION_ARC = 'stroke-recog';
+export const EXECUTION_ARC = 'stroke-exec';
 
 /**
  * How far a control reaches past what is drawn on a touch screen, so a

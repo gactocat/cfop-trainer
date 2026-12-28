@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { DONE_TEXT, EXECUTION_ARC, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -217,16 +217,25 @@ const RING_STROKE = 3;
 const RING_R = (RING - RING_STROKE) / 2;
 const RING_C = 2 * Math.PI * RING_R;
 
+/** Between the ring's arcs at each end, as the hairline between a bar's parts. */
+const RING_GAP = 1.4;
+
 /**
- * Recognition's share as a ring: the share as its arc from the top round in
- * the timer digits' colour (execution, the rest, the gray track).
+ * Recognition's share as a ring, in a case's bar's two shades and order: its
+ * share the faint arc from the top round, execution the strong rest. A share
+ * judged low leaves it as it is: a green arc is about as bright as
+ * execution's in dark, and the shades say whose time, not how good.
  */
-export function RecogRing({ pct, className = 'size-5', good = false }: { pct: number; className?: string; good?: boolean }) {
+export function RecogRing({ pct, className = 'size-5' }: { pct: number; className?: string }) {
+  const share = (pct / 100) * RING_C;
+  const arc = (from: number, length: number, shade: string) => (
+    <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={shade}
+      strokeDasharray={`${Math.max(0, length - RING_GAP)} ${RING_C}`} strokeDashoffset={-(from + RING_GAP / 2)} />
+  );
   return (
     <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
-      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-zinc-900 dark:stroke-zinc-50'}
-        strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
+      {arc(0, share, RECOGNITION_ARC)}
+      {arc(share, RING_C - share, EXECUTION_ARC)}
     </svg>
   );
 }
@@ -241,7 +250,7 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
   const { t } = useT();
   const share = (
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
-      <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
+      <RecogRing pct={split.recognitionPct} className={ring} />
       <span className="flex items-baseline gap-1">
         <span className="text-note font-medium text-faint">{t('solve.stage.recognition')}</span>
         <span className={`relative isolate font-mono text-note font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
@@ -251,7 +260,7 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
       </span>
     </span>
   );
-  // Among the solver's lowest (SolveEvaluation): green and tagged Fast.
+  // Among the solver's lowest (SolveEvaluation): the figure green and tagged Fast.
   return low ? <span data-ui="RecogShare.judged" className="contents">{share}</span> : share;
 }
 

@@ -305,6 +305,13 @@ main:has([data-ui="SolveFrame"]) {
   --body: var(--color-zinc-900);
   --secondary: var(--color-zinc-600);
   --faint: var(--color-zinc-500);
+  /* A time's two parts, in a bar and in the share ring: recognition, spent
+     waiting, the fainter, and execution, moving, the stronger. Nearer each
+     other than the palette's steps, so a page of bars, mostly execution, is
+     not heavy, and still 3:1 apart. Only by their names in ui.tsx
+     (RECOGNITION_FILL, EXECUTION_FILL and the ring's arcs). */
+  --recog: #a3a3ad;
+  --exec: var(--color-zinc-600);
   /* text-note's size (below): 11 px, and 12 where the window has room for it,
      from Tailwind's lg on, which no phone reaches on its side either (its two
      columns are too narrow for a stages table at 12). The stages table sets
@@ -327,6 +334,8 @@ main:has([data-ui="SolveFrame"]) {
   --color-body: var(--body);
   --color-secondary: var(--secondary);
   --color-faint: var(--faint);
+  --color-recog: var(--recog);
+  --color-exec: var(--exec);
   /* The four sizes of words, by their role on the screen, the same at every
      width (text-note alone a pixel more on a wide window). In doubt, ask in
      this order: does it go with something else (a date, a unit, a tick, a
@@ -377,6 +386,8 @@ main:has([data-ui="SolveFrame"]) {
     --body: var(--color-zinc-50);
     --secondary: var(--color-zinc-300);
     --faint: var(--color-zinc-400);
+    --recog: #62626c;
+    --exec: #b8b8c0;
     color-scheme: dark;
 }
 

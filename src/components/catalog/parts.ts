@@ -73,18 +73,17 @@ export const PARTS = {
     group: 'basics', name: ['文字の色', 'Text colour'],
     code: [
       'text-body', 'text-secondary', 'text-faint',
-      'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT',
+      'GOOD_TEXT', 'DONE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT',
       'NOTICE_TEXT',
     ], file: UI,
     use: ['文字に付ける色と、その意味。', 'The colours of words and what each means.'],
-    rule: ['灰色は 3 つ。迷ったら順に: 1. 読む文か → 補助。2. 見に来た物か、押す物か → 本文。3. どちらでもない → 控えめ。（押せない・まだ来ていないなどの状態は別。）ほかの色は意味があるときだけ、1 色に 1 つの意味。例外は 3 つ: 計測中のタイマーの数字（赤はまだ、緑は準備完了）、お気に入りの星、ボタンとリンクの緑（塗りや下線で見分ける）。', 'Three greys. In doubt, ask in order: 1. A sentence to read? Secondary. 2. What you came to see, or press? Body. 3. Neither? Faint. (A state, such as disabled or not reached yet, apart.) Other colours only where they mean something, one meaning each. Three exceptions: the timer’s digits while timing (red not yet, green ready), the favourite star, and the green of buttons and links (told apart by their fill or underline).'],
+    rule: ['灰色は 3 つ。迷ったら順に: 1. 読む文か → 補助。2. 見に来た物か、押す物か → 本文。3. どちらでもない → 控えめ。（押せない・まだ来ていないなどの状態は別。）ほかの色は意味があるときだけ、1 色に 1 つの意味: 緑・アンバー・赤の 3 つ。例外は 3 つ: 計測中のタイマーの数字（赤はまだ、緑は準備完了）、お気に入りの星、ボタンとリンクの緑（塗りや下線で見分ける）。', 'Three greys. In doubt, ask in order: 1. A sentence to read? Secondary. 2. What you came to see, or press? Body. 3. Neither? Faint. (A state, such as disabled or not reached yet, apart.) Other colours only where they mean something, one meaning each: green, amber and red. Three exceptions: the timer’s digits while timing (red not yet, green ready), the favourite star, and the green of buttons and links (told apart by their fill or underline).'],
     where: ['solve', 'records', 'stats'],
     variants: {
       body: '本文: 画面の主役（見出し・ケース名・タイム・手順・ボタンの文字）', secondary: '補助: 読む文（説明・注記・確認の文・案内文）', faint: '控えめ: 主役に添える物（日付・件数・単位・分類の見出し・アイコン・主役のそばの小さい数字と手順）',
       good: '緑: 良い・できた（Best・Fast・正解・完了）',
       notice: 'アンバー: 気に留めてほしいこと。間違いではない（警告・ヒント・Slow・前より悪い値・アルゴリズムにない手）',
       error: '赤: 間違い・失敗・削除（エラー・不正解・無駄な手・削除のボタン）',
-      recognition: '空色: 認識の時間（見て考えた時間）',
     },
   },
   'surface-colour': {
@@ -592,9 +591,9 @@ export const PARTS = {
   },
   'case-rows': {
     group: 'records', name: ['ケースの行', 'Case rows'],
-    code: ['CaseRows', 'SplitBar', 'CasePicture'], ui: ['CaseRows', 'SplitBar', 'CasePicture'], file: 'src/components/CaseRows.tsx',
+    code: ['CaseRows', 'SplitBar', 'CasePicture', 'RECOGNITION_FILL', 'EXECUTION_FILL'], ui: ['CaseRows', 'SplitBar', 'CasePicture'], file: 'src/components/CaseRows.tsx',
     use: ['ケースごとの平均。絵、回数、Time、Recog、Exec と横棒。押すと、そのケースが出たソルブの一覧。', 'Each case’s means: its picture, count, Time, Recog, Exec and a bar. A press opens the solves it came up in.'],
-    rule: ['棒の長さは Time。同じ種類のいちばん遅いケースを端までとし、青が Recog、灰色が Exec。', 'A bar is as long as Time, the slowest of its kind the full width; blue is Recog, grey Exec.'],
+    rule: ['棒の長さは Time。同じ種類のいちばん遅いケースを端までとし、左の薄い灰色が Recog（待っている時間）、右の濃い灰色が Exec（動いている時間。ダークでは明るいほう）。名前の前の小さい四角が、棒のどちらかを示す。', 'A bar is as long as Time, the slowest of its kind the full width; the faint grey at the left is Recog (waiting), the strong one at the right Exec (moving; in dark, the brighter). The small square before a name says which part it is.'],
     where: ['stats'],
     variants: { wide: '広い所', narrow: '狭い所' },
     pairs: true,
@@ -626,8 +625,9 @@ export const PARTS = {
   },
   'recog-share': {
     group: 'records', name: ['認識の割合', 'Recognition share'],
-    code: ['RecogShare', 'RecogRing'], ui: ['RecogShare'], file: 'src/components/SolveStages.tsx',
+    code: ['RecogShare', 'RecogRing', 'RECOGNITION_ARC', 'EXECUTION_ARC'], ui: ['RecogShare'], file: 'src/components/SolveStages.tsx',
     use: ['全体のうち、見て考えた時間の割合。', 'The share of the time spent looking.'],
+    rule: ['輪は上から時計回りに、薄い灰色が Recog、残りの濃い灰色が Exec。ケースの行の棒と同じ 2 色、同じ順。低くて良いときは数字だけが緑になり、輪は変わらない。', 'The ring goes clockwise from the top: the faint grey is Recog, the strong rest Exec, the case rows’ bar’s two shades in its order. When it is low, which is good, only the figure turns green, never the ring.'],
     where: ['solve', 'records', 'stats'],
     variants: { normal: '標準', low: '低い（良い）' },
   },
