@@ -7,6 +7,7 @@ import { useT } from '@/hooks/useT';
 import type { MessageKey } from '@/i18n/messages';
 import { closeAppDialog, followSignIn, getAppDialog, getAppDialogServerSnapshot, openAccountDialog, subscribeAppDialog, type AppDialog } from '@/lib/app-dialog';
 import { getRecoveryServerSnapshot, getRecoverySnapshot, subscribeRecovery } from '@/lib/account-session';
+import { isNativeApp } from '@/lib/native';
 import { AccountPanel } from './AccountPanel';
 import { AppModal } from './AppModal';
 import { SmartCubePanel } from './SmartCubePanel';
@@ -34,7 +35,7 @@ export function AppDialogs() {
 
   if (!dialog) return null;
   return (
-    <AppModal key={dialog} inPage={dialog === 'account'} title={t(DIALOG_TITLES[dialog])} info={dialog === 'smartCube' ? 'smartCube.dialog' : undefined} onClose={closeAppDialog}>
+    <AppModal key={dialog} inPage={dialog === 'account'} title={t(DIALOG_TITLES[dialog])} info={dialog === 'smartCube' ? (isNativeApp() ? 'smartCube.dialogNative' : 'smartCube.dialog') : undefined} onClose={closeAppDialog}>
       {dialog === 'account' ? <AccountPanel key={state.generation} /> : <SmartCubePanel />}
     </AppModal>
   );
