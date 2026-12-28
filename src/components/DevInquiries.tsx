@@ -37,7 +37,7 @@ function ContextList({ context }: { context: Inquiry['context'] }) {
     return JSON.stringify(value);
   };
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-note">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-part gap-y-pair font-mono text-note">
       {entries.map(([key, value]) => <div key={key} className="contents">
         <dt className="text-faint">{key}</dt>
         <dd className="whitespace-pre-line break-words text-body">{show(value)}</dd>
@@ -80,27 +80,27 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
     setBusy(false);
   };
   return (
-    <li data-ui="DevInquiries.inquiry" className={`${CARD} px-4 py-3`}>
+    <li data-ui="DevInquiries.inquiry" className={`${CARD} px-surface py-surface`}>
       <p className="text-note text-faint">
         <span className="font-medium text-body">{category}</span> · {format.format(new Date(inquiry.created_at))}
         {status === 'done' && inquiry.handled_at ? <> · {t('devInquiries.doneAt', { when: format.format(new Date(inquiry.handled_at)) })}</> : null}
       </p>
-      <p className="mt-1.5 whitespace-pre-wrap break-words text-read">{inquiry.message}</p>
-      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-note">
+      <p className="mt-item whitespace-pre-wrap break-words text-read">{inquiry.message}</p>
+      <dl className="mt-item grid grid-cols-[auto_minmax(0,1fr)] gap-x-part gap-y-pair text-note">
         <dt className="text-faint">{t('contact.replyTo')}</dt>
         <dd className="break-all">{inquiry.reply_email ?? <span className="text-faint">{t('devInquiries.noReplyTo')}</span>}</dd>
         <dt className="text-faint">{t('devInquiries.account')}</dt>
         <dd className="break-all font-mono">{inquiry.user_id ?? <span className="font-sans text-faint">{t('devInquiries.guest')}</span>}</dd>
       </dl>
-      <details className="mt-2">
-        <summary className="press-dim cursor-pointer pointer-coarse:py-3 text-read font-medium text-body">{t('devInquiries.context')}</summary>
-        <div className="mt-1.5"><ContextList context={inquiry.context} /></div>
+      <details className="mt-item">
+        <summary className="press-dim cursor-pointer pointer-coarse:py-part text-read font-medium text-body">{t('devInquiries.context')}</summary>
+        <div className="mt-item"><ContextList context={inquiry.context} /></div>
       </details>
-      <label className="mt-3 block text-read font-medium text-body">{t('devInquiries.note')}
+      <label className="mt-part block text-read font-medium text-body">{t('devInquiries.note')}
         <textarea rows={2} maxLength={4000} value={note} disabled={busy}
-          onChange={(event) => { setNote(event.target.value); setNoteState('idle'); }} className={`${TEXTAREA} mt-1 font-normal`} />
+          onChange={(event) => { setNote(event.target.value); setNoteState('idle'); }} className={`${TEXTAREA} mt-pair font-normal`} />
       </label>
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+      <div className="mt-item flex flex-wrap items-center justify-end gap-item">
         <span role="status" className={`mr-auto min-w-0 truncate text-read ${failed || noteState === 'failed' ? ERROR_TEXT : 'text-faint'}`}>
           {failed || noteState === 'failed' ? t('devInquiries.changeFailed') : noteState === 'saved' ? t('devInquiries.noteSaved') : ''}
         </span>
@@ -150,7 +150,7 @@ export function DevInquiries() {
   const loaded = result?.key === key ? result : null;
   const inquiries = loaded?.inquiries?.filter((inquiry) => (moved[inquiry.id] ?? inquiry.status) === status) ?? [];
   return (
-    <div data-ui="DevInquiries" data-replay-block className="mx-auto w-full max-w-2xl space-y-3">
+    <div data-ui="DevInquiries" data-replay-block className="mx-auto w-full max-w-2xl space-y-part">
       <Segmented label={t('devInquiries.show')} value={status} onChange={setStatus}
         options={[{ value: 'open', label: t('devInquiries.open') }, { value: 'done', label: t('devInquiries.done') }]} />
       {!loaded ? (
@@ -158,12 +158,12 @@ export function DevInquiries() {
       ) : loaded.inquiries === null ? (
         <div role="alert">
           <p className="text-read text-secondary">{t('devInquiries.loadFailed')}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-2`}>{t('devInquiries.retry')}</button>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-item`}>{t('devInquiries.retry')}</button>
         </div>
       ) : inquiries.length === 0 ? (
         <p className="text-read text-secondary">{t('devInquiries.empty')}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-item">
           {inquiries.map((inquiry) => (
             <InquiryRow key={inquiry.id} inquiry={inquiry} status={status}
               onMoved={(next) => setMoved((current) => ({ ...current, [inquiry.id]: next }))} />

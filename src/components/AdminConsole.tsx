@@ -80,7 +80,7 @@ function ResetEverything() {
           {failed
             ? <p role="alert" className={`text-read ${ERROR_TEXT}`}>{t('devMode.reset.failed')}</p>
             : <p className="text-read text-secondary">{t('devMode.reset.confirmBody')}</p>}
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-area flex justify-end gap-item">
             <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="DevModeSettings.resetConfirm" type="button" disabled={busy} className={buttonClass('danger')} onClick={() => void reset()}>
               <BusyLabel busy={busy}>{t('devMode.reset.action')}</BusyLabel>
@@ -125,7 +125,7 @@ function OpenCount({ count }: { count: number | null }) {
   if (!count) return null;
   return (
     <span data-ui="DevModeSettings.openCount" className="shrink-0">
-      <span aria-hidden translate="no" className="block min-w-6 rounded-full bg-zinc-200 px-2 text-center text-note leading-6 font-semibold tabular-nums text-body dark:bg-zinc-700">
+      <span aria-hidden translate="no" className="block min-w-6 rounded-full bg-zinc-200 px-item text-center text-note leading-6 font-semibold tabular-nums text-body dark:bg-zinc-700">
         {count}
       </span>
       <span className="sr-only">{tn('console.openCount', count)}</span>
@@ -170,9 +170,9 @@ function DevModeSettings() {
       {enabled && (
         <SettingRow icon={<StopwatchIcon />} label={t('devMode.timeScale')} info="dev.timeScale">
           {(labelId) => (
-            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1 pointer-coarse:gap-3">
+            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-pair pointer-coarse:gap-part">
               {(['recog', 'exec'] as const).map((part) => (
-                <span key={part} className="flex items-center gap-2">
+                <span key={part} className="flex items-center gap-item">
                   <span id={`${labelId}-${part}`} className="w-11 text-note font-medium text-faint">
                     {t(part === 'recog' ? 'solve.stage.recognition' : 'solve.stage.execution')}
                   </span>
@@ -267,9 +267,9 @@ function ServiceLinks() {
   return (
     <SettingsGroup className="overflow-hidden">
       {SERVICES.map((service) => (
-        <div key={service.name} data-ui="AdminConsole.service" className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+        <div key={service.name} data-ui="AdminConsole.service" className="flex min-h-row flex-wrap items-center gap-x-part gap-y-item px-surface py-item">
           <span lang="en" className="mr-auto text-read font-medium">{service.name}</span>
-          <span className="ml-auto flex gap-1">
+          <span className="ml-auto flex gap-pair">
             {service.links.map((link) => (
               <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" data-ui="AdminConsole.serviceLink"
                 className={`${buttonClass('secondary')}`}>
@@ -288,7 +288,7 @@ function Section({ id, title, children }: { id: string; title: MessageKey; child
   const { t } = useT();
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 px-1 text-read font-semibold text-body">{t(title)}</h2>
+      <h2 id={id} className="mb-part px-pair text-read font-semibold text-body">{t(title)}</h2>
       {children}
     </section>
   );
@@ -302,7 +302,7 @@ export function AdminConsole() {
   }, [known, developer, router]);
   if (!developer) return null;
   return (
-    <div data-ui="AdminConsole" className="mx-auto w-full max-w-2xl space-y-6">
+    <div data-ui="AdminConsole" className="mx-auto w-full max-w-2xl space-y-group">
       <Section id="console-app" title="console.app"><DevModeSettings /></Section>
       <Section id="console-services" title="console.services"><ServiceLinks /></Section>
     </div>

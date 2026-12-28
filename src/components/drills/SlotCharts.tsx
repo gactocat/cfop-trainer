@@ -27,7 +27,7 @@ const tenth = (n: number) => (Number.isInteger(n) ? String(n) : (Math.round(n * 
 
 function Key({ area, label }: { area: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-pair">
       <span className={`h-3 w-3 rounded-mark ${area}`} />
       {label}
     </span>
@@ -54,14 +54,14 @@ export function SlotCompare({ attempts, measure }: { attempts: readonly SlotAtte
   const ticks = [0, top / 2, top];
   return (
     <figure data-ui="SlotCompare" className="w-full">
-      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
+      <figcaption className="mb-item flex flex-wrap items-center justify-between gap-x-part gap-y-pair text-note">
         <span className="font-medium text-body">{t(`drills.slots.compare.${measure}`)}</span>
-        <span className="flex gap-3 text-faint">
+        <span className="flex gap-part text-faint">
           <Key area={FRONT} label={t('drills.slots.front')} />
           <Key area={BACK} label={t('drills.slots.back')} />
         </span>
       </figcaption>
-      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_3.5rem] items-center gap-x-2 gap-y-1.5">
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_3.5rem] items-center gap-x-item gap-y-item">
         {figures.map((f) => {
           const v = value(f);
           return (
@@ -106,26 +106,26 @@ export function SlotTrend({ attempts, total }: { attempts: readonly SlotAttempt[
   const anyWrong = attempts.some((a) => !a.correct);
   return (
     <figure data-ui="SlotTrend" className="w-full">
-      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
+      <figcaption className="mb-item flex flex-wrap items-center justify-between gap-x-part gap-y-pair text-note">
         <span className="font-medium text-body">{t('drills.slots.trend')}</span>
-        <span className="flex gap-3 text-faint">
+        <span className="flex gap-part text-faint">
           <Key area={FRONT} label={t('drills.slots.front')} />
           <Key area={BACK} label={t('drills.slots.back')} />
           {anyWrong && <Key area={WRONG} label={t('drills.slots.wrongKey')} />}
         </span>
       </figcaption>
-      <div className="flex w-full gap-1.5">
+      <div className="flex w-full gap-item">
         {/* The scale beside the bars, in seconds, over the bars' own height (h-16, below the room for nothing over them). */}
-        <div className="relative mt-5 h-16 w-6 shrink-0 font-mono text-note tabular-nums text-faint" aria-hidden>
+        <div className="relative mt-area h-16 w-6 shrink-0 font-mono text-note tabular-nums text-faint" aria-hidden>
           {[top, top / 2, 0].map((tick, i) => (
             <span key={i} className={`absolute right-0 ${i === 0 ? '' : i === 1 ? '-translate-y-1/2' : '-translate-y-full'}`} style={{ top: `${(1 - tick / top) * 100}%` }}>{tenth(tick)}</span>
           ))}
         </div>
-        <div className="grid min-w-0 flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
+        <div className="grid min-w-0 flex-1 gap-pair" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
           {Array.from({ length: places }, (_, i) => {
             const a = attempts[i];
             return (
-              <div key={i} data-ui="SlotTrend.place" title={a ? `${a.place} ${formatSolveTime(a.ms)}` : undefined} className="mt-5 flex min-w-0 flex-col items-center gap-1">
+              <div key={i} data-ui="SlotTrend.place" title={a ? `${a.place} ${formatSolveTime(a.ms)}` : undefined} className="mt-area flex min-w-0 flex-col items-center gap-pair">
                 <div className="flex h-16 w-full items-end rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                   {a && (
                     <div className={`w-full rounded-mark ${!a.correct ? WRONG : isBackSlot(a.place) ? BACK : FRONT}`}

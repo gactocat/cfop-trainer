@@ -227,7 +227,7 @@ function PageTitle({ pathname, search }: { pathname: string; search: string }) {
 // back button is down the strip instead (SideStripNav).
 function HeaderTitle({ pathname, search, strip }: { pathname: string; search: string; strip: boolean }) {
   return (
-    <div data-ui="HeaderTitle" className="flex min-w-0 shrink items-center gap-1">
+    <div data-ui="HeaderTitle" className="flex min-w-0 shrink items-center gap-pair">
       {!strip && <BackLink pathname={pathname} search={search} className={`${iconButtonClass()} -ml-1.5`} />}
       <PageTitle pathname={pathname} search={search} />
     </div>
@@ -309,12 +309,12 @@ export function AppHeader() {
   }
   const nav = strip && <SideStripNav strip={strip} pathname={pathname} />;
   const title = <WithSearch render={(search) => <HeaderTitle pathname={pathname} search={search} strip={!!strip} />} />;
-  const slots = <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-2" />;
+  const slots = <div id={HEADER_ACTIONS_ID} ref={headerSlotRef[HEADER_ACTIONS_ID]} className="flex flex-1 items-center gap-item" />;
   if (strip) {
     return (
       <>
         <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-zinc-50 dark:bg-zinc-950 sticky top-0 z-10">
-          <div className="mx-auto max-w-6xl px-4 pt-2 flex min-h-[var(--app-header)] items-center gap-2">
+          <div className="mx-auto max-w-6xl px-area pt-item flex min-h-[var(--app-header)] items-center gap-item">
             {title}
             {slots}
           </div>
@@ -326,7 +326,7 @@ export function AppHeader() {
   // Opaque, no backdrop-filter: Safari 26+ samples the sticky header's colour for its top edge and may otherwise lay a blur over it that eats taps. The colour is the old 80% tint over the page.
   return (
     <header data-ui="AppHeader" className="pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] border-b border-zinc-200 dark:border-zinc-800 bg-[color-mix(in_srgb,var(--color-white)_80%,var(--color-zinc-50))] dark:bg-[color-mix(in_srgb,var(--color-zinc-900)_80%,var(--color-zinc-950))] sticky top-0 z-10">
-      <div className="relative mx-auto max-w-6xl px-3 sm:px-4 py-3 flex min-h-[3.75rem] items-center gap-2">
+      <div className="relative mx-auto max-w-6xl px-part sm:px-area py-part flex min-h-[3.75rem] items-center gap-item">
         {title}
         {slots}
         <HeaderLogo />

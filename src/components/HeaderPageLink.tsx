@@ -42,9 +42,9 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
       {actions && createPortal(
         <>
           {lead}
-          {strip ? action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>
+          {strip ? action && <div className="ml-auto flex shrink-0 items-center gap-item">{action}</div>
             : (show !== false || action) && (
-              <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-item">
                 {link}
                 {action}
               </div>

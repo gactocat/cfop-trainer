@@ -200,7 +200,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
     </button>
   );
   return (
-    <div data-ui="ReplayControls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 wide:@max-[46.125rem]/result:gap-x-2">
+    <div data-ui="ReplayControls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-part wide:@max-[46.125rem]/result:gap-x-item">
       <ReplayLine state={state} replay={replay} leadMs={leadMs} />
       <ReplaySpeedControl speed={state.speed} setSpeed={state.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={state.go} quiet gap={REPLAY_STEP_GAP}
@@ -208,7 +208,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
         after={stageButton(state.nextStage, step >= last, t('solve.steps.nextStage'), <SkipIcon />)}>
         <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}
           className={`${PLAY_BUTTON} ${state.invite ? 'replay-invite' : ''}`}>
-          {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
+          {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="translate-x-px size-5" />}
         </button>
       </StepButtons>
       {/* The move it is at leads; the count of moves follows it, smaller, on one baseline. */}

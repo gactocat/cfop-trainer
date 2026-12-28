@@ -474,6 +474,17 @@ nothing on this machine from a fault of the app.
   None of these, pressed or typed into? `rounded-control` (8 px). What opens over
   the page (a menu, a bubble) is `FLOATING`. `scripts/verify-shapes.mts` fails
   on another corner, height or kind but those it lists with a reason.
+- Gaps have five steps by what stands on their two sides, theme tokens too
+  (`gap-item`, `space-y-area`, `mt-pair`), the same for gaps, margins and paddings.
+  In doubt, ask in this order: are the two one thing (a sign and its word, two
+  lines that say one thing, a figure and its name)? `pair` (4 px). Things of one
+  row, or rows of one group? `item` (8 px). A heading and what it heads? `part`
+  (12 px). Blocks of a screen, or the screen's edge? `area` (16 px). Groups with a
+  heading of their own and no frame round them? `group` (32 px). The inside of a
+  surface (a card, a panel, a dialog) is `p-surface`; where it is too narrow for
+  that (a list's card, a solve's frame at 320 px), a step less. Never a number
+  (`gap-2`). `scripts/verify-spacing.mts` fails on another but those it lists
+  with a reason.
 - A press is drawn for every control by `lib/press-feedback.ts` (mounted
   as `PressFeedback`): `data-pressed` while held, a touch only after a
   moment so a scroll does not light rows, drawn in `globals.css` as a tint

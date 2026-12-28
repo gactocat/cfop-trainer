@@ -31,19 +31,19 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
   const top = Math.max(max ?? 0, ...bars.map((b) => b.value ?? 0)) || 1;
   return (
     <figure data-ui="DrillBars" className="w-full">
-      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
+      <figcaption className="mb-item flex flex-wrap items-center justify-between gap-x-part gap-y-pair text-note">
         <span className="font-medium text-body">{title}</span>
-        <span className="flex gap-3 text-faint">
+        <span className="flex gap-part text-faint">
           <Swatch className="bg-emerald-600 dark:bg-emerald-500">{good}</Swatch>
           <Swatch className="bg-amber-500 dark:bg-amber-400">{bad}</Swatch>
         </span>
       </figcaption>
-      <div className="grid w-full gap-1.5" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
+      <div className="grid w-full gap-item" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
         {Array.from({ length: places }, (_, i) => {
           const bar = bars[i];
           const height = bar?.value == null ? 0 : bar.value / top;
           return (
-            <div key={i} data-ui="DrillBars.place" className="flex min-w-0 flex-col items-center gap-1">
+            <div key={i} data-ui="DrillBars.place" className="flex min-w-0 flex-col items-center gap-pair">
               <span translate="no" className="h-4 truncate font-mono text-note tabular-nums text-body">{bar ? bar.text : ''}</span>
               <div className="flex h-16 w-full items-end rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                 {bar && bar.value !== null && (
@@ -62,7 +62,7 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
 
 export function Swatch({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-pair">
       <span className={`h-3 w-3 rounded-mark ${className}`} />
       {children}
     </span>

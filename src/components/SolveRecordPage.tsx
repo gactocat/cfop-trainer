@@ -65,7 +65,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
       {asking && (
         <AppModal title={t('solve.detail.deleteTitle')} onClose={() => setAsking(false)}>
           <p className="text-read text-secondary">{t('solve.detail.deleteBody')}</p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-area flex justify-end gap-item">
             <button type="button" onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="SolveRecordPage.deleteConfirm" type="button" className={buttonClass('danger')}
               onClick={() => {
@@ -91,7 +91,7 @@ function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode
       label={t('solve.detail.name')}
       scrambleAction={<TryAgain mode={mode} record={record} />}
       corner={(
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-pair">
           <ShareButton record={record} from="record" />
           <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
         </div>
@@ -139,7 +139,7 @@ function RecordById({ mode }: { mode: SolveMode }) {
     );
   }
   if (status === 'loading' || gone) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  return <p className={`py-16 text-center ${GUIDE}`}>{t('solve.detail.missing')}</p>;
+  return <p className={`py-group text-center ${GUIDE}`}>{t('solve.detail.missing')}</p>;
 }
 
 // One solve of a kind's records, a page under them

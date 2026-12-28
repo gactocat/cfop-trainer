@@ -22,7 +22,7 @@ export function StopCube({ scene }: { scene: StopScene }) {
   const stickers = stateStickers(scene.state, scene.frame);
   const marked = scene.pair ? [cornerPlace(scene.pair.corner, scene.frame), edgePlace(scene.pair.edge, scene.frame)] : [];
   return (
-    <div className="flex justify-center gap-4 sm:gap-10">
+    <div className="flex justify-center gap-area sm:gap-group">
       {(['front', 'back'] as const).map((view) => <View key={view} view={view} stickers={stickers} marked={marked} />)}
     </div>
   );
@@ -43,7 +43,7 @@ function View({ view, stickers, marked }: { view: FlatView; stickers: readonly S
   // The pieces' places by the sides they are on, for a screen reader.
   const seen = marked.filter((place) => seenFrom(view, place)).map(placeName);
   return (
-    <figure data-ui={`StopCube.${view}`} data-marked={seen.join(' ')} className="flex min-w-0 max-w-32 flex-1 flex-col items-center gap-1 sm:max-w-40">
+    <figure data-ui={`StopCube.${view}`} data-marked={seen.join(' ')} className="flex min-w-0 max-w-32 flex-1 flex-col items-center gap-pair sm:max-w-40">
       <svg viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`} role="img" aria-label={[name, ...seen].join(', ')} className="aspect-square w-full">
         <path d={roundedHull(VERTICES.map(project), 0.07)} className="fill-zinc-500 dark:fill-zinc-700" />
         {cells.map((cell, i) => <path key={i} d={cell.d} fill={cell.colour} opacity={marked.length > 0 && !cell.on ? 0.35 : 1} />)}

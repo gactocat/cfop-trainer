@@ -25,8 +25,8 @@ export function TitleBar({ title, titleId, lead, underline, info, onClose, hidde
 }) {
   const { t } = useT();
   return (
-    <div data-ui="TitleBar" className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white pl-4 pr-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${hidden ? 'invisible' : ''}`}>
-      <h2 id={titleId} className="flex min-w-0 items-center gap-1 text-lead font-semibold">
+    <div data-ui="TitleBar" className={`flex h-14 shrink-0 items-center justify-between gap-item border-b border-zinc-200 bg-white pl-surface pr-item dark:border-zinc-800 dark:bg-zinc-900 ${hidden ? 'invisible' : ''}`}>
+      <h2 id={titleId} className="flex min-w-0 items-center gap-pair text-lead font-semibold">
         {lead}
         {underline ? (
           // The line sits outside the truncated text, which would clip it.
@@ -106,9 +106,9 @@ export function AppModal({ title, lead, underline, info, wide = false, roomy = f
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : roomy ? 'max-w-[33rem]' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-surface border border-zinc-200 bg-zinc-50 p-0 text-body shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950`}>
+      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(var(--spacing-area),env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : roomy ? 'max-w-[33rem]' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-surface border border-zinc-200 bg-zinc-50 p-0 text-body shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
-      <div className="p-4">{children}</div>
+      <div className="p-surface">{children}</div>
     </dialog>
   );
   return createPortal(inPage ? (

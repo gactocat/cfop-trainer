@@ -13,7 +13,7 @@ import { ChevronIcon, EXECUTION_FILL, RECOGNITION_FILL } from './ui';
 export const caseOf = (kind: CaseKind, id: string) => ({ stage: kind === 'f2l' ? 'f2l4' : kind, id }) as PagedCase;
 
 /** A part of the bar as a small square before its name, so the bar needs no key of its own. */
-const Mark = ({ fill }: { fill: string }) => <span data-ui="CaseRows.mark" aria-hidden className={`mr-1 inline-block size-2 rounded-mark ${fill}`} />;
+const Mark = ({ fill }: { fill: string }) => <span data-ui="CaseRows.mark" aria-hidden className={`mr-pair inline-block size-2 rounded-mark ${fill}`} />;
 
 /** A case's mean time as a bar as long as its share of `of` (ms, the slowest's), split into recognition and execution. */
 export function SplitBar({ ms, recognitionMs, of, className = '' }: { ms: number; recognitionMs: number; of: number; className?: string }) {
@@ -29,12 +29,12 @@ export function SplitBar({ ms, recognitionMs, of, className = '' }: { ms: number
 // In a narrow place a row's figures stand round its bar, each with its name
 // (closer still on the narrowest phones); from 28rem in one line under the
 // table's head.
-const GRID = `grid items-center gap-x-2 grid-cols-[2.5rem_auto_minmax(0,1fr)_auto_1rem] [grid-template-areas:'pic_name_count_time_go'_'pic_bar_bar_bar_go'_'pic_split_split_split_go']
-  @max-[17rem]:gap-x-1.5 @max-[17rem]:grid-cols-[2rem_auto_minmax(0,1fr)_auto_0.75rem]
-  @md:gap-x-3 @md:grid-cols-[2.5rem_4.25rem_2.5rem_minmax(0,1fr)_4rem_3.5rem_3.5rem_1rem] @md:[grid-template-areas:'pic_name_count_bar_time_recog_exec_go']`;
+const GRID = `grid items-center gap-x-item grid-cols-[2.5rem_auto_minmax(0,1fr)_auto_1rem] [grid-template-areas:'pic_name_count_time_go'_'pic_bar_bar_bar_go'_'pic_split_split_split_go']
+  @max-[17rem]:gap-x-pair @max-[17rem]:grid-cols-[2rem_auto_minmax(0,1fr)_auto_0.75rem]
+  @md:gap-x-part @md:grid-cols-[2.5rem_4.25rem_2.5rem_minmax(0,1fr)_4rem_3.5rem_3.5rem_1rem] @md:[grid-template-areas:'pic_name_count_bar_time_recog_exec_go']`;
 const FIGURE = 'whitespace-nowrap font-mono text-note tabular-nums text-faint';
 /** A figure's name before it where the row has no head over it; screen readers hear it everywhere. */
-const Name = ({ mark, children }: { mark?: string; children: ReactNode }) => <span className="mr-1 font-sans @md:sr-only">{mark && <Mark fill={mark} />}{children}</span>;
+const Name = ({ mark, children }: { mark?: string; children: ReactNode }) => <span className="mr-pair font-sans @md:sr-only">{mark && <Mark fill={mark} />}{children}</span>;
 
 /**
  * The cases met of a kind, slowest first: each its picture as in the lists,
@@ -54,7 +54,7 @@ export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
   const head = 'hidden text-right @md:block';
   return (
     <div data-ui="CaseRows" className="@container">
-      <div className={`${GRID} border-b border-zinc-200 pb-1 text-note font-medium text-faint dark:border-zinc-800`}>
+      <div className={`${GRID} border-b border-zinc-200 pb-pair text-note font-medium text-faint dark:border-zinc-800`}>
         <span className="col-span-full row-start-1 @md:col-end-3">{label}</span>
         <span aria-hidden className={`${head} [grid-area:count]`}>{t('stats.count')}</span>
         <span aria-hidden className={`${head} [grid-area:time]`}>{t('solve.time')}</span>
@@ -67,17 +67,17 @@ export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
           return (
             <li key={met.id} data-ui="CaseRows.case" data-case={met.id}>
               <Link href={hrefOf(met.id)}
-                className={`press-shrink ${GRID} -mx-2 rounded-control px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60`}>
-                <CasePicture kind={kind} id={met.id} size={40} className="[grid-area:pic] @max-[17rem]:-mx-1" />
+                className={`press-shrink ${GRID} -mx-item rounded-control px-item py-item transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60`}>
+                <CasePicture kind={kind} id={met.id} size={40} className="[grid-area:pic] @max-[17rem]:-mx-pair" />
                 <span translate="no" className="whitespace-nowrap text-read font-medium text-body [grid-area:name]">{stageCaseName(caseOf(kind, met.id))}</span>
                 <span className={`${FIGURE} [grid-area:count] @md:text-right`}><Name>{t('stats.count')}</Name>{met.count}</span>
                 <span className="whitespace-nowrap text-right font-mono text-read font-semibold tabular-nums text-body [grid-area:time]"><span className="sr-only">{t('solve.time')} </span>{time}</span>
-                <span className="py-1 [grid-area:bar]"><SplitBar ms={met.ms} recognitionMs={met.recognitionMs} of={slowest} /></span>
-                <span className="flex flex-wrap justify-between gap-x-2 [grid-area:split] @md:contents">
+                <span className="py-pair [grid-area:bar]"><SplitBar ms={met.ms} recognitionMs={met.recognitionMs} of={slowest} /></span>
+                <span className="flex flex-wrap justify-between gap-x-item [grid-area:split] @md:contents">
                   <span className={`${FIGURE} @md:text-right @md:[grid-area:recog]`}><Name mark={RECOGNITION_FILL}>{t('solve.stage.recognition')}</Name>{recognition}</span>
                   <span className={`${FIGURE} @md:text-right @md:[grid-area:exec]`}><Name mark={EXECUTION_FILL}>{t('solve.stage.execution')}</Name>{execution}</span>
                 </span>
-                <ChevronIcon className="size-4 text-faint [grid-area:go] @max-[17rem]:-mx-0.5" />
+                <ChevronIcon className="size-4 text-faint [grid-area:go] @max-[17rem]:mx-0" />
               </Link>
             </li>
           );

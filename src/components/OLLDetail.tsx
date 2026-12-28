@@ -36,7 +36,7 @@ export function OLLDetail({ ollId, view }: OLLDetailProps) {
 
   if (!def) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-area">
         <p>{t('oll.detail.notFound', { id: ollId })}</p>
         <Link href="/oll" className={`${LINK} text-read underline`}>
           {t('oll.detail.backToAll')}

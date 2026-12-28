@@ -79,7 +79,7 @@ export function DrillTimeline({ moves, reading, parts }: { moves: readonly Drill
           <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${(x(start + sec * 1000) / W) * 100}%` }}>{`${sec}s`}</span>
         ))}
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-note text-faint">
+      <figcaption className="mt-pair flex flex-wrap justify-center gap-x-area gap-y-pair text-note text-faint">
         <Key dot="on" label={t(metronome ? 'drills.lookahead.legend.on' : 'drills.lookahead.timeline')} />
         {metronome && <Key dot="off" label={t('drills.lookahead.legend.off')} />}
         {metronome && <Key bar={MISSED_BEAT} label={t('drills.lookahead.legend.missed')} />}
@@ -105,7 +105,7 @@ function PairSpan({ part, left, width }: { part: DrillPart; left: number; width:
 
 function Key({ dot, bar, area, label }: { dot?: 'on' | 'off'; bar?: string; area?: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-pair">
       {dot && <BeatDot on={dot === 'on'} className="size-2" />}
       {bar && <span className={`h-3 w-0.5 ${bar}`} />}
       {area && <span className={`h-3 w-3 rounded-mark ${area}`} />}
@@ -131,21 +131,21 @@ export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAt
   const otherTempo = metronome && attempts.some((a) => a.bpm !== tempo);
   return (
     <figure data-ui="DrillTrend" className="w-full">
-      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
+      <figcaption className="mb-item flex flex-wrap items-center justify-between gap-x-part gap-y-pair text-note">
         <span className="font-medium text-body">{t(metronome ? 'drills.trend.onBeat' : 'drills.trend.stops')}</span>
         {/* What a bar's colour says: passed (or no stop) or not. */}
-        <span className="flex gap-3 text-faint">
+        <span className="flex gap-part text-faint">
           <Key area="bg-emerald-600 dark:bg-emerald-500" label={t(metronome ? 'drills.trend.passed' : 'drills.trend.clean')} />
           <Key area="bg-amber-500 dark:bg-amber-400" label={t(metronome ? 'drills.trend.notPassed' : 'drills.trend.stopped')} />
         </span>
       </figcaption>
-      <div className="grid w-full gap-1.5" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
+      <div className="grid w-full gap-item" style={{ gridTemplateColumns: `repeat(${places}, minmax(0, 1fr))` }}>
         {Array.from({ length: places }, (_, i) => {
           const a = attempts[i];
           const height = !a ? 0 : metronome ? a.onBeatShare ?? 0 : a.stops / maxStops;
           const good = a && (metronome ? a.passed : a.stops === 0);
           return (
-            <div key={i} data-ui="DrillTrend.place" className="flex min-w-0 flex-col items-center gap-1">
+            <div key={i} data-ui="DrillTrend.place" className="flex min-w-0 flex-col items-center gap-pair">
               <span className="h-4 font-mono text-note tabular-nums text-body">
                 {a ? (metronome ? `${Math.round((a.onBeatShare ?? 0) * 100)}%` : a.stops) : ''}
               </span>

@@ -60,9 +60,9 @@ export function AlgorithmForm({
   };
 
   return (
-    <form data-ui="AlgorithmForm" onSubmit={handleSubmit} className="space-y-2">
+    <form data-ui="AlgorithmForm" onSubmit={handleSubmit} className="space-y-item">
       {presets && presets.length > 0 && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-item">
           <label
             htmlFor="preset-picker"
             className="text-note text-faint shrink-0"
@@ -85,7 +85,7 @@ export function AlgorithmForm({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+      <div className="flex flex-col sm:flex-row gap-item items-start sm:items-center">
         <fieldset className="shrink-0">
           <legend className="sr-only">{t('algForm.startingOrientation')}</legend>
           <Segmented label={t('algForm.startingOrientationAuf')} value={auf} onChange={setAuf} mono
@@ -103,7 +103,7 @@ export function AlgorithmForm({
           autoCorrect="off"
           spellCheck={false}
         />
-        <div className="flex gap-2">
+        <div className="flex gap-item">
           <button
             type="submit"
             className={buttonClass('primary')}

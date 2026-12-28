@@ -195,14 +195,14 @@ export function CaseDetail<R extends CaseAlgorithm>({
   );
 
   return (
-    <div data-ui="CaseDetail" className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-6">
+    <div data-ui="CaseDetail" className="mx-auto w-full max-w-3xl space-y-area">
       {/* The header shows the case's name; the heading stays for screen readers. */}
       <h1 className="sr-only">{name}</h1>
       {header}
       {stripTimer}
 
       <Panel title={t('detail.case')} icon={<CubeIcon />} action={<CaseLabelButton practice={practice} caseId={caseId} name={name} />}>
-        <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-3 pb-1">
+        <div data-ui="CaseDetail.cube" className="flex flex-col items-center gap-part pb-pair">
           <div className={`relative ${CASE_CUBE}`}>
             {/* The figure, or the cube played before, stays until the 3D cube is drawn and changes places with it in one frame: the place is never empty, and the two are never seen over each other. */}
             {/* The case's picture is its card's in the list, grown (CaseMorph); F2L's is drawn flat as its card until its 3D cube is drawn. */}
@@ -225,7 +225,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
               toggle: () => { if (playing) playback.toggle(); else if (target) open(target.id, 'play'); },
             }} />
           {/* The case in one sentence (i18n/case-captions.ts), as the cube's caption: lines of about one length, but Japanese's as full as they go (docs/i18n.md). */}
-          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-1 text-center ${locale === 'ja' ? '' : 'text-balance'} text-read leading-6 text-secondary`}>{caption}</p>}
+          {caption && <p data-ui="CaseDetail.summary" className={`max-w-md px-pair text-center ${locale === 'ja' ? '' : 'text-balance'} text-read leading-6 text-secondary`}>{caption}</p>}
         </div>
       </Panel>
 
@@ -238,7 +238,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
         </button>
       )}>
         {adding && (
-          <div className={`${CARD} mb-3 p-3`}>
+          <div className={`${CARD} mb-part p-surface`}>
             {form({
               record: null,
               onSubmit: (algorithm, auf) => { onAdd(algorithm, auf); setAdding(false); },
@@ -247,7 +247,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
           </div>
         )}
         {records.length === 0 ? (
-          !adding && <p className={`py-6 text-center ${GUIDE}`}>{t('detail.noAlgorithms')}</p>
+          !adding && <p className={`py-area text-center ${GUIDE}`}>{t('detail.noAlgorithms')}</p>
         ) : (
           <ul data-ui="CaseDetail.algorithms" className={`${CARD} divide-y divide-zinc-100 dark:divide-zinc-800`}>
             {records.map((record) => (

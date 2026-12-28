@@ -32,7 +32,7 @@ export function Figure({ ui, owner = 'SmartCubeMacGuide', width, height, max = '
 }) {
   return (
     <div data-ui={`${owner}.figure.${ui}`} aria-hidden translate="no"
-      className={`${max} ${className} overflow-hidden rounded-surface border border-zinc-200 bg-surface-inset p-1.5 dark:border-zinc-800`}>
+      className={`${max} ${className} overflow-hidden rounded-surface border border-zinc-200 bg-surface-inset p-item dark:border-zinc-800`}>
       <svg viewBox={`-4 -4 ${width + 8} ${height + 8}`} className="block h-auto w-full select-none" fontSize={11}>{children}</svg>
     </div>
   );

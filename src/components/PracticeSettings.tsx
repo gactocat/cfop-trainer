@@ -44,7 +44,7 @@ function HoldingSwatches({ practice }: { practice: TrainerPractice }) {
     );
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-part">
       <Swatches label={t('solve.settings.top')} value={top} allowed={() => true} onPick={setTop} />
       <Swatches label={t('solve.settings.front')} value={front} allowed={(colour) => fitsTop(top, colour)}
         onPick={(next) => setPracticeFront(top, next, holding)} />
@@ -55,7 +55,7 @@ function HoldingSwatches({ practice }: { practice: TrainerPractice }) {
 /** F2L's slot: its colours (shared with the list) and its place on the cube as it is held. */
 function F2LSlotChoice() {
   return (
-    <div data-ui="F2LSlotChoice" className="flex flex-wrap items-center gap-2">
+    <div data-ui="F2LSlotChoice" className="flex flex-wrap items-center gap-item">
       <F2LSlotColours />
       <F2LSlotPlaces />
     </div>

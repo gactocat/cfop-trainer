@@ -187,8 +187,8 @@ export function PracticeRuns({ player, practice }: { player: Player; practice: T
     <div data-ui="PracticeResult.timeline" className="w-full wide:max-w-md select-none">
       {/* Too long for the line however written: the runs as a paragraph over it, a wider gap between two. */}
       {fit && !fit.placed && (
-        <p className="mb-1 font-mono leading-5 text-faint" style={words}>
-          {runs.map((run, k) => <span key={run.from} className={k > 0 ? 'ml-3' : ''}><RunMoves player={player} run={run} /></span>)}
+        <p className="mb-pair font-mono leading-5 text-faint" style={words}>
+          {runs.map((run, k) => <span key={run.from} className={k > 0 ? 'ml-part' : ''}><RunMoves player={player} run={run} /></span>)}
         </p>
       )}
       <div ref={box} className="relative w-full cursor-pointer touch-pan-y"

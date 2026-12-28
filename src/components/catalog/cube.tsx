@@ -57,7 +57,7 @@ function Row({ record, playing = false }: { record: typeof STARRED_ALGORITHM; pl
   const [starred, setStarred] = useState(record.isStarred);
   const say = useSay();
   return (
-    <ul className={`${CARD} w-full max-w-2xl p-3`}>
+    <ul className={`${CARD} w-full max-w-2xl p-surface`}>
       <AlgorithmRow record={{ ...record, isStarred: starred }} practice="pll" playing={on} progress={on ? { step: 4, last: 14 } : null} onPlay={() => setOn(!on)} onSetStar={() => setStarred(!starred)} onRemove={() => {}}
         editForm={(_, done) => <button type="button" onClick={done} className={GUIDE}>{say(['ここに編集の欄が開く。', 'The form opens here.'])}</button>} />
     </ul>
@@ -68,7 +68,7 @@ const EVERY_PLL: ReadonlySet<string> = new Set(PLL_IDS);
 const record = (time: string, when: string) => ({ href: '/solve/cfop/records', time, when });
 
 export const CUBE: Specimens<'cube', ReactNode> = {
-  figure: { pll: pll('T', 144), oll: <OLLLLView ollId={'OLL-21' as OLLId} auf="U0" size={144} />, f2l: <FlatF2L />, small: <span className="flex items-center gap-3">{pll('T', 40)}<FlatF2L className="size-10" /></span> },
+  figure: { pll: pll('T', 144), oll: <OLLLLView ollId={'OLL-21' as OLLId} auf="U0" size={144} />, f2l: <FlatF2L />, small: <span className="flex items-center gap-part">{pll('T', 40)}<FlatF2L className="size-10" /></span> },
   cube: { full: <Live practice={null} />, f2l: <Live practice="f2l" />, oll: <Live practice="oll" />, pll: <Live practice="pll" /> },
   'case-card': { normal: <Card />, times: <Card times />, unpicked: <Card choosing />, picked: <Card choosing picked /> },
   moves: {

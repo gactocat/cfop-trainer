@@ -45,7 +45,7 @@ export function LocaleOffer() {
   };
   const words = browser ? LOCALE_OFFER_WORDS[browser] : null;
   return (
-    <div data-ui="LocaleOffer" data-timer-hide="" lang={browser ?? undefined} className="locale-offer -mt-3 mb-3 h-8 items-center justify-end gap-1">
+    <div data-ui="LocaleOffer" data-timer-hide="" lang={browser ?? undefined} className="locale-offer -mt-part mb-part h-8 items-center justify-end gap-pair">
       {show && words && (
         <>
           <button type="button" disabled={!loaded} onClick={() => setLocale(browser)} className={buttonClass('secondary')}>

@@ -36,8 +36,8 @@ export function CubeTopSetting({ practice, className = '' }: { practice: Practic
   const { t } = useT();
   const f2l = practice === 'f2l';
   return (
-    <div data-ui="CubeTopSetting" className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <span className="flex items-center gap-1 text-read font-medium">
+    <div data-ui="CubeTopSetting" className={`flex flex-wrap items-center gap-item ${className}`}>
+      <span className="flex items-center gap-pair text-read font-medium">
         {t(f2l ? 'settings.cubeColour.bottom' : 'settings.cubeColour.top')}
         <InfoTip help={f2l ? 'list.f2lBottom' : 'list.cubeTop'} />
       </span>

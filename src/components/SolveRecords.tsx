@@ -75,7 +75,7 @@ export function RecordLead({ record }: { record: SolveRecord }) {
     // The star's own box is the space before the date, which keeps its one line beside Share on a narrow phone.
     <div data-ui="RecordLead" className="flex items-center">
       <FavoriteButton record={record} />
-      <div className="flex items-center gap-1.5 text-note text-faint">
+      <div className="flex items-center gap-pair text-note text-faint">
         <span className="tabular-nums">{when}</span>
         <TimerBadge record={record} />
       </div>
@@ -105,7 +105,7 @@ function useRowStages(record: SolveRecord) {
 /** A row's figure after moves and TPS: its name muted, its value as the Recog share's. */
 function RowFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+    <span className="inline-flex items-center gap-pair whitespace-nowrap">
       <span className="text-note text-faint">{label}</span>
       {children}
     </span>
@@ -131,7 +131,7 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   const { stages, recog, cross } = useRowStages(record);
   const inspection = record.inspectionMs;
   const figures = (inspection !== undefined || cross) && (
-    <span className="flex shrink-0 items-center gap-2">
+    <span className="flex shrink-0 items-center gap-item">
       {inspection !== undefined && (
         <RowFigure label={t('solve.inspection')}>
           <span className="font-mono text-note font-semibold tabular-nums text-body">{formatInspection(inspection)}</span>
@@ -142,17 +142,17 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   );
   return (
     <li data-ui="SolveRow">
-      <Link href={href} className={`${RECORD_ROW} -mx-2 py-2`}>
+      <Link href={href} className={`${RECORD_ROW} -mx-item py-item`}>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center justify-between gap-3">
+          <span className="flex items-center justify-between gap-part">
             <span className="flex items-baseline font-mono tabular-nums">
               <span className="text-lead font-semibold text-body">{time(countedMs(record))}</span>
               {record.penalty === 'plus2' && <span className="text-lead font-semibold text-body">+</span>}
               {record.penalty === 'dnf' && (
-                <span className="ml-1.5 text-note text-faint">({time(record.ms)})</span>
+                <span className="ml-pair text-note text-faint">({time(record.ms)})</span>
               )}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-note tabular-nums text-faint">
+            <span className="inline-flex shrink-0 items-center gap-pair text-note tabular-nums text-faint">
               {record.favorite && (
                 <span role="img" aria-label={t('solve.favorite.mark')} title={t('solve.favorite.mark')} className="text-amber-500 dark:text-amber-400">
                   <StarIcon filled className="size-3" />
@@ -163,13 +163,13 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
             </span>
           </span>
           {(summary || figures) && (
-            <span className="mt-1 flex items-center justify-between gap-2">
+            <span className="mt-pair flex items-center justify-between gap-item">
               {summary ? <span className="min-w-0 truncate font-mono text-note text-faint">{summary}</span> : <span />}
               {figures}
             </span>
           )}
           {stages && (
-            <span className="mt-1 flex h-5 items-center gap-3">
+            <span className="mt-pair flex h-5 items-center gap-part">
               <StageBar stages={stages} of={record.penalty === 'dnf' ? record.ms : 0} className="flex-1" />
               <span className="flex w-[5.25rem] shrink-0 justify-end">{recog && <RecogShare split={recog} ring="size-4" className="" />}</span>
             </span>
@@ -188,9 +188,9 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
 function LoadFailed({ event }: { event: SolveEvent }) {
   const { t } = useT();
   return (
-    <div data-ui="LoadFailed" role="alert" className="mt-3">
+    <div data-ui="LoadFailed" role="alert" className="mt-part">
       <p className={`text-read ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
-      <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary')} mt-2`}>{t('solve.records.reload')}</button>
+      <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary')} mt-item`}>{t('solve.records.reload')}</button>
     </div>
   );
 }
@@ -198,9 +198,9 @@ function LoadFailed({ event }: { event: SolveEvent }) {
 function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
   const { t } = useT();
   return (
-    <div data-ui="ImportOffer" className="mt-3 rounded-surface border border-zinc-200 p-3 text-note dark:border-zinc-800">
+    <div data-ui="ImportOffer" className="mt-part rounded-surface border border-zinc-200 p-surface text-note dark:border-zinc-800">
       <p className="text-secondary">{t('solve.records.offer', { count })}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-item flex flex-wrap gap-item">
         <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary')}>
           {t('solve.records.import')}
         </button>
@@ -288,7 +288,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
   const [shown, setShown] = useState(PAGE);
   const average = (ms: number | null) => formatSolveTime(ms, { average: true });
   return (
-    <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-4 ${className}`}>
+    <section data-ui="SolveRecords" aria-labelledby="solve-records" className={`${CARD} p-surface ${className}`}>
       {/* Full Solve's stats, behind an icon at the right of the header, once there is a solve (the other kinds have none). */}
       <HeaderPageLink label={t('stats.title')} icon={<StatsIcon />} href={statsPath('records')} show={mode === 'cfop' && hasSolves(snapshot)}
         lead={mode === 'cfop' && <SampleSwitch />} />
@@ -300,19 +300,19 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <Figure label="ao12" value={average(stats.ao12)} />
       </Figures>
       {(stats.bestAo5 !== null || stats.bestAo12 !== null) && (
-        <p className="mt-2 text-center text-note text-faint">
+        <p className="mt-item text-center text-note text-faint">
           {t('solve.records.bestAverages', { ao5: average(stats.bestAo5), ao12: average(stats.bestAo12) })}
         </p>
       )}
       {snapshot.offer > 0 && <ImportOffer event={event} count={snapshot.offer} />}
       {status === 'loading' ? (
-        <LoaderArea page className="mt-4" loader="size-6 text-[#43bd89]" delayed />
+        <LoaderArea page className="mt-area" loader="size-6 text-[#43bd89]" delayed />
       ) : solves.length === 0 ? (
-        <p className={`mt-4 ${GUIDE}`}>{t('solve.records.empty')}</p>
+        <p className={`mt-area ${GUIDE}`}>{t('solve.records.empty')}</p>
       ) : (
         <>
           {/* The order and the favourites filter, quiet between the figures and the list. */}
-          <div data-ui="SolveRecords.view" className="mt-3 flex items-center justify-between gap-3">
+          <div data-ui="SolveRecords.view" className="mt-part flex items-center justify-between gap-part">
             <Segmented label={t('solve.records.sort')} value={order} onChange={(next) => setView({ order: next })}
               options={[
                 { value: 'date', label: t('solve.records.sortDate') },
@@ -329,9 +329,9 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
           </div>
           {listed.length === 0 ? (
             // Only favourites, and none yet: where the list would start, saying how to make one.
-            <p className={`mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800 ${GUIDE}`}>{t('solve.records.noFavorites')}</p>
+            <p className={`mt-part border-t border-zinc-100 pt-part dark:border-zinc-800 ${GUIDE}`}>{t('solve.records.noFavorites')}</p>
           ) : (
-            <ol className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+            <ol className="mt-part divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
               {listed.slice(0, shown).map((record) => (
                 <SolveRow key={record.id} record={record} href={solveRecordPath(mode, record.id)} />
               ))}
@@ -343,7 +343,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <button
           type="button"
           onClick={() => setShown((n) => n + PAGE)}
-          className={`${buttonClass('secondary')} mt-2`}
+          className={`${buttonClass('secondary')} mt-item`}
         >
           {t('solve.records.more', { count: Math.min(PAGE, listed.length - shown) })}
         </button>

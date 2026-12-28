@@ -92,9 +92,9 @@ export function Change({ value, from, unit, better, share = false, className = '
   const percent = change.share === null ? '' : `${change.share >= 0 ? '+' : '−'}${figure(Math.abs(Math.round(change.share * 1000) / 10))}%`;
   return (
     <span translate="no" title={percent || undefined} data-change={change.look}
-      className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${CHANGE_LOOK[change.look]} ${className}`}>
+      className={`inline-flex items-center gap-pair whitespace-nowrap tabular-nums ${CHANGE_LOOK[change.look]} ${className}`}>
       <ChangeArrow direction={change.direction} />
-      <span>{sign}{figure(Math.abs(change.diff))}{shownUnit && <span className="ml-0.5 font-sans">{shownUnit}</span>}</span>
+      <span>{sign}{figure(Math.abs(change.diff))}{shownUnit && <span className="ml-px font-sans">{shownUnit}</span>}</span>
       {share && percent && <span className="opacity-75">({percent})</span>}
     </span>
   );
@@ -106,7 +106,7 @@ function Tip({ x, width, children }: { x: number; width: number; children: React
   const side = x < width * 0.2 ? 'left' : x > width * 0.8 ? 'right' : 'centre';
   return (
     <span translate="no" style={side === 'left' ? { left: 0 } : side === 'right' ? { right: 0 } : { left: x }}
-      className={`pointer-events-none absolute -top-6 z-10 whitespace-nowrap rounded-control bg-zinc-900 px-1.5 py-0.5 text-note font-medium tabular-nums text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900 ${side === 'centre' ? '-translate-x-1/2' : ''}`}>
+      className={`pointer-events-none absolute -top-6 z-10 whitespace-nowrap rounded-control bg-zinc-900 px-item py-pair text-note font-medium tabular-nums text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900 ${side === 'centre' ? '-translate-x-1/2' : ''}`}>
       {children}
     </span>
   );
@@ -247,7 +247,7 @@ export function BreakdownBars({ rows, unit }: { rows: { label: string; value: nu
   const figure = useFigure();
   const most = Math.max(0, ...rows.map((row) => row.value));
   return (
-    <dl data-ui="Reports.breakdownBars" className="grid grid-cols-[fit-content(max(10rem,60%))_minmax(1.5rem,1fr)_max-content] items-center gap-x-2.5 gap-y-1.5 text-read">
+    <dl data-ui="Reports.breakdownBars" className="grid grid-cols-[fit-content(max(10rem,60%))_minmax(1.5rem,1fr)_max-content] items-center gap-x-item gap-y-item text-read">
       {rows.map((row, i) => (
         <div key={i} className="contents">
           <dt className="wrap-anywhere text-body"><BreakdownLabel label={row.label} /></dt>
@@ -266,12 +266,12 @@ export function FunnelBands({ steps }: { steps: { label: string; value: number; 
   const figure = useFigure();
   const first = steps[0]?.value ?? 0;
   return (
-    <ol data-ui="Reports.funnel" className="space-y-2.5">
+    <ol data-ui="Reports.funnel" className="space-y-item">
       {steps.map((step, i) => {
         const share = first > 0 ? step.value / first : 0;
         return (
           <li key={i}>
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-read">
+            <div className="mb-pair flex items-baseline justify-between gap-part text-read">
               <span className="min-w-0 text-body">{step.label}</span>
               <span translate="no" className="shrink-0 font-mono text-note tabular-nums text-faint">
                 <span className="font-semibold text-body">{figure(step.value, step.unit)}</span>
@@ -332,7 +332,7 @@ export function TrendChart({ series, unit, released, baseline, label }: {
   const ends = series.length > 1 ? [0, series.length - 1] : [0];
   return (
     <div data-ui="Reports.trend" className="w-full">
-      <p className="flex h-5 items-baseline justify-between gap-3 text-note text-faint" aria-live="polite">
+      <p className="flex h-5 items-baseline justify-between gap-part text-note text-faint" aria-live="polite">
         {point && (
           <>
             <span translate="no" className="font-medium tabular-nums text-body">{short(point.date)}</span>
@@ -340,7 +340,7 @@ export function TrendChart({ series, unit, released, baseline, label }: {
           </>
         )}
       </p>
-      <div ref={ref} className="mt-1 w-full" style={{ height }}>
+      <div ref={ref} className="mt-pair w-full" style={{ height }}>
         {chart && (
           <svg role="img" aria-label={label} width={width} height={height} className="block touch-pan-y select-none" {...handlers}>
             {chart.ticks.map((value) => (
@@ -373,15 +373,15 @@ export function TrendChart({ series, unit, released, baseline, label }: {
         )}
       </div>
       {/* The key: the figure's line, the baseline and the release, named under the chart rather than over the line. */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-note text-faint">
-        <span className="inline-flex items-center gap-1.5"><span className={`h-0.5 w-3 rounded-full ${ACCENT_BG}`} />{label}</span>
+      <div className="mt-item flex flex-wrap items-center justify-center gap-x-area gap-y-pair text-note text-faint">
+        <span className="inline-flex items-center gap-pair"><span className={`h-0.5 w-3 rounded-full ${ACCENT_BG}`} />{label}</span>
         {baseline && (
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-pair">
             <span className="w-3 border-t-[1.5px] border-dashed border-zinc-400 dark:border-zinc-500" />
             {baseline.label} <span translate="no" className="tabular-nums">{figure(baseline.value, unit)}</span>
           </span>
         )}
-        {released && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 border-l border-dashed border-zinc-500 dark:border-zinc-400" />{t('reports.releasedMark')}</span>}
+        {released && <span className="inline-flex items-center gap-pair"><span className="h-2.5 border-l border-dashed border-zinc-500 dark:border-zinc-400" />{t('reports.releasedMark')}</span>}
       </div>
     </div>
   );

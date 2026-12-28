@@ -25,13 +25,13 @@ function NoteReplies({ replies }: { replies: readonly DevNoteReply[] }) {
   const { t, intl } = useT();
   const format = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' });
   return (
-    <ul aria-label={t('devNotes.replies')} data-ui="DevNotes.replies" className="mt-3 space-y-2.5 border-l-2 border-zinc-200 pl-3 dark:border-zinc-700">
+    <ul aria-label={t('devNotes.replies')} data-ui="DevNotes.replies" className="mt-part space-y-item border-l-2 border-zinc-200 pl-part dark:border-zinc-700">
       {replies.map((reply) => (
         <li key={reply.id} data-ui="DevNotes.reply">
           <p className="text-note text-faint">
             <span className="font-medium text-body">{reply.author}</span> · {format.format(new Date(reply.created_at))}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-read text-body">{reply.body}</p>
+          <p className="mt-pair whitespace-pre-wrap break-words text-read text-body">{reply.body}</p>
         </li>
       ))}
     </ul>
@@ -58,7 +58,7 @@ function NoteShot({ id }: { id: string }) {
   }, [id]);
   return (
     // Its height is kept until the image comes, which is then as tall as it is (at most the same).
-    <div ref={place} className={`mt-2 ${src ? '' : 'h-32'}`}>
+    <div ref={place} className={`mt-item ${src ? '' : 'h-32'}`}>
       {src && (
         <button type="button" onClick={() => setLarge(!large)} aria-expanded={large} className="press-dim block max-w-full focus-visible:outline-2 focus-visible:outline-emerald-600">
           {/* A data URL from the database; there is nothing for next/image to optimise. */}
@@ -101,17 +101,17 @@ function NoteRow({ note, replies, people, status, onMoved }: {
     }
   };
   return (
-    <li data-ui="DevNotes.note" className={`${CARD} px-4 py-3`}>
-      <div className="flex items-start gap-3">
+    <li data-ui="DevNotes.note" className={`${CARD} px-surface py-surface`}>
+      <div className="flex items-start gap-part">
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-read">{note.comment}</p>
         {replies.length > 0 && (
           <span title={tn('devNotes.replyCount', replies.length)} aria-label={tn('devNotes.replyCount', replies.length)}
-            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 text-note tabular-nums ${DONE_TEXT}`}>
+            className={`mt-pair inline-flex shrink-0 items-center gap-pair text-note tabular-nums ${DONE_TEXT}`}>
             <ReplyIcon />{replies.length}
           </span>
         )}
       </div>
-      <p className="mt-1 truncate text-note text-faint">
+      <p className="mt-pair truncate text-note text-faint">
         {writer ? <><span data-ui="DevNotes.writer" className="font-medium text-body">{writer}</span> · </> : null}
         {when} · <span className="font-mono">{note.page}</span>{part ? <> · <span className="font-mono">{part}</span></> : null}
       </p>
@@ -120,7 +120,7 @@ function NoteRow({ note, replies, people, status, onMoved }: {
       </p>
       {note.has_screenshot && <NoteShot id={note.id} />}
       {replies.length > 0 && <NoteReplies replies={replies} />}
-      <div className="mt-2 flex items-center justify-end gap-2">
+      <div className="mt-item flex items-center justify-end gap-item">
         <span role="status" className={`mr-auto min-w-0 truncate text-read ${failed ? ERROR_TEXT : 'text-faint'}`}>
           {failed ? t('devNotes.changeFailed')
             : status === 'done' && note.status === 'done' && note.resolved_at
@@ -185,7 +185,7 @@ export function DevNotes() {
   const loaded = result?.key === key ? result : null;
   const notes = loaded?.notes?.filter((note) => (moved[note.id] ?? note.status) === status) ?? [];
   return (
-    <div data-ui="DevNotes" className="mx-auto w-full max-w-2xl space-y-3">
+    <div data-ui="DevNotes" className="mx-auto w-full max-w-2xl space-y-part">
       <Segmented label={t('devNotes.show')} value={status} onChange={setStatus}
         options={[{ value: 'open', label: t('devNotes.open') }, { value: 'done', label: t('devNotes.done') }]} />
       {!loaded ? (
@@ -193,12 +193,12 @@ export function DevNotes() {
       ) : loaded.notes === null ? (
         <div role="alert">
           <p className="text-read text-secondary">{t('devNotes.loadFailed')}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-2`}>{t('devNotes.retry')}</button>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-item`}>{t('devNotes.retry')}</button>
         </div>
       ) : notes.length === 0 ? (
         <p className="text-read text-secondary">{t('devNotes.empty')}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-item">
           {notes.map((note) => (
             <NoteRow key={note.id} note={note} replies={loaded.replies[note.id] ?? []} people={loaded.people} status={status}
               onMoved={(next) => setMoved((current) => ({ ...current, [note.id]: next }))} />

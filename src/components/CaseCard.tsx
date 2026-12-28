@@ -9,7 +9,7 @@ import { CaseLabelMarks } from './CaseLabelMarks';
 import { Tick } from './CaseLabelMenus';
 
 const CARD_CLASS =
-  'press-shrink group flex flex-col h-full rounded-surface border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
+  'press-shrink group flex flex-col h-full rounded-surface border border-zinc-200 dark:border-zinc-800 bg-surface p-item sm:p-part hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 /**
  * A case in its list (F2L, OLL, PLL), as a list item: its name, its labels'
@@ -36,14 +36,14 @@ export function CaseCard({ ui, caseId, name, href, labels, choosing, picked, onT
 }) {
   const card = (
     <>
-      <div className="flex h-5 items-center justify-between gap-1 mb-2">
-        <span className="flex items-center gap-1.5 min-w-0">
+      <div className="flex h-5 items-center justify-between gap-pair mb-item">
+        <span className="flex items-center gap-pair min-w-0">
           {choosing && <Tick on={picked} />}
           <span className="font-medium text-read">{name}</span>
         </span>
         {labels && <CaseLabelMarks labels={labels} caseId={caseId} />}
       </div>
-      <div className="flex justify-center mb-2">{figure}</div>
+      <div className="flex justify-center mb-item">{figure}</div>
       <CaseCardStats best={best} ao5={ao5} />
     </>
   );

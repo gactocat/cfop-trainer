@@ -40,9 +40,9 @@ export function ListTools({ practice, total, picking }: { practice: Practice; to
   const choose = changes && t('labels.chooseFor', { name: changes.name });
   const label = t('labels.display');
   return (
-    <div data-ui="ListTools" className="-mt-2 mb-4! space-y-2">
-      <div className="flex h-8 items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+    <div data-ui="ListTools" className="mb-area! space-y-item">
+      <div className="flex h-8 items-center justify-between gap-part">
+        <div className="flex min-w-0 items-center gap-item">
           <ShowLabelMenu practice={practice} total={total} picking={picking} />
           {changes && choose && (
             <button type="button" data-ui="ListTools.choose" aria-label={choose} title={choose} onClick={() => { selectionHaptic(); picking.start(changes.id, 'menu'); }} className={iconButtonClass('secondary')}>
@@ -56,7 +56,7 @@ export function ListTools({ practice, total, picking }: { practice: Practice; to
         </button>
       </div>
       {display && (
-        <div data-ui="ListTools.settings" role="group" aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div data-ui="ListTools.settings" role="group" aria-label={label} className="flex flex-wrap items-center gap-x-area gap-y-item">
           <AufDisplaySetting practice={practice} />
           <CubeTopSetting practice={practice} />
           {practice === 'f2l' && <F2LSlotSetting />}

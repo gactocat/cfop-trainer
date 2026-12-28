@@ -9,7 +9,7 @@ function Inline({ parts }: { parts: HelpInline[] }) {
   return parts.map((part, i) => part.kind === 'bold'
     ? <strong key={i} className="font-semibold text-body">{part.text}</strong>
     : part.kind === 'code'
-      ? <code key={i} className="break-all rounded-mark bg-zinc-100 px-1 font-mono text-body dark:bg-zinc-700/60">{part.text}</code>
+      ? <code key={i} className="break-all rounded-mark bg-zinc-100 px-pair font-mono text-body dark:bg-zinc-700/60">{part.text}</code>
       : <span key={i}>{part.text}</span>);
 }
 
@@ -17,9 +17,9 @@ function Inline({ parts }: { parts: HelpInline[] }) {
 export function HelpBody({ text }: { text: string }) {
   const blocks = useMemo(() => parseHelp(text), [text]);
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-item">
       {blocks.map((block, i) => block.kind === 'list' ? (
-        <ul key={i} className="list-disc space-y-0.5 pl-4 marker:text-faint">
+        <ul key={i} className="list-disc space-y-pair pl-area marker:text-faint">
           {block.items.map((item, j) => <li key={j}><Inline parts={item} /></li>)}
         </ul>
       ) : (
@@ -36,4 +36,4 @@ export function helpText(t: Translator['t'], id: HelpId, params?: Record<string,
 }
 
 /** The bubble's look, shared by the (i) and the developers' list of help texts. */
-export const HELP_BUBBLE = 'px-3 py-2.5 text-left text-read font-normal normal-case leading-relaxed tracking-normal text-secondary';
+export const HELP_BUBBLE = 'px-part py-part text-left text-read font-normal normal-case leading-relaxed tracking-normal text-secondary';

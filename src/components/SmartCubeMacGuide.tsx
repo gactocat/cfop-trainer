@@ -12,9 +12,9 @@ import { CopyText, Segmented } from './ui';
 /** One numbered step, its text and anything to copy under it. */
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <li className="flex gap-2">
+    <li className="flex gap-item">
       <span className="w-4 shrink-0 text-right font-mono tabular-nums text-faint">{n}.</span>
-      <div className="min-w-0 flex-1 space-y-1">{children}</div>
+      <div className="min-w-0 flex-1 space-y-pair">{children}</div>
     </li>
   );
 }
@@ -52,13 +52,13 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
         if (next) trackConnectStep({ step: 'mac_guide_opened', way });
       }}>
       {/* The tabs are ways to the same MAC, any one of them, not steps in turn. */}
-      <div data-ui="SmartCubeMacGuide.ways" className="space-y-1.5">
+      <div data-ui="SmartCubeMacGuide.ways" className="space-y-item">
         <p className="text-read text-secondary">{t('smartCube.mac.guide.pick', { count: env.ways.length })}</p>
         <Segmented label={t('smartCube.mac.guide.pick', { count: env.ways.length })} value={way} onChange={choose}
           options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
       </div>
       {way === 'internals' && (
-        <ol data-ui="SmartCubeMacGuide.internals" className="space-y-1.5">
+        <ol data-ui="SmartCubeMacGuide.internals" className="space-y-item">
           <Step n={1}>
             <p>{t('smartCube.mac.step.paste')}</p>
             <CopyText text={internalsUrl(env.browser)} />
@@ -75,9 +75,9 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
         <p className="text-read text-secondary">{t('smartCube.mac.scan.nrf')}</p>
       )}
       {way === 'flag' && (
-        <div data-ui="SmartCubeMacGuide.flag" className="space-y-1.5">
+        <div data-ui="SmartCubeMacGuide.flag" className="space-y-item">
           <p>{t('smartCube.mac.auto.intro', { browser })}</p>
-          <ol className="space-y-1.5">
+          <ol className="space-y-item">
             <Step n={1}>
               <p>{t('smartCube.mac.step.paste')}</p>
               <CopyText text={flagsUrl(env.browser)} />

@@ -106,10 +106,10 @@ export function DrillAdvice({ drills }: { drills: readonly { id: string; href: s
   if (!result) return <div data-ui="DrillAdvice" className="min-h-14" aria-hidden />;
   const few = result.solves < 5 ? 5 - result.solves : 0;
   return (
-    <div data-ui="DrillAdvice" className="space-y-2">
+    <div data-ui="DrillAdvice" className="space-y-item">
       {result.kind === 'advice' && result.advice.map((advice) => (
         <Link key={`${advice.drill}-${advice.from}`} data-ui="DrillAdvice.item" data-drill={advice.drill} href={adviceHref(advice, hrefOf)}
-          className="press-shrink flex min-h-row items-center gap-3 rounded-surface border border-emerald-600/30 bg-emerald-50/60 px-3 py-2.5 transition-colors hover:border-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-950/30 dark:hover:border-emerald-500">
+          className="press-shrink flex min-h-row items-center gap-part rounded-surface border border-emerald-600/30 bg-emerald-50/60 px-surface py-item transition-colors hover:border-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-950/30 dark:hover:border-emerald-500">
           <span className="text-emerald-700 dark:text-emerald-300"><Icon className="size-5"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" /></Icon></span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-read font-semibold text-body">{t(TITLE[advice.drill])}</span>
@@ -118,7 +118,7 @@ export function DrillAdvice({ drills }: { drills: readonly { id: string; href: s
           <span aria-hidden className="text-faint"><Icon><path d="m9 6 6 6-6 6" /></Icon></span>
         </Link>
       ))}
-      <p data-ui="DrillAdvice.note" className="px-1 text-read text-secondary">
+      <p data-ui="DrillAdvice.note" className="px-pair text-read text-secondary">
         {result.kind === 'none' ? t('drills.advice.none', { solves: result.solves })
           : few > 0 ? t('drills.advice.more', { count: few })
             : t('drills.advice.from', { solves: result.solves })}

@@ -17,7 +17,7 @@ export function BatteryLevel({ level, labelled = false, className = '', levelCla
   const bars = batteryBars(level);
   const low = level <= LOW;
   return (
-    <span title={t('practice.cube.battery', { level })} className={`inline-flex items-center gap-1 tabular-nums ${className}`}>
+    <span title={t('practice.cube.battery', { level })} className={`inline-flex items-center gap-pair tabular-nums ${className}`}>
       <svg viewBox="0 0 26 14" aria-hidden="true" className="h-[0.9em] w-[1.67em] shrink-0">
         <rect x="0.75" y="0.75" width="21.5" height="12.5" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
         <rect x="23.25" y="4.5" width="2" height="5" rx="1" fill="currentColor" />

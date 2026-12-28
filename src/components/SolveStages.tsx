@@ -105,7 +105,7 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
  * then, `data-tight` makes the times as small as the other figures. A table that
  * fits is never marked, so it is drawn as above.
  */
-const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px] group-data-[fit=1]/stages:gap-x-[3px] group-data-[fit=2]/stages:gap-x-[2px]';
+const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-item wide:@max-[46.125rem]/result:gap-x-[5px] group-data-[fit=1]/stages:gap-x-[3px] group-data-[fit=2]/stages:gap-x-[2px]';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
 const HEAD = 'text-note font-medium text-right';
 const CELL = 'font-mono tabular-nums text-right';
@@ -118,13 +118,13 @@ const NUM = `${CELL} text-note text-faint`;
 /** Execution, the last figure: under 375 px a little apart from recognition's, both times, so the two never read as one. */
 const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px] group-data-[fit=1]/stages:pl-0.5 group-data-[fit=2]/stages:pl-[3px]';
 /** The case's badge beside a name, tighter on the narrowest phones. */
-const CASE = 'max-[360px]:px-1 group-data-[fit=2]/stages:px-1';
+const CASE = 'max-[360px]:px-pair group-data-[fit=2]/stages:px-pair';
 /** A name's room after the stage's mark, given up on the narrowest phones. */
 const NAME_ROOM = 'pl-0.5 max-[360px]:pl-0 group-data-[fit=2]/stages:pl-0';
 /** The box the table scrolls in, if it must: the `group` its `data-fit` is read from. */
-const BOX = 'group/stages @container max-[360px]:[--size-note:0.625rem] data-[fit=2]:[--size-note:0.625rem] -mx-2 overflow-x-auto overflow-y-hidden px-2';
+const BOX = 'group/stages @container max-[360px]:[--size-note:0.625rem] data-[fit=2]:[--size-note:0.625rem] -mx-item overflow-x-auto overflow-y-hidden px-item';
 /** The panel around the table, its padding a step thinner on a narrow phone. */
-const STAGES_PANEL = 'max-[375px]:p-2.5 max-[360px]:p-2';
+const STAGES_PANEL = 'max-[375px]:p-item';
 const MUTED = 'text-faint';
 /**
  * The moves, a count of one or two digits under a wider name, centred under
@@ -138,7 +138,7 @@ const MOVES = '@max-sm:text-center';
  * moves' own face, wrapping within the table's width (it adds none of its
  * own, so a long F2L does not widen the columns).
  */
-const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-note leading-4 break-words ${MUTED}`;
+const NOTATION = `col-span-full [contain:inline-size] font-mono text-note leading-4 break-words ${MUTED}`;
 /**
  * A stage's play, before its moves: drawn over the line's own height (the
  * margins take back what the button adds), so the row is as tall as without
@@ -147,7 +147,7 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-note
  * past the row's foot into the next row. Muted as the row's other marks,
  * not green: on a result green says how a figure did, never what can be pressed.
  */
-const PLAY = `${iconButtonClass()} relative z-[1] -my-2 -mr-1 -ml-1.5 pointer-coarse:after:bottom-0`;
+const PLAY = `${iconButtonClass()} relative z-[1] -my-item -mr-pair -ml-pair pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
@@ -246,12 +246,12 @@ export function RecogRing({ pct, className = 'size-5' }: { pct: number; classNam
  * (`ring` smaller), at the end of the stages' bar. From the table's own
  * figures (recog-exec.ts), the final ones whatever the replay.
  */
-export function RecogShare({ split, ring, className = 'px-1', low = null }: { split: RecogExec; ring?: string; className?: string; low?: Placing | null }) {
+export function RecogShare({ split, ring, className = 'px-pair', low = null }: { split: RecogExec; ring?: string; className?: string; low?: Placing | null }) {
   const { t } = useT();
   const share = (
-    <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
+    <span data-ui="RecogShare" className={`flex h-5 items-center gap-pair ${className}`}>
       <RecogRing pct={split.recognitionPct} className={ring} />
-      <span className="flex items-baseline gap-1">
+      <span className="flex items-baseline gap-pair">
         <span className="text-note font-medium text-faint">{t('solve.stage.recognition')}</span>
         <span className={`relative isolate font-mono text-note font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
           {split.recognitionPct}%
@@ -302,7 +302,7 @@ function StageMoves({ notation, done, slips }: { notation: string; done: number 
 export function SlipMark() {
   return (
     <span data-ui="SolveStages.slip" role="img" aria-label={WASTED} title={WASTED}
-      className={`inline-flex h-[18px] shrink-0 items-center rounded-full px-1 bg-rose-600/10 dark:bg-rose-400/15 ${SLIP_TEXT}`}>
+      className={`inline-flex h-[18px] shrink-0 items-center rounded-full px-pair bg-rose-600/10 dark:bg-rose-400/15 ${SLIP_TEXT}`}>
       <SlipIcon className="size-3" />
     </span>
   );
@@ -346,7 +346,7 @@ export function HintMark({ fewer, waiting, label, onClick }: { fewer: number | n
   const state = waiting || fewer === null ? 'unknown' : fewer > 0 ? 'hint' : 'done';
   return (
     <button type="button" data-ui="SolveStages.hint" data-state={waiting ? 'waiting' : state} onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
-      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 font-mono text-note font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
+      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-pair font-mono text-note font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
       {waiting ? <Loader className="size-3" /> : state === 'done' ? CHECK_ICON : <Bulb filled={state === 'hint'} />}
       {!waiting && state === 'hint' && <span>{fewer}</span>}
     </button>
@@ -481,9 +481,9 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
         finger's vertical drag from the page on iOS. The room below holds
         that reach, and the hidden overflow keeps the box from ever having one.
       */}
-      <div ref={fit} className={`${BOX} -mb-2 pb-2`}>
+      <div ref={fit} className={`${BOX} -mb-item pb-item`}>
         <div data-ui="SolveStages" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
-          <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
+          <div role="row" className={`${ROW} -mx-item border-b border-zinc-200 px-item pb-pair dark:border-zinc-800`}>
             {/* The panel's name says what the rows are; the column keeps its name for screen readers. */}
             <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
             <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
@@ -506,7 +506,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const slot = !stage.skipped && stage.stage !== 'cross' && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
-                  className={`${ROW} relative -mx-2 min-h-10 px-2 pt-2 pb-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  className={`${ROW} relative -mx-item min-h-10 px-item pt-item pb-pair text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/*
                     The stage's colour in the row's margin, so the name has the column to itself:
                     down the row's every line, its moves' too (wrapped or not), the row's padding
@@ -526,7 +526,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       ) : <StageName name={name} slot={slot} />}
                     </span>
                     {/* A stage skipped in the table has its SKIP chip already. */}
-                    <span className="flex min-w-0 items-center gap-0.5">
+                    <span className="flex min-w-0 items-center gap-pair">
                       {!stage.skipped && met && <CaseBadge met={met} />}
                       {/* A pair that stood as no case: a piece of it in another slot. The word is the same in every language. */}
                       {!stage.skipped && !met && stuck.has(stage.stage) && <MarkChip className={CASE}>{STUCK}</MarkChip>}
@@ -550,7 +550,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                         // One of the case's algorithms: as good as the shortest (a check).
                         const fewer = read?.algorithm ? 0 : optimalFewest?.[stage.stage] === undefined ? null : stage.moves - optimalFewest[stage.stage]!;
                         return (
-                        <span data-ui="SolveStages.moves" translate="no" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-1`}>
+                        <span data-ui="SolveStages.moves" translate="no" role="cell" aria-colspan={6} className={`${NOTATION} flex items-start gap-pair`}>
                           {onPlay && (
                             <button type="button" data-ui="SolveStages.play" onClick={() => onPlay(stage.stage)} aria-pressed={stage.stage === playing}
                               aria-label={`${t(stage.stage === playing ? 'solve.stage.stop' : 'solve.stage.play')}: ${name}`}
@@ -561,7 +561,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                           <span className="min-w-0 flex-1 max-[375px]:text-pretty group-data-[fit]/stages:text-pretty"><StageMoves notation={stage.notation} done={made?.[stage.stage] ?? null} slips={read?.marks} /></span>
                           {(hint || read?.slipped) && (
                             // At the line's right end, its room kept from the first frame for the widest it grows to ("12"), so the moves never wrap again as its count comes in; a slip's mark before the hint mark.
-                            <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-1">
+                            <span className="-my-px flex min-w-11 shrink-0 items-center justify-end gap-pair">
                               {read?.slipped && <SlipMark />}
                               {hint && (
                                 <HintMark waiting={optimalWaiting === stage.stage} fewer={fewer} onClick={() => onOptimal!(stage.stage)}

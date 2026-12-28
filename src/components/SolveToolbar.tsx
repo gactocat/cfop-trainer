@@ -45,7 +45,7 @@ export function CubeConnection() {
             {cube.battery === null ? <span className={NARROW_LEVEL}>{t('smartCube.status.connected')}</span>
               : <BatteryLevel level={cube.battery} levelClassName={NARROW_LEVEL} />}
           </span>
-          <span className={`col-start-1 row-start-1 inline-flex items-center gap-1 ${back ? '' : 'invisible'}`}>
+          <span className={`col-start-1 row-start-1 inline-flex items-center gap-pair ${back ? '' : 'invisible'}`}>
             {back ? <Loader className="size-3.5 text-[#43bd89]" label={stateText} /> : <span className="size-3.5" />}
             <span className={NARROW_LEVEL}>{t('practice.cube.reconnecting')}</span>
           </span>
@@ -93,8 +93,8 @@ export function SolveToolbar({ settings, onNewScramble, newDisabled }: {
 }) {
   const { t } = useT();
   return (
-    <div data-ui="SolveToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-      <span className="mr-1"><CubeConnection /></span>
+    <div data-ui="SolveToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-pair">
+      <span className="mr-pair"><CubeConnection /></span>
       <button type="button" onClick={onNewScramble} disabled={newDisabled} aria-label={t('solve.scramble.new')} title={t('solve.scramble.new')}
         className={`${iconButtonClass()} ${TOUCH_AFTER_GAP}`}>
         <Icon><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8m0-4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16m0 4v-4h-4" /></Icon>

@@ -148,13 +148,13 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
 
   if (phase === 'intro' || !session) {
     return (
-      <div className="mx-auto w-full max-w-md space-y-4">
+      <div className="mx-auto w-full max-w-md space-y-area">
         <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.twoSideCube : USE_GUIDES.twoSideQuiz} />
-        <section data-ui="TwoSideDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+        <section data-ui="TwoSideDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface`}>
           <div className="size-48 sm:size-56">
             <VirtualCube practice={null} holding={null} still guide={{ state: SOLVED, move: { frame: holdingFrame(holdingWithTop(top)), alg: '' } }} className="h-full w-full" />
           </div>
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-item">
             <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: TwoSideWay) => setDrillSettings({ twoSideWay: value })}
               options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
             <Segmented label={t('drills.twoSide.set')} value={named ? 'named' : useSelected ? 'selected' : 'all'}
@@ -170,7 +170,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
               ]} />
           </div>
           {way === 'cube' && !connected ? (
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-item">
               <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
               <CubeConnection />
             </div>
@@ -210,7 +210,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
   }
 
   return (
-    <section data-ui="TwoSideDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 p-4 sm:p-5`}>
+    <section data-ui="TwoSideDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-part p-surface`}>
       <div className="flex w-full items-center justify-between">
         {progress}
         <button type="button" disabled={phase !== 'question'} onClick={(event) => record(null, answeredIn(pressMoment(event.nativeEvent)))}
@@ -245,10 +245,10 @@ const holdingWithTop = (top: ReturnType<typeof holdingColours>['top']) => twoSid
 function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | null; answer: Answer | null; disabled: boolean; onAnswer: (id: PllId, at: number) => void }) {
   const { t } = useT();
   return (
-    <div data-ui="TwoSideDrill.answers" role="group" aria-label={t('drills.twoSide.answers')} className="flex w-full flex-col gap-1.5">
+    <div data-ui="TwoSideDrill.answers" role="group" aria-label={t('drills.twoSide.answers')} className="flex w-full flex-col gap-item">
       {ANSWER_ROWS.map((row) => (
         // Each row centred, its buttons a sixth of the width (the widest row has six).
-        <div key={row[0]} className="flex justify-center gap-1.5">
+        <div key={row[0]} className="flex justify-center gap-item">
           {row.map((id) => {
             const right = answer && look?.caseId === id;
             const picked = answer?.attempt.answer === id && !answer.attempt.correct;
@@ -271,10 +271,10 @@ function Feedback({ answer, next }: { answer: Answer | null; next: ReactNode }) 
   const { t } = useT();
   const attempt = answer?.attempt;
   return (
-    <div data-ui="TwoSideDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-read font-medium">
+    <div data-ui="TwoSideDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-part text-read font-medium">
       {attempt && (attempt.correct ? (
         <span className={DONE_TEXT}>
-          {t('drills.twoSide.correct')} <span translate="no" className="ml-1 font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
+          {t('drills.twoSide.correct')} <span translate="no" className="ml-pair font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
         </span>
       ) : (
         <>
@@ -403,12 +403,12 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const { t } = useT();
   const summary = sessionSummary(session.attempts);
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
+    <div className="mx-auto w-full max-w-md space-y-area">
       <DrillResultGuide summary={'drillGuide.twoSide.result'} rows={[
         ['Median', 'drillGuide.twoSide.median'], ['Cases', 'drillGuide.twoSide.cases'],
         ['Slow', 'drillGuide.twoSide.slow'], ['Missed', 'drillGuide.twoSide.missed'],
       ]} />
-      <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
+      <section data-ui="TwoSideDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface`}>
         <h2 className="text-read font-semibold text-body">{t('drills.sessionDone')}</h2>
         <Figures fill className="w-full">
           <Figure label="Correct" value={`${Math.round(summary.share * 100)}%`} />
@@ -435,9 +435,9 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
 
 export function CaseRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex w-full flex-col items-center gap-1.5">
+    <div className="flex w-full flex-col items-center gap-item">
       <span className="text-note font-medium text-faint">{label}</span>
-      <div className="flex flex-wrap justify-center gap-1.5 pointer-coarse:gap-x-5 pointer-coarse:gap-y-[26px]">{children}</div>
+      <div className="flex flex-wrap justify-center gap-item pointer-coarse:gap-x-area pointer-coarse:gap-y-group">{children}</div>
     </div>
   );
 }

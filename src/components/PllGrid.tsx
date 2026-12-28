@@ -23,7 +23,7 @@ import { PLL_IDS, type PllCategory, type PllId } from '@/types/pll';
 // Cards at least 10rem wide fill each row: two across on a phone held
 // upright (360 to 500 px), more on wider screens. The case view inside is
 // 144 px, which fits the narrowest card.
-const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 sm:gap-3';
+const GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-item';
 
 const CATEGORY_KEYS: Record<PllCategory, MessageKey> = {
   epll: 'pll.category.epll',
@@ -64,7 +64,7 @@ export function PllGrid() {
   };
 
   return (
-    <div data-ui="PllGrid" className="space-y-8">
+    <div data-ui="PllGrid" className="space-y-group">
       {/* The page title is in the header. */}
       <h1 className="sr-only">{t('pll.grid.title')}</h1>
       <ListHeaderActions
@@ -81,7 +81,7 @@ export function PllGrid() {
         if (visible.length === 0) return null;
         return (
         <section key={category}>
-          <h2 className="text-read font-medium text-faint mb-3">
+          <h2 className="text-read font-medium text-faint mb-part">
             {t(CATEGORY_KEYS[category])}
           </h2>
           <ul className={GRID_CLASS}>

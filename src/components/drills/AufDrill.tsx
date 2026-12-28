@@ -164,13 +164,13 @@ function AufScreens() {
   if (phase === 'intro' || !session) {
     const guide = way === 'cube' ? USE_GUIDES.aufCube : aufAsk === 'pre' ? USE_GUIDES.aufPre : USE_GUIDES.aufPost;
     return (
-      <div className="mx-auto w-full max-w-md space-y-4">
+      <div className="mx-auto w-full max-w-md space-y-area">
         <DrillUseGuide guide={guide} />
-        <section data-ui="AufDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+        <section data-ui="AufDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface`}>
           <div className="size-48 sm:size-56">
             <IntroCube top={top} />
           </div>
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-item">
             <Segmented label={t('drills.twoSide.way')} value={way} onChange={(value: AufWay) => setDrillSettings({ aufWay: value })}
               options={[{ value: 'quiz', label: t('drills.twoSide.quiz') }, { value: 'cube', label: t('drills.twoSide.cube') }]} />
             {way === 'quiz' && (
@@ -185,7 +185,7 @@ function AufScreens() {
               ]} />
           </div>
           {way === 'cube' && !connected ? (
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-item">
               <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
               <CubeConnection />
             </div>
@@ -226,7 +226,7 @@ function AufScreens() {
   }
 
   return (
-    <section data-ui="AufDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 p-4 sm:p-5`}>
+    <section data-ui="AufDrill.quiz" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-part p-surface`}>
       <div className="flex w-full items-center justify-between">
         {progress}
         <button type="button" disabled={phase !== 'question'} onClick={(event) => quizAnswer(null, pressMoment(event.nativeEvent))}
@@ -236,7 +236,7 @@ function AufScreens() {
         {question && <VirtualCube practice={null} holding={null} still className="h-full w-full" guide={guideFor(question)} />}
       </div>
       {question && (
-        <div data-ui="AufDrill.algorithm" className="flex w-full flex-col items-center gap-1 text-center">
+        <div data-ui="AufDrill.algorithm" className="flex w-full flex-col items-center gap-pair text-center">
           <span className="text-read font-medium text-body">
             {t(question.ask === 'pre' ? 'drills.auf.questionPre' : 'drills.auf.questionPost')}
           </span>
@@ -268,7 +268,7 @@ function AufAnswers({ question, answer, disabled, onAnswer }: {
   const { t } = useT();
   return (
     // The right answers as data, for the drills' browser checks (scripts/verify-drills-ll-browser.mts).
-    <div data-ui="AufDrill.answers" data-answers={question?.answers.join(' ')} role="group" aria-label={t('drills.auf.answers')} className="grid w-full grid-cols-4 gap-1.5">
+    <div data-ui="AufDrill.answers" data-answers={question?.answers.join(' ')} role="group" aria-label={t('drills.auf.answers')} className="grid w-full grid-cols-4 gap-item">
       {AUF_CHOICES.map((turn) => {
         const right = answer && question?.answers.includes(turn);
         const picked = answer?.attempt.answer === turn && !answer.attempt.correct;
@@ -290,10 +290,10 @@ function QuizFeedback({ question, answer, next }: { question: AufQuestion | null
   const attempt = answer?.attempt;
   const right = question ? question.answers.map((turn) => aufName(turn, t('drills.auf.none'))).join(' / ') : '';
   return (
-    <div data-ui="AufDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-3 text-read font-medium">
+    <div data-ui="AufDrill.feedback" aria-live="polite" className="flex min-h-9 w-full items-center justify-center gap-part text-read font-medium">
       {attempt && (attempt.correct ? (
         <span className={DONE_TEXT}>
-          {t('drills.twoSide.correct')} <span translate="no" className="ml-1 font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
+          {t('drills.twoSide.correct')} <span translate="no" className="ml-pair font-mono tabular-nums">{formatSolveTime(attempt.ms, { recog: true })}</span>
         </span>
       ) : (
         <>
@@ -420,12 +420,12 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
   }
   const clean = attempt.correct && !reading?.gapLong;
   return (
-    <div data-ui="AufDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+    <div data-ui="AufDrill.result" className="mx-auto w-full max-w-3xl space-y-area">
       <DrillResultGuide summary={'drillGuide.auf.result.cube'} rows={[
         ['Pre-AUF', 'drillGuide.auf.preAuf'], ['Post-AUF', 'drillGuide.auf.postAuf'],
         ['Gap', 'drillGuide.auf.gap'], ['Time', 'drillGuide.auf.time'],
       ]} />
-      <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
+      <section className={`${CARD} flex flex-col items-center gap-area p-surface`}>
         <div className="flex w-full items-center justify-between">
           <span className="font-mono text-note tabular-nums text-faint">{session.attempts.length} / {AUF_SESSION}</span>
           <span translate="no" className="font-mono text-read font-semibold text-body">{attempt.caseId}</span>
@@ -449,13 +449,13 @@ function CubeResult({ answer, session, next, onNext, strip }: { answer: Answer; 
         {strip ? next : (
           <button type="button" onClick={onNext} className={buttonClass('primary')}>
             {t(session.attempts.length >= AUF_SESSION ? 'drills.auf.toSummary' : 'trainer.noScramble.next')}
-            <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
           </button>
         )}
       </section>
       <Panel title={t(session.attempts.length >= AUF_SESSION ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
         aside={<span className="font-mono text-note tabular-nums text-faint">{session.attempts.length} / {AUF_SESSION}</span>}>
-        <div className={`${CARD} p-3 sm:p-4`}>
+        <div className={`${CARD} p-surface`}>
           <SessionBars attempts={session.attempts} />
         </div>
       </Panel>
@@ -501,7 +501,7 @@ function AufTimeline({ quarters, reading }: { quarters: readonly AufQuarter[]; r
           <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${x(start + sec * 1000)}%` }}>{`${sec}s`}</span>
         ))}
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-note text-faint">
+      <figcaption className="mt-pair flex flex-wrap justify-center gap-x-area gap-y-pair text-note text-faint">
         <Dot className="bg-sky-600 dark:bg-sky-400">{t('drills.auf.legend.auf')}</Dot>
         <Dot className="bg-amber-500 dark:bg-amber-400">{t('drills.auf.legend.extra')}</Dot>
         <Dot className="bg-zinc-400 dark:bg-zinc-500">{t('drills.auf.legend.alg')}</Dot>
@@ -513,7 +513,7 @@ function AufTimeline({ quarters, reading }: { quarters: readonly AufQuarter[]; r
 
 function Dot({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-pair">
       <span className={`size-2 rounded-full ${className}`} />
       {children}
     </span>
@@ -548,13 +548,13 @@ function Summary({ session, onAgain }: { session: Session; onAgain: () => void }
   const gaps = attempts.flatMap((a) => (a.gapMs == null ? [] : [a.gapMs]));
   const missed = [...new Set(attempts.filter((a) => !a.correct).map((a) => a.caseId))];
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
+    <div className="mx-auto w-full max-w-md space-y-area">
       <DrillResultGuide summary={cube ? 'drillGuide.auf.result.clean' : 'drillGuide.auf.result.quiz'} rows={cube ? [
         ['Median gap', 'drillGuide.auf.medianGap'], ['Attempts', 'drillGuide.auf.count'], ['Hesitated', 'drillGuide.auf.missed'],
       ] : [
         ['Median', 'drillGuide.auf.median'], ['Questions', 'drillGuide.auf.count'], ['Missed', 'drillGuide.auf.missed'],
       ]} />
-      <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-5 p-5 sm:p-6`}>
+      <section data-ui="AufDrill.summary" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface`}>
         <h2 className="text-read font-semibold text-body">{t('drills.sessionDone')}</h2>
         <Figures fill className="w-full">
           <Figure label={cube ? 'Clean' : 'Correct'} value={`${share}%`} />

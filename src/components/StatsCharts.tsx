@@ -137,11 +137,11 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   return (
     <div data-ui="ProgressChart" className="w-full">
       {/* The period shown: its name, mean, best and count, in a line kept for it. */}
-      <p className="flex h-5 items-baseline justify-between gap-3 text-note text-faint" aria-live="polite">
+      <p className="flex h-5 items-baseline justify-between gap-part text-note text-faint" aria-live="polite">
         {point && (
           <>
             <span className="truncate font-medium text-body">{name(point.start)}</span>
-            <span className="flex shrink-0 items-baseline gap-2.5 font-mono tabular-nums">
+            <span className="flex shrink-0 items-baseline gap-item font-mono tabular-nums">
               <span><span className="font-sans">{t('stats.mean')}</span> <span className="font-semibold text-body">{format(point.mean)}</span></span>
               <span><span className="font-sans">{t('stats.bestShort')}</span> <span className="font-semibold text-body">{format(point.best)}</span></span>
               <span className="font-sans">{tn('common.solves', point.count)}</span>
@@ -149,7 +149,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
           </>
         )}
       </p>
-      <div ref={ref} className="mt-1 flex w-full items-center justify-center" style={{ height: (width > 0 ? CHART_H : 150) + COUNT_H }}>
+      <div ref={ref} className="mt-pair flex w-full items-center justify-center" style={{ height: (width > 0 ? CHART_H : 150) + COUNT_H }}>
         {!chart && <Loader className="size-6 text-[#43bd89]" delayed />}
         {chart && (
           <svg role="img" aria-label={label} width={width} height={CHART_H + COUNT_H} className="block touch-pan-y select-none"
@@ -194,7 +194,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
         )}
       </div>
       {/* The key: the mean's line, the best's dot, the solves' bar. */}
-      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-note text-faint">
+      <div className="mt-item flex flex-wrap items-center justify-center gap-x-area gap-y-pair text-note text-faint">
         <Key mark={<span className="h-0.5 w-3 rounded-full bg-emerald-600 dark:bg-[#43bd89]" />}>{t('stats.mean')}</Key>
         <Key mark={<span className="size-2 rounded-full bg-zinc-700 dark:bg-zinc-200" />}>{t('stats.bestShort')}</Key>
         <Key mark={<span className="h-2 w-1.5 rounded-mark bg-zinc-300 dark:bg-zinc-700" />}>{t('stats.solves')}</Key>
@@ -204,7 +204,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
 }
 
 function Key({ mark, children }: { mark: ReactNode; children: ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5">{mark}{children}</span>;
+  return <span className="inline-flex items-center gap-pair">{mark}{children}</span>;
 }
 
 // --- Activity
@@ -285,10 +285,10 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
   return (
     <div ref={box} data-ui="ActivityGrid">
       {/* Room above for the marks over Thai letters, which the scroller would cut. */}
-      <div ref={scroller} onScroll={showWholeNames} className="-mx-1 -mt-1 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1">
+      <div ref={scroller} onScroll={showWholeNames} className="-mx-pair -mt-pair overflow-x-auto overflow-y-hidden px-pair pt-pair pb-pair">
         <div className="mx-auto flex w-max gap-[3px]">
           {/* Mon, Wed and Fri beside their rows. */}
-          <div className="mr-1 flex flex-col gap-[3px] pt-[17px] text-note text-faint">
+          <div className="mr-pair flex flex-col gap-[3px] pt-[17px] text-note text-faint">
             {weeks[0].map((_, d) => (
               <span key={d} className="flex items-center leading-none" style={{ height: cell }}>
                 {d % 2 === 1 ? weekday.format(new Date(2023, 0, 1 + d)) : ''}
@@ -321,12 +321,12 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
         </div>
       </div>
       {/* The day picked, or the year's; and the shades' key. */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-note text-faint">
+      <div className="mt-item flex flex-wrap items-center justify-between gap-x-area gap-y-item text-note text-faint">
         <span aria-live="polite" className="min-h-4 tabular-nums">
           {pickedDay ? <><span className="font-medium text-body">{dayName.format(pickedDay)}</span> · {pickedCount ? counts(pickedCount) : t('stats.activity.none')}</>
             : t('stats.activity.year', { counts: counts(year) })}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-pair">
           {t('stats.activity.less')}
           {SHADE.map((shade, i) => <span key={i} aria-hidden className={`rounded-mark ${shade}`} style={{ width: CELL - 1, height: CELL - 1 }} />)}
           {t('stats.activity.more')}

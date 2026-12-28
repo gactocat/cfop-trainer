@@ -156,17 +156,17 @@ function ConnectSteps({ at, mac }: { at: Step; mac: boolean }) {
   ];
   const current = steps.findIndex((step) => step.id === at);
   return (
-    <ol data-ui="ConnectSteps" aria-label={t('smartCube.steps.label')} className="flex items-center justify-center gap-2 text-note">
+    <ol data-ui="ConnectSteps" aria-label={t('smartCube.steps.label')} className="flex items-center justify-center gap-item text-note">
       {steps.map((step, i) => (
         <li key={step.id} aria-current={i === current ? 'step' : undefined}
-          className={`flex items-center gap-1.5 ${i === current ? 'font-medium text-body' : 'text-faint'}`}>
+          className={`flex items-center gap-pair ${i === current ? 'font-medium text-body' : 'text-faint'}`}>
           <span className={`flex size-5 items-center justify-center rounded-full border text-note tabular-nums ${i < current
             ? 'border-emerald-600 bg-emerald-600 text-white'
             : i === current ? 'border-zinc-900 dark:border-zinc-100' : 'border-zinc-300 dark:border-zinc-700'}`}>
             {i < current ? CHECK : i + 1}
           </span>
           {t(step.label)}
-          {i < steps.length - 1 && <span aria-hidden className="ml-0.5 h-px w-4 bg-zinc-300 dark:bg-zinc-700" />}
+          {i < steps.length - 1 && <span aria-hidden className="ml-pair h-px w-4 bg-zinc-300 dark:bg-zinc-700" />}
         </li>
       ))}
     </ol>
@@ -214,12 +214,12 @@ function BluetoothOffGuide() {
     }
   };
   return (
-    <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-surface bg-surface-inset px-4 py-4 text-center">
+    <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-part rounded-surface bg-surface-inset px-surface py-surface text-center">
       <p className={`font-medium ${NOTICE_TEXT}`}>
         {t(noAdapter ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb')}
       </p>
       {os === 'windows' ? (
-        <div data-ui="SmartCubePanel.bluetoothCheck" className="space-y-2">
+        <div data-ui="SmartCubePanel.bluetoothCheck" className="space-y-item">
           <p className={`text-balance ${GUIDE}`}>{t('smartCube.bluetoothOff.checkWindows')}</p>
           <WindowsBluetoothFigure words={{
             settings: t('smartCube.bluetoothOff.figure.settings'),
@@ -234,14 +234,14 @@ function BluetoothOffGuide() {
         </p>
       )}
       {check && (
-        <div data-ui="SmartCubePanel.bluetoothElsewhere" className="space-y-1">
+        <div data-ui="SmartCubePanel.bluetoothElsewhere" className="space-y-pair">
           {noAdapter && <p className="text-balance font-medium text-body">{t('smartCube.bluetoothOff.noSwitch')}</p>}
           <p className={`text-pretty ${GUIDE}`}>
             {t(noAdapter ? 'smartCube.bluetoothOff.elsewhere' : 'smartCube.bluetoothOff.elsewhereStillOff')}
           </p>
         </div>
       )}
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex flex-col items-center gap-pair">
         <button type="button" data-ui="SmartCubePanel.bluetoothRetry" className={buttonClass('primary')} disabled={checking} onClick={() => void retry()}>
           <BusyLabel busy={checking}>{t('smartCube.bluetoothOff.retry')}</BusyLabel>
         </button>
@@ -258,21 +258,21 @@ function BluetoothOffGuide() {
 function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
   const { t } = useT();
   const busy = cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
-  const row = 'press-shrink flex min-h-row w-full items-center gap-3 rounded-surface border border-zinc-200 bg-surface px-4 py-2 text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
+  const row = 'press-shrink flex min-h-row w-full items-center gap-part rounded-surface border border-zinc-200 bg-surface px-surface py-item text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
   // With Bluetooth off the brands would lead nowhere: the steps to turn it on take their place.
   if (cube.problem === 'bluetooth-off') {
     return (
-      <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
+      <div data-ui="SmartCubePanel.cubeStep" className="space-y-part">
         <ConnectSteps at="cube" mac />
         <BluetoothOffGuide />
       </div>
     );
   }
   return (
-    <div data-ui="SmartCubePanel.cubeStep" className="space-y-3">
+    <div data-ui="SmartCubePanel.cubeStep" className="space-y-part">
       <ConnectSteps at="cube" mac />
       <p className={`text-center ${GUIDE}`}>{t('smartCube.pick.title')}</p>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-item">
         {BRANDS.map((item) => (
           <button key={item.brand} type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(item.brand)} className={row}>
             <span className="min-w-0 flex-1">
@@ -327,7 +327,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
     : note === 'mismatch' ? t('smartCube.mac.mismatch', { tail: suffix })
     : t('smartCube.mac.invalid');
   return (
-    <div data-ui="SmartCubePanel.macStep" className="space-y-3">
+    <div data-ui="SmartCubePanel.macStep" className="space-y-part">
       <ConnectSteps at="mac" mac />
       <SettingsGroup>
         <SettingRow label={name ?? t('smartCube.device')} detail={(
@@ -337,8 +337,8 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
         )} wrapDetail />
         <SettingRow label={t('smartCube.mac.label')} stacked info="smartCube.mac">
           {(labelId) => (
-            <form className="space-y-1.5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
-              <div className="flex gap-2">
+            <form className="space-y-item" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+              <div className="flex gap-item">
                 <label className={`${INPUT} flex items-center font-mono focus-within:ring-2 focus-within:ring-emerald-500`}>
                   <input value={typed} onChange={(event) => { setTyped(event.target.value); setSubmitted(false); }} aria-labelledby={labelId}
                     data-dialog-focus placeholder={tail ? 'AB:12:CD:34' : 'AB:12:CD:34:EF:56'} spellCheck={false} autoCapitalize="characters"
@@ -349,7 +349,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
                   <BusyLabel busy={cube.status === 'connecting'}>{t('practice.cube.connectShort')}</BusyLabel>
                 </button>
               </div>
-              <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-5 items-center gap-1 text-read ${note === 'match'
+              <p data-ui="SmartCubePanel.macNote" title={noteText} className={`flex h-5 items-center gap-pair text-read ${note === 'match'
                 ? DONE_TEXT
                 : note === 'hint' ? 'text-secondary' : NOTICE_TEXT}`}>
                 {note === 'match' && CHECK}
@@ -362,7 +362,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
       <SmartCubeMacGuide name={name} />
       <div className="flex">
         <button type="button" data-ui="SmartCubePanel.macBack" className={buttonClass('secondary')} disabled={busy} onClick={leaveMacStep}>
-          <ChevronIcon className="-ml-1 size-4 rotate-180" />{t('smartCube.steps.back')}
+          <ChevronIcon className="-ml-pair size-4 rotate-180" />{t('smartCube.steps.back')}
         </button>
       </div>
     </div>
@@ -399,21 +399,21 @@ function VerifyStep({ cube, mac }: { cube: SmartCubeSnapshot; mac: boolean }) {
   useEffect(() => subscribeTurns((turn) => setTurns((before) => [...before, notation(turn)].slice(-SHOWN_TURNS))), []);
   const model = cube.model ? ` (${cube.model})` : '';
   return (
-    <div data-ui="SmartCubePanel.verifyStep" className="space-y-3">
+    <div data-ui="SmartCubePanel.verifyStep" className="space-y-part">
       <ConnectSteps at="verify" mac={mac} />
       <SettingsGroup>
         <SettingRow label={`${cube.deviceName ?? t('smartCube.device')}${model}`}
-          detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}{t('smartCube.verify.connected')}</span>}>
+          detail={<span className={`flex items-center gap-pair ${DONE_TEXT}`}>{CHECK}{t('smartCube.verify.connected')}</span>}>
           {cube.battery !== null && <span className="text-read"><BatteryLevel level={cube.battery} labelled /></span>}
         </SettingRow>
-        <div className="flex flex-col items-center gap-2 px-4 py-4">
+        <div className="flex flex-col items-center gap-item px-surface py-area">
           <p className={`text-center ${GUIDE}`}>{t('smartCube.verify.prompt')}</p>
           <div data-ui="SmartCubePanel.verifyCube" className="w-full max-w-48"><LiveCube state={cube.state} className="w-full" /></div>
           {/* Until the first turn, faint dashes hold the place the turns will take. */}
           <p translate="no" className={`flex h-9 items-center font-mono text-hero tracking-wide ${turns.length > 0 ? '' : 'text-zinc-300 dark:text-zinc-700'}`}>
             {turns.length > 0 ? turns.join(' ') : '– – –'}
           </p>
-          <p className={`flex h-5 items-center gap-1 text-read ${DONE_TEXT} ${turns.length > 0 ? '' : 'invisible'}`}>
+          <p className={`flex h-5 items-center gap-pair text-read ${DONE_TEXT} ${turns.length > 0 ? '' : 'invisible'}`}>
             {CHECK}{t('smartCube.verify.passed')}
           </p>
         </div>
@@ -484,7 +484,7 @@ function SettingsView() {
   const model = connected && cube.model && !cube.virtual ? ` (${cube.model}${cube.firmware ? ` ${cube.firmware}` : ''})` : '';
 
   return (
-    <div data-ui="SmartCubePanel" className="space-y-3 text-read">
+    <div data-ui="SmartCubePanel" className="space-y-part text-read">
       {!native && !connected && cube.problem === 'bluetooth-off' && <BluetoothOffGuide />}
       {(!unsupported || testCube) ? (
         <SettingsGroup>
@@ -501,7 +501,7 @@ function SettingsView() {
             // What went wrong says what to do next: in full.
             wrapDetail={cube.problem !== null && !connected}
           >
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-item">
               {connected && <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}
               {/* A real cube can be connected in place of the developer cube. */}
               {unsupported || (connected && !cube.virtual) ? null : native ? (
@@ -552,10 +552,10 @@ function SettingsView() {
           {connected ? (
             // The cube beside its state, with the button that sets both back
             // to solved when the screen no longer matches the cube in hand.
-            <div data-ui="SmartCubePanel.state" className="flex items-center gap-4 px-4 py-3">
-              <div className="min-w-0 flex-1 space-y-2">
+            <div data-ui="SmartCubePanel.state" className="flex items-center gap-area px-surface py-part">
+              <div className="min-w-0 flex-1 space-y-item">
                 <div>
-                  <div className="flex items-center gap-1 text-read font-medium">
+                  <div className="flex items-center gap-pair text-read font-medium">
                     <span>{t('smartCube.state')}</span>
                     <InfoTip help="smartCube.state" />
                   </div>
@@ -581,14 +581,14 @@ function SettingsView() {
         <SettingsGroup>
           <SettingRow label={t('smartCube.mac.label')} stacked info={native ? 'smartCube.macNative' : 'smartCube.mac'}>
             {(labelId) => (
-              <div className="space-y-2">
+              <div className="space-y-item">
                 {connectedMac ? (
-                  <div className="flex h-8 items-center gap-1">
+                  <div className="flex h-8 items-center gap-pair">
                     <span className="select-all font-mono text-read">{connectedMac}</span>
                     <CopyButton text={connectedMac} />
                   </div>
                 ) : native && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-item">
                     <input value={mac} onChange={(event) => setMac(event.target.value)} aria-labelledby={labelId}
                       placeholder="AB:12:CD:34:EF:56" spellCheck={false} autoCapitalize="characters"
                       className={`${INPUT} font-mono`} />

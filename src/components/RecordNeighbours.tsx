@@ -39,7 +39,7 @@ export function RecordNeighbours({ older, newer }: {
   );
   return (
     <nav data-ui="RecordNeighbours" aria-label={t('recordNav.label')}
-      className="flex w-full items-center justify-between gap-3 border-b border-zinc-100 pb-2 dark:border-zinc-800">
+      className="flex w-full items-center justify-between gap-part border-b border-zinc-100 pb-item dark:border-zinc-800">
       {older ? link(older, 'older') : <span />}
       {newer ? link(newer, 'newer') : <span />}
     </nav>

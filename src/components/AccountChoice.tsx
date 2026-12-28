@@ -26,14 +26,14 @@ export function AccountChoice() {
     if (known) document.documentElement.toggleAttribute(ACCOUNT_CHOICE_ATTRIBUTE, open);
   }, [known, open]);
   return (
-    <div data-timer-hide="" className="account-choice -mt-3 mb-4 justify-center">
+    <div data-timer-hide="" className="account-choice -mt-part mb-area justify-center">
       <button type="button" data-ui="AccountChoice" onClick={(event) => {
         // A press by pointer leaves no focus behind, so Space goes on to the timer as before.
         if (event.detail > 0) event.currentTarget.blur();
         openAccountDialog();
       }}
         // Chosen, and on its way to the server: nothing to press any more.
-        className={`${CARD} press-shrink flex min-h-15 w-full items-center gap-3 px-3 py-2 text-left text-read text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:min-h-row sm:w-fit ${open && !dirty ? '' : 'invisible'}`}>
+        className={`${CARD} press-shrink flex min-h-15 w-full items-center gap-part px-surface py-item text-left text-read text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:min-h-row sm:w-fit ${open && !dirty ? '' : 'invisible'}`}>
         <span className="shrink-0 text-faint">{ACCOUNT_ICON}</span>
         <span className="min-w-0 flex-1">{mounted && t('account.choose')}</span>
         <ChevronIcon className="size-4 shrink-0 text-faint" />

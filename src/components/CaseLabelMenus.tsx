@@ -22,9 +22,9 @@ const TagIcon = ({ className = 'size-4' }: { className?: string }) => (
   <Icon className={className}><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2.5 12.5v-10h10l8.1 8.1a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /></Icon>
 );
 
-const ROW = 'flex min-h-row w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-read hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800';
+const ROW = 'flex min-h-row w-full items-center gap-item rounded-control px-item py-pair text-left text-read hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800';
 const NAME = 'min-w-0 flex-1 break-words leading-5';
-const RULE = 'mx-2.5 my-1 h-px bg-zinc-200 dark:bg-zinc-800';
+const RULE = 'mx-item my-pair h-px bg-zinc-200 dark:bg-zinc-800';
 
 /**
  * A menu by the button that opens it, fixed to the window: it stays while
@@ -69,7 +69,7 @@ function useMenu() {
   };
   const menu = (label: string, name: string, children: ReactNode) => open && createPortal(
     <div ref={panel} role="dialog" aria-label={label} tabIndex={-1} data-ui={name} onKeyDown={onKeyDown} style={{ left: 0, top: 0, visibility: 'hidden' }}
-      className={`${FLOATING} fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-1 text-body outline-none`}>
+      className={`${FLOATING} fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-pair text-body outline-none`}>
       {children}
     </div>,
     document.body,
@@ -142,7 +142,7 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
       <button ref={button} type="button" data-ui="CaseLabelButton" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} {...privately(...its)}
         aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : title} className={buttonClass('secondary')}>
         {its.length > 0 ? <CaseLabelMarks labels={labels.labels} caseId={caseId} /> : <><TagIcon className="size-3.5" />{t('labels.title')}</>}
-        <DownIcon className="-mr-1 size-3.5 text-faint" />
+        <DownIcon className="-mr-pair size-3.5 text-faint" />
       </button>
       {menu(title, 'CaseLabelMenu', <TickRows practice={practice} labels={labels} caseId={caseId} onNew={() => { close(); setCreating(true); }} />)}
       {creating && <CaseLabelDialog labels={labels} cases={[caseId]} getsIt={t('labels.caseGets', { name })} practice={practice} onClose={() => setCreating(false)} />}
@@ -194,7 +194,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
         {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectedMark className={onButton} /> : <TagIcon className={`size-4 ${onButton}`} />}
         <span className="min-w-0 truncate">{now}</span>
         <span className={`shrink-0 text-note font-normal tabular-nums ${onButton}`}>{count}</span>
-        <DownIcon className={`-mr-1 size-3.5 shrink-0 ${onButton}`} />
+        <DownIcon className={`-mr-pair size-3.5 shrink-0 ${onButton}`} />
       </button>
       {menu(t('labels.show'), 'ShowLabelMenu', (
         <>

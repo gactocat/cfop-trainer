@@ -55,7 +55,7 @@ export function CaseNeighbours({ practice, caseId, selected, figure }: {
   );
   return (
     <nav data-ui="CaseNeighbours" aria-label={t('caseNav.label')}
-      className={`flex items-center justify-between gap-1 px-1 text-read ${selected ? '' : 'invisible'}`}>
+      className={`flex items-center justify-between gap-pair px-pair text-read ${selected ? '' : 'invisible'}`}>
       {previous ? link(previous, 'previous') : <span />}
       {next ? link(next, 'next') : <span />}
     </nav>

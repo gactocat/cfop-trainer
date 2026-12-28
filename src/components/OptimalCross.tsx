@@ -136,7 +136,7 @@ const COLOURS = 6;
  */
 export function MovesHead({ label, span, first = false, rule = true, children }: { label: string; span: string; first?: boolean; rule?: boolean; children?: ReactNode }) {
   return (
-    <div role="row" className={`${ROW} -mx-2 px-2 pb-1 ${rule ? 'border-b border-zinc-200 dark:border-zinc-800' : ''} ${first ? '' : 'pt-2'}`}>
+    <div role="row" className={`${ROW} -mx-item px-item pb-pair ${rule ? 'border-b border-zinc-200 dark:border-zinc-800' : ''} ${first ? '' : 'pt-item'}`}>
       <span role="columnheader" className={`${span} ${HEAD}`}>{label}</span>
       {children}
     </div>
@@ -171,21 +171,21 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
   return (
     <Panel title={t('solve.optimalCross.section')} info="solve.optimalCross" icon={CROSS_ICON} className={`w-full ${className}`}>
       <div data-ui="OptimalCross" role="table" aria-label={t('solve.optimalCross.section')} aria-busy={!crosses}
-        className="@container relative grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-2">
+        className="@container relative grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-item">
         <div role="rowgroup" className={ROW}>
           <MovesHead label={t('solve.stageOptimal.optimal')} span="col-span-3" first>
             <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
           </MovesHead>
           <div className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
             {rows.map((cross, i) => (
-              <div key={i} role="row" data-ui="OptimalCross.row" className={`${ROW} -mx-2 h-10 px-2 ${cross && play.index === i ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+              <div key={i} role="row" data-ui="OptimalCross.row" className={`${ROW} -mx-item h-10 px-item ${cross && play.index === i ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                 {cross && (
                   <>
                     <span role="cell" className="flex">
                       <button type="button" data-ui="OptimalCross.play" onClick={() => onPlay(i)} aria-pressed={play.playing === i}
                         aria-label={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')}
                         title={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')}
-                        className={`${iconButtonClass()} -ml-1.5`}>
+                        className={`${iconButtonClass()} -ml-item`}>
                         {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                       </button>
                     </span>

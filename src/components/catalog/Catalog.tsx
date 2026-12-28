@@ -32,7 +32,7 @@ const LAYOUT = `
 @media (width >= 56rem) { [data-catalog-variant][data-pair] { width: calc(50% - 0.75rem) } }
 @media (width >= 64rem) {
   [data-ui="Catalog"] { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2rem }
-  [data-ui="Catalog.index"] { display: block; position: sticky; top: calc(var(--app-header) + 1.5rem); max-height: calc(100dvh - var(--app-header) - 3rem) }
+  [data-ui="Catalog.index"] { display: block; position: sticky; top: calc(var(--app-header) + var(--spacing-area)); max-height: calc(100dvh - var(--app-header) - 2 * var(--spacing-area)) }
   [data-ui="Catalog.phone"] { display: inline-flex }
   [data-ui="Catalog.groups"] { display: none }
 }`;
@@ -50,7 +50,7 @@ function Specimens({ id }: { id: PartId }) {
   const part = partOf(id);
   const wide = (variant: string) => part.wide === true || (part.wide?.includes(variant) ?? false);
   return (
-    <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+    <div className="flex flex-wrap items-start gap-x-area gap-y-area">
       {Object.keys(part.variants).map((variant) => <Specimen key={variant} part={id} variant={variant} wide={wide(variant)} pair={wide(variant) && part.pairs === true}>{SPECIMENS[id][variant]}</Specimen>)}
     </div>
   );
@@ -73,25 +73,25 @@ function Part({ id, shown, alone = false }: { id: PartId; shown: boolean; alone?
   const more = part.code.length - CODES;
   return (
     <article id={alone ? undefined : anchorOf(id)} data-ui="Catalog.part" data-catalog-part={id} {...marksOf(id)} data-away={shown ? undefined : ''}
-      className={`space-y-3 ${alone ? '' : 'border-t border-zinc-200 py-5 dark:border-zinc-800'}`}>
+      className={`space-y-part ${alone ? '' : 'border-t border-zinc-200 py-area dark:border-zinc-800'}`}>
       <div>
-        <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="flex items-start gap-item">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-item gap-y-pair">
             <h3 className="text-lead font-semibold"><a href={`#${anchorOf(id)}`} className="press-dim hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">{say(part.name)}</a></h3>
             <span translate="no" title={part.code.join(', ')} className="min-w-0 break-words font-mono text-note text-faint">{part.code.slice(0, CODES).join(', ')}{more > 0 && ` +${more}`}</span>
           </div>
-          <span className="flex shrink-0 items-center gap-1">
+          <span className="flex shrink-0 items-center gap-pair">
             {!alone && !isNativeApp() && (
               <button type="button" data-ui="Catalog.phone" aria-pressed={phone.on} onClick={phone.toggle} className={`${buttonClass(phone.on ? 'on' : 'secondary')}`}>{say(['スマホ幅', 'Phone width'])}</button>
             )}
             <CopyButton text={fullName(id)} label={say([`${part.name[0]} の名前をコピー`, `Copy the name of ${part.name[1]}`])} />
           </span>
         </div>
-        <p className="mt-0.5 text-read text-secondary">{say(part.use)}</p>
-        {part.rule && <p className="mt-0.5 text-read text-secondary">{say(['決まり', 'Rule'])}: {say(part.rule)}</p>}
+        <p className="mt-pair text-read text-secondary">{say(part.use)}</p>
+        {part.rule && <p className="mt-pair text-read text-secondary">{say(['決まり', 'Rule'])}: {say(part.rule)}</p>}
       </div>
       {framed ? <PhoneFrame id={id} /> : <Specimens id={id} />}
-      <p className="flex flex-wrap items-center gap-1.5 text-note text-faint">
+      <p className="flex flex-wrap items-center gap-item text-note text-faint">
         <span>{say(['使う画面', 'Used in'])}</span>
         {part.where.map((screen) => <LinkChip key={screen} href={SCREENS[screen].href}>{say(SCREENS[screen].name)}</LinkChip>)}
         {part.ui && <span translate="no" className="min-w-0 break-words font-mono text-note">data-ui: {part.ui.join(', ')}</span>}
@@ -146,31 +146,31 @@ function Everything() {
   return (
     <div data-ui="Catalog">
       <style>{LAYOUT}</style>
-      <nav data-ui="Catalog.index" aria-label={say(['目次', 'Index'])} className="space-y-4 self-start overflow-y-auto overscroll-contain text-read">
+      <nav data-ui="Catalog.index" aria-label={say(['目次', 'Index'])} className="space-y-area self-start overflow-y-auto overscroll-contain text-read">
         {groups.map(({ group, ids }) => (
           <div key={group} hidden={!ids.some((id) => found.has(id))}>
             <a href={`#group-${group}`} className="press-dim font-semibold text-body hover:underline">{say(GROUPS[group])}</a>
-            <ul className="mt-1">
-              {ids.map((id) => <li key={id} hidden={!found.has(id)}><a href={`#${anchorOf(id)}`} className="press-dim block py-0.5 text-body hover:underline">{say(partOf(id).name)}</a></li>)}
+            <ul className="mt-pair">
+              {ids.map((id) => <li key={id} hidden={!found.has(id)}><a href={`#${anchorOf(id)}`} className="press-dim block py-pair text-body hover:underline">{say(partOf(id).name)}</a></li>)}
             </ul>
           </div>
         ))}
       </nav>
       <div className="min-w-0">
-        <div data-ui="Catalog.tools" className="space-y-3 pb-6">
-          <div className="flex flex-wrap items-center gap-3">
+        <div data-ui="Catalog.tools" className="space-y-part pb-area">
+          <div className="flex flex-wrap items-center gap-part">
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={say(['部品を探す', 'Find a part'])} placeholder={say(['名前やコードで探す', 'Find by name or code'])} className={`${INPUT} max-w-xs flex-1`} />
             <span role="status" className="text-note tabular-nums text-faint">{say([`${found.size} 件`, `${found.size} parts`])}</span>
             <Segmented className="ml-auto" label={say(['テーマ', 'Theme'])} value={theme} onChange={setTheme} options={[{ value: 'light', label: say(['ライト', 'Light']) }, { value: 'dark', label: say(['ダーク', 'Dark']) }]} />
           </div>
-          <nav aria-label={say(['分類', 'Groups'])} data-ui="Catalog.groups" className="flex flex-wrap gap-2">
+          <nav aria-label={say(['分類', 'Groups'])} data-ui="Catalog.groups" className="flex flex-wrap gap-item">
             {groups.map(({ group }) => <a key={group} href={`#group-${group}`} className={buttonClass('secondary')}>{say(GROUPS[group])}</a>)}
           </nav>
         </div>
-        {found.size === 0 && <p className={`py-6 text-center ${GUIDE}`}>{say(['見つかりません。別の言葉で探してください。', 'Nothing found. Try another word.'])}</p>}
+        {found.size === 0 && <p className={`py-area text-center ${GUIDE}`}>{say(['見つかりません。別の言葉で探してください。', 'Nothing found. Try another word.'])}</p>}
         {groups.map(({ group, ids }) => (
-          <section key={group} id={`group-${group}`} aria-labelledby={`group-${group}-name`} data-away={ids.some((id) => found.has(id)) ? undefined : ''} className="pb-6">
-            <h2 id={`group-${group}-name`} className="pb-2 text-lead font-semibold">{say(GROUPS[group])}</h2>
+          <section key={group} id={`group-${group}`} aria-labelledby={`group-${group}-name`} data-away={ids.some((id) => found.has(id)) ? undefined : ''} className="pb-group">
+            <h2 id={`group-${group}-name`} className="pb-part text-lead font-semibold">{say(GROUPS[group])}</h2>
             {/* Out of sight, not taken away: what was pressed in a specimen stays, and it keeps its width, which a chart is drawn by. */}
             {ids.map((id) => <Part key={id} id={id} shown={found.has(id)} />)}
           </section>

@@ -34,7 +34,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
   },
   guide: {
     left: <p className={GUIDE}><Said words={HOLD} /></p>,
-    empty: <p className={`w-full py-6 text-center ${GUIDE}`}><Said words={['まだ記録がありません。', 'No times yet.']} /></p>,
+    empty: <p className={`w-full py-area text-center ${GUIDE}`}><Said words={['まだ記録がありません。', 'No times yet.']} /></p>,
     status: <StatusLine><Said words={HOLD} /></StatusLine>, 'no-cases': <div className="w-full"><Empty /></div>,
   },
   info: { closed: <InfoTip help="list.pll" />, open: <Bubble /> },
@@ -45,9 +45,9 @@ export const WORDS: Specimens<'words', ReactNode> = {
   chip: { link: <Still><LinkChip href="/oll/OLL-21">OLL 21</LinkChip></Still>, mark: <MarkChip>Stuck</MarkChip>, status: <span className={`${STATUS_TAG} bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200`}>Beta</span> },
   // A tag stands on its figure's corner, so each has one here.
   'value-tag': {
-    best: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="fast" index={0} /></span>,
-    slow: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">4.92<StageTag kind="slow" index={0} /></span>,
-    lg: <span style={{ paddingRight: 68 }} className="relative inline-flex pt-3 text-hero font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-3 text-lead font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
+    best: <span className="relative inline-flex pr-group pt-item font-mono text-read">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-group pt-item font-mono text-read">1.92<StageTag kind="fast" index={0} /></span>,
+    slow: <span className="relative inline-flex pr-group pt-item font-mono text-read">4.92<StageTag kind="slow" index={0} /></span>,
+    lg: <span style={{ paddingRight: 68 }} className="relative inline-flex pt-part text-hero font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-part text-lead font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
   },
   'timer-badge': { hand: <TimerBadge record={{ timer: 'hand' }} />, cube: <TimerBadge record={{ timer: 'cube' }} /> },
   'label-mark': {

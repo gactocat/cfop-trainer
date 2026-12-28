@@ -36,7 +36,7 @@ import type { Specimens } from './parts';
 import { ATTEMPTS, WIDE_ATTEMPTS, CUBE_ATTEMPT, CUBE_SOLVE, DNF_SOLVE, EVALUATION, HAND_ATTEMPT, HAND_SOLVE, PLUS2_SOLVE, REPLAY, STAGES, T_REPLAY } from './sample';
 
 const Judged = ({ children }: { children: ReactNode }) => <StageEvaluationContext.Provider value={EVALUATION}>{children}</StageEvaluationContext.Provider>;
-const List = ({ children }: { children: ReactNode }) => <ol className={`${CARD} w-full max-w-xl px-4 py-1`}><Still>{children}</Still></ol>;
+const List = ({ children }: { children: ReactNode }) => <ol className={`${CARD} w-full max-w-xl px-surface py-pair`}><Still>{children}</Still></ol>;
 const SLOW: CaseSummary[] = [['OLL-53', 14, 3292, 912], ['OLL-18', 16, 3131, 818], ['OLL-27', 46, 1624, 383]].map(([id, count, ms, recognitionMs]) => (
   { id: String(id), count: Number(count), ms: Number(ms), recognitionMs: Number(recognitionMs), executionMs: Number(ms) - Number(recognitionMs) }));
 const SlowCases = () => <CaseRows kind="oll" cases={SLOW} slowest={SLOW[0].ms} label="Slowest" hrefOf={(id) => `/stats/oll/solves?case=${id}`} />;
@@ -113,7 +113,7 @@ function Line() {
     const at = [0, 420, 830, 1240, 2900, 3310, 3700, 4150, 4600].map((start, i) => ({ at: start, end: start + 90, first: i, last: i }));
     return { moves: at, reading: { ms: 4690, moveCount: at.length, tps: 1.9, stops: [{ from: 1330, to: 2900 }], longestGapMs: 1570 } };
   }, []);
-  return <div className="w-full max-w-md space-y-2"><DrillTimeline moves={moves} reading={reading} /><Swatch className="bg-rose-500 dark:bg-rose-400">{say(['止まった所', 'A stop'])}</Swatch></div>;
+  return <div className="w-full max-w-md space-y-item"><DrillTimeline moves={moves} reading={reading} /><Swatch className="bg-rose-500 dark:bg-rose-400">{say(['止まった所', 'A stop'])}</Swatch></div>;
 }
 
 function Labelled() {
@@ -140,8 +140,8 @@ export const RECORDS: Specimens<'records', ReactNode> = {
     practice: <List><TimeRow attempt={HAND_ATTEMPT} named={false} href="/pll/T" practice="pll" /></List>, 'practice-cube': <List><TimeRow attempt={CUBE_ATTEMPT} named href="/pll/T" practice="pll" /></List>,
   },
   'case-rows': {
-    wide: <div className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>,
-    narrow: <div className={`${CARD} w-[16.5rem] p-3`}><Still><SlowCases /></Still></div>,
+    wide: <div className={`${CARD} w-full max-w-xl p-surface`}><Still><SlowCases /></Still></div>,
+    narrow: <div className={`${CARD} w-[16.5rem] p-surface`}><Still><SlowCases /></Still></div>,
   },
   'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },

@@ -87,7 +87,7 @@ function Frame({ rect, name, dashed = false }: { rect: Rect; name?: string; dash
     <div className={`pointer-events-none absolute rounded-mark border-2 border-sky-500 bg-sky-500/10 dark:border-sky-400 ${dashed ? 'border-dashed' : ''}`}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
       {name && (
-        <span className={`absolute left-0 max-w-64 truncate rounded-mark bg-sky-600 px-1 font-mono text-note leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
+        <span className={`absolute left-0 max-w-64 truncate rounded-mark bg-sky-600 px-pair font-mono text-note leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
           {name}
         </span>
       )}
@@ -260,14 +260,14 @@ export default function DevNoteLayer() {
           {drag && <Frame rect={drag} dashed />}
           {draft && (
             <form aria-label={t('devMode.note')} onSubmit={save} onPointerDown={(event) => event.stopPropagation()}
-              className={`${CARD} fixed cursor-auto p-2.5 text-body shadow-xl select-text`} style={boxPlace(draft.target.rect)}>
+              className={`${CARD} fixed cursor-auto p-surface text-body shadow-xl select-text`} style={boxPlace(draft.target.rect)}>
               <textarea autoFocus rows={3} value={comment} maxLength={COMMENT_MAX} aria-label={t('devMode.comment')}
                 placeholder={t('devMode.comment')} className={TEXTAREA} disabled={saving}
                 onChange={(event) => { setComment(event.target.value); setFailed(false); }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void save();
                 }} />
-              <div className="mt-2 flex items-center justify-end gap-2">
+              <div className="mt-item flex items-center justify-end gap-item">
                 <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
                 <button type="button" onClick={stop} className={buttonClass('secondary')}>{t('common.cancel')}</button>
                 <button type="submit" disabled={!comment.trim() || saving} className={buttonClass('primary')}>{t('common.save')}</button>

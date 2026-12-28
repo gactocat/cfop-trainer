@@ -23,7 +23,7 @@ const Sticker = ({ colour }: { colour: StickerColour }) => <span className="size
 const Size = ({ className }: { className: string }) => <span className={className}>あア Aa 12.34</span>;
 const Corner = ({ className }: { className: string }) => <span className={`h-12 w-20 border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
 const Height = ({ className }: { className: string }) => <span className={`w-16 rounded-control border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
-const Gap = ({ px }: { px: number }) => <span className="h-7 rounded-mark bg-zinc-300 dark:bg-zinc-600" style={{ width: px }} />;
+const Gap = ({ className }: { className: string }) => <span className={`flex ${className}`}>{[0, 1].map((i) => <span key={i} className="h-7 w-8 rounded-mark bg-zinc-300 dark:bg-zinc-600" />)}</span>;
 const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-control border border-zinc-200 text-body dark:border-zinc-800">{children}</span>;
 
 /** The mark's height, which the name beside it follows. */
@@ -53,7 +53,7 @@ export const BASICS: Specimens<'basics', ReactNode> = {
     mark: <Corner className="rounded-mark" />, control: <Corner className="rounded-control" />, surface: <Corner className="rounded-surface" />, full: <Corner className="rounded-full" />,
   },
   height: { control: <Height className="h-control" />, row: <Height className="h-row" /> },
-  spacing: { '6px': <Gap px={6} />, '8px': <Gap px={8} />, '12px': <Gap px={12} />, '16px': <Gap px={16} />, '24px': <Gap px={24} />, '32px': <Gap px={32} /> },
+  spacing: { pair: <Gap className="gap-pair" />, item: <Gap className="gap-item" />, part: <Gap className="gap-part" />, area: <Gap className="gap-area" />, group: <Gap className="gap-group" /> },
   icon: {
     close: <Drawn><CloseIcon /></Drawn>, edit: <Drawn><EditIcon /></Drawn>, delete: <Drawn><DeleteIcon /></Drawn>, 'star-off': <Drawn><StarIcon filled={false} /></Drawn>, 'star-on': <Drawn><StarIcon filled /></Drawn>,
     copy: <Drawn><CopyIcon /></Drawn>, gear: <Drawn><GearIcon /></Drawn>, chevron: <Drawn><ChevronIcon /></Drawn>, previous: <Drawn><NeighbourIcon side="previous" /></Drawn>, next: <Drawn><NeighbourIcon side="next" /></Drawn>,
@@ -62,8 +62,8 @@ export const BASICS: Specimens<'basics', ReactNode> = {
     'smart-cube': <Drawn><SmartCubeIcon /></Drawn>, drills: <Drawn>{SECTION_ICON.drills}</Drawn>, stats: <Drawn><StatsIcon /></Drawn>, records: <Drawn><RecordsIcon /></Drawn>, book: <Drawn>{BOOK_ICON}</Drawn>, slip: <Drawn><SlipIcon /></Drawn>,
   },
   brand: {
-    header: <span className="flex items-center gap-2" style={height(36)}><Logo /><BrandStack label="CFOP Trainer" /></span>,
-    home: <span className="flex items-center gap-4" style={height(68)}><Logo /><BrandStack label="CFOP Trainer" /></span>,
+    header: <span className="flex items-center gap-item" style={height(36)}><Logo /><BrandStack label="CFOP Trainer" /></span>,
+    home: <span className="flex items-center gap-area" style={height(68)}><Logo /><BrandStack label="CFOP Trainer" /></span>,
   },
   loader: {
     small: <Loader className="size-4" />, normal: <Loader />, area: <div className="w-full rounded-surface border border-dashed border-zinc-300 dark:border-zinc-700"><LoaderArea className="h-20" /></div>,

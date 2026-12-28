@@ -81,8 +81,8 @@ function RecognitionCount({ since }: { since: number }) {
 /** The case screen's controls: the smart cube (connect, or its battery) and the practice's settings. */
 function PracticeToolbar({ practice, scope }: { practice: TrainerPractice; scope: PracticeScope }) {
   return (
-    <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-      <span className="mr-1"><CubeConnection /></span>
+    <div data-ui="PracticeToolbar" className="flex shrink-0 flex-wrap items-center justify-end gap-pair">
+      <span className="mr-pair"><CubeConnection /></span>
       <PracticeSettingsButton practice={practice} scope={scope} className={iconButtonClass()} />
     </div>
   );
@@ -117,8 +117,8 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
     </span>
   );
   return (
-    <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-3">
-      <div className="flex items-center gap-2">
+    <div data-ui="PracticeResult.actions" className="flex flex-col items-center gap-part">
+      <div className="flex items-center gap-item">
         {!single && <button type="button" onClick={onRetry} className={buttonClass('secondary')}>{t('solve.result.retry')}</button>}
         {strip ? (
           <StripPortal primary>
@@ -130,12 +130,12 @@ function ResultActions({ caseStats, single, autoNext, onRetry, onNext }: {
         ) : (
           <button type="button" onClick={onNext} className={`${buttonClass('primary')} overflow-hidden`}>
             {nextLabel}
-            <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+            <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             {autoLine}
           </button>
         )}
       </div>
-      <div className="flex h-7 items-center gap-3 text-read" aria-live="polite">
+      <div className="flex h-7 items-center gap-part text-read" aria-live="polite">
         {caseStats && <span className="font-mono text-note text-faint">{caseStats}</span>}
       </div>
     </div>
@@ -170,9 +170,9 @@ function RoundDone({ results, listHref, onRestart }: {
   const up = useUpLink(listHref);
   const strip = useSideStrip();
   return (
-    <div data-ui="RoundDone" className="flex w-full flex-col items-center gap-5 py-4 text-center">
+    <div data-ui="RoundDone" className="flex w-full flex-col items-center gap-area py-area text-center">
       <SessionStats results={results} heading={false} />
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-item">
         <Link href={listHref} onClick={up} className={buttonClass('secondary')}>{t('practice.round.toList')}</Link>
         {/* Focused, so Space or Enter deals the next round; at the side strip's foot as an icon when there is one. */}
         {strip ? (
@@ -352,7 +352,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
   // The other end of the controls' row: where a round is, as wide from its
   // first case to its last, and what a random practice deals from.
   const lead = (
-    <div className="flex h-8 min-w-0 items-center gap-2.5">
+    <div className="flex h-8 min-w-0 items-center gap-item">
       {progress && <span className="shrink-0 text-read font-medium tabular-nums text-faint" style={{ minWidth: `${(progress.length - progress.indexOf('/') - 1) * 2 + 0.5}ch` }}>{progress}</span>}
       {mounted && scope === 'random' && <PractisedLabel practice={practice} some={some} />}
     </div>
@@ -363,7 +363,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         {header}
         <SolveFrame label={t('practice.screen.case')} cube={null} cubeSize="hidden"
           head={<ScrambleHead toolbar={toolbar} lead={lead} scramble={undefined} tokens={[]} done={null} />}
-          tail={<div className="py-16 text-center">{empty}</div>} />
+          tail={<div className="py-group text-center">{empty}</div>} />
       </>
     );
   }
@@ -411,7 +411,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
         <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={cube} cubeSize="hidden"
           head={results[0] ? <PracticeResultView practice={practice} holding={holding} result={results[0]} actions={actions} pb={latestPb !== null}
             corner={<ResultCorner result={results[0]} practice={practice} holding={holding} pb={latestPb} />} />
-            : <div className="flex w-full flex-col items-center gap-5"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
+            : <div className="flex w-full flex-col items-center gap-area"><DigitsArea under={null}><TimerDigits ms={elapsed * 1000} /></DigitsArea>{actions}</div>} />
       </>
     );
   }

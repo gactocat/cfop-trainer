@@ -26,17 +26,17 @@ const STAGES_ICON = <Icon><path d="M4 7h16M4 12h11M4 17h6" /></Icon>;
 const pct = (share: number) => (share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`);
 
 /** A loader in a figure's place while it is worked out (the fewest moves), as tall as the value. */
-const Waiting = () => <Loader className="my-0.5 size-4 text-[#43bd89]" />;
+const Waiting = () => <Loader className="my-pair size-4 text-[#43bd89]" />;
 
 /** A part of the stages (the cross, F2L, OLL...) as a card, its stage's colour before its name. */
 function StageCard({ title, mark, children, ui }: { title: ReactNode; mark: Parameters<typeof StageMark>[0]['stage']; children: ReactNode; ui: string }) {
   return (
-    <section data-ui={ui} className={`${CARD} p-3`}>
-      <h3 lang="en" className="mb-2.5 flex items-center gap-1.5 text-read font-semibold text-body">
+    <section data-ui={ui} className={`${CARD} p-surface`}>
+      <h3 lang="en" className="mb-part flex items-center gap-pair text-read font-semibold text-body">
         <StageMark stage={mark} />
         {title}
       </h3>
-      <div className="space-y-3">{children}</div>
+      <div className="space-y-part">{children}</div>
     </section>
   );
 }
@@ -52,7 +52,7 @@ function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly 
     <div data-ui="StatsStages.cases">
       <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })} />
       {cases.length > LISTED && (
-        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'row')} mt-2 w-full`}>
+        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'row')} mt-item w-full`}>
           {t('stats.cases.all', { count: cases.length })}
         </Link>
       )}
@@ -77,7 +77,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
   return (
     <div ref={fit} className={BOX}>
       <div data-ui="StatsStages.table" role="table" aria-label={t('solve.stage.section')} className={TABLE}>
-        <div role="row" className={`${ROW} -mx-2 border-b border-zinc-200 px-2 pb-1 dark:border-zinc-800`}>
+        <div role="row" className={`${ROW} -mx-item border-b border-zinc-200 px-item pb-pair dark:border-zinc-800`}>
           <span role="columnheader" className="col-span-2"><span className="sr-only">{t('solve.stage.title')}</span></span>
           <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
@@ -93,7 +93,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
               s.skips > 0 && `${t('solve.stage.skip')} ${pct(s.skips / s.count)}`,
             ].filter(Boolean).join(' · ');
             return (
-              <div key={s.stage} role="row" className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-body`}>
+              <div key={s.stage} role="row" className={`${ROW} relative -mx-item min-h-10 px-item py-pair text-body`}>
                 <StageMark stage={s.stage} tall className="absolute inset-y-1.5 left-0" />
                 <span role="rowheader" className={`col-span-2 grid grid-cols-subgrid items-center ${NAME}`}>
                   <span className={NAME_ROOM}>{t(STAGE_LABEL[s.stage])}</span>
@@ -124,8 +124,8 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
   const points = useMemo(() => windowed(recognitionSeries(solves, period), period, today), [solves, period, today]);
   if (points.length === 0) return null;
   return (
-    <section data-ui="StatsStages.recog" className={`${CARD} p-3`}>
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+    <section data-ui="StatsStages.recog" className={`${CARD} p-surface`}>
+      <div className="mb-part flex flex-wrap items-center justify-between gap-item">
         <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
         <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
       </div>
@@ -174,12 +174,12 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   return (
     <Panel title={t('solve.stage.section')} info="stats.stages" icon={STAGES_ICON} className={`min-w-0 ${className}`}
       action={ranges.length > 1 && <Segmented label={t('stats.range')} value={range} onChange={setRange} options={ranges} />}>
-      <div data-ui="StatsStages" className="grid gap-4 lg:grid-cols-2 lg:gap-x-5">
-        <div className="min-w-0 space-y-4">
+      <div data-ui="StatsStages" className="grid gap-area lg:grid-cols-2">
+        <div className="min-w-0 space-y-area">
           <Figures fill>{figures}</Figures>
           {stats.stages.length > 1 && (
-            <div className="flex h-5 items-center gap-3">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex h-5 items-center gap-part">
+              <div className="flex min-w-0 flex-1 flex-col gap-pair">
                 {bars.map((bar) => <StageBar key={bar[0].stage} stages={bar} className="!h-2" />)}
               </div>
               {stats.recognitionPct !== null && (
@@ -191,13 +191,13 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           )}
           {stats.stages.length > 1 && <MeansTable stats={stats} />}
         </div>
-        <div className="min-w-0 space-y-4 empty:hidden">
+        <div className="min-w-0 space-y-area empty:hidden">
           {stats.recognitionPct !== null && <RecogTrend solves={timed} />}
           {stats.cross && (
             <StageCard ui="StatsStages.cross" title={t('solve.stage.cross')} mark="cross">
-              <div className="flex flex-wrap gap-x-3 gap-y-1">
+              <div className="flex flex-wrap gap-x-part gap-y-pair">
                 {stats.cross.colours.map(({ colour, share }) => (
-                  <span key={colour} className="inline-flex items-center gap-1.5 font-mono text-note tabular-nums text-body">
+                  <span key={colour} className="inline-flex items-center gap-pair font-mono text-note tabular-nums text-body">
                     <CrossColourMark colour={colour} />{pct(share)}
                   </span>
                 ))}
@@ -213,7 +213,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
           )}
         </div>
         {/* The kinds with cases: side by side where each has the room for its rows, else one under the other. */}
-        <div className="grid gap-4 empty:hidden lg:col-span-2 lg:grid-cols-3">
+        <div className="grid gap-area empty:hidden lg:col-span-2 lg:grid-cols-3">
           {stats.f2l && (
             <StageCard ui="StatsStages.f2l" title="F2L" mark="f2l1">
               <Figures fill>

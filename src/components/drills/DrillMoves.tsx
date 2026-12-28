@@ -44,12 +44,12 @@ export function DrillMoves({ parts, colours, sceneOf }: {
   }, [shown]);
   return (
     <div className="w-full">
-      <ol data-ui="DrillMoves" className="grid w-full grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2.5 sm:gap-x-5 sm:gap-y-3">
+      <ol data-ui="DrillMoves" className="grid w-full grid-cols-[max-content_minmax(0,1fr)] gap-x-part gap-y-item">
         {parts.map((part) => (
           <li key={part.stage} data-ui="DrillMoves.pair" data-stage={part.stage} className="col-span-full grid grid-cols-subgrid">
             <PairName part={part} colours={colours} />
             {part.items.length === 0 ? <span className="flex h-5 items-center sm:h-6"><MarkChip>{t('solve.stage.skip')}</MarkChip></span> : (
-              <span translate="no" className="flex min-w-0 flex-wrap items-start gap-x-0.5 gap-y-1.5 sm:gap-x-1.5">
+              <span translate="no" className="flex min-w-0 flex-wrap items-start gap-x-pair gap-y-item">
                 {part.items.map((item, i) => (item.kind === 'stop'
                   ? <Stop key={i} ms={item.ms} open={open === item.before} controls={id} onPress={sceneOf && (() => setOpen(open === item.before ? null : item.before))} />
                   : <Item key={i} item={item} />))}
@@ -61,8 +61,8 @@ export function DrillMoves({ parts, colours, sceneOf }: {
       {/* Under all the rows, not between them, so no stop moves as one is opened, changed or closed. */}
       <div id={id} role="region" aria-live="polite" aria-label={t('drills.lookahead.stop.cube')} hidden={!shown}>
         {scene && part && stop?.kind === 'stop' && (
-          <div ref={box} data-ui="DrillMoves.scene" className="mt-4 scroll-my-4 rounded-surface bg-surface-inset p-3 sm:p-4">
-            <p translate="no" className="mb-2 flex items-center justify-center gap-2.5">
+          <div ref={box} data-ui="DrillMoves.scene" className="mt-area scroll-my-4 rounded-surface bg-surface-inset p-surface">
+            <p translate="no" className="mb-item flex items-center justify-center gap-item">
               <PairName part={part} colours={colours} />
               <span className={STOP}>{formatSolveTime(stop.ms)}s</span>
             </p>
@@ -86,7 +86,7 @@ function PairName({ part, colours }: { part: DrillPart; colours: StageColours })
 }
 
 /** A stop's seconds on the line's shade. */
-const STOP = `inline-flex h-[18px] items-center rounded-full bg-rose-500/15 px-1.5 font-mono text-note font-semibold tabular-nums dark:bg-rose-400/20 ${ERROR_TEXT}`;
+const STOP = `inline-flex h-[18px] items-center rounded-full bg-rose-500/15 px-pair font-mono text-note font-semibold tabular-nums dark:bg-rose-400/20 ${ERROR_TEXT}`;
 
 /** A stop among the moves: a button that shows its cube, told by its chevron, turned up while it does. */
 function Stop({ ms, open, controls, onPress }: { ms: number; open: boolean; controls: string; onPress: (() => void) | null }) {
@@ -101,7 +101,7 @@ function Stop({ ms, open, controls, onPress }: { ms: number; open: boolean; cont
         // A press by pointer leaves no focus behind, so Space goes on to the next attempt as before.
         if (event.detail > 0) event.currentTarget.blur();
       }}
-      className={`${STOP} ${TOUCH_TARGET} gap-0.5 transition-colors hover:bg-rose-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-rose-400/30 ${open ? 'ring-2 ring-inset ring-rose-500 dark:ring-rose-400' : ''}`}>
+      className={`${STOP} ${TOUCH_TARGET} gap-pair transition-colors hover:bg-rose-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-rose-400/30 ${open ? 'ring-2 ring-inset ring-rose-500 dark:ring-rose-400' : ''}`}>
       {text}
       <ChevronIcon className={`size-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? '-rotate-90' : 'rotate-90'}`} />
     </button>
@@ -112,7 +112,7 @@ function Item({ item }: { item: Exclude<DrillItem, { kind: 'stop' }> }) {
   const { t } = useT();
   if (item.kind === 'missed') {
     const label = t('drills.lookahead.legend.missed');
-    return <span data-ui="DrillMoves.missed" role="img" aria-label={label} title={label} className={`mx-0.5 h-5 w-0.5 sm:mx-1 sm:h-6 ${MISSED_BEAT}`} />;
+    return <span data-ui="DrillMoves.missed" role="img" aria-label={label} title={label} className={`h-5 w-0.5 sm:h-6 ${MISSED_BEAT}`} />;
   }
   const off = item.onBeat === false;
   return (

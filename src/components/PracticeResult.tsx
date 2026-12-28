@@ -229,7 +229,7 @@ function PlayButton({ player }: { player: Player }) {
   return (
     <button type="button" data-ui="PracticeResult.play" onClick={player.toggle} aria-label={label} title={label}
       className={`${PLAY_BUTTON} ${player.invite ? 'replay-invite' : ''}`}>
-      {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
+      {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="translate-x-px size-5" />}
     </button>
   );
 }
@@ -242,7 +242,7 @@ function Controls({ player }: { player: Player }) {
     <button type="button" onClick={() => player.go(to)} disabled={disabled} aria-label={name} title={name} className={iconButtonClass()}>{icon}</button>
   );
   return (
-    <div data-ui="PracticeResult.controls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
+    <div data-ui="PracticeResult.controls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-part">
       <ReplaySpeedControl speed={player.speed} setSpeed={player.setSpeed} className="justify-self-start" />
       <StepButtons step={step} last={last} go={player.go} quiet gap={REPLAY_STEP_GAP}
         before={end(0, step === 0, t('solve.steps.first'), <SkipIcon className="size-4 rotate-180" />)}
@@ -319,15 +319,15 @@ export interface PracticeResultViewProps {
 function ResultHead({ lead, corner, nav, className = '' }: { lead?: ReactNode; corner?: ReactNode; nav?: ReactNode; className?: string }) {
   if (!lead && !corner) return null;
   const row = (
-    <div data-ui="PracticeResult.head" className={`flex min-h-control items-center justify-between gap-2 ${nav ? '' : `-mx-1 -mt-1 -mb-1 self-stretch sm:-mx-2 sm:-mt-2 ${className}`}`}>
+    <div data-ui="PracticeResult.head" className={`flex min-h-control items-center justify-between gap-item ${nav ? '' : `-mx-pair -mt-pair -mb-pair self-stretch ${className}`}`}>
       {lead ?? <span />}
       {corner}
     </div>
   );
   if (!nav) return row;
   return (
-    <div className={`-mx-1 -mt-1 -mb-1 flex flex-col gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${className}`}>
-      <div className="-mx-1.5 -mt-1">{nav}</div>
+    <div className={`-mx-pair -mt-pair -mb-pair flex flex-col gap-part self-stretch ${className}`}>
+      <div className="-mx-pair -mt-pair">{nav}</div>
       {row}
     </div>
   );
@@ -403,26 +403,26 @@ function ResultBody({ practice, holding, result, replay, actions, lead, corner, 
   const player = usePlayer(replay);
   const h = result.cube?.holding ?? holding;
   return (
-    <div data-ui="PracticeResult" className="mx-auto flex w-full flex-col items-center gap-5 self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-12">
+    <div data-ui="PracticeResult" className="mx-auto flex w-full flex-col items-center gap-area self-center wide:grid wide:max-w-4xl wide:grid-cols-2 wide:items-center wide:gap-x-group">
       <ResultHead lead={lead} corner={corner} nav={nav} className="wide:col-span-2" />
-      <div className="flex w-full flex-col items-center gap-5">
+      <div className="flex w-full flex-col items-center gap-area">
         <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-part">
             <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
             <div className="min-w-0 flex-1">
               <CaseName name={result.name} />
               {/* A smart cube's timeline has the moves made in order, the one the cube is at lit; without one, it is lit here. */}
-              <AlgorithmMoves player={player} follow={!replay.timed} className="mt-1" />
+              <AlgorithmMoves player={player} follow={!replay.timed} className="mt-pair" />
             </div>
           </div>
         </Panel>
-        <div className="flex w-full flex-col items-center gap-3">
+        <div className="flex w-full flex-col items-center gap-part">
           <PlayerCube player={player} practice={practice} holding={h} onTap={player.toggle} className={CUBE} />
           {replay.timed ? <PracticeRuns player={player} practice={practice} /> : <Timeline player={player} practice={practice} />}
           <Controls player={player} />
         </div>
       </div>
-      <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-5">
+      <div data-ui="PracticeResult.time" className="flex w-full flex-col items-center gap-area">
         <BigTime player={player} ms={result.seconds * 1000} pb={pb ?? false} />
         <ResultFigures result={result} />
         {actions}
@@ -436,14 +436,14 @@ function PlainResult({ practice, holding, result, actions, lead, corner, pb, nav
   const { t } = useT();
   const h = result.cube?.holding ?? holding;
   return (
-    <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-5 self-center">
+    <div data-ui="PracticeResult" className="mx-auto flex w-full max-w-md flex-col items-center gap-area self-center">
       <ResultHead lead={lead} corner={corner} nav={nav} />
       <Panel title={t('practice.result.algorithm')} icon={ALGORITHM_ICON} className="w-full">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-part">
           <CaseFigure practice={practice} holding={h} solution={result.solution} className="size-14" />
           <div className="min-w-0 flex-1">
             <CaseName name={result.name} />
-            <p translate="no" className="mt-1 font-mono text-note leading-5 break-words text-faint">{result.solution}</p>
+            <p translate="no" className="mt-pair font-mono text-note leading-5 break-words text-faint">{result.solution}</p>
           </div>
         </div>
       </Panel>

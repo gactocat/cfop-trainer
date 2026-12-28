@@ -321,12 +321,12 @@ function ShareDialogButton({ subject, className }: { subject: ShareSubject; clas
         {t('solve.share')}
       </button>
       <span role="status" data-ui="SolveShare.note"
-        className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-control bg-zinc-800 px-2 py-1 text-note leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
+        className={`pointer-events-none absolute top-full right-0 z-10 mt-pair w-max max-w-56 rounded-control bg-zinc-800 px-item py-pair text-note leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
         {note ? t(note) : ''}
       </span>
       {choosing && (
         <AppModal title={t('solve.share.title')} onClose={close}>
-          <div data-ui="SolveShare.choice" className="flex flex-col gap-2">
+          <div data-ui="SolveShare.choice" className="flex flex-col gap-item">
             {/* A link, not a button: a tap on one is what hands x.com to X's app (a universal / app link). */}
             <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.short ?? choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
               className={`${buttonClass('secondary', 'row')} w-full justify-start`}>

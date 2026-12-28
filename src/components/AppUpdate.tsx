@@ -37,9 +37,9 @@ function UpdateRequired() {
     <dialog ref={dialog} tabIndex={-1} data-ui="AppUpdate.required" aria-labelledby="app-update-title" data-app-overlay
       onCancel={(event) => event.preventDefault()}
       className="m-0 h-dvh max-h-none outline-none w-screen max-w-none bg-zinc-50 p-0 text-body backdrop:bg-zinc-50 dark:bg-zinc-950 dark:backdrop:bg-zinc-950">
-      <div className="flex h-full flex-col items-center justify-center gap-5 px-[max(1.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
+      <div className="flex h-full flex-col items-center justify-center gap-area px-[max(var(--spacing-area),env(safe-area-inset-left),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
         <Image src="/logo.svg" alt="" width={72} height={71} className="h-[71px] w-auto" />
-        <div className="max-w-sm space-y-2">
+        <div className="max-w-sm space-y-item">
           <h1 id="app-update-title" className="text-lead font-semibold">{t('update.required.title')}</h1>
           <p className="text-read text-secondary">{t('update.required.body')}</p>
         </div>
@@ -56,7 +56,7 @@ function UpdateAvailable({ version }: { version: string }) {
   return (
     <AppModal title={t('update.available.title')} onClose={dismissUpdate}>
       <p data-ui="AppUpdate.available" className="text-read text-secondary">{t('update.available.body', { version })}</p>
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-area flex justify-end gap-item">
         <button type="button" className={buttonClass('secondary')} onClick={dismissUpdate}>{t('update.later')}</button>
         <button type="button" className={buttonClass('primary')} onClick={openAppStore}>{t('update.openStore')}</button>
       </div>

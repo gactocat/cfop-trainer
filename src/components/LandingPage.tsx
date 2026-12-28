@@ -63,7 +63,7 @@ function Cube({ stage }: { stage: HomeEntryArt }) {
 // case count. Full Solve takes the whole row of its group, in the same
 // colours as the others. Only the cube and the name: no text or arrows. On the section's panel the tile's
 // own border is faint, so the panel's outline is the one that reads.
-const TILE = 'press-shrink flex h-32 flex-col items-center justify-center gap-2 rounded-surface border border-zinc-200/60 bg-white px-2 transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 sm:gap-3 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
+const TILE = 'press-shrink flex h-32 flex-col items-center justify-center gap-item rounded-surface border border-zinc-200/60 bg-white px-item transition-colors hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:h-40 dark:border-zinc-800/80 dark:bg-zinc-900 dark:hover:border-emerald-500';
 
 /** A way into the app on the top page: a cube with its stage lit over its name. */
 export function HomeTile({ entry }: { entry: HomeEntry }) {
@@ -86,7 +86,7 @@ export function HomeTile({ entry }: { entry: HomeEntry }) {
 
 function Tiles({ entries }: { entries: readonly HomeEntry[] }) {
   return (
-    <div className={`grid ${entries.length === 2 ? 'grid-cols-2' : entries.length === 1 ? 'grid-cols-1' : 'grid-cols-3'} gap-2 sm:gap-3`}>
+    <div className={`grid ${entries.length === 2 ? 'grid-cols-2' : entries.length === 1 ? 'grid-cols-1' : 'grid-cols-3'} gap-item`}>
       {entries.map((entry) => <HomeTile key={entry.id} entry={entry} />)}
     </div>
   );
@@ -101,7 +101,7 @@ function DrillRows({ entries }: { entries: readonly HomeEntry[] }) {
     // Rows of four or more wrap three to a line.
     .flatMap((row) => Array.from({ length: Math.ceil(row.length / 3) }, (_, i) => row.slice(i * 3, i * 3 + 3)));
   return (
-    <div className="space-y-2 sm:space-y-3">
+    <div className="space-y-item">
       <DrillAdvice drills={entries} />
       {rows.map((row) => <Tiles key={row[0].id} entries={row} />)}
     </div>
@@ -131,10 +131,10 @@ export function LandingPage() {
   // A group still being tried out shows only in developer mode (never in the prerendered page).
   const { active: devMode } = useDevMode();
   return (
-    <div data-ui="LandingPage" className="mx-auto max-w-4xl space-y-4 pb-6 sm:space-y-6 sm:pb-10">
-      <div className="flex justify-center pt-2 pb-2 sm:pt-6 sm:pb-4">
+    <div data-ui="LandingPage" className="mx-auto max-w-4xl space-y-area">
+      <div className="flex justify-center pt-item pb-item">
         {/* The icon and the name on two lines, as tall as the icon (--h). */}
-        <h1 className="flex items-center gap-3 [--h:52px] sm:gap-4 sm:[--h:68px]">
+        <h1 className="flex items-center gap-part [--h:52px] sm:gap-area sm:[--h:68px]">
           <Image src="/logo.svg" alt="" width={100} height={98} preload className="h-[var(--h)] w-auto shrink-0" />
           <BrandStack label={`${t('landing.brandName')} ${t('landing.brandDescriptor')}`} />
         </h1>

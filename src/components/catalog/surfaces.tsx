@@ -19,7 +19,7 @@ import { usePickingSample } from './picking';
 
 const Said = ({ words }: { words: Say }) => useSay()(words);
 const CONTENT: Say = ['ここに中身が入る。', 'What it holds goes here.'];
-const Content = () => <div className={`${CARD} px-3 py-2 text-read`}><Said words={CONTENT} /></div>;
+const Content = () => <div className={`${CARD} px-surface py-surface text-read`}><Said words={CONTENT} /></div>;
 const TIMER: Say = ['タイマー', 'Timer'];
 
 function SwitchRow() {
@@ -47,9 +47,9 @@ function DialogSample({ kind }: { kind: 'normal' | 'roomy' | 'wide' }) {
       <button type="button" onClick={() => setOpen(true)} className={buttonClass('secondary')}>{say(['開く', 'Open'])}</button>
       {open && (
         <AppModal title={say(['設定', 'Settings'])} wide={kind === 'wide'} roomy={kind === 'roomy'} onClose={() => setOpen(false)}>
-          <div className="space-y-4">
+          <div className="space-y-area">
             <SettingsGroup><SwitchRow /><ChoiceRow /></SettingsGroup>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-item">
               <button type="button" onClick={() => setOpen(false)} className={buttonClass('plain')}>{say(['キャンセル', 'Cancel'])}</button>
               <button type="button" onClick={() => setOpen(false)} className={buttonClass('primary')}>{say(['保存', 'Save'])}</button>
             </div>
@@ -60,9 +60,9 @@ function DialogSample({ kind }: { kind: 'normal' | 'roomy' | 'wide' }) {
   );
 }
 
-const ToolsSample = ({ view }: { view: string }) => <div className="w-full pt-2"><Still><ListTools practice="pll" total={PLL_IDS.length} picking={usePickingSample(view)} /></Still></div>;
-// In a list the bar goes over the space above it (its own -mt-6); here that space is this padding.
-const BarSample = ({ view }: { view: string }) => <Unfocused><div className="px-1 pt-6"><LabelPickingBar practice="pll" total={PLL_IDS.length} picking={usePickingSample(view, true)} /></div></Unfocused>;
+const ToolsSample = ({ view }: { view: string }) => <div className="w-full pt-item"><Still><ListTools practice="pll" total={PLL_IDS.length} picking={usePickingSample(view)} /></Still></div>;
+// In a list the bar goes over the space above it (its own -mt-area); here that space is this padding.
+const BarSample = ({ view }: { view: string }) => <Unfocused><div className="px-pair pt-area"><LabelPickingBar practice="pll" total={PLL_IDS.length} picking={usePickingSample(view, true)} /></div></Unfocused>;
 
 const entries = HOME_GROUPS.flatMap((group) => group.entries) as readonly HomeEntry[];
 const tile = (wide: boolean, art: string) => entries.find((entry) => (wide ? entry.wide : !entry.wide && entry.art === art))!;
@@ -77,7 +77,7 @@ export const SURFACES: Specimens<'surfaces', ReactNode> = {
     aside: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} aside={<span className={LABEL}>12 / 50</span>} className="w-full max-w-md"><Content /></Panel>,
   },
   card: {
-    normal: <div className={`${CARD} w-full max-w-md p-4 text-read`}><Said words={CONTENT} /></div>,
+    normal: <div className={`${CARD} w-full max-w-md p-surface text-read`}><Said words={CONTENT} /></div>,
     'in-panel': <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} className="w-full max-w-md"><Content /></Panel>,
   },
   settings: {

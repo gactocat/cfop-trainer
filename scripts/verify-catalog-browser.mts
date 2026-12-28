@@ -290,7 +290,8 @@ async function run(type: BrowserType) {
               // As wide as on the session's own page, 16 px from each edge.
               box.style.width = `${wide}px`;
               box.style.maxWidth = 'none';
-              const inner = box.getBoundingClientRect(), wrongs: string[] = [];
+              const inner = box.getBoundingClientRect(), room = parseFloat(getComputedStyle(box).paddingLeft), wrongs: string[] = [];
+              if (!(room >= 8)) wrongs.push(`the card's padding is ${room} px`);
               let count = 0;
               for (const row of box.querySelectorAll('tr')) {
                 let before = -Infinity;
@@ -314,7 +315,7 @@ async function run(type: BrowserType) {
                   }
                   const said = cell.innerText.replace(/\s+/g, ' ');
                   if (left - before < 6) wrongs.push(`${said} is ${(left - before).toFixed(1)} px from the one before`);
-                  if (left < inner.left + 16 || right > inner.right - 16) wrongs.push(`${said} is out of the card's padding`);
+                  if (left < inner.left + room || right > inner.right - room) wrongs.push(`${said} is out of the card's padding`);
                   before = right;
                 }
               }

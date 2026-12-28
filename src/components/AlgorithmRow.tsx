@@ -62,8 +62,8 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
   const moves = tokens ? <Tokens tokens={tokens} done={progress.step} /> : written;
 
   return (
-    <li data-ui="AlgorithmRow" className="px-2 py-2 sm:px-3">
-      <div className="flex items-start gap-2">
+    <li data-ui="AlgorithmRow" className="px-item py-item sm:px-part">
+      <div className="flex items-start gap-item">
         {record.isStarred ? (
           <span role="img" aria-label={t(STARRED[practice])} title={t(STARRED[practice])}
             className="inline-flex size-control shrink-0 items-center justify-center text-amber-500 dark:text-amber-400">
@@ -77,7 +77,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
         )}
 
         {editing ? (
-          <div className="min-w-0 flex-1 py-0.5">{editForm(record, () => setEditing(false))}</div>
+          <div className="min-w-0 flex-1">{editForm(record, () => setEditing(false))}</div>
         ) : (
           // The moves run on into their time, and what is done with them floats to the end of the last line, or goes under
           // it where there is no room, so the icons are a finger apart and the moves have the row's width.
@@ -85,20 +85,20 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
             <p data-ui="AlgorithmRow.moves" translate="no" className="inline font-mono break-words text-body">
               {aufDisplay === 'cube' ? (
                 <>
-                  {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
+                  {record.auf !== 'U0' && <MarkChip className="mr-item align-[1px]">{record.auf}</MarkChip>}
                   {moves}
                 </>
               ) : moves}
             </p>
             {timed && (
               // The best time, as text: no fill, so it does not look like a button.
-              <p title={t('common.best')} className="ml-3 inline-block font-mono text-note font-semibold tabular-nums text-body">
-                <StopwatchIcon className="mr-1 inline size-3.5 align-[-2px] text-faint" />
+              <p title={t('common.best')} className="ml-part inline-block font-mono text-note font-semibold tabular-nums text-body">
+                <StopwatchIcon className="mr-pair inline size-3.5 align-[-2px] text-faint" />
                 <span className="sr-only">{t('common.best')} </span>
                 {formatSeconds(best)}
               </p>
             )}
-            <div className="float-right -my-0.5 ml-2 flex items-center gap-3">
+            <div className="float-right -my-0.5 ml-item flex items-center gap-part">
               <button type="button" data-ui="AlgorithmRow.play" onClick={onPlay} aria-pressed={playing}
                 // Play shows the 3D cube: its code starts loading as the press begins.
                 onPointerDown={playing ? undefined : warmCube3D}

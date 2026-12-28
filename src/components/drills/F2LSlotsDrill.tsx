@@ -143,7 +143,7 @@ function SlotsScreens() {
     const last = done;
     const nextLabel = t(last ? 'drills.slots.toSummary' : 'trainer.noScramble.next');
     return (
-      <div data-ui="SlotsDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+      <div data-ui="SlotsDrill.result" className="mx-auto w-full max-w-3xl space-y-area">
         <DrillResultGuide summary={'drillGuide.slots.result'} rows={shown.attempt.way === 'cube' ? [
           ['Slot', 'drillGuide.slots.place'], ['Time', 'drillGuide.slots.time'], ['Moves', 'drillGuide.slots.moves'], ['Stops', 'drillGuide.lookahead.stops'], ['Regrips', 'drillGuide.slots.regrips'],
         ] : [['Slot', 'drillGuide.slots.place'], ['Time', 'drillGuide.slots.time']]} />
@@ -152,20 +152,20 @@ function SlotsScreens() {
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
           </StripPortal>
         )}
-        <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
+        <section className={`${CARD} flex flex-col items-center gap-area p-surface`}>
           <AttemptFigures attempt={shown.attempt} />
           {shown.moves && shown.reading && <DrillTimeline moves={shown.moves} reading={shown.reading} />}
           <Verdict attempt={shown.attempt} />
           {!strip && (
             <button data-ui="SlotsDrill.next" type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         </section>
         <Panel title={t('drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
           aside={<span className="font-mono text-note tabular-nums text-faint">{sessionAttempts.length} / {session.plan.length}</span>}>
-          <div className={`${CARD} space-y-6 p-3 sm:p-4`}>
+          <div className={`${CARD} space-y-area p-surface`}>
             <SlotTrend attempts={sessionAttempts} total={session.plan.length} />
             <SlotCompare attempts={sessionAttempts} measure="ms" />
           </div>
@@ -196,13 +196,13 @@ function Intro({ way, useSelected, selectedCount, oneCase, connected, onStart }:
     }
   }, [shownCase, frame]);
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
+    <div className="mx-auto w-full max-w-md space-y-area">
       <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.slotsCube : USE_GUIDES.slotsTimer} />
-      <section data-ui="SlotsDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-5 sm:p-6`}>
+      <section data-ui="SlotsDrill.intro" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface`}>
         <div className="size-48 sm:size-56">
           <VirtualCube practice={null} holding={null} still guide={{ state, move: { frame, alg: '' } }} className="h-full w-full" />
         </div>
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-item">
           <Segmented label={t('drills.slots.way')} value={way} onChange={(value: SlotsWay) => setDrillSettings({ slotsWay: value })}
             options={[{ value: 'timer', label: t('drills.slots.timer') }, { value: 'cube', label: t('drills.slots.cube') }]} />
           <Segmented label={t('drills.slots.set')} value={useSelected ? 'selected' : 'one'}
@@ -217,7 +217,7 @@ function Intro({ way, useSelected, selectedCount, oneCase, connected, onStart }:
           )}
         </div>
         {way === 'cube' && !connected ? (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-item">
             <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
             <CubeConnection />
           </div>
@@ -251,10 +251,10 @@ function usePlace() {
 function TargetLead({ planned, progress }: { planned: Planned; progress: ReactNode }) {
   const place = usePlace();
   return (
-    <span data-ui="SlotsDrill.target" data-place={planned.place} className="flex items-center gap-2">
+    <span data-ui="SlotsDrill.target" data-place={planned.place} className="flex items-center gap-item">
       {progress}
       <span translate="no" className="font-mono text-note font-semibold text-body">{caseName(planned.caseId)}</span>
-      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-note font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
+      <span className="rounded-full bg-emerald-50 px-item text-note font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
     </span>
   );
 }
@@ -447,7 +447,7 @@ function Verdict({ attempt }: { attempt: SlotAttempt }) {
   const place = usePlace();
   if (attempt.way !== 'cube') return null;
   return (
-    <div data-ui="SlotsDrill.verdict" className="flex flex-col items-center gap-1 text-center">
+    <div data-ui="SlotsDrill.verdict" className="flex flex-col items-center gap-pair text-center">
       <p className={`text-read font-medium ${attempt.correct ? DONE_TEXT : ERROR_TEXT}`}>
         {attempt.correct ? t('drills.slots.right', { place: place(attempt.place) }) : t('drills.slots.wrong', { place: place(attempt.wrongPlace ?? attempt.place), meant: place(attempt.place) })}
       </p>
@@ -464,12 +464,12 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
   const wrong = attempts.filter((a) => !a.correct).length;
   const regrips = attempts.map((a) => a.regrips).filter((r): r is number => typeof r === 'number');
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4">
+    <div className="mx-auto w-full max-w-xl space-y-area">
       <DrillResultGuide summary={'drillGuide.slots.summary.result'} rows={[
         ['Front', 'drillGuide.slots.front'], ['Back', 'drillGuide.slots.back'],
         ...(way === 'cube' ? [['Wrong slot', 'drillGuide.slots.wrong'], ['Regrips', 'drillGuide.slots.regrips']] as const : []),
       ]} />
-      <section data-ui="SlotsDrill.summary" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-5 p-5 sm:p-6`}>
+      <section data-ui="SlotsDrill.summary" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-area p-surface`}>
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={onAgain} aria-label={t('drills.newSession')} title={t('drills.newSession')} className={primaryIconButtonClass()}><NextIcon /></button>
@@ -478,7 +478,7 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
         <h2 className="text-read font-semibold text-body">{t('drills.sessionDone')}</h2>
         <SummaryFigures attempts={attempts} wrong={wrong} regrips={way === 'cube' && regrips.length ? regrips.reduce((a, b) => a + b, 0) : null} cube={way === 'cube'} />
         <BackLine attempts={attempts} />
-        <div className="w-full space-y-6">
+        <div className="w-full space-y-area">
           {way === 'cube' && (
             <div className="flex justify-center">
               <Segmented label={t('drills.slots.measure')} value={measure} onChange={setMeasure}
@@ -488,7 +488,7 @@ function Summary({ attempts, way, onAgain, onChange }: { attempts: readonly Slot
           <SlotCompare attempts={attempts} measure={measure} />
           <SlotTrend attempts={attempts} total={SLOT_SESSION} />
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-item">
           <button type="button" onClick={onChange} className={buttonClass('secondary')}>{t('drills.slots.change')}</button>
           {!strip && <button data-ui="SlotsDrill.again" type="button" onClick={onAgain} className={buttonClass('primary')}>{t('drills.newSession')}</button>}
         </div>

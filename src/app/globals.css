@@ -141,8 +141,8 @@
    * 1.75 at most. The panel is no wider than 30rem zoomed (--solve-column).
    */
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - var(--app-header) - 1.5rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
-    --solve-set: calc(var(--solve-room) + var(--solve-tail) + 2.5rem + 2px);
+    --solve-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
+    --solve-set: calc(var(--solve-room) + var(--solve-tail) + 2 * var(--surface-room) + 2px);
     --solve-zoom: clamp(1, min(
       tan(atan2(var(--solve-under), var(--solve-set))),
       tan(atan2(100dvw - 2rem - 2 * var(--solve-inset), 61rem)),
@@ -189,9 +189,9 @@
  */
 @media (orientation: landscape) {
   [data-solve-columns] {
-    --beside-under: calc(100dvh - var(--app-header) - 1.5rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
+    --beside-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
     --beside-width: min(100vw - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)), 72rem * var(--solve-zoom));
-    --beside-cube: min(var(--beside-under) - (2.5rem + 2px) * var(--solve-zoom), var(--beside-width) / 2 - 2.5rem * var(--solve-zoom));
+    --beside-cube: min(var(--beside-under) - (2 * var(--surface-room) + 2px) * var(--solve-zoom), var(--beside-width) / 2 - 2.5rem * var(--solve-zoom));
   }
 }
 /*
@@ -227,7 +227,7 @@
     --solve-frame-in: calc((100dvh - 9rem) / var(--solve-zoom));
   }
   [data-solve-fit="set"] {
-    --solve-under: calc(100dvh - var(--app-header) - 1.5rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom)));
+    --solve-under: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom)));
     --solve-set: calc(var(--solve-room) + 2rem + var(--solve-tail) + 2px);
     --solve-cube: var(--solve-cube-kept);
     --solve-zoom: clamp(1, min(
@@ -248,8 +248,8 @@
  * panel), so the frame fits the window.
  *
  * Their cube on a window held upright (SolveScreens.tsx's CUBE_SIZE): as
- * tall as what that room leaves it, the frame's border and padding (2rem,
- * 3rem from sm), the room at the top (12rem), the line at the foot (3rem)
+ * tall as what that room leaves it, the frame's border and padding (the
+ * inside of a surface), the room at the top (12rem), the line at the foot (3rem)
  * and the gaps (2rem, less the 1rem the cube's place reaches into them)
  * taken from it; no wider than the frame (the page's width less its
  * margins, 48rem at most, less the border) over the room the player takes
@@ -257,13 +257,8 @@
  * frame; 9rem at least.
  */
 :root {
-  --solve-page-room: calc(100dvh - var(--app-header) - 1.5rem - env(safe-area-inset-top) - max(1.5rem, env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
-  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 18rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
-}
-@media (min-width: 40rem) {
-  :root {
-    --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 19rem - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
-  }
+  --solve-page-room: calc(100dvh - var(--app-header) - var(--spacing-area) - env(safe-area-inset-top) - max(var(--spacing-area), env(safe-area-inset-bottom), var(--test-cube-inset, 0px)));
+  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 /*
  * A drill's guide band (DrillGuide) at the top of a SolveFrame's head: the
@@ -273,12 +268,11 @@
  */
 [data-solve-guided] {
   --guide-room: calc(4.5rem + 2px);
-  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 18rem - 2px - var(--guide-room)), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+  --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 16rem - 2 * var(--surface-room) - 2px - var(--guide-room)), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
 }
 @media (min-width: 40rem) {
   [data-solve-guided] {
-    --guide-room: calc(var(--spacing-row) + 0.75rem + 2px);
-    --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 19rem - 2px - var(--guide-room)), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
+    --guide-room: calc(var(--spacing-row) + var(--spacing-part) + 2px);
   }
 }
 /* The cube's player is drawn past its box (VirtualCube's FILL); what it spills past the window's sides is cut, not scrolled to. */
@@ -317,6 +311,8 @@ main:has([data-ui="SolveFrame"]) {
      columns are too narrow for a stages table at 12). The stages table sets
      it to 10 on a phone too narrow for it. */
   --size-note: 0.6875rem;
+  /* The inside of a surface, on every side (p-surface, below). */
+  --surface-room: 0.75rem;
   color-scheme: light;
 }
 
@@ -353,6 +349,7 @@ main:has([data-ui="SolveFrame"]) {
   --text-lead--line-height: calc(1.5 / 1);
   --text-hero: 1.25rem;
   --text-hero--line-height: calc(4 / 3);
+  --spacing-surface: var(--surface-room);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -374,6 +371,21 @@ main:has([data-ui="SolveFrame"]) {
      No other corner or height but those scripts/verify-shapes.mts lists. */
   --spacing-control: 2rem;
   --spacing-row: 2.75rem;
+  /* Gaps, by what stands on their two sides (gap-, space-y-, m-, p-). In
+     doubt, ask in this order: are the two one thing (a sign and its word, two
+     lines that say one thing, a figure and its name)? pair. Things of one row,
+     or rows of one group? item. A heading and what it heads? part. Blocks of a
+     screen, or the screen's edge? area. Groups with a heading of their own and
+     no frame round them? group. The inside of a surface (rounded-surface) is
+     p-surface. No other gap but those scripts/verify-spacing.mts lists. No step
+     may be named `block`: Tailwind would make inline-block a width of it. Of
+     two on one element (a shared class's and its own) the later by name wins,
+     not the later written: end the one meant with `!`. */
+  --spacing-pair: 0.25rem;
+  --spacing-item: 0.5rem;
+  --spacing-part: 0.75rem;
+  --spacing-area: 1rem;
+  --spacing-group: 2rem;
 }
 
 :root[data-theme="dark"] {
@@ -489,7 +501,7 @@ html[data-timer-focus] body > footer {
    --loader-below are measured before paint; until then (the prerendered
    page), the room starts at the top of main's content under the header. */
 .loader-page {
-  min-height: max(12rem, calc(100dvh - var(--loader-top, calc(var(--app-header) + env(safe-area-inset-top) + 1.5rem)) - var(--loader-below, 1.5rem)));
+  min-height: max(12rem, calc(100dvh - var(--loader-top, calc(var(--app-header) + env(safe-area-inset-top) + var(--spacing-area))) - var(--loader-below, var(--spacing-area))));
 }
 
 /* A replay's play button before it is first pressed (ReplayControls): a

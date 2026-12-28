@@ -44,7 +44,7 @@ function DeleteTime({ practice, attempt, onDelete }: { practice: Practice; attem
       {asking && (
         <AppModal title={t('detail.time.deleteTitle')} onClose={() => setAsking(false)}>
           <p className="text-read text-secondary">{t('detail.time.deleteBody')}</p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-area flex justify-end gap-item">
             <button type="button" onClick={() => setAsking(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button data-ui="CaseTimePage.deleteConfirm" type="button" className={buttonClass('danger')}
               onClick={() => {
@@ -67,7 +67,7 @@ function Recorded({ attempt }: { attempt: CaseAttempt }) {
   const { intl } = useT();
   const when = new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(attempt.time.recordedAt));
   return (
-    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-1.5 text-note text-faint">
+    <p data-ui="CaseTimePage.recorded" className="flex items-center gap-pair text-note text-faint">
       <span className="tabular-nums">{when}</span>
       <TimerBadge record={{ timer: attempt.cube ? 'cube' : 'hand' }} />
     </p>
@@ -92,7 +92,7 @@ function TimeView({ practice, caseId, name, attempt, onDelete, nav }: { practice
       <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
         head={<PracticeResultView nav={nav} practice={practice} holding={holding} result={result}
           corner={(
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-pair">
               <PracticeShareButton result={result} practice={practice} holding={holding} from="record" />
               <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
             </div>
@@ -134,7 +134,7 @@ function TimeById<R extends CaseAlgorithm>({ practice, caseId, name, ready, reco
     );
   }
   if (attempts === null) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  return <p className={`py-16 text-center ${GUIDE}`}>{t('detail.time.missing')}</p>;
+  return <p className={`py-group text-center ${GUIDE}`}>{t('detail.time.missing')}</p>;
 }
 
 interface CaseTimePageProps<R extends CaseAlgorithm> {

@@ -120,7 +120,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
       event.preventDefault();
       play.pick(index);
     },
-    className: `${ROW} min-h-row cursor-pointer px-2 py-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:px-3 ${
+    className: `${ROW} min-h-row cursor-pointer px-surface py-item transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${
       play.index === index ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40'}`,
   });
   // The moves of a row, the one picked with its move at hand underlined.
@@ -143,11 +143,11 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
   // Laid out as a case's page (CaseDetail): the cube in a panel at the case's size with its step buttons, then the moves in a card, a row each.
   return (
     <AppModal title={t(STAGE_LABEL[stage])} info="solve.stageOptimal" onClose={onClose} wide
-      lead={<StageMark stage={stage} className="mr-1" />}
+      lead={<StageMark stage={stage} className="mr-pair" />}
       underline={!cross && colours?.length === 2 && <ColourUnderline colours={colours} ui="StageOptimal.colours" />}>
-      <div data-ui="StageOptimal" className="space-y-4">
+      <div data-ui="StageOptimal" className="space-y-area">
         <Panel title={t('solve.stageOptimal.cube')} icon={<CubeIcon />}>
-          <div data-ui="StageOptimal.cube" className="flex flex-col items-center gap-3 pb-1">
+          <div data-ui="StageOptimal.cube" className="flex flex-col items-center gap-part pb-pair">
             <div className={`${CUBE} shrink-0 overflow-hidden rounded-surface`}>
               <VirtualCube practice={null} holding={null} guide={guide} focus={focus} className="h-full w-full" />
             </div>
@@ -159,12 +159,12 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
           </div>
         </Panel>
         <Panel title={t('solve.stageOptimal.list')} icon={<AlgorithmsIcon />}>
-          <div role="grid" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-2 ${columns}`}>
+          <div role="grid" aria-label={t(STAGE_LABEL[stage])} className={`@container grid w-full items-center gap-x-item ${columns}`}>
             <MovesHead label={t('solve.stageOptimal.yours')} span={span2} first rule={false}>
               <MovesHeadCell>{t('solve.moves')}</MovesHeadCell>
               <MovesHeadCell><span className="sr-only">{t('solve.stageOptimal.fewer')}</span></MovesHeadCell>
             </MovesHead>
-            <div className={`${ROW} ${CARD} mb-2 overflow-hidden`}>
+            <div className={`${ROW} ${CARD} mb-item overflow-hidden`}>
               <div data-ui="StageOptimal.yours" {...pickable(0)}>
                 {cross && <span role="gridcell"><CrossColourMark colour={request.colour} className="size-3.5" /></span>}
                 <span role="gridcell" translate="no" className={`${MOVES} break-words`}>{tokens(0, own, reading?.marks)}</span>
@@ -183,8 +183,8 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
                 <MovesHead label={t('solve.stageOptimal.algorithm')} span={span2} rule={false}>
                   <MovesHeadCell className="col-span-2"><span className="sr-only">{t('solve.moves')}</span></MovesHeadCell>
                 </MovesHead>
-                <div className={`${ROW} ${CARD} px-2 py-2 sm:px-3`}>
-                  <span role="gridcell" className="col-span-full flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <div className={`${ROW} ${CARD} px-surface py-item`}>
+                  <span role="gridcell" className="col-span-full flex min-w-0 flex-wrap items-center gap-x-item gap-y-pair">
                     {met && <LinkChip href={stageCaseHref(met)}>{stageCaseName(met)}</LinkChip>}
                     <span translate="no" className={`${MOVES} break-words`}>{algorithm}</span>
                   </span>

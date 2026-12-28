@@ -24,9 +24,9 @@ const isShown = (term: SearchTerm) => term.impressions > 0;
 const reach = (position: number) => Math.min(1, Math.max(0, 1 - Math.log10(Math.max(1, position)) / 2));
 
 /** On a phone the word takes a line, and its bar and figures the next. */
-const ROW = 'grid grid-cols-[minmax(0,1fr)_4rem_4.5rem_6rem] items-center gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_5rem_4rem_4.5rem_6.5rem] sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_12rem_4.5rem_5.5rem_7rem] lg:gap-x-5';
+const ROW = 'grid grid-cols-[minmax(0,1fr)_4rem_4.5rem_6rem] items-center gap-x-item gap-y-pair sm:grid-cols-[minmax(0,1fr)_5rem_4rem_4.5rem_6.5rem] sm:gap-x-part lg:grid-cols-[minmax(0,1fr)_12rem_4.5rem_5.5rem_7rem] lg:gap-x-area';
 /** A language and its words, side by side where the page is wide. */
-const GROUP = 'lg:grid lg:grid-cols-[8rem_minmax(0,1fr)] lg:gap-x-5';
+const GROUP = 'lg:grid lg:grid-cols-[8rem_minmax(0,1fr)] lg:gap-x-area';
 
 function PositionBar({ position }: { position: number | null }) {
   return (
@@ -55,12 +55,12 @@ function TermRow({ term, lang }: { term: SearchTerm; lang?: string }) {
   const times = t('reports.search.times');
   const value = 'whitespace-nowrap text-right font-mono text-read font-semibold tabular-nums text-body';
   return (
-    <li data-ui="Reports.searchTerm" className={`${ROW} py-1 sm:py-1.5`}>
+    <li data-ui="Reports.searchTerm" className={`${ROW} py-pair`}>
       <span lang={lang} translate="no" className="col-span-4 min-w-0 text-read font-medium leading-snug wrap-anywhere text-body sm:col-span-1">{term.term}</span>
       <PositionBar position={term.position} />
       <span translate="no" className={value}><Position position={term.position} /></span>
       <span translate="no" title={t('reports.search.clicks', { count: figure(term.clicks) })} className={value}>
-        {figure(term.impressions)}<span className={`ml-0.5 font-sans text-note font-normal ${MUTED}`}>{times}</span>
+        {figure(term.impressions)}<span className={`ml-px font-sans text-note font-normal ${MUTED}`}>{times}</span>
       </span>
       <span className="text-right font-mono text-note">
         {/* From nothing the change is the impressions again: that it is new says more. */}
@@ -80,20 +80,20 @@ function Group({ group }: { group: SearchTargets['groups'][number] }) {
   const hidden = group.terms.filter((term) => !isShown(term));
   const lang = group.lang || undefined;
   return (
-    <li data-ui="Reports.searchGroup" className={`${GROUP} py-2`}>
-      <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5 lg:pt-1.5">
+    <li data-ui="Reports.searchGroup" className={`${GROUP} py-item`}>
+      <div className="flex items-center gap-item lg:flex-col lg:items-start lg:gap-pair lg:pt-pair">
         <h3 className="text-read font-semibold leading-snug">{group.label}</h3>
-        <span role="img" aria-label={t('reports.search.shown', { shown: shown.length, total: group.terms.length })} className="flex flex-wrap gap-0.5">
+        <span role="img" aria-label={t('reports.search.shown', { shown: shown.length, total: group.terms.length })} className="flex flex-wrap gap-pair">
           {group.terms.map((term, i) => <span key={i} title={term.term} className={`h-2 w-3 rounded-mark ${isShown(term) ? ACCENT_BG : 'bg-zinc-200 dark:bg-zinc-800'}`} />)}
         </span>
       </div>
       <div className="min-w-0">
-        {shown.length > 0 && <ul className="max-lg:mt-0.5">{shown.map((term, i) => <TermRow key={i} term={term} lang={lang} />)}</ul>}
+        {shown.length > 0 && <ul className="max-lg:mt-pair">{shown.map((term, i) => <TermRow key={i} term={term} lang={lang} />)}</ul>}
         {hidden.length > 0 && (
-          <p className={`flex flex-wrap gap-x-3 gap-y-0.5 py-1 text-note leading-relaxed lg:py-1.5 ${MUTED}`}>
+          <p className={`flex flex-wrap gap-x-part gap-y-pair py-pair text-note leading-relaxed ${MUTED}`}>
             <span className="font-medium">{t('reports.search.none')}</span>
             {hidden.map((term, i) => (
-              <span key={i} className="inline-flex min-w-0 items-center gap-x-1.5">
+              <span key={i} className="inline-flex min-w-0 items-center gap-x-pair">
                 <span lang={lang} translate="no" className="wrap-anywhere">{term.term}</span>
                 {/* Shown the 7 days before and no more. */}
                 {term.prev !== null && term.prev > 0 && <Change value={0} from={term.prev} unit={t('reports.search.times')} better="up" className="font-mono" />}
@@ -115,10 +115,10 @@ export function SearchTargetsSection({ targets }: { targets: SearchTargets }) {
   const head = `text-note font-medium ${MUTED}`;
   const period = targets.from && targets.to ? `${short(targets.from)} – ${short(targets.to)}` : '';
   return (
-    <Panel title={t('reports.search.title')} icon={SEARCH_ICON} aside={period && <p translate="no" className={`px-1 text-note tabular-nums ${MUTED}`}>{period}</p>}>
-      <div data-ui="Reports.searchTargets" className={`${CARD} px-3 py-3 sm:px-4`}>
-        <div className={`${GROUP} items-end border-b border-zinc-200 pb-1.5 dark:border-zinc-800`}>
-          <p className={`${head} max-lg:mb-1`}>{t('reports.search.shown', { shown, total: terms.length })}</p>
+    <Panel title={t('reports.search.title')} icon={SEARCH_ICON} aside={period && <p translate="no" className={`px-pair text-note tabular-nums ${MUTED}`}>{period}</p>}>
+      <div data-ui="Reports.searchTargets" className={`${CARD} px-surface py-surface`}>
+        <div className={`${GROUP} items-end border-b border-zinc-200 pb-item dark:border-zinc-800`}>
+          <p className={`${head} max-lg:mb-pair`}>{t('reports.search.shown', { shown, total: terms.length })}</p>
           {shown > 0 && (
             <div className={ROW}>
               <span className={`${head} max-sm:hidden`}>{t('reports.search.col.term')}</span>
@@ -132,7 +132,7 @@ export function SearchTargetsSection({ targets }: { targets: SearchTargets }) {
           {targets.groups.map((group, i) => <Group key={i} group={group} />)}
         </ul>
         {(shown > 0 || targets.note) && (
-          <div className="space-y-0.5 border-t border-zinc-200/70 pt-2.5 text-read leading-relaxed text-secondary dark:border-zinc-800/70">
+          <div className="space-y-pair border-t border-zinc-200/70 pt-part text-read leading-relaxed text-secondary dark:border-zinc-800/70">
             {shown > 0 && <p>{t('reports.search.pageOne')}</p>}
             {targets.note && <p>{targets.note}</p>}
           </div>

@@ -58,8 +58,8 @@ export function F2LSlotPlaces() {
 export function F2LSlotSetting({ className = '' }: { className?: string }) {
   const { t } = useT();
   return (
-    <div data-ui="F2LSlotSetting" className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <span className="flex items-center gap-1 text-read font-medium">
+    <div data-ui="F2LSlotSetting" className={`flex flex-wrap items-center gap-item ${className}`}>
+      <span className="flex items-center gap-pair text-read font-medium">
         {t('settings.f2lSlot.title')}
         <InfoTip help="list.f2lSlot" />
       </span>

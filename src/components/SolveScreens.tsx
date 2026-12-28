@@ -74,7 +74,7 @@ const HEAD_ROOM = 'min-h-48';
 // BESIDE's. Medium: where the case appears as a practice's timer starts,
 // without a cube.
 const CUBE_PLACE = {
-  large: 'flex w-full flex-1 items-center justify-center portrait:-my-2 stack:my-0',
+  large: 'flex w-full flex-1 items-center justify-center portrait:-my-item stack:my-0',
   medium: 'flex justify-center',
   hidden: 'hidden',
 } as const;
@@ -97,7 +97,7 @@ const CUBE_SIZE = {
  * the window is too low for that (`BESIDE`).
  */
 const SCALED = {
-  frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-6',
+  frameResult: 'large:[zoom:var(--solve-zoom)] large:max-w-none large:px-0 large:min-h-[var(--solve-frame-in)] large:border-transparent large:bg-transparent large:justify-center large:py-area',
   head: 'large:min-h-[var(--solve-room)]',
 };
 
@@ -161,7 +161,7 @@ const TOOLBAR_WIDTH = {
  * are divided by it.
  */
 const BESIDE = {
-  frame: 'side:max-w-6xl side:grid side:grid-cols-[auto_minmax(0,1fr)] side:grid-rows-[minmax(0,1fr)_auto] side:gap-x-6 side:gap-y-0 side:pb-4 side:items-stretch side:min-h-[calc(var(--beside-under)/var(--solve-zoom))]',
+  frame: 'side:max-w-6xl side:grid side:grid-cols-[auto_minmax(0,1fr)] side:grid-rows-[minmax(0,1fr)_auto] side:gap-x-area side:gap-y-0 side:items-stretch side:min-h-[calc(var(--beside-under)/var(--solve-zoom))]',
   frameLarge: 'side:tall-wide:[zoom:var(--solve-zoom)] side:tall-wide:border-transparent side:tall-wide:bg-transparent',
   head: 'side:relative side:col-start-2 side:row-start-1 side:min-h-0',
   place: 'side:col-start-1 side:row-start-1 side:row-span-2 side:items-center',
@@ -291,12 +291,12 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
       aria-label={label}
       onPointerDown={onPress ? (event) => { if (screenPress(event) && (!pressNear || (pressNear === 'parts' ? partPress : nearPress)(event))) onPress(event); } : undefined}
       onContextMenu={onPress ? (event) => event.preventDefault() : undefined}
-      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-4 p-4 max-[375px]:p-3 max-[360px]:p-2 sm:p-6 ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
+      className={`${CARD} relative mx-auto flex w-full max-w-3xl flex-col items-center gap-area p-surface max-[375px]:p-part max-[360px]:p-item ${frame} ${className} ${aroundCube ? 'min-h-[var(--solve-page-room)]' : 'min-h-[calc(100dvh-9rem)]'} ${onPress
         ? `${pressNear ? '' : 'cursor-pointer'} select-none touch-none [-webkit-touch-callout:none] [-webkit-user-select:none]`
         : ''}`}
     >
       <div className={`flex w-full shrink-0 flex-col ${HEAD_ROOM} ${scaled ? (aroundCube ? STACKED.head : SCALED.head) : ''} ${aroundCube ? `${FILLED.over} ${BESIDE.head}` : ''}`}>
-        {guide && <div data-ui="SolveFrame.guide" className={`mx-auto mb-3 w-full ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>{guide}</div>}
+        {guide && <div data-ui="SolveFrame.guide" className={`mx-auto mb-part w-full ${scaled ? 'tall-wide:max-w-[var(--solve-column-in)]' : ''}`}>{guide}</div>}
         {head}
       </div>
       <div className={`${CUBE_PLACE[cubeSize]} ${aroundCube ? `${scaled ? STACKED.place : ''} ${BESIDE.place}` : ''}`}>
@@ -435,7 +435,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
   return (
     <div data-ui="ScrambleHead" className="flex w-full flex-1 flex-col">
       {toolbar !== undefined && (
-        <div className={`flex min-h-8 items-start justify-between gap-3 ${scaled ? `mx-auto w-full ${TOOLBAR_WIDTH[toolbarWidth]}` : ''}`}>
+        <div className={`flex min-h-8 items-start justify-between gap-part ${scaled ? `mx-auto w-full ${TOOLBAR_WIDTH[toolbarWidth]}` : ''}`}>
           {lead ?? <span />}
           {toolbar}
         </div>
@@ -447,7 +447,7 @@ export function ScrambleHead({ toolbar, toolbarWidth = 'panel', action, lead, sc
         part in the centring) and includes the gap down to the cube (1rem):
         hence its -3.5rem, and its 3.5rem at least so the line stays inside.
       */}
-      <div className="min-h-3 flex-1 side:min-h-0" />
+      <div className="min-h-2 flex-1 side:min-h-0" />
       {scramble !== undefined && (
         // As wide as a result's Scramble, so the lines break where they do there.
         <MovesPanel title={name} action={action !== undefined && <div className="flex min-h-8 items-center">{action}</div>}
@@ -476,7 +476,7 @@ export function DigitsArea({ children, over, under, room = true }: { children: R
   // On a large window the frame's room is fixed (SCALED.head): the digits fill it.
   const scaled = useSolveScale();
   return (
-    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-2 ${room ? `${HEAD_ROOM} ${BESIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
+    <div data-ui="DigitsArea" className={`flex w-full flex-col items-center justify-end gap-item ${room ? `${HEAD_ROOM} ${BESIDE.digits}` : ''} ${room && scaled ? 'large:min-h-0 large:flex-1' : ''}`}>
       {over}
       {children}
       <div className="flex h-5 items-center text-read font-medium" aria-live="polite">{under}</div>
@@ -519,7 +519,7 @@ export function TimerHead({ face, inspectionSince, inspectionSeconds, shown = (e
   }, []);
   const over = (
     <div ref={keepPlace} data-ui="TimerHead.label" data-running={face.kind === 'running' || undefined} className="flex h-5 w-[5.5rem] items-end sm:h-8 sm:w-[8.8rem]">
-      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-1.5`}>{t('solve.inspection')}</span>}
+      {face.kind === 'inspection' && <span className={`w-full ${FIGURE_LABEL} sm:pb-pair`}>{t('solve.inspection')}</span>}
     </div>
   );
   return (
@@ -565,7 +565,7 @@ export function SolveFigures({ record }: { record: SolveRecord }) {
       <BestValue ui="SolveFigures.tpsBest">{formatTps(tps)}</BestValue>
     ) : formatTps(tps)} />,
     record.inspectionMs !== undefined && <Figure key="inspection" label={t('solve.inspection')} value={formatInspection(record.inspectionMs)} />,
-    crossColour && <Figure key="cross" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-1 size-4" />} />,
+    crossColour && <Figure key="cross" label={t('solve.stage.cross')} value={<CrossColourMark colour={crossColour} className="my-pair size-4" />} />,
   ].filter(Boolean);
   if (figures.length === 0) return null;
   return <Figures fill={figures.length > 1}>{figures}</Figures>;
@@ -652,7 +652,7 @@ const WIDE = {
   frame: 'wide:max-w-6xl',
   // Where the columns' contents need more than there is (a phone on its side, its safe area off both sides), the gap a step narrower, as the replay controls' and the stages table's (`result` container, under 738px: the controls' 360px, the gap and the table's 338px).
   container: '@container/result w-full',
-  grid: 'wide:grid wide:items-start wide:gap-x-10 wide:@max-[46.125rem]/result:gap-x-6 wide:gap-y-5 wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center tall-wide:gap-x-12',
+  grid: 'wide:grid wide:items-start wide:gap-x-group wide:@max-[46.125rem]/result:gap-x-area wide:gap-y-area wide:grid-cols-[auto_minmax(0,1fr)] tall-wide:justify-center',
   // With no head row (the lead and the corner), no empty track and the gap after it above the scramble.
   areas: {
     wide: "wide:[grid-template-areas:'cube_scramble'_'cube_time'_'cube_stages']",
@@ -661,8 +661,8 @@ const WIDE = {
     tall: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_1fr]",
     tallHead: "tall-wide:grid-cols-[var(--solve-column-in)_var(--solve-column-in)] tall-wide:[grid-template-areas:'head_head'_'cube_time'_'cube_stages'_'cube_.'] tall-wide:grid-rows-[auto_auto_auto_1fr]",
     // The cube and the time each as wide as they are, so nothing opens up between them.
-    flat: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
-    flatHead: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-8",
+    flat: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'scramble_scramble'_'cube_time'] tall-wide:gap-y-group",
+    flatHead: "tall-wide:grid-cols-[var(--solve-result-cube-in)_auto] tall-wide:[grid-template-areas:'head_head'_'scramble_scramble'_'cube_time'] tall-wide:gap-y-group",
   },
   head: 'wide:[grid-area:head]',
   scramble: 'wide:[grid-area:scramble] wide:max-w-none',
@@ -689,7 +689,7 @@ function ScrambleCube({ scramble, column = true, children }: { scramble: ReactNo
   const top = useHeaderHeight();
   return (
     <div data-ui="ScrambleCube" style={column ? { top: `calc((${top}px + 1rem) / var(--solve-zoom, 1))` } : undefined}
-      className={`contents ${column ? 'tall-wide:sticky tall-wide:z-[2] tall-wide:flex tall-wide:flex-col tall-wide:items-center tall-wide:gap-5 tall-wide:self-start tall-wide:[grid-area:cube]' : ''}`}>
+      className={`contents ${column ? 'tall-wide:sticky tall-wide:z-[2] tall-wide:flex tall-wide:flex-col tall-wide:items-center tall-wide:gap-area tall-wide:self-start tall-wide:[grid-area:cube]' : ''}`}>
       {scramble}
       {children}
     </div>
@@ -974,7 +974,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
     invite: !touched && resting && step === 0, stage: crossOn ? null : stage, timed: !crossOn, seek,
     prevStage: crossOn ? undefined : prevStage, nextStage: crossOn ? undefined : nextStage, speed, setSpeed, pace,
     over: crossOn ? (
-      <span className="flex items-center gap-1.5 text-faint">
+      <span className="flex items-center gap-pair text-faint">
         {t(STAGE_LABEL.cross)}
         {crossPlay!.colour && <CrossColourMark colour={crossPlay!.colour} className="size-3.5" />}
       </span>
@@ -1007,7 +1007,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
       <ScrambleCube scramble={scramble}>
         {/* Its top in the window's pixels, inside a frame zoomed on a large window. */}
         <div data-ui="ReplayCube" ref={box} style={{ top: `calc(${top}px / var(--solve-zoom, 1))` }}
-          className={`${KEPT_IN_VIEW} -my-2 flex w-full flex-col items-center gap-3 py-2 ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
+          className={`${KEPT_IN_VIEW} -my-item flex w-full flex-col items-center gap-part py-item ${WIDE.cube} ${held ? HAIRLINE : ''}`}>
           <ResultCube guide={cubeGuide} onTap={playLive} />
           <ReplayControls state={state} replay={replay} leadMs={PLAY_LEAD_MS} />
         </div>
@@ -1030,7 +1030,7 @@ function ReplaySteps({ record, replay, scramble, crossPlay, after, children }: {
 function StagesArea({ after, children }: { after?: ReactNode; children: ReactNode }) {
   if (!after) return children;
   return (
-    <div className={`flex w-full flex-col items-center gap-5 ${WIDE.stages}`}>
+    <div className={`flex w-full flex-col items-center gap-area ${WIDE.stages}`}>
       {children}
       {after}
     </div>
@@ -1147,12 +1147,12 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
       cubeSize="hidden"
       head={(
         <div className={WIDE.container}>
-        <div className={`flex w-full flex-col items-center gap-5 ${WIDE.grid} ${areas}`}>
+        <div className={`flex w-full flex-col items-center gap-area ${WIDE.grid} ${areas}`}>
           {/* The lead and the corner at the top, in a row of their own over the scramble; none when there is neither. */}
           {head && (
-            <div className={`-mx-1 -mt-1 -mb-1 flex flex-col gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
-              {nav && <div className="-mx-1.5 -mt-1">{nav}</div>}
-              <div data-ui="ResultHead" className="flex min-h-control items-start justify-between gap-2">
+            <div className={`-mx-pair -mt-pair -mb-pair flex flex-col gap-part self-stretch ${WIDE.head}`}>
+              {nav && <div className="-mx-pair -mt-pair">{nav}</div>}
+              <div data-ui="ResultHead" className="flex min-h-control items-start justify-between gap-item">
                 {lead ?? <span />}
                 {corner}
               </div>
@@ -1161,13 +1161,13 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
           <StageEvaluationContext.Provider value={evaluation ?? NO_EVALUATION}>
           <EvaluationFreshContext.Provider value={fresh}>
           <ResultBody record={record} fallback={frame} scrambleAction={scrambleAction} flat={flat}>
-            <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-5 ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
+            <div data-ui="ResultTime" className={`flex w-full flex-col items-center gap-area ${WIDE.time} ${flat ? WIDE.timeFlat : ''}`}>
               <DigitsArea room={false} under={(
                 <>
                   {record.penalty === 'dnf' && <span className="font-mono tabular-nums text-faint">({formatTimerTime(record.ms)})</span>}
                   {/* Judged, the averages as of the solve (beside a DNF's time measured). */}
                   {evaluation && (
-                    <span className={record.penalty === 'dnf' ? 'ml-3' : ''}><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></span>
+                    <span className={record.penalty === 'dnf' ? 'ml-part' : ''}><AverageLine ao5={evaluation.ao5} ao12={evaluation.ao12} /></span>
                   )}
                 </>
               )}>
@@ -1181,9 +1181,9 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
                   </div>
                 </div>
               </DigitsArea>
-              {penalty && <div className="-mt-2 flex items-center gap-1.5">{penalty}</div>}
+              {penalty && <div className="-mt-item flex items-center gap-item">{penalty}</div>}
               <SolveFigures record={record} />
-              {actions && <div className="flex items-center gap-2">{actions}</div>}
+              {actions && <div className="flex items-center gap-item">{actions}</div>}
             </div>
           </ResultBody>
           </EvaluationFreshContext.Provider>

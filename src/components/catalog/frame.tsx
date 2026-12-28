@@ -42,7 +42,7 @@ export function LiveCube({ name, children }: { name: string; children: ReactNode
   const say = useSay();
   const { on, toggle } = useOpened(`cube:${name}`);
   return (
-    <div className="flex flex-col items-center gap-2" style={{ width: 160 }}>
+    <div className="flex flex-col items-center gap-item" style={{ width: 160 }}>
       <div style={{ height: 160 }} className="flex w-full items-center justify-center rounded-surface border border-dashed border-zinc-300 text-zinc-300 dark:border-zinc-700 dark:text-zinc-700">
         {on ? children : <CubeIcon className="size-16" />}
       </div>
@@ -59,7 +59,7 @@ export function LivePage({ name, href, height }: { name: string; href: string; h
   const { on, toggle } = useOpened(`page:${name}`);
   if (isNativeApp()) return <p className="text-read text-secondary">{say(['Web サイトの画面で見る。', 'Shown on the website.'])}</p>;
   return (
-    <div className="flex w-full items-center gap-3">
+    <div className="flex w-full items-center gap-part">
       <div className="min-w-0 flex-1 overflow-hidden border border-dashed border-zinc-300 dark:border-zinc-700" style={{ height }}>
         {on && <iframe src={href} title={name} tabIndex={-1} className="pointer-events-none w-full" style={{ height: 600 }} />}
       </div>
@@ -109,10 +109,10 @@ export function Specimen({ part, variant, wide, pair, children }: { part: PartId
         document.querySelectorAll(`[${CATALOG_OPENED}]`).forEach((one) => one.removeAttribute(CATALOG_OPENED));
         event.currentTarget.setAttribute(CATALOG_OPENED, '');
       }}
-      className={`flex min-w-0 max-w-full flex-col items-start gap-1.5 ${wide ? 'w-full' : ''}`}>
+      className={`flex min-w-0 max-w-full flex-col items-start gap-item ${wide ? 'w-full' : ''}`}>
       <button type="button" data-ui="Catalog.copyName" aria-label={copy} title={copy}
         onClick={() => navigator.clipboard.writeText(fullName(part, variant)).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}
-        className="inline-flex max-w-full items-center gap-1 rounded-control text-left text-note leading-5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600">
+        className="inline-flex max-w-full items-center gap-pair rounded-control text-left text-note leading-5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600">
         <span className="min-w-0">{name}</span>
         {copied ? <span role="status" className={`shrink-0 ${DONE_TEXT}`}>{t('common.copied')}</span> : <CopyIcon className="size-3 shrink-0 opacity-60" />}
       </button>

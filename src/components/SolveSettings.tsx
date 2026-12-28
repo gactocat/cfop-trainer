@@ -28,9 +28,9 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
 }) {
   const { t } = useT();
   return (
-    <div data-ui="Swatches" role="radiogroup" aria-label={label} className="flex items-center gap-3">
+    <div data-ui="Swatches" role="radiogroup" aria-label={label} className="flex items-center gap-part">
       <span className="w-10 shrink-0 text-note font-medium text-faint">{label}</span>
-      <span className="flex flex-wrap gap-1.5 pointer-coarse:gap-3">
+      <span className="flex flex-wrap gap-item pointer-coarse:gap-part">
         {CUBE_COLOURS.map((colour) => {
           const on = colour === value;
           const ok = allowed(colour);
@@ -68,10 +68,10 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
   const { t } = useT();
   const readOnly = !settings.writable;
   return (
-    <div data-ui="SolveSettingsForm" className="space-y-3">
+    <div data-ui="SolveSettingsForm" className="space-y-part">
       <SettingsGroup>
         <SettingRow label={t('solve.settings.scramble')} info="solve.settings.scramble" stacked>
-          <div className="space-y-3">
+          <div className="space-y-part">
             <Swatches label={t('solve.settings.top')} value={settings.top} allowed={() => true}
               onPick={(top) => settings.set({ top })} disabled={readOnly} />
             <Swatches label={t('solve.settings.front')} value={settings.front} allowed={(colour) => fitsTop(settings.top, colour)}
@@ -96,7 +96,7 @@ function SolveSettingsForm({ settings }: { settings: Settings }) {
           />
         </SettingRow>
       </SettingsGroup>
-      {readOnly && <p className={`px-1 text-read ${NOTICE_TEXT}`}>{t('solve.settings.readOnly')}</p>}
+      {readOnly && <p className={`px-pair text-read ${NOTICE_TEXT}`}>{t('solve.settings.readOnly')}</p>}
     </div>
   );
 }

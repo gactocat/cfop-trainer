@@ -37,9 +37,9 @@ export function MarkSolvedButton({ variant }: { variant: 'button' | 'link' }) {
 
   // Small, beside a cube: the message takes the link's place for a moment.
   if (variant === 'link') {
-    return result ? <span className="whitespace-nowrap py-1">{message}</span> : (
+    return result ? <span className="whitespace-nowrap py-pair">{message}</span> : (
       <button type="button" disabled={busy} onClick={() => void press()}
-        className="press-dim relative whitespace-nowrap rounded-control px-1 py-1 underline hover:text-body disabled:opacity-50">
+        className="press-dim relative whitespace-nowrap rounded-control px-pair py-pair underline hover:text-body disabled:opacity-50">
         {t('smartCube.markSolved')}
       </button>
     );

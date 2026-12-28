@@ -81,9 +81,9 @@ function useReportDate() {
 function NotReady() {
   const { t } = useT();
   return (
-    <div data-ui="Reports.notReady" className={`${CARD} px-4 py-6 text-center`}>
+    <div data-ui="Reports.notReady" className={`${CARD} px-surface py-area text-center`}>
       <p className="text-read font-medium">{t('reports.notReady')}</p>
-      <p className="mt-1 text-read text-secondary">{t('reports.notReadyDetail')}</p>
+      <p className="mt-pair text-read text-secondary">{t('reports.notReadyDetail')}</p>
     </div>
   );
 }
@@ -93,7 +93,7 @@ function LoadFailed({ retry }: { retry: () => void }) {
   return (
     <div role="alert">
       <p className="text-read text-secondary">{t('reports.loadFailed')}</p>
-      <button type="button" onClick={retry} className={`${buttonClass('secondary')} mt-2`}>{t('reports.retry')}</button>
+      <button type="button" onClick={retry} className={`${buttonClass('secondary')} mt-item`}>{t('reports.retry')}</button>
     </div>
   );
 }
@@ -114,7 +114,7 @@ function DailyList() {
           <Link key={report.date} href={reportDayHref(report.date)} data-ui="Reports.day" className={ROW_LINK}>
             <span className="min-w-0 flex-1">
               <span translate="no" className="block text-read font-medium tabular-nums">{formatDate(report.date)}</span>
-              {report.summary && <span className="mt-0.5 line-clamp-2 block text-read text-secondary">{report.summary}</span>}
+              {report.summary && <span className="mt-pair line-clamp-2 block text-read text-secondary">{report.summary}</span>}
             </span>
             <ChevronIcon className="size-4 shrink-0 text-faint" />
           </Link>
@@ -125,7 +125,7 @@ function DailyList() {
   return content;
 }
 
-const ROW_LINK = 'flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
+const ROW_LINK = 'flex min-h-row items-center gap-part px-surface py-part transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
 
 // Newest first, under the day each came out.
 function ReleaseList() {
@@ -146,16 +146,16 @@ function ReleaseList() {
     <>
       {days.map((day) => (
         <section key={day.date || 'undated'} aria-label={day.date ? formatDate(day.date) : undefined}>
-          {day.date && <h2 translate="no" className="mb-1.5 mt-1 px-1 text-note font-semibold tabular-nums text-faint">{formatDate(day.date)}</h2>}
+          {day.date && <h2 translate="no" className="mb-part mt-pair px-pair text-note font-semibold tabular-nums text-faint">{formatDate(day.date)}</h2>}
           <SettingsGroup className="overflow-hidden">
             {day.releases.map((release) => (
               <Link key={release.slug} href={releaseHref(release.slug)} data-ui="Reports.release" className={ROW_LINK}>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="flex flex-wrap items-center gap-x-item gap-y-pair">
                     <span className="text-read font-medium">{release.title}</span>
                     {release.status && <VerdictLabel status={release.status} />}
                   </span>
-                  {release.summary && <span className="mt-0.5 line-clamp-2 block text-read text-secondary">{release.summary}</span>}
+                  {release.summary && <span className="mt-pair line-clamp-2 block text-read text-secondary">{release.summary}</span>}
                 </span>
                 <ChevronIcon className="size-4 shrink-0 text-faint" />
               </Link>
@@ -176,7 +176,7 @@ export function ReportsHome() {
   const { developer } = useDeveloperGate();
   if (!developer) return null;
   return (
-    <div data-ui="Reports" data-replay-block className="mx-auto w-full max-w-2xl space-y-3 text-pretty">
+    <div data-ui="Reports" data-replay-block className="mx-auto w-full max-w-2xl space-y-part text-pretty">
       <Segmented label={t('reports.tabs')} value={tab}
         onChange={(next) => {
           // The tab is the query alone, so the history entry is replaced in
@@ -238,20 +238,20 @@ function DayNav({ report }: { report: ReportDay }) {
   const formatDate = useReportDate();
   const link = (date: string | null, label: string, side: 'previous' | 'next') => (date ? (
     <Link href={reportDayHref(date)} replace data-ui={`Reports.${side}`} aria-label={`${label}: ${formatDate(date)}`}
-      className={`${buttonClass('secondary')} gap-1`}>
+      className={buttonClass('secondary')}>
       {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
       {side === 'next' && <NeighbourIcon side={side} className="size-4" />}
     </Link>
   ) : (
-    <span aria-disabled className={`${buttonClass('secondary')} pointer-events-none gap-1 opacity-40`}>
+    <span aria-disabled className={`${buttonClass('secondary')} pointer-events-none opacity-40`}>
       {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
       {side === 'next' && <NeighbourIcon side={side} className="size-4" />}
     </span>
   ));
   return (
-    <nav data-ui="Reports.nav" aria-label={t('reports.title')} className="flex items-center justify-between gap-2">
+    <nav data-ui="Reports.nav" aria-label={t('reports.title')} className="flex items-center justify-between gap-item">
       {link(report.previous, t('reports.previous'), 'previous')}
       {link(report.next, t('reports.next'), 'next')}
     </nav>
@@ -278,9 +278,9 @@ export function ReportDayView() {
         <DayNav report={report} />
         <header data-ui="Reports.header">
           <h2 translate="no" className="text-lead font-semibold tabular-nums">{formatDate(report.date)}</h2>
-          {report.summary && <p className="mt-0.5 text-read text-secondary">{report.summary}</p>}
+          {report.summary && <p className="mt-pair text-read text-secondary">{report.summary}</p>}
           {generated && !Number.isNaN(generated.getTime()) && (
-            <p className="mt-0.5 text-note text-faint">
+            <p className="mt-pair text-note text-faint">
               {t('reports.generated', { when: new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(generated) })}
             </p>
           )}
@@ -298,7 +298,7 @@ export function ReportDayView() {
   }
   // As wide as a version 2 report's panels need on a wide screen; an older one's page reads best narrower.
   const wide = loaded && !loaded.failed && loaded.value?.content ? 'lg:max-w-6xl' : 'lg:max-w-4xl';
-  return <div data-ui="ReportDay" data-replay-block className={`mx-auto w-full max-w-2xl space-y-3 text-pretty sm:space-y-4 ${wide}`}>{content}</div>;
+  return <div data-ui="ReportDay" data-replay-block className={`mx-auto w-full max-w-2xl space-y-area text-pretty ${wide}`}>{content}</div>;
 }
 export function ReleaseView() {
   const { t } = useT();
@@ -317,12 +317,12 @@ export function ReleaseView() {
     content = (
       <>
         <header data-ui="Reports.header" className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-item gap-y-pair">
             <h2 className="text-lead font-semibold">{release.title}</h2>
             {release.status && <VerdictLabel status={release.status} />}
           </div>
-          {release.released && <p translate="no" className="mt-0.5 text-note tabular-nums text-faint">{t('reports.released', { date: formatDate(release.released) })}</p>}
-          {release.summary && <p className="mt-1 text-read text-secondary">{release.summary}</p>}
+          {release.released && <p translate="no" className="mt-pair text-note tabular-nums text-faint">{t('reports.released', { date: formatDate(release.released) })}</p>}
+          {release.summary && <p className="mt-pair text-read text-secondary">{release.summary}</p>}
         </header>
         {release.content ? <ReleaseReport release={release} content={release.content} />
           : release.html !== null ? <ReportFrame html={release.html} title={release.title} />
@@ -333,7 +333,7 @@ export function ReleaseView() {
   const shown = loaded && !loaded.failed ? loaded.value : null;
   return (
     <div data-ui="ReportRelease" id={shown ? `release-${shown.slug}` : undefined} data-replay-block
-      className={`mx-auto w-full max-w-2xl space-y-3 text-pretty sm:space-y-4 ${shown?.content?.effect ? 'lg:max-w-5xl' : 'lg:max-w-3xl'}`}>
+      className={`mx-auto w-full max-w-2xl space-y-area text-pretty ${shown?.content?.effect ? 'lg:max-w-5xl' : 'lg:max-w-3xl'}`}>
       {content}
     </div>
   );

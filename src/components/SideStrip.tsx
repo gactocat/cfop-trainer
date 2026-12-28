@@ -44,10 +44,10 @@ const COLUMN = 60;
 export function SideStripColumn({ strip, nav, slotRef, primaryRef }: { strip: SideStrip; nav: ReactNode; slotRef: (element: HTMLElement | null) => void; primaryRef: (element: HTMLElement | null) => void }) {
   return (
     <nav data-ui="SideStrip" data-strip-hide="" style={{ left: strip.x + strip.width / 2 - COLUMN / 2, width: COLUMN, top: strip.top, height: strip.bottom - strip.top }}
-      className="fixed z-20 grid grid-rows-[1fr_min-content_1fr] justify-items-center overflow-y-auto overscroll-contain py-2 [scrollbar-width:none] [&_:is(a,button)>svg]:size-[23px]">
+      className="fixed z-20 grid grid-rows-[1fr_min-content_1fr] justify-items-center overflow-y-auto overscroll-contain py-item [scrollbar-width:none] [&_:is(a,button)>svg]:size-[23px]">
       <div />
       <div data-ui="SideStrip.nav" className={ICON_GROUP}>{nav}</div>
-      <div className="flex flex-col items-center justify-end gap-3 pt-3">
+      <div className="flex flex-col items-center justify-end gap-part pt-part">
         <div id={STRIP_ACTIONS_ID} ref={slotRef} data-ui="SideStrip.page" className={`${ICON_GROUP} empty:hidden`} />
         <div id={STRIP_PRIMARY_ID} ref={primaryRef} data-ui="SideStrip.primary" className="flex empty:hidden" />
       </div>

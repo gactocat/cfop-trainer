@@ -71,10 +71,10 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
     }
   };
   return (
-    <form ref={form} onSubmit={(event) => void save(event)} data-ui="HelpTexts.request" className="mt-3 space-y-2">
+    <form ref={form} onSubmit={(event) => void save(event)} data-ui="HelpTexts.request" className="mt-part space-y-item">
       <textarea value={comment} onChange={(event) => setComment(event.target.value)} rows={3} maxLength={COMMENT_MAX}
         aria-label={t('helpTexts.instruction')} placeholder={t('helpTexts.instruction')} autoFocus className={TEXTAREA} />
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-item">
         <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
         <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('plain')}>{t('common.cancel')}</button>
         <button type="submit" disabled={saving || !comment.trim()} className={buttonClass('primary')}>{t('common.save')}</button>
@@ -89,14 +89,14 @@ function Entry({ id }: { id: HelpId }) {
   const [saved, setSaved] = useState(false);
   const entry = HELP[id];
   return (
-    <li data-ui="HelpTexts.entry" data-help={id} className={`${CARD} px-4 py-3`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+    <li data-ui="HelpTexts.entry" data-help={id} className={`${CARD} px-surface py-part`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-part gap-y-pair">
         <div className="min-w-0">
           <p className="break-all font-mono text-read font-medium">{helpKey(id)}</p>
           <p className="text-note text-faint">{entry.screen} · {entry.ui}</p>
         </div>
         {!requesting && (
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex shrink-0 items-center gap-item">
             <span role="status" className={`text-read ${DONE_TEXT}`}>{saved ? t('helpTexts.saved') : ''}</span>
             <button type="button" onClick={() => { setRequesting(true); setSaved(false); }} className={buttonClass('secondary')}>
               {t('helpTexts.request')}
@@ -104,20 +104,20 @@ function Entry({ id }: { id: HelpId }) {
           </span>
         )}
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-part grid gap-part sm:grid-cols-2">
         {LOCALES.map((locale) => (
           <div key={locale} lang={locale} className="min-w-0">
-            <p className="mb-1 text-note font-medium text-faint">{LOCALE_LABELS[locale]}</p>
+            <p className="mb-pair text-note font-medium text-faint">{LOCALE_LABELS[locale]}</p>
             <div className={`${FLOATING} ${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
               <HelpBody text={helpText(makeTranslator(locale).t, id)} />
             </div>
           </div>
         ))}
       </div>
-      <details className="mt-2 text-note text-faint">
-        <summary className="cursor-pointer select-none pointer-coarse:py-3">{t('helpTexts.source')}</summary>
+      <details className="mt-item text-note text-faint">
+        <summary className="cursor-pointer select-none pointer-coarse:py-part">{t('helpTexts.source')}</summary>
         {LOCALES.map((locale) => (
-          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-surface bg-zinc-100 p-2 font-mono text-read text-secondary dark:bg-zinc-800">
+          <pre key={locale} lang={locale} className="mt-pair whitespace-pre-wrap break-words rounded-surface bg-zinc-100 p-item font-mono text-read text-secondary dark:bg-zinc-800">
             {makeTranslator(locale).t(helpKey(id))}
           </pre>
         ))}
@@ -143,14 +143,14 @@ export function HelpTexts() {
   }, [developer]);
   if (!developer) return null;
   return (
-    <div data-ui="HelpTexts" className="mx-auto w-full max-w-3xl space-y-6">
+    <div data-ui="HelpTexts" className="mx-auto w-full max-w-3xl space-y-group">
       <p className="text-read text-secondary">{t('helpTexts.count', { count: HELP_IDS.length })}</p>
       {(Object.keys(GROUPS) as Group[]).map((group) => (
         <section key={group} aria-labelledby={`help-${group}`}>
-          <h2 id={`help-${group}`} className="mb-2 px-1 text-read font-semibold text-body">
+          <h2 id={`help-${group}`} className="mb-part px-pair text-read font-semibold text-body">
             {t(GROUPS[group])}
           </h2>
-          <ul className="space-y-2">
+          <ul className="space-y-item">
             {HELP_IDS.filter((id) => id.startsWith(`${group}.`)).map((id) => <Entry key={id} id={id} />)}
           </ul>
         </section>

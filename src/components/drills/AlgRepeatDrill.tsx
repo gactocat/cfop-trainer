@@ -232,7 +232,7 @@ function RepeatScreens() {
   if (result) {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
-      <div data-ui="RepeatDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+      <div data-ui="RepeatDrill.result" className="mx-auto w-full max-w-3xl space-y-area">
         {result.reading ? (
           <DrillResultGuide summary={'drillGuide.reps.result.cube'} rows={[
             ['Spread', 'drillGuide.reps.spread'], ['Stops', 'drillGuide.reps.stops'], ['Longest', 'drillGuide.reps.longest'], ['TPS', 'drillGuide.tps'],
@@ -245,12 +245,12 @@ function RepeatScreens() {
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
           </StripPortal>
         )}
-        <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
+        <section className={`${CARD} flex flex-col items-center gap-area p-surface`}>
           <p className="text-center text-read">
             <span translate="no" className="font-mono font-semibold text-body">{caseName(result.attempt.caseId)}</span>
-            <span className="mx-2 text-faint">·</span>
+            <span className="mx-item text-faint">·</span>
             <code translate="no" className="font-mono text-body">{result.attempt.algorithm}</code>
-            <span className="ml-2 font-mono text-faint">×{result.attempt.reps}</span>
+            <span className="ml-item font-mono text-faint">×{result.attempt.reps}</span>
           </p>
           <ResultFigures result={result} />
           {result.reading && <RepRows reading={result.reading} labels={result.labels} />}
@@ -259,13 +259,13 @@ function RepeatScreens() {
           {!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         </section>
         <Panel title={t(sessionDone ? 'drills.sessionDone' : 'drills.session')} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
           aside={<span className="font-mono text-note tabular-nums text-faint">{Math.min(sessionAttempts.length, REP_SESSION)} / {REP_SESSION}</span>}>
-          <div className={`${CARD} space-y-5 p-3 sm:p-4`}>
+          <div className={`${CARD} space-y-area p-surface`}>
             <SessionTrend attempts={sessionAttempts} />
           </div>
         </Panel>
@@ -276,7 +276,7 @@ function RepeatScreens() {
   const busy = timing !== null || (track !== null && (track.done.length > 0 || track.progress.step > 0 || track.current !== null));
   const pickValue = pick === 'case' && repCase && IDS[set].includes(repCase) ? repCase : pick === 'case' ? 'random' : pick;
   const controls = (
-    <div data-ui="RepeatDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-2">
+    <div data-ui="RepeatDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-item">
       <Segmented label={t('drills.reps.set')} value={set} mono onChange={(value: RepSet) => { setDrillSettings({ repSet: value, ...(pick === 'case' ? { repPick: 'random' } : {}) }); setSeed(Math.random()); }}
         options={SETS.map((value) => ({ value, label: value.toUpperCase(), disabled: busy }))} />
       <Select label={t('drills.reps.pick')} value={pickValue} className="w-36"
@@ -300,12 +300,12 @@ function RepeatScreens() {
 
   const view = track ? guideView(track.plan, track.progress) : null;
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4">
+    <div className="mx-auto w-full max-w-xl space-y-area">
       <DrillUseGuide guide={way === 'cube' ? USE_GUIDES.repsCube : USE_GUIDES.repsTimer} params={{ count: reps }} hidden={busy} />
-      <section data-ui="RepeatDrill" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 sm:p-6`}>
+      <section data-ui="RepeatDrill" className={`${CARD} mx-auto flex w-full max-w-xl flex-col items-center gap-area p-surface`}>
         {controls}
-        <div data-ui="RepeatDrill.algorithm" className="flex w-full flex-col items-center gap-1">
-          <span className="flex items-center gap-2 text-read">
+        <div data-ui="RepeatDrill.algorithm" className="flex w-full flex-col items-center gap-pair">
+          <span className="flex items-center gap-item text-read">
             <span translate="no" className="font-mono font-semibold text-body">{caseName(target.caseId)}</span>
             <span translate="no" className="font-mono text-faint">×{reps}</span>
           </span>
@@ -313,7 +313,7 @@ function RepeatScreens() {
         </div>
         {way === 'cube' ? (
           !connected ? (
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-item">
               <p className={`text-center ${GUIDE}`}>{t('drills.connect')}</p>
               <CubeConnection />
             </div>
@@ -322,7 +322,7 @@ function RepeatScreens() {
           ) : <p className={`text-read ${ERROR_TEXT}`}>{t('drills.reps.unreadable')}</p>
         ) : (
           <div data-ui="RepeatDrill.timer" onPointerDown={hold.pressProps.onPointerDown} onContextMenu={hold.pressProps.onContextMenu}
-            className="flex w-full cursor-pointer touch-none flex-col items-center gap-1 select-none">
+            className="flex w-full cursor-pointer touch-none flex-col items-center gap-pair select-none">
             <TimerHead face={timerFaceOf({ inspectionSince: null, hold: hold.phase, timingSince: timing })} inspectionSince={null} inspectionSeconds={15} />
             {/* How to start is the guide band's; the line keeps its place for how to stop. */}
             <p className={`h-5 text-center ${GUIDE}`}>{timing !== null && t('drills.reps.stop')}</p>
@@ -338,8 +338,8 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
   const { t } = useT();
   const started = track.done.length > 0 || track.progress.step > 0 || track.current !== null;
   return (
-    <div data-ui="RepeatDrill.progress" className="flex w-full flex-col items-center gap-3">
-      <div className="flex items-center gap-2" aria-label={`${track.done.length} / ${track.reps}`}>
+    <div data-ui="RepeatDrill.progress" className="flex w-full flex-col items-center gap-part">
+      <div className="flex items-center gap-item" aria-label={`${track.done.length} / ${track.reps}`}>
         {Array.from({ length: track.reps }, (_, i) => {
           const rep = track.done[i];
           const now = i === track.done.length;
@@ -349,11 +349,11 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
           );
         })}
       </div>
-      <div className="flex min-h-10 flex-col items-center justify-center gap-2 text-center text-read">
+      <div className="flex min-h-10 flex-col items-center justify-center gap-item text-center text-read">
         {track.broken ? (
           <>
             <p className={ERROR_TEXT}>{t('drills.reps.mistake', { n: track.done.length + 1 })}</p>
-            <div className="flex gap-2">
+            <div className="flex gap-item">
               <button data-ui="RepeatDrill.goOn" type="button" onClick={onGoOn} className={buttonClass('primary')}>{t('drills.reps.goOn')}</button>
               <button data-ui="RepeatDrill.restart" type="button" onClick={onRestart} className={buttonClass('secondary')}>{t('drills.restart')}</button>
             </div>
@@ -406,17 +406,17 @@ function RepRows({ reading, labels }: { reading: RepReading; labels: readonly st
   const ticks = Array.from({ length: Math.floor(to / 1000 / step) + 1 }, (_, i) => i * step);
   return (
     <figure data-ui="RepeatDrill.rows" className="w-full">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-pair">
         {reading.reps.map((rep, r) => {
           const origin = rep.steps[0]?.start ?? 0;
           return (
-            <div key={r} data-ui="RepeatDrill.row" className={`flex items-center gap-2 ${rep.broken ? 'opacity-60' : ''}`}>
+            <div key={r} data-ui="RepeatDrill.row" className={`flex items-center gap-item ${rep.broken ? 'opacity-60' : ''}`}>
               <span className="w-5 shrink-0 text-right font-mono text-note tabular-nums text-faint">{r + 1}</span>
               <div className="relative h-8 min-w-0 flex-1" aria-hidden>
                 {rep.stops.map((stop) => (
                   <span key={stop.before} className="absolute inset-y-0.5 flex items-start justify-center rounded-mark bg-rose-500/15 dark:bg-rose-400/20"
                     style={{ left: `${x(stop.at)}%`, width: `${Math.max(1, x(stop.at + stop.ms) - x(stop.at))}%` }}>
-                    <span translate="no" className={`-mt-0.5 truncate font-mono text-note font-semibold ${ERROR_TEXT}`}>{labels[stop.before]}</span>
+                    <span translate="no" className={`truncate font-mono text-note font-semibold ${ERROR_TEXT}`}>{labels[stop.before]}</span>
                   </span>
                 ))}
                 <span className="absolute top-[60%] right-0 left-0 h-px bg-zinc-300 dark:bg-zinc-700" />
@@ -432,7 +432,7 @@ function RepRows({ reading, labels }: { reading: RepReading; labels: readonly st
           );
         })}
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-item">
         <span className="w-5 shrink-0" />
         <div className="relative h-4 min-w-0 flex-1 font-mono text-note tabular-nums text-faint" aria-hidden>
           {ticks.map((sec) => (
@@ -441,10 +441,10 @@ function RepRows({ reading, labels }: { reading: RepReading; labels: readonly st
         </div>
         <span className="w-12 shrink-0" />
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-note text-faint">
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />{t('drills.reps.legend.move')}</span>
+      <figcaption className="mt-pair flex flex-wrap justify-center gap-x-area gap-y-pair text-note text-faint">
+        <span className="inline-flex items-center gap-pair"><span className="size-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />{t('drills.reps.legend.move')}</span>
         <Swatch className="bg-rose-500/15 dark:bg-rose-400/20">{t('drills.reps.legend.stop')}</Swatch>
-        {reading.broken > 0 && <span className="inline-flex items-center gap-1.5"><span className="font-mono">×</span>{t('drills.reps.legend.broken')}</span>}
+        {reading.broken > 0 && <span className="inline-flex items-center gap-pair"><span className="font-mono">×</span>{t('drills.reps.legend.broken')}</span>}
       </figcaption>
     </figure>
   );
@@ -456,12 +456,12 @@ function StopsByMove({ reading, labels }: { reading: RepReading; labels: readonl
   const clean = reading.reps.filter((r) => !r.broken).length;
   return (
     <figure data-ui="RepeatDrill.byMove" className="w-full">
-      <figcaption className="mb-1.5 text-center text-note font-medium text-body">{t('drills.reps.byMove', { count: clean })}</figcaption>
-      <div className="flex flex-wrap justify-center gap-1">
+      <figcaption className="mb-item text-center text-note font-medium text-body">{t('drills.reps.byMove', { count: clean })}</figcaption>
+      <div className="flex flex-wrap justify-center gap-pair">
         {labels.map((label, i) => {
           const n = reading.stopsBefore[i] ?? 0;
           return (
-            <span key={i} className="flex min-w-8 flex-col items-center rounded-control border border-zinc-200 px-1 py-0.5 dark:border-zinc-700">
+            <span key={i} className="flex min-w-8 flex-col items-center rounded-control border border-zinc-200 px-pair py-pair dark:border-zinc-700">
               <span translate="no" className="font-mono text-note font-semibold text-body">{label}</span>
               <span className={`font-mono text-note tabular-nums ${n === 0 ? 'text-zinc-400 dark:text-zinc-500'
                 : n >= Math.max(2, clean / 2) ? `font-semibold ${ERROR_TEXT}` : NOTICE_TEXT}`}>

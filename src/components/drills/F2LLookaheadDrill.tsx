@@ -193,11 +193,11 @@ function LookaheadScreens() {
 
   const setTempo = (value: number) => setDrillSettings({ bpm: clampTempo(value) });
   const controls = mounted && (
-    <div data-ui="LookaheadDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-2">
+    <div data-ui="LookaheadDrill.controls" className="flex w-full flex-wrap items-center justify-center gap-item">
       <Segmented label={t('drills.lookahead.mode')} value={mode} onChange={(value) => setDrillSettings({ lookaheadMode: value })}
         options={[{ value: 'metronome', label: t('drills.lookahead.metronome') }, { value: 'flow', label: t('drills.lookahead.flow') }]} />
       {mode === 'metronome' && (
-        <div className="inline-flex items-center gap-1">
+        <div className="inline-flex items-center gap-pair">
           <button type="button" aria-label={t('drills.lookahead.slower')} title={t('drills.lookahead.slower')}
             disabled={bpm <= TEMPO_MIN || timing} onClick={() => setTempo(bpm - TEMPO_STEP)} className={iconButtonClass()}>{MINUS}</button>
           <span translate="no" className="min-w-[4.5rem] text-center font-mono text-read font-semibold tabular-nums">{bpm} BPM</span>
@@ -206,7 +206,7 @@ function LookaheadScreens() {
         </div>
       )}
       {mode === 'metronome' && isNativeApp() && (
-        <label className="inline-flex items-center gap-2 text-read text-body">
+        <label className="inline-flex items-center gap-item text-read text-body">
           <Switch checked={beatHaptic} onChange={(on) => setDrillSettings({ beatHaptic: on })} label={t('drills.lookahead.haptic')} />
           {t('drills.lookahead.haptic')}
         </label>
@@ -225,9 +225,9 @@ function LookaheadScreens() {
   const guide = mode === 'metronome' ? USE_GUIDES.lookaheadMetronome : USE_GUIDES.lookaheadFlow;
   if (!connected) {
     return (
-      <div className="mx-auto w-full max-w-md space-y-4">
+      <div className="mx-auto w-full max-w-md space-y-area">
         <DrillUseGuide guide={guide} />
-        <section data-ui="LookaheadDrill.connect" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center`}>
+        <section data-ui="LookaheadDrill.connect" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-area p-surface text-center`}>
           <p className={GUIDE}>{t('drills.connect')}</p>
           <CubeConnection />
         </section>
@@ -238,14 +238,14 @@ function LookaheadScreens() {
   if (result) {
     const nextLabel = t(sessionDone ? 'drills.newSession' : 'trainer.noScramble.next');
     return (
-      <div data-ui="LookaheadDrill.result" className="mx-auto w-full max-w-3xl space-y-4">
+      <div data-ui="LookaheadDrill.result" className="mx-auto w-full max-w-3xl space-y-area">
         <ResultGuide reading={result.reading} held={result.parts && result.held} pressed={result.record !== null && result.reading.stops.length > 0} />
         {strip && (
           <StripPortal primary>
             <button type="button" onClick={goNext} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
           </StripPortal>
         )}
-        <section className={`${CARD} flex flex-col items-center gap-5 p-4 sm:p-6`}>
+        <section className={`${CARD} flex flex-col items-center gap-area p-surface`}>
           <ResultFigures reading={result.reading} />
           <DrillTimeline moves={result.moves} reading={result.reading} parts={result.parts} />
           {result.parts && <DrillMoves parts={result.parts} colours={result.colours} sceneOf={sceneOf} />}
@@ -253,13 +253,13 @@ function LookaheadScreens() {
           {!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         </section>
         <Panel title={sessionTitle(t(sessionDone ? 'drills.sessionDone' : 'drills.session'), sessionAttempts)} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
           aside={<span className="font-mono text-note tabular-nums text-faint">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
-          <div className={`${CARD} p-3 sm:p-4`}>
+          <div className={`${CARD} p-surface`}>
             <DrillTrend attempts={sessionAttempts} total={SESSION_LENGTH} />
           </div>
         </Panel>
@@ -321,7 +321,7 @@ function BeatLights({ metronome }: { metronome: { current: Metronome | null } })
   for (let i = beats.length - 1; i >= 0; i--) if (beats[i] <= now) { index = i; break; }
   const lit = index >= 0 && now - beats[index] < 140;
   return (
-    <div data-ui="LookaheadDrill.beat" aria-hidden className="flex items-center gap-2.5">
+    <div data-ui="LookaheadDrill.beat" aria-hidden className="flex items-center gap-item">
       {[0, 1, 2, 3].map((k) => (
         <span key={k} className={`rounded-full transition-colors duration-75 ${k === 0 ? 'size-3.5' : 'size-2.5'} ${lit && index % 4 === k
           ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-zinc-200 dark:bg-zinc-700'}`} />
@@ -341,7 +341,7 @@ function OnBeatHero({ share }: { share: number }) {
     <DigitsArea room={false} under={null} over={<span className="text-note font-medium text-faint">On beat</span>}>
       <div data-ui="LookaheadDrill.onBeat" translate="no" className="flex items-baseline">
         <TimerDigits text={String(Math.round(share * 100))} />
-        <span className="ml-1.5 text-3xl font-semibold text-body sm:text-5xl">%</span>
+        <span className="ml-pair text-3xl font-semibold text-body sm:text-5xl">%</span>
       </div>
     </DigitsArea>
   );
@@ -390,7 +390,7 @@ function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bp
   if (metro) {
     const up = clampTempo(metro.bpm + TEMPO_STEP);
     return (
-      <div data-ui="LookaheadDrill.verdict" className="flex flex-col items-center gap-2 text-center">
+      <div data-ui="LookaheadDrill.verdict" className="flex flex-col items-center gap-item text-center">
         <p className={`text-read font-medium ${tone(metro.passed)}`}>
           {metro.passed ? t('drills.lookahead.passed', { bpm: up }) : t('drills.lookahead.notPassed', { share: Math.round(PASS_ON_BEAT * 100) })}
         </p>

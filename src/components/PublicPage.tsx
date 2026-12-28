@@ -21,20 +21,20 @@ export function PublicPage({ kind }: { kind: 'privacy' | 'support' }) {
   const sections = kind === 'privacy'
     ? ['operator', 'data', 'analytics', 'purpose', 'providers', 'retention', 'choices', 'changes'] as const
     : ['practice', 'sync', 'email', 'delete', 'contact'] as const;
-  return <article data-ui="PublicPage" className="mx-auto max-w-2xl space-y-6 text-read leading-7 text-secondary">
+  return <article data-ui="PublicPage" className="mx-auto max-w-2xl space-y-group text-read leading-7 text-secondary">
     <h1 className="text-hero font-semibold text-body">{t(`${kind}.title`)}</h1>
     <p>{t(`${kind}.intro`)}</p>
-    {sections.map((section) => <section key={section} className="space-y-2">
+    {sections.map((section) => <section key={section} className="space-y-item">
       <h2 className="text-lead font-semibold text-body">{t(`${kind}.${section}.title` as Parameters<typeof t>[0])}</h2>
       <p className={`whitespace-pre-line ${form && section === 'contact' ? PHRASES : ''}`}>{t(form && section === 'contact' ? 'support.contact.formBody' : `${kind}.${section}.body` as Parameters<typeof t>[0])}</p>
-      {section === 'analytics' && <span className="flex flex-wrap gap-x-4">
+      {section === 'analytics' && <span className="flex flex-wrap gap-x-area">
         <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.data.vercelPolicy')}</a>
         <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer" className={`${LINK} inline-block underline`}>{t('privacy.analytics.posthogPolicy')}</a>
       </span>}
       {section === 'delete' && <button type="button" onClick={openAccountDialog} className={buttonClass('secondary')}>{t('account.open')}</button>}
       {section === 'contact' && form && <>
-        <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-1`}>{t('support.contact.form')}</Link>
-        <p className={`pt-1 ${PHRASES}`}><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
+        <Link href="/contact" data-ui="PublicPage.contactForm" className={`${buttonClass('primary')} mt-pair`}>{t('support.contact.form')}</Link>
+        <p className={`pt-pair ${PHRASES}`}><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
       </>}
     </section>)}
     {!form && <p><a href="mailto:gactocat@gmail.com" className={`${LINK} break-all underline`}>gactocat@gmail.com</a></p>}

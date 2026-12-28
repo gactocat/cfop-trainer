@@ -24,7 +24,7 @@ const PAGE = 50;
 function RangeNote({ range }: { range: StageRange }) {
   const { t } = useT();
   return (
-    <p data-ui="StatsCases.range" className="flex flex-wrap items-baseline gap-x-2 text-note text-faint">
+    <p data-ui="StatsCases.range" className="flex flex-wrap items-baseline gap-x-item text-note text-faint">
       {t('stats.range')}
       <span className="font-medium text-body">{range === 'all' ? t('stats.all') : t('stats.lastN', { count: range })}</span>
     </p>
@@ -36,14 +36,14 @@ function Frame({ ui, waiting, children }: { ui: string; waiting: boolean; childr
   return (
     <div data-ui={ui} className="mx-auto w-full max-w-2xl">
       <HeaderPageLink label="" icon={null} href="/" show={false} lead={<SampleSwitch />} />
-      {waiting ? <LoaderArea page loader="size-6 text-[#43bd89]" delayed /> : <section className={`${CARD} p-4`}>{children}</section>}
+      {waiting ? <LoaderArea page loader="size-6 text-[#43bd89]" delayed /> : <section className={`${CARD} p-surface`}>{children}</section>}
     </div>
   );
 }
 
 function Nothing() {
   const { t } = useT();
-  return <p className={`py-12 text-center ${GUIDE}`}>{t('stats.cases.none')}</p>;
+  return <p className={`py-group text-center ${GUIDE}`}>{t('stats.cases.none')}</p>;
 }
 
 function Cases({ kind }: { kind: CaseKind }) {
@@ -58,7 +58,7 @@ function Cases({ kind }: { kind: CaseKind }) {
     <Frame ui="StatsCases" waiting={loading || level < 1}>
       <RangeNote range={range} />
       {cases.length === 0 ? <Nothing /> : (
-        <div className="mt-3">
+        <div className="mt-part">
           <CaseRows kind={kind} cases={cases} slowest={cases[0].ms} label={t('stats.slowestFirst')}
             hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: true })} />
         </div>
@@ -78,16 +78,16 @@ export function CasePart({ stage }: { stage: CaseTime['stage'] }) {
   const { t } = useT();
   const { time, recognition, execution } = formatSplit(stage);
   const figure = (name: string, value: string, tone: string) => (
-    <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+    <span className="inline-flex items-baseline gap-pair whitespace-nowrap">
       <span className="text-note text-faint">{name}</span>
       <span className={`font-mono text-note tabular-nums ${tone}`}>{value}</span>
     </span>
   );
   return (
-    <span data-ui="StatsCaseSolves.part" className="mt-1.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">
-      <span className="mr-auto inline-flex items-center gap-1.5 text-note font-medium text-body"><StageMark stage={stage.stage} />{t(STAGE_LABEL[stage.stage])}</span>
+    <span data-ui="StatsCaseSolves.part" className="mt-item flex flex-wrap items-center justify-end gap-x-item gap-y-pair">
+      <span className="mr-auto inline-flex items-center gap-pair text-note font-medium text-body"><StageMark stage={stage.stage} />{t(STAGE_LABEL[stage.stage])}</span>
       {figure(t('solve.time'), time, 'font-semibold text-body')}
-      <span className="flex items-baseline gap-x-2">
+      <span className="flex items-baseline gap-x-item">
         {figure(t('solve.stage.recognition'), recognition, 'text-faint')}
         {figure(t('solve.stage.execution'), execution, 'text-faint')}
       </span>
@@ -113,29 +113,29 @@ function CaseSolves({ page }: { page: CaseSolvesPage }) {
   const means = summary && formatSplit(summary, '');
   return (
     <Frame ui="StatsCaseSolves" waiting={loading || level < 1}>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-part">
         <CasePicture kind={kind} id={id} size={64} />
-        <div className="space-y-1.5">
+        <div className="space-y-item">
           <LinkChip href={stageCaseHref(met)}>{stageCaseName(met)}</LinkChip>
           <RangeNote range={range} />
         </div>
       </div>
       {!means ? <Nothing /> : (
         <>
-          <Figures fill className="mt-4">
+          <Figures fill className="mt-area">
             <Figure label={t('stats.count')} value={String(summary.count)} />
             <Figure label={t('solve.time')} value={means.time} />
             <Figure label={t('solve.stage.recognition')} value={means.recognition} />
             <Figure label={t('solve.stage.execution')} value={means.execution} />
           </Figures>
-          <ol className="mt-4 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
+          <ol className="mt-area divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
             {/* A row for each time it came, so there are as many as its count: a solve with two such pairs has two. */}
             {times.slice(0, shown).map(({ solve: { record }, stage }) => (
               <SolveRow key={`${record.id} ${stage.stage}`} record={record} href={fromCaseSolves(solveRecordPath('cfop', record.id), { ...page, range })} part={<CasePart stage={stage} />} />
             ))}
           </ol>
           {times.length > shown && (
-            <button type="button" className={`${buttonClass('secondary')} mt-2`}
+            <button type="button" className={`${buttonClass('secondary')} mt-item`}
               onClick={() => { shownRows.set(key, shown + PAGE); setShown(shown + PAGE); }}>
               {t('solve.records.more', { count: Math.min(PAGE, times.length - shown) })}
             </button>

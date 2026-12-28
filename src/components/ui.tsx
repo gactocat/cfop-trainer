@@ -91,7 +91,7 @@ const TOUCH_PICKER = "pointer-coarse:after:absolute pointer-coarse:after:-inset-
 export const TOUCH_TARGET = `relative ${TOUCH}`;
 /**
  * A 32 px icon button that a neighbour stands 4 px from (two icon buttons
- * with `gap-1`, a toolbar's new scramble before its settings): the one before reaches
+ * with `gap-pair`, a toolbar's new scramble before its settings): the one before reaches
  * across that gap and 8 px the other way (`TOUCH_AFTER_GAP`), the one after
  * reaches 12 px away from it (`TOUCH_BEFORE_END`), so both are 44 px wide
  * and touch without overlapping.
@@ -101,13 +101,13 @@ export const TOUCH_BEFORE_END = 'pointer-coarse:after:left-0 pointer-coarse:afte
 
 const FIELD = 'min-w-0 rounded-control border border-zinc-300 bg-white text-body focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950';
 /** A text box, as tall as a button in a line (16 px text on a phone, so it does not zoom). */
-export const INPUT = `${FIELD} h-control w-full px-2.5 text-lead`;
+export const INPUT = `${FIELD} h-control w-full px-item text-lead`;
 /** One that takes the whole width of a line, in a form. */
-export const INPUT_ROW = `${FIELD} h-row w-full px-2.5 text-lead`;
+export const INPUT_ROW = `${FIELD} h-row w-full px-item text-lead`;
 /** A box for a few lines of text, with an input's text and border. */
-export const TEXTAREA = `${FIELD} block w-full resize-none px-2.5 py-1.5 text-lead`;
+export const TEXTAREA = `${FIELD} block w-full resize-none px-item py-item text-lead`;
 
-const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
+const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-pair whitespace-nowrap rounded-control px-part text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
 /** In a line with other things, or taking a line of its own (one of a few choices stacked in a dialog: where to share, how to sign in). */
 const BUTTON_HEIGHT = { control: 'h-control', row: 'h-row' } as const;
 /** What a button by which something is on shares, with words or an icon alone: a grey fill and a line twice as thick, no wider. */
@@ -169,9 +169,9 @@ export function iconButtonClass(kind: keyof typeof ICON_KIND = 'plain', on = fal
 export const PLAY_BUTTON = `relative inline-flex size-row shrink-0 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${BUTTON_KIND.primary}`;
 
 /** A row of a list that leads to the record it is about, the whole of it pressed. */
-export const RECORD_ROW = 'press-shrink flex min-h-row items-center gap-3 rounded-control px-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60';
+export const RECORD_ROW = 'press-shrink flex min-h-row items-center gap-part rounded-control px-item transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60';
 /** A link to the item before or after this one, beside its NeighbourIcon: words, not a button, a finger's height. */
-export const NEIGHBOUR_LINK = 'press-dim inline-flex min-h-row min-w-0 items-center gap-1.5 rounded-control px-1.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600';
+export const NEIGHBOUR_LINK = 'press-dim inline-flex min-h-row min-w-0 items-center gap-pair rounded-control px-item text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600';
 /** One of a quiz's answers: as tall as what takes a line of its own, green when it was right, red when it was picked and wrong. */
 export function answerClass(look: 'right' | 'wrong' | null): string {
   return `h-row rounded-control border text-read font-semibold transition-colors disabled:cursor-default ${look === 'right'
@@ -318,7 +318,7 @@ export function BusyLabel({ busy, children }: { busy: boolean; children: ReactNo
 }
 
 /** A tag beside words or figures: 18 px tall, its ends round. */
-const TAG = 'inline-flex h-[18px] items-center whitespace-nowrap rounded-full px-1.5 text-note font-medium leading-none';
+const TAG = 'inline-flex h-[18px] items-center whitespace-nowrap rounded-full px-pair text-note font-medium leading-none';
 /** A tag on a tinted fill that says a state (a report's): `className` has its colours. */
 export const STATUS_TAG = `${TAG} shrink-0`;
 
@@ -334,7 +334,7 @@ export function LinkChip({ children, href, className = '' }: { children: ReactNo
     <Link data-ui="LinkChip" href={href}
       className={`relative ${TAG} gap-px border border-zinc-300 bg-transparent text-body transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))] pointer-coarse:after:-inset-y-[13px] pointer-coarse:after:content-[''] hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
       {children}
-      <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-faint" />
+      <ChevronIcon className="size-2.5 shrink-0 text-faint" />
     </Link>
   );
 }
@@ -421,7 +421,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
  */
 export function CopyText({ text, className = '' }: { text: string; className?: string }) {
   return (
-    <div data-ui="CopyText" className={`flex min-h-control items-center gap-1 rounded-control border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
+    <div data-ui="CopyText" className={`flex min-h-control items-center gap-pair rounded-control border border-zinc-200 bg-white pl-item dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
       <code className="min-w-0 flex-1 select-all break-all font-mono text-note text-body">{text}</code>
       <CopyButton text={text} />
     </div>
@@ -467,7 +467,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
 }) {
   return (
     <div role="radiogroup" aria-label={label} data-ui="Segmented"
-      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${picker ? 'pointer-coarse:gap-y-1' : ''} ${className}`}>
+      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${picker ? 'pointer-coarse:gap-y-pair' : ''} ${className}`}>
       {options.map((option) => {
         const active = option.value === value;
         const iconOnly = option.icon && option.label === undefined;
@@ -485,8 +485,8 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
               if (option.value !== value) selectionHaptic();
               onChange(option.value);
             }}
-            className={`relative ${picker ? TOUCH_PICKER : TOUCH_Y} inline-flex h-[calc(var(--spacing-control)-4px)] ${picker ? 'pointer-coarse:h-[calc(var(--spacing-row)-4px)]' : ''} items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
-              iconOnly ? 'w-9 justify-center pointer-coarse:w-10 pointer-coarse:min-[340px]:w-[2.625rem]' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5 pointer-coarse:min-w-[2.625rem]'
+            className={`relative ${picker ? TOUCH_PICKER : TOUCH_Y} inline-flex h-[calc(var(--spacing-control)-4px)] ${picker ? 'pointer-coarse:h-[calc(var(--spacing-row)-4px)]' : ''} items-center gap-pair rounded-[calc(var(--radius-control)-2px)] text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
+              iconOnly ? 'w-9 justify-center pointer-coarse:w-10 pointer-coarse:min-[340px]:w-[2.625rem]' : vertical ? 'justify-start px-item' : 'justify-center px-item pointer-coarse:min-w-[2.625rem]'
             } ${mono ? 'font-mono' : ''} ${active && !swatches
               ? 'bg-white text-body shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:ring-white/10'
               : 'text-secondary hover:bg-white/70 hover:text-body dark:hover:bg-zinc-700/60'}`}
@@ -538,7 +538,7 @@ export function Select<T extends string>({ label, value, options, onChange, plac
         lang={chosen?.lang}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className={`absolute inset-x-0 inset-y-0 w-full cursor-pointer appearance-none truncate bg-transparent pr-8 pl-2.5 text-lead font-medium outline-none disabled:cursor-default pointer-coarse:-inset-y-[7px] ${chosen ? '' : empty}`}
+        className={`absolute inset-x-0 inset-y-0 w-full cursor-pointer appearance-none truncate bg-transparent pr-8 pl-item text-lead font-medium outline-none disabled:cursor-default pointer-coarse:-inset-y-[7px] ${chosen ? '' : empty}`}
       >
         {!chosen && <option value="" disabled hidden>{placeholder}</option>}
         {options.map((option) => (
@@ -604,7 +604,7 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
   const fill = disabled ? 'bg-zinc-400 dark:bg-zinc-500' : 'bg-emerald-600 dark:bg-emerald-500';
   const at = (i: number) => `calc(10px + (100% - 20px) * ${top ? i / top : 0})`;
   return (
-    <div data-ui="Slider" className={`flex items-center gap-3 ${disabled ? 'opacity-50' : ''}`}>
+    <div data-ui="Slider" className={`flex items-center gap-part ${disabled ? 'opacity-50' : ''}`}>
       <div role="slider" tabIndex={disabled ? -1 : 0} aria-labelledby={labelledBy} aria-disabled={disabled || undefined}
         aria-valuemin={values[0]} aria-valuemax={values[top]} aria-valuenow={value} aria-valuetext={format(value)}
         onKeyDown={(event) => {
@@ -658,7 +658,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex items-center gap-1.5 px-1 text-read font-semibold text-body ${action || aside ? '' : 'mb-2.5 sm:mb-3'}`}>
+    <h2 id={heading} className={`flex items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'}`}>
       <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}
@@ -666,9 +666,9 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   );
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
-      className={`rounded-surface border border-zinc-200 bg-surface-inset p-3 sm:p-4 dark:border-zinc-800 ${className}`}>
-      {action ? <div className="mb-2.5 flex min-h-control items-center justify-between gap-2 sm:mb-3">{name}{action}</div>
-        : aside ? <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">{name}{aside}</div> : name}
+      className={`rounded-surface border border-zinc-200 bg-surface-inset p-surface dark:border-zinc-800 ${className}`}>
+      {action ? <div className="mb-part flex min-h-control items-center justify-between gap-item">{name}{action}</div>
+        : aside ? <div className="mb-part flex items-center justify-between gap-item">{name}{aside}</div> : name}
       {children}
     </Tag>
   );
@@ -699,11 +699,11 @@ export function SettingRow({ icon, label, info, infoParams, detail, wrapDetail =
 }) {
   const id = useId();
   return (
-    <div data-ui="SettingRow" className={`flex min-h-row gap-x-4 gap-y-2 px-4 py-3 ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
-      <div className="flex min-w-0 items-center gap-3">
+    <div data-ui="SettingRow" className={`flex min-h-row gap-x-area gap-y-item px-surface py-part ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
+      <div className="flex min-w-0 items-center gap-part">
         {icon && <span className="shrink-0 text-faint">{icon}</span>}
         <div className="min-w-0">
-          <div className="flex items-center gap-1 text-read font-medium">
+          <div className="flex items-center gap-pair text-read font-medium">
             <span id={id}>{label}</span>
             {info && <InfoTip help={info} params={infoParams} />}
           </div>

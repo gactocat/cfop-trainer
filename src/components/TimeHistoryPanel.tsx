@@ -51,9 +51,9 @@ export function TimeHistoryPanel<R extends CaseAlgorithm>({ practice, caseId, re
         {attempts === null ? (
           <LoaderArea page loader="size-6 text-[#43bd89]" delayed />
         ) : attempts.length === 0 ? (
-          <p className={`py-6 text-center ${GUIDE}`}>{t('detail.noTimes')}</p>
+          <p className={`py-area text-center ${GUIDE}`}>{t('detail.noTimes')}</p>
         ) : (
-          <div className="mx-auto max-w-xl space-y-3">
+          <div className="mx-auto max-w-xl space-y-part">
             <Figures>
               <Figure label={t('solve.records.best')} value={formatSeconds(bestSeconds(times))} />
               <Figure label="ao5" value={formatSeconds(averageOfN(times, 5))} />
@@ -87,13 +87,13 @@ export function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttem
   const algorithm = named ? (aufDisplay === 'cube' ? record.algorithm : prefixAuf(record.auf, record.algorithm)) : null;
   return (
     <li data-ui="TimeRow">
-      <Link href={href} className={`${RECORD_ROW} -mx-2 py-2`}>
+      <Link href={href} className={`${RECORD_ROW} -mx-item py-item`}>
         <span className="min-w-0 flex-1">
           <span className="block font-mono text-lead font-semibold tabular-nums text-body">{formatSeconds(time.seconds)}</span>
           {summary && <span className="block font-mono text-note text-faint">{summary}</span>}
           {algorithm && <span className="block truncate font-mono text-note text-faint">{algorithm}</span>}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-note tabular-nums text-faint">
+        <span className="inline-flex shrink-0 items-center gap-pair text-note tabular-nums text-faint">
           {formatRecordedAt(time.recordedAt, intl)}
           <TimerBadge record={{ timer: cube ? 'cube' : 'hand' }} />
         </span>

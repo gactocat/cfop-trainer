@@ -344,7 +344,7 @@ function ModeSolveScreens({ mode }: { mode: SolveMode }) {
           actions={!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {t('trainer.noScramble.next')}
-              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-item hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         />

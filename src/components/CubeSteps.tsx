@@ -31,7 +31,7 @@ function Slip({ quarters }: { quarters: readonly string[] }) {
     <span data-ui="Tokens.slip">
       <span className={SLIP_TEXT}>{quarters.join(' ')}</span>
       {' '}
-      <span className="rounded-full bg-rose-600/10 px-1 py-px align-[1px] font-sans text-note font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
+      <span className="rounded-full bg-rose-600/10 px-pair py-px align-[1px] font-sans text-note font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
     </span>
   );
 }
@@ -142,7 +142,7 @@ export function useCubeSteps(points: readonly StagePoint[], moves: readonly stri
  * (6 px, then 2 px under 360) so the speed on their left and the move count
  * on their right keep clear of them down to 320 px (ReplayControls, PracticeResult).
  */
-export const REPLAY_STEP_GAP = 'gap-3 max-[375px]:gap-1.5 max-[360px]:gap-0.5';
+export const REPLAY_STEP_GAP = 'gap-part max-[375px]:gap-item max-[360px]:gap-pair';
 
 /**
  * What makes a replay's timeline a slider for the keyboard and a screen
@@ -224,7 +224,7 @@ export function StepButtons({ step, last, go, ends = false, play, quiet = false,
     </button>
   );
   return (
-    <div data-ui="StepButtons" ref={box} className={`flex items-center ${gap ?? (quiet ? 'gap-2' : 'gap-3')} ${className}`}>
+    <div data-ui="StepButtons" ref={box} className={`flex items-center ${gap ?? (quiet ? 'gap-item' : 'gap-part')} ${className}`}>
       {before}
       {ends && button(0, step === 0, t('solve.steps.first'), 'Home', <SkipIcon className="size-4 rotate-180" />)}
       {button(step - 1, step === 0, t('solve.stage.previous'), '←', <ChevronIcon className="size-4 rotate-180" />)}

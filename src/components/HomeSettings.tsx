@@ -25,7 +25,7 @@ export function DialogRow({ icon, label, detail, trailing, onClick, href, ui = '
   icon: ReactNode; label: MessageKey; detail?: ReactNode; trailing?: ReactNode; ui?: string;
 } & ({ onClick: () => void; href?: undefined } | { href: string; onClick?: undefined })) {
   const { t } = useT();
-  const look = 'flex min-h-row w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
+  const look = 'flex min-h-row w-full items-center gap-part px-surface py-part text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
   const inside = (
     <>
       <span className="shrink-0 text-faint">{icon}</span>
@@ -95,7 +95,7 @@ export function HomeSettings() {
     : state.mode !== 'boot' ? <span data-private>{state.email}</span> : null;
   return (
     <Panel id="settings" title={t('landing.group.settings')} icon={SECTION_ICON.settings}>
-      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+      <div className="grid gap-item sm:grid-cols-2">
         <WritableArea>
           <SettingsGroup>
             <SettingRow icon={LANGUAGE_ICON} label={t('settings.language.title')}><LocaleSelect /></SettingRow>

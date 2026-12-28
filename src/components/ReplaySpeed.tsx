@@ -81,7 +81,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
         onClick={() => setHost(host ? null : (button.current?.closest('dialog') ?? document.body))}
         className={`group inline-flex h-row shrink-0 cursor-pointer items-center rounded-control focus-visible:outline-2 focus-visible:outline-emerald-600 ${className}`}>
         <span className="sr-only">{label}: </span>
-        <span data-press-face className="inline-flex h-control min-w-row items-center justify-center rounded-control border border-zinc-300 px-2 text-note font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-zinc-600 dark:border-zinc-700 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-zinc-300">
+        <span data-press-face className="inline-flex h-control min-w-row items-center justify-center rounded-control border border-zinc-300 px-item text-note font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-zinc-600 dark:border-zinc-700 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-zinc-300">
           {speed}×
         </span>
       </button>
@@ -89,7 +89,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
         <div ref={bubble} id={id} data-ui="ReplaySpeed.bubble" data-app-overlay
           style={{ left: 0, top: 0, visibility: 'hidden' }}
           onBlur={(event) => { if (!bubble.current?.contains(event.relatedTarget) && event.relatedTarget !== button.current) hide(); }}
-          className={`${FLOATING} fixed z-[70] p-1`}>
+          className={`${FLOATING} fixed z-[70] p-pair`}>
           {/* All of it a slider: a press anywhere on it takes the nearest pace, a drag follows the finger. */}
           <div ref={slider} role="slider" tabIndex={0} aria-label={label} aria-orientation="vertical"
             aria-valuemin={REPLAY_SPEEDS[0]} aria-valuemax={REPLAY_SPEEDS[TOP]} aria-valuenow={speed} aria-valuetext={`${speed}×`}

@@ -134,10 +134,11 @@ export const PARTS = {
   },
   spacing: {
     group: 'basics', name: ['余白', 'Spacing'],
-    code: ['gap-*'], file: 'src/app/globals.css',
-    use: ['間の広さと、使う所。', 'How wide the gaps are, and where.'],
+    code: ['gap-pair', 'gap-item', 'gap-part', 'gap-area', 'gap-group', 'p-surface'], file: 'src/app/globals.css',
+    use: ['間の広さと、その役割。', 'How wide a gap is, and what each is for.'],
+    rule: ['間は 5 つ。両側にある物で決める。迷ったら順に: 1. 2 つで 1 つの物か（記号とその言葉・同じ物を言う 2 行・数字とその名前） → ひと組。2. 1 行に並ぶ物どうし、同じ仲間の行どうしか → 並び。3. 見出しとその中身か → 見出し。4. 画面の区画どうし、画面の端か → 区画。5. 枠を持たない、見出しの付いたまとまりどうしか → まとまり。面（カード・パネル・ダイアログ）の内側は 12 px。狭くて入らない所（一覧のカード、幅 320 のソルブの枠）は 1 つ下。例外は、切り替えの溝・スイッチ（2 px）、段階の表の列、図、タイマーの数字、文の中の (i) と手順の終わりのボタン。', 'Five, by what stands on the two sides. In doubt, ask in order: 1. Are the two one thing (a sign and its word, two lines that say one thing, a figure and its name)? Pair. 2. Things of one row, or rows of one group? Item. 3. A heading and what it heads? Part. 4. Blocks of a screen, or the screen’s edge? Area. 5. Groups with a heading of their own and no frame round them? Group. The inside of a surface (a card, a panel, a dialog) is 12 px, or a step less where that is too much (a list’s card, a solve’s frame at 320 px). Exceptions: a segmented choice’s track and the switch (2 px), the stages table’s columns, drawings, the timer’s digits, an (i) in words and the buttons at the end of an algorithm.'],
     where: ['home', 'pll'],
-    variants: { '6px': 'アイコンと文字（6 px）', '8px': 'ボタンどうし・カードの間（スマホ、8 px）', '12px': 'カードの間（広い画面、12 px）', '16px': 'パネルの内側・区画の間（スマホ、16 px）', '24px': '区画の間（広い画面、24 px）', '32px': '一覧の分類の間（32 px）' },
+    variants: { pair: 'ひと組（4 px）', item: '並び（8 px）', part: '見出し（12 px）', area: '区画（16 px）', group: 'まとまり（32 px）' },
   },
   icon: {
     group: 'basics', name: ['アイコン', 'Icon'],

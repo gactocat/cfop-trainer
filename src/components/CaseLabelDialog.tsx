@@ -50,7 +50,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
     return (
       <AppModal title={t('labels.edit')} roomy onClose={onClose}>
         <p {...privately(label)} className="break-words text-read text-secondary">{t('labels.confirmDelete', { name: label.name })}</p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-area flex justify-end gap-item">
           <button type="button" onClick={() => setDeleting(false)} className={buttonClass('secondary')}>{t('common.cancel')}</button>
           <button type="button" data-ui="CaseLabelDialog.deleteConfirm" onClick={() => { labels.remove(label.id); onDeleted?.(label.id); onClose(); }} className={buttonClass('danger')}>{t('common.delete')}</button>
         </div>
@@ -63,27 +63,27 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
         <label className="block text-read font-medium">
           {t('labels.name')}
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
-            value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT_ROW} mt-1 font-normal`} />
+            value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT_ROW} mt-pair font-normal`} />
         </label>
-        <p role="status" className="mt-1.5 min-h-5 text-read text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
-        <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
+        <p role="status" className="mt-item min-h-5 text-read text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
+        <div className="mt-part flex flex-wrap gap-x-group gap-y-area">
           <div>
-            <div className="mb-1 text-read font-medium">{t('labels.color')}</div>
+            <div className="mb-pair text-read font-medium">{t('labels.color')}</div>
             <Segmented picker label={t('labels.color')} value={look.color} onChange={(color) => setLook({ ...look, color })}
               options={LABEL_COLORS.map((color) => ({ value: color, name: t(`labels.color.${color}`), icon: <span className={`size-4 rounded-full ${LABEL_FILL[color]}`} /> }))} />
           </div>
           <div>
-            <div className="mb-1 text-read font-medium">{t('labels.icon')}</div>
+            <div className="mb-pair text-read font-medium">{t('labels.icon')}</div>
             {/* Two rows of six at every width, as wide as the colours' one. */}
             <Segmented picker label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px] pointer-coarse:w-[254px] pointer-coarse:min-[340px]:w-[266px]"
               options={LABEL_ICONS.map((icon) => ({ value: icon, name: t(`labels.icon.${icon}`), icon: <LabelMark look={{ color: look.color, icon }} /> }))} />
           </div>
         </div>
-        <p {...privately(sameIcon)} className="mt-1.5 min-h-5 text-read text-secondary">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
+        <p {...privately(sameIcon)} className="mt-item min-h-5 text-read text-secondary">{sameIcon ? t('labels.iconTaken', { name: labelName(sameIcon, t) }) : ''}</p>
         {/* On the narrowest phones the three buttons have less at their sides; where German or French ones still do not fit, Cancel and Save go under Delete. */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 max-[359px]:[&_button]:px-1.5">
+        <div className="mt-part flex flex-wrap items-center gap-item max-[359px]:[&_button]:px-pair">
           {label && <button type="button" data-ui="CaseLabelDialog.delete" onClick={() => setDeleting(true)} className={buttonClass('danger')}>{t('common.delete')}</button>}
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex gap-item">
             <button type="button" onClick={onClose} className={buttonClass('secondary')}>{t('common.cancel')}</button>
             <button type="submit" disabled={!trimmed || taken} className={buttonClass('primary')}>{t(label ? 'common.save' : 'labels.create')}</button>
           </div>

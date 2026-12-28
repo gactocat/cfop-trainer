@@ -119,17 +119,17 @@ function Summary({ solves }: { solves: readonly Solve[] }) {
     <Section area="lg:[grid-area:summary] flex flex-col" title={t('stats.summary')} icon={SUMMARY_ICON}>
       {/* The personal bests on a card of their own, Best Time largest in the timer's digits, Best Moves and TPS
           under it; then Solves and Total Time, and the means: spread over a panel as tall as Records beside it. */}
-      <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-evenly gap-5 py-1">
+      <div data-ui="StatsSummary" className="flex flex-1 flex-col justify-evenly gap-area py-pair">
         {best.time && (
-          <div data-ui="StatsSummary.best" className={`${CARD} px-3 pb-3 pt-2.5`}>
-            <h3 className={`mb-2 text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
+          <div data-ui="StatsSummary.best" className={`${CARD} px-surface pb-surface pt-surface`}>
+            <h3 className={`mb-part text-center ${LABEL}`}>{t('stats.personalBest')}</h3>
             <div data-ui="StatsSummary.bestTime" className="flex flex-col items-center">
               <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('stats.bestTime')}</span>
-              <span className="pt-2">
+              <span className="pt-item">
                 <TimerDigits figure={formatSolveTime(best.time.value)} size="sm" />
               </span>
             </div>
-            {pairs.length > 0 && <Figures fill className="mt-3">{pairs}</Figures>}
+            {pairs.length > 0 && <Figures fill className="mt-part">{pairs}</Figures>}
           </div>
         )}
         <Figures fill>
@@ -163,7 +163,7 @@ function Activity() {
       {days && streak ? (
         <>
           <ActivityGrid days={days} today={today} />
-          <p data-ui="StatsActivity.streak" className="mt-1.5 text-note text-faint">
+          <p data-ui="StatsActivity.streak" className="mt-item text-note text-faint">
             {t('stats.activity.streak', { current: tn('stats.days', streak.current), longest: tn('stats.days', streak.longest) })}
           </p>
         </>
@@ -177,7 +177,7 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
   // Only the averages there are solves enough for; a DNF average is one of them.
   const rows = useMemo(() => recordRows(records), [records]);
   // On a wide screen the rows share the height of the panel beside this one: closer when many, and larger figures when few.
-  const pad = 'px-2 py-2 lg:py-1';
+  const pad = 'px-item py-item lg:py-pair';
   const cell = `${pad} text-right font-mono text-lead tabular-nums`;
   // A space where there is no value (Best with nothing but DNFs), so the row is as tall as one with figures.
   const value = (n: number, ms: number | null) => (ms === null ? '\u00a0' : formatSolveTime(ms, { average: n > 1 }));
@@ -187,9 +187,9 @@ function Records({ records }: { records: readonly SolveRecord[] }) {
         <table data-ui="StatsRecords" className="w-full table-fixed lg:h-full">
           <thead>
             <tr className="h-5 border-b border-zinc-200 text-note font-medium text-faint dark:border-zinc-800">
-              <th className="w-1/3 px-2 pb-1 text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
-              <th className="px-2 pb-1 text-right font-medium">{t('solve.records.best')}</th>
-              <th className="px-2 pb-1 text-right font-medium">{t('stats.last')}</th>
+              <th className="w-1/3 px-item pb-pair text-left font-medium"><span className="sr-only">{t('stats.records')}</span></th>
+              <th className="px-item pb-pair text-right font-medium">{t('solve.records.best')}</th>
+              <th className="px-item pb-pair text-right font-medium">{t('stats.last')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -232,7 +232,7 @@ function Progress({ solves }: { solves: readonly Solve[] }) {
   return (
     <Section area="lg:[grid-area:progress]" title={<span className="whitespace-nowrap">{t('stats.progress')}</span>} info="stats.progress" icon={PROGRESS_ICON}
       action={metrics.length > 1 && <Segmented label={t('stats.metric')} value={metric} onChange={setMetric} options={metrics} />}>
-      <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} className="mb-3" />
+      <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} className="mb-part" />
       {points.length > 0 ? (
         <ProgressChart key={`${metric}-${period}`} points={points} better={BETTER[metric]} period={period}
           label={metrics.find((m) => m.value === metric)!.label}
@@ -265,7 +265,7 @@ function Top({ solves }: { solves: readonly Solve[] }) {
 function Empty() {
   const { t } = useT();
   return (
-    <div data-ui="StatsEmpty" className="flex flex-col items-center gap-3 py-16 text-faint">
+    <div data-ui="StatsEmpty" className="flex flex-col items-center gap-part py-group text-faint">
       <StatsIcon className="size-8" />
       <p className={GUIDE}>{t('stats.empty')}</p>
     </div>
@@ -289,7 +289,7 @@ export function StatsPage() {
   else if (records.length === 0) body = <Empty />;
   else {
     body = (
-      <div data-ui="StatsPage.grid" className="grid gap-4 sm:gap-5 lg:grid-cols-2 lg:[grid-template-areas:'summary_records'_'activity_activity'_'progress_top'_'stages_stages']">
+      <div data-ui="StatsPage.grid" className="grid gap-area lg:grid-cols-2 lg:[grid-template-areas:'summary_records'_'activity_activity'_'progress_top'_'stages_stages']">
         <Summary solves={solves} />
         <Activity />
         <Records records={records} />

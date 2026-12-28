@@ -40,16 +40,16 @@ export function SessionStats({ results, heading = true, className = '' }: {
   // are narrower than the times in them, so there each takes its numbers'
   // width and the case's name the rest (cut where it must be, as elsewhere),
   // without the outer cells' padding.
-  const th = 'px-1 py-1 font-medium max-[390px]:first:pl-0 max-[390px]:last:pr-0';
-  const td = 'px-1 py-1 max-[390px]:first:pl-0 max-[390px]:last:pr-0';
+  const th = 'px-pair py-pair font-medium max-[390px]:first:pl-0 max-[390px]:last:pr-0';
+  const td = 'px-pair py-pair max-[390px]:first:pl-0 max-[390px]:last:pr-0';
   const nameColumn = 'text-left max-[390px]:w-full max-[390px]:max-w-0';
   const best = (value: number, recog = false) => (
     <span className="block text-note text-faint">{t('trainer.session.best', { value: `${formatSolveTime(value * 1000, { recog })}s` })}</span>
   );
   return (
-    <section data-ui="SessionStats" className={`w-full ${CARD} p-4 text-read ${className}`}>
+    <section data-ui="SessionStats" className={`w-full ${CARD} p-surface text-read ${className}`}>
       {(heading || showCounts) && (
-        <h3 className={`mb-3 flex items-baseline gap-2 ${LABEL} ${heading ? 'justify-between' : 'justify-end'}`}>
+        <h3 className={`mb-part flex items-baseline gap-item ${LABEL} ${heading ? 'justify-between' : 'justify-end'}`}>
           {heading && t('trainer.noScramble.session')}
           {showCounts && <span className="normal-case tracking-normal">{t('trainer.session.count', { count: totals.count })}</span>}
         </h3>
@@ -61,21 +61,21 @@ export function SessionStats({ results, heading = true, className = '' }: {
           {/* The mean time first and largest, in the digits the timer runs in. */}
           <div data-ui="SessionStats.meanTime" className="flex flex-col items-center">
             <span className={`w-44 max-w-full ${FIGURE_LABEL}`}>{t('trainer.session.meanTime')}</span>
-            {totals.meanSeconds === null ? <span className="pt-2 text-lead">-</span> : (
-              <span className="flex items-baseline pt-2">
+            {totals.meanSeconds === null ? <span className="pt-item text-lead">-</span> : (
+              <span className="flex items-baseline pt-item">
                 <TimerDigits ms={totals.meanSeconds * 1000} mean={totals.count > 1} size="md" />
-                <span className="ml-1 text-hero font-semibold leading-none text-faint">s</span>
+                <span className="ml-pair text-hero font-semibold leading-none text-faint">s</span>
               </span>
             )}
           </div>
-          <Figures className="mt-4">
+          <Figures className="mt-area">
             {totals.meanRecognition && (
               <Figure label={t('trainer.session.meanRecognition')} value={time(totals.meanRecognition.mean, totals.meanRecognition.count, true)} />
             )}
             <Figure label={t('trainer.session.meanMoves')} value={moves1(totals.meanMoves)} />
             <Figure label={t('trainer.session.meanTps')} value={formatTps(totals.meanTps)} />
           </Figures>
-          <div className="mt-4 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+          <div className="mt-area border-t border-zinc-100 pt-item dark:border-zinc-800">
             <table className="w-full table-fixed text-right max-[390px]:table-auto">
               <thead className="text-note text-faint">
                 <tr>

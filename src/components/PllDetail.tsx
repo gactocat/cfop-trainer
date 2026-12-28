@@ -36,7 +36,7 @@ export function PllDetail({ pllId, view }: PllDetailProps) {
 
   if (!def) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-area">
         <p>{t('pll.detail.notFound', { id: pllId })}</p>
         <Link href="/pll" className={`${LINK} text-read underline`}>
           {t('pll.detail.backToAll')}

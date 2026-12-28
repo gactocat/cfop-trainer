@@ -34,8 +34,8 @@ export function AufModeToggle({ practice }: { practice: Practice }) {
 export function AufDisplaySetting({ practice, className = '' }: { practice: Practice; className?: string }) {
   const { t } = useT();
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <span className="flex items-center gap-1 text-read font-medium">
+    <div className={`flex items-center gap-item ${className}`}>
+      <span className="flex items-center gap-pair text-read font-medium">
         {t('settings.aufDisplay.title')}
         <InfoTip help="list.aufDisplay" />
       </span>

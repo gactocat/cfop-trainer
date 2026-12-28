@@ -103,15 +103,15 @@ export function TestCubePanel() {
   if (!on) return null;
 
   const play = (moves: string) => setInvalid(!runTestCube(moves, gap));
-  const button = 'h-control rounded-control border border-zinc-300 bg-white px-1 font-mono text-read font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
+  const button = 'h-control rounded-control border border-zinc-300 bg-white px-pair font-mono text-read font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
   const small = buttonClass('secondary');
-  const select = 'h-control rounded-control border border-zinc-300 bg-white px-1 text-lead dark:border-zinc-700 dark:bg-zinc-950';
+  const select = 'h-control rounded-control border border-zinc-300 bg-white px-pair text-lead dark:border-zinc-700 dark:bg-zinc-950';
   const offered = buttonClass('primary');
 
   if (!open) {
     return (
       <button ref={(element) => { box.current = element; }} type="button" onClick={() => setOpen(true)} aria-label={t('smartCube.test.show')}
-        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3 py-1.5 text-read font-semibold text-amber-900 shadow-lg dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
+        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] inline-flex items-center gap-pair rounded-full border border-amber-400 bg-amber-50 px-part py-pair text-read font-semibold text-amber-900 shadow-lg dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
         <span aria-hidden className="size-2 rounded-full bg-amber-500" />
         {t('smartCube.test.title')}
         <span aria-hidden>▴</span>
@@ -123,27 +123,27 @@ export function TestCubePanel() {
   // (i)'s fixed bubble, which the panel's scrolling would then cut off.
   return (
     <section data-ui="TestCubePanel" ref={(element) => { box.current = element; }} aria-label={t('smartCube.test.title')}
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-surface border border-amber-400 bg-amber-50/95 p-3 text-read text-body shadow-xl dark:border-amber-600 dark:bg-zinc-900/95">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-read font-semibold text-amber-900 dark:text-amber-200">
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-surface border border-amber-400 bg-amber-50/95 p-surface text-read text-body shadow-xl dark:border-amber-600 dark:bg-zinc-900/95">
+      <div className="mb-item flex items-center justify-between gap-item">
+        <h2 className="flex items-center gap-pair text-read font-semibold text-amber-900 dark:text-amber-200">
           <span aria-hidden className="size-2 rounded-full bg-amber-500" />
           {t('smartCube.test.title')}
         </h2>
         <button type="button" onClick={() => setOpen(false)} aria-label={t('smartCube.test.hide')}
-          className="rounded-mark px-1.5 text-faint hover:bg-amber-100 hover:text-body dark:hover:bg-zinc-800">▾</button>
+          className="rounded-mark px-item text-faint hover:bg-amber-100 hover:text-body dark:hover:bg-zinc-800">▾</button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:grid-cols-10">
+      <div className="grid grid-cols-7 gap-pair sm:grid-cols-10">
         {[...FACE_MOVES, ...OTHER_MOVES].map((move) => (
           <button key={move} type="button" className={button} onClick={() => turnTestCube(move)}>{move}</button>
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-note">
+      <div className="mt-item flex flex-wrap items-center gap-x-part gap-y-pair text-note">
         <button type="button" className={small} disabled={!rotated} onClick={resetGrip}>{t('smartCube.test.resetGrip')}</button>
         <MarkSolvedButton variant="link" />
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="mt-part flex flex-wrap gap-item">
         {hints.map((hint) => (
           <button key={hint.kind} type="button" title={hint.alg} disabled={run !== null || solving} onClick={() => setInvalid(!runTestCubeHint(hint, gap))}
             className={offered}>
@@ -156,16 +156,16 @@ export function TestCubePanel() {
             onClick={() => void solveTestCubeWithCfop(cfopCross, pace)}>
             {t(pace.method === 'roux' ? 'smartCube.test.rouxSolve' : 'smartCube.test.cfop')}
           </button>
-          <InfoTip help="dev.testCubeCfop" className="ml-1" />
+          <InfoTip help="dev.testCubeCfop" className="ml-pair" />
           {unsolvable && (
-            <span role="status" className="absolute bottom-full left-0 z-10 mb-1 whitespace-nowrap rounded-control border border-amber-400 bg-amber-100 px-2 py-1 text-note font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
+            <span role="status" className="absolute bottom-full left-0 z-10 mb-pair whitespace-nowrap rounded-control border border-amber-400 bg-amber-100 px-item py-pair text-note font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
               {t('smartCube.test.cfop.unsolvable')}
             </span>
           )}
         </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-note">
-        <label className="flex items-center gap-1">
+      <div className="mt-item flex flex-wrap items-center gap-x-part gap-y-pair text-note">
+        <label className="flex items-center gap-pair">
           {t(pace.method === 'roux' ? 'smartCube.test.rouxBottom' : 'smartCube.test.cfop.cross')}
           <select value={cfopCross} onChange={(event) => setCfopCross(event.target.value as CfopCross)} className={select}>
             <option value="auto">{t('smartCube.test.cfop.auto')}</option>
@@ -174,7 +174,7 @@ export function TestCubePanel() {
         </label>
       </div>
       <div data-ui="TestCubePanel.pace" role="group" aria-label={t('smartCube.test.pace')}
-        className="mt-1.5 grid grid-cols-[auto_repeat(4,minmax(0,1fr))] items-center gap-x-1.5 gap-y-1 text-note">
+        className="mt-item grid grid-cols-[auto_repeat(4,minmax(0,1fr))] items-center gap-x-pair gap-y-pair text-note">
         <span />
         {PACE_STAGES.map((stage) => <span key={stage} className="text-center font-medium text-body">{t(paceLabel[stage])}</span>)}
         <span className="font-medium text-body">{t('smartCube.test.pace.tps')}</span>
@@ -188,39 +188,39 @@ export function TestCubePanel() {
             min={RECOG_RANGE_MS.min / 1000} max={RECOG_RANGE_MS.max / 1000} onCommit={(seconds) => setStagePace(stage, { recogMs: Math.round(seconds * 1000) })} />
         ))}
       </div>
-      <Segmented<PacePreset> label={t('smartCube.test.pace.preset')} value={preset} onChange={applyPacePreset} className="mt-1.5"
+      <Segmented<PacePreset> label={t('smartCube.test.pace.preset')} value={preset} onChange={applyPacePreset} className="mt-item"
         options={(Object.keys(PACE_PRESETS) as PacePreset[]).map((name) => ({ value: name, label: t(`smartCube.test.pace.${name}`) }))} />
-      <div data-ui="TestCubePanel.method" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
+      <div data-ui="TestCubePanel.method" className="mt-item flex flex-wrap items-center gap-x-item gap-y-pair text-note">
         <span className="font-medium text-body">{t('smartCube.test.method')}</span>
         <Segmented<TestCubeMethod> label={t('smartCube.test.method')} value={pace.method} onChange={setTestCubeMethod}
           options={TEST_CUBE_METHODS.map((method) => ({ value: method, label: t(`smartCube.test.method.${method}`) }))} />
       </div>
-      <div data-ui="TestCubePanel.human" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
+      <div data-ui="TestCubePanel.human" className="mt-item flex flex-wrap items-center gap-x-item gap-y-pair text-note">
         <span className="font-medium text-body">{t('smartCube.test.human')}</span>
         <Segmented<HumanLevel> label={t('smartCube.test.human')} value={pace.human} onChange={setHumanLevel}
           options={HUMAN_LEVELS.map((level) => ({ value: level, label: t(`smartCube.test.human.${level}`) }))} />
       </div>
 
       {run && (
-        <div className="mt-2 flex items-center gap-2 text-note">
+        <div className="mt-item flex items-center gap-item text-note">
           <span className="tabular-nums text-secondary">{t('smartCube.test.running', { done: run.done, total: run.total })}</span>
           <button type="button" className={small} onClick={stopRun}>{t('smartCube.test.stop')}</button>
         </div>
       )}
 
-      <details className="mt-2 text-note">
+      <details className="mt-item text-note">
       <summary className="cursor-pointer text-body">{t('smartCube.test.alg')}</summary>
-      <form className="mt-1.5 space-y-1.5" onSubmit={(event) => { event.preventDefault(); play(alg); }}>
+      <form className="mt-item space-y-item" onSubmit={(event) => { event.preventDefault(); play(alg); }}>
         <label className="sr-only" htmlFor="test-cube-alg">{t('smartCube.test.alg')}</label>
         <textarea id="test-cube-alg" rows={2} value={alg} spellCheck={false} autoCapitalize="none"
           onChange={(event) => { setAlg(event.target.value); setInvalid(false); }}
           placeholder="R U R' U'"
-          className="w-full rounded-control border border-zinc-300 bg-white px-2 py-1 font-mono text-lead dark:border-zinc-700 dark:bg-zinc-950" />
-        <div className="flex flex-wrap items-center gap-2 text-note">
-          <label className="flex items-center gap-1">
+          className="w-full rounded-control border border-zinc-300 bg-white px-item py-pair font-mono text-lead dark:border-zinc-700 dark:bg-zinc-950" />
+        <div className="flex flex-wrap items-center gap-item text-note">
+          <label className="flex items-center gap-pair">
             {t('smartCube.test.gap')}
             <select value={gap} onChange={(event) => setGap(Number(event.target.value))}
-              className="rounded-control border border-zinc-300 bg-white px-1 py-0.5 text-lead dark:border-zinc-700 dark:bg-zinc-950">
+              className="rounded-control border border-zinc-300 bg-white px-pair py-pair text-lead dark:border-zinc-700 dark:bg-zinc-950">
               {GAPS.map((ms) => <option key={ms} value={ms}>{t('smartCube.test.ms', { ms })}</option>)}
             </select>
           </label>
@@ -228,14 +228,14 @@ export function TestCubePanel() {
         </div>
       </form>
       </details>
-      {invalid && <p role="alert" className={`mt-1 text-read ${NOTICE_TEXT}`}>{t('smartCube.test.invalid')}</p>}
+      {invalid && <p role="alert" className={`mt-pair text-read ${NOTICE_TEXT}`}>{t('smartCube.test.invalid')}</p>}
 
-      <details className="mt-2 text-note">
+      <details className="mt-item text-note">
         <summary className="cursor-pointer text-body">{t('smartCube.test.keys')}</summary>
-        <p className="mt-1 text-secondary">{t('smartCube.test.keysHelp')}</p>
-        <dl className="mt-1 grid grid-cols-4 gap-x-3 gap-y-0.5 font-mono">
+        <p className="mt-pair text-secondary">{t('smartCube.test.keysHelp')}</p>
+        <dl className="mt-pair grid grid-cols-4 gap-x-part gap-y-pair font-mono">
           {Object.entries(TEST_CUBE_KEYS).map(([key, move]) => (
-            <div key={key} className="flex justify-between gap-1">
+            <div key={key} className="flex justify-between gap-pair">
               <dt className="uppercase text-faint">{key}</dt>
               <dd>{move}</dd>
             </div>

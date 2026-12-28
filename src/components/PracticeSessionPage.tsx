@@ -38,9 +38,9 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
     return `${pathname}?${params.toString()}`;
   };
   return (
-    <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-4 text-read`}>
-      <h3 className={`mb-2 ${LABEL}`}>{t('practice.session.attempts')}</h3>
-      <ol className="-mx-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+    <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-surface text-read`}>
+      <h3 className={`mb-part ${LABEL}`}>{t('practice.session.attempts')}</h3>
+      <ol className="-mx-item divide-y divide-zinc-100 dark:divide-zinc-800">
         {results.map((result) => (
           <li key={result.key}>
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
@@ -79,7 +79,7 @@ function SessionBody({ page, results }: { page: PracticePage | null; results: re
   if (page && opened) return <SessionAttempt page={page} result={opened} />;
   return (
     // Grown on a large window as the practice's screens are (globals.css, --solve-zoom).
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 large:[zoom:var(--solve-zoom)]">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-area large:[zoom:var(--solve-zoom)]">
       <SessionStats results={results} heading={false} />
       <SessionAttempts results={results} />
     </div>

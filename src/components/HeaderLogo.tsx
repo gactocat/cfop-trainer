@@ -19,7 +19,7 @@ const TAP = 44;
 
 type Shown = 'full' | 'icon' | 'none';
 /** The cube and the name: their height (--h), and the whole of them is the tap area. */
-const FULL_CLASS = 'flex items-center gap-2 px-1 [--h:36px]';
+const FULL_CLASS = 'flex items-center gap-item px-pair [--h:36px]';
 type Room = { left: number; right: number };
 
 /**

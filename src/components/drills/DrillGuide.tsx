@@ -75,16 +75,16 @@ export function DrillGuide({ title, summary, keepSummary = false, steps = [], ro
   return (
     <GuideBand ui="DrillGuide" title={title} summary={summary} keepSummary={keepSummary} hidden={hidden} phase={phase}>
       {steps.length > 0 && (
-        <ol className="space-y-0.5">
+        <ol className="space-y-pair">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-2">
+            <li key={i} className="flex gap-item">
               <span className="w-4 shrink-0 text-right font-mono tabular-nums text-faint">{i + 1}.</span>
               <span className="min-w-0">{keepTerms(step)}</span>
             </li>
           ))}
         </ol>
       )}
-      <dl className={`grid gap-x-4 ${figures ? 'grid-cols-[max-content_minmax(0,1fr)] gap-y-1' : 'grid-cols-1 gap-y-1.5 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-1'}`}>
+      <dl className={`grid gap-x-area ${figures ? 'grid-cols-[max-content_minmax(0,1fr)] gap-y-pair' : 'grid-cols-1 gap-y-item sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-pair'}`}>
         {rows.map((row, i) => (
           <Row key={i} row={row} wide={figures} />
         ))}
