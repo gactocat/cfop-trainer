@@ -13,13 +13,34 @@
 // fails too, and so does a name nothing uses. Reads the sources alone, no
 // build. Which grey or name a place takes is not checked, nor words inside
 // drawn guides.
+//
+// Recognition's fill (a case's bar, the share ring) has one name too, in
+// ui.tsx (RECOGNITION_FILL): a line anywhere else that is about recognition
+// and fills or strokes with a colour of its own fails, and so does any sky
+// fill but those in SKY, which mean something else.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const C = 'src/components/';
 const PLACEHOLDER = ['placeholder:text-zinc-400', 'dark:placeholder:text-zinc-600'];
 /** Coloured words by what the colour means, each defined in components/ui.tsx for both themes. */
-const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT']; // green twice, amber, red twice, sky
+const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT', 'RECOGNITION_MORE_TEXT']; // green twice, amber, red twice, recognition's by the way chosen
+/**
+ * Study (branch gactocat/recog-colour): RECOGNITION_TEXT is the way's chosen on
+ * the screen (globals.css). Way A takes it out of NAMES and RECOGNITION_FILL
+ * is a grey; way B gives it one pair of colours; either way this goes.
+ */
+const BY_WAY: Readonly<Record<string, string>> = { RECOGNITION_TEXT: 'text-recog', RECOGNITION_MORE_TEXT: 'text-recog-more' };
+/** Sky with a meaning of its own, by file: a drawing's or a chart's, never recognition's. */
+const SKY: Readonly<Record<string, string>> = {
+  [`${C}BluetoothFigures.tsx`]: 'the connect guide: where to look in a drawing',
+  [`${C}MacGuideFigures.tsx`]: 'the MAC guide: what to press in a drawing',
+  [`${C}DevNoteLayer.tsx`]: 'developer notes: the part picked',
+  [`${C}ReportContent.tsx`]: 'reports: a verdict still measuring',
+  [`${C}drills/AufDrill.tsx`]: 'the AUF drill: the gap before the AUF, with its key',
+  [`${C}drills/CrossDrill.tsx`]: 'the cross drill: made in the fewest moves, with its key',
+  [`${C}drills/SlotCharts.tsx`]: 'the slots drill: the front slots, with its key',
+};
 /** The loaders' green, the logo's: an icon's, never words'. */
 const LOADER = 'text-[#43bd89]';
 /** Greys outside the three and colours without a name, a line of source each: the file, that line's classes as written, and why. */
@@ -102,19 +123,35 @@ function isGrey(name: string): boolean {
   return Math.max(...channels) - Math.min(...channels) <= 16;
 }
 
+/** A fill or stroke in a palette colour, and in sky. */
+const FILLED = /(?<![\w-])(?:bg|fill|stroke|from|to|via)-(?:[a-z]+-\d+|\[#[0-9a-f]{3,8}\])(?![\w-])/gi;
+const SKY_FILL = /(?<![\w-])(?:bg|fill|stroke|from|to|via)-sky-\d+/;
+const RECOGNITION = /recog(?!nis|niz)/i;
+
 const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((name) => /\.(?:tsx?|css)$/.test(name)).map((name) => join('src', name)).sort();
 const wrong: string[] = [];
 const seen = new Set<number>();
+const skies = new Set<string>();
 const defined = new Set<string>();
 const named = new Map<string, number>();
 let used = 0;
 for (const file of files) {
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     const at = `${file}:${i + 1}`;
+    if (SKY_FILL.test(line)) {
+      skies.add(file);
+      if (!(file in SKY)) wrong.push(`${at}: ${SKY_FILL.exec(line)![0]}: sky means nothing on the app's screens; recognition's part of a bar is RECOGNITION_FILL (ui.tsx), another meaning goes in SKY here`);
+    }
+    // The code that draws recognition, not a comment; beside the shared name a line may have another meaning's colour (a low share's green).
+    if (/\.tsx?$/.test(file) && file !== join(C, 'ui.tsx') && RECOGNITION.test(line) && !/RECOGNITION_(?:FILL|ARC)/.test(line) && !/^\s*(?:\/\/|\*|\/\*)/.test(line)) {
+      const fills = line.match(FILLED);
+      if (fills) wrong.push(`${at}: ${fills.join(' ')}, recognition's: RECOGNITION_FILL (ui.tsx)`);
+    }
     used += line.match(/(?<![\w-])text-(?:body|secondary|faint)(?![\w-])/g)?.length ?? 0;
     const name = file === join(C, 'ui.tsx') ? DEFINED.exec(line)?.[1] : undefined;
     if (name && NAMES.includes(name)) { defined.add(name); return; }
-    if (!/^\s*import /.test(line)) for (const [word] of line.matchAll(/\b[A-Z]+_TEXT\b/g)) named.set(word, (named.get(word) ?? 0) + 1);
+    for (const [way, token] of Object.entries(BY_WAY)) if (file === join(C, 'ui.tsx') && line === `export const ${way} = '${token}';`) { defined.add(way); return; }
+    if (!/^\s*import /.test(line)) for (const [word] of line.matchAll(/\b[A-Z][A-Z_]*_TEXT\b/g)) named.set(word, (named.get(word) ?? 0) + 1);
     const own = new Set([...[...line.matchAll(GREY)].map(([name]) => name).filter(isGrey), ...[...line.matchAll(COLOURED)].map(([name]) => name).filter((name) => name !== LOADER && !(name.includes('[#') && isGrey(name)))]);
     if (own.size > 0) {
       const kept = KEPT.findIndex(([where, classes], k) => !seen.has(k) && where === file && classes.length === own.size && classes.every((name) => own.has(name)));
@@ -126,6 +163,7 @@ for (const file of files) {
   });
 }
 KEPT.forEach(([file, classes, why], k) => { if (!seen.has(k)) wrong.push(`KEPT has ${classes.join(' ')} in ${file} (${why}), which is not there any more: take it out`); });
+for (const file of Object.keys(SKY)) if (!skies.has(file)) wrong.push(`SKY has ${file} (${SKY[file]}), which has no sky any more: take it out`);
 for (const name of NAMES) {
   if (!defined.has(name)) wrong.push(`${name} is not defined in ${C}ui.tsx as a colour for each theme`);
   else if (!named.has(name)) wrong.push(`${name} colours no words any more: take it out`);

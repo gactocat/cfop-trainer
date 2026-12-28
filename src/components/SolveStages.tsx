@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, RECOGNITION_ARC, RECOGNITION_MORE_TEXT, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -225,7 +225,7 @@ export function RecogRing({ pct, className = 'size-5', good = false }: { pct: nu
   return (
     <svg aria-hidden viewBox={`0 0 ${RING} ${RING}`} className={`${className} shrink-0 -rotate-90`}>
       <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className="stroke-zinc-200 dark:stroke-zinc-700" />
-      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : 'stroke-zinc-900 dark:stroke-zinc-50'}
+      <circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" strokeWidth={RING_STROKE} className={good ? 'stroke-emerald-600 dark:stroke-emerald-400' : RECOGNITION_ARC}
         strokeDasharray={`${(pct / 100) * RING_C} ${RING_C}`} />
     </svg>
   );
@@ -245,7 +245,7 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
       <span className="flex items-baseline gap-1">
         <span className="text-note font-medium text-faint">{t('solve.stage.recognition')}</span>
         <span className={`relative isolate font-mono text-note font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
-          {split.recognitionPct}%
+          <span className={low ? undefined : RECOGNITION_MORE_TEXT}>{split.recognitionPct}%</span>
           {low && <StageTag kind="fast" index={0} />}
         </span>
       </span>
@@ -480,7 +480,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
             <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
             <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
-            <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
+            <span role="columnheader" className={`${HEAD} ${MUTED}`}><span className={RECOGNITION_MORE_TEXT}>{t('solve.stage.recognition')}</span></span>
             <span role="columnheader" className={`${HEAD} ${MUTED} ${LAST}`}>{t('solve.stage.execution')}</span>
           </div>
           {/* Straight rules between the rows, as long and in the same colour as the head's. */}
@@ -533,7 +533,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                       <span role="cell" className={TIME}>{judged(stage.stage, 'time', formatStageTime(stage.ms))}</span>
                       <span role="cell" className={`${NUM} ${MOVES}`}>{stage.moves}</span>
                       <span role="cell" className={NUM}>{judged(stage.stage, 'tps', formatTps(stage.tps))}</span>
-                      <span role="cell" className={NUM}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span>
+                      <span role="cell" className={NUM}><span className={RECOGNITION_MORE_TEXT}>{judged(stage.stage, 'recog', formatStageTime(stage.recognitionMs))}</span></span>
                       <span role="cell" className={`${NUM} ${LAST}`}>{formatStageTime(stage.executionMs)}</span>
                       {stage.notation && (() => {
                         const read = stage.stage === 'oll' || stage.stage === 'pll' || stage.stage === 'cmll' ? lastLayer[stage.stage] : undefined;

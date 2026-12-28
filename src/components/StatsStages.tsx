@@ -16,7 +16,7 @@ import { CrossColourMark } from './CubeColourMark';
 import { Figure, Figures } from './Figure';
 import { ProgressChart, usePeriodOptions, windowed } from './StatsCharts';
 import { RecogShare, StageBar, StageMark, STAGE_LABEL, STAGES_TABLE, useStagesFit } from './SolveStages';
-import { buttonClass, CARD, Icon, Loader, Panel, Segmented } from './ui';
+import { buttonClass, CARD, Icon, Loader, Panel, RECOGNITION_MORE_TEXT, Segmented } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 const { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } = STAGES_TABLE;
@@ -82,7 +82,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
           <span role="columnheader" className={`${HEAD} text-body`}>{t('solve.time')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED} ${MOVES}`}>{t('solve.moves')}</span>
           <span role="columnheader" className={`${HEAD} ${MUTED}`}>TPS</span>
-          <span role="columnheader" className={`${HEAD} ${MUTED}`}>{t('solve.stage.recognition')}</span>
+          <span role="columnheader" className={`${HEAD} ${MUTED}`}><span className={RECOGNITION_MORE_TEXT}>{t('solve.stage.recognition')}</span></span>
           <span role="columnheader" className={`${HEAD} ${MUTED} ${LAST}`}>{t('solve.stage.execution')}</span>
         </div>
         <div role="rowgroup" className={`${ROW} divide-y divide-zinc-200 dark:divide-zinc-800`}>
@@ -103,7 +103,7 @@ function MeansTable({ stats }: { stats: StageStats }) {
                 <span role="cell" className={TIME}>{stageTime(s.ms)}</span>
                 <span role="cell" className={`${NUM} ${MOVES}`}>{s.moves === null ? NONE : s.moves.toFixed(1)}</span>
                 <span role="cell" className={NUM}>{formatTps(s.tps, NONE)}</span>
-                <span role="cell" className={NUM}>{stageTime(s.recognitionMs)}</span>
+                <span role="cell" className={NUM}><span className={RECOGNITION_MORE_TEXT}>{stageTime(s.recognitionMs)}</span></span>
                 <span role="cell" className={`${NUM} ${LAST}`}>{stageTime(s.executionMs)}</span>
                 {notes && <span role="cell" aria-colspan={6} className={NOTATION}>{notes}</span>}
               </div>
@@ -129,7 +129,7 @@ function RecogTrend({ solves }: { solves: readonly Solve[] }) {
         <h3 lang="en" className="text-read font-semibold text-body">{t('stats.recogShare')}</h3>
         <Segmented label={t('stats.period')} value={period} onChange={setPeriod} options={periods} />
       </div>
-      <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
+      <ProgressChart key={period} points={points} better="low" period={period} label={t('stats.recogShare')} tone={RECOGNITION_MORE_TEXT} format={(v) => `${Math.round(v)}%`} axis={(v) => `${Math.round(v)}%`} />
     </section>
   );
 }

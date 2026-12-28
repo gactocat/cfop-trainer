@@ -13,11 +13,14 @@ export interface SampleSet {
 }
 
 /** Each sample's maker, in a chunk of its own. Another one goes here and in SAMPLE_DATA. */
-const MAKERS: Record<Exclude<SampleData, 'none'>, () => Promise<(today: Date) => SampleSet>> = {
+type Kind = SampleData | 'recog-study';
+const MAKERS: Record<Exclude<Kind, 'none'>, () => Promise<(today: Date) => SampleSet>> = {
   'no-cube': () => import('@/lib/dev-mode/samples/no-cube').then((m) => m.noCubeSample),
+  // Study only: cube solves, with stages (lib/recog-study.ts).
+  'recog-study': () => import('@/lib/recog-study-solves').then((m) => m.recogStudySample),
 };
 
-const made = new Map<SampleData, { day: string; set: SampleSet }>();
+const made = new Map<Kind, { day: string; set: SampleSet }>();
 const listeners = new Set<() => void>();
 
 export const subscribeSampleSet = (listener: () => void) => {
@@ -26,10 +29,10 @@ export const subscribeSampleSet = (listener: () => void) => {
 };
 
 /** The sample's records, or null until `loadSampleSet` has made them. */
-export const getSampleSet = (kind: SampleData): SampleSet | null => made.get(kind)?.set ?? null;
+export const getSampleSet = (kind: Kind): SampleSet | null => made.get(kind)?.set ?? null;
 
 /** Make the sample, counted back from today (again on another day). A chunk that did not load is asked for again by the next screen. */
-export async function loadSampleSet(kind: Exclude<SampleData, 'none'>): Promise<void> {
+export async function loadSampleSet(kind: Exclude<Kind, 'none'>): Promise<void> {
   if (made.get(kind)?.day === new Date().toDateString()) return;
   try {
     const make = await MAKERS[kind]();

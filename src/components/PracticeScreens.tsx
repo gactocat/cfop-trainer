@@ -468,7 +468,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
           fit="set"
           head={(
             <DigitsArea under={withCube && recognitionMs !== null && (
-              <span className={`font-mono tabular-nums ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs, { recog: true })}</span>
+              <span className="font-mono tabular-nums text-faint"><span className={RECOGNITION_TEXT}>{t('trainer.cube.recognition')} {formatSolveTime(recognitionMs, { recog: true })}</span></span>
             )}>
               <TimerDigits ms={state === 'running' ? elapsed * 1000 : 0} tone={withCube ? 'plain' : toneOf(hold.phase)} />
             </DigitsArea>

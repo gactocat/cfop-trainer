@@ -88,7 +88,7 @@ const AXIS_TEXT = 'fill-faint text-note';
  * whose figures the line above gives; the latest until one is picked, so
  * the line is never empty.
  */
-export function ProgressChart({ points, better, format, axis, period, label }: {
+export function ProgressChart({ points, better, format, axis, period, label, tone }: {
   points: readonly PeriodPoint[];
   better: 'low' | 'high';
   format: (value: number) => string;
@@ -97,6 +97,8 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
   period: Period;
   /** What it shows, for screen readers. */
   label: string;
+  /** The figures' own colour, where what they measure has one. */
+  tone?: string;
 }) {
   const { t, tn } = useT();
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -142,8 +144,8 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
           <>
             <span className="truncate font-medium text-body">{name(point.start)}</span>
             <span className="flex shrink-0 items-baseline gap-2.5 font-mono tabular-nums">
-              <span><span className="font-sans">{t('stats.mean')}</span> <span className="font-semibold text-body">{format(point.mean)}</span></span>
-              <span><span className="font-sans">{t('stats.bestShort')}</span> <span className="font-semibold text-body">{format(point.best)}</span></span>
+              <span><span className="font-sans">{t('stats.mean')}</span> <span className="font-semibold text-body"><span className={tone}>{format(point.mean)}</span></span></span>
+              <span><span className="font-sans">{t('stats.bestShort')}</span> <span className="font-semibold text-body"><span className={tone}>{format(point.best)}</span></span></span>
               <span className="font-sans">{tn('common.solves', point.count)}</span>
             </span>
           </>

@@ -142,6 +142,7 @@ export const RECORDS: Specimens<'records', ReactNode> = {
   'case-rows': {
     wide: <div className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>,
     narrow: <div className={`${CARD} w-[16.5rem] p-3`}><Still><SlowCases /></Still></div>,
+    ...Object.fromEntries((['now', 'a', 'b'] as const).map((way) => [way, <div key={way} data-recog={way} className={`${CARD} w-full max-w-xl p-3`}><Still><SlowCases /></Still></div>])) as Record<'now' | 'a' | 'b', ReactNode>,
   },
   'record-lead': { hand: <Still><RecordLead record={HAND_SOLVE} /></Still>, cube: <Still><RecordLead record={CUBE_SOLVE} /></Still> },
   stages: { normal: <Stages />, hints: <Stages hints />, playing: <Stages playing="f2l2" />, judged: <Judged><Stages /></Judged> },

@@ -15,7 +15,7 @@ const DevNoteLayer = lazy(() => import('./DevNoteLayer'));
 /** Developer mode's pen and note tools, over every page while it is on. */
 export function DevMode() {
   const mounted = useMounted();
-  const { active, enabled, known, timePercents } = useDevMode();
+  const { active, enabled, known, study, timePercents } = useDevMode();
   // Times shown scaled (shown-time.ts) while developer mode is on; at 100 %
   // otherwise. Until the database answers for the account, as this device
   // last had it, so a reload does not flash the measured times. Set after
@@ -46,6 +46,6 @@ export function DevMode() {
     });
     return () => { stopped = true; stop(); };
   }, [active]);
-  if (!mounted || !active) return null;
+  if (!mounted || !active || study) return null;
   return <Suspense fallback={null}><DevNoteLayer /></Suspense>;
 }

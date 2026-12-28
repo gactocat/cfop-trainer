@@ -23,8 +23,8 @@ export const SampleIcon = ({ className }: { className?: string }) => (
  * mode is active. `onChoose` runs just before the choice is made.
  */
 export function SampleSwitch({ onChoose }: { onChoose?: (sample: SampleData) => void }) {
-  const { active } = useDevMode();
-  return active ? <Switcher onChoose={onChoose} /> : null;
+  const { active, study } = useDevMode();
+  return active && !study ? <Switcher onChoose={onChoose} /> : null;
 }
 
 function Switcher({ onChoose }: { onChoose?: (sample: SampleData) => void }) {

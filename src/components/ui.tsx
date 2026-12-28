@@ -60,8 +60,18 @@ export const SLIP_TEXT = 'text-rose-600 dark:text-rose-400';
  * choice).
  */
 export const NOTICE_TEXT = 'text-amber-700 dark:text-amber-300';
-/** Sky: recognition, wherever its time is shown: counting, under the timer, the result, the session. */
-export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
+// Study (branch gactocat/recog-colour): Recog's colours are the way's chosen
+// on the screen (globals.css, the study's block). Each goes on an element of
+// its own inside its place, whose colour it takes where the way has none.
+/** Recognition's time in practice: counting, under the timer, the result, the session. Sky on main. */
+export const RECOGNITION_TEXT = 'text-recog';
+/** Recognition's time and share in solves and Stats: grey on main and in A, coloured in B. */
+export const RECOGNITION_MORE_TEXT = 'text-recog-more';
+/** Recognition's part of a bar, and execution's beside it: the only fills either takes. */
+export const RECOGNITION_FILL = 'bg-recog';
+export const EXECUTION_FILL = 'bg-exec';
+/** Recognition's share as a ring's arc (RecogRing). */
+export const RECOGNITION_ARC = 'stroke-recog';
 
 /**
  * How far a control reaches past what is drawn on a touch screen, so a

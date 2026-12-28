@@ -423,7 +423,8 @@ nothing on this machine from a fault of the app.
   words), amber worth a look and no mistake (`NOTICE_TEXT`: warnings, hints,
   Slow, a figure worse than before, moves not in the algorithm), red a
   mistake, a failure or deleting (`ERROR_TEXT`, `SLIP_TEXT` for wasted
-  moves), sky recognition (`RECOGNITION_TEXT`). No yellow or orange. Three
+  moves), and on this branch recognition by the way chosen on the screen (`RECOGNITION_TEXT`,
+  `RECOGNITION_FILL`, `lib/recog-study.ts`; way A leaves three colours). No yellow or orange. Three
   exceptions: the timer's digits, the favourite star, green on buttons and
   links. Bars and dots beside such words take the same colour.
   `scripts/verify-text-colours.mts` fails on any other coloured text class but

@@ -18,9 +18,9 @@ const noSet = () => null;
  * other.
  */
 export function useSampleData(): { set: SampleSet | null } | null {
-  const { active, enabled, known } = useDevMode();
+  const { active, enabled, known, study } = useDevMode();
   const chosen = useSyncExternalStore(subscribeSampleData, getSampleDataSnapshot, getSampleDataServerSnapshot);
-  const kind = active ? chosen : 'none';
+  const kind = study ? 'recog-study' : active ? chosen : 'none';
   useEffect(() => { if (kind !== 'none') void loadSampleSet(kind); }, [kind]);
   const made = useSyncExternalStore(subscribeSampleSet, () => getSampleSet(kind), noSet);
   const waiting = !known && enabled && chosen !== 'none';

@@ -6,6 +6,7 @@ import {
   getDevModeServerSnapshot, getDevModeSnapshot, getTimePercentsServerSnapshot, getTimePercentsSnapshot, setDevModeEnabled, setTimePercent,
   subscribeDevMode, subscribeTimePercents,
 } from '@/lib/dev-mode/dev-mode-settings';
+import { getRecogStudy, getRecogStudyServer, subscribeRecogStudy } from '@/lib/recog-study';
 import { getDeveloperServerSnapshot, getDeveloperSnapshot, subscribeDeveloper } from '@/lib/dev-mode/developer-store';
 
 /**
@@ -20,7 +21,9 @@ export function useDevMode() {
   const enabled = useSyncExternalStore(subscribeDevMode, getDevModeSnapshot, getDevModeServerSnapshot);
   const timePercents = useSyncExternalStore(subscribeTimePercents, getTimePercentsSnapshot, getTimePercentsServerSnapshot);
   const signedIn = mode !== 'guest' && !!userId;
-  const developer = signedIn && answer.userId === userId && answer.developer;
+  // Study only: a preview has no accounts, so its 見本 opens what a developer sees (lib/recog-study.ts).
+  const study = useSyncExternalStore(subscribeRecogStudy, getRecogStudy, getRecogStudyServer).samples;
+  const developer = study || (signedIn && answer.userId === userId && answer.developer);
   const known = mode === 'guest' || (signedIn && answer.userId === userId);
-  return { developer, known, enabled, active: developer && enabled, setEnabled: setDevModeEnabled, timePercents, setTimePercent };
+  return { developer, known, enabled, active: study || (developer && enabled), study, setEnabled: setDevModeEnabled, timePercents, setTimePercent };
 }

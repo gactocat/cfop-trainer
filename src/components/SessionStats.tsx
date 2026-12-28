@@ -80,7 +80,7 @@ export function SessionStats({ results, heading = true, className = '' }: {
               <thead className="text-note text-faint">
                 <tr>
                   <th className={`${th} w-[32%] ${nameColumn}`}>{t('trainer.session.case')}</th>
-                  {withRecognition && <th className={`${th} ${RECOGNITION_TEXT}`}>{t('trainer.cube.recognition')}</th>}
+                  {withRecognition && <th className={th}><span className={RECOGNITION_TEXT}>{t('trainer.cube.recognition')}</span></th>}
                   <th className={th}>{t('trainer.cube.solve')}</th>
                   <th className={th}>{t('trainer.session.moves')}</th>
                   <th className={th}>TPS</th>
@@ -94,8 +94,8 @@ export function SessionStats({ results, heading = true, className = '' }: {
                       {showCounts && <span className="text-note text-faint">{t('trainer.session.count', { count: row.count })}</span>}
                     </td>
                     {withRecognition && (
-                      <td className={`${td} ${RECOGNITION_TEXT}`}>
-                        {row.recognition ? <>{time(row.recognition.mean, row.recognition.count, true)}{row.recognition.count > 1 && best(row.recognition.best, true)}</> : '-'}
+                      <td className={td}>
+                        {row.recognition ? <><span className={RECOGNITION_TEXT}>{time(row.recognition.mean, row.recognition.count, true)}</span>{row.recognition.count > 1 && best(row.recognition.best, true)}</> : <span className={RECOGNITION_TEXT}>-</span>}
                       </td>
                     )}
                     <td className={td}>{time(row.solve.mean, row.solve.count)}{row.solve.count > 1 && best(row.solve.best)}</td>

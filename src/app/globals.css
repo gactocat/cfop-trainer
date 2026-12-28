@@ -641,3 +641,69 @@ html[data-theme="dark"] {
     animation: none !important;
   }
 }
+
+/*
+ * Study only (branch gactocat/recog-colour, never for main): Recog's colours
+ * by the way chosen on the screen (lib/recog-study.ts). `now` as on main, `a`
+ * the grey of its place, `b` one quiet blue-grey. A colour left `initial`
+ * makes `color: var(...)` inherit: the words take their place's own. Any
+ * element may carry data-recog, so the catalog shows the ways side by side.
+ *   --recog       words in sky on main (practice)
+ *   --recog-more  words in grey on main, coloured in b alone (solves, Stats)
+ *   --recog-fill, --exec-fill  the two parts of a case's bar
+ *   --recog-arc   the share ring's arc
+ */
+:root, [data-recog="now"] {
+  --recog: var(--color-sky-700);
+  --recog-more: initial;
+  --recog-fill: var(--color-sky-600);
+  --exec-fill: var(--color-zinc-400);
+  --recog-arc: var(--color-zinc-900);
+}
+[data-recog="a"] {
+  --recog: initial;
+  --recog-more: initial;
+  --recog-fill: var(--color-zinc-700);
+  --exec-fill: var(--color-zinc-400);
+  --recog-arc: var(--color-zinc-900);
+}
+[data-recog="b"] {
+  --recog: #365070;
+  --recog-more: #365070;
+  --recog-fill: #365070;
+  --exec-fill: var(--color-zinc-400);
+  --recog-arc: #365070;
+}
+:root[data-theme="dark"], [data-theme="dark"] [data-recog="now"] {
+  --recog: var(--color-sky-300);
+  --recog-more: initial;
+  --recog-fill: var(--color-sky-400);
+  --exec-fill: var(--color-zinc-500);
+  --recog-arc: var(--color-zinc-50);
+}
+:root[data-theme="dark"][data-recog="a"], [data-theme="dark"] [data-recog="a"] {
+  --recog: initial;
+  --recog-more: initial;
+  --recog-fill: var(--color-zinc-300);
+  --exec-fill: var(--color-zinc-500);
+  --recog-arc: var(--color-zinc-50);
+}
+:root[data-theme="dark"][data-recog="b"], [data-theme="dark"] [data-recog="b"] {
+  --recog: #adc6e0;
+  --recog-more: #adc6e0;
+  --recog-fill: #adc6e0;
+  --exec-fill: var(--color-zinc-600);
+  --recog-arc: #adc6e0;
+}
+/* The small square before Recog and Exec where a bar shows both: not on main, so not in `now`. */
+.recog-mark { display: none; }
+[data-recog-key="on"]:not([data-recog="now"]) .recog-mark,
+[data-recog-key="on"] [data-recog]:not([data-recog="now"]) .recog-mark { display: inline-block; }
+[data-recog-key] [data-recog="now"] .recog-mark { display: none; }
+@utility text-recog { color: var(--recog); }
+@utility text-recog-more { color: var(--recog-more); }
+@utility bg-recog { background-color: var(--recog-fill); }
+@utility bg-exec { background-color: var(--exec-fill); }
+@utility stroke-recog { stroke: var(--recog-arc); }
+/* The developer cube's panel, opened by the switch's キューブ, over the switch. */
+:root:has([data-ui="RecogStudySwitch"]) :is([data-ui="TestCubePanel"], [data-ui="TestCubePanel"] ~ button) { bottom: 3.5rem; }

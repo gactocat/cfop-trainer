@@ -853,7 +853,8 @@ Progress and Top 5, Stages across):
 **Stats' cases** (`CaseRows`): each case met with its picture as its list
 draws it (`CasePicture`, flat, the starred algorithm), how often it came
 (Count), its mean Time, Recog and Exec, and a bar as long as Time, Recog
-(sky) then Exec (grey). The bars of a kind share one scale, its slowest
+then Exec (`RECOGNITION_FILL` and `EXECUTION_FILL` in `ui.tsx`,
+by the way chosen on this branch). The bars of a kind share one scale, its slowest
 case's mean, on Stats and on the page of every case alike. A skip and an
 OLL met as a ZBLL are in none (`casesMet`), Exec is written as what is left
 of Time once both are rounded, so the thousandths add up (`formatSplit`).
