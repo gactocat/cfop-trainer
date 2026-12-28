@@ -20,7 +20,10 @@ All of it took 45 minutes on a Mac mini (M4) on December 28, 2026: 1 to build
 the app, 42 for the 162 screens, 2 for the images and the check. The app is
 installed once for each device, which with the first language takes 1 to 2
 minutes; each language after it starts in 4 seconds, on the iPad in 14. With
-`--keep-shots` it is 2 minutes.
+`--keep-shots` it is 2 minutes. While the Mac has other work all of this is
+slower: the dark set of December 29 took an hour. A run that ended halfway goes
+on with `store-screenshots.mts --device <d> --locale all --out <folder>/shots`
+for the devices left, then `--keep-shots`.
 
 - Words: `promo-text/<locale>.json`, a string a line. Lines are broken by hand
   and never by the browser. All headlines of a language have one size, the
