@@ -1,0 +1,469 @@
+// Run with Node 24, on a Mac with Xcode and axe (it opens iPhone Duo):
+// node --import ./scripts/register-src-alias.mjs scripts/store-screenshots.mts [options]
+//
+// Takes every App Store screenshot again (docs/app-store/screenshots), after
+// the look changed or for a new version: the app built as for the store, in
+// simulators made for it and deleted after, one at a time, each with the same
+// invented records (below: nobody's) and a clean status bar.
+//
+// The app is not changed for it. A copy of the built App.app gets, in its web
+// files, a page that writes the records where the app keeps a guest's, and a
+// script that opens each screen and scrolls or presses by the parts' names
+// (`data-ui`), so a changed spacing moves nothing out of place; its analytics
+// key is taken out, so nothing is sent.
+//
+// Options:
+//   --app <App.app>   a Release build for the simulator made before; else one is built (npm run ios:sync, xcodebuild)
+//   --locale <l>      one of en-US, ja        --device <d>   one folder of DEVICES
+//   --only <text>     the shots whose name has it          --out <folder>   instead of docs/app-store/screenshots
+//   --sheets <folder> a contact sheet per device and language there
+//   --wait <command>  run before each heavy step (the build, each simulator), to wait for a free machine
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
+import { listPresets } from '@/lib/algorithm-presets';
+import { splitAuf } from '@/lib/auf-from-algorithm';
+import { modeHandSolve, modeRecordStages } from '@/lib/solve/mode-record';
+import { generateScramble } from '@/lib/solve/scramble';
+import type { SolveRecord } from '@/lib/solve/solve-record';
+import { averageOf, countedMs, formatSolveTime } from '@/lib/solve/solve-stats';
+import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
+import { seeded, solveMaker } from './invented-solves.mts';
+
+const args = process.argv.slice(2);
+const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const APP_ID = 'com.gactocat.cfoptrainer';
+const OUT = resolve(option('--out') ?? 'docs/app-store/screenshots');
+const SHEETS = option('--sheets');
+const BUILT = 'ios/DerivedData/store-screenshots';
+
+// --- The devices App Store Connect has a place for, and the languages with images of their own
+
+interface Device { folder: string; type: string; width: number; height: number; /** The display to take, where there are two. */ display?: string; open?: true; /** How far down the Dynamic Island's middle is, px. */ island?: number }
+const DEVICES: Device[] = [
+  { folder: 'iphone-63', type: 'iPhone 18 Pro', width: 1206, height: 2622, island: 95 },
+  { folder: 'iphone-duo-inner', type: 'iPhone Duo', width: 2007, height: 2853, display: '3', open: true },
+  { folder: 'ipad-13', type: 'iPad Pro 13-inch (M5)', width: 2064, height: 2752 },
+];
+const LOCALES: Record<string, { app: string; system: string }> = { 'en-US': { app: 'en', system: 'en_US' }, ja: { app: 'ja', system: 'ja_JP' } };
+
+// --- The shots, in the order the store shows them
+
+/** What a shot's `act` is given: it runs in the app's page. */
+interface Hands {
+  device: string;
+  sleep: (ms: number) => Promise<void>;
+  /** The first element shown of a selector, waited for. */
+  see: (selector: string) => Promise<HTMLElement>;
+  press: (selector: string) => Promise<void>;
+  /** Scrolls down until the element's end stands `gap` px over the window's, if it is not in the window yet. */
+  end: (selector: string, gap: number) => Promise<void>;
+}
+interface Shot { name: string; path: string; act?: (hands: Hands) => Promise<void> }
+const SHOTS: Shot[] = [
+  {
+    name: '01-result', path: '/solve/cfop/records',
+    act: async ({ press, see, sleep }) => {
+      await press('[data-ui="SolveRow"] a');
+      await see('[data-ui="SolveStages"]');
+      await sleep(2500);
+      // To the replay's end, stage by stage: the cube solved, the timeline full, and the clock at the time.
+      for (let i = 0; i < 7; i++) { await press('[data-ui="ReplayControls"] [data-ui="StepButtons"] button:last-of-type'); await sleep(400); }
+    },
+  },
+  {
+    name: '02-stages', path: '/solve/cfop/records',
+    act: async ({ device, press, see, sleep, end }) => {
+      await press('[data-ui="SolveRow"] a');
+      await see('[data-ui="SolveStages"]');
+      await sleep(2500);
+      // The cube where OLL begins, and the whole table under it.
+      await press('[data-ui="SolveStages"] [role="rowgroup"] > :nth-child(6) [data-press-up]');
+      // On an iPad to the page's end, past the figures over the table.
+      await end('[data-ui="SolveStages"]', device === 'ipad-13' ? 200 : 30);
+    },
+  },
+  {
+    name: '03-stats', path: '/stats',
+    act: async ({ see }) => {
+      const grid = await see('[data-ui="ActivityGrid"]');
+      // The year is scrolled to its end where it does not fit: a month's name half out of it is left out.
+      const left = grid.getBoundingClientRect().left - 4;
+      for (const name of grid.querySelectorAll<HTMLElement>('span.whitespace-nowrap')) if (name.getBoundingClientRect().left < left) name.style.visibility = 'hidden';
+    },
+  },
+  {
+    name: '04-case', path: '/pll/T',
+    act: async ({ press, see, sleep }) => {
+      await press('[data-ui="AlgorithmRow.play"]');
+      await see('[data-ui="CaseDetail.player"]');
+      await sleep(3000);
+      // Stopped, and stepped from the start to the same move each time.
+      await press('[data-ui="StepButtons.play"]');
+      await press('[data-ui="StepButtons"] button:nth-of-type(1)');
+      for (let i = 0; i < 7; i++) { await sleep(500); await press('[data-ui="StepButtons"] button:nth-of-type(4)'); }
+    },
+  },
+  { name: '05-list', path: '/pll' },
+  { name: '06-practice', path: '/pll/random' },
+];
+
+// --- The records: a cuber's half year, from about 17 s to about 12
+
+const DAY = 86_400_000;
+/** The pace of every solve, moves a second. */
+const TPS: [number, number] = [2.4, 6.4];
+const random = seeded(20270101);
+const between = (lo: number, hi: number) => lo + (hi - lo) * random();
+/** A moment `daysAgo` days before today, at an evening hour of this Mac's clock. */
+function evening(daysAgo: number, minutes: number): Date {
+  const day = new Date(Date.now() - daysAgo * DAY);
+  day.setHours(20, minutes, Math.floor(random() * 60), Math.floor(random() * 1000));
+  return day;
+}
+
+/**
+ * The solve the first shots show: the newest, and the best so far. Its seed
+ * is one looked for: no stage over in a flash or far too long,
+ * and no 1 in its time, which the timer's digits set apart. Should the
+ * generator change, look at the stages printed and choose another.
+ */
+const NEWEST_SEED = 200155;
+const newestSolve = (at: Date) => solveMaker(seeded(NEWEST_SEED), { speed: 1.68, tps: TPS })('white', [9_739, 10_339], at).record;
+/** A solve that passes solveMaker's checks: among hundreds, one now and then does not (a PLL that is only a turn of the top). */
+function checked(make: () => SolveRecord): SolveRecord {
+  for (;;) {
+    try { return make(); } catch (error) { if (!(error instanceof assert.AssertionError)) throw error; }
+  }
+}
+
+function inventSolves(): SolveRecord[] {
+  const solves: SolveRecord[] = [];
+  const DAYS = 182;
+  for (let ago = DAYS; ago >= 1; ago--) {
+    // Most days a few solves, some none; the last two weeks every day but one.
+    const some = ago === 1 ? 9 : ago <= 14 ? (ago === 6 ? 0 : 2 + Math.floor(random() * 5)) : random() < 0.42 ? 1 + Math.floor(random() * 4) : 0;
+    const level = 11_900 + 5_200 * (ago / DAYS) ** 1.3;
+    const cubeSolve = solveMaker(random, { speed: 20_000 / level, tps: TPS });
+    for (let i = 0; i < some; i++) {
+      const at = evening(ago, i * 2 + 1);
+      const ms = level * between(0.89, 1.13);
+      if (ago === 1 && i === some - 1) solves.push(newestSolve(at));
+      else if (random() < 0.06) solves.push(modeHandSolve('cfop', generateScramble(random), ms, { inspectionMs: 9_000 }, at));
+      else solves.push(checked(() => cubeSolve(random() < 0.85 ? 'white' : 'yellow', [ms * 0.97, ms * 1.03], at).record));
+    }
+  }
+  return solves;
+}
+
+const LEARNED: PllId[] = ['Aa', 'Ab', 'F', 'Ga', 'H', 'Ja', 'Jb', 'Ra', 'Rb', 'T', 'Ua', 'Ub', 'Y'];
+const LEARNING: PllId[] = ['Gb', 'Gc', 'Z'];
+
+/** Every case's presets, with practice times on the starred ones of the cases learned. */
+function inventAlgorithms(): AlgorithmRecord[] {
+  const at = new Date(Date.now() - 170 * DAY).toISOString();
+  const records = listPresets<AlgorithmRecord, PllId>(null, {
+    ids: PLL_IDS, caseOf: (r) => r.pllId, presets: (id) => PRESET_ALGORITHMS[id].map((alg) => splitAuf(alg)),
+    create: (pllId, preset) => ({ pllId, auf: preset.auf, algorithm: preset.rest, times: [], isStarred: false, createdAt: at, updatedAt: at }),
+  })!;
+  const seen = new Set<string>();
+  return records.map((record) => {
+    if (seen.has(record.pllId)) return record;
+    seen.add(record.pllId);
+    const learned = LEARNED.includes(record.pllId);
+    if (!learned && !LEARNING.includes(record.pllId)) return { ...record, isStarred: true };
+    const level = learned ? between(1.5, 2.2) : between(3, 3.8);
+    const count = learned ? 12 + Math.floor(random() * 14) : 6;
+    const times = Array.from({ length: count }, (_, i) => ({
+      id: `time-${record.pllId}-${i}`, seconds: Number((level * between(0.88, 1.2) * (1 + 0.35 * (1 - i / count))).toFixed(3)),
+      recordedAt: evening(Math.max(1, Math.round((count - i) * between(1, 4))), 30 + i).toISOString(), scope: 'case' as const,
+    }));
+    return { ...record, isStarred: true, times, updatedAt: times[times.length - 1].recordedAt };
+  });
+}
+
+const solves = inventSolves();
+const newest = solves[solves.length - 1];
+const algorithms = inventAlgorithms();
+/** A guest's document as the app keeps it (guest-storage.ts), in one language. */
+const guest = (locale: string) => ({
+  'pll-app:locale:v1': JSON.stringify(locale),
+  'pll-app:practice-settings:v1': JSON.stringify({ colorTheme: 'light' }),
+  'pll-app:algorithms:v1': JSON.stringify(algorithms),
+  'pll-app:pll-selection-presets:v1': JSON.stringify([
+    { id: 'learned', name: 'Learned', ids: LEARNED, createdAt: newest.recordedAt },
+    { id: 'learning', name: 'Learning', ids: LEARNING, createdAt: newest.recordedAt },
+  ]),
+});
+{
+  const times = solves.map(countedMs).reverse();
+  console.log(`${solves.length} invented solves; the newest ${formatSolveTime(times[0])}, the best ${formatSolveTime(Math.min(...times))}, ao5 ${formatSolveTime(averageOf(times, 5), { average: true })}, ao12 ${formatSolveTime(averageOf(times, 12), { average: true })}, ao100 ${formatSolveTime(averageOf(times, 100), { average: true })}`);
+  assert.equal(Math.min(...times), times[0], 'the newest solve is the best');
+  console.log(modeRecordStages(newest)!.map((s) => `${s.stage} ${(s.ms / 1000).toFixed(1)} s, ${s.moves}`).join('; '));
+}
+
+// --- In the copy of the app: the page that writes the records, and the script that opens a screen
+//
+// Both talk with this script through the app's Preferences: which shot to
+// show comes as a launch argument (UserDefaults reads those first), and
+// store-shots-ready says it is on the screen.
+
+const NATIVE = `const call = (plugin, method, data) => window.Capacitor.nativePromise(plugin, method, data);
+const get = async (key) => (await call('Preferences', 'get', { key })).value;
+const set = (key, value) => call('Preferences', 'set', { key, value });
+const failed = (error) => set('store-shots-ready', 'failed: ' + (error && error.message || error));`;
+
+const SEED_PAGE = `<!doctype html><meta charset="utf-8"><title>Records</title><script type="module">
+${NATIVE}
+try {
+  const seed = await (await fetch('/store-shots/seed.json')).json();
+  const shot = await get('store-shots');
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('cfop-solves', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('solves', { keyPath: 'id' }).createIndex('event', ['event', 'recordedAt']);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('solves', 'readwrite');
+    for (const solve of seed.solves) tx.objectStore('solves').put(solve);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  await set('cfop:guest:v1', JSON.stringify(seed.guest[shot.split('/')[0]]));
+  await set('store-shots-ready', shot);
+} catch (error) { failed(error); }
+</script>`;
+
+const DRIVER = `(async () => {
+${NATIVE}
+const SHOTS = {${SHOTS.map((s) => `${JSON.stringify(s.name)}: { act: ${s.act ? s.act.toString() : 'null'} }`).join(',\n')}};
+try {
+  const [locale, device, name] = (await get('store-shots') ?? '').split('/');
+  const shot = SHOTS[name];
+  if (!shot) return;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const see = async (selector) => {
+    for (let i = 0; i < 150; i++) {
+      const found = [...document.querySelectorAll(selector)].find((element) => element.getBoundingClientRect().height > 0);
+      if (found) return found;
+      await sleep(100);
+    }
+    throw new Error('not on the page: ' + selector);
+  };
+  const press = async (selector) => { (await see(selector)).click(); };
+  const end = async (selector, gap) => {
+    const below = (await see(selector)).getBoundingClientRect().bottom + gap - window.innerHeight;
+    if (below > 0) window.scrollBy({ top: below, behavior: 'instant' });
+  };
+  // Where the window's end cuts through a line of words: scrolled a little, within the room free under the header.
+  const lines = () => {
+    const words = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const found = [];
+    while (words.nextNode()) {
+      range.selectNodeContents(words.currentNode);
+      for (const { top, bottom } of range.getClientRects()) if (bottom - top > 4 && bottom - top < 40) found.push({ top, bottom });
+    }
+    return found;
+  };
+  const tidy = () => {
+    if (window.scrollY > 0) return;
+    const all = lines();
+    const free = Math.min(...all.map((line) => line.top)) - document.querySelector('[data-ui="AppHeader"]').getBoundingClientRect().bottom - 10;
+    const cut = (by) => all.some((line) => line.top - by < window.innerHeight && line.bottom - by > window.innerHeight - 6);
+    for (let by = 0; by <= free; by++) if (!cut(by)) { window.scrollTo({ top: by, behavior: 'instant' }); return; }
+  };
+  await see('main');
+  await sleep(2500);
+  if (shot.act) await shot.act({ device, sleep, see, press, end });
+  tidy();
+  // The cubes drawn, what arrives arrived, the scroll bar gone.
+  await sleep(3000);
+  await set('store-shots-ready', [locale, device, name].join('/'));
+} catch (error) { failed(error); }
+})();`;
+
+// --- The Mac's side
+
+const run = (command: string, argv: string[]) => execFileSync(command, argv, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim();
+const simctl = (...argv: string[]) => run('xcrun', ['simctl', ...argv]);
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+function wait() {
+  const command = option('--wait');
+  if (command) while (spawnSync('sh', ['-c', command], { stdio: 'ignore' }).status !== 0) { /* It waits by itself, for a while. */ }
+}
+const loud = (command: string, argv: string[]) => {
+  const { status } = spawnSync(command, argv, { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (status !== 0) throw new Error(`${command} ${argv[0]} failed (${status})`);
+};
+
+function buildApp(): string {
+  wait();
+  console.log('building the web files');
+  loud('npm', ['run', 'ios:sync']);
+  wait();
+  console.log('building the app');
+  loud('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Release', '-sdk', 'iphonesimulator',
+    '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', BUILT, '-scmProvider', 'system', 'ONLY_ACTIVE_ARCH=YES', 'ARCHS=arm64', '-jobs', '4', '-quiet', 'build']);
+  return join(BUILT, 'Build/Products/Release-iphonesimulator/App.app');
+}
+
+/** The app's copy with the records and the driver, and without the analytics key. */
+function prepare(app: string, to: string): string {
+  const copy = join(to, 'App.app');
+  cpSync(app, copy, { recursive: true });
+  const web = join(copy, 'public');
+  mkdirSync(join(web, 'store-shots'));
+  writeFileSync(join(web, 'store-shots/index.html'), SEED_PAGE);
+  writeFileSync(join(web, 'store-shots/driver.js'), DRIVER);
+  writeFileSync(join(web, 'store-shots/seed.json'), JSON.stringify({ solves, guest: Object.fromEntries(Object.entries(LOCALES).map(([id, l]) => [id, guest(l.app)])) }));
+  const pages = new Set(SHOTS.map((s) => join(web, s.path, 'index.html')));
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    assert.ok(html.includes('</body>'), page);
+    writeFileSync(page, html.replace('</body>', '<script src="/store-shots/driver.js"></script></body>'));
+  }
+  for (const name of readdirSync(web, { recursive: true, encoding: 'utf8' })) {
+    if (!name.endsWith('.js')) continue;
+    const file = join(web, name);
+    const code = readFileSync(file, 'utf8');
+    if (/["']phc_\w{30,}["']/.test(code)) writeFileSync(file, code.replace(/(["'])phc_\w{30,}\1/g, '$1$1'));
+  }
+  run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements', copy]);
+  return copy;
+}
+
+interface Sim { id: string; device: Device }
+let running: Sim | null = null;
+
+async function boot(device: Device, app: string, locale: string): Promise<Sim> {
+  const { runtimes } = JSON.parse(simctl('list', 'runtimes', '-j')) as { runtimes: { identifier: string; isAvailable: boolean; version: string; supportedDeviceTypes: { name: string; identifier: string }[] }[] };
+  const runtime = runtimes.filter((r) => r.isAvailable && r.supportedDeviceTypes.some((t) => t.name.startsWith(device.type)))
+    .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
+  assert.ok(runtime, `no simulator runtime for ${device.type}`);
+  const type = runtime.supportedDeviceTypes.find((t) => t.name.startsWith(device.type))!;
+  const id = simctl('create', `store-shots ${device.folder}`, type.identifier, runtime.identifier);
+  running = { id, device };
+  const preferences = join(homedir(), 'Library/Developer/CoreSimulator/Devices', id, 'data/Library/Preferences');
+  mkdirSync(preferences, { recursive: true });
+  const plist = (name: string, dict: string) => writeFileSync(join(preferences, name), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>${dict}</dict></plist>`);
+  // The system in the shots' language too: the iPad's bar has the date.
+  const system = LOCALES[locale].system;
+  plist('.GlobalPreferences.plist', `<key>AppleLanguages</key><array><string>${system.replace('_', '-')}</string></array><key>AppleLocale</key><string>${system}</string>`);
+  // The iPad's Full Screen Apps (Settings, Multitasking & Gestures): no window's corner to pull over the page.
+  if (device.type.startsWith('iPad')) plist('com.apple.springboard.plist', '<key>SBChamoisWindowingEnabled</key><false/><key>SBMedusaMultitaskingEnabled</key><false/>');
+  simctl('boot', id);
+  simctl('bootstatus', id, '-b');
+  simctl('ui', id, 'appearance', 'light');
+  simctl('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'discharging', '--batteryLevel', '100',
+    '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', ...(device.type.startsWith('iPad') ? [] : ['--cellularMode', 'active', '--cellularBars', '4', '--operatorName', '']));
+  simctl('install', id, app);
+  return running;
+}
+
+/** Opens iPhone Duo and stands it upright: it opens lying on its side, and does not always turn when first told. */
+async function unfold({ id, device }: Sim) {
+  const picture = join(temporary, 'upright.png');
+  run('axe', ['hinge', 'set', 'open', '--timeout', '15', '--udid', id]);
+  for (let tries = 0; tries < 5; tries++) {
+    await pause(3000);
+    simctl('io', id, 'screenshot', '--type=png', `--display=${device.display}`, picture);
+    if (readFileSync(picture).readUInt32BE(16) === device.width) return;
+    try { run('axe', ['rotate', 'left', '--timeout', '15', '--udid', id]); } catch { /* Looked at again. */ }
+  }
+  throw new Error(`${device.type} does not stand upright`);
+}
+
+/** Launches the app at a page and waits until it says the shot is there. */
+async function open(sim: Sim, page: string, shot: string) {
+  const prefs = join(simctl('get_app_container', sim.id, APP_ID, 'data'), 'Library/Preferences', APP_ID);
+  const ready = () => {
+    try { return simctl('spawn', sim.id, 'defaults', 'read', prefs, 'CapacitorStorage.store-shots-ready'); } catch { return ''; }
+  };
+  // Now and then a launch right after the screen turned shows nothing: once more.
+  for (let tries = 0; tries < 3; tries++) {
+    try { simctl('terminate', sim.id, APP_ID); } catch { /* Not running. */ }
+    try { simctl('spawn', sim.id, 'defaults', 'delete', prefs, 'CapacitorStorage.store-shots-ready'); } catch { /* None yet. */ }
+    simctl('launch', sim.id, APP_ID, '-CapacitorStorage.cfop:last-screen:v1', page, '-CapacitorStorage.store-shots', shot);
+    for (const until = Date.now() + 30_000; Date.now() < until;) {
+      await pause(500);
+      const said = ready();
+      if (said === shot) return;
+      if (said) throw new Error(`${shot}: ${said}`);
+    }
+    console.log(`${shot}: nothing yet, launched again`);
+  }
+  throw new Error(`${shot}: nothing on the screen`);
+}
+
+async function take({ id, device }: Sim, file: string) {
+  const raw = `${file}.raw.png`;
+  for (let tries = 0; ; tries++) {
+    simctl('io', id, 'screenshot', '--type=png', '--mask=ignored', ...(device.display ? [`--display=${device.display}`] : []), raw);
+    if (!device.island) break;
+    // An empty Dynamic Island is not in a screenshot, but for some seconds after a launch it can be: black, at the top's middle.
+    const middle = execFileSync('ffmpeg', ['-v', 'error', '-i', raw, '-vf', `crop=2:2:${device.width / 2 - 1}:${device.island}`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
+    if (middle[0] > 128) break;
+    assert.ok(tries < 20, `${file}: the Dynamic Island stays in the picture`);
+    await pause(1000);
+  }
+  // App Store Connect takes no alpha channel. The simulator leaves a black speck of 3 px in the iPhones' top left corner: covered with what is beside it.
+  run('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-filter_complex', 'format=gbrp,split[all][some];[some]crop=4:4:8:0[beside];[all][beside]overlay=0:0:format=gbrp', '-pix_fmt', 'rgb24', '-map_metadata', '-1', file]);
+  rmSync(raw);
+  const png = readFileSync(file);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [device.width, device.height, 2], `${file}: width, height, RGB without alpha`);
+}
+
+/** A device's shots in one language side by side. */
+function sheet(files: string[], to: string) {
+  run('ffmpeg', ['-v', 'error', '-y', ...files.flatMap((f) => ['-i', f]), '-filter_complex',
+    `${files.map((_, i) => `[${i}]scale=-2:1300,pad=iw+40:ih+40:20:20:0x9ca3af[s${i}]`).join(';')};${files.map((_, i) => `[s${i}]`).join('')}${files.length > 1 ? `hstack=inputs=${files.length}` : 'null'}`, '-frames:v', '1', to]);
+}
+
+const temporary = mkdtempSync(join(tmpdir(), 'store-shots-'));
+const built = option('--app');
+function clean() {
+  if (running) {
+    const { id } = running;
+    running = null;
+    try { simctl('shutdown', id); } catch { /* Not booted. */ }
+    simctl('delete', id);
+  }
+}
+process.on('exit', () => { clean(); rmSync(temporary, { recursive: true, force: true }); if (!built) rmSync(BUILT, { recursive: true, force: true }); });
+process.on('SIGINT', () => process.exit(130));
+process.on('SIGTERM', () => process.exit(143));
+
+const shots = SHOTS.filter((s) => s.name.includes(option('--only') ?? ''));
+const app = prepare(built ?? buildApp(), temporary);
+for (const device of DEVICES.filter((d) => d.folder === (option('--device') ?? d.folder))) {
+  for (const locale of Object.keys(LOCALES).filter((l) => l === (option('--locale') ?? l))) {
+    wait();
+    const sim = await boot(device, app, locale);
+    await open(sim, '/store-shots', `${locale}/${device.folder}/seed`);
+    // Only now: just booted, the simulator is too busy to follow its hinge.
+    if (device.open) await unfold(sim);
+    const folder = join(OUT, locale, device.folder);
+    mkdirSync(folder, { recursive: true });
+    for (const shot of shots) {
+      const file = join(folder, `${shot.name}.png`);
+      await open(sim, shot.path, `${locale}/${device.folder}/${shot.name}`);
+      await take(sim, file);
+      console.log(`${file} (${(statSync(file).size / 1000).toFixed(0)} KB)`);
+    }
+    // A whole set taken: those of an earlier one go.
+    if (!option('--only')) for (const name of readdirSync(folder)) if (name.endsWith('.png') && !shots.some((s) => `${s.name}.png` === name)) rmSync(join(folder, name));
+    if (SHEETS) {
+      mkdirSync(SHEETS, { recursive: true });
+      const to = join(SHEETS, `${locale}-${device.folder}.png`);
+      sheet(readdirSync(folder).filter((name) => name.endsWith('.png')).sort().map((name) => join(folder, name)), to);
+      console.log(to);
+    }
+    clean();
+  }
+}
+assert.ok(existsSync(OUT));
