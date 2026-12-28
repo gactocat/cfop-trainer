@@ -588,6 +588,8 @@ const cases: Record<string, Case> = {
     // The contact form tells of the pages and errors before it.
     await d.page.locator('footer a[href="/contact"]').click();
     await d.page.waitForURL(`${LIVE}/contact`);
+    // Not into a page that is not drawn yet: its move waits for a font, and as that comes React draws the form anew, over a text it has not heard of.
+    await d.page.evaluate(async () => { await (document as { __reactViewTransition?: ViewTransition | null }).__reactViewTransition?.finished; });
     await d.page.locator('textarea').fill('Hello');
     await d.page.locator('form button[type="submit"]').click();
     await d.page.locator('[data-ui="ContactForm.sent"]').waitFor();
