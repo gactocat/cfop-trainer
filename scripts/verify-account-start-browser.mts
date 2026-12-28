@@ -47,9 +47,10 @@ async function device({ empty = false, width = 1100, locale = 'en-US' } = {}) {
   context.setDefaultTimeout(10_000);
   const rows = new Map<string, Row | null>([[NEW.id, null], [OLD.id, { data: { [PLL]: list(THERE) }, revision: 3 }]]);
   const solves = new Map<string, { id: string; event: string }[]>([[NEW.id, []], [OLD.id, []]]);
-  const server = { rows, solves, saving: true, refuse: false };
+  const server = { rows, solves, saving: true, refuse: false, down: false };
   await context.route(`${SUPABASE}/**`, async (route) => {
     const request = route.request();
+    if (server.down) return route.abort();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const { pathname, searchParams } = new URL(request.url());
     const json = (value: unknown, status = 200) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(value) });
@@ -317,6 +318,20 @@ const cases: Record<string, () => Promise<void>> = {
     await d.open('/pll/T', page);
     await page.getByText(THERE).first().waitFor();
     assert.deepEqual([...d.seen], []);
+    await d.close();
+  },
+  async 'opened again without an answer from the server'() {
+    const d = await device();
+    const page = await undecided(d);
+    d.server.down = true;
+    await d.open('/pll/T', page);
+    await page.getByText(HERE).first().waitFor();
+    await page.locator(LINE).waitFor();
+    await practise(d, page);
+    d.server.down = false;
+    await d.open('/', page);
+    await choose(page, IMPORT);
+    await until('both times are in the account', () => timesOf(d.server.rows.get(NEW.id)?.data[PLL]) === 2);
     await d.close();
   },
   async 'the session refused while undecided'() {

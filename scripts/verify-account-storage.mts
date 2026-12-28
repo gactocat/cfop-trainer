@@ -242,6 +242,29 @@ await initializeAccount(false);
 assert.deepEqual([getPersistenceSnapshot().mode, server.data], ['account', { [locale]: 'fr' }]);
 for (const [k, value] of originalGuest) guest.set(k, value);
 
+// No answer from the server while the choice is open: on with this device's data, and asked again later.
+activateGuestStorage();
+server = null;
+await activateAccountStorage('user-g', 'g@example.test', backend);
+let down = true;
+const away: AccountBackend = { ...backend, load: async (userId) => { if (down) throw new Error('No answer'); return backend.load(userId); } };
+lockSession(); // the page opened again
+await activateAccountStorage('user-g', 'g@example.test', away);
+assert.deepEqual([getPersistenceSnapshot().mode, getPersistenceSnapshot().error, canWriteData()], ['choice', null, true]);
+assert.deepEqual(store.getSnapshot(), [1]);
+lockSession();
+await activateAccountStorage('user-h', 'h@example.test', away);
+assert.deepEqual([getPersistenceSnapshot().mode, getPersistenceSnapshot().error], ['loading', 'load'], 'nobody else\'s');
+activateGuestStorage();
+await activateAccountStorage('user-g', 'g@example.test', backend);
+lockSession();
+await activateAccountStorage('user-g', 'g@example.test', away);
+server = { data: { [key]: '[41]' }, revision: 1, writeId: crypto.randomUUID() };
+down = false;
+setStorageOnline(true);
+await tick(); await tick();
+assert.deepEqual([getPersistenceSnapshot().mode, store.getSnapshot()], ['account', [41]], 'the account, once there is an answer');
+
 // Failed reads cannot fall back to a guest document or enable writes.
 activateGuestStorage();
 await activateAccountStorage('user-c', 'c@example.test', {

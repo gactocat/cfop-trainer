@@ -263,6 +263,9 @@ closed without an answer.
   another tab writes the account's copy. The page then goes on with the
   account's data, never under a running timer. What was done here since stays
   on the device.
+- **Opened again without an answer from the server** (offline): on with the
+  device's data, by the note. An account with data and no copy here says
+  instead that it could not be loaded.
 - **Signing out**, or a session the server refuses, goes back to the device's
   data, which was on screen all along.
 

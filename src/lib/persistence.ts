@@ -3,7 +3,7 @@ import { deviceCopies, isSameCopy, waits, type AccountCopy, type CopyStore } fro
 import { differs, intoGuest, mergeAccountData, onlyChanges, writeKey } from '@/lib/account-merge';
 import { readGuestValue, writeGuestValue } from '@/lib/guest-storage';
 import { rememberSolveImport } from '@/lib/solve/solve-import';
-import { noteChoice } from '@/lib/account-choice';
+import { noteChoice, openChoice } from '@/lib/account-choice';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 // Where the stored values live: a guest's on the device (guest-storage.ts), a
@@ -554,7 +554,7 @@ async function readCopy(): Promise<void> {
   const still = () => generation === state.generation;
   startCopies();
   // Nothing to show and no way to get it: said, and tried again when back online.
-  const without = () => { if (state.mode === 'loading' && !state.online) update({ error: 'load' }); };
+  const without = () => { if (!state.online) notLoaded(); };
   if (!copies) { copyKnown = true; update({ kept: false }); without(); return; }
   const silent = setTimeout(() => { if (still()) { notKept(); without(); } }, SILENT_MS);
   try {
@@ -604,7 +604,7 @@ export function sessionUnanswered() {
   session = false;
   const { generation } = state;
   void soon(opening?.done, SILENT_MS).then(() => {
-    if (generation === state.generation && !session && state.mode === 'loading') update({ error: 'load' });
+    if (generation === state.generation && !session) notLoaded();
   });
 }
 /** Load what is not loaded, see what changed since the copy, and send what waits. */
@@ -612,6 +612,18 @@ async function catchUp() {
   // Not reached: what waits would not be either.
   if (!seen && !await pull()) return;
   await flushAccount();
+}
+
+/**
+ * No answer from the server to what the account has. One whose start was not
+ * chosen when last seen here goes on with this device's data, as it was left;
+ * asked again once there is an answer. Of any other, the page says so.
+ */
+function notLoaded() {
+  if (state.mode !== 'loading') return;
+  if (openChoice() !== state.userId || own.revision > 0 || waits(own)) { update({ error: 'load' }); return; }
+  update({ mode: 'choice', error: null });
+  invalidate();
 }
 
 let loadSequence = 0;
@@ -656,7 +668,7 @@ async function pull(anew = false): Promise<boolean> {
     return true;
   } catch {
     if (!still()) return false;
-    if (state.mode === 'loading') update({ error: 'load' });
+    notLoaded();
     retryLater();
     return false;
   } finally { if (current === loadSequence) pulling = false; }
@@ -696,7 +708,7 @@ export async function reloadAccount() {
   if (state.mode !== 'account') update({ error: null });
   update({ refreshing: true });
   if (session && state.online) await pull(true);
-  else if (state.mode === 'loading') update({ error: 'load' });
+  else notLoaded();
   if (generation !== state.generation) return;
   update({ refreshing: false });
   await flushAccount();
