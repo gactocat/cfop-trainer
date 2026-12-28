@@ -94,7 +94,8 @@ background, and stops anywhere, in Chromium and WebKit), `verify-stats-records.m
 (the Stats page's Records with 0 to 10,000 solves: the averages there are solves
 enough for, and no other row, in Chromium and WebKit), `verify-activity-months.mts`
 (the months over Stats' activity grid: one cut by the grid's edge is not shown,
-wherever it is scrolled, in every language, in Chromium and WebKit), `verify-stats-cases-browser.mts`
+wherever it is scrolled, in every language, and the latest weeks, or the week scrolled
+back to, kept as the window's width changes, in Chromium and WebKit), `verify-stats-cases-browser.mts`
 (Stats' F2L, OLL and PLL cases, every one of them, the solves one came up in and the way back, in Chromium and WebKit), `verify-locale-pages.mts` (the pages under /de, /es,
 /fr, /vi, /th, /ja, /zh-hans and /zh-hant: their language in their HTML, hreflang and the sitemap, and the URL
 following the language shown; Japanese filling its lines),

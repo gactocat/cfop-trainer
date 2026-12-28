@@ -7,11 +7,14 @@
 // Chromium and WebKit: wherever the grid is scrolled, from its start to its
 // end, a name that is whole in its window is shown and one cut by its edge is
 // not, and no square moves for it. On two days: at a month's end, and at its
-// start, whose name stands over the last week. `--shots` keeps a picture of the
+// start, whose name stands over the last week. And as the window's width changes
+// with the page open, as when an iPhone Duo is folded and opened: the grid
+// stays at the latest weeks, or at the week scrolled back to, also after a
+// width that shows more weeks than are left after it. `--shots` keeps a picture of the
 // grid at its start and end for each.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { chromium, webkit, type Browser } from 'playwright';
+import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { LOCALES } from '@/i18n/locales';
 import { expectWorkingBrowser } from './browser-state.mts';
 
@@ -28,6 +31,21 @@ const solve = (day: string) => ({
   id: '00000000-0000-4000-8000-000000000000', version: 1, event: 'cfop', recordedAt: new Date(Date.parse(day) - 86_400_000).toISOString(),
   scramble: "R U R' U'", ms: 12_345, timer: 'hand',
 });
+
+/**
+ * In the page: scrolls and waits until the browser says it has, as it draws.
+ * On a busy machine that is later than two frames of this page's: its clock is
+ * fixed, so they are timers. Never told, it goes on, and the names are wrong.
+ */
+const SCROLL = `window.scrollGrid = (scroller, left) => new Promise((resolve) => {
+  const before = scroller.scrollLeft;
+  const done = () => { clearTimeout(late); scroller.removeEventListener('scroll', done); requestAnimationFrame(() => resolve()); };
+  const late = setTimeout(done, 3000);
+  scroller.addEventListener('scroll', done);
+  scroller.scrollLeft = left;
+  if (scroller.scrollLeft === before) done();
+});`;
+type Scrolling = typeof globalThis & { scrollGrid: (scroller: Element, left: number) => Promise<void> };
 
 /** The grid scrolled a step at a time: names wrongly shown or hidden, squares that moved, and how far it scrolls. */
 function walk(selector: string) {
@@ -67,20 +85,71 @@ function walk(selector: string) {
     const first = scroller.scrollLeft;
     const before = places();
     let least = names.length;
-    // The browser says it has scrolled as it draws, which on a busy machine is later than
-    // two frames of this page's: its clock is fixed, so they are timers.
-    const scrollTo = (at: number) => new Promise<void>((resolve) => {
-      const from = scroller.scrollLeft;
-      scroller.addEventListener('scroll', () => resolve(), { once: true });
-      scroller.scrollLeft = at;
-      if (scroller.scrollLeft === from) resolve();
-    });
     for (let at = 0; at < far + 7; at += 7) {
-      await scrollTo(at);
+      await (window as unknown as Scrolling).scrollGrid(scroller, at);
       least = Math.min(least, look());
     }
     return { wrong: [...wrong], moved: places() !== before, far, first, least, words: names.map((name) => name.textContent) };
   })();
+}
+
+/** What the grid shows once drawn for its window: whether it is at its end, the week at its left edge, and the names. */
+async function look(page: Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    let frames = 0;
+    const next = () => (++frames < 8 ? requestAnimationFrame(next) : resolve());
+    next();
+  }));
+  return page.evaluate((selector) => {
+    const scroller = document.querySelector(`${selector} .overflow-x-auto`)!;
+    const box = scroller.getBoundingClientRect();
+    const squares = [...scroller.querySelectorAll('button')].map((square) => square.getBoundingClientRect());
+    const pitch = squares[7].left - squares[0].left;
+    const cut = [...scroller.querySelectorAll<HTMLElement>('[data-month]')].filter((name) => {
+      const { left, right } = name.getBoundingClientRect();
+      const whole = left >= box.left - 0.5 && right <= box.right + 0.5;
+      return right > box.left && left < box.right && whole !== (getComputedStyle(name).visibility === 'visible');
+    }).map((name) => name.textContent);
+    return {
+      end: scroller.scrollLeft >= scroller.scrollWidth - scroller.clientWidth - 1, week: (box.left - squares[0].left) / pitch,
+      far: scroller.scrollWidth - scroller.clientWidth, left: scroller.scrollLeft, cut,
+    };
+  }, GRID);
+}
+
+/** The same once it is as it should be, or as it still is after a while. */
+async function view(page: Page, right: (now: Awaited<ReturnType<typeof look>>) => boolean = () => true) {
+  for (const end = Date.now() + 3000; ;) {
+    const now = await look(page);
+    if ((now.cut.length === 0 && right(now)) || Date.now() > end) return now;
+  }
+}
+
+/** Folded and opened with the page there: from each width to the others, at the end and scrolled back. */
+async function fold(page: Page, what: string) {
+  const to = (width: number) => page.setViewportSize({ width, height: 900 });
+  const scroll = (left: number) => page.locator(`${GRID} .overflow-x-auto`).evaluate((el, left) => (window as unknown as Scrolling).scrollGrid(el, left), left);
+  for (const [from, back] of [[669, null], [669, 90], [390, null], [390, 90], [390, 320]] as const) {
+    await to(from);
+    // Drawn at that width first: nobody folds and scrolls in one moment.
+    await look(page);
+    await scroll(back ?? 9999);
+    const before = await look(page);
+    assert.ok(back === null ? before.end : Math.abs(before.left - back) < 2, `${what}: ${from} px scrolled to ${back ?? 'the end'} (${before.left} of ${before.far})`);
+    const other = from === 669 ? 390 : 669;
+    // The last by a width where the whole year is shown, and nothing is left to scroll.
+    for (const width of [other, from, other, 1032, from]) {
+      await to(width);
+      const stays = ({ end, week }: { end: boolean; week: number }) => (back === null ? end
+        // At its end where fewer weeks are left than fit.
+        : Math.abs(week - before.week) < 0.2 || (width > from && end && week < before.week));
+      const now = await view(page, stays);
+      const step = `${what}: ${from} px ${back === null ? 'at the end' : `at ${back}`}, then ${width} px`;
+      assert.deepEqual(now.cut, [], `${step}: the names shown`);
+      assert.ok(stays(now), `${step}: ${back === null ? `the latest weeks (${now.left} of ${now.far})` : `the week it stood at (${before.week.toFixed(1)}, now ${now.week.toFixed(1)})`}`);
+      checks++;
+    }
+  }
 }
 
 let checks = 0;
@@ -89,6 +158,7 @@ async function verify(name: string, browser: Browser) {
     await Promise.all([0, 1, 2, 3, 4].map(async (part) => {
       for (const id of LOCALES.filter((_, i) => i % 5 === part)) {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', serviceWorkers: 'block' });
+        await context.addInitScript(SCROLL);
         const page = await context.newPage();
         await page.clock.setFixedTime(new Date(day));
         await page.goto(`${BASE}/robots.txt`);
@@ -120,11 +190,11 @@ async function verify(name: string, browser: Browser) {
           assert.ok(least >= 3, `${what}: names stay (${least})`);
           checks++;
           if (SHOTS) for (const [end, at] of [['start', 0], ['end', 9999]] as const) {
-            await page.locator(`${GRID} .overflow-x-auto`).evaluate((el, at) => { el.scrollLeft = at; }, at);
-            await page.waitForTimeout(80);
+            await page.locator(`${GRID} .overflow-x-auto`).evaluate((el, at) => (window as unknown as Scrolling).scrollGrid(el, at), at);
             await page.locator(GRID).screenshot({ path: `${SHOTS}/${name}-${day.slice(5, 7)}-${id}-${width}-${end}.png` });
           }
         }
+        if (day === DAYS[0]) await fold(page, `${name}, ${id}`);
         await context.close();
       }
     }));
@@ -139,4 +209,4 @@ for (const type of [chromium, webkit]) {
   await verify(type.name(), browser);
   await browser.close();
 }
-console.log(`activity months: ${checks} grids ok`);
+console.log(`activity months: ${checks} checks ok`);

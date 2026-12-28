@@ -226,8 +226,9 @@ const SHADE = [
  * Practice day by day over the last year, as GitHub shows contributions: a
  * square a day, a week a column (Sunday at the top), the months over them,
  * each day shaded by how much was practised. On a narrow screen it starts
- * scrolled to the latest weeks; a month's name half out of its window is not
- * shown. A press on a day gives its count in the line
+ * scrolled to the latest weeks, and keeps to them, or to the week scrolled
+ * back to, as its width changes (an iPhone Duo folded); a month's name half
+ * out of its window is not shown. A press on a day gives its count in the line
  * under it (kept for it); until then, the year's.
  */
 export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCount>; today: Date }) {
@@ -250,13 +251,23 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
   }, [intl]);
   const dayName = useMemo(() => new Intl.DateTimeFormat(intl, { month: 'short', day: 'numeric', weekday: 'short' }), [intl]);
   const weekday = useMemo(() => new Intl.DateTimeFormat(intl, { weekday: 'short' }), [intl]);
-  // As wide as the panel lets the year be (squares of 11 to 16 px), scrolled to the latest weeks where it does not fit.
+  // As wide as the panel lets the year be (squares of 11 to 16 px), scrolled where it does not fit.
   const cell = Math.max(CELL, Math.min(16, Math.floor((width - DAY_NAMES) / weeks.length) - GAP));
-  // Again in another language, whose days' names beside the squares may be wider.
-  useLayoutEffect(() => {
+  // Where the person has it: the week at its left edge, or null for the latest weeks. Kept apart from
+  // scrollLeft, which the browser cuts short where a wider window has less to scroll; with the width
+  // and scrollLeft it was last seen at, to tell the person's scrolling from that.
+  const place = useRef<{ week: number | null; width: number; left: number }>({ week: null, width: 0, left: 0 });
+  const toPlace = useCallback(() => {
     const el = scroller.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, [cell, weekday]);
+    const first = el?.querySelector('button');
+    if (!el || !first) return;
+    const { week } = place.current;
+    if (week === null) el.scrollLeft = el.scrollWidth;
+    else el.scrollLeft += first.getBoundingClientRect().left + week * (cell + GAP) - el.getBoundingClientRect().left;
+    place.current = { week, width: el.clientWidth, left: el.scrollLeft };
+  }, [cell]);
+  // Again in another language too, whose days' names beside the squares may be wider.
+  useLayoutEffect(toPlace, [toPlace, width, weekday]);
   // Only the months' names that are whole in the scroller's window, as it is scrolled. Set on the
   // elements themselves: a render for each step of a scroll would draw the whole year again.
   const showWholeNames = useCallback(() => {
@@ -267,6 +278,18 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
     for (const { name, at } of names) name.style.visibility = at.left >= left - 0.5 && at.right <= right + 0.5 ? '' : 'hidden';
   }, []);
   useLayoutEffect(showWholeNames, [showWholeNames, cell, width, weeks, monthName]);
+  const onScroll = () => {
+    const el = scroller.current;
+    const first = el?.querySelector('button');
+    if (!el || !first) return;
+    if (el.clientWidth !== place.current.width) toPlace();
+    else if (el.scrollLeft !== place.current.left) {
+      const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1;
+      const week = (el.getBoundingClientRect().left - first.getBoundingClientRect().left) / (cell + GAP);
+      place.current = { week: atEnd ? null : week, width: el.clientWidth, left: el.scrollLeft };
+    }
+    showWholeNames();
+  };
 
   const year = useMemo(() => {
     let solves = 0;
@@ -285,7 +308,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
   return (
     <div ref={box} data-ui="ActivityGrid">
       {/* Room above for the marks over Thai letters, which the scroller would cut. */}
-      <div ref={scroller} onScroll={showWholeNames} className="-mx-pair -mt-pair overflow-x-auto overflow-y-hidden px-pair pt-pair pb-pair">
+      <div ref={scroller} onScroll={onScroll} className="-mx-pair -mt-pair overflow-x-auto overflow-y-hidden px-pair pt-pair pb-pair">
         <div className="mx-auto flex w-max gap-[3px]">
           {/* Mon, Wed and Fri beside their rows. */}
           <div className="mr-pair flex flex-col gap-[3px] pt-[17px] text-note text-faint">
