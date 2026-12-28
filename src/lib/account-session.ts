@@ -3,9 +3,10 @@ import { forgetStoredSession, getSupabase, readStoredUser, storedUserId, supabas
 import { parseAccountData } from '@/lib/account-data';
 import { initializeGuestStorage } from '@/lib/guest-storage';
 import { isNativeApp } from '@/lib/native';
-import { awaitSignIn } from '@/lib/app-dialog';
+import { awaitSignIn, openAccountDialog } from '@/lib/app-dialog';
 import type { MessageKey } from '@/i18n/messages';
-import { readOAuthReturn, type OAuthProvider } from '@/lib/oauth';
+import { finishGoogleReturn, readOAuthReturn, takeOfflineReturn, type OAuthProvider, type OAuthReturn } from '@/lib/oauth';
+import { atGoogleReturn, leaveGoogleReturn } from '@/lib/google-return';
 import { track } from '@/lib/analytics';
 import { addLeaveGuard } from '@/lib/leave-guard';
 import { noteGoneAccounts, noteWaiting } from '@/lib/account-waiting';
@@ -55,14 +56,23 @@ export async function startAccountSession() {
   if (started) return;
   started = true;
   // A Google or Apple sign-in coming back, read before Supabase takes it from the URL.
-  const oauthReturn = isNativeApp() ? null : readOAuthReturn();
+  let oauthReturn: OAuthReturn | null = isNativeApp() ? null : readOAuthReturn();
+  // Google's own return: the session is made first, as Supabase makes one from the URL.
+  const fromGoogle = atGoogleReturn();
+  if (fromGoogle) {
+    oauthReturn = await finishGoogleReturn();
+    await leaveGoogleReturn();
+  } else if (!isNativeApp() && takeOfflineReturn()) {
+    oauthReturn = { intent: null, error: true };
+    openAccountDialog();
+  }
   // A link or a provider brings its own session: whose device it was does not matter then.
-  const arriving = !isNativeApp() && (oauthReturn !== null || /(?:^#|&)access_token=/.test(window.location.hash));
+  const arriving = !isNativeApp() && (!!oauthReturn?.intent || /(?:^#|&)access_token=/.test(window.location.hash));
   if (oauthReturn?.error) reportAccountLinkError('account.providerFailed');
   else if (oauthReturn?.intent.purpose === 'delete' && oauthReturn.intent.userId) {
     // Back to confirm a deletion: the dialog stays open on it.
     reauth = { provider: oauthReturn.intent.provider, userId: oauthReturn.intent.userId, at: oauthReturn.intent.at };
-  } else if (!isNativeApp() && /(?:^#|&)access_token=/.test(window.location.hash)) {
+  } else if (fromGoogle || (!isNativeApp() && /(?:^#|&)access_token=/.test(window.location.hash))) {
     // An email link's session, or a sign-in's.
     awaitSignIn();
   }
@@ -199,7 +209,7 @@ export async function startAccountSession() {
     queueMicrotask(() => acceptSession(session, event === 'SIGNED_OUT'));
   });
   void client.auth.getSession().then(({ data, error }) => {
-    if (data.session && oauthReturn?.intent.purpose === 'signIn' && !oauthReturn.error) track('account_signed_in', { method: oauthReturn.intent.provider });
+    if (data.session && oauthReturn && !oauthReturn.error && oauthReturn.intent.purpose === 'signIn') track('account_signed_in', { method: oauthReturn.intent.provider });
     if (getPersistenceSnapshot().mode !== 'boot') return;
     if (error) sessionUnanswered();
     acceptSession(data.session);

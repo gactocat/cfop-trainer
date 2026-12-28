@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { getSupabase, isAuthConfigured } from '@/lib/supabase';
 import { isNativeApp, NativeBridge } from '@/lib/native';
+import { GOOGLE_RETURN_PATH, RETURN_OFFLINE_HASH, takeGoogleAnswer } from '@/lib/google-return';
 
 export type OAuthProvider = 'google' | 'apple';
 export type OAuthPurpose = 'signIn' | 'delete';
@@ -11,6 +12,13 @@ const on = (value: string | undefined) => value === '1' || value === 'true';
 const GOOGLE = on(process.env.NEXT_PUBLIC_AUTH_GOOGLE);
 const APPLE = on(process.env.NEXT_PUBLIC_AUTH_APPLE);
 const GOOGLE_IOS_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+
+// On the web Google can return to this site instead of Supabase's, so its page
+// names cfop.app: with the web client's ID set, where that return address is
+// registered with Google. Otherwise Supabase's redirect is used.
+const GOOGLE_WEB_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '').trim();
+const GOOGLE_RETURN_ORIGINS = ['https://cfop.app', 'http://localhost:3000'];
+const returnsHere = () => /^[\w-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_WEB_CLIENT_ID) && GOOGLE_RETURN_ORIGINS.includes(window.location.origin);
 
 /** The providers this build offers, in the order their buttons are drawn. */
 export function oauthProviders(native = isNativeApp()): OAuthProvider[] {
@@ -33,35 +41,48 @@ export function deletionMethod(providers: readonly string[]): 'password' | OAuth
 // A sign-in on the web leaves the page; what it was for waits in the tab.
 const INTENT_KEY = 'pll-app:oauth-intent:v1';
 const INTENT_TTL = 10 * 60_000;
-export type Intent = { provider: OAuthProvider; purpose: OAuthPurpose; userId: string | null; at: number };
+export type Intent = { provider: OAuthProvider; purpose: OAuthPurpose; userId: string | null; at: number; google?: GoogleRequest };
+/** What Google's answer at /auth/google must match: `state`, and the nonce Supabase checks the ID token against. */
+type GoogleRequest = { state: string; nonce: string };
 
-function writeIntent(intent: Intent | null) {
+/** Whether it was kept. */
+function writeIntent(intent: Intent | null): boolean {
   try {
     if (intent) sessionStorage.setItem(INTENT_KEY, JSON.stringify(intent));
     else sessionStorage.removeItem(INTENT_KEY);
-  } catch { /* Private mode: the sign-in still works, without its follow-up. */ }
+    return true;
+  } catch { return false; /* Private mode: the sign-in through Supabase still works, without its follow-up. */ }
 }
 
-function takeOAuthIntent(): Intent | null {
+/** The intent, once. One waiting for Google's return here is left alone by any other page. */
+function takeOAuthIntent(atGoogle = false): Intent | null {
   let raw: string | null = null;
   try { raw = sessionStorage.getItem(INTENT_KEY); } catch { return null; }
-  writeIntent(null);
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<Intent>;
+    if (value.google && !atGoogle) return null;
+    writeIntent(null);
     if ((value.provider !== 'google' && value.provider !== 'apple') ||
       (value.purpose !== 'signIn' && value.purpose !== 'delete') ||
       typeof value.at !== 'number' || Date.now() - value.at > INTENT_TTL || Date.now() < value.at) return null;
-    return { provider: value.provider, purpose: value.purpose, userId: typeof value.userId === 'string' ? value.userId : null, at: value.at };
-  } catch { return null; }
+    const google = value.google && typeof value.google.state === 'string' && typeof value.google.nonce === 'string' ? { state: value.google.state, nonce: value.google.nonce } : undefined;
+    return { provider: value.provider, purpose: value.purpose, userId: typeof value.userId === 'string' ? value.userId : null, at: value.at, ...(google ? { google } : {}) };
+  } catch {
+    writeIntent(null);
+    return null;
+  }
 }
+
+/** A sign-in come back on the web: what it was for, or that it failed. */
+export type OAuthReturn = { intent: Intent; error: boolean } | { intent: null; error: true };
 
 /**
  * The web sign-in this page came back from, if it did: its intent, and
  * whether the provider or Supabase sent an error instead of a session. An
  * error is cleared from the address before Supabase reads it.
  */
-export function readOAuthReturn(): { intent: Intent; error: boolean } | null {
+export function readOAuthReturn(): OAuthReturn | null {
   const intent = takeOAuthIntent();
   if (!intent) return null;
   const hash = new URLSearchParams(window.location.hash.slice(1));
@@ -70,6 +91,35 @@ export function readOAuthReturn(): { intent: Intent; error: boolean } | null {
   if (!error && !hash.has('access_token')) return null;
   if (error) window.history.replaceState(window.history.state, '', window.location.pathname);
   return { intent, error };
+}
+
+/** Back from Google without a connection (public/sw.js): said once, on the top page. */
+export function takeOfflineReturn(): boolean {
+  if (window.location.hash !== RETURN_OFFLINE_HASH) return false;
+  takeOAuthIntent(true);
+  window.history.replaceState(window.history.state, '', window.location.pathname);
+  return true;
+}
+
+/**
+ * Finishes Google's sign-in at /auth/google: its ID token goes to Supabase,
+ * and nowhere else, if the answer is to this tab's own request. Anything
+ * else (an error, no answer, one used before or too old) is a failure, and
+ * nothing is sent.
+ */
+export async function finishGoogleReturn(): Promise<OAuthReturn> {
+  const answer = takeGoogleAnswer();
+  const intent = takeOAuthIntent(true);
+  const token = answer.get('id_token');
+  const failed: OAuthReturn = { intent: null, error: true };
+  const client = getSupabase();
+  if (!client || !intent?.google || answer.get('state') !== intent.google.state || answer.has('error') || !token) return failed;
+  try {
+    // A stored session may be renewed just now; it must not take the new one's place.
+    await client.auth.initialize();
+    const { error } = await client.auth.signInWithIdToken({ provider: 'google', token, nonce: intent.google.nonce });
+    return error ? failed : { intent, error: false };
+  } catch { return failed; }
 }
 
 export class OAuthCanceled extends Error {}
@@ -85,6 +135,29 @@ async function sha256Hex(value: string) {
 const canceled = (error: unknown) => !!error && typeof error === 'object' && 'code' in error && error.code === 'canceled';
 
 /**
+ * Leaves for Google's sign-in, which returns to /auth/google with an ID
+ * token; false when the tab cannot keep what the answer must match. Google
+ * gets the nonce's SHA-256, Supabase the nonce.
+ */
+async function leaveForGoogle(purpose: OAuthPurpose, userId: string | null, prompt: string): Promise<boolean> {
+  const google = { state: randomString(), nonce: randomString() };
+  const hashed = await sha256Hex(google.nonce);
+  if (!writeIntent({ provider: 'google', purpose, userId, at: Date.now(), google })) return false;
+  const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  url.search = new URLSearchParams({
+    client_id: GOOGLE_WEB_CLIENT_ID, redirect_uri: `${window.location.origin}${GOOGLE_RETURN_PATH}`,
+    response_type: 'id_token', scope: 'openid email profile', nonce: hashed, state: google.state, prompt,
+  }).toString();
+  window.location.assign(url.href);
+  return true;
+}
+
+/** Never settles, unless this page is come back to as it was left: then the person turned back. */
+const untilBack = () => new Promise<never>((_, reject) => {
+  window.addEventListener('pageshow', (event) => { if (event.persisted) reject(new OAuthCanceled()); });
+});
+
+/**
  * Signs in with Google or Apple. On the web the page leaves for the provider
  * and comes back to /account (the promise never settles); in the app the
  * system's sheet signs in and Supabase takes its ID token. The app's Apple
@@ -94,13 +167,15 @@ export async function signInWithProvider(provider: OAuthProvider, purpose: OAuth
   const client = getSupabase();
   if (!client) throw new Error('Authentication is not configured');
   if (!isNativeApp()) {
+    // A deletion is confirmed by signing in again, not by a remembered choice.
+    const prompt = purpose === 'delete' ? 'login' : 'select_account';
+    if (provider === 'google' && returnsHere() && await leaveForGoogle(purpose, userId, prompt)) return untilBack();
     writeIntent({ provider, purpose, userId, at: Date.now() });
     const { error } = await client.auth.signInWithOAuth({
       provider,
       options: {
         redirectTo: `${window.location.origin}/account`,
-        // A deletion is confirmed by signing in again, not by a remembered choice.
-        queryParams: provider === 'google' ? { prompt: purpose === 'delete' ? 'login' : 'select_account' } : undefined,
+        queryParams: provider === 'google' ? { prompt } : undefined,
       },
     });
     if (error) { writeIntent(null); throw error; }

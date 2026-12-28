@@ -4,15 +4,18 @@ import { Analytics, type BeforeSendEvent } from '@vercel/analytics/next';
 import { useEffect } from 'react';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { startAnalytics } from '@/lib/analytics';
+import { isGoogleReturn } from '@/lib/google-return';
 import { isSharedPage, SHARED_PAGE, withoutShareLinkIds } from '@/lib/share-link/share-link';
 
 // Page views only, reported as origin and path. The query and hash are
 // dropped: the account page receives sign-in tokens in its hash, and the
 // script otherwise sends location.href as it is. A short share link's page
-// is /s, as the long one's is.
+// is /s, as the long one's is. Google's return is not a page of its own: it
+// goes on to /account, which is counted.
 function pageViewWithoutQuery(event: BeforeSendEvent): BeforeSendEvent | null {
   if (event.type !== 'pageview') return null;
   const url = new URL(event.url);
+  if (isGoogleReturn(url.pathname)) return null;
   url.search = '';
   url.hash = '';
   return { ...event, url: withoutShareLinkIds(url.href) };

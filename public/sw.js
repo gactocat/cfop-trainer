@@ -244,6 +244,12 @@ async function offlinePage(req, url) {
   return top && url.pathname !== '/' ? Response.redirect('/') : top;
 }
 
+/** Back from Google's sign-in without a connection: the top page, which says that it failed (src/lib/google-return.ts). A hash of its own keeps the answer's out of the address. */
+async function offlineSignIn() {
+  for (const top of ['/', ...LANGUAGE_FOLDERS.map((name) => `/${name}`)]) if (await pageHere(top)) return Response.redirect(`${top}#sign-in-offline`);
+  return Response.error();
+}
+
 /**
  * A worker's loader. The worker reads its files' names after the '#' of the
  * URL it was answered from, and a cached answer has the one of the page that
@@ -311,6 +317,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Its request is never kept: the address has an ID token after the '#'.
+  if (url.pathname === '/auth/google' && req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(offlineSignIn));
+    return;
+  }
   if (url.pathname === '/account' || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return;
   if (url.pathname.startsWith('/_vercel/')) return;
   if (url.searchParams.has('_rsc') || req.headers.get('RSC') === '1') return;

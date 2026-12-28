@@ -130,6 +130,44 @@ jobs:
           node --import ./scripts/register-src-alias.mjs scripts/verify-language-change.mts http://localhost:3000
           node --import ./scripts/register-src-alias.mjs scripts/verify-one-language.mts http://localhost:3000
 
+  # Google's sign-in on the web, with the switch off as the site is built
+  # without the client ID, and on. Google, Supabase and PostHog are stand-ins
+  # in the browser's requests.
+  google-sign-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://stand-in.supabase.test
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stand-in
+      NEXT_PUBLIC_AUTH_GOOGLE: 1
+      NEXT_PUBLIC_AUTH_APPLE: 1
+      NEXT_PUBLIC_POSTHOG_KEY: phc_stand_in
+      NEXT_PUBLIC_INQUIRY_FORM: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - name: Verify Google's sign-in goes through Supabase without the client ID
+        run: |
+          npm start -- -p 3001 > /tmp/next-off.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3001/account && break; sleep 1; done
+          curl -sf -o /dev/null http://localhost:3001/account || { cat /tmp/next-off.log; exit 1; }
+          node --import ./scripts/register-src-alias.mjs scripts/verify-google-sign-in.mts http://localhost:3001 --off
+      - name: Verify Google's sign-in returns to the site with the client ID
+        env:
+          NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: stand-in.apps.googleusercontent.com
+        run: |
+          npm run build
+          npm start -- -p 3002 > /tmp/next-on.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3002/account && break; sleep 1; done
+          curl -sf -o /dev/null http://localhost:3002/account || { cat /tmp/next-on.log; exit 1; }
+          node --import ./scripts/register-src-alias.mjs scripts/verify-google-sign-in.mts http://localhost:3002
+
   # Solves and accounts, on a build with a stand-in Supabase (in the
   # browser's requests; nothing reaches a real one), and what else this job
   # has the time for.

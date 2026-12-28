@@ -17,6 +17,7 @@ import { F2L_IDS, type F2LId } from '@/types/f2l';
 import { OLL_IDS, type OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import { appPath } from '@/lib/locale-path';
+import { isGoogleReturn } from '@/lib/google-return';
 import { pageBefore } from '@/lib/page-motion';
 import { caseSolvesIn, caseSolvesPath, STATS_FROM_PARAM, statsCasesPath, statsPageOf, statsPath, rangeIn } from '@/lib/stats-pages';
 import { HEADER_ACTIONS_ID, headerSlotRef, STRIP_ACTIONS_ID, STRIP_PRIMARY_ID, TIMER_LEAVE_ATTR } from '@/lib/header-slots';
@@ -194,8 +195,8 @@ function BackIcon() {
   );
 }
 
-/** Pages that are the top page: `/account` shows it with the account dialog. */
-const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathname));
+/** Pages that are the top page: `/account` shows it with the account dialog, and Google's return goes on to that. */
+const isHome = (pathname: string) => ['/', '/account'].includes(normalize(pathname)) || isGoogleReturn(pathname);
 
 /** The back button: up to the page one level up (the top page where that is the top). */
 function BackLink({ pathname, search, className }: { pathname: string; search: string; className: string }) {

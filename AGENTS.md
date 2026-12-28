@@ -111,6 +111,11 @@ what is fetched for it, and when). On a build with a stand-in Supabase the
 gets it, every variant drawn and pressed with nothing saved, a note's
 names, and the session table's numbers apart on a narrow phone, in Chromium and
 WebKit).
+The `google-sign-in` job runs `verify-google-sign-in.mts` (Google's return to
+/auth/google with stand-ins for Google and Supabase: accounts, a deletion's
+confirmation, every failure, and the ID token in no request but the one to
+Supabase with analytics on, in Chromium and WebKit) on a build with the client
+ID and, with `--off`, on one without.
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -126,6 +131,10 @@ nothing on this machine from a fault of the app.
   (`/pll/random/session`), a case's times (`/pll/[id]/times`) and one of them
   (`/pll/[id]/times/detail?id=<time id>`, its attempt as the result showed
   it; a cube-timed attempt is kept beside its time, `lib/practice-solve.ts`), `/random` (a redirect), `/account`,
+  `/auth/google` (where Google's sign-in on the web returns to when
+  `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set, `lib/google-return.ts`: the first
+  script in `<head>` takes the ID token out of the address, and it goes to
+  Supabase alone; `docs/auth/google-apple-setup.md`),
   `/solve/[mode]` (cfop, cross, f2l, ll) with its records
   (`/solve/cfop/records`), the Stats page (`/stats`, `StatsPage`: Full
   Solve's figures, the practice by day, averages to ao10000, progress, the five
@@ -144,7 +153,7 @@ nothing on this machine from a fault of the app.
   (`next.config.ts`): `page.dev.tsx` only under `next dev`, `route.web.ts`
   (server routes, `/api/supabase-keepalive`, `/api/dev-note`, `/api/inquiry`,
   `/api/share-image`, `/api/solve-card`, `/api/share-link`, `/api/reports`, `/api/build`) and
-  `page.web.tsx` (`/s`, `/s/[id]`, `/reports`)
+  `page.web.tsx` (`/s`, `/s/[id]`, `/reports`, `/auth/google`)
   everywhere but the iOS static export.
 - `src/components/` — UI. Almost everything is a `'use client'` component.
   PLL and F2L have parallel component sets (`PllGrid` / `F2LGrid`,

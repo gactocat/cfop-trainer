@@ -7,6 +7,7 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
 ## 仕組みの要約
 
 - Web (cfop.app): Supabase の `signInWithOAuth` で Google / Apple のページへ移り、Supabase の callback を通って `https://cfop.app/account` に戻ります。
+- Web の Google だけは、`NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` を設定すると Supabase を通らず、`https://cfop.app/auth/google` に直接戻ります。くわしくは「Google の戻り先を cfop.app にする」を見てください。
 - iOS アプリ: アプリの中でサインインし、受け取った ID トークンを Supabase の `signInWithIdToken` に渡します。
   - Apple は iOS の Sign in with Apple のシート (AuthenticationServices) を使います。
   - Google は、Google のログインページを iOS の認証用のブラウザ (ASWebAuthenticationSession) で開きます。アプリ用の OAuth クライアント (iOS) を使い、Supabase の画面は通りません。
@@ -46,7 +47,10 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
    - アプリケーションの種類: 「ウェブ アプリケーション」
    - 名前: `CFOP Trainer Web (Supabase)`
    - 承認済みの JavaScript 生成元: `https://cfop.app`
-   - 承認済みのリダイレクト URI: `https://lwlsbgcksljmonggtiex.supabase.co/auth/v1/callback`
+   - 承認済みのリダイレクト URI: 次の 3 つ。上の 1 つは Supabase を通る方法、下の 2 つは cfop.app に直接戻る方法で使います。どちらの方法にも切り替えられるよう、3 つとも残します。
+     - `https://lwlsbgcksljmonggtiex.supabase.co/auth/v1/callback`
+     - `https://cfop.app/auth/google`
+     - `http://localhost:3000/auth/google`
    - 「作成」を押し、表示された「クライアント ID」と「クライアント シークレット」を、次の Supabase の手順で使います。シークレットはそこにだけ貼ります。シークレットの全体が見られるのは作ったときだけです。控えずに閉じたときは、クライアントを開いて「シークレットを追加」(Add Secret) で新しいものを作り、それを使います。
 7. もう一度「クライアントを作成」で iOS 用を作ります。
    - アプリケーションの種類: 「iOS」
@@ -97,7 +101,7 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
    - Enable Sign in with Google: オン
    - Client IDs: Web のクライアント ID と iOS のクライアント ID を、Web を先にしてカンマでつなぎます。例: `<Web のクライアント ID>,<iOS のクライアント ID>`
    - Client Secret (for OAuth): Web のクライアントのシークレット
-   - Skip nonce checks: オフのまま (アプリは nonce を渡します)
+   - Skip nonce checks: オフのまま (アプリも、cfop.app に直接戻る Web も nonce を渡します)
    - Allow users without an email: オフのまま
 3. 「Apple」を開き、次を入れて「Save」を押します。
    - Enable Sign in with Apple: オン
@@ -133,6 +137,33 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
 
 足したあと、「Deployments」で最新の Production の「…」→「Redeploy」を押します。`NEXT_PUBLIC_` の値はビルドのときに埋め込まれるので、出し直すまで変わりません。ボタンを消すときは、値を消すか `0` にして出し直します。Google と Apple は別々に出せます。
 
+## Google の戻り先を cfop.app にする
+
+Google のログインページは、戻り先の URL のドメインを「〜に移動」と表示します。Supabase を通ると `lwlsbgcksljmonggtiex.supabase.co` と出て、知らない人には不安に見えます。Supabase の独自ドメイン (有料) を使わずに `cfop.app` と出すために、Google から cfop.app に直接戻り、受け取った ID トークンをページから Supabase に渡します (`signInWithIdToken`。iOS アプリと同じ方法です)。
+
+使うのは、次の 2 つがそろったときだけです。そろわないときは、今までどおり Supabase を通ります。
+
+- 環境変数 `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` に Web のクライアント ID が入っている。
+- 開いているページが `https://cfop.app` か `http://localhost:3000` (戻り先を Google に登録した所)。プレビューの URL では今までどおりです。
+
+オンにする手順です。
+
+1. Google Cloud Console の Web のクライアントに、「承認済みのリダイレクト URI」の `https://cfop.app/auth/google` と `http://localhost:3000/auth/google` があることを確かめます。
+2. Supabase の Google の「Client IDs」に Web のクライアント ID があり、「Skip nonce checks」がオフであることを確かめます。
+3. [Vercel の Environment Variables](https://vercel.com/gactocats-projects/cfop-trainer/settings/environment-variables) に、Key `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID`、Value に Web のクライアント ID (`….apps.googleusercontent.com`)、Environments は Production で足します。クライアント ID は秘密の値ではありません。
+4. 「Deployments」で最新の Production の「…」→「Redeploy」を押します。
+
+オフに戻すときは、この値を消して出し直します。コードの変更は要りません。オンの間にログインを始めた人も、オフのあとの `/auth/google` で終えられます。
+
+安全のための決まりです。変えるときは `scripts/verify-google-sign-in.mts` を通してください。
+
+- ID トークンは戻った URL の `#` の後ろに入ります。`<head>` の最初のスクリプト (`src/lib/google-return.ts`) が、ほかのどのスクリプトよりも先に URL から取り除きます。送る先は Supabase だけです。
+- `state` と nonce は毎回作る乱数で、そのタブの sessionStorage に置き、10 分で切れ、一度しか使えません。`state` が合わないと、Supabase には何も送りません。Google には nonce の SHA-256 を、Supabase には元の値を渡します。
+- sessionStorage に書けないブラウザーでは確かめようがないので、今までどおり Supabase を通ります。
+- 失敗したときは、どの場合も `/account` で「ログインできませんでした」と出ます。接続がなくてページが開けないときは、Service Worker がトップページを開いて同じことを伝えます。
+
+同じ人が同じアカウントになる理由: Supabase の Auth は、どちらの方法でも Google の ID トークンを同じように読み、同じ処理 (`createAccountFromExternalIdentity`) でユーザーを決めます。まず Google の利用者 ID (`sub`) で探し、なければ確認済みのメールアドレスが同じユーザーにつなぎます。セッションに残るログインの方法 (`oauth`) と時刻も同じなので、削除の前の確認も同じように通ります。
+
 ## iOS アプリと Xcode
 
 1. リポジトリのフォルダの `.env.local` (Git に入りません) に次を足します。
@@ -156,6 +187,7 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
 
 1. Web: cfop.app の「設定」→「アカウント」に 2 つのボタンが出ること。
 2. Web: 「Google でログイン」を押し、Google のアカウントを選ぶと cfop.app に戻り、ダイアログが閉じてログインした状態になること。「Apple でサインイン」も同じ。
+   - `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` を設定したときは、Google のページに「`cfop.app` に移動」と出ること。
 3. Web: 今のメールとパスワードのアカウントと同じアドレスの Google でログインすると、同じ記録と設定が見えること (同じアカウント)。
 4. アプリ: 実機で「Apple でサインイン」を押すと Apple のシートが出て、Face ID などで続けるとログインすること。「Google でログイン」は「"CFOP Trainer" がサインインのために "google.com" を使用しようとしています」の確認のあと Google のページが開き、選ぶとアプリに戻ってログインすること。
 5. 削除: 使い捨ての Apple のアカウント (「メールを非公開」を選んだもの) と Google のアカウントで、「アカウントを削除」→ もう一度ログイン →「アカウントを完全に削除」で消えること。Apple のほうは、iPhone の「設定」→ 自分の名前 →「サインインとセキュリティ」→「Apple でサインイン」から CFOP Trainer が消えること (トークンの取り消し)。Supabase の「Edge Functions」→「delete-account」→「Logs」に `apple_revoke_failed` が出ていないこと。

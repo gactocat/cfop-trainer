@@ -22,6 +22,7 @@ import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
+import { GOOGLE_RETURN_SCRIPT } from '@/lib/google-return';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
 import './globals.css';
 
@@ -80,6 +81,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Before anything else: a sign-in's ID token leaves the address (see google-return.ts). The iOS app has no such page. */}
+        {process.env.NEXT_PUBLIC_NATIVE_APP !== '1' && <script dangerouslySetInnerHTML={{ __html: GOOGLE_RETURN_SCRIPT }} />}
         {/* Before the first paint: theme and language from this device (see display-init-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
         {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}

@@ -6,6 +6,7 @@ import { startAccountSession } from '@/lib/account-session';
 import { holdAccountChanges, isDataLoaded, isWritable, reloadAccount } from '@/lib/persistence';
 import { practicePageOf } from '@/lib/practice-pages';
 import { isSharedPage } from '@/lib/share-link/share-link';
+import { isGoogleReturn } from '@/lib/google-return';
 import { openAccountDialog } from '@/lib/app-dialog';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { BusyLabel, buttonClass, LoaderArea } from './ui';
@@ -72,8 +73,9 @@ export function AccountBoundary({ children }: { children: ReactNode }) {
   // the top page with the account dialog open. Solves from a scramble keep
   // their records on the device, so they never wait for the account either.
   // A shared link's page waits by itself (SharedSolvePage), so the server
-  // reaches the page and can answer 404 for a link that is not there.
-  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || isSharedPage(pathname)) return children;
+  // reaches the page and can answer 404 for a link that is not there. Google's
+  // return makes the session itself.
+  if (['/', '/account', '/account/', '/privacy', '/privacy/', '/support', '/support/', '/contact', '/contact/'].includes(pathname) || pathname.startsWith('/solve/') || isSharedPage(pathname) || isGoogleReturn(pathname)) return children;
   return <AccountGate>{children}</AccountGate>;
 }
 

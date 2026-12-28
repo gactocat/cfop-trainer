@@ -2,7 +2,8 @@
 
 CFOP Trainer uses Supabase Auth (email and password, and optionally Google and
 Apple) and PostgreSQL. Google and Apple sign-in are off until they are set up
-and switched on; see [Google and Apple sign-in](auth/google-apple-setup.md). Without the two
+and switched on; see [Google and Apple sign-in](auth/google-apple-setup.md), also for how Google
+returns to `/auth/google` on the web instead of through Supabase. Without the two
 public environment variables below, guest mode remains available and sign-in is
 shown as unavailable.
 
