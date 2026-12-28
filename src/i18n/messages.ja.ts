@@ -152,7 +152,7 @@ export const ja: Messages = {
   "account.stalled.kept": "まだアカウントに保存できていません。変更は端末にあり、保存をやり直しています。",
   "account.error.session": "ログイン状態を復元できませんでした。再ログインするか、ログアウトして未ログインでご利用ください。",
   "account.error.local": "端末の保存領域にアクセスできませんでした。ブラウザーの保存設定を確認してください。",
-  "account.reload": "サーバーのデータを再読み込み",
+  "account.reload": "データを再読み込み",
   "account.discardWarning": "未保存の変更は失われます。続けますか？",
   "account.waiting.title": "送っていない変更",
   "account.waiting.refused": "この端末での変更をアカウントに送る前に、ログアウトされました。同じアカウントにログインすると送ります。",

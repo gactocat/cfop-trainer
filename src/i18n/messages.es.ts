@@ -255,7 +255,7 @@ export const es: TranslatedMessages = {
   "account.stalled.kept": "Aún no se ha guardado en tu cuenta. Los cambios están en este dispositivo y el guardado sigue intentándolo.",
   "account.error.session": "No se pudo restaurar tu sesión. Inicia sesión de nuevo o cierra sesión para usar el modo invitado.",
   "account.error.local": "No se pudo acceder al almacenamiento del dispositivo. Revisa los ajustes de almacenamiento del navegador.",
-  "account.reload": "Recargar datos del servidor",
+  "account.reload": "Recargar datos",
   "account.discardWarning": "Se descartarán los cambios sin guardar. ¿Continuar?",
   "account.waiting.title": "Cambios sin enviar",
   "account.waiting.refused": "Se cerró tu sesión antes de que los cambios hechos en este dispositivo llegaran a tu cuenta. Inicia sesión con la misma cuenta para enviarlos.",
