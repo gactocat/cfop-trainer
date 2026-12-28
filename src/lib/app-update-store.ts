@@ -94,6 +94,6 @@ export function dismissUpdate() {
 
 /** The app's App Store page. A notice of a newer version is closed with it. */
 export function openAppStore() {
-  void NativeBridge.openAppStore({ review: false }).catch(() => {});
+  void NativeBridge.openAppStore().catch(() => {});
   dismissUpdate();
 }

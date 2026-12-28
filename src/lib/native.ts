@@ -19,7 +19,7 @@ interface NativeBridgePlugin {
   // Not in builds before 1.1 (lib/app-info.ts).
   appInfo(): Promise<NativeAppInfo>;
   requestReview(): Promise<void>;
-  openAppStore({ review }: { review: boolean }): Promise<void>;
+  openAppStore(): Promise<void>;
   debugLog({ message }: { message: string }): Promise<void>;
 }
 

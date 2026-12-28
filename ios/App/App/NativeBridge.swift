@@ -187,10 +187,9 @@ public class NativeBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // The app's App Store page, or its page for writing a review.
+    // The app's App Store page.
     @objc func openAppStore(_ call: CAPPluginCall) {
-        let review = call.getBool("review") ?? false
-        guard let url = URL(string: NativeBridgePlugin.appStoreUrl + (review ? "?action=write-review" : "")) else {
+        guard let url = URL(string: NativeBridgePlugin.appStoreUrl) else {
             call.reject("Invalid App Store URL")
             return
         }
