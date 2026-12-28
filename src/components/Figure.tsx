@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 
 /** A figure's label with the rule under it; also names the inspection's count over the timer's digits. */
 export const FIGURE_LABEL = 'truncate border-b border-zinc-200 px-1 pb-1 text-center text-note font-medium text-faint dark:border-zinc-800';
@@ -11,11 +11,14 @@ export const FIGURE_LABEL = 'truncate border-b border-zinc-200 px-1 pb-1 text-ce
  * fill or frame, so nothing reads as a button. Columns are of one width (as
  * wide as fits, up to a limit) and centred, so a row of three and a row of
  * five keep the same shape; `fill` spreads them over the width given
- * instead, so a result's figures span the column the stages below span.
+ * instead, so a result's figures span the column the stages below span. A
+ * lone figure is as wide as its label: WebKit does not grow the limit with the
+ * zoom a large window draws a result at, and cut "Inspection" there.
  */
 export function Figures({ children, fill = false, className = '' }: { children: ReactNode; fill?: boolean; className?: string }) {
+  const columns = Children.count(children) === 1 ? 'auto-cols-[minmax(5.5rem,max-content)]' : 'auto-cols-[minmax(0,5.5rem)]';
   return (
-    <dl data-ui="Figures" className={`grid grid-flow-col ${fill ? 'w-full auto-cols-fr' : 'auto-cols-[minmax(0,5.5rem)] justify-center'} ${className}`}>
+    <dl data-ui="Figures" className={`grid grid-flow-col ${fill ? 'w-full auto-cols-fr' : `${columns} justify-center`} ${className}`}>
       {children}
     </dl>
   );
