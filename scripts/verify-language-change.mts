@@ -13,6 +13,8 @@
 //   does one after it, up to the new page coming in: the page pressed stays,
 //   and hears the press.
 // - With a query in the URL, the page stays where it was scrolled.
+// - A language, or a theme, chosen before the scripts are here is carried out
+//   once they are, the menu showing it all the while (lib/early-input.ts).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright';
@@ -393,6 +395,54 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await page.waitForTimeout(300);
     assert.equal(await button.getAttribute('aria-expanded'), 'true', 'a press as a view transition started was lost');
     await context.close();
+  },
+  /**
+   * Chosen while the scripts are held back, so before React has the page. In a
+   * Japanese browser the page's English is hidden for them, 3 s at most.
+   */
+  async 'a choice before the page is taken over'(browser) {
+    for (const [browserLocale, locale, url] of [['en-US', 'ja', '/ja'], ['ja-JP', 'en', '/']] as const) {
+      const context = await browser.newContext({ locale: browserLocale, viewport: PHONE, serviceWorkers: 'block', colorScheme: 'light' });
+      context.setDefaultTimeout(10_000);
+      const page = await context.newPage();
+      let release = () => {};
+      const chosen = new Promise<void>((resolve) => { release = resolve; });
+      await context.route(/\/_next\/static\/.*\.js/, async (route) => {
+        await chosen;
+        await route.continue().catch(() => { /* Given up by the page. */ });
+      });
+      await page.goto(`${BASE}/`, { waitUntil: 'commit' });
+      await choose(page, locale);
+      await page.locator('#settings [data-ui="Segmented"] button').nth(2).click();
+      const before = await page.evaluate(() => {
+        const menu = document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')!;
+        const w = window as unknown as { __menu: string[] };
+        w.__menu = [];
+        const look = () => {
+          const value = document.querySelector<HTMLSelectElement>('[data-ui="Select"] select')?.value;
+          if (value !== undefined && value !== w.__menu.at(-1)) w.__menu.push(value);
+          requestAnimationFrame(look);
+        };
+        look();
+        return { taken: Object.keys(menu).some((key) => key.startsWith('__react')), y: Math.round(window.scrollY) };
+      });
+      assert.ok(!before.taken, 'React had the page before the choice');
+      release();
+      await words(page, locale);
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark').catch(() => { assert.fail('the theme pressed did not come'); });
+      await page.waitForURL(`${BASE}${url}`);
+      await page.waitForTimeout(700);
+      await shows(page, 'top', locale);
+      assert.deepEqual(await page.evaluate(() => (window as unknown as { __menu: string[] }).__menu), [locale], 'the menu showed another language meanwhile');
+      assert.equal(await scrolled(page), before.y, 'the page moved');
+      // Kept, and chosen again as ever.
+      await page.reload();
+      await words(page, locale);
+      const other = locale === 'en' ? 'ja' : 'en';
+      await choose(page, other);
+      await words(page, other);
+      await context.close();
+    }
   },
   /** With a query and a hash, each change leaves the page where it was scrolled, and loads nothing whole. */
   async 'a query in the URL'(browser) {

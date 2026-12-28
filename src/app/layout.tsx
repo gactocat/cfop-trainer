@@ -14,6 +14,7 @@ import { AccountBoundary, AccountSession } from '@/components/AccountBoundary';
 import { AccountChoice } from '@/components/AccountChoice';
 import { AccountWaiting } from '@/components/AccountWaiting';
 import { ColorTheme } from '@/components/ColorTheme';
+import { EarlyInput } from '@/components/EarlyInput';
 import { PressFeedback } from '@/components/PressFeedback';
 import { AppHeader } from '@/components/AppHeader';
 import { NativeShell } from '@/components/NativeShell';
@@ -22,6 +23,7 @@ import { PageTransition } from '@/components/PageTransition';
 import { AppFooter } from '@/components/PublicLinks';
 import { DISPLAY_INIT_SCRIPT } from '@/lib/display-init-script';
 import { TRANSLATION_GUARD_SCRIPT } from '@/lib/translation-guard';
+import { EARLY_INPUT_SCRIPT } from '@/lib/early-input';
 import { GOOGLE_RETURN_SCRIPT } from '@/lib/google-return';
 import { OPEN_GRAPH, SHARE_DESCRIPTION, SHARE_TITLE, SITE_URL } from '@/lib/site-metadata';
 import './globals.css';
@@ -87,6 +89,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_INIT_SCRIPT }} />
         {/* Before React: a page translated by the browser does not stop it (see translation-guard.ts). */}
         <script dangerouslySetInnerHTML={{ __html: TRANSLATION_GUARD_SCRIPT }} />
+        {/* What is chosen or typed before React has the page is not lost (see early-input.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-zinc-50 text-body dark:bg-zinc-950">
         <WordsGate>
@@ -98,6 +102,7 @@ export default function RootLayout({
           <HtmlLang />
           <LocaleUrl />
           <ColorTheme />
+          <EarlyInput />
           <PressFeedback />
           <NativeShell />
           <AppHeader />

@@ -102,7 +102,8 @@ following the language shown; Japanese filling its lines),
 WebKit: offline a link or a load gives the page asked for, or the top page, never one
 under another's URL; the URL follows after a press or once online, and the page
 stays where it was scrolled,
-and a press at any time during that move is heard and keeps the page pressed),
+and a press at any time during that move is heard and keeps the page pressed; a
+language or theme chosen before React has the page is carried out),
 `verify-one-language.mts` (a visitor fetches the words of one language, and
 never sees another or a bare key when they come late or not at all), and
 `verify-offline-pages.mts` (after one page opened online, in Chromium and
@@ -118,6 +119,8 @@ The `google-sign-in` job runs `verify-google-sign-in.mts` (Google's return to
 confirmation, every failure, and the ID token in no request but the one to
 Supabase with analytics on, in Chromium and WebKit) on a build with the client
 ID and, with `--off`, on one without.
+On the first it also runs `verify-early-typing.mts` (what is typed into the
+contact form before its scripts are here is kept and sent, in Chromium and WebKit).
 A new check that presses in WebKit first calls `expectWorkingBrowser`
 (`scripts/browser-state.mts`), which tells a browser that draws or presses
 nothing on this machine from a fault of the app.
@@ -391,6 +394,10 @@ nothing on this machine from a fault of the app.
   theme and language (`lib/display-hint.ts`, written by `ColorTheme` and
   `HtmlLang`), and hides the English until the client renders another
   language. Keep the script's storage keys in step with the stores.
+- Before React has the page nothing in it is heard. The last choice in a
+  `Select` or `Segmented` and the text of a field are noted by a head script and
+  done again then (`lib/early-input.ts`, `docs/early-input.md`); a switch or a
+  button that can be pressed that early loses its press.
 - Persisted data is versioned by key (`...:v1`). When changing a record shape,
   add a migration in the store's read path (see `normalizeRecord` in
   `lib/storage.ts`) rather than breaking existing users' data.

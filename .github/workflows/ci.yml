@@ -169,6 +169,7 @@ jobs:
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3002/account && break; sleep 1; done
           curl -sf -o /dev/null http://localhost:3002/account || { cat /tmp/next-on.log; exit 1; }
           node --import ./scripts/register-src-alias.mjs scripts/verify-google-sign-in.mts http://localhost:3002
+          node scripts/verify-early-typing.mts http://localhost:3002
 
   # Solves and accounts, on a build with a stand-in Supabase (in the
   # browser's requests; nothing reaches a real one), and what else this job
