@@ -27,6 +27,9 @@ need(has(/https:\/\/[a-z0-9]{20}\.supabase\.co/), 'no Supabase host: NEXT_PUBLIC
 need(has(/sb_publishable_|eyJhbGciOi/), 'no Supabase key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing');
 need(has(/["']phc_[A-Za-z0-9]{30,}["']/), 'no PostHog key: NEXT_PUBLIC_POSTHOG_KEY is missing, so the app would send no errors');
 need(readFileSync(join(WEB, 'support/index.html'), 'utf8').includes('PublicPage.contactForm'), 'no contact form: NEXT_PUBLIC_INQUIRY_FORM is not 1');
+// A value that is not set stays in the code by its name.
+for (const name of ['NEXT_PUBLIC_AUTH_GOOGLE', 'NEXT_PUBLIC_AUTH_APPLE']) need(!has(new RegExp(name)), `no ${name.endsWith('APPLE') ? 'Apple' : 'Google'} sign-in: ${name} is missing`);
+need(has(/["']\d+-\w+\.apps\.googleusercontent\.com["']/), 'no Google sign-in: NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID is missing');
 // 9999 is a default of the Supabase client, never used.
 need(!has(/http:\/\/(localhost|127\.0\.0\.1):(?!9999)\d+/), 'an address on this machine is built in: a build for checks, not for the store');
 for (const name of ['sw.js', 'app-config.json']) need(!existsSync(join(WEB, name)), `${name} must not be in the app`);
@@ -48,6 +51,11 @@ if (app) {
   for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSPhotoLibraryUsageDescription']) need(!(key in info), `${key} is in Info.plist`);
   const binary = readFileSync(join(ROOT, String(info.CFBundleExecutable)), 'latin1');
   need(!/AVCaptureSession|CameraFramesPlugin|VideoFramesPlugin|MLModel/.test(binary), 'the camera, the video reader or Core ML is in the app’s code');
+  // Only a build signed for a device carries its profile; Apple's sheet fails without the entitlement.
+  if (existsSync(join(ROOT, 'embedded.mobileprovision'))) {
+    const signed = execFileSync('codesign', ['-d', '--entitlements', '-', '--xml', ROOT], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    need(signed.includes('com.apple.developer.applesignin'), 'signed without Sign in with Apple');
+  }
   console.log(`${info.CFBundleIdentifier} ${info.CFBundleShortVersionString} (${info.CFBundleVersion}), ${(info.CFBundleLocalizations as string[]).join(' ')}`);
 }
 
