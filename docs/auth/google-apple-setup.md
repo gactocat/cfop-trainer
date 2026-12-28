@@ -1,6 +1,6 @@
 # Google と Apple でのログインの設定
 
-CFOP Trainer のアカウントに「Google でログイン」と「Apple でサインイン」を足すための設定の手順です。コードはできていて、ボタンは環境変数で出す / 出さないを切り替えます。この手順の設定が終わるまでは、cfop.app にもアプリにもボタンは出ません。
+CFOP Trainer のアカウントに「Google でログイン」と「Apple でサインイン」を足すための設定の手順です。ボタンは環境変数で出す / 出さないを切り替えます。cfop.app では 2026-12-28 に出しました。アプリでは 1.1 から出ます。
 
 秘密の値 (Google のクライアントシークレット、Apple の鍵 `.p8` の中身、そこから作るシークレット) は、リポジトリ、チャット、ログに書かないでください。入れる場所は、Google Cloud Console、Supabase のダッシュボード、Supabase の Edge Function の Secrets だけです。
 
@@ -47,7 +47,7 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
    - 名前: `CFOP Trainer Web (Supabase)`
    - 承認済みの JavaScript 生成元: `https://cfop.app`
    - 承認済みのリダイレクト URI: `https://lwlsbgcksljmonggtiex.supabase.co/auth/v1/callback`
-   - 「作成」を押し、表示された「クライアント ID」と「クライアント シークレット」を、次の Supabase の手順で使います。シークレットはそこにだけ貼ります。
+   - 「作成」を押し、表示された「クライアント ID」と「クライアント シークレット」を、次の Supabase の手順で使います。シークレットはそこにだけ貼ります。シークレットの全体が見られるのは作ったときだけです。控えずに閉じたときは、クライアントを開いて「シークレットを追加」(Add Secret) で新しいものを作り、それを使います。
 7. もう一度「クライアントを作成」で iOS 用を作ります。
    - アプリケーションの種類: 「iOS」
    - 名前: `CFOP Trainer iOS`
@@ -64,9 +64,9 @@ CFOP Trainer のアカウントに「Google でログイン」と「Apple でサ
    2. 「Capabilities」の一覧で「Sign In with Apple」にチェックを入れます。右の「Edit」は「Enable as a primary App ID」のままにします。
    3. 「Save」を押し、確認のダイアログで「Confirm」を押します。
 2. Web 用の Services ID を作ります。
-   1. 「Identifiers」の「+」を押し、「Services IDs」を選んで「Continue」を押します。
+   1. 見出しの「Identifiers」のすぐ横の「+」を押し、「Services IDs」を選んで「Continue」を押します。
    2. Description: `CFOP Trainer Web`、Identifier: `com.gactocat.cfoptrainer.signin` を入れて「Continue」→「Register」を押します。
-   3. 一覧から今の Services ID を開き、「Sign In with Apple」にチェックを入れて「Configure」を押します。
+   3. 一覧の右上のメニュー「App IDs」を「Services IDs」に切り替えます (はじめは App ID しか出ません)。今の Services ID を開き、「Sign In with Apple」にチェックを入れて「Configure」を押します。
    4. Primary App ID: `com.gactocat.cfoptrainer` を選びます。
    5. Domains and Subdomains: `lwlsbgcksljmonggtiex.supabase.co`
    6. Return URLs: `https://lwlsbgcksljmonggtiex.supabase.co/auth/v1/callback`
@@ -115,9 +115,10 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
    - `APPLE_SERVICES_ID`: `com.gactocat.cfoptrainer.signin`
    - `APPLE_PRIVATE_KEY`: `.p8` ファイルの中身をそのまま (`-----BEGIN PRIVATE KEY-----` から `-----END PRIVATE KEY-----` まで、改行も含めて)
    - `APPLE_BUNDLE_ID` は `com.gactocat.cfoptrainer` が既定なので要りません。
-6. 新しい `delete-account` を出します。リポジトリのフォルダで次を実行します (今のものと同じ手順です)。
+6. 新しい `delete-account` を出します。リポジトリのフォルダで次を実行します。1 行目は Supabase へのログインで、このパソコンで一度しておけば次からは要りません。
 
    ```sh
+   npx supabase@latest login
    npx supabase@latest functions deploy delete-account --project-ref lwlsbgcksljmonggtiex --use-api
    ```
 
@@ -145,7 +146,7 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
    iOS のクライアント ID は秘密の値ではありません (アプリの中に入ります)。アプリでは、Apple が出ているときだけ Google を出します (App Store の審査ガイドライン 4.8)。
 2. `npm run ios:sync` を実行し、`npm run ios:open` で Xcode を開きます。
 3. 左のナビゲーターで「App」プロジェクト →「TARGETS」の「App」→「Signing & Capabilities」を開きます。
-4. 左上の「+ Capability」を押し、「Sign in with Apple」をダブルクリックで足します。`App/App.entitlements` ができ、ビルドの設定に入ります。この 2 つの変更 (`App.entitlements` と `project.pbxproj`) はコミットしてください。秘密の値は入っていません。
+4. 「Sign in with Apple」が並んでいることを見ます。1.1 から `App/App.entitlements` と `project.pbxproj` に入っているので、「+ Capability」で足す必要はありません。
 5. URL スキームは足さなくてかまいません。Google の戻り先 (`com.googleusercontent.apps.…:/oauth2redirect`) は ASWebAuthenticationSession が受け取り、メールのリンクの `cfoptrainer://` はもう登録してあります。
 6. 実機で動かすときは、Xcode の自動署名がプロビジョニングプロファイルを作り直します。「Signing & Capabilities」にエラーが出たら、「Try Again」を押します。
 
@@ -168,17 +169,6 @@ mise exec node@24 -- node scripts/apple-client-secret.mjs ~/<保存した場所>
 - 削除: Google / Apple のアカウント (パスワードのないもの) は、10 分以内にもう一度ログインしたことを Edge Function が確かめてから消します。Apple のアカウントは、Apple のトークンを取り消してから消します。取り消しが失敗しても、アカウントは消します (失敗はログに残ります)。
 - 名前: アプリの Apple のログインはメールアドレスだけを求め、名前は受け取りません。Google と Web の Apple は、Supabase が名前 (Google はプロフィール画像も) をユーザーの情報に入れることがあります。アプリでは使いません。プライバシーポリシーにはこのとおり書いてあります。
 
-## App Store の審査メモ (案)
+## App Store の審査メモ
 
-Sign in with Apple を入れたビルドを出すときに、審査メモ (`docs/app-store/review-notes.txt`) のアカウントの節に足す文の案です。
-
-```text
-■ Google と Apple でサインインする
-アカウントの画面 (「Settings」→「Account」) の上に「Sign in with Google」と「Sign in with Apple」のボタンがあります。メールアドレスとパスワードのフォームはその下にそのまま残っています。
-- 「Sign in with Apple」は iOS の Sign in with Apple のシートを使います。メールアドレスだけを求め、「メールを非公開」も選べます。名前は求めません。
-- 「Sign in with Google」は Google のログインページを ASWebAuthenticationSession で開きます。
-- どちらも初めてのときはアカウントが作られ、メールとパスワードの登録と同じく「Start using your account」の画面になります。
-
-■ Sign in with Apple のアカウントを削除する
-サインインした状態で「Settings」→「Account」→「Delete account」を押します。パスワードのないアカウントでは「To confirm, sign in again with Apple.」と出るので、「Sign in with Apple」でもう一度サインインし、「Permanently delete account」を押します。認証のアカウントとサーバーのデータを削除し、あわせて Sign in with Apple の REST API でトークンを取り消します (revoke)。Google のアカウントも同じ手順で、Google でもう一度サインインして削除します。
-```
+Google と Apple のログインを含む審査メモは、[1.1 の提出の手順](../app-store/submit-1.1.md) にあります。

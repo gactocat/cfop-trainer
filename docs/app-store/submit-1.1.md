@@ -11,16 +11,19 @@
 
 ## ビルドに入れる値を足す
 
-アーカイブを作るのは、いつもの `~/src/github.com/gactocat/cfop-trainer`。そこの `.env.local` には Supabase の 2 つの値しかないので、次の 2 行を足す。値はコミットしない。
+アーカイブを作るのは、いつもの `~/src/github.com/gactocat/cfop-trainer`。そこの `.env.local` には Supabase の 2 つの値しかないので、1.1 を `main` に入れたあとで次の 5 行を足す。値はコミットしない。
 
 ```sh
 NEXT_PUBLIC_POSTHOG_KEY=<PostHog のプロジェクトの API キー。phc_ で始まる>
 NEXT_PUBLIC_INQUIRY_FORM=1
+NEXT_PUBLIC_AUTH_GOOGLE=1
+NEXT_PUBLIC_AUTH_APPLE=1
+NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID=939541951899-tg6n39822p8u5pr55k147q9lj6pin4rh.apps.googleusercontent.com
 ```
 
 - `NEXT_PUBLIC_POSTHOG_KEY` は、Vercel の cfop-trainer の「Settings」→「Environment Variables」にある同じ名前の値と同じもの。PostHog では「Settings」→「Project」の「Project API key」。ないと、アプリのエラーが届かない
 - `NEXT_PUBLIC_INQUIRY_FORM=1` がないと、アプリに問い合わせフォームが出ない
-- `NEXT_PUBLIC_AUTH_GOOGLE` と `NEXT_PUBLIC_AUTH_APPLE` は入れない。Google と Apple のログインは設定が終わっていないので、隠したままにする
+- 下の 3 行で、Google と Apple のログインのボタンが出る。クライアント ID は秘密の値ではない。`main` にログインの設定 (capability) が入る前に足すと、Apple のボタンが動かないビルドになる
 
 ## 提出する日に main へ入れる
 
@@ -49,7 +52,7 @@ mise exec node@24 -- npm run ios:open
 Xcode が開いたら:
 
 1. 左のナビゲーターの「App」プロジェクト →「App」ターゲット →「General」で、「Version」が 1.1、「Build」が 8 になっていることを見る。
-2. 「Signing & Capabilities」の「Team」が、いつものチームになっていることを見る。
+2. 「Signing & Capabilities」の「Team」が、いつものチームになっていて、「Sign in with Apple」が並んでいることを見る。プロビジョニングプロファイルのエラーが出たら「Try Again」を押す。
 3. 上のツールバーの実行先で「Any iOS Device (arm64)」を選ぶ。
 4. メニューの「Product」→「Archive」。終わると Organizer が開く。
 
@@ -60,6 +63,10 @@ Xcode が開いたら:
 1. 1.0 で付けた記録とスターが残っている。
 2. スマートキューブがつながり、ソルブを 1 回計れる。MAC アドレスが画面に出る。
 3. ソルブの結果の「Share」で画像を「画像を保存」すると、写真への追加の許可が求められ、許可すると保存される。
+4. 「設定」→「アカウント」の「Apple でサインイン」と「Google でログイン」で、それぞれログインできる。
+5. 使い捨ての Apple と Google のアカウントで、アカウントを削除できる。Apple のほうは、iPhone の「設定」→ 自分の名前 →「サインインとセキュリティ」→「Apple でサインイン」から CFOP Trainer が消える。
+
+ログインの確かめ方の詳しい順番は、[Google と Apple の設定](../auth/google-apple-setup.md) の「確かめる」にある。
 
 ## アップロードする
 
@@ -85,6 +92,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 
 ```text
 ・GAN (Gen2、Gen3)、MoYu、QiYi、Giiker、GoCube のスマートキューブも接続できるようになりました。キューブの MAC アドレスも確認できます。
+・Google と Apple でログインできるようになりました。
 ・統計の画面を追加しました。ao10000 までの平均、上達、段階ごとのタイムを見られます。
 ・ソルブの結果を作り直しました。3D キューブでの再生、段階ごとの最短手順、最近のソルブとの比較がわかります。
 ・ソルブを画像やリンクで共有できます。
@@ -101,6 +109,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 
 ```text
 • Connect more smart cubes: GAN Gen2 and Gen3, MoYu, QiYi, Giiker and GoCube. The app also shows your cube's MAC address.
+• Sign in with Google or Apple.
 • New Stats page: averages up to ao10000, your progress, and your time for each stage.
 • Solve results, redone: replay the solve on a 3D cube, see the fewest moves for a stage, and compare it with your recent solves.
 • Share a solve as an image or a link.
@@ -148,16 +157,23 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 CFOP Trainer は、実物の 3x3 キューブで CFOP メソッドを練習するアプリです。アルゴリズム、練習、タイマー、記録は、アカウントなしでオフラインでも使えます。広告、課金はありません。
 
 ■ 1.1 の主な変更
-対応するスマートキューブの追加、統計、ソルブの結果の作り直しと共有、ケースのラベル、7 言語の追加、問い合わせフォーム。
+Google と Apple でのログイン、対応するスマートキューブの追加、統計、ソルブの結果の作り直しと共有、ケースのラベル、7 言語の追加、問い合わせフォーム。
 
 ■ ログイン
 トップページの下の「Settings」→「Account」で、審査用アカウントを入力して「Sign in」を押します。「Start using your account」が出たら「Start fresh」を選びます。
+
+■ Google と Apple でのログイン (1.1 で追加)
+同じ画面の上に「Sign in with Google」と「Sign in with Apple」があります。
+- Apple は iOS の Sign in with Apple のシートを使います。求めるのはメールアドレスだけで、「メールを非公開」も選べます。名前は求めません。
+- Google は Google のログインページを ASWebAuthenticationSession で開きます。
+- 初めてのときはアカウントが作られ、「Start using your account」の画面になります。
 
 ■ アカウントの作成
 同じ画面の「Create account」から作れます。確認メール (noreply@auth.cfop.app) のリンクを、この端末で開くとログインします。届かないときは「Resend email」を押してください。
 
 ■ アカウントの削除
 ログインして「Settings」→「Account」→「Delete account」を押し、パスワードを入力して「Permanently delete account」を押します。
+Google や Apple で作ったアカウントでは、パスワードの代わりに「To confirm, sign in again with Apple.」(または Google) と出ます。同じ方法でもう一度ログインしてから「Permanently delete account」を押します。Apple のトークンも取り消します (revoke)。
 
 ■ スマートキューブ (任意)
 GAN、MoYu、QiYi、Giiker、GoCube のキューブを Bluetooth で接続し、回転を読み取ってソルブを計ります。Bluetooth の許可は「Settings」→「Smart cube」→「Find cubes」を初めて押したときに求めます。キューブがなければ「No cube was found.」と出ます。キューブがなくても、ほかの機能は画面のタイマーで使えます。
@@ -190,7 +206,7 @@ GAN、MoYu、QiYi、Giiker、GoCube のキューブを Bluetooth で接続し、
 | アプリ内の操作 | 使用状況データ | アナリティクス | なし | なし |
 | ゲームプレイコンテンツ | ユーザーコンテンツ | アプリの機能 | なし | なし |
 
-すでにある「その他の診断データ」を開き、使用目的に「アナリティクス」を足す (「アプリの機能」と、紐付け「あり」はそのまま)。ほかの答え (メールアドレス、ユーザー ID、その他のユーザーコンテンツ、カスタマーサポート、その他のデータタイプ) は変えない。それぞれの理由は [1.1-privacy.md](1.1-privacy.md)。
+すでにある「その他の診断データ」を開き、使用目的に「アナリティクス」を足す (「アプリの機能」と、紐付け「あり」はそのまま)。ほかの答え (メールアドレス、ユーザー ID、その他のユーザーコンテンツ、カスタマーサポート、その他のデータタイプ) は変えない。Google と Apple のログインを足しても変わらない。アプリが受け取るのはメールアドレスと、そのサービスでのアカウントの識別子だけなので、「名前」や「写真またはビデオ」は選ばない。それぞれの理由は [1.1-privacy.md](1.1-privacy.md)。
 
 最後に「公開」を押す。プライバシーポリシーの URL は変わらない。
 
