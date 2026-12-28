@@ -273,8 +273,8 @@ overrides the project's.
 From version 1.1 (`CFBundleShortVersionString` 1.1 or later), the iOS app
 sends its errors to PostHog's error tracking (`src/lib/native-error-tracking.ts`,
 started by `native-runtime.ts`). Version 1.0 sends nothing, whatever build
-it is: its App Privacy answers declare no crash data. The draft of the
-answers and policy text for 1.1 is in
+it is: its App Privacy answers declare no crash data. The answers and the
+policy's text for 1.1 are in
 [docs/app-store/1.1-privacy.md](app-store/1.1-privacy.md).
 
 Sent: `$exception`, and from the smart cube's connection only
@@ -328,15 +328,14 @@ another version and throw a test error and rejection a few seconds after
 launch:
 
 ```sh
-xcrun simctl launch booted com.gactocat.cfoptrainer -CFOPVersion 1.1 \
+xcrun simctl launch booted com.gactocat.cfoptrainer \
   -CFOPTestError 'test a@b.co 123e4567-e89b-12d3-a456-426614174000 GAN12345 AB:CD:EF:12:34:56'
 xcrun simctl spawn booted log show --last 2m --style compact --predicate 'eventMessage CONTAINS "error-tracking"'
 ```
 
 The smart cube events log the same way (`error-tracking` lines) when a cube
-connects or fails to in a debug build launched with `-CFOPVersion 1.1`.
-
-Without `-CFOPVersion 1.1` (the project's version is 1.0) nothing is logged.
+connects or fails to in a debug build. Launched with `-CFOPVersion 1.0`,
+nothing is logged.
 
 ## Stopping
 

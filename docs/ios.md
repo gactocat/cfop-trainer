@@ -4,7 +4,8 @@ CFOP Trainer uses Capacitor 8 to bundle the existing Next.js UI as a native app.
 The app loads its HTML, JavaScript, fonts and cube assets from the installed
 bundle, without contacting Vercel. Supabase remains the shared account backend.
 The bundle identifier is `com.gactocat.cfoptrainer`; no App Store registration
-or paid developer enrollment is performed by these build commands.
+or paid developer enrollment is performed by these build commands. Version 1.0
+is on the App Store; releases are in [App Store release](app-store/README.md).
 
 ## Requirements
 
@@ -15,6 +16,13 @@ or paid developer enrollment is performed by these build commands.
 - The two public Supabase variables from `.env.example` in `.env.local`, if
   account access is needed. Guest-only builds work without these variables.
   Never include a service-role key in a mobile build.
+- For a build for the App Store also `NEXT_PUBLIC_POSTHOG_KEY` (the app's
+  errors, [analytics](analytics.md#ios-app-errors)) and
+  `NEXT_PUBLIC_INQUIRY_FORM=1` (the contact form). Without them the app works
+  but sends no errors and has no form, and nothing says so:
+  `node scripts/verify-ios-release.mts` after `ios:sync` does, and also looks
+  for what must not be in the app (model weights, camera code, addresses of
+  this Mac). Give it an `App.app` to check a finished build.
 
 ## Build and run
 
@@ -122,8 +130,13 @@ plugin and asset changes, including Swift Package resolution files.
   prompt every time it is asked, about three seconds later.
 - Native builds do not register a service worker. The custom native router
   serves each exported Next.js route, including direct detail-page loads.
+- The app's languages are those of `src/i18n/locales.ts`. iOS offers a
+  language only if the native project names it: `CFBundleLocalizations` in
+  `Info.plist`, `knownRegions` in the project and an
+  `<language>.lproj/InfoPlist.strings` with the permission texts. Add all three
+  for a new one.
 - Smart cubes connect through `@capacitor-community/bluetooth-le`: the app
-  scans and lists GAN cubes, reads the MAC from the scan and reconnects the last
+  scans and lists the cubes it knows (`lib/smart-cube/protocols.ts`), reads the MAC from the scan and reconnects the last
   cube without a scan. The first scan asks for Bluetooth permission. See
   [smart cube](smart-cube.md#ios-app). The simulator has no Bluetooth; test on a device.
 
@@ -154,9 +167,11 @@ Before TestFlight or App Store submission:
   physical device, including cold launches and expired links.
 - Verify in-app account deletion against the deployed Supabase Edge Function.
   The app requires the current password and deletes only the authenticated user.
-- Review the published privacy-policy and support pages and complete App Privacy disclosures
-  for email identifiers and account content. The included privacy manifest
-  declares required-reason API use; it does not replace those disclosures.
+- Review the published privacy-policy and support pages and the App Privacy
+  answers in App Store Connect. The privacy manifest
+  (`ios/App/App/PrivacyInfo.xcprivacy`) declares the same data types and the
+  required-reason API use; it does not replace the answers, so change both
+  ([1.1](app-store/1.1-privacy.md)).
 - Prepare store screenshots, description, age rating and review access.
 - Verify 3D rendering, timer interruptions, rotations and offline behavior on
   supported physical devices. TestFlight/device distribution and App Store
