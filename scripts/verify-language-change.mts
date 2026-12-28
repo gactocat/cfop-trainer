@@ -26,7 +26,14 @@ const only = process.argv.slice(3);
 const PHONE = { width: 390, height: 844 };
 
 const at = (page: Page) => page.url().slice(BASE.length) || '/';
-const words = (page: Page, locale: Locale) => page.waitForFunction((value) => document.documentElement.lang === value, locale);
+/** Waits for the page in this language; when it does not come, tells whether the choice was heard and the words' files came. */
+const words = (page: Page, locale: Locale) => page.waitForFunction((value) => document.documentElement.lang === value, locale).catch(async (error: Error) => {
+  const [shown, chosen, files] = await page.evaluate(() => [
+    document.documentElement.lang, document.querySelector('select')?.value,
+    performance.getEntriesByType('resource').filter(({ name }) => name.includes('/media/words.')).map(({ name, startTime, duration }) => `${name.split('/').pop()} at ${Math.round(startTime)} for ${Math.round(duration)} ms`),
+  ] as const);
+  assert.fail(`${error.message.split('\n')[0]} In ${shown}, not ${locale}; the setting says ${chosen}; words that came: ${files.join(', ') || 'none'}`);
+});
 const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 /** Marks this document and the page drawn in it, to tell a load or a mount of either. */
 const mark = (page: Page) => page.evaluate(() => {
