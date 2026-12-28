@@ -80,7 +80,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
         onClick={() => setHost(host ? null : (button.current?.closest('dialog') ?? document.body))}
         className={`group inline-flex h-11 shrink-0 cursor-pointer items-center rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${className}`}>
         <span className="sr-only">{label}: </span>
-        <span data-press-face className="inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-xs font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-emerald-600 dark:border-zinc-800 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-emerald-500">
+        <span data-press-face className="inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-note font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-emerald-600 dark:border-zinc-800 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-emerald-500">
           {speed}×
         </span>
       </button>
@@ -108,7 +108,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
             <span aria-hidden style={{ top: y }}
               className="absolute left-[22px] size-5 -translate-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900" />
             <span aria-hidden style={{ top: y }}
-              className="absolute left-10 -translate-y-1/2 text-sm font-medium tabular-nums text-body">
+              className="absolute left-10 -translate-y-1/2 text-read font-medium tabular-nums text-body">
               {speed}×
             </span>
           </div>

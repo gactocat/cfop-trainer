@@ -82,8 +82,8 @@ function NotReady() {
   const { t } = useT();
   return (
     <div data-ui="Reports.notReady" className={`${CARD} px-4 py-6 text-center`}>
-      <p className="text-sm font-medium">{t('reports.notReady')}</p>
-      <p className="mt-1 text-xs text-secondary">{t('reports.notReadyDetail')}</p>
+      <p className="text-read font-medium">{t('reports.notReady')}</p>
+      <p className="mt-1 text-read text-secondary">{t('reports.notReadyDetail')}</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function LoadFailed({ retry }: { retry: () => void }) {
   const { t } = useT();
   return (
     <div role="alert">
-      <p className="text-sm text-secondary">{t('reports.loadFailed')}</p>
+      <p className="text-read text-secondary">{t('reports.loadFailed')}</p>
       <button type="button" onClick={retry} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('reports.retry')}</button>
     </div>
   );
@@ -106,15 +106,15 @@ function DailyList() {
   if (!loaded) content = <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   else if (loaded.failed) content = <LoadFailed retry={retry} />;
   else if (loaded.value === null) content = <NotReady />;
-  else if (loaded.value.length === 0) content = <p className="text-sm text-secondary">{t('reports.empty')}</p>;
+  else if (loaded.value.length === 0) content = <p className="text-read text-secondary">{t('reports.empty')}</p>;
   else {
     content = (
       <SettingsGroup className="overflow-hidden">
         {loaded.value.map((report) => (
           <Link key={report.date} href={reportDayHref(report.date)} data-ui="Reports.day" className={ROW_LINK}>
             <span className="min-w-0 flex-1">
-              <span translate="no" className="block text-sm font-medium tabular-nums">{formatDate(report.date)}</span>
-              {report.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-secondary">{report.summary}</span>}
+              <span translate="no" className="block text-read font-medium tabular-nums">{formatDate(report.date)}</span>
+              {report.summary && <span className="mt-0.5 line-clamp-2 block text-read text-secondary">{report.summary}</span>}
             </span>
             <ChevronIcon className="size-4 shrink-0 text-faint" />
           </Link>
@@ -135,7 +135,7 @@ function ReleaseList() {
   if (!loaded) return <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
   if (loaded.failed) return <LoadFailed retry={retry} />;
   if (loaded.value === null) return <NotReady />;
-  if (loaded.value.length === 0) return <p className="text-sm text-secondary">{t('reports.noReleases')}</p>;
+  if (loaded.value.length === 0) return <p className="text-read text-secondary">{t('reports.noReleases')}</p>;
   const days: { date: string; releases: ReleaseSummary[] }[] = [];
   for (const release of loaded.value) {
     const last = days[days.length - 1];
@@ -146,16 +146,16 @@ function ReleaseList() {
     <>
       {days.map((day) => (
         <section key={day.date || 'undated'} aria-label={day.date ? formatDate(day.date) : undefined}>
-          {day.date && <h2 translate="no" className="mb-1.5 mt-1 px-1 text-xs font-semibold tabular-nums text-faint">{formatDate(day.date)}</h2>}
+          {day.date && <h2 translate="no" className="mb-1.5 mt-1 px-1 text-note font-semibold tabular-nums text-faint">{formatDate(day.date)}</h2>}
           <SettingsGroup className="overflow-hidden">
             {day.releases.map((release) => (
               <Link key={release.slug} href={releaseHref(release.slug)} data-ui="Reports.release" className={ROW_LINK}>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium">{release.title}</span>
+                    <span className="text-read font-medium">{release.title}</span>
                     {release.status && <VerdictLabel status={release.status} />}
                   </span>
-                  {release.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-secondary">{release.summary}</span>}
+                  {release.summary && <span className="mt-0.5 line-clamp-2 block text-read text-secondary">{release.summary}</span>}
                 </span>
                 <ChevronIcon className="size-4 shrink-0 text-faint" />
               </Link>
@@ -267,7 +267,7 @@ export function ReportDayView() {
   if (!developer) return null;
   let content: ReactNode;
   if (!loaded) content = <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  else if (loaded.failed && loaded.status === 404) content = <p className="text-sm text-secondary">{t('reports.notFound')}</p>;
+  else if (loaded.failed && loaded.status === 404) content = <p className="text-read text-secondary">{t('reports.notFound')}</p>;
   else if (loaded.failed) content = <LoadFailed retry={retry} />;
   else if (loaded.value === null) content = <NotReady />;
   else {
@@ -277,10 +277,10 @@ export function ReportDayView() {
       <>
         <DayNav report={report} />
         <header data-ui="Reports.header">
-          <h2 translate="no" className="text-lg font-semibold tabular-nums">{formatDate(report.date)}</h2>
-          {report.summary && <p className="mt-0.5 text-sm text-secondary">{report.summary}</p>}
+          <h2 translate="no" className="text-lead font-semibold tabular-nums">{formatDate(report.date)}</h2>
+          {report.summary && <p className="mt-0.5 text-read text-secondary">{report.summary}</p>}
           {generated && !Number.isNaN(generated.getTime()) && (
-            <p className="mt-0.5 text-xs text-faint">
+            <p className="mt-0.5 text-note text-faint">
               {t('reports.generated', { when: new Intl.DateTimeFormat(intl, { dateStyle: 'medium', timeStyle: 'short' }).format(generated) })}
             </p>
           )}
@@ -289,7 +289,7 @@ export function ReportDayView() {
           <>
             {report.html !== null
               ? <ReportFrame html={report.html} title={t('reports.frameTitle', { date: formatDate(report.date) })} />
-              : <p className="text-sm text-secondary">{t('reports.noHtml')}</p>}
+              : <p className="text-read text-secondary">{t('reports.noHtml')}</p>}
             <Proposals proposals={report.proposals} />
           </>
         )}
@@ -309,7 +309,7 @@ export function ReleaseView() {
   if (!developer) return null;
   let content: ReactNode;
   if (!loaded) content = <LoaderArea page loader="size-6 text-[#43bd89]" delayed />;
-  else if (loaded.failed && loaded.status === 404) content = <p className="text-sm text-secondary">{t('reports.releaseNotFound')}</p>;
+  else if (loaded.failed && loaded.status === 404) content = <p className="text-read text-secondary">{t('reports.releaseNotFound')}</p>;
   else if (loaded.failed) content = <LoadFailed retry={retry} />;
   else if (loaded.value === null) content = <NotReady />;
   else {
@@ -318,15 +318,15 @@ export function ReleaseView() {
       <>
         <header data-ui="Reports.header" className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="text-lg font-semibold">{release.title}</h2>
+            <h2 className="text-lead font-semibold">{release.title}</h2>
             {release.status && <VerdictLabel status={release.status} />}
           </div>
-          {release.released && <p translate="no" className="mt-0.5 text-xs tabular-nums text-faint">{t('reports.released', { date: formatDate(release.released) })}</p>}
-          {release.summary && <p className="mt-1 text-sm text-secondary">{release.summary}</p>}
+          {release.released && <p translate="no" className="mt-0.5 text-note tabular-nums text-faint">{t('reports.released', { date: formatDate(release.released) })}</p>}
+          {release.summary && <p className="mt-1 text-read text-secondary">{release.summary}</p>}
         </header>
         {release.content ? <ReleaseReport release={release} content={release.content} />
           : release.html !== null ? <ReportFrame html={release.html} title={release.title} />
-            : <p className="text-sm text-secondary">{t('reports.noHtml')}</p>}
+            : <p className="text-read text-secondary">{t('reports.noHtml')}</p>}
       </>
     );
   }

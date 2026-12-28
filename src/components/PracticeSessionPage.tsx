@@ -38,7 +38,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
     return `${pathname}?${params.toString()}`;
   };
   return (
-    <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-4 text-sm`}>
+    <section data-ui="SessionAttempts" aria-label={t('practice.session.attempts')} className={`w-full ${CARD} p-4 text-read`}>
       <h3 className={`mb-2 ${LABEL}`}>{t('practice.session.attempts')}</h3>
       <ol className="-mx-2 divide-y divide-zinc-100 dark:divide-zinc-800">
         {results.map((result) => (
@@ -46,8 +46,8 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
               className="press-shrink flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
               <span className="min-w-0 flex-1 truncate text-body">{result.name}</span>
-              <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-body">{formatTimerTime(result.seconds * 1000)}</span>
-              <span className="w-[9ch] shrink-0 whitespace-nowrap text-right font-mono text-xs tabular-nums text-faint">{result.tps == null ? '-' : `${formatTps(result.tps)} TPS`}</span>
+              <span className="shrink-0 font-mono text-read font-semibold tabular-nums text-body">{formatTimerTime(result.seconds * 1000)}</span>
+              <span className="w-[9ch] shrink-0 whitespace-nowrap text-right font-mono text-note tabular-nums text-faint">{result.tps == null ? '-' : `${formatTps(result.tps)} TPS`}</span>
               <ChevronIcon className="size-4 shrink-0 text-faint" />
             </Link>
           </li>

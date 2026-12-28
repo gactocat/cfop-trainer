@@ -26,7 +26,7 @@ export function SharedLinkNote({ kind }: { kind: 'broken' | 'unavailable' }) {
   const { t } = useT();
   return (
     <div data-ui={`SharedSolvePage.${kind}`} className="flex flex-col items-center gap-4 py-16 text-center">
-      <p className="max-w-sm text-sm leading-5 text-secondary">{t(kind === 'broken' ? 'solve.link.broken' : 'solve.link.unavailable')}</p>
+      <p className="max-w-sm text-read leading-5 text-secondary">{t(kind === 'broken' ? 'solve.link.broken' : 'solve.link.unavailable')}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {kind === 'unavailable' && <button type="button" onClick={() => window.location.reload()} className={buttonClass('primary')}>{t('solve.link.reload')}</button>}
         <Link href="/" className={buttonClass('secondary')}>{t('solve.link.home')}</Link>

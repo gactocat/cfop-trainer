@@ -74,12 +74,12 @@ export function DrillTimeline({ moves, reading, parts }: { moves: readonly Drill
         ))}
       </div>
       {/* Seconds from the first move, under the line. */}
-      <div className="relative h-4 w-full font-mono text-[11px] tabular-nums text-faint" aria-hidden>
+      <div className="relative h-4 w-full font-mono text-note tabular-nums text-faint" aria-hidden>
         {ticks.map((sec) => (
           <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${(x(start + sec * 1000) / W) * 100}%` }}>{`${sec}s`}</span>
         ))}
       </div>
-      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-faint">
+      <figcaption className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-note text-faint">
         <Key dot="on" label={t(metronome ? 'drills.lookahead.legend.on' : 'drills.lookahead.timeline')} />
         {metronome && <Key dot="off" label={t('drills.lookahead.legend.off')} />}
         {metronome && <Key bar={MISSED_BEAT} label={t('drills.lookahead.legend.missed')} />}
@@ -94,7 +94,7 @@ function PairSpan({ part, left, width }: { part: DrillPart; left: number; width:
   const { t } = useT();
   const name = t(STAGE_LABEL[part.stage]);
   return (
-    <span data-ui="DrillTimeline.pair" translate="no" className="@container absolute top-0 px-px text-center text-[10px] leading-3 text-faint"
+    <span data-ui="DrillTimeline.pair" translate="no" className="@container absolute top-0 px-px text-center text-note leading-3 text-faint"
       style={{ left: `${left}%`, width: `${width}%` }}>
       <span className="block h-0.5 rounded-full bg-zinc-300 dark:bg-zinc-600" />
       <span className="hidden @min-[2.5rem]:inline">{name}</span>
@@ -131,7 +131,7 @@ export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAt
   const otherTempo = metronome && attempts.some((a) => a.bpm !== tempo);
   return (
     <figure data-ui="DrillTrend" className="w-full">
-      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+      <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-note">
         <span className="font-medium text-body">{t(metronome ? 'drills.trend.onBeat' : 'drills.trend.stops')}</span>
         {/* What a bar's colour says: passed (or no stop) or not. */}
         <span className="flex gap-3 text-faint">
@@ -146,7 +146,7 @@ export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAt
           const good = a && (metronome ? a.passed : a.stops === 0);
           return (
             <div key={i} data-ui="DrillTrend.place" className="flex min-w-0 flex-col items-center gap-1">
-              <span className="h-4 font-mono text-[11px] tabular-nums text-body">
+              <span className="h-4 font-mono text-note tabular-nums text-body">
                 {a ? (metronome ? `${Math.round((a.onBeatShare ?? 0) * 100)}%` : a.stops) : ''}
               </span>
               <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
@@ -155,9 +155,9 @@ export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAt
                     style={{ height: height > 0 ? `${Math.max(6, height * 100)}%` : '4px' }} />
                 )}
               </div>
-              <span className="h-4 font-mono text-[10px] tabular-nums text-faint">{i + 1}</span>
+              <span className="h-4 font-mono text-note tabular-nums text-faint">{i + 1}</span>
               {otherTempo && (
-                <span title={a && a.bpm !== tempo ? `${a.bpm} BPM` : undefined} className="h-3 truncate font-mono text-[9px] leading-3 tabular-nums text-faint">
+                <span title={a && a.bpm !== tempo ? `${a.bpm} BPM` : undefined} className="h-3 truncate font-mono text-note leading-3 tabular-nums text-faint">
                   {a && a.bpm !== tempo ? a.bpm : ''}
                 </span>
               )}

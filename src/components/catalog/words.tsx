@@ -28,8 +28,8 @@ const Empty = () => <NoCases picking={usePickingSample('empty')} />;
 
 export const WORDS: Specimens<'words', ReactNode> = {
   heading: {
-    list: <span className="text-sm font-medium text-faint"><Said words={['エッジだけの入れ替え', 'Edges only']} /></span>,
-    section: <span className="text-sm font-semibold text-body"><Said words={['一覧', 'Lists']} /></span>,
+    list: <span className="text-read font-medium text-faint"><Said words={['エッジだけの入れ替え', 'Edges only']} /></span>,
+    section: <span className="text-read font-semibold text-body"><Said words={['一覧', 'Lists']} /></span>,
     label: <span className={LABEL}><Said words={['試技', 'Attempts']} /></span>,
   },
   guide: {
@@ -39,15 +39,15 @@ export const WORDS: Specimens<'words', ReactNode> = {
   },
   info: { closed: <InfoTip help="list.pll" />, open: <Bubble /> },
   message: {
-    error: <p className={`text-sm ${ERROR_TEXT}`}><Said words={['保存できませんでした。もう一度お試しください。', 'Could not save. Try again.']} /></p>,
-    warning: <p className={`text-sm ${NOTICE_TEXT}`}><Said words={['キューブが見つかりません。近くに置いてください。', 'No cube found. Bring it closer.']} /></p>,
+    error: <p className={`text-read ${ERROR_TEXT}`}><Said words={['保存できませんでした。もう一度お試しください。', 'Could not save. Try again.']} /></p>,
+    warning: <p className={`text-read ${NOTICE_TEXT}`}><Said words={['キューブが見つかりません。近くに置いてください。', 'No cube found. Bring it closer.']} /></p>,
   },
   chip: { link: <Still><LinkChip href="/oll/OLL-21">OLL 21</LinkChip></Still>, mark: <MarkChip>Stuck</MarkChip>, status: <Chip>Beta</Chip> },
   // A tag stands on its figure's corner, so each has one here.
   'value-tag': {
-    best: <span className="relative inline-flex pr-8 pt-2 font-mono text-sm">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-8 pt-2 font-mono text-sm">1.92<StageTag kind="fast" index={0} /></span>,
-    slow: <span className="relative inline-flex pr-8 pt-2 font-mono text-sm">4.92<StageTag kind="slow" index={0} /></span>,
-    lg: <span style={{ paddingRight: 68 }} className="relative inline-flex pt-3 text-3xl font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-3 text-lg font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
+    best: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="fast" index={0} /></span>,
+    slow: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">4.92<StageTag kind="slow" index={0} /></span>,
+    lg: <span style={{ paddingRight: 68 }} className="relative inline-flex pt-3 text-hero font-semibold">18.30<BestTag size="lg" pop={false} /></span>, sm: <span style={{ paddingRight: 44 }} className="relative inline-flex pt-3 text-lead font-semibold">19.12<ValueTag kind="best" size="sm" pop={false} /></span>,
   },
   'timer-badge': { hand: <TimerBadge record={{ timer: 'hand' }} />, cube: <TimerBadge record={{ timer: 'cube' }} /> },
   'label-mark': {
@@ -55,7 +55,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
   },
   'colour-mark': {
     cross: <CrossColourMark colour="white" className="size-4" />, colour: <CubeColourMark colour="green" className="size-4" />, joined: <JoinedColours colours={['red', 'green']} className="h-4 w-8" />,
-    underline: <span className="relative inline-flex flex-col text-sm font-medium">F2L 1<ColourUnderline colours={['red', 'green']} /></span>,
+    underline: <span className="relative inline-flex flex-col text-read font-medium">F2L 1<ColourUnderline colours={['red', 'green']} /></span>,
   },
   battery: { full: <BatteryLevel level={92} />, half: <BatteryLevel level={48} />, low: <BatteryLevel level={9} />, labelled: <BatteryLevel level={72} labelled /> },
 };

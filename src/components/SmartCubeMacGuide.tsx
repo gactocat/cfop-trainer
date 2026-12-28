@@ -53,7 +53,7 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
       }}>
       {/* The tabs are ways to the same MAC, any one of them, not steps in turn. */}
       <div data-ui="SmartCubeMacGuide.ways" className="space-y-1.5">
-        <p className="text-xs text-secondary">{t('smartCube.mac.guide.pick', { count: env.ways.length })}</p>
+        <p className="text-read text-secondary">{t('smartCube.mac.guide.pick', { count: env.ways.length })}</p>
         <Segmented label={t('smartCube.mac.guide.pick', { count: env.ways.length })} value={way} onChange={choose}
           options={env.ways.map((value) => ({ value, label: t(label[value], { browser }) }))} />
       </div>
@@ -72,7 +72,7 @@ export function SmartCubeMacGuide({ name }: { name: string | null }) {
         </ol>
       )}
       {way === 'internals' && env.os === 'android' && (
-        <p className="text-xs text-secondary">{t('smartCube.mac.scan.nrf')}</p>
+        <p className="text-read text-secondary">{t('smartCube.mac.scan.nrf')}</p>
       )}
       {way === 'flag' && (
         <div data-ui="SmartCubeMacGuide.flag" className="space-y-1.5">

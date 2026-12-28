@@ -114,15 +114,15 @@ function ContactForm() {
   if (sent) {
     return (
       <div data-ui="ContactForm.sent" role="status" className={`${CARD} space-y-3 px-4 py-5`}>
-        <h2 className="text-base font-semibold text-body">{t('contact.sent.title')}</h2>
-        <p className="text-sm text-secondary">{t(sent.reply ? 'contact.sent.reply' : 'contact.sent.noReply')}</p>
+        <h2 className="text-lead font-semibold text-body">{t('contact.sent.title')}</h2>
+        <p className="text-read text-secondary">{t(sent.reply ? 'contact.sent.reply' : 'contact.sent.noReply')}</p>
       </div>
     );
   }
 
   const rows = context ? contextRows(context, t) : [];
-  const label = 'block text-sm font-medium text-body';
-  const optional = <span className="ml-1.5 text-xs font-normal text-faint">{t('contact.optional')}</span>;
+  const label = 'block text-read font-medium text-body';
+  const optional = <span className="ml-1.5 text-note font-normal text-faint">{t('contact.optional')}</span>;
   return (
     <form data-ui="ContactForm" onSubmit={(event) => void submit(event)} noValidate className={`${CARD} space-y-5 px-4 py-5`}>
       <div data-ui="ContactForm.message">
@@ -130,7 +130,7 @@ function ContactForm() {
         <textarea id={`${ids}-message`} required rows={7} maxLength={INQUIRY_MESSAGE_MAX} value={message} disabled={busy}
           onChange={(event) => setMessage(event.target.value)} placeholder={t('contact.message.placeholder')}
           className={`${TEXTAREA} mt-1.5 min-h-36 resize-y`} />
-        <p className="mt-1 text-right text-xs tabular-nums text-faint" translate="no">
+        <p className="mt-1 text-right text-note tabular-nums text-faint" translate="no">
           {message.length} / {INQUIRY_MESSAGE_MAX}
         </p>
       </div>
@@ -144,15 +144,15 @@ function ContactForm() {
       <div data-ui="ContactForm.reply">
         {signedIn ? <>
           <p className={label}>{t('contact.replyTo')}</p>
-          <p className="mt-1 text-sm"><span data-private className="break-all font-medium">{state.email}</span></p>
-          <p className="mt-0.5 text-xs text-secondary">{t('contact.replyAccount')}</p>
+          <p className="mt-1 text-read"><span data-private className="break-all font-medium">{state.email}</span></p>
+          <p className="mt-0.5 text-read text-secondary">{t('contact.replyAccount')}</p>
         </> : <>
           <label htmlFor={`${ids}-email`} className={label}>{t('contact.replyEmail')}{optional}</label>
           <input id={`${ids}-email`} type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} disabled={busy}
             onChange={(event) => { setEmail(event.target.value); if (result === 'invalid-email') setResult(null); }}
             aria-describedby={`${ids}-email-hint`} aria-invalid={result === 'invalid-email' || undefined}
             className={`${INPUT} mt-1.5`} data-private />
-          <p id={`${ids}-email-hint`} className={`mt-1 text-xs ${result === 'invalid-email' ? ERROR_TEXT : 'text-secondary'}`}>
+          <p id={`${ids}-email-hint`} className={`mt-1 text-read ${result === 'invalid-email' ? ERROR_TEXT : 'text-secondary'}`}>
             {t(result === 'invalid-email' ? 'contact.emailInvalid' : 'contact.replyEmail.hint')}
           </p>
         </>}
@@ -164,17 +164,17 @@ function ContactForm() {
       </div>
 
       <details data-ui="ContactForm.details" onToggle={(event) => { if (event.currentTarget.open) setReads((count) => count + 1); }} className="group rounded-lg border border-zinc-200 bg-surface-inset dark:border-zinc-800">
-        <summary className="press-dim flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-medium text-body [&::-webkit-details-marker]:hidden">
+        <summary className="press-dim flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-read font-medium text-body [&::-webkit-details-marker]:hidden">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-faint transition-transform group-open:rotate-90" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
           {t('contact.details')}
         </summary>
         <div className="space-y-3 border-t border-zinc-200 px-3 py-3 dark:border-zinc-800">
           <div className="flex items-center justify-between gap-3">
-            <span id={`${ids}-include`} className="text-sm text-body">{t('contact.details.include')}</span>
+            <span id={`${ids}-include`} className="text-read text-body">{t('contact.details.include')}</span>
             <Switch checked={includeDetails} onChange={setIncludeDetails} labelledBy={`${ids}-include`} disabled={busy} />
           </div>
-          {signedIn && <p className="text-xs text-secondary">{t('contact.details.account')}</p>}
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+          {signedIn && <p className="text-read text-secondary">{t('contact.details.account')}</p>}
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-note">
             {signedIn && <>
               <dt className="text-faint">{t('contact.field.accountId')}</dt>
               <dd data-private className="break-all font-mono text-body" translate="no">{state.userId}</dd>
@@ -184,17 +184,17 @@ function ContactForm() {
               <dd className="whitespace-pre-line break-words font-mono text-body" translate="no">{value}</dd>
             </div>)}
           </dl>
-          {!includeDetails && <p className="text-xs text-secondary">{t('contact.details.none')}</p>}
+          {!includeDetails && <p className="text-read text-secondary">{t('contact.details.none')}</p>}
         </div>
       </details>
 
-      <p className="text-xs leading-5 text-secondary">
+      <p className="text-read text-secondary">
         {t('contact.privacy')} <Link href="/privacy" className={`${LINK} whitespace-nowrap underline`}>{t('privacy.title')}</Link>
       </p>
 
       {/* The failure goes beside the button, which stays where it is (the row only grows below it). */}
       <div className="flex items-start gap-3">
-        <p data-ui="ContactForm.status" role="alert" className={`min-w-0 flex-1 pt-1.5 text-sm leading-5 ${ERROR_TEXT}`}>
+        <p data-ui="ContactForm.status" role="alert" className={`min-w-0 flex-1 pt-1.5 text-read leading-5 ${ERROR_TEXT}`}>
           {result && result !== 'invalid-email' ? <WithSupportEmail text={t(FAILURE[result], { email: '{email}' })} /> : null}
         </p>
         <button type="submit" data-ui="ContactForm.send" disabled={busy || !message.trim()} className={`${buttonClass('primary')} shrink-0`}>
@@ -209,12 +209,12 @@ function ContactForm() {
 export function ContactPage() {
   const { t } = useT();
   return (
-    <article data-ui="ContactPage" className="mx-auto w-full max-w-2xl space-y-4 text-sm leading-7 text-secondary">
-      <h1 className="text-2xl font-semibold text-body">{t('contact.title')}</h1>
+    <article data-ui="ContactPage" className="mx-auto w-full max-w-2xl space-y-4 text-read leading-7 text-secondary">
+      <h1 className="text-hero font-semibold text-body">{t('contact.title')}</h1>
       {INQUIRY_FORM_ON ? <>
         <p>{t('contact.intro')}</p>
         <ContactForm />
-        <p className="text-xs text-secondary"><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
+        <p className="text-read text-secondary"><WithSupportEmail text={t('contact.emailAlso', { email: '{email}' })} /></p>
       </> : <>
         <p>{t('support.contact.body')}</p>
         <p><SupportEmail /></p>

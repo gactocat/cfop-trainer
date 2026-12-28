@@ -21,7 +21,7 @@ export function PageIntro({ title, text }: { title: string; text: MessageKey }) 
   return (
     <div data-ui="PageIntro" data-timer-hide="">
       <Panel title={title} icon={BOOK_ICON}>
-        <div className="max-w-3xl space-y-1.5 px-1 text-pretty text-sm leading-6 text-secondary [&:lang(ja)]:text-wrap">
+        <div className="max-w-3xl space-y-1.5 px-1 text-pretty text-read leading-6 text-secondary [&:lang(ja)]:text-wrap">
           {t(text).split('\n').map((paragraph, i) => <p key={i}>{paragraph}</p>)}
         </div>
       </Panel>

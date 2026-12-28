@@ -51,7 +51,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
         }}
         className={`flex w-full items-center gap-3 rounded-2xl px-3 text-left sm:px-4 ${oneLine ? 'h-12' : 'h-15 sm:h-12'}`}>
         {oneLine ? (
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-sm leading-5">
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-read leading-5">
             <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-body">
               <span className="text-faint">{BOOK_ICON}</span>
               {title}
@@ -59,7 +59,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
             {summary && <span className={`min-w-0 truncate text-secondary ${summaryHidden}`}>{summary}</span>}
           </span>
         ) : (
-          <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-5 sm:line-clamp-1">
+          <span className="line-clamp-2 min-w-0 flex-1 text-read leading-5 sm:line-clamp-1">
             <span className="mr-2 inline-flex items-center gap-1.5 align-top font-semibold text-body">
               <span className="text-faint">{BOOK_ICON}</span>
               {title}
@@ -72,7 +72,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
       <div id={body} data-ui={`${ui}.body`} inert={!shown}
         className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-3 px-3 pb-3 text-sm leading-6 text-pretty text-secondary [&:lang(ja)]:text-wrap sm:px-4 sm:pb-4">
+          <div className="space-y-3 px-3 pb-3 text-read leading-6 text-pretty text-secondary [&:lang(ja)]:text-wrap sm:px-4 sm:pb-4">
             {children}
           </div>
         </div>

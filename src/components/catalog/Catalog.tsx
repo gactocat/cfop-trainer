@@ -77,8 +77,8 @@ function Part({ id, shown, alone = false }: { id: PartId; shown: boolean; alone?
       <div>
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h3 className="text-base font-semibold"><a href={`#${anchorOf(id)}`} className="press-dim hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">{say(part.name)}</a></h3>
-            <span translate="no" title={part.code.join(', ')} className="min-w-0 break-words font-mono text-xs text-faint">{part.code.slice(0, CODES).join(', ')}{more > 0 && ` +${more}`}</span>
+            <h3 className="text-lead font-semibold"><a href={`#${anchorOf(id)}`} className="press-dim hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600">{say(part.name)}</a></h3>
+            <span translate="no" title={part.code.join(', ')} className="min-w-0 break-words font-mono text-note text-faint">{part.code.slice(0, CODES).join(', ')}{more > 0 && ` +${more}`}</span>
           </div>
           <span className="flex shrink-0 items-center gap-1">
             {!alone && !isNativeApp() && (
@@ -87,14 +87,14 @@ function Part({ id, shown, alone = false }: { id: PartId; shown: boolean; alone?
             <CopyButton text={fullName(id)} label={say([`${part.name[0]} の名前をコピー`, `Copy the name of ${part.name[1]}`])} />
           </span>
         </div>
-        <p className="mt-0.5 text-sm text-secondary">{say(part.use)}</p>
-        {part.rule && <p className="mt-0.5 text-xs text-secondary">{say(['決まり', 'Rule'])}: {say(part.rule)}</p>}
+        <p className="mt-0.5 text-read text-secondary">{say(part.use)}</p>
+        {part.rule && <p className="mt-0.5 text-read text-secondary">{say(['決まり', 'Rule'])}: {say(part.rule)}</p>}
       </div>
       {framed ? <PhoneFrame id={id} /> : <Specimens id={id} />}
-      <p className="flex flex-wrap items-center gap-1.5 text-xs text-faint">
+      <p className="flex flex-wrap items-center gap-1.5 text-note text-faint">
         <span>{say(['使う画面', 'Used in'])}</span>
         {part.where.map((screen) => <LinkChip key={screen} href={SCREENS[screen].href}>{say(SCREENS[screen].name)}</LinkChip>)}
-        {part.ui && <span translate="no" className="min-w-0 break-words font-mono text-[11px]">data-ui: {part.ui.join(', ')}</span>}
+        {part.ui && <span translate="no" className="min-w-0 break-words font-mono text-note">data-ui: {part.ui.join(', ')}</span>}
       </p>
     </article>
   );
@@ -146,7 +146,7 @@ function Everything() {
   return (
     <div data-ui="Catalog">
       <style>{LAYOUT}</style>
-      <nav data-ui="Catalog.index" aria-label={say(['目次', 'Index'])} className="space-y-4 self-start overflow-y-auto overscroll-contain text-[13px]">
+      <nav data-ui="Catalog.index" aria-label={say(['目次', 'Index'])} className="space-y-4 self-start overflow-y-auto overscroll-contain text-read">
         {groups.map(({ group, ids }) => (
           <div key={group} hidden={!ids.some((id) => found.has(id))}>
             <a href={`#group-${group}`} className="press-dim font-semibold text-body hover:underline">{say(GROUPS[group])}</a>
@@ -160,7 +160,7 @@ function Everything() {
         <div data-ui="Catalog.tools" className="space-y-3 pb-6">
           <div className="flex flex-wrap items-center gap-3">
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={say(['部品を探す', 'Find a part'])} placeholder={say(['名前やコードで探す', 'Find by name or code'])} className={`${INPUT} max-w-xs flex-1`} />
-            <span role="status" className="text-xs tabular-nums text-faint">{say([`${found.size} 件`, `${found.size} parts`])}</span>
+            <span role="status" className="text-note tabular-nums text-faint">{say([`${found.size} 件`, `${found.size} parts`])}</span>
             <Segmented className="ml-auto" label={say(['テーマ', 'Theme'])} value={theme} onChange={setTheme} options={[{ value: 'light', label: say(['ライト', 'Light']) }, { value: 'dark', label: say(['ダーク', 'Dark']) }]} />
           </div>
           <nav aria-label={say(['分類', 'Groups'])} data-ui="Catalog.groups" className="flex flex-wrap gap-2">
@@ -170,7 +170,7 @@ function Everything() {
         {found.size === 0 && <p className={`py-6 text-center ${GUIDE}`}>{say(['見つかりません。別の言葉で探してください。', 'Nothing found. Try another word.'])}</p>}
         {groups.map(({ group, ids }) => (
           <section key={group} id={`group-${group}`} aria-labelledby={`group-${group}-name`} data-away={ids.some((id) => found.has(id)) ? undefined : ''} className="pb-6">
-            <h2 id={`group-${group}-name`} className="pb-2 text-lg font-semibold">{say(GROUPS[group])}</h2>
+            <h2 id={`group-${group}-name`} className="pb-2 text-lead font-semibold">{say(GROUPS[group])}</h2>
             {/* Out of sight, not taken away: what was pressed in a specimen stays, and it keeps its width, which a chart is drawn by. */}
             {ids.map((id) => <Part key={id} id={id} shown={found.has(id)} />)}
           </section>

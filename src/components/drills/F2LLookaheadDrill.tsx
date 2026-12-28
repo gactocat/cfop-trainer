@@ -200,13 +200,13 @@ function LookaheadScreens() {
         <div className="inline-flex items-center gap-1">
           <button type="button" aria-label={t('drills.lookahead.slower')} title={t('drills.lookahead.slower')}
             disabled={bpm <= TEMPO_MIN || timing} onClick={() => setTempo(bpm - TEMPO_STEP)} className={iconButtonClass('ghost', false, 'sm')}>{MINUS}</button>
-          <span translate="no" className="min-w-[4.5rem] text-center font-mono text-sm font-semibold tabular-nums">{bpm} BPM</span>
+          <span translate="no" className="min-w-[4.5rem] text-center font-mono text-read font-semibold tabular-nums">{bpm} BPM</span>
           <button type="button" aria-label={t('drills.lookahead.faster')} title={t('drills.lookahead.faster')}
             disabled={bpm >= TEMPO_MAX || timing} onClick={() => setTempo(bpm + TEMPO_STEP)} className={iconButtonClass('ghost', false, 'sm')}>{PLUS}</button>
         </div>
       )}
       {mode === 'metronome' && isNativeApp() && (
-        <label className="inline-flex items-center gap-2 text-xs text-body">
+        <label className="inline-flex items-center gap-2 text-read text-body">
           <Switch checked={beatHaptic} onChange={(on) => setDrillSettings({ beatHaptic: on })} label={t('drills.lookahead.haptic')} />
           {t('drills.lookahead.haptic')}
         </label>
@@ -253,12 +253,12 @@ function LookaheadScreens() {
           {!strip && (
             <button type="button" onClick={goNext} className={buttonClass('primary')}>
               {nextLabel}
-              <kbd className="ml-2 hidden font-mono text-[10px] font-normal opacity-70 sm:inline">Space</kbd>
+              <kbd className="ml-2 hidden font-mono text-note font-normal opacity-70 sm:inline">Space</kbd>
             </button>
           )}
         </section>
         <Panel title={sessionTitle(t(sessionDone ? 'drills.sessionDone' : 'drills.session'), sessionAttempts)} icon={<Icon><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></Icon>}
-          aside={<span className="font-mono text-xs tabular-nums text-faint">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
+          aside={<span className="font-mono text-note tabular-nums text-faint">{Math.min(sessionAttempts.length, SESSION_LENGTH)} / {SESSION_LENGTH}</span>}>
           <div className={`${CARD} p-3 sm:p-4`}>
             <DrillTrend attempts={sessionAttempts} total={SESSION_LENGTH} />
           </div>
@@ -338,7 +338,7 @@ function BeatLights({ metronome }: { metronome: { current: Metronome | null } })
  */
 function OnBeatHero({ share }: { share: number }) {
   return (
-    <DigitsArea room={false} under={null} over={<span className="text-xs font-medium text-faint">On beat</span>}>
+    <DigitsArea room={false} under={null} over={<span className="text-note font-medium text-faint">On beat</span>}>
       <div data-ui="LookaheadDrill.onBeat" translate="no" className="flex items-baseline">
         <TimerDigits text={String(Math.round(share * 100))} />
         <span className="ml-1.5 text-3xl font-semibold text-body sm:text-5xl">%</span>
@@ -391,7 +391,7 @@ function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bp
     const up = clampTempo(metro.bpm + TEMPO_STEP);
     return (
       <div data-ui="LookaheadDrill.verdict" className="flex flex-col items-center gap-2 text-center">
-        <p className={`text-sm font-medium ${tone(metro.passed)}`}>
+        <p className={`text-read font-medium ${tone(metro.passed)}`}>
           {metro.passed ? t('drills.lookahead.passed', { bpm: up }) : t('drills.lookahead.notPassed', { share: Math.round(PASS_ON_BEAT * 100) })}
         </p>
         {metro.passed && up !== metro.bpm && (
@@ -401,5 +401,5 @@ function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bp
     );
   }
   const clean = reading.stops.length === 0;
-  return <p data-ui="LookaheadDrill.verdict" className={`text-center text-sm font-medium ${tone(clean)}`}>{t(clean ? 'drills.lookahead.clean' : 'drills.lookahead.stopped')}</p>;
+  return <p data-ui="LookaheadDrill.verdict" className={`text-center text-read font-medium ${tone(clean)}`}>{t(clean ? 'drills.lookahead.clean' : 'drills.lookahead.stopped')}</p>;
 }

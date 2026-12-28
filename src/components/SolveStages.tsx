@@ -81,49 +81,50 @@ export function StageMark({ stage, faint = false, tall = false, className = '' }
  * column taking what is left. From 24rem across (@sm, a panel wider than a phone's) the
  * room is shared out instead, two parts to the case's column and one to
  * each figure's, so the figures stand evenly apart rather than packed at
- * the right, and they are a size larger. (Below that the table is as wide
+ * the right. (Below that the table is as wide
  * as its content allows; shared out there, every figure's column would
  * grow to the widest's and push the table past a phone's width.) Each
  * row lines up with it (subgrid). On a phone that leaves the name room for stages up to a minute
  * and more; a table wider still (long times in three columns) scrolls
  * rather than squeezing the names. In a result's right column too narrow
  * for a larger window's table (a phone on its side, SolveScreens' WIDE),
- * the phone's gaps and sizes.
+ * the phone's gaps.
  *
  * A phone under 375 px across has the gaps closer, 3 px, and the
  * panel around the table a step thinner (`STAGES_PANEL`, `SolveFrame`'s
  * padding too) and execution a little apart from recognition (`LAST`),
- * and under 360 px 2 px, the names and figures a pixel smaller and the
- * case's badge tighter, so the table fits down to
+ * and under 360 px 2 px, its small words a pixel smaller (--size-note) and
+ * the case's badge tighter, so the table fits down to
  * 320 px, a minute's solve with stages over 10 s included, rather than
  * scrolling; a stage's moves there wrap so no line is left with a move
  * alone (text-wrap: pretty). From 375 px nothing changes.
  *
  * Wider still than its box at any width (a slow solve's long times), the
  * box is marked `data-fit` (`useStagesFit`): 1 for the narrow phone's gaps,
- * 2 for the narrowest's sizes too, as far as it takes to fit. A table that
+ * 2 for the narrowest's size too, as far as it takes to fit; wider even
+ * then, `data-tight` makes the times as small as the other figures. A table that
  * fits is never marked, so it is drawn as above.
  */
 const TABLE = 'grid min-w-max grid-cols-[auto_minmax(0,1fr)_repeat(5,auto)] @sm:min-w-0 @sm:grid-cols-[auto_minmax(0,2fr)_repeat(5,minmax(max-content,1fr))] items-center gap-x-[5px] max-[375px]:gap-x-[3px] max-[360px]:gap-x-[2px] sm:gap-x-2 wide:@max-[46.125rem]/result:gap-x-[5px] group-data-[fit=1]/stages:gap-x-[3px] group-data-[fit=2]/stages:gap-x-[2px]';
 const ROW = 'col-span-full grid grid-cols-subgrid items-center';
-const HEAD = 'text-[11px] font-medium text-right max-[360px]:text-[10px] @sm:text-xs group-data-[fit=2]/stages:text-[10px]';
+const HEAD = 'text-note font-medium text-right';
 const CELL = 'font-mono tabular-nums text-right';
 /** A stage's name, the row's head. */
-const NAME = 'text-sm font-medium max-[360px]:text-[13px] group-data-[fit=2]/stages:text-[13px]';
-/** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold. */
-const TIME = `${CELL} text-[13px] font-semibold max-[360px]:text-xs sm:text-sm @sm:text-base wide:@max-[46.125rem]/result:text-[13px] group-data-[fit=2]/stages:text-xs`;
-/** The figures beside it, smaller and muted (smaller still on a phone, where the columns are tight). */
-const NUM = `${CELL} text-[11px] text-faint max-[360px]:text-[10px] sm:text-xs @sm:text-[13px] wide:@max-[46.125rem]/result:text-[11px] group-data-[fit=2]/stages:text-[10px]`;
+const NAME = 'text-read font-medium';
+/** A stage's time, the table's main figure: in the row's own colour, a size over the rest and bold; as small as they are only where nothing else makes the table fit. */
+const TIME = `${CELL} text-read font-semibold group-data-tight/stages:text-note`;
+/** The figures beside it, smaller and muted. */
+const NUM = `${CELL} text-note text-faint`;
 /** Execution, the last figure: under 375 px a little apart from recognition's, both times, so the two never read as one. */
 const LAST = 'max-[375px]:pl-0.5 max-[360px]:pl-[3px] group-data-[fit=1]/stages:pl-0.5 group-data-[fit=2]/stages:pl-[3px]';
 /** The case's badge beside a name, tighter on the narrowest phones. */
-const CASE = 'max-[360px]:px-1 max-[360px]:text-[10px] group-data-[fit=2]/stages:px-1 group-data-[fit=2]/stages:text-[10px]';
+const CASE = 'max-[360px]:px-1 group-data-[fit=2]/stages:px-1';
 /** A name's room after the stage's mark, given up on the narrowest phones. */
 const NAME_ROOM = 'pl-0.5 max-[360px]:pl-0 group-data-[fit=2]/stages:pl-0';
 /** The box the table scrolls in, if it must: the `group` its `data-fit` is read from. */
-const BOX = 'group/stages @container -mx-2 overflow-x-auto overflow-y-hidden px-2';
+const BOX = 'group/stages @container max-[360px]:[--size-note:0.625rem] data-[fit=2]:[--size-note:0.625rem] -mx-2 overflow-x-auto overflow-y-hidden px-2';
 /** The panel around the table, its padding a step thinner on a narrow phone. */
-const STAGES_PANEL = 'max-[375px]:p-2.5';
+const STAGES_PANEL = 'max-[375px]:p-2.5 max-[360px]:p-2';
 const MUTED = 'text-faint';
 /**
  * The moves, a count of one or two digits under a wider name, centred under
@@ -137,7 +138,7 @@ const MOVES = '@max-sm:text-center';
  * moves' own face, wrapping within the table's width (it adds none of its
  * own, so a long F2L does not widen the columns).
  */
-const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-[11px] leading-4 break-words sm:text-xs ${MUTED}`;
+const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-note leading-4 break-words ${MUTED}`;
 /**
  * A stage's play, before its moves: drawn over the line's own height (the
  * margins take back what the button adds), so the row is as tall as without
@@ -159,12 +160,13 @@ const CASE_GAP = 5;
  * where that neither widens the table past the box nor reaches its time's
  * figures (the empty start of their column is free to it), else as its set
  * alone, before anything else gives way. Then the
- * box is marked one step tighter (`data-fit` 1, then 2) while the table is
- * wider than it; unmarked when it fits as drawn. Wider even so, each set is
+ * box is marked one step tighter (`data-fit` 1, then 2, then `data-tight`)
+ * while the table is wider than it; unmarked when it fits as drawn. Wider even so, each set is
  * its letter.
  */
 function fitTable(box: HTMLElement) {
   delete box.dataset.fit;
+  delete box.dataset.tight;
   const plains = [...box.querySelectorAll<HTMLElement>('[data-ui="SolveStages.plainCase"]')];
   for (const plain of plains) delete plain.dataset.case;
   for (const plain of plains) {
@@ -182,6 +184,7 @@ function fitTable(box: HTMLElement) {
     if (box.scrollWidth <= box.clientWidth) return;
     box.dataset.fit = level;
   }
+  if (box.scrollWidth > box.clientWidth) box.dataset.tight = '';
   if (box.scrollWidth > box.clientWidth) for (const plain of plains) plain.dataset.case = 'letter';
 }
 
@@ -240,8 +243,8 @@ export function RecogShare({ split, ring, className = 'px-1', low = null }: { sp
     <span data-ui="RecogShare" className={`flex h-5 items-center gap-1.5 ${className}`}>
       <RecogRing pct={split.recognitionPct} className={ring} good={!!low} />
       <span className="flex items-baseline gap-1">
-        <span className="text-[11px] font-medium text-faint">{t('solve.stage.recognition')}</span>
-        <span className={`relative isolate font-mono text-[11px] font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
+        <span className="text-note font-medium text-faint">{t('solve.stage.recognition')}</span>
+        <span className={`relative isolate font-mono text-note font-semibold tabular-nums ${low ? GOOD_TEXT : 'text-body'}`}>
           {split.recognitionPct}%
           {low && <StageTag kind="fast" index={0} />}
         </span>
@@ -334,7 +337,7 @@ export function HintMark({ fewer, waiting, label, onClick }: { fewer: number | n
   const state = waiting || fewer === null ? 'unknown' : fewer > 0 ? 'hint' : 'done';
   return (
     <button type="button" data-ui="SolveStages.hint" data-state={waiting ? 'waiting' : state} onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
-      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded px-1 font-mono text-[11px] font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
+      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded px-1 font-mono text-note font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
       {waiting ? <Loader className="size-3" /> : state === 'done' ? CHECK_ICON : <Bulb filled={state === 'hint'} />}
       {!waiting && state === 'hint' && <span>{fewer}</span>}
     </button>
@@ -494,7 +497,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
               const slot = !stage.skipped && stage.stage !== 'cross' && colours[stage.stage]?.length === 2 ? colours[stage.stage] : undefined;
               return (
                 <div key={stage.stage} role="row" data-press-face={onPick ? '' : undefined}
-                  className={`${ROW} relative -mx-2 min-h-10 px-2 py-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
+                  className={`${ROW} relative -mx-2 min-h-10 px-2 pt-2 pb-1.5 text-left ${tone} ${onPick ? 'transition-colors hover:bg-white dark:hover:bg-zinc-800/60' : ''} ${marked ? 'bg-white dark:bg-zinc-800/60' : ''}`}>
                   {/*
                     The stage's colour in the row's margin, so the name has the column to itself:
                     down the row's every line, its moves' too (wrapped or not), the row's padding
