@@ -11,6 +11,7 @@ import {
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import { addedTo } from '@/lib/algorithm-presets';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { canWriteData, isWritable } from '@/lib/persistence';
 import type { TimeScope } from '@/lib/practice-log';
 import type { Auf, TimeRecord } from '@/types/pll';
@@ -77,7 +78,7 @@ export function useOLLAlgorithms(): UseOLLAlgorithmsResult {
       id: newId(),
       ollId: input.ollId,
       auf: input.auf,
-      algorithm: input.algorithm.trim(),
+      algorithm: straightPrimes(input.algorithm.trim()),
       times: [],
       isStarred: false, // will be auto-promoted by enforceStarInvariant if it's the first algo
       createdAt: nowIso(),
@@ -96,7 +97,7 @@ export function useOLLAlgorithms(): UseOLLAlgorithmsResult {
               ...patch,
               algorithm:
                 patch.algorithm !== undefined
-                  ? patch.algorithm.trim()
+                  ? straightPrimes(patch.algorithm.trim())
                   : r.algorithm,
               updatedAt: nowIso(),
             }

@@ -6,6 +6,7 @@
 // star and times), and never again after that. Every PLL and F2L preset
 // solves its case as shown. Each case's default star (its first preset) is starred on a
 // first visit, is the case it is listed under, and replaces a star nobody chose.
+// An algorithm typed on an iPhone, its apostrophes curled, reads as any other.
 import assert from 'node:assert/strict';
 import { cube3x3x3 } from 'cubing/puzzles';
 import { ALL_F2LS } from '@/data/f2l-definitions';
@@ -15,7 +16,9 @@ import { addedTo, algorithmKey, listPresets, PRESETS_LISTED, starDefaultPresets 
 import { splitAuf } from '@/lib/auf-from-algorithm';
 import { rotationNeutral } from '@/lib/cube-rotation';
 import { prefixAuf } from '@/lib/f2l-auf';
+import { parseAlg } from '@/lib/flat-cube';
 import { invertAlg } from '@/lib/invert-alg';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { enforceStarInvariant } from '@/lib/storage';
 import { getPllPermutation } from '@/data/pll-definitions';
 import { AUFS, PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
@@ -209,5 +212,10 @@ ok(restarred.every((r, i) => r.id === own[i].id && r.times === own[i].times && r
 ok(starDefaultPresets(restarred, options) === null, 'moved once only');
 const withoutDefault = own.filter((r) => !(r.pllId === 'Y' && algorithmKey(r.auf, r.algorithm) === defaultKey('Y')));
 ok(starredKey(star(withoutDefault), 'Y') === starredKey(own, 'Y'), 'Y with its default deleted: the star stays');
+
+const typed = 'x R2 F R F\u2019 R U2 r\u2019 U r U2 x\u2019';
+assert.throws(() => parseAlg(typed), 'curled primes are not moves');
+ok(straightPrimes(typed) === "x R2 F R F' R U2 r' U r U2 x'" && parseAlg(straightPrimes(typed)).length === 12, 'curled primes are straightened');
+ok(algorithmKey('U0', typed) === algorithmKey('U0', straightPrimes(typed)), 'and it is the same algorithm');
 
 console.log(`Verified ${checks} checks: presets listed on a first visit, once for a list from before, and every PLL and F2L preset solving its case, the default stars.`);

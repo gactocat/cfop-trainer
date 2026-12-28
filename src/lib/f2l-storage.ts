@@ -1,5 +1,6 @@
 import { readStoredValue } from '@/lib/persistence';
 import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { createLocalStore } from '@/lib/local-store';
 import { F2L_PRESET_ALGORITHMS } from '@/data/f2l-preset-algorithms';
 import { splitF2LAuf } from '@/lib/f2l-auf';
@@ -24,9 +25,9 @@ function normalizeRecord(raw: unknown): F2LAlgorithmRecord | null {
   let algorithm: string;
   if (r.auf && VALID_AUFS.includes(r.auf)) {
     auf = r.auf;
-    algorithm = r.algorithm;
+    algorithm = straightPrimes(r.algorithm);
   } else {
-    const split = splitF2LAuf(r.algorithm);
+    const split = splitF2LAuf(straightPrimes(r.algorithm));
     auf = split.auf;
     algorithm = split.rest;
   }

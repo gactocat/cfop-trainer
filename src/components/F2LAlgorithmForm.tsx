@@ -100,6 +100,9 @@ export function F2LAlgorithmForm({
           placeholder={placeholder ?? t('algForm.placeholderF2l')}
           className={`${INPUT} flex-1 font-mono`}
           autoFocus
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
         />
         <div className="flex gap-2">
           <button

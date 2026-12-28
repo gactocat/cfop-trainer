@@ -11,6 +11,7 @@ import {
 import { useMounted } from '@/hooks/useMounted';
 import { usePersistence } from '@/hooks/usePersistence';
 import { addedTo } from '@/lib/algorithm-presets';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { canWriteData, isWritable } from '@/lib/persistence';
 import type { TimeScope } from '@/lib/practice-log';
 import type {
@@ -74,7 +75,7 @@ export function useF2LAlgorithms(): UseF2LAlgorithmsResult {
       id: newId(),
       f2lId: input.f2lId,
       auf: input.auf ?? 'U0',
-      algorithm: input.algorithm.trim(),
+      algorithm: straightPrimes(input.algorithm.trim()),
       times: [],
       isStarred: false,
       createdAt: nowIso(),
@@ -93,7 +94,7 @@ export function useF2LAlgorithms(): UseF2LAlgorithmsResult {
               ...patch,
               algorithm:
                 patch.algorithm !== undefined
-                  ? patch.algorithm.trim()
+                  ? straightPrimes(patch.algorithm.trim())
                   : r.algorithm,
               updatedAt: nowIso(),
             }

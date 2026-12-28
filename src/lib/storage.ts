@@ -1,5 +1,6 @@
 import { readStoredValue } from '@/lib/persistence';
 import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { createLocalStore } from '@/lib/local-store';
 import { PRESET_ALGORITHMS } from '@/data/preset-algorithms';
 import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
@@ -20,7 +21,7 @@ function normalizeRecord(raw: unknown): AlgorithmRecord | null {
     id: r.id,
     pllId: r.pllId,
     auf: r.auf ?? 'U0',
-    algorithm: r.algorithm,
+    algorithm: straightPrimes(r.algorithm),
     times: Array.isArray(r.times) ? r.times : [],
     isStarred: typeof r.isStarred === 'boolean' ? r.isStarred : !!r.isFavorite,
     createdAt: r.createdAt ?? new Date(0).toISOString(),

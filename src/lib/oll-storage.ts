@@ -1,5 +1,6 @@
 import { readStoredValue } from '@/lib/persistence';
 import { listPresets, starDefaultPresets } from '@/lib/algorithm-presets';
+import { straightPrimes } from '@/lib/normalize-alg';
 import { createLocalStore } from '@/lib/local-store';
 import { OLL_PRESET_ALGORITHMS } from '@/data/oll-preset-algorithms';
 import { OLL_IDS, type OLLAlgorithmRecord, type OLLId } from '@/types/oll';
@@ -20,7 +21,7 @@ function normalizeRecord(raw: unknown): OLLAlgorithmRecord | null {
     id: r.id,
     ollId: r.ollId as OLLId,
     auf: r.auf && AUFS.includes(r.auf) ? r.auf : 'U0',
-    algorithm: r.algorithm,
+    algorithm: straightPrimes(r.algorithm),
     times: Array.isArray(r.times) ? r.times : [],
     isStarred: r.isStarred === true,
     createdAt: r.createdAt ?? new Date(0).toISOString(),

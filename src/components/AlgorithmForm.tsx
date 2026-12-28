@@ -99,6 +99,9 @@ export function AlgorithmForm({
           placeholder={placeholder ?? t('algForm.placeholderPll')}
           className={`${INPUT} flex-1 font-mono`}
           autoFocus
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
         />
         <div className="flex gap-2">
           <button
