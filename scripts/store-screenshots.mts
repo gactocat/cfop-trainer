@@ -390,7 +390,16 @@ async function speak({ id, device }: Sim, locale: string) {
 /** Opens iPhone Duo and stands it upright: it opens lying on its side, and does not always turn when first told. */
 async function unfold({ id, device }: Sim) {
   const picture = join(temporary, 'upright.png');
-  run('axe', ['hinge', 'set', 'open', '--timeout', '15', '--udid', id]);
+  const hinge = (to: string) => run('axe', ['hinge', 'set', to, '--timeout', '15', '--udid', id]);
+  for (let tries = 0; ; tries++) {
+    try { hinge('open'); break; } catch (error) {
+      if (tries === 4) throw error;
+      // Its displays' report can be stale or still changing on a busy machine: closed and opened again puts it right.
+      await pause(5000);
+      try { hinge('closed'); } catch { /* Opened again all the same. */ }
+      await pause(3000);
+    }
+  }
   for (let tries = 0; tries < 5; tries++) {
     await pause(3000);
     simctl('io', id, 'screenshot', '--type=png', `--display=${device.display}`, picture);
