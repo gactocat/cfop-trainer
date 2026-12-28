@@ -25,6 +25,8 @@ Version 1.1 (build 8) is prepared for submission: the owner's steps are in
 - Release option: automatically after approval
 - Owner reports completing the EU declaration as a non-trader
 
+Promotional images around the screenshots: [promo.md](promo.md).
+
 [App Store Connect](https://appstoreconnect.apple.com/apps/6814041928/distribution)
 
 ## Uploaded material

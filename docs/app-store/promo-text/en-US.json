@@ -1,0 +1,27 @@
+{
+  "smart-cube": {
+    "headline": ["Time solves with", "your smart cube"],
+    "explain": ["Connect it and just turn. Timing and", "analysis start with your first move."],
+    "explainNames": ["Works with GAN, MoYu, QiYi, Giiker and", "GoCube. Connect it and just turn."]
+  },
+  "stages": {
+    "headline": ["See where", "your time goes"],
+    "explain": ["With a smart cube, every solve is split", "from Cross to PLL, with a 3D replay."]
+  },
+  "algorithms": {
+    "headline": ["Learn algorithms", "in 3D"],
+    "explain": ["All 119 F2L, OLL and PLL cases. Step", "through each one, then practice it."]
+  },
+  "random": {
+    "headline": ["Drill cases", "at random"],
+    "explain": ["Pick the cases you want and train your", "recognition. No smart cube needed."]
+  },
+  "cases": {
+    "headline": ["Every case,", "at your pace"],
+    "explain": ["Label cases Learning or Learned, and", "keep a Best and an ao5 for each."]
+  },
+  "stats": {
+    "headline": ["See your progress", "in numbers"],
+    "explain": ["Personal bests, averages and daily", "practice, all on one screen."]
+  }
+}
