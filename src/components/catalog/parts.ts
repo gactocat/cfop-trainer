@@ -264,7 +264,7 @@ export const PARTS = {
     variants: { all: 'すべて', label: 'ラベルで絞り込み', long: '長いラベル名' },
   },
   'label-button': {
-    group: 'controls', name: ['ラベルを付けるボタン', 'Label button'],
+    group: 'controls', name: ['ラベルのボタン', 'Label button'],
     code: ['CaseLabelButton'], ui: ['CaseLabelButton', 'CaseLabelMenu'], file: 'src/components/CaseLabelMenus.tsx',
     use: ['ケースのページで、そのケースのラベルを見て変える。', 'On a case’s page: its labels, and the menu that changes them.'],
     where: ['case'],

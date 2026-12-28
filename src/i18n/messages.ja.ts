@@ -403,7 +403,7 @@ export const ja: Messages = {
   'labels.deselectAll': '全解除',
   'labels.undo': '元に戻す',
   'labels.display': '表示の設定',
-  'labels.add': 'ラベルを付ける',
+  'labels.title': 'ラベル',
   'labels.ofCase': '{name} のラベル',
   'labels.show': '表示するケース',
   'labels.new': '新しいラベル',

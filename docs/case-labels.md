@@ -34,7 +34,7 @@ selection, set) stay, because what is stored and reported must not change.
 
 - On a card, beside the case's name: the icons of the labels it has, three at
   most, then "+2" (`CaseLabelMarks`).
-- On a case's page, in the Case panel's head: the same icons, or **Add label**,
+- On a case's page, in the Case panel's head: the same icons, or **Labels**,
   opening the labels to tick (`CaseLabelButton`).
 - In the row right above a list (`ListTools`): what the list shows, as a menu
   (`ShowLabelMenu`), its button saying the icon, the name and how many cases on

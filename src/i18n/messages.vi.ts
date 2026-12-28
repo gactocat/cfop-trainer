@@ -331,7 +331,7 @@ export const vi: TranslatedMessages = {
   'labels.deselectAll': 'Bỏ chọn',
   'labels.undo': 'Hoàn tác',
   'labels.display': 'Cài đặt hiển thị',
-  "labels.add": "Gắn nhãn",
+  "labels.title": "Nhãn",
   "labels.ofCase": "Nhãn của {name}",
   "labels.show": "Trường hợp hiển thị",
   "labels.new": "Nhãn mới",

@@ -336,7 +336,7 @@ export const th: TranslatedMessages = {
   'labels.deselectAll': 'ไม่เลือก',
   'labels.undo': 'เลิกทำ',
   'labels.display': 'ตั้งค่าการแสดงผล',
-  "labels.add": "เพิ่มป้ายกำกับ",
+  "labels.title": "ป้ายกำกับ",
   "labels.ofCase": "ป้ายกำกับของ {name}",
   "labels.show": "เคสที่แสดง",
   "labels.new": "ป้ายกำกับใหม่",

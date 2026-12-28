@@ -339,7 +339,7 @@ export const de: TranslatedMessages = {
   'labels.deselectAll': 'Keine',
   'labels.undo': 'Rückgängig',
   'labels.display': 'Anzeigeeinstellungen',
-  "labels.add": "Label hinzufügen",
+  "labels.title": "Labels",
   "labels.ofCase": "Labels von {name}",
   "labels.show": "Angezeigte Fälle",
   "labels.new": "Neues Label",

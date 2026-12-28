@@ -331,7 +331,7 @@ export const zhHant: TranslatedMessages = {
   'labels.deselectAll': '全不選',
   'labels.undo': '復原',
   'labels.display': '顯示設定',
-  "labels.add": "加上標籤",
+  "labels.title": "標籤",
   "labels.ofCase": "{name} 的標籤",
   "labels.show": "顯示的情況",
   "labels.new": "新標籤",

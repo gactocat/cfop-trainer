@@ -88,7 +88,7 @@ async function run(type: BrowserType) {
 
     // Learning and Learned on one case, the menu open all along.
     await go('/oll/OLL-33');
-    assert.equal(await button.innerText(), 'Add label', at('a case without a label says Add label'));
+    assert.deepEqual([await button.innerText(), await button.getAttribute('aria-label')], ['Labels', 'Labels of OLL 33'], at('a case without a label says Labels, and is read with whose they are'));
     await button.click();
     await tick('Learning').click();
     await tick('Learned').click();

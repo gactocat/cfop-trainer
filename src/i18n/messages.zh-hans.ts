@@ -331,7 +331,7 @@ export const zhHans: TranslatedMessages = {
   'labels.deselectAll': '全不选',
   'labels.undo': '撤销',
   'labels.display': '显示设置',
-  'labels.add': '添加标签',
+  'labels.title': '标签',
   'labels.ofCase': '{name} 的标签',
   'labels.show': '显示的情况',
   'labels.new': '新建标签',

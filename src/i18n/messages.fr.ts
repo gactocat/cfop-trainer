@@ -335,7 +335,7 @@ export const fr: TranslatedMessages = {
   'labels.deselectAll': 'Aucun',
   'labels.undo': 'Annuler',
   'labels.display': 'Réglages d’affichage',
-  "labels.add": "Ajouter une étiquette",
+  "labels.title": "Étiquettes",
   "labels.ofCase": "Étiquettes de {name}",
   "labels.show": "Cas affichés",
   "labels.new": "Nouvelle étiquette",

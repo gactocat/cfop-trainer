@@ -129,7 +129,7 @@ function NewRow({ onNew }: { onNew: () => void }) {
   );
 }
 
-/** On a case's page: the marks of the labels it has, or Add label, opening the labels to give it. */
+/** On a case's page: the marks of the labels it has, or the word Labels, opening the labels to give it. */
 export function CaseLabelButton({ practice, caseId, name }: { practice: Practice; caseId: string; name: string }) {
   const { t } = useT();
   const labels = useCaseLabels(practice);
@@ -140,8 +140,8 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
   return (
     <>
       <button ref={button} type="button" data-ui="CaseLabelButton" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} {...privately(...its)}
-        aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : t('labels.add')} className={buttonClass('secondary', 'sm')}>
-        {its.length > 0 ? <CaseLabelMarks labels={labels.labels} caseId={caseId} /> : <><TagIcon className="size-3.5" />{t('labels.add')}</>}
+        aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : title} className={buttonClass('secondary', 'sm')}>
+        {its.length > 0 ? <CaseLabelMarks labels={labels.labels} caseId={caseId} /> : <><TagIcon className="size-3.5" />{t('labels.title')}</>}
         <DownIcon className="-mr-1 size-3.5 text-faint" />
       </button>
       {menu(title, 'CaseLabelMenu', <TickRows practice={practice} labels={labels} caseId={caseId} onNew={() => { close(); setCreating(true); }} />)}

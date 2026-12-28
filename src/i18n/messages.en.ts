@@ -486,7 +486,7 @@ export const en = {
   'labels.deselectAll': 'Deselect all',
   'labels.undo': 'Undo',
   'labels.display': 'Display settings',
-  'labels.add': 'Add label',
+  'labels.title': 'Labels',
   'labels.ofCase': 'Labels of {name}',
   'labels.show': 'Cases to show',
   'labels.new': 'New label',
