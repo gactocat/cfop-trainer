@@ -6,7 +6,6 @@
 
 - 審査メモに入れるスマートキューブの動画のリンク。1.0 の審査で求められた。1.0 の動画をそのまま使うか、1.1 の画面で撮り直すか。画面が大きく変わったので、撮り直すほうが安全
 - スクリーンショットを撮り直してから出すか (下の「スクリーンショット」)
-- App Store の掲載情報を英語と日本語のほかにも用意するか。アプリの中は 9 言語になったが、掲載は 2 言語のままでも提出できる。後の版で足してもよい
 - 公開の方法。1.0 と同じ「自動でリリース」で、段階的リリースなしを勧める (使う人がまだ少なく、1.0 の人に早く届くため)
 
 ## ビルドに入れる値を足す
@@ -90,51 +89,59 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
 2. 「新規バージョン」の画面で `1.1` と入れて「作成」。
 3. 1.0 の掲載情報、スクリーンショット、審査メモが写されたページが開く。
 
-### このバージョンの新機能
+### 言語を追加する
 
-右上の言語の切り替えで、「日本語」と「英語 (アメリカ)」にそれぞれ貼る。
+掲載情報は、英語と日本語に 7 言語を足す。文は `docs/app-store/metadata/<ロケール>/` にある。
 
-日本語:
+| App Store Connect での名前 | フォルダ | 表示される主な国と地域 |
+| --- | --- | --- |
+| ドイツ語 | `de-DE` | ドイツ、オーストリア、スイス |
+| スペイン語 (メキシコ) | `es-MX` | 中南米の国々、アメリカ |
+| フランス語 | `fr-FR` | フランス、ベルギー、スイス、アフリカの国々、アメリカ |
+| ベトナム語 | `vi` | ベトナム、アメリカ |
+| タイ語 | `th` | タイ |
+| 中国語 (簡体字) | `zh-Hans` | シンガポール、アメリカ (中国本土では配信していない) |
+| 中国語 (繁体字) | `zh-Hant` | 台湾、香港、マカオ、アメリカ |
 
-```text
-・GAN (Gen2、Gen3)、MoYu、QiYi、Giiker、GoCube のスマートキューブも接続できるようになりました。キューブの MAC アドレスも確認できます。
-・Google と Apple でログインできるようになりました。
-・統計の画面を追加しました。ao10000 までの平均、上達、段階ごとのタイムを見られます。
-・ソルブの結果を作り直しました。3D キューブでの再生、段階ごとの最短手順、最近のソルブとの比較がわかります。
-・ソルブを画像やリンクで共有できます。
-・ケースに「練習中」「習得済み」や自分のラベルを付けて、そのケースだけを練習できます。
-・ランダム練習のタイムも、ケースごとの記録に残ります。
-・ログイン中も、オフラインで練習できます。
-・ドイツ語、スペイン語、フランス語、ベトナム語、タイ語、簡体字中国語、繁体字中国語に対応しました。
-・アプリから問い合わせを送れます。
-・iPhone や iPad のキーボードで入力したアルゴリズムを再生、練習できない問題を直しました。
-・デザインを全体に見直し、動作を安定させました。
-```
+- スペイン語は「メキシコ」を選ぶ。Apple の[一覧](https://developer.apple.com/jp/help/app-store-connect/reference/app-information/app-store-localizations)では、「スペイン語 (スペイン)」が使われるのはスペインだけで、ほかのスペイン語の国とアメリカは「スペイン語 (メキシコ)」になっている。スペインの人にもスペイン語で見せたいときは、「スペイン語 (スペイン)」も足して同じ文を貼る。どちらでも通じる言葉で書いてあるが、「competencias」「promedios」「Agrega」は中南米の言い方
+- フランス語は「フランス語」を選ぶ。「フランス語 (カナダ)」が使われるのはカナダだけ
 
-英語:
+1.1 のページで、言語ごとに次をする。
 
-```text
-• Connect more smart cubes: GAN Gen2 and Gen3, MoYu, QiYi, Giiker and GoCube. The app also shows your cube's MAC address.
-• Sign in with Google or Apple.
-• New Stats page: averages up to ao10000, your progress, and your time for each stage.
-• Solve results, redone: replay the solve on a 3D cube, see the fewest moves for a stage, and compare it with your recent solves.
-• Share a solve as an image or a link.
-• Label cases Learning or Learned, or with labels of your own, and practice just those.
-• Times from random practice are now saved with each case.
-• Practice offline while signed in.
-• Now also in German, Spanish, French, Vietnamese, Thai, and Simplified and Traditional Chinese.
-• Send us a message from the app.
-• Fixed: algorithms typed on an iPhone or iPad keyboard could not be played or practiced.
-• A refreshed design and many fixes.
-```
+1. 右上の言語名 (「英語 (アメリカ)」) を押し、メニューを「ローカライズされていない」まで下へ送る。
+2. 足す言語にカーソルを合わせ、右に出る追加ボタン (+) を押す。
+3. 次の表のとおりに貼り、右上の「保存」を押す。
 
-### 概要
+| 欄 | ファイル |
+| --- | --- |
+| プロモーション用テキスト | `promotional_text.txt` |
+| 概要 | `description.txt` |
+| このバージョンの新機能 | `release_notes.txt` |
+| キーワード | `keywords.txt` |
+| サポート URL | `support_url.txt` (その言語のページ) |
 
-言語ごとに、`docs/app-store/metadata/<言語>/description.txt` の中身に差し替える (英語は `en-US`、日本語は `ja`)。1.0 の文は GAN の 4 機種と 2 言語だけと書いているので、必ず替える。「キーワード」「プロモーション用テキスト」「サポート URL」はそのままでよい。
+7 言語を足し終えたら、左のサイドバーの「アプリ情報」を開く。足した言語はここにも自動で入っている。右上で言語を切り替えて、それぞれに次を貼り、「保存」を押す。
+
+| 欄 | ファイル |
+| --- | --- |
+| 名前 | `name.txt` |
+| サブタイトル | `subtitle.txt` |
+
+次に、左のサイドバーの「アプリのプライバシー」を開き、「プライバシーポリシー」の横の「編集」を押す。足した 7 言語それぞれのプライバシーポリシー URL に `privacy_url.txt` (その言語のページ) を入れて「保存」。英語と日本語の URL は変えない。URL の変更は 1.1 の公開と一緒に反映される。
+
+- 名前がほかのアプリに使われていて保存できないときは、英語と同じ `CFOP Trainer: Cube Practice` のままにする
+- 足したばかりの言語には、「概要」と「キーワード」のほかは英語 (プライマリ言語) の内容が入っている。すべて置き換える
+- 文を直したら `node scripts/verify-store-listing.mts` で、文字数と使わない言葉を確かめる
+
+### 英語と日本語を差し替える
+
+右上で「英語 (アメリカ)」と「日本語」に切り替え、`en-US` と `ja` の `release_notes.txt` を「このバージョンの新機能」に、`description.txt` を「概要」に貼る。1.0 の「概要」は GAN の 4 機種と 2 言語だけと書いているので、必ず替える。「キーワード」「プロモーション用テキスト」「サポート URL」はそのままでよい。
 
 ### スクリーンショット
 
-今の 5 枚は、どの大きさも 1.1 で画面が変わったので、すべて差し替える。
+今の 5 枚は、どの大きさも 1.1 で画面が変わったので、英語と日本語のものをすべて差し替える。
+
+足した 7 言語には、専用の画像がなくても提出できる。画像を入れない言語では、英語 (プライマリ言語) の画像がそのまま使われる。英語の画像を差し替えたら、7 言語のページにも新しい画像が出ていることを見る。
 
 | 今の画像 | 変わったところ |
 | --- | --- |
@@ -214,7 +221,7 @@ GAN、MoYu、QiYi、Giiker、GoCube のキューブを Bluetooth で接続し、
 
 すでにある「その他の診断データ」を開き、使用目的に「アナリティクス」を足す (「アプリの機能」と、紐付け「あり」はそのまま)。ほかの答え (メールアドレス、ユーザー ID、その他のユーザーコンテンツ、カスタマーサポート、その他のデータタイプ) は変えない。Google と Apple のログインを足しても変わらない。アプリが受け取るのはメールアドレスと、そのサービスでのアカウントの識別子だけなので、「名前」や「写真またはビデオ」は選ばない。それぞれの理由は [1.1-privacy.md](1.1-privacy.md)。
 
-最後に「公開」を押す。プライバシーポリシーの URL は変わらない。
+最後に「公開」を押す。プライバシーポリシーの URL は、上の「言語を追加する」で足した 7 言語のほかは変わらない。
 
 ## 提出する
 

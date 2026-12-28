@@ -1,0 +1,12 @@
+• Connect more smart cubes: GAN Gen2 and Gen3, MoYu, QiYi, Giiker and GoCube. The app also shows your cube's MAC address.
+• Sign in with Google or Apple.
+• New Stats page: averages up to ao10000, your progress, and your time for each stage.
+• Solve results, redone: replay the solve on a 3D cube, see the fewest moves for a stage, and compare it with your recent solves.
+• Share a solve as an image or a link.
+• Label cases Learning or Learned, or with labels of your own, and practice just those.
+• Times from random practice are now saved with each case.
+• Practice offline while signed in.
+• Now also in German, Spanish, French, Vietnamese, Thai, and Simplified and Traditional Chinese.
+• Send us a message from the app.
+• Fixed: algorithms typed on an iPhone or iPad keyboard could not be played or practiced.
+• A refreshed design and many fixes.

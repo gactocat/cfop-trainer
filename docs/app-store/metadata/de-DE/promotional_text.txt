@@ -1,0 +1,1 @@
+Verwalte und übe deine eigenen Algorithmen für die CFOP-Methode. Stoppe Solves mit zufälligen Scrambles und analysiere sie mit einem Smart Cube bis ins Detail.

@@ -1,0 +1,36 @@
+Practica el método CFOP de speedcubing con tu propio cubo 3x3. Organiza y entrena tus algoritmos de F2L, OLL y PLL, y cronometra tus resoluciones con mezclas aleatorias.
+
+ALGORITMOS
+• Los 41 casos de F2L, 57 de OLL y 21 de PLL, dibujados tal como se ven en el cubo.
+• Los algoritmos más usados para cada caso. Agrega los tuyos, edítalos y marca con una estrella el que usas.
+• Reproduce un algoritmo y míralo en un cubo 3D, movimiento a movimiento.
+
+PRÁCTICA
+• Practica al azar los casos que elijas. Ponles la etiqueta “Aprendiendo”, “Aprendido” o una tuya, y practica solo esos.
+• Practica un solo caso con tu algoritmo con estrella.
+• Haz el setup en tu cubo y resuélvelo, o resuelve el caso que aparece en la pantalla.
+• AUF ya aplicado, en el algoritmo o al azar.
+• Tiempos de cada caso, con Best y ao5.
+
+RESOLUCIONES
+• Resoluciones cronometradas con mezclas de estado aleatorio, como en las competencias: CFOP completo, o solo Cross, F2L o LL (última capa).
+• Inspección como la de la WCA (15 o 45 segundos), con +2 y DNF.
+• Registros con Best, ao5 y ao12, y estadísticas con promedios hasta ao10000 y tu progreso. Repite la misma mezcla cuando quieras.
+• Comparte una resolución como imagen o enlace.
+
+CUBO INTELIGENTE (OPCIONAL)
+• Conecta un cubo inteligente de GAN, MoYu, QiYi, Giiker o GoCube. La app muestra la lista de modelos y cuáles se probaron con un cubo real.
+• La app te guía en la mezcla giro a giro; tu primer giro inicia el cronómetro y el cubo resuelto lo detiene.
+• Analiza cada resolución en detalle: cada etapa (Cross, cada par de F2L, OLL y PLL) con su tiempo, movimientos, reconocimiento y TPS. Reprodúcela en un cubo 3D y mira el mínimo de movimientos de cada etapa.
+• Sin cubo inteligente, todo lo demás funciona con el cronómetro de la pantalla.
+
+TUS DATOS
+• No necesitas cuenta. Tus registros se guardan en tu dispositivo y funcionan sin conexión.
+• Si quieres, crea una cuenta gratis con Google, Apple o un correo y contraseña para guardar en línea tus ajustes, algoritmos, tiempos de práctica y resoluciones, y usarlos en varios dispositivos. Con la sesión iniciada también puedes practicar sin conexión: todo se guarda en la cuenta cuando vuelves a conectarte.
+• Puedes eliminar tu cuenta en la app en cualquier momento.
+
+En español, inglés, alemán, francés, vietnamita, tailandés, japonés y chino simplificado y tradicional. Modo claro y oscuro. Sin anuncios, compras ni suscripciones.
+
+CFOP Trainer es una app independiente, sin relación con ningún fabricante de cubos.
+
+Soporte: gactocat@gmail.com

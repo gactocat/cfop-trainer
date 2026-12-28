@@ -14,7 +14,10 @@ Version 1.1 (build 8) is prepared for submission: the owner's steps are in
 - Bundle ID: `com.gactocat.cfoptrainer`
 - SKU: `cfop-trainer-ios`
 - Primary language: English (US); additional localization: Japanese. From 1.1
-  the app itself is in nine languages; the listing stays in these two.
+  the app and the listing are in nine languages (`metadata/`, checked by
+  `scripts/verify-store-listing.mts`): German `de-DE`, Spanish `es-MX` (all of
+  Latin America and the US; `es-ES` is for Spain alone), French `fr-FR`
+  (`fr-CA` is for Canada alone), `vi`, `th`, `zh-Hans` and `zh-Hant`.
 - Version: 1.0 (build 7, released), iOS 18+, iPhone and iPad
 - Categories: Education, Utilities
 - Price: free; all 175 available territories selected, including future territories

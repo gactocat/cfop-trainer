@@ -1,0 +1,1 @@
+Quản lý và luyện công thức CFOP của riêng bạn. Bấm giờ lượt giải với chuỗi xáo trộn ngẫu nhiên, rồi kết nối smart cube để phân tích chi tiết từng lượt.

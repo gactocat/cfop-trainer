@@ -1,0 +1,1 @@
+Organiza y practica tus propios algoritmos del método CFOP. Cronometra resoluciones con mezclas aleatorias y analízalas en detalle con un cubo inteligente.

@@ -1,0 +1,12 @@
+• Mehr Smart Cubes: GAN Gen2 und Gen3, MoYu, QiYi, Giiker und GoCube. Die App zeigt auch die MAC-Adresse deines Cubes.
+• Anmelden mit Google oder Apple.
+• Neue Statistik: Durchschnitte bis ao10000, dein Fortschritt und deine Zeit für jeden Abschnitt.
+• Neue Ergebnisansicht: Spiel den Solve an einem 3D-Würfel ab, sieh, wie viele Züge ein Abschnitt mindestens braucht, und vergleiche ihn mit deinen letzten Solves.
+• Teile einen Solve als Bild oder Link.
+• Gib Fällen das Label „Lerne ich“, „Kann ich“ oder ein eigenes und übe nur diese.
+• Zeiten aus dem zufälligen Üben werden jetzt beim jeweiligen Fall gespeichert.
+• Offline üben, auch wenn du angemeldet bist.
+• Jetzt auch auf Deutsch, Spanisch, Französisch, Vietnamesisch, Thai und Chinesisch (vereinfacht und traditionell).
+• Schreib uns direkt aus der App.
+• Behoben: Algorithmen, die auf der Tastatur von iPhone oder iPad eingegeben wurden, ließen sich weder abspielen noch üben.
+• Überarbeitetes Design und viele Korrekturen.
