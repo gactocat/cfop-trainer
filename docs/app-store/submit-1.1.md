@@ -51,10 +51,11 @@ mise exec node@24 -- npm run ios:open
 
 Xcode が開いたら:
 
-1. 左のナビゲーターの「App」プロジェクト →「App」ターゲット →「General」で、「Version」が 1.1、「Build」が 8 になっていることを見る。
-2. 「Signing & Capabilities」の「Team」が、いつものチームになっていて、「Sign in with Apple」が並んでいることを見る。プロビジョニングプロファイルのエラーが出たら「Try Again」を押す。
-3. 上のツールバーの実行先で「Any iOS Device (arm64)」を選ぶ。
-4. メニューの「Product」→「Archive」。終わると Organizer が開く。
+1. メニューの「Xcode」→「Settings」→「Accounts」に、Apple Developer のアカウントが入っていることを見る。2026-12-28 の時点で、この Mac の Xcode には入っていない。なければ左下の「+」からサインインする。Sign in with Apple を含むプロファイルを Xcode が作り直すのに要る。
+2. 左のナビゲーターの「App」プロジェクト →「App」ターゲット →「General」で、「Version」が 1.1、「Build」が 8 になっていることを見る。
+3. 「Signing & Capabilities」の「Team」が、いつものチームになっていて、「Sign in with Apple」が並んでいることを見る。プロビジョニングプロファイルのエラーが出たら「Try Again」を押す。
+4. 上のツールバーの実行先で「Any iOS Device (arm64)」を選ぶ。
+5. メニューの「Product」→「Archive」。終わると Organizer が開く。
 
 ## 実機で確かめる
 
@@ -166,7 +167,7 @@ Google と Apple でのログイン、対応するスマートキューブの追
 同じ画面の上に「Sign in with Google」と「Sign in with Apple」があります。
 - Apple は iOS の Sign in with Apple のシートを使います。求めるのはメールアドレスだけで、「メールを非公開」も選べます。名前は求めません。
 - Google は Google のログインページを ASWebAuthenticationSession で開きます。
-- 初めてのときはアカウントが作られ、「Start using your account」の画面になります。
+- 初めてのときはアカウントが作られます。端末に記録や変えた設定があれば「Start using your account」の画面が出て、なければすぐに使えます。
 
 ■ アカウントの作成
 同じ画面の「Create account」から作れます。確認メール (noreply@auth.cfop.app) のリンクを、この端末で開くとログインします。届かないときは「Resend email」を押してください。
