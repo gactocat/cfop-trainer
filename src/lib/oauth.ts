@@ -17,7 +17,8 @@ const GOOGLE_IOS_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 // names cfop.app: with the web client's ID set, where that return address is
 // registered with Google. Otherwise Supabase's redirect is used.
 const GOOGLE_WEB_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '').trim();
-const GOOGLE_RETURN_ORIGINS = ['https://cfop.app', 'http://localhost:3000'];
+// The iOS app signs in natively and never comes back this way: its build has no addresses.
+const GOOGLE_RETURN_ORIGINS = process.env.NEXT_PUBLIC_NATIVE_APP === '1' ? [] : ['https://cfop.app', 'http://localhost:3000'];
 const returnsHere = () => /^[\w-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_WEB_CLIENT_ID) && GOOGLE_RETURN_ORIGINS.includes(window.location.origin);
 
 /** The providers this build offers, in the order their buttons are drawn. */
