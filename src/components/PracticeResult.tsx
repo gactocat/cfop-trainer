@@ -52,7 +52,7 @@ import { DigitsArea } from './SolveScreens';
 import { TimerDigits } from './TimerDigits';
 import type { TimeJudgement } from '@/lib/solve/solve-evaluation';
 import { STAGE_COLOUR } from './SolveStages';
-import { Icon, iconButtonClass, Panel, PauseIcon, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon, NOTICE_TEXT } from './ui';
+import { Icon, iconButtonClass, NOTICE_TEXT, Panel, PauseIcon, PLAY_BUTTON, PlayIcon, RECOGNITION_TEXT, ReplayIcon, SkipIcon } from './ui';
 import { VirtualCube, type CubeGuide } from './VirtualCube';
 import { formatTps, shownPace } from '@/lib/shown-time';
 
@@ -210,7 +210,7 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
 function PlayerCube({ player, practice, holding, className, onTap }: { player: Player; practice: TrainerPractice; holding: CubeHolding; className: string; onTap?: () => void }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div className={`relative shrink-0 overflow-hidden rounded-xl ${onTap ? 'cursor-pointer' : ''} ${className}`}
+    <div className={`relative shrink-0 overflow-hidden rounded-surface ${onTap ? 'cursor-pointer' : ''} ${className}`}
       onPointerDown={(event) => { down.current = { x: event.clientX, y: event.clientY }; }}
       onClick={(event) => {
         const from = down.current;
@@ -222,13 +222,13 @@ function PlayerCube({ player, practice, holding, className, onTap }: { player: P
 }
 
 /** The solve's play button: round and green, breathing a ring until it is first played. */
-function PlayButton({ player, small = false }: { player: Player; small?: boolean }) {
+function PlayButton({ player }: { player: Player }) {
   const { t } = useT();
   const phase = player.live ? 'playing' : player.step >= player.last ? 'ended' : 'paused';
   const label = t(phase === 'playing' ? 'solve.steps.pause' : 'solve.steps.play');
   return (
     <button type="button" data-ui="PracticeResult.play" onClick={player.toggle} aria-label={label} title={label}
-      className={`relative inline-flex ${small ? 'size-11' : 'size-12'} shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${player.invite ? 'replay-invite' : ''}`}>
+      className={`${PLAY_BUTTON} ${player.invite ? 'replay-invite' : ''}`}>
       {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
     </button>
   );
@@ -239,7 +239,7 @@ function Controls({ player }: { player: Player }) {
   const { t } = useT();
   const { step, last } = player;
   const end = (to: number, disabled: boolean, name: string, icon: ReactNode) => (
-    <button type="button" onClick={() => player.go(to)} disabled={disabled} aria-label={name} title={name} className={iconButtonClass('ghost')}>{icon}</button>
+    <button type="button" onClick={() => player.go(to)} disabled={disabled} aria-label={name} title={name} className={iconButtonClass()}>{icon}</button>
   );
   return (
     <div data-ui="PracticeResult.controls" className="grid w-full wide:max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3">
@@ -319,7 +319,7 @@ export interface PracticeResultViewProps {
 function ResultHead({ lead, corner, nav, className = '' }: { lead?: ReactNode; corner?: ReactNode; nav?: ReactNode; className?: string }) {
   if (!lead && !corner) return null;
   const row = (
-    <div data-ui="PracticeResult.head" className={`flex min-h-7 items-center justify-between gap-3 ${nav ? '' : `-mx-1 -mt-1 -mb-1 self-stretch sm:-mx-2 sm:-mt-2 ${className}`}`}>
+    <div data-ui="PracticeResult.head" className={`flex min-h-control items-center justify-between gap-2 ${nav ? '' : `-mx-1 -mt-1 -mb-1 self-stretch sm:-mx-2 sm:-mt-2 ${className}`}`}>
       {lead ?? <span />}
       {corner}
     </div>
@@ -380,7 +380,7 @@ function Timeline({ player, practice }: { player: Player; practice: TrainerPract
   return (
     <div data-ui="PracticeResult.timeline" ref={track}
       {...timelineSlider({ label: t('solve.steps.timeline'), at, from: player.start, to: end, step, last, go: player.go })}
-      className="relative h-6 w-full wide:max-w-md cursor-pointer touch-pan-y rounded-md select-none *:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-emerald-600">
+      className="relative h-6 w-full wide:max-w-md cursor-pointer touch-pan-y rounded-control select-none *:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-2.5 focus-visible:outline-2 focus-visible:outline-emerald-600">
       {line(false)}
       {line(true)}
       <span aria-hidden data-ui="PracticeResult.knob" className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"

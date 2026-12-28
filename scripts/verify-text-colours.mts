@@ -32,7 +32,6 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}SmartCubePanel.tsx`, PLACEHOLDER, 'a placeholder'],
   ['src/app/dev/connect-ux/ConnectUxMockups.tsx', PLACEHOLDER, 'a placeholder'],
   // Words on a coloured surface
-  [`${C}ui.tsx`, ['dark:text-zinc-900'], 'a pressed button, dark on light'],
   [`${C}ui.tsx`, ['text-[#1f1f1f]', 'dark:text-[#e3e3e3]'], "Google's own colours for its button"],
   [`${C}ui.tsx`, ['dark:text-black'], "Apple's for its button"],
   [`${C}ReportCharts.tsx`, ['dark:text-zinc-900'], "a chart's bubble, dark on light"],
@@ -48,13 +47,8 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}AlgorithmRow.tsx`, ['text-amber-500', 'dark:text-amber-400'], 'the star of the favourite algorithm'],
   [`${C}SolveRecords.tsx`, ['text-amber-500', 'dark:text-amber-400'], 'the star of a favourite solve'],
   [`${C}ui.tsx`, ['text-amber-500', 'hover:text-amber-600', 'dark:text-amber-400', 'dark:hover:text-amber-300'], 'the star as a button, on'],
-  [`${C}ui.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'a button among ghost ones'],
   [`${C}ui.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'a link'],
-  [`${C}ui.tsx`, ['text-emerald-600', 'hover:text-emerald-700', 'dark:text-emerald-400', 'dark:hover:text-emerald-300'], 'an icon button (play)'],
-  [`${C}ui.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'an icon button that is on'],
-  [`${C}ui.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], "the side strip's button that is on"],
   // Buttons that delete, in red's own meaning
-  [`${C}ui.tsx`, ['text-rose-600', 'dark:text-rose-400'], 'delete among ghost buttons'],
   [`${C}ui.tsx`, ['text-rose-700', 'dark:text-rose-300'], 'a delete button'],
   // Words on a surface tinted in their meaning's colour, a step darker to be read there
   [`${C}SolveEvaluation.tsx`, ['text-emerald-700', 'dark:text-emerald-300'], 'the Fast tag'],
@@ -69,6 +63,7 @@ const KEPT: readonly (readonly [file: string, classes: readonly string[], why: s
   [`${C}ReportSmartCube.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'a result: connected'],
   [`${C}ReportSmartCube.tsx`, ['text-amber-800', 'dark:text-amber-200'], 'a result: failed'],
   [`${C}ReportSearch.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'the tag of a new word'],
+  [`${C}catalog/words.tsx`, ['text-emerald-800', 'dark:text-emerald-200'], 'the status tag in the catalog'],
   [`${C}TestCubePanel.tsx`, ['text-amber-900', 'dark:text-amber-100'], "the developer cube's button"],
   [`${C}TestCubePanel.tsx`, ['text-amber-900', 'dark:text-amber-200'], "the developer cube's title"],
   [`${C}TestCubePanel.tsx`, ['text-amber-900', 'dark:text-amber-100'], "the developer cube's note"],

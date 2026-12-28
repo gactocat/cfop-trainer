@@ -68,7 +68,7 @@ export function CaseRows({ kind, cases, slowest, label, hrefOf }: {
           return (
             <li key={met.id} data-ui="CaseRows.case" data-case={met.id}>
               <Link href={hrefOf(met.id)}
-                className={`press-shrink ${GRID} -mx-2 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60`}>
+                className={`press-shrink ${GRID} -mx-2 rounded-control px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60`}>
                 <CasePicture kind={kind} id={met.id} size={40} className="[grid-area:pic] @max-[17rem]:-mx-1" />
                 <span translate="no" className="whitespace-nowrap text-read font-medium text-body [grid-area:name]">{stageCaseName(caseOf(kind, met.id))}</span>
                 <span className={`${FIGURE} [grid-area:count] @md:text-right`}><Name>{t('stats.count')}</Name>{met.count}</span>

@@ -197,7 +197,7 @@ export function ProgressChart({ points, better, format, axis, period, label }: {
       <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-note text-faint">
         <Key mark={<span className="h-0.5 w-3 rounded-full bg-emerald-600 dark:bg-[#43bd89]" />}>{t('stats.mean')}</Key>
         <Key mark={<span className="size-2 rounded-full bg-zinc-700 dark:bg-zinc-200" />}>{t('stats.bestShort')}</Key>
-        <Key mark={<span className="h-2 w-1.5 rounded-[1px] bg-zinc-300 dark:bg-zinc-700" />}>{t('stats.solves')}</Key>
+        <Key mark={<span className="h-2 w-1.5 rounded-mark bg-zinc-300 dark:bg-zinc-700" />}>{t('stats.solves')}</Key>
       </div>
     </div>
   );
@@ -298,7 +298,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
                   return (
                     <button key={d} type="button" aria-label={label} title={label} aria-pressed={picked === key}
                       onClick={() => { selectionHaptic(); setPicked(picked === key ? null : key); }}
-                      className={`rounded-[2px] ${SHADE[level(total(c))]} ${picked === key ? 'outline-2 outline-offset-1 outline-zinc-700 dark:outline-zinc-200' : ''} focus-visible:outline-2 focus-visible:outline-emerald-600`}
+                      className={`rounded-mark ${SHADE[level(total(c))]} ${picked === key ? 'outline-2 outline-offset-1 outline-zinc-700 dark:outline-zinc-200' : ''} focus-visible:outline-2 focus-visible:outline-emerald-600`}
                       style={{ width: cell, height: cell }} />
                   );
                 })}
@@ -315,7 +315,7 @@ export function ActivityGrid({ days, today }: { days: ReadonlyMap<string, DayCou
         </span>
         <span className="flex items-center gap-1">
           {t('stats.activity.less')}
-          {SHADE.map((shade, i) => <span key={i} aria-hidden className={`rounded-[2px] ${shade}`} style={{ width: CELL - 1, height: CELL - 1 }} />)}
+          {SHADE.map((shade, i) => <span key={i} aria-hidden className={`rounded-mark ${shade}`} style={{ width: CELL - 1, height: CELL - 1 }} />)}
           {t('stats.activity.more')}
         </span>
       </div>

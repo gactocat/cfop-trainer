@@ -268,7 +268,7 @@
 /*
  * A drill's guide band (DrillGuide) at the top of a SolveFrame's head: the
  * cube gives up the band's room and the gap under it (--guide-room: two
- * lines on a phone, one from sm), so the frame stays as tall as the room
+ * lines on a phone, one from sm, a row's height), so the frame stays as tall as the room
  * under the header. On a large window the drills add it to --solve-room.
  */
 [data-solve-guided] {
@@ -277,7 +277,7 @@
 }
 @media (min-width: 40rem) {
   [data-solve-guided] {
-    --guide-room: calc(3.75rem + 2px);
+    --guide-room: calc(var(--spacing-row) + 0.75rem + 2px);
     --solve-cube-phone: max(9rem, min(calc(var(--solve-page-room) - 19rem - 2px - var(--guide-room)), calc((min(100vw - 2rem, 48rem) - 2px) / 1.16)));
   }
 }
@@ -346,6 +346,25 @@ main:has([data-ui="SolveFrame"]) {
   --text-hero--line-height: calc(4 / 3);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* Corners, by what they are on. In doubt, ask in this order: is it a tag, a
+     bar or a round button? rounded-full. Is it drawn smaller than a finger (a
+     chart's bar, a box to tick, a colour beside words)? rounded-mark. Does it
+     hold other things (a card, also one pressed as a whole, a panel, a dialog,
+     a menu, a picture)? rounded-surface. None of these: it is pressed or typed
+     into? rounded-control. */
+  --radius-mark: 0.1875rem;
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
+  /* Heights of what is pressed or typed into. Does it take the whole
+     width of a line (a row of a list, a choice stacked over others, a form's
+     box, a quiz's answers; a result's round play too)? h-row / min-h-row (more
+     where what is in it needs it). Else, in a line with other things: h-control.
+     No other corner or height but those scripts/verify-shapes.mts lists. */
+  --spacing-control: 2rem;
+  --spacing-row: 2.75rem;
 }
 
 :root[data-theme="dark"] {

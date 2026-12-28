@@ -31,11 +31,11 @@ export function HeaderPageLink({ label, icon, href, lead, action, show = true }:
   const actions = useHeaderSlot(HEADER_ACTIONS_ID);
   const strip = useSideStrip();
   const link = show ? (
-    <Link href={href} aria-label={label} title={label} className={iconButtonClass('outline')}>
+    <Link href={href} aria-label={label} title={label} className={iconButtonClass('secondary')}>
       {icon}
     </Link>
   ) : show === null && (
-    <span aria-hidden className={`${iconButtonClass('outline')} invisible`}>{icon}</span>
+    <span aria-hidden className={`${iconButtonClass('secondary')} invisible`}>{icon}</span>
   );
   return (
     <>

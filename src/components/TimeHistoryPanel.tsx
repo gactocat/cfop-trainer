@@ -14,7 +14,7 @@ import type { Practice } from '@/types/practice';
 import { Figure, Figures } from './Figure';
 import { TimerBadge } from './SolveRecords';
 import { RecordsIcon } from './SolveRecordsButton';
-import { ChevronIcon, GUIDE, LoaderArea, Panel } from './ui';
+import { ChevronIcon, GUIDE, LoaderArea, Panel, RECORD_ROW } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 function formatRecordedAt(iso: string, intl: string): string {
@@ -87,7 +87,7 @@ export function TimeRow({ attempt, named, href, practice }: { attempt: CaseAttem
   const algorithm = named ? (aufDisplay === 'cube' ? record.algorithm : prefixAuf(record.auf, record.algorithm)) : null;
   return (
     <li data-ui="TimeRow">
-      <Link href={href} className="press-shrink -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
+      <Link href={href} className={`${RECORD_ROW} -mx-2 py-2`}>
         <span className="min-w-0 flex-1">
           <span className="block font-mono text-lead font-semibold tabular-nums text-body">{formatSeconds(time.seconds)}</span>
           {summary && <span className="block font-mono text-note text-faint">{summary}</span>}

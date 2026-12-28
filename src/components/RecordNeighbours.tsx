@@ -2,7 +2,7 @@
 
 import Link from '@/components/LocaleLink';
 import { useT } from '@/hooks/useT';
-import { NeighbourIcon } from './ui';
+import { NEIGHBOUR_LINK, NeighbourIcon } from './ui';
 
 /** A record beside the one shown: where it opens, its time with its unit ("12.345s") and when it was recorded. */
 export interface NeighbourRecord {
@@ -29,7 +29,7 @@ export function RecordNeighbours({ older, newer }: {
   const link = (record: NeighbourRecord, side: 'older' | 'newer') => (
     <Link href={record.href}
       aria-label={t(side === 'older' ? 'recordNav.older' : 'recordNav.newer', { time: record.time, when: record.when })}
-      className={`press-dim inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600 ${side === 'newer' ? 'flex-row-reverse text-right' : ''}`}>
+      className={`${NEIGHBOUR_LINK} ${side === 'newer' ? 'flex-row-reverse text-right' : ''}`}>
       <NeighbourIcon side={side === 'older' ? 'previous' : 'next'} />
       <span aria-hidden translate="no" className={`flex min-w-0 flex-col ${side === 'newer' ? 'items-end' : 'items-start'}`}>
         <span className="font-mono text-note leading-4 font-semibold tabular-nums text-body">{record.time}</span>

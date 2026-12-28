@@ -68,6 +68,7 @@ jobs:
       - run: node --import ./scripts/register-src-alias.mjs scripts/verify-catalog.mts
       - run: node scripts/verify-text-colours.mts
       - run: node scripts/verify-text-sizes.mts
+      - run: node scripts/verify-shapes.mts
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify the card images and their cube, the list pages', solve pages' headers, the service worker, a press as a move starts, the cubes' look, a replay's timeline, the flat cube without WebGL, where a hold starts the timer, the Stats page's records and cases, the one look of guiding text and labels on cases against the built app

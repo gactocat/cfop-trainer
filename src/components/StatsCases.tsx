@@ -135,7 +135,7 @@ function CaseSolves({ page }: { page: CaseSolvesPage }) {
             ))}
           </ol>
           {times.length > shown && (
-            <button type="button" className={`${buttonClass('secondary', 'sm')} mt-2`}
+            <button type="button" className={`${buttonClass('secondary')} mt-2`}
               onClick={() => { shownRows.set(key, shown + PAGE); setShown(shown + PAGE); }}>
               {t('solve.records.more', { count: Math.min(PAGE, times.length - shown) })}
             </button>

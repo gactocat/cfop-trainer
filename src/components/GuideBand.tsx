@@ -41,7 +41,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
   const summaryHidden = shown && !keepSummary ? 'sr-only' : '';
   return (
     <div data-ui={ui} data-phase={phase} aria-hidden={hidden || undefined} inert={hidden}
-      className={`w-full rounded-2xl border border-zinc-200 bg-surface-inset text-left dark:border-zinc-800 ${hidden ? 'invisible' : ''}`}>
+      className={`w-full rounded-surface border border-zinc-200 bg-surface-inset text-left dark:border-zinc-800 ${hidden ? 'invisible' : ''}`}>
       <button type="button" data-ui={`${ui}.toggle`} data-own-space aria-expanded={shown} aria-controls={body}
         onClick={(event) => {
           setOpen(!open);
@@ -49,7 +49,7 @@ export function GuideBand({ ui, title, summary, keepSummary = false, oneLine = f
           // A press by pointer leaves no focus behind, so Space goes on to a drill's timer as before.
           if (event.detail > 0) event.currentTarget.blur();
         }}
-        className={`flex w-full items-center gap-3 rounded-2xl px-3 text-left sm:px-4 ${oneLine ? 'h-12' : 'h-15 sm:h-12'}`}>
+        className={`flex w-full items-center gap-3 rounded-surface px-3 text-left sm:px-4 ${oneLine ? 'h-row' : 'h-15 sm:h-row'}`}>
         {oneLine ? (
           <span className="flex min-w-0 flex-1 items-center gap-2 text-read leading-5">
             <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-body">

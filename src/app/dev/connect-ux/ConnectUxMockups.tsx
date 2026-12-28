@@ -14,7 +14,7 @@ import {
 // ?os= (windows, android, mac) the guide's first tab.
 
 type Os = 'windows' | 'android' | 'mac';
-const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
+const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant);
 const NAME = 'GANi4_B5F0';
 const CHECK = <Icon className="size-3.5"><path d="M20 6 9 17l-5-5" /></Icon>;
 
@@ -173,7 +173,7 @@ function ProposalB({ resume }: { resume: boolean }) {
           <SettingRow label="自動で読む準備ができました" detail={<span className={`flex items-center gap-1 ${DONE_TEXT}`}>{CHECK}Chrome がキューブの MAC を読めます</span>} />
           <div className="flex flex-col items-center gap-3 px-4 py-5">
             <p className="text-center text-secondary">キューブを回して起こしてから、つないでください。</p>
-            <button type="button" className={buttonClass('primary', 'lg')}>{NAME} をつなぐ</button>
+            <button type="button" className={buttonClass('primary', 'row')}>{NAME} をつなぐ</button>
           </div>
         </SettingsGroup>
       </Dialog>
@@ -272,7 +272,7 @@ function Behind({ chip }: { chip: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-end gap-1">
-        <span className={`${buttonClass('secondary', 'sm')} gap-1.5`}>{chip}</span>
+        <span className={`${buttonClass('secondary')} gap-1.5`}>{chip}</span>
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ export function TryAgain({ mode, record, from = 'record' }: { mode: SolveMode; r
       onClick={() => {
         track('try_again', { mode, from });
         scrambleFeed(spec).give(record.scramble);
-      }} className={buttonClass('secondary', 'sm')}>
+      }} className={buttonClass('secondary')}>
       {t('solve.tryAgain')}
     </Link>
   );
@@ -59,7 +59,7 @@ function DeleteSolve({ mode, record, onDelete }: { mode: SolveMode; record: Solv
   return (
     <>
       <button data-ui="SolveRecordPage.delete" type="button" disabled={isSampleId(record.id)} onClick={() => setAsking(true)}
-        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass('ghost', false, 'sm')}>
+        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass()}>
         <DeleteIcon />
       </button>
       {asking && (
@@ -92,7 +92,7 @@ function RecordView({ mode, record, history, from, onDelete }: { mode: SolveMode
       scrambleAction={<TryAgain mode={mode} record={record} />}
       corner={(
         <div className="flex items-center gap-1">
-          <ShareButton record={record} size="sm" from="record" />
+          <ShareButton record={record} from="record" />
           <DeleteSolve mode={mode} record={record} onDelete={onDelete} />
         </div>
       )}

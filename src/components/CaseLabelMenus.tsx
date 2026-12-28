@@ -13,7 +13,7 @@ import { selectionHaptic } from '@/lib/haptics';
 import type { Practice } from '@/types/practice';
 import { CaseLabelDialog } from './CaseLabelDialog';
 import { CaseLabelMarks, LabelMark, privately, SelectedMark } from './CaseLabelMarks';
-import { buttonClass, Icon } from './ui';
+import { buttonClass, FLOATING, Icon } from './ui';
 
 const PlusIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="M12 5v14M5 12h14" /></Icon>;
 const DownIcon = ({ className = 'size-4' }: { className?: string }) => <Icon className={className}><path d="m6 9 6 6 6-6" /></Icon>;
@@ -22,7 +22,7 @@ const TagIcon = ({ className = 'size-4' }: { className?: string }) => (
   <Icon className={className}><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2.5 12.5v-10h10l8.1 8.1a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" /></Icon>
 );
 
-const ROW = 'flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-read hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 pointer-coarse:min-h-11 dark:hover:bg-zinc-800';
+const ROW = 'flex min-h-row w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-read hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800';
 const NAME = 'min-w-0 flex-1 break-words leading-5';
 const RULE = 'mx-2.5 my-1 h-px bg-zinc-200 dark:bg-zinc-800';
 
@@ -69,7 +69,7 @@ function useMenu() {
   };
   const menu = (label: string, name: string, children: ReactNode) => open && createPortal(
     <div ref={panel} role="dialog" aria-label={label} tabIndex={-1} data-ui={name} onKeyDown={onKeyDown} style={{ left: 0, top: 0, visibility: 'hidden' }}
-      className="fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1 text-body shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900">
+      className={`${FLOATING} fixed z-[70] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-1 text-body outline-none`}>
       {children}
     </div>,
     document.body,
@@ -84,7 +84,7 @@ function useMenu() {
 /** A box ticked or empty: a label's in its menu, a card's while a label's cases are chosen (CaseCard). */
 export function Tick({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center rounded border ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-400 dark:border-zinc-600'}`}>
+    <span aria-hidden className={`flex size-5 shrink-0 items-center justify-center rounded-mark border ${on ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-400 dark:border-zinc-600'}`}>
       {on && <Icon className="size-3.5"><path strokeWidth="3" d="M19 7 10 17l-5-5" /></Icon>}
     </span>
   );
@@ -140,7 +140,7 @@ export function CaseLabelButton({ practice, caseId, name }: { practice: Practice
   return (
     <>
       <button ref={button} type="button" data-ui="CaseLabelButton" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} {...privately(...its)}
-        aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : title} className={buttonClass('secondary', 'sm')}>
+        aria-label={its.length > 0 ? `${title}: ${its.map((label) => labelName(label, t)).join(', ')}` : title} className={buttonClass('secondary')}>
         {its.length > 0 ? <CaseLabelMarks labels={labels.labels} caseId={caseId} /> : <><TagIcon className="size-3.5" />{t('labels.title')}</>}
         <DownIcon className="-mr-1 size-3.5 text-faint" />
       </button>
@@ -190,7 +190,7 @@ export function ShowLabelMenu({ practice, total, picking }: { practice: Practice
   return (
     <>
       <button ref={button} type="button" data-ui="ShowLabelMenu.button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${title}, ${narrowed ? t('labels.count', { count, total }) : count}`} title={title} onClick={toggle} {...privately(chosen)}
-        className={`${buttonClass(narrowed ? 'narrowed' : 'secondary')} min-w-0 shrink! px-3!`}>
+        className={`${buttonClass(narrowed ? 'on' : 'secondary')} min-w-0 shrink!`}>
         {chosen ? <LabelMark look={chosen} /> : showsSelected ? <SelectedMark className={onButton} /> : <TagIcon className={`size-4 ${onButton}`} />}
         <span className="min-w-0 truncate">{now}</span>
         <span className={`shrink-0 text-note font-normal tabular-nums ${onButton}`}>{count}</span>

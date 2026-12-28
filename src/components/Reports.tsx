@@ -93,7 +93,7 @@ function LoadFailed({ retry }: { retry: () => void }) {
   return (
     <div role="alert">
       <p className="text-read text-secondary">{t('reports.loadFailed')}</p>
-      <button type="button" onClick={retry} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('reports.retry')}</button>
+      <button type="button" onClick={retry} className={`${buttonClass('secondary')} mt-2`}>{t('reports.retry')}</button>
     </div>
   );
 }
@@ -125,7 +125,7 @@ function DailyList() {
   return content;
 }
 
-const ROW_LINK = 'flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
+const ROW_LINK = 'flex min-h-row items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
 
 // Newest first, under the day each came out.
 function ReleaseList() {
@@ -238,13 +238,13 @@ function DayNav({ report }: { report: ReportDay }) {
   const formatDate = useReportDate();
   const link = (date: string | null, label: string, side: 'previous' | 'next') => (date ? (
     <Link href={reportDayHref(date)} replace data-ui={`Reports.${side}`} aria-label={`${label}: ${formatDate(date)}`}
-      className={`${buttonClass('secondary', 'sm')} gap-1`}>
+      className={`${buttonClass('secondary')} gap-1`}>
       {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
       {side === 'next' && <NeighbourIcon side={side} className="size-4" />}
     </Link>
   ) : (
-    <span aria-disabled className={`${buttonClass('secondary', 'sm')} pointer-events-none gap-1 opacity-40`}>
+    <span aria-disabled className={`${buttonClass('secondary')} pointer-events-none gap-1 opacity-40`}>
       {side === 'previous' && <NeighbourIcon side={side} className="size-4" />}
       {label}
       {side === 'next' && <NeighbourIcon side={side} className="size-4" />}

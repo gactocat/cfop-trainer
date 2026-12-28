@@ -32,7 +32,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
+import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, LinkChip, Loader, NextIcon, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
 import { useDevOnly } from './F2LLookaheadDrill';
@@ -196,7 +196,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
       <button type="button" onClick={goOn} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
     </StripPortal>
   ) : (
-    <button data-ui="TwoSideDrill.next" type="button" onClick={goOn} className={buttonClass('primary', 'sm')}>{nextLabel}</button>
+    <button data-ui="TwoSideDrill.next" type="button" onClick={goOn} className={buttonClass('primary')}>{nextLabel}</button>
   ));
 
   if (way === 'cube') {
@@ -214,7 +214,7 @@ function TwoSideScreens({ named: given }: { named: PllId[] | null }) {
       <div className="flex w-full items-center justify-between">
         {progress}
         <button type="button" disabled={phase !== 'question'} onClick={(event) => record(null, answeredIn(pressMoment(event.nativeEvent)))}
-          className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>
+          className={buttonClass('plain')}>{t('drills.twoSide.skip')}</button>
       </div>
       <div data-ui="TwoSideDrill.cube" className="size-56 sm:size-64">
         {look && (
@@ -255,10 +255,7 @@ function Answers({ look, answer, disabled, onAnswer }: { look: TwoSideCase | nul
             return (
               <button key={id} type="button" translate="no" disabled={disabled}
                 onClick={(event) => { selectionHaptic(); onAnswer(id, pressMoment(event.nativeEvent)); }}
-                className={`h-11 w-[calc((100%-1.875rem)/6)] rounded-lg border font-mono text-read font-semibold transition-colors disabled:cursor-default ${right
-                  ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
-                  : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
-                    : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`}>
+                className={`${answerClass(right ? 'right' : picked ? 'wrong' : null)} w-[calc((100%-1.875rem)/6)] font-mono`}>
                 {id}
               </button>
             );
@@ -384,7 +381,7 @@ function CubeQuestion({ look, answer, active, progress, onSkip, onTurned, next }
       className="large:[--solve-room:13rem] large:[--solve-tail:2.25rem]"
       head={(
         <ScrambleHead
-          toolbar={!answer && <button type="button" onClick={(event) => onSkip(pressMoment(event.nativeEvent))} className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>}
+          toolbar={!answer && <button type="button" onClick={(event) => onSkip(pressMoment(event.nativeEvent))} className={buttonClass('plain')}>{t('drills.twoSide.skip')}</button>}
           lead={progress}
           action={<CubeConnection />}
           scramble={setup}
@@ -440,7 +437,7 @@ export function CaseRow({ label, children }: { label: string; children: ReactNod
   return (
     <div className="flex w-full flex-col items-center gap-1.5">
       <span className="text-note font-medium text-faint">{label}</span>
-      <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
+      <div className="flex flex-wrap justify-center gap-1.5 pointer-coarse:gap-x-5 pointer-coarse:gap-y-[26px]">{children}</div>
     </div>
   );
 }

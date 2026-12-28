@@ -61,7 +61,7 @@ function PhoneFrame({ id }: { id: PartId }) {
   const say = useSay();
   return (
     <iframe src={`/components?only=${id}&theme=${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}`} title={say([`${partOf(id).name[0]}（スマホ幅）`, `${partOf(id).name[1]} at a phone's width`])}
-      style={{ width: PHONE, height: 320 }} className="max-w-full rounded-xl border border-zinc-300 dark:border-zinc-700" />
+      style={{ width: PHONE, height: 320 }} className="max-w-full rounded-surface border border-zinc-300 dark:border-zinc-700" />
   );
 }
 
@@ -82,7 +82,7 @@ function Part({ id, shown, alone = false }: { id: PartId; shown: boolean; alone?
           </div>
           <span className="flex shrink-0 items-center gap-1">
             {!alone && !isNativeApp() && (
-              <button type="button" data-ui="Catalog.phone" aria-pressed={phone.on} onClick={phone.toggle} className={`${buttonClass(phone.on ? 'pressed' : 'secondary', 'sm')}`}>{say(['スマホ幅', 'Phone width'])}</button>
+              <button type="button" data-ui="Catalog.phone" aria-pressed={phone.on} onClick={phone.toggle} className={`${buttonClass(phone.on ? 'on' : 'secondary')}`}>{say(['スマホ幅', 'Phone width'])}</button>
             )}
             <CopyButton text={fullName(id)} label={say([`${part.name[0]} の名前をコピー`, `Copy the name of ${part.name[1]}`])} />
           </span>
@@ -164,7 +164,7 @@ function Everything() {
             <Segmented className="ml-auto" label={say(['テーマ', 'Theme'])} value={theme} onChange={setTheme} options={[{ value: 'light', label: say(['ライト', 'Light']) }, { value: 'dark', label: say(['ダーク', 'Dark']) }]} />
           </div>
           <nav aria-label={say(['分類', 'Groups'])} data-ui="Catalog.groups" className="flex flex-wrap gap-2">
-            {groups.map(({ group }) => <a key={group} href={`#group-${group}`} className={buttonClass('secondary', 'sm')}>{say(GROUPS[group])}</a>)}
+            {groups.map(({ group }) => <a key={group} href={`#group-${group}`} className={buttonClass('secondary')}>{say(GROUPS[group])}</a>)}
           </nav>
         </div>
         {found.size === 0 && <p className={`py-6 text-center ${GUIDE}`}>{say(['見つかりません。別の言葉で探してください。', 'Nothing found. Try another word.'])}</p>}

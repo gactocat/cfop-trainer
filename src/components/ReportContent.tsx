@@ -11,7 +11,7 @@ import { AppModal } from './AppModal';
 import { SearchTargetsSection } from './ReportSearch';
 import { SmartCubeSection } from './ReportSmartCube';
 import { BreakdownBars, Change, FunnelBands, MiniBars, Sparkline, TrendChart, useFigure, useShortDate } from './ReportCharts';
-import { CARD, ChevronIcon, Icon, LINK, Panel } from './ui';
+import { CARD, ChevronIcon, Icon, LINK, Panel, STATUS_TAG } from './ui';
 
 // A report and a release page drawn from their data (version 2,
 // docs/reports.md) with the app's own panels, figures and charts, in its
@@ -38,7 +38,7 @@ const STATUS_LOOK: Record<Verdict, string> = {
 export function VerdictLabel({ status }: { status: Verdict }) {
   const { t } = useT();
   return (
-    <span data-ui="Reports.status" className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-note font-medium leading-none ${STATUS_LOOK[status]}`}>
+    <span data-ui="Reports.status" className={`${STATUS_TAG} ${STATUS_LOOK[status]}`}>
       {t(`reports.status.${status}` as MessageKey)}
     </span>
   );
@@ -184,7 +184,7 @@ function ExactTable({ metrics }: { metrics: ReportMetric[] }) {
   const cell = 'px-2 py-1.5 text-right font-mono text-note tabular-nums';
   return (
     <details data-ui="Reports.exactTable" className="group mt-3">
-      <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 text-read font-medium ${MUTED}`}>
+      <summary className={`press-dim inline-flex pointer-coarse:min-h-row cursor-pointer list-none items-center gap-1 text-read font-medium ${MUTED}`}>
         <ChevronIcon className="size-3.5 transition-transform group-open:rotate-90" />
         {t('reports.exactTable')}
       </summary>
@@ -250,7 +250,7 @@ function Effects({ content, linked }: { content: ReportContent; linked: string[]
               </p>
             )}
             {(effect.before || effect.after) && (
-              <div className="mt-2.5 grid grid-cols-2 gap-3 rounded-lg bg-surface-inset px-3 py-2">
+              <div className="mt-2.5 grid grid-cols-2 gap-3 rounded-surface bg-surface-inset px-3 py-2">
                 <Labelled label={t('reports.before')}>{effect.before || '–'}</Labelled>
                 <Labelled label={t('reports.after')}>{effect.after || '–'}</Labelled>
               </div>
@@ -283,7 +283,7 @@ export function Proposals({ proposals }: { proposals: ReportProposal[] }) {
                   {proposal.text.why && <Labelled label={t('reports.why')}>{proposal.text.why}</Labelled>}
                   {proposal.text.what && <Labelled label={t('reports.what')}>{proposal.text.what}</Labelled>}
                   {proposal.text.note && (
-                    <p className="rounded-lg bg-surface-inset px-3 py-2 text-read leading-relaxed text-secondary">
+                    <p className="rounded-surface bg-surface-inset px-3 py-2 text-read leading-relaxed text-secondary">
                       <span className="font-medium">{t('reports.later')}</span> {proposal.text.note}
                     </p>
                   )}
@@ -302,7 +302,7 @@ function Notes({ notes }: { notes: string[] }) {
   if (notes.length === 0) return null;
   return (
     <details data-ui="Reports.notes" className="group px-1">
-      <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 text-read font-medium ${MUTED}`}>
+      <summary className={`press-dim inline-flex pointer-coarse:min-h-row cursor-pointer list-none items-center gap-1 text-read font-medium ${MUTED}`}>
         <ChevronIcon className="size-3.5 transition-transform group-open:rotate-90" />
         {t('reports.notes')}
       </summary>
@@ -369,13 +369,13 @@ function ReleaseFigure({ image }: { image: ReleaseImage }) {
     <figure data-ui="Reports.releaseImage" className="min-w-0">
       {shown?.url ? (
         <button type="button" onClick={() => setOpen(true)} aria-label={`${t('reports.enlarge')}: ${alt}`}
-          className="press-shrink block w-full overflow-hidden rounded-lg border border-zinc-200 bg-surface-inset dark:border-zinc-800">
+          className="press-shrink block w-full overflow-hidden rounded-surface border border-zinc-200 bg-surface-inset dark:border-zinc-800">
           {/* A blob URL from the route, which next/image cannot load. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={shown.url} alt={alt} className="mx-auto block max-h-[28rem] w-auto max-w-full object-contain" />
         </button>
       ) : (
-        <div className="flex h-48 items-center justify-center rounded-lg border border-zinc-200 bg-surface-inset text-read text-secondary dark:border-zinc-800">
+        <div className="flex h-48 items-center justify-center rounded-surface border border-zinc-200 bg-surface-inset text-read text-secondary dark:border-zinc-800">
           {shown?.failed ? t('reports.imageFailed') : <LoaderAreaDot />}
         </div>
       )}
@@ -456,7 +456,7 @@ function Effect({ release, effect }: { release: ReleaseDetail; effect: ReleaseEf
         <Panel title="Verdict" icon={VERDICT_ICON}>
           <div data-ui="Reports.effectVerdict" className={`${CARD} space-y-2.5 px-4 py-3`}>
             {(effect.before || effect.after) && (
-              <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-inset px-3 py-2">
+              <div className="grid grid-cols-2 gap-3 rounded-surface bg-surface-inset px-3 py-2">
                 <Labelled label={t('reports.before')}>{effect.before || '–'}</Labelled>
                 <Labelled label={t('reports.after')}>{effect.after || '–'}</Labelled>
               </div>

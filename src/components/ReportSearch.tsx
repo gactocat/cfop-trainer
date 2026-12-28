@@ -3,7 +3,7 @@
 import { useT } from '@/hooks/useT';
 import type { SearchTargets, SearchTerm } from '@/lib/reports/report-content';
 import { ACCENT_BG, Change, useFigure, useShortDate } from './ReportCharts';
-import { CARD, Icon, Panel } from './ui';
+import { CARD, Icon, Panel, STATUS_TAG } from './ui';
 
 // A day's target search words (docs/reports.md, `search_targets`): a row of
 // one card per language, with a segment per word (filled once it is shown in
@@ -65,7 +65,7 @@ function TermRow({ term, lang }: { term: SearchTerm; lang?: string }) {
       <span className="text-right font-mono text-note">
         {/* From nothing the change is the impressions again: that it is new says more. */}
         {term.prev === 0 ? (
-          <span title={t('reports.search.newDetail')} className="inline-flex h-[18px] items-center whitespace-nowrap rounded bg-emerald-100 px-1.5 font-sans text-note font-medium leading-none text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+          <span title={t('reports.search.newDetail')} className={`${STATUS_TAG} bg-emerald-100 font-sans text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200`}>
             {t('reports.search.new')}
           </span>
         ) : <Change value={term.impressions} from={term.prev} unit={times} better="up" />}
@@ -84,7 +84,7 @@ function Group({ group }: { group: SearchTargets['groups'][number] }) {
       <div className="flex items-center gap-2.5 lg:flex-col lg:items-start lg:gap-1.5 lg:pt-1.5">
         <h3 className="text-read font-semibold leading-snug">{group.label}</h3>
         <span role="img" aria-label={t('reports.search.shown', { shown: shown.length, total: group.terms.length })} className="flex flex-wrap gap-0.5">
-          {group.terms.map((term, i) => <span key={i} title={term.term} className={`h-2 w-3 rounded-sm ${isShown(term) ? ACCENT_BG : 'bg-zinc-200 dark:bg-zinc-800'}`} />)}
+          {group.terms.map((term, i) => <span key={i} title={term.term} className={`h-2 w-3 rounded-mark ${isShown(term) ? ACCENT_BG : 'bg-zinc-200 dark:bg-zinc-800'}`} />)}
         </span>
       </div>
       <div className="min-w-0">

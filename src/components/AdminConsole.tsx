@@ -1,6 +1,5 @@
 'use client';
 
-import Link from '@/components/LocaleLink';
 import { useRouter } from '@/hooks/useAppNavigation';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useDevMode } from '@/hooks/useDevMode';
@@ -15,8 +14,9 @@ import {
 import { disconnect } from '@/lib/smart-cube-store';
 import { connectTestCube } from '@/lib/test-cube-store';
 import { AppModal } from './AppModal';
+import { DialogRow } from './HomeSettings';
 import { SampleIcon } from './SampleSwitch';
-import { BusyLabel, buttonClass, ChevronIcon, ERROR_TEXT, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
+import { BusyLabel, buttonClass, ERROR_TEXT, Icon, Select, SettingRow, SettingsGroup, Slider, StopwatchIcon, Switch } from './ui';
 
 // The admin console (/console), for the accounts the database lists as
 // developers only (others are sent to the top page): the app's developer
@@ -46,8 +46,6 @@ const REPORTS_ICON = <Icon><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-6" />
 // The reports are read through the website's server; the iOS app has none, so it does not show them.
 const SHOW_REPORTS = process.env.NEXT_PUBLIC_NATIVE_APP !== '1';
 const RESET_ICON = <Icon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></Icon>;
-// A link row's icon, drawn as SettingRow and DialogRow draw theirs.
-const rowIcon = (icon: ReactNode) => <span className="shrink-0 text-faint">{icon}</span>;
 
 // Reset everything (reset-everything.ts): signed in, the account's solves and
 // document are deleted and it is signed out; everything on this device goes.
@@ -74,7 +72,7 @@ function ResetEverything() {
   };
   return (
     <SettingRow icon={RESET_ICON} label={t('devMode.reset')} info="dev.reset">
-      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger', 'sm')} onClick={() => { setFailed(false); setAsking(true); }}>
+      <button type="button" data-ui="DevModeSettings.reset" className={buttonClass('danger')} onClick={() => { setFailed(false); setAsking(true); }}>
         {t('devMode.reset.action')}
       </button>
       {asking && (
@@ -152,59 +150,27 @@ function DevModeSettings() {
       <SettingRow icon={DEV_MODE_ICON} label={t('devMode.title')}>
         {(labelId) => <Switch checked={enabled} onChange={setEnabled} labelledBy={labelId} />}
       </SettingRow>
-      <Link href="/dev-notes" data-ui="DevModeSettings.notes"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(DEV_NOTES_ICON)}
-        <span className="min-w-0 flex-1 text-read font-medium">{t('devNotes.title')}</span>
-        <OpenCount count={open.notes} />
-        <ChevronIcon className="size-4 text-faint" />
-      </Link>
-      <Link href="/inquiries" data-ui="DevModeSettings.inquiries"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(INQUIRIES_ICON)}
-        <span className="min-w-0 flex-1 text-read font-medium">{t('devInquiries.title')}</span>
-        <OpenCount count={open.inquiries} />
-        <ChevronIcon className="size-4 text-faint" />
-      </Link>
+      <DialogRow ui="DevModeSettings.notes" icon={DEV_NOTES_ICON} label="devNotes.title" href="/dev-notes" trailing={<OpenCount count={open.notes} />} />
+      <DialogRow ui="DevModeSettings.inquiries" icon={INQUIRIES_ICON} label="devInquiries.title" href="/inquiries" trailing={<OpenCount count={open.inquiries} />} />
       {SHOW_REPORTS && (
-        <Link href="/reports" data-ui="DevModeSettings.reports"
-          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-          {rowIcon(REPORTS_ICON)}
-          <span className="min-w-0 flex-1 text-read font-medium">{t('reports.title')}</span>
-          <ChevronIcon className="size-4 text-faint" />
-        </Link>
+        <DialogRow ui="DevModeSettings.reports" icon={REPORTS_ICON} label="reports.title" href="/reports" />
       )}
-      <Link href="/help-texts" data-ui="DevModeSettings.helpTexts"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(HELP_TEXTS_ICON)}
-        <span className="min-w-0 flex-1 text-read font-medium">{t('helpTexts.title')}</span>
-        <ChevronIcon className="size-4 text-faint" />
-      </Link>
-      <Link href="/components" data-ui="DevModeSettings.catalog"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        {rowIcon(CATALOG_ICON)}
-        <span className="min-w-0 flex-1 text-read font-medium">{t('catalog.title')}</span>
-        <ChevronIcon className="size-4 text-faint" />
-      </Link>
+      <DialogRow ui="DevModeSettings.helpTexts" icon={HELP_TEXTS_ICON} label="helpTexts.title" href="/help-texts" />
+      <DialogRow ui="DevModeSettings.catalog" icon={CATALOG_ICON} label="catalog.title" href="/components" />
       {enabled && (
-        <Link href="/cube-monitor" data-ui="DevModeSettings.cubeMonitor"
-          className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-          {rowIcon(CUBE_MONITOR_ICON)}
-          <span className="min-w-0 flex-1 text-read font-medium">{t('cubeMonitor.title')}</span>
-          <ChevronIcon className="size-4 text-faint" />
-        </Link>
+        <DialogRow ui="DevModeSettings.cubeMonitor" icon={CUBE_MONITOR_ICON} label="cubeMonitor.title" href="/cube-monitor" />
       )}
       {enabled && (
         <SettingRow icon={DEV_CUBE_ICON} label={t('smartCube.test.title')} info="dev.testCube">
           {devCube
-            ? <button type="button" className={buttonClass('secondary', 'sm')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
-            : <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
+            ? <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
+            : <button type="button" className={buttonClass('secondary')} onClick={() => void connectTestCube()}>{t('practice.cube.connectShort')}</button>}
         </SettingRow>
       )}
       {enabled && (
         <SettingRow icon={<StopwatchIcon />} label={t('devMode.timeScale')} info="dev.timeScale">
           {(labelId) => (
-            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1">
+            <span data-ui="DevModeSettings.timeScale" className="flex flex-col items-end gap-1 pointer-coarse:gap-3">
               {(['recog', 'exec'] as const).map((part) => (
                 <span key={part} className="flex items-center gap-2">
                   <span id={`${labelId}-${part}`} className="w-11 text-note font-medium text-faint">
@@ -301,12 +267,12 @@ function ServiceLinks() {
   return (
     <SettingsGroup className="overflow-hidden">
       {SERVICES.map((service) => (
-        <div key={service.name} data-ui="AdminConsole.service" className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+        <div key={service.name} data-ui="AdminConsole.service" className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
           <span lang="en" className="mr-auto text-read font-medium">{service.name}</span>
           <span className="ml-auto flex gap-1">
             {service.links.map((link) => (
               <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" data-ui="AdminConsole.serviceLink"
-                className={`${buttonClass('secondary', 'sm')} gap-1! px-2!`}>
+                className={`${buttonClass('secondary')}`}>
                 {t(link.label)}
                 <span className="text-faint">{EXTERNAL_ICON}</span>
               </a>

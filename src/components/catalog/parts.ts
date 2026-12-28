@@ -119,18 +119,19 @@ export const PARTS = {
   },
   corner: {
     group: 'basics', name: ['角丸', 'Corner'],
-    code: ['rounded-*'], file: 'src/app/globals.css',
-    use: ['面が大きいほど丸い。', 'The larger the surface, the rounder.'],
+    code: ['rounded-mark', 'rounded-control', 'rounded-surface', 'rounded-full'], file: 'src/app/globals.css',
+    use: ['角の丸みと、その役割。', 'How round a corner is, and what each is for.'],
+    rule: ['丸みは 3 つと、丸。迷ったら順に: 1. 札・帯・丸いボタンか → 丸。2. 指より小さく描く印か（グラフの棒・チェックの箱・言葉のそばの色） → 印。3. ほかの物を入れる面か（まるごと押せるカード・パネル・ダイアログ・メニュー・図も） → 面。4. どれでもない（押す物・打ち込む物） → 押す。例外は、切り替えの中の選択肢（外側の溝より 2 px 内側なので 2 px 小さい）と、キューブの絵のステッカー。', 'Three, and round. In doubt, ask in order: 1. A tag, a bar or a round button? Round. 2. Drawn smaller than a finger (a chart’s bar, a tick box, a colour beside words)? Mark. 3. Does it hold other things (also a card pressed as a whole, a panel, a dialog, a menu, a picture)? Surface. 4. None of these (pressed or typed into)? Press. Exceptions: a segmented choice’s options (2 px inside their track, so 2 px less), and a drawn cube’s stickers.'],
     where: ['home', 'solve'],
-    variants: { rounded: '札（4 px）', 'rounded-md': 'ボタン・入力欄（6 px）', 'rounded-lg': '切り替え・吹き出し（8 px）', 'rounded-xl': 'カード・メニュー（12 px）', 'rounded-2xl': 'パネル（16 px）', 'rounded-full': '丸ボタン・帯' },
+    variants: { mark: '印（3 px）', control: '押す・打ち込む（8 px）', surface: '面（12 px）', full: '丸' },
   },
   height: {
     group: 'basics', name: ['高さ', 'Height'],
-    code: ['h-*'], file: UI,
-    use: ['1 行に並ぶ部品の高さ。', 'How tall the parts of a row are.'],
-    rule: ['指で押す所は見た目が低くても 44 px で受ける。', 'A finger’s press is taken over 44 px, however low the part is drawn.'],
+    code: ['h-control', 'h-row', 'min-h-row'], file: 'src/app/globals.css',
+    use: ['押す物と打ち込む物の高さと、その役割。', 'How tall what is pressed or typed into is, and what each is for.'],
+    rule: ['高さは 2 つ。迷ったら順に: 1. 行の幅いっぱいに使うか（一覧の行・縦に積む選択肢・フォームの入力欄・クイズの答え。結果の丸い再生も） → 行。中身が多ければ、そのぶん高くなる。2. それ以外（ほかの物と 1 行に並ぶ） → 並ぶ。指で押す所は、低く描いても 44 px で受ける。例外は、スイッチ（24 px）、押せる札とヒントの印（18 px）、iPhone Duo の横の帯（46 px）、電話での案内の帯（2 行）、トップの入口、文を書く欄。', 'Two. In doubt, ask in order: 1. Does it take the whole width of a line (a list’s row, choices stacked, a form’s box, a quiz’s answers; a result’s round play too)? Row, taller where what is in it needs it. 2. Else (in a line with other things)? In a line. A finger’s press is taken over 44 px, however low the part is drawn. Exceptions: the switch (24 px), a tag that is pressed and the hint mark (18 px), iPhone Duo’s side strip (46 px), the guide band on a phone (two lines), an entrance on the top page and a box for some lines of text.'],
     where: ['pll', 'solve'],
-    variants: { '18px': '札（18 px）', '28px': '小さいボタン（28 px）', '32px': 'ボタン・プルダウン（32 px）', '44px': '大きいボタン（44 px）', '56px': '設定の行（56 px）' },
+    variants: { control: '並ぶ（32 px）', row: '行（44 px 以上）' },
   },
   spacing: {
     group: 'basics', name: ['余白', 'Spacing'],
@@ -172,20 +173,21 @@ export const PARTS = {
   button: {
     group: 'controls', name: ['ボタン', 'Button'],
     code: ['buttonClass'], file: UI,
-    use: ['言葉のあるボタン。主ボタンは 1 か所に 1 つ、並ぶ操作は副ボタン、行の中は枠なし。', 'A button with words: one primary per place, secondary beside it, ghost within a row.'],
-    rule: ['緑の塗りは主ボタンだけ。', 'The green fill is the primary button’s alone.'],
+    use: ['言葉のあるボタン。種類は 4 つ。', 'A button with words, of four kinds.'],
+    rule: ['迷ったら順に: 1. 消すか、取り返しのつかない形で終えるか → 削除。2. ここですることか（1 か所に 1 つ。緑の塗りはこれだけ） → 主。3. 枠があるとうるさいか（行やカードの隅でほかの操作と並ぶ） → 枠なし。4. どれでもない → 副。「オン」は種類ではなく、押した効き目が続いている間の姿で、どのボタンも同じ（灰色の面に太い枠）。Google と Apple は各社の決まりの姿。', 'In doubt, ask in order: 1. Does it delete, or end something for good? Danger. 2. Is it the one thing to do here (one per place; the only green fill)? Primary. 3. Would a frame be noise (among others in a row, at a card’s corner)? Plain. 4. None of these? Secondary. On is no kind but how any of them looks while what it turned on is on (a grey fill, a thicker line). Google’s and Apple’s look as they ask.'],
     where: ['pll', 'solve', 'account'],
     variants: {
-      primary: '主ボタン', secondary: '副ボタン', ghost: '枠なし', ghostAccent: '枠なし（緑）', ghostDanger: '枠なし（削除）', danger: '削除', pressed: '押したまま', narrowed: '絞り込み中', google: 'Google', apple: 'Apple',
-      sm: '小（28 px）', lg: '大（44 px）', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
+      primary: '主', secondary: '副', plain: '枠なし', danger: '削除', on: 'オン', 'on-words': 'オン（絞り込み中）', google: 'Google', apple: 'Apple',
+      row: '行の高さ', icon: 'アイコン付き', disabled: '押せない', busy: '処理中', long: '長い文字',
     },
   },
   'icon-button': {
     group: 'controls', name: ['アイコンボタン', 'Icon button'],
     code: ['iconButtonClass'], file: UI,
-    use: ['絵だけのボタン。ヘッダーや単独では枠あり、行やカードの中では枠なし。', 'A button that is only an icon: outlined in the header or alone, ghost within a row or card.'],
+    use: ['絵だけのボタン。種類と高さはボタンと同じ。', 'A button that is only an icon; its kinds and height are a button’s.'],
+    rule: ['ヘッダーや単独では副、行やカードの中では枠なし。', 'Secondary in the header or alone, plain within a row or card.'],
     where: ['pll', 'case', 'records'],
-    variants: { outline: '枠あり', ghost: '枠なし', ghostAccent: '枠なし（緑）', ghostStarred: '星付き', pressed: 'オン', sm: '小（28 px）', disabled: '押せない' },
+    variants: { secondary: '副', plain: '枠なし', starred: '星付き', on: 'オン', disabled: '押せない' },
   },
   'icon-group': {
     group: 'controls', name: ['アイコンの束', 'Icon group'],
@@ -200,7 +202,7 @@ export const PARTS = {
     use: ['文の中や設定の下で動く言葉。文の外ならボタンにする。', 'A word that acts in running text; outside it, use a button.'],
     rule: ['文中や末尾のリンクには下線を付ける。', 'A link in running text or at a page’s foot is underlined.'],
     where: ['support', 'contact'],
-    variants: { underlined: '下線あり', plain: '下線なし', disabled: '押せない' },
+    variants: { normal: '標準', disabled: '押せない' },
   },
   copy: {
     group: 'controls', name: ['コピー', 'Copy'],
@@ -250,10 +252,10 @@ export const PARTS = {
   },
   input: {
     group: 'controls', name: ['入力欄', 'Input'],
-    code: ['INPUT', 'INPUT_SM', 'TEXTAREA'], file: UI,
-    use: ['文字を打つ所。小は開発者の画面だけ。', 'Where words are typed; the small one is in developers’ screens only.'],
+    code: ['INPUT', 'INPUT_ROW', 'TEXTAREA'], file: UI,
+    use: ['文字を打つ所。ボタンと同じ高さと角丸。', 'Where words are typed, a button’s height and corner.'],
     where: ['account', 'contact', 'case'],
-    variants: { empty: '空', filled: '入力済み', disabled: '押せない', small: '小', textarea: '複数行' },
+    variants: { empty: '空', filled: '入力済み', disabled: '押せない', row: '行の幅いっぱい（フォーム）', textarea: '複数行' },
     wide: ['textarea'],
   },
   'label-menu': {
@@ -311,7 +313,7 @@ export const PARTS = {
     code: ['ShareButton', 'PracticeShareButton'], ui: ['SolveShare.button'], file: 'src/components/SolveShare.tsx',
     use: ['結果の画像とリンクを共有する。', 'Shares a result’s image and link.'],
     where: ['solve', 'random'],
-    variants: { normal: '標準', sm: '小' },
+    variants: { normal: '標準' },
   },
   'cube-connection': {
     group: 'controls', name: ['キューブの接続', 'Cube connection'],
@@ -450,7 +452,7 @@ export const PARTS = {
   },
   chip: {
     group: 'words', name: ['札', 'Chip'],
-    code: ['MarkChip', 'LinkChip', 'Chip'], ui: ['MarkChip', 'LinkChip', 'Chip'], file: UI,
+    code: ['MarkChip', 'LinkChip', 'STATUS_TAG'], ui: ['MarkChip', 'LinkChip'], file: UI,
     use: ['短い名前。押すと移る札は実線と矢印、押せない札は破線。', 'A short name: a solid outline and a chevron where it leads to a page, dashed where it is not pressed.'],
     rule: ['押せるかどうかは形で示す。', 'What can be pressed is told by its shape.'],
     where: ['solve', 'stats', 'case'],
@@ -715,6 +717,12 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   TOUCH_TARGET: 'how far around a control a finger is taken, not seen; the rule is in height',
   TOUCH_AFTER_GAP: 'as TOUCH_TARGET, for a control beside another',
   TOUCH_BEFORE_END: 'as TOUCH_TARGET, for a row’s last control',
+  // Classes a part shown elsewhere is made with.
+  FLOATING: 'the surface of what opens over the page: info’s open bubble has it',
+  PLAY_BUTTON: 'the round play button of steps',
+  RECORD_ROW: 'the row of record-row and of a session’s attempts',
+  NEIGHBOUR_LINK: 'the links of neighbours',
+  answerClass: 'a quiz’s answer, on the drills’ screens only; as tall as button’s row',
   // Whole screens, or most of one: their parts are the entries.
   SolveFrame: 'the frame of the timer’s and result’s whole screen',
   PracticeScreens: 'a random or a case’s practice, a whole screen',
@@ -733,7 +741,4 @@ export const NOT_SHOWN: Readonly<Record<string, string>> = {
   Change: 'a report’s own figure, on /reports only',
   BreakdownBars: 'a report’s own chart, on /reports only',
   FunnelBands: 'a report’s own chart, on /reports only',
-  // Not used by any screen.
-  Note: 'no screen uses it',
-  SaveIcon: 'no screen uses it',
 };

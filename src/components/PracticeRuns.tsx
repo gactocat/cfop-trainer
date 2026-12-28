@@ -111,7 +111,7 @@ function Band({ player, practice, scale, runs }: { player: Player; practice: Tra
       {layer(true)}
       {/* The keyboard's and a screen reader's slider; presses are the whole timeline's, whose moves are buttons. */}
       <span {...timelineSlider({ label: t('solve.steps.timeline'), at, from: scale.start, to: end, step: player.step, last: player.last, go: player.go })}
-        className="absolute -inset-x-1 h-4 rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600" style={{ top: BAND_TOP - 5 }} />
+        className="absolute -inset-x-1 h-4 rounded-control focus-visible:outline-2 focus-visible:outline-emerald-600" style={{ top: BAND_TOP - 5 }} />
       <span aria-hidden data-ui="PracticeResult.knob" className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-emerald-600 bg-white shadow-sm dark:bg-zinc-900"
         style={{ top: BAND_TOP + 3, left: `${share * 100}%`, opacity: knob ? 1 : 0, transition: `left ${ms}ms ${ease}, opacity 200ms` }} />
     </>

@@ -93,7 +93,7 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
         <dd className="break-all font-mono">{inquiry.user_id ?? <span className="font-sans text-faint">{t('devInquiries.guest')}</span>}</dd>
       </dl>
       <details className="mt-2">
-        <summary className="press-dim cursor-pointer text-read font-medium text-body">{t('devInquiries.context')}</summary>
+        <summary className="press-dim cursor-pointer pointer-coarse:py-3 text-read font-medium text-body">{t('devInquiries.context')}</summary>
         <div className="mt-1.5"><ContextList context={inquiry.context} /></div>
       </details>
       <label className="mt-3 block text-read font-medium text-body">{t('devInquiries.note')}
@@ -105,11 +105,11 @@ function InquiryRow({ inquiry, status, onMoved }: { inquiry: Inquiry; status: In
           {failed || noteState === 'failed' ? t('devInquiries.changeFailed') : noteState === 'saved' ? t('devInquiries.noteSaved') : ''}
         </span>
         {note.trim() !== savedNote && (
-          <button type="button" disabled={busy} onClick={() => void saveNote()} className={buttonClass('ghost', 'sm')}>{t('devInquiries.saveNote')}</button>
+          <button type="button" disabled={busy} onClick={() => void saveNote()} className={buttonClass('plain')}>{t('devInquiries.saveNote')}</button>
         )}
         <CopyButton text={inquiryText(inquiry)} label={t('devInquiries.copy')} />
-        {mailto && <a href={mailto} data-ui="DevInquiries.reply" className={buttonClass('ghost', 'sm')}>{t('devInquiries.reply')}</a>}
-        <button type="button" disabled={busy} onClick={() => void change()} className={buttonClass(status === 'open' ? 'ghostAccent' : 'ghost', 'sm')}>
+        {mailto && <a href={mailto} data-ui="DevInquiries.reply" className={buttonClass('plain')}>{t('devInquiries.reply')}</a>}
+        <button type="button" disabled={busy} onClick={() => void change()} className={buttonClass('plain')}>
           {t(status === 'open' ? 'devInquiries.markDone' : 'devInquiries.reopen')}
         </button>
       </div>
@@ -158,7 +158,7 @@ export function DevInquiries() {
       ) : loaded.inquiries === null ? (
         <div role="alert">
           <p className="text-read text-secondary">{t('devInquiries.loadFailed')}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devInquiries.retry')}</button>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-2`}>{t('devInquiries.retry')}</button>
         </div>
       ) : inquiries.length === 0 ? (
         <p className="text-read text-secondary">{t('devInquiries.empty')}</p>

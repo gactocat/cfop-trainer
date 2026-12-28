@@ -14,7 +14,7 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { formatStageTime } from '@/lib/solve/solve-stats';
 import { ColourUnderline } from './CubeColourMark';
 import { WASTED, Tokens } from './CubeSteps';
-import { Chip, DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
+import { DONE_TEXT, GOOD_TEXT, Icon, iconButtonClass, LinkChip, Loader, MarkChip, NOTICE_TEXT, Panel, PlayIcon, SLIP_TEXT, SlipIcon, StopIcon, TOUCH_TARGET } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import type { MarkedMoves } from '@/lib/smart-cube/slice-moves';
 import { recordLastLayer } from '@/lib/solve/stage-algorithm';
@@ -147,7 +147,7 @@ const NOTATION = `col-span-full pt-0.5 [contain:inline-size] font-mono text-note
  * past the row's foot into the next row. Muted as the row's other marks,
  * not green: on a result green says how a figure did, never what can be pressed.
  */
-const PLAY = `${iconButtonClass('ghost', false, 'sm')} relative z-[1] -my-1.5 -ml-1.5 pointer-coarse:after:bottom-0`;
+const PLAY = `${iconButtonClass()} relative z-[1] -my-2 -mr-1 -ml-1.5 pointer-coarse:after:bottom-0`;
 /** The stages table's parts, for a table laid out as this one (the Stats page's means). */
 export const STAGES_TABLE = { BOX, TABLE, ROW, HEAD, NAME, NAME_ROOM, TIME, NUM, LAST, MUTED, MOVES, NOTATION } as const;
 
@@ -293,7 +293,7 @@ function StageMoves({ notation, done, slips }: { notation: string; done: number 
 export function SlipMark() {
   return (
     <span data-ui="SolveStages.slip" role="img" aria-label={WASTED} title={WASTED}
-      className={`inline-flex h-[18px] shrink-0 items-center rounded px-1 bg-rose-600/10 dark:bg-rose-400/15 ${SLIP_TEXT}`}>
+      className={`inline-flex h-[18px] shrink-0 items-center rounded-full px-1 bg-rose-600/10 dark:bg-rose-400/15 ${SLIP_TEXT}`}>
       <SlipIcon className="size-3" />
     </span>
   );
@@ -337,7 +337,7 @@ export function HintMark({ fewer, waiting, label, onClick }: { fewer: number | n
   const state = waiting || fewer === null ? 'unknown' : fewer > 0 ? 'hint' : 'done';
   return (
     <button type="button" data-ui="SolveStages.hint" data-state={waiting ? 'waiting' : state} onClick={onClick} aria-label={label} title={label} aria-busy={waiting || undefined}
-      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded px-1 font-mono text-note font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
+      className={`${TOUCH_TARGET} z-[1] inline-flex h-[18px] min-w-9 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 font-mono text-note font-semibold leading-none tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${HINT_TONE[state]}`}>
       {waiting ? <Loader className="size-3" /> : state === 'done' ? CHECK_ICON : <Bulb filled={state === 'hint'} />}
       {!waiting && state === 'hint' && <span>{fewer}</span>}
     </button>
@@ -526,7 +526,7 @@ export function SolveStages({ record, current = null, onPick, playing = null, on
                   {stage.skipped ? (
                     // One chip where the figures start, in place of them all.
                     <span role="cell" aria-colspan={5} className="col-span-5 flex">
-                      <Chip className="border-dashed">{t('solve.stage.skip')}</Chip>
+                      <MarkChip>{t('solve.stage.skip')}</MarkChip>
                     </span>
                   ) : (
                     <>

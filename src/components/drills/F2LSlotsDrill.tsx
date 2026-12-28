@@ -254,7 +254,7 @@ function TargetLead({ planned, progress }: { planned: Planned; progress: ReactNo
     <span data-ui="SlotsDrill.target" data-place={planned.place} className="flex items-center gap-2">
       {progress}
       <span translate="no" className="font-mono text-note font-semibold text-body">{caseName(planned.caseId)}</span>
-      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-note font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
+      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-note font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">{place(planned.place)}</span>
     </span>
   );
 }
@@ -365,7 +365,7 @@ function CubeAttempt({ planned, progress, onDone }: { planned: Planned; progress
         />
       )}
       tail={screen?.phase === 'running' ? (
-        <button type="button" onClick={cubeSolve.restart} className={buttonClass('secondary', 'sm')}>{t('drills.restart')}</button>
+        <button type="button" onClick={cubeSolve.restart} className={buttonClass('secondary')}>{t('drills.restart')}</button>
       ) : null}
     />
   );

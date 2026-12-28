@@ -13,7 +13,7 @@ import { COMMENT_MAX, saveDevNote } from '@/lib/dev-mode/dev-notes';
 import { elementTarget } from '@/lib/dev-mode/note-target';
 import { isNativeApp } from '@/lib/native';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, TEXTAREA } from './ui';
+import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, FLOATING, TEXTAREA } from './ui';
 
 // Developer mode's list of help texts (/help-texts): every (i) in the app,
 // from i18n/help.ts, with where it is and its text in each language as the
@@ -76,8 +76,8 @@ function RequestForm({ id, onSaved, onCancel }: { id: HelpId; onSaved: () => voi
         aria-label={t('helpTexts.instruction')} placeholder={t('helpTexts.instruction')} autoFocus className={TEXTAREA} />
       <div className="flex items-center justify-end gap-2">
         <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
-        <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('ghost', 'sm')}>{t('common.cancel')}</button>
-        <button type="submit" disabled={saving || !comment.trim()} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
+        <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('plain')}>{t('common.cancel')}</button>
+        <button type="submit" disabled={saving || !comment.trim()} className={buttonClass('primary')}>{t('common.save')}</button>
       </div>
     </form>
   );
@@ -98,7 +98,7 @@ function Entry({ id }: { id: HelpId }) {
         {!requesting && (
           <span className="flex shrink-0 items-center gap-2">
             <span role="status" className={`text-read ${DONE_TEXT}`}>{saved ? t('helpTexts.saved') : ''}</span>
-            <button type="button" onClick={() => { setRequesting(true); setSaved(false); }} className={buttonClass('secondary', 'sm')}>
+            <button type="button" onClick={() => { setRequesting(true); setSaved(false); }} className={buttonClass('secondary')}>
               {t('helpTexts.request')}
             </button>
           </span>
@@ -108,16 +108,16 @@ function Entry({ id }: { id: HelpId }) {
         {LOCALES.map((locale) => (
           <div key={locale} lang={locale} className="min-w-0">
             <p className="mb-1 text-note font-medium text-faint">{LOCALE_LABELS[locale]}</p>
-            <div className={`${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
+            <div className={`${FLOATING} ${HELP_BUBBLE} max-w-[22rem] shadow-none`}>
               <HelpBody text={helpText(makeTranslator(locale).t, id)} />
             </div>
           </div>
         ))}
       </div>
       <details className="mt-2 text-note text-faint">
-        <summary className="cursor-pointer select-none">{t('helpTexts.source')}</summary>
+        <summary className="cursor-pointer select-none pointer-coarse:py-3">{t('helpTexts.source')}</summary>
         {LOCALES.map((locale) => (
-          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-zinc-100 p-2 font-mono text-read text-secondary dark:bg-zinc-800">
+          <pre key={locale} lang={locale} className="mt-1 whitespace-pre-wrap break-words rounded-surface bg-zinc-100 p-2 font-mono text-read text-secondary dark:bg-zinc-800">
             {makeTranslator(locale).t(helpKey(id))}
           </pre>
         ))}

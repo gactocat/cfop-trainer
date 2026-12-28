@@ -106,7 +106,7 @@ export function AppModal({ title, lead, underline, info, wide = false, roomy = f
     <dialog data-ui="AppModal" ref={dialog} aria-modal="true" aria-labelledby={titleId} data-app-overlay
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : roomy ? 'max-w-[33rem]' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-50 p-0 text-body shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950`}>
+      className={`${inPage ? 'fixed inset-0 z-50 h-fit' : ''} mx-auto [:root[data-side-strip]_&]:translate-x-[calc((env(safe-area-inset-left)-env(safe-area-inset-right))/2)] mb-auto mt-[max(1rem,env(safe-area-inset-top),8dvh)] max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] ${wide ? 'max-w-3xl' : roomy ? 'max-w-[33rem]' : 'max-w-md'} overflow-y-auto overscroll-contain rounded-surface border border-zinc-200 bg-zinc-50 p-0 text-body shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-950`}>
       <TitleBar title={title} titleId={titleId} lead={lead} underline={underline} info={info} onClose={onClose} />
       <div className="p-4">{children}</div>
     </dialog>

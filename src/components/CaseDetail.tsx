@@ -232,7 +232,7 @@ export function CaseDetail<R extends CaseAlgorithm>({
       {neighbours}
 
       <Panel title={t('detail.algorithms')} info="case.algorithms" icon={<AlgorithmsIcon />} action={!adding && (
-        <button type="button" onClick={() => setAdding(true)} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => setAdding(true)} className={buttonClass('secondary')}>
           <PlusIcon />
           {t('detail.add')}
         </button>

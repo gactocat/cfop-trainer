@@ -9,7 +9,7 @@ import { CaseLabelMarks } from './CaseLabelMarks';
 import { Tick } from './CaseLabelMenus';
 
 const CARD_CLASS =
-  'press-shrink group flex flex-col h-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
+  'press-shrink group flex flex-col h-full rounded-surface border border-zinc-200 dark:border-zinc-800 bg-surface p-2 sm:p-3 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
 
 /**
  * A case in its list (F2L, OLL, PLL), as a list item: its name, its labels'

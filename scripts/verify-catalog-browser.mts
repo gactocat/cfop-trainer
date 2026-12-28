@@ -242,7 +242,7 @@ async function run(type: BrowserType) {
       await page.mouse.down();
       await page.mouse.move(second.right, second.bottom, { steps: 4 });
       await page.mouse.up();
-      assert.deepEqual((await save('as tall')).catalog?.map(({ name: one }) => one), ['ボタン「主ボタン」（buttonClass / primary）', 'ボタン「副ボタン」（buttonClass / secondary）'], at('an area’s'));
+      assert.deepEqual((await save('as tall')).catalog?.map(({ name: one }) => one), ['ボタン「主」（buttonClass / primary）', 'ボタン「副」（buttonClass / secondary）'], at('an area’s'));
 
       // A dialog is outside its specimen, and the pen moves into it.
       await specimen(page, 'dialog.normal').getByRole('button', { name: '開く' }).click();

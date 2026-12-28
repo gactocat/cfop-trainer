@@ -97,7 +97,7 @@ export function AlgorithmForm({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder ?? t('algForm.placeholderPll')}
-          className={`${INPUT} flex-1 font-mono`}
+          className={`${INPUT} font-mono max-sm:h-row sm:flex-1`}
           autoFocus
           autoCapitalize="none"
           autoCorrect="off"

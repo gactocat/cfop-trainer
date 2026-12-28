@@ -37,7 +37,7 @@ const PROTOCOL: Record<string, string> = {
 
 const MONO = 'font-mono tabular-nums';
 const DASH = '—';
-const SCROLL_BOX = 'h-80 overflow-auto overscroll-contain rounded-xl border border-zinc-200 bg-surface dark:border-zinc-800';
+const SCROLL_BOX = 'h-80 overflow-auto overscroll-contain rounded-surface border border-zinc-200 bg-surface dark:border-zinc-800';
 
 const PULSE_ICON = <Icon><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></Icon>;
 const COMPASS_ICON = <Icon><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z" /></Icon>;
@@ -114,11 +114,10 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
   const native = isNativeApp();
   const reconnect = () => (native ? connectLast() : connectChosen());
   const canReconnect = cube.status === 'idle' && (native || hasChosenDevice());
-  const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
   return (
     <Panel title={t('cubeMonitor.connection')} icon={<SmartCubeIcon />} className="min-w-0">
       <div data-ui="CubeMonitor.connection" className="space-y-3">
-        <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
+        <Figures fill className="rounded-surface border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           <Figure label={t('cubeMonitor.connectedFor')} value={cube.connectedAt === null ? DASH : duration(now - cube.connectedAt)} />
           <Figure label={t('cubeMonitor.battery')}
             value={connected && cube.battery !== null ? <BatteryLevel level={cube.battery} /> : DASH} />
@@ -151,23 +150,23 @@ function ConnectionPanel({ cube, live, now }: { cube: SmartCubeSnapshot; live: M
         <div data-ui="CubeMonitor.actions" className="flex min-h-8 flex-wrap gap-2">
           {cube.status !== 'idle' ? (
             <>
-              <button type="button" className={sm('secondary')} disabled={busy || !connected || cube.reconnecting} onClick={run(requestBattery)}>
+              <button type="button" className={buttonClass('secondary')} disabled={busy || !connected || cube.reconnecting} onClick={run(requestBattery)}>
                 {t('cubeMonitor.askBattery')}
               </button>
-              <button type="button" className={sm('secondary')} disabled={busy || !connected || cube.reconnecting} onClick={run(markSolved)}>
+              <button type="button" className={buttonClass('secondary')} disabled={busy || !connected || cube.reconnecting} onClick={run(markSolved)}>
                 {t('smartCube.markSolved')}
               </button>
-              <button type="button" className={sm('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
+              <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>
             </>
           ) : (
             <>
               {canReconnect && (
-                <button type="button" className={sm('primary')} onClick={() => void reconnect()}>{t('smartCube.reconnect')}</button>
+                <button type="button" className={buttonClass('primary')} onClick={() => void reconnect()}>{t('smartCube.reconnect')}</button>
               )}
-              <button type="button" className={sm(canReconnect ? 'secondary' : 'primary')} onClick={() => openSmartCubeDialog('monitor')}>
+              <button type="button" className={buttonClass(canReconnect ? 'secondary' : 'primary')} onClick={() => openSmartCubeDialog('monitor')}>
                 {t('cubeMonitor.connect')}
               </button>
-              <button type="button" className={sm('secondary')} onClick={() => void connectTestCube()}>{t('cubeMonitor.connectDevCube')}</button>
+              <button type="button" className={buttonClass('secondary')} onClick={() => void connectTestCube()}>{t('cubeMonitor.connectDevCube')}</button>
             </>
           )}
         </div>
@@ -227,7 +226,7 @@ function StatePanel({ cube }: { cube: SmartCubeSnapshot }) {
       <div data-ui="CubeMonitor.cube" className="mx-auto aspect-square w-full max-w-60">
         {guide
           ? <VirtualCube practice={null} holding={null} guide={guide} className="h-full w-full" />
-          : <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-zinc-300 text-read text-faint dark:border-zinc-700">{DASH}</div>}
+          : <div className="flex h-full w-full items-center justify-center rounded-surface border border-dashed border-zinc-300 text-read text-faint dark:border-zinc-700">{DASH}</div>}
       </div>
     </Panel>
   );
@@ -244,10 +243,10 @@ function GyroPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSnaps
     <Panel title={t('cubeMonitor.gyro')} icon={COMPASS_ICON} className="min-w-0"
       aside={<span className="text-read text-secondary">{cube.status !== 'connected' ? '' : none ? t('cubeMonitor.gyro.none') : gyro ? '' : t('cubeMonitor.gyro.waiting')}</span>}>
       <div data-ui="CubeMonitor.gyro" className="space-y-3">
-        <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
+        <Figures fill className="rounded-surface border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           {(['x', 'y', 'z', 'w'] as const).map((axis) => <Figure key={axis} label={`q${axis}`} value={value(q?.[axis])} />)}
         </Figures>
-        <Figures fill className="rounded-xl border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
+        <Figures fill className="rounded-surface border border-zinc-200 bg-surface py-2.5 dark:border-zinc-800">
           {(['x', 'y', 'z'] as const).map((axis) => <Figure key={axis} label={`v${axis}`} value={value(v?.[axis])} />)}
         </Figures>
         <p className="px-1 text-note text-faint">{t('cubeMonitor.gyro.quaternion')} · {t('cubeMonitor.gyro.velocity')}</p>
@@ -379,7 +378,7 @@ function PacketsPanel({ cube, live }: { cube: SmartCubeSnapshot; live: MonitorSn
       setCopied('failed');
     }
   };
-  const sm = buttonClass('secondary', 'sm');
+  const sm = buttonClass('secondary');
   const status = virtual ? '\u00a0' : copied === 'ok' ? t('cubeMonitor.packets.copied')
     : copied === 'failed' ? t('cubeMonitor.packets.copyFailed')
       : live.paused ? t('cubeMonitor.packets.skipped', { count: live.skipped })

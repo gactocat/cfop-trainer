@@ -39,14 +39,14 @@ export function MarkSolvedButton({ variant }: { variant: 'button' | 'link' }) {
   if (variant === 'link') {
     return result ? <span className="whitespace-nowrap py-1">{message}</span> : (
       <button type="button" disabled={busy} onClick={() => void press()}
-        className="press-dim whitespace-nowrap rounded px-1 py-1 underline hover:text-body disabled:opacity-50">
+        className="press-dim relative whitespace-nowrap rounded-control px-1 py-1 underline hover:text-body disabled:opacity-50">
         {t('smartCube.markSolved')}
       </button>
     );
   }
   // In the smart cube dialog: the message takes the button's words for a moment.
   return (
-    <button type="button" disabled={busy} aria-disabled={!!result} onClick={() => { if (!result) void press(); }} className={buttonClass('secondary', 'sm')}>
+    <button type="button" disabled={busy} aria-disabled={!!result} onClick={() => { if (!result) void press(); }} className={buttonClass('secondary')}>
       {message || t('smartCube.markSolved')}
     </button>
   );

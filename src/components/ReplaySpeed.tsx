@@ -6,6 +6,7 @@ import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useT } from '@/hooks/useT';
 import { REPLAY_SPEEDS, type ReplaySpeed } from '@/lib/replay-speed-store';
 import { selectionHaptic } from '@/lib/haptics';
+import { FLOATING } from './ui';
 
 /** Px between two paces on the slider, and from its ends to the first and last (half a finger). */
 const STOP = 32;
@@ -17,7 +18,7 @@ const stopY = (index: number) => END + (TOP - index) * STOP;
 
 /**
  * A replay's pace (replay-speed-store): a small quiet chip with the pace
- * among the replay's ghost buttons; pressed, a vertical slider over it in a
+ * among the replay's plain buttons; pressed, a vertical slider over it in a
  * bubble (as a video player's volume) that snaps to the paces and changes it
  * as it is dragged, the pace beside its thumb. It closes on a press outside,
  * Escape, scrolling or resizing. The bubble is fixed to the window, in the
@@ -78,9 +79,9 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
       {/* The chip a finger's 44 px tall; the bubble holds the slider. */}
       <button ref={button} type="button" data-ui="ReplaySpeed" aria-expanded={!!host} aria-controls={host ? id : undefined} title={label}
         onClick={() => setHost(host ? null : (button.current?.closest('dialog') ?? document.body))}
-        className={`group inline-flex h-11 shrink-0 cursor-pointer items-center rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${className}`}>
+        className={`group inline-flex h-row shrink-0 cursor-pointer items-center rounded-control focus-visible:outline-2 focus-visible:outline-emerald-600 ${className}`}>
         <span className="sr-only">{label}: </span>
-        <span data-press-face className="inline-flex h-7 min-w-10 items-center justify-center rounded-full border border-zinc-200 px-2.5 text-note font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-emerald-600 dark:border-zinc-800 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-emerald-500">
+        <span data-press-face className="inline-flex h-control min-w-row items-center justify-center rounded-control border border-zinc-300 px-2 text-note font-medium tabular-nums text-body transition-colors group-hover:bg-zinc-100 group-aria-expanded:border-zinc-600 dark:border-zinc-700 dark:group-hover:bg-zinc-800 dark:group-aria-expanded:border-zinc-300">
           {speed}×
         </span>
       </button>
@@ -88,7 +89,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
         <div ref={bubble} id={id} data-ui="ReplaySpeed.bubble" data-app-overlay
           style={{ left: 0, top: 0, visibility: 'hidden' }}
           onBlur={(event) => { if (!bubble.current?.contains(event.relatedTarget) && event.relatedTarget !== button.current) hide(); }}
-          className="fixed z-[70] rounded-lg border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
+          className={`${FLOATING} fixed z-[70] p-1`}>
           {/* All of it a slider: a press anywhere on it takes the nearest pace, a drag follows the finger. */}
           <div ref={slider} role="slider" tabIndex={0} aria-label={label} aria-orientation="vertical"
             aria-valuemin={REPLAY_SPEEDS[0]} aria-valuemax={REPLAY_SPEEDS[TOP]} aria-valuenow={speed} aria-valuetext={`${speed}×`}
@@ -97,7 +98,7 @@ export function ReplaySpeedControl({ speed, setSpeed, className = '' }: {
             onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); pickAt(event); }}
             onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) pickAt(event); }}
             style={{ height: HEIGHT }}
-            className="relative w-20 cursor-pointer touch-none select-none rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600">
+            className="relative w-20 cursor-pointer touch-none select-none rounded-control focus-visible:outline-2 focus-visible:outline-emerald-600">
             {/* The rail, filled from the slowest up to the pace, a dot at each pace. */}
             <span aria-hidden className="absolute left-[22px] w-1 -translate-x-1/2 rounded-full bg-zinc-200 dark:bg-zinc-700" style={{ top: END, bottom: END }} />
             <span aria-hidden className="absolute left-[22px] w-1 -translate-x-1/2 rounded-full bg-emerald-600 dark:bg-emerald-500" style={{ top: y, bottom: END }} />

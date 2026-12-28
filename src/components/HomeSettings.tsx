@@ -15,22 +15,31 @@ import { LocaleSelect } from './LocaleSelect';
 import { ThemeToggle } from './ThemeToggle';
 import { AlgorithmsIcon, ChevronIcon, SmartCubeIcon, GearIcon, Icon, Panel, SettingRow, SettingsGroup, StopwatchIcon } from './ui';
 
-// A setting kept in its own dialog: its name, what it is now, and an arrow.
-// As tall as a SettingRow; the second line is there from the start, so the
-// row keeps its height when what it is now becomes known in the browser.
-export function DialogRow({ icon, label, detail, onClick }: { icon: ReactNode; label: MessageKey; detail: ReactNode; onClick: () => void }) {
+/**
+ * A row of settings that opens something: its dialog (`onClick`) or another
+ * screen (`href`), an arrow at its end. `detail`, what it is now, is a second
+ * line, there from the start, so the row keeps its height when it becomes
+ * known in the browser; `trailing` stands before the arrow (a count).
+ */
+export function DialogRow({ icon, label, detail, trailing, onClick, href, ui = 'DialogRow' }: {
+  icon: ReactNode; label: MessageKey; detail?: ReactNode; trailing?: ReactNode; ui?: string;
+} & ({ onClick: () => void; href?: undefined } | { href: string; onClick?: undefined })) {
   const { t } = useT();
-  return (
-    <button type="button" onClick={onClick} data-ui="DialogRow"
-      className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
+  const look = 'flex min-h-row w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60';
+  const inside = (
+    <>
       <span className="shrink-0 text-faint">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-read font-medium">{t(label)}</span>
-        <span className="block truncate text-note text-faint">{detail || ' '}</span>
+        {detail !== undefined && <span className="block truncate text-note text-faint">{detail || '\u00a0'}</span>}
       </span>
+      {trailing}
       <ChevronIcon className="size-4 text-faint" />
-    </button>
+    </>
   );
+  return href !== undefined
+    ? <Link href={href} data-ui={ui} className={look}>{inside}</Link>
+    : <button type="button" onClick={onClick} data-ui={ui} className={look}>{inside}</button>;
 }
 
 /** The sections' icons: a list of algorithms, a stopwatch for solves, a gear for settings. */
@@ -61,17 +70,11 @@ const CONSOLE_ICON = <Icon><rect x="3" y="4" width="18" height="16" rx="2" /><pa
 // screen (/console). Across both columns, so it does not sit alone beside an
 // empty half.
 function ConsoleRow() {
-  const { t } = useT();
   const { developer } = useDevMode();
   if (!developer) return null;
   return (
     <SettingsGroup className="overflow-hidden sm:col-span-2">
-      <Link href="/console" data-ui="HomeSettings.console"
-        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60">
-        <span className="shrink-0 text-faint">{CONSOLE_ICON}</span>
-        <span className="min-w-0 flex-1 text-read font-medium">{t('console.title')}</span>
-        <ChevronIcon className="size-4 text-faint" />
-      </Link>
+      <DialogRow ui="HomeSettings.console" icon={CONSOLE_ICON} label="console.title" href="/console" />
     </SettingsGroup>
   );
 }

@@ -223,7 +223,7 @@ the admin console) shows the app's own parts with sample data, so that a
 request can say which part it means. Each has a Japanese name and the code's,
 one line on what it is for, its variants and states side by side, the rule it
 follows and the screens it is on. A name copies as
-`ボタン「主ボタン」（buttonClass / primary）`; `/components#button` and
+`ボタン「主」（buttonClass / primary）`; `/components#button` and
 `/components#button.primary` lead to it. The search takes both names.
 
 - `components/catalog/parts.ts` is the list: names, variants, files, screens,
@@ -249,7 +249,7 @@ menu lies over the pen's layer here as on every screen, so the note goes on
 its button):
 
 ```json
-[{ "name": "ボタン「主ボタン」（buttonClass / primary）", "file": "src/components/ui.tsx" }]
+[{ "name": "ボタン「主」（buttonClass / primary）", "file": "src/components/ui.tsx" }]
 ```
 
 ## What a note keeps

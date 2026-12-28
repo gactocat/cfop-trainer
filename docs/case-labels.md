@@ -40,7 +40,7 @@ selection, set) stay, because what is stored and reported must not change.
   (`ShowLabelMenu`), its button saying the icon, the name and how many cases on
   every width. A long name is cut with …; the count never is. While the list
   has less than every case the button is filled grey with a line twice as thick
-  (`narrowed` in `buttonClass`; no colour, as colours mean something, and it
+  (`on` in `buttonClass`; no colour, as colours mean something, and it
   reads without them), and a screen reader hears "2 of 57 cases". The menu has
   every case and the labels, and, for those who have some, the selected cases,
   which are not a label and so stand apart; own labels are made there.

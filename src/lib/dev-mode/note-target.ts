@@ -38,7 +38,7 @@ export interface HelpNoteTarget {
 
 /** A part of the component catalog (/components) a note is on: what it is called there and where it is written. */
 export interface CatalogNote {
-  /** Both sides' names, the variant's too on a specimen: `ボタン「主ボタン」（buttonClass / primary）`. */
+  /** Both sides' names, the variant's too on a specimen: `ボタン「主」（buttonClass / primary）`. */
   name: string;
   file: string;
 }

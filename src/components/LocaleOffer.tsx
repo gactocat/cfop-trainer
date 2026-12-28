@@ -48,10 +48,10 @@ export function LocaleOffer() {
     <div data-ui="LocaleOffer" data-timer-hide="" lang={browser ?? undefined} className="locale-offer -mt-3 mb-3 h-8 items-center justify-end gap-1">
       {show && words && (
         <>
-          <button type="button" disabled={!loaded} onClick={() => setLocale(browser)} className={buttonClass('secondary', 'sm')}>
+          <button type="button" disabled={!loaded} onClick={() => setLocale(browser)} className={buttonClass('secondary')}>
             {words.viewIn}
           </button>
-          <button type="button" onClick={close} aria-label={words.close} title={words.close} className={iconButtonClass('ghost', false, 'sm')}>
+          <button type="button" onClick={close} aria-label={words.close} title={words.close} className={iconButtonClass()}>
             <CloseIcon />
           </button>
         </>

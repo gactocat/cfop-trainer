@@ -106,7 +106,7 @@ function Tip({ x, width, children }: { x: number; width: number; children: React
   const side = x < width * 0.2 ? 'left' : x > width * 0.8 ? 'right' : 'centre';
   return (
     <span translate="no" style={side === 'left' ? { left: 0 } : side === 'right' ? { right: 0 } : { left: x }}
-      className={`pointer-events-none absolute -top-6 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-1.5 py-0.5 text-note font-medium tabular-nums text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900 ${side === 'centre' ? '-translate-x-1/2' : ''}`}>
+      className={`pointer-events-none absolute -top-6 z-10 whitespace-nowrap rounded-control bg-zinc-900 px-1.5 py-0.5 text-note font-medium tabular-nums text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900 ${side === 'centre' ? '-translate-x-1/2' : ''}`}>
       {children}
     </span>
   );
@@ -278,8 +278,8 @@ export function FunnelBands({ steps }: { steps: { label: string; value: number; 
                 {i > 0 && first > 0 && <> · {Math.round(share * 100)}%</>}
               </span>
             </div>
-            <div className="flex h-5 justify-center rounded-md bg-zinc-200/70 dark:bg-zinc-800">
-              <div className={`h-full rounded-md ${ACCENT_BG}`} style={{ width: `${Math.max(step.value > 0 ? 1 : 0, Math.min(1, share) * 100)}%`, opacity: Math.max(0.4, 1 - i * (steps.length > 5 ? 0.6 / (steps.length - 1) : 0.18)) }} />
+            <div className="flex h-5 justify-center rounded-mark bg-zinc-200/70 dark:bg-zinc-800">
+              <div className={`h-full rounded-mark ${ACCENT_BG}`} style={{ width: `${Math.max(step.value > 0 ? 1 : 0, Math.min(1, share) * 100)}%`, opacity: Math.max(0.4, 1 - i * (steps.length > 5 ? 0.6 / (steps.length - 1) : 0.18)) }} />
             </div>
           </li>
         );

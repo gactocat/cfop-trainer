@@ -13,8 +13,8 @@ import { ShareButton } from '../SolveShare';
 import { CubeConnection } from '../SolveToolbar';
 import { Swatches } from '../SolveSettings';
 import {
-  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_SM, LINK, PlayIcon, primaryIconButtonClass, Segmented, Select,
-  Slider, StarIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonVariant,
+  AlgorithmsIcon, buttonClass, BusyLabel, CopyButton, CopyText, CubeIcon, EditIcon, GearIcon, groupedIconButtonClass, GUIDE, ICON_GROUP, iconButtonClass, INPUT, INPUT_ROW, LINK, primaryIconButtonClass, Segmented, Select,
+  Slider, StarIcon, StopwatchIcon, Switch, TEXTAREA, type ButtonKind,
 } from '../ui';
 import { Still, useSay } from './frame';
 import type { Say, Specimens } from './parts';
@@ -22,18 +22,18 @@ import { usePickingSample } from './picking';
 import { CUBE_SOLVE, DNF_SOLVE, HAND_SOLVE, PLUS2_SOLVE, SCRAMBLE } from './sample';
 
 const Said = ({ words }: { words: Say }) => useSay()(words);
-const Button = ({ variant, size, disabled, children }: { variant: ButtonVariant; size?: 'sm' | 'lg'; disabled?: boolean; children: ReactNode }) => (
-  <button type="button" disabled={disabled} className={buttonClass(variant, size)}>{children}</button>
+const Button = ({ kind, height, disabled, children }: { kind: ButtonKind; height?: 'row'; disabled?: boolean; children: ReactNode }) => (
+  <button type="button" disabled={disabled} className={buttonClass(kind, height)}>{children}</button>
 );
 const Glyph = ({ className, disabled, children }: { className: string; disabled?: boolean; children: ReactNode }) => (
   <button type="button" disabled={disabled} aria-label="Icon button" className={className}>{children}</button>
 );
-const SAVE: Say = ['保存', 'Save'], RETRY: Say = ['もう一度', 'Try again'], CHANGE: Say = ['編集', 'Edit'], START: Say = ['練習', 'Practice'], REMOVE: Say = ['削除', 'Delete'];
+const SAVE: Say = ['保存', 'Save'], RETRY: Say = ['もう一度', 'Try again'], CHANGE: Say = ['編集', 'Edit'], REMOVE: Say = ['削除', 'Delete'];
 
 function SegmentedSample({ kind }: { kind: 'normal' | 'icons' | 'mono' | 'swatches' | 'vertical' | 'none' | 'disabled' }) {
   const say = useSay();
   const [value, setValue] = useState<string | null>(kind === 'none' ? null : 'a');
-  const swatch = (colour: string) => <span className="size-4 rounded-[3px] border border-zinc-400" style={{ backgroundColor: colour }} />;
+  const swatch = (colour: string) => <span className="size-4 rounded-mark border border-zinc-400" style={{ backgroundColor: colour }} />;
   const options = kind === 'icons' ? [{ value: 'a', icon: <AlgorithmsIcon />, name: 'List' }, { value: 'b', icon: <StopwatchIcon />, name: 'Timer' }, { value: 'c', icon: <CubeIcon />, name: 'Cube' }]
     : kind === 'mono' ? ['-', 'U', 'U2', "U'"].map((label, i) => ({ value: 'abcd'[i], label }))
     : kind === 'swatches' ? [['white', '#ffffff'], ['yellow', '#f5d83b'], ['green', '#43bd89']].map(([name, colour], i) => ({ value: 'abc'[i], icon: swatch(colour), name }))
@@ -86,10 +86,10 @@ function SpeedSample() {
   return <ReplaySpeedControl speed={speed} setSpeed={setSpeed} />;
 }
 
-function InputSample({ kind }: { kind: 'empty' | 'filled' | 'disabled' | 'small' | 'textarea' }) {
+function InputSample({ kind }: { kind: 'empty' | 'filled' | 'disabled' | 'row' | 'textarea' }) {
   const say = useSay();
   const props = { 'aria-label': kind, placeholder: say(['名前', 'Name']), defaultValue: kind === 'empty' ? '' : "R U R' U'", disabled: kind === 'disabled' };
-  return kind === 'textarea' ? <textarea rows={3} className={TEXTAREA} {...props} /> : <input className={kind === 'small' ? INPUT_SM : INPUT} {...props} />;
+  return kind === 'textarea' ? <textarea rows={3} className={TEXTAREA} {...props} /> : <input className={kind === 'row' ? INPUT_ROW : INPUT} {...props} />;
 }
 
 function LabelMenuSample({ view }: { view: string }) {
@@ -104,17 +104,17 @@ function Connection() {
 
 export const CONTROLS: Specimens<'controls', ReactNode> = {
   button: {
-    primary: <Button variant="primary"><Said words={SAVE} /></Button>, secondary: <Button variant="secondary"><Said words={RETRY} /></Button>, ghost: <Button variant="ghost"><Said words={CHANGE} /></Button>,
-    ghostAccent: <Button variant="ghostAccent"><Said words={START} /></Button>, ghostDanger: <Button variant="ghostDanger"><Said words={REMOVE} /></Button>, danger: <Button variant="danger"><Said words={REMOVE} /></Button>,
-    pressed: <Button variant="pressed">+2</Button>, narrowed: <Button variant="narrowed"><Said words={['練習中 3', 'Learning 3']} /></Button>, google: <Button variant="google">Google</Button>, apple: <Button variant="apple">Apple</Button>,
-    sm: <Button variant="secondary" size="sm"><Said words={RETRY} /></Button>, lg: <Button variant="secondary" size="lg"><Said words={RETRY} /></Button>,
-    icon: <Button variant="secondary"><StopwatchIcon /><Said words={['タイマー', 'Timer']} /></Button>, disabled: <Button variant="primary" disabled><Said words={SAVE} /></Button>,
-    busy: <Button variant="primary"><BusyLabel busy><Said words={SAVE} /></BusyLabel></Button>, long: <Button variant="secondary"><Said words={['お気に入りの記録だけを表示', 'Show favourite records only']} /></Button>,
+    primary: <Button kind="primary"><Said words={SAVE} /></Button>, secondary: <Button kind="secondary"><Said words={RETRY} /></Button>, plain: <Button kind="plain"><Said words={CHANGE} /></Button>,
+    danger: <Button kind="danger"><Said words={REMOVE} /></Button>,
+    on: <Button kind="on">+2</Button>, 'on-words': <Button kind="on"><Said words={['練習中 3', 'Learning 3']} /></Button>, google: <Button kind="google">Google</Button>, apple: <Button kind="apple">Apple</Button>,
+    row: <Button kind="secondary" height="row"><Said words={RETRY} /></Button>,
+    icon: <Button kind="secondary"><StopwatchIcon /><Said words={['タイマー', 'Timer']} /></Button>, disabled: <Button kind="primary" disabled><Said words={SAVE} /></Button>,
+    busy: <Button kind="primary"><BusyLabel busy><Said words={SAVE} /></BusyLabel></Button>, long: <Button kind="secondary"><Said words={['お気に入りの記録だけを表示', 'Show favourite records only']} /></Button>,
   },
   'icon-button': {
-    outline: <Glyph className={iconButtonClass('outline')}><GearIcon /></Glyph>, ghost: <Glyph className={iconButtonClass('ghost')}><EditIcon /></Glyph>, ghostAccent: <Glyph className={iconButtonClass('ghostAccent')}><PlayIcon /></Glyph>,
-    ghostStarred: <Glyph className={iconButtonClass('ghostStarred')}><StarIcon filled /></Glyph>, pressed: <Glyph className={iconButtonClass('ghost', true)}><GearIcon /></Glyph>,
-    sm: <Glyph className={iconButtonClass('ghost', false, 'sm')}><EditIcon /></Glyph>, disabled: <Glyph className={iconButtonClass('outline')} disabled><GearIcon /></Glyph>,
+    secondary: <Glyph className={iconButtonClass('secondary')}><GearIcon /></Glyph>, plain: <Glyph className={iconButtonClass()}><EditIcon /></Glyph>,
+    starred: <Glyph className={iconButtonClass('starred')}><StarIcon filled /></Glyph>, on: <Glyph className={iconButtonClass('plain', true)}><GearIcon /></Glyph>,
+    disabled: <Glyph className={iconButtonClass('secondary')} disabled><GearIcon /></Glyph>,
   },
   'icon-group': {
     group: <div className={ICON_GROUP}><Glyph className={groupedIconButtonClass()}><StarIcon filled={false} className="size-5" /></Glyph><Glyph className={groupedIconButtonClass()}><GearIcon /></Glyph></div>,
@@ -122,7 +122,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
     primary: <Glyph className={primaryIconButtonClass()}><StopwatchIcon className="size-5" /></Glyph>,
   },
   link: {
-    underlined: <button type="button" className={`${LINK} text-read underline`}><Said words={['サポート', 'Support']} /></button>, plain: <button type="button" className={`${LINK} text-read`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
+    normal: <button type="button" className={`${LINK} text-read`}><Said words={['サポート', 'Support']} /></button>,
     disabled: <button type="button" disabled className={`${LINK} text-read`}><Said words={['つなぎ直す', 'Reconnect']} /></button>,
   },
   copy: { button: <CopyButton text={SCRAMBLE} />, text: <CopyText text="AB:12:34:56:78:9A" />, long: <CopyText text={SCRAMBLE} className="w-full" /> },
@@ -136,7 +136,7 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   checkbox: { on: <TickSample on />, off: <TickSample on={false} /> },
   input: {
     empty: <div className="w-44"><InputSample kind="empty" /></div>, filled: <div className="w-44"><InputSample kind="filled" /></div>, disabled: <div className="w-44"><InputSample kind="disabled" /></div>,
-    small: <InputSample kind="small" />, textarea: <div className="w-full max-w-sm"><InputSample kind="textarea" /></div>,
+    row: <div className="w-44"><InputSample kind="row" /></div>, textarea: <div className="w-full max-w-sm"><InputSample kind="textarea" /></div>,
   },
   'label-menu': { all: <LabelMenuSample view="all" />, label: <LabelMenuSample view="learning" />, long: <LabelMenuSample view="long" /> },
   'label-button': { normal: <Still><CaseLabelButton practice="pll" caseId="T" name="T Perm" /></Still> },
@@ -145,6 +145,6 @@ export const CONTROLS: Specimens<'controls', ReactNode> = {
   'replay-speed': { normal: <SpeedSample /> },
   penalty: { none: <Still><PenaltyButtons record={HAND_SOLVE} /></Still>, plus2: <Still><PenaltyButtons record={PLUS2_SOLVE} /></Still>, dnf: <Still><PenaltyButtons record={DNF_SOLVE} /></Still> },
   favourite: { off: <Still><FavoriteButton record={HAND_SOLVE} /></Still>, on: <Still><FavoriteButton record={PLUS2_SOLVE} /></Still> },
-  share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still>, sm: <Still><ShareButton record={CUBE_SOLVE} from="record" size="sm" /></Still> },
+  share: { normal: <Still><ShareButton record={CUBE_SOLVE} from="record" /></Still> },
   'cube-connection': { now: <Connection /> },
 };

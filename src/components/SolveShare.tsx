@@ -108,10 +108,9 @@ function warmCard(link: string) {
  * The image got is kept for the same solve and language, so it is shared
  * again at once.
  */
-export function ShareButton({ record, from, size = 'md', className = '', pb = null }: {
+export function ShareButton({ record, from, className = '', pb = null }: {
   record: SolveRecord;
   from: 'result' | 'record';
-  size?: 'md' | 'sm';
   className?: string;
   /** A personal best's words (the result's), on the image and in the post. */
   pb?: string | null;
@@ -122,7 +121,7 @@ export function ShareButton({ record, from, size = 'md', className = '', pb = nu
   const measured = measuredRecord(record);
   const linked = linkedSolve(measured, useShownScales());
   return (
-    <ShareDialogButton size={size} className={className} subject={{
+    <ShareDialogButton className={className} subject={{
       link: () => solveLink(linked, linkOrigin()),
       payload: (locale, theme) => ({ ...sharePayload(shownSolve(measured), frame, locale, theme), ...(pb ? { pb } : {}) }),
       fileName: fileName(record.recordedAt),
@@ -134,20 +133,19 @@ export function ShareButton({ record, from, size = 'md', className = '', pb = nu
 }
 
 /** A practice attempt's Share: the same dialog, its link and image the attempt's (practice-share.ts). */
-export function PracticeShareButton({ result, practice, holding, from, size = 'md', className = '', pb = null }: {
+export function PracticeShareButton({ result, practice, holding, from, className = '', pb = null }: {
   result: PracticeResult;
   /** A personal best's words (the result's), on the image and in the post. */
   pb?: string | null;
   practice: TrainerPractice;
   holding: CubeHolding;
   from: 'result' | 'session' | 'record';
-  size?: 'md' | 'sm';
   className?: string;
 }) {
   // The link and the post as the screen shows the attempt (developer mode can scale it, shown-link.ts).
   const attempt = linkedAttempt(attemptOf(result, practice), useShownScales());
   return (
-    <ShareDialogButton size={size} className={className} subject={{
+    <ShareDialogButton className={className} subject={{
       link: () => practiceLink(attempt, linkOrigin()),
       payload: (locale, theme) => {
         const payload = resultSharePayload(result, practice, holding, locale, theme);
@@ -173,7 +171,7 @@ interface ShareSubject {
   track: (target: Target, short?: boolean) => void;
 }
 
-function ShareDialogButton({ subject, size, className }: { subject: ShareSubject; size: 'md' | 'sm'; className: string }) {
+function ShareDialogButton({ subject, className }: { subject: ShareSubject; className: string }) {
   const { t, locale } = useT();
   const [note, setNote] = useState<MessageKey | null>(null);
   /** The dialog, open: whether it shares to a sheet, the solve's link (null when it has none) and its short one once there. */
@@ -307,7 +305,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
 
   const option = (target: Exclude<Target, 'x'>, icon: ReactNode, label: MessageKey) => (
     <button type="button" data-ui={`SolveShare.${target}`} onClick={() => void choose(target)} aria-busy={chosen === target || undefined}
-      className={`${buttonClass('secondary', 'lg')} w-full justify-start`}>
+      className={`${buttonClass('secondary', 'row')} w-full justify-start`}>
       <span className="inline-flex size-4 items-center justify-center">
         {chosen === target ? <Loader className="size-4 text-[#43bd89]" label={t(label)} /> : icon}
       </span>
@@ -318,12 +316,12 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
   return (
     <span className="relative inline-flex">
       {/* Named as well as drawn, and framed as a button: the one way out of the screen with the solve. */}
-      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary', size)} ${className}`}>
+      <button data-ui="SolveShare.button" type="button" onClick={press} className={`${buttonClass('secondary')} ${className}`}>
         {SHARE_ICON}
         {t('solve.share')}
       </button>
       <span role="status" data-ui="SolveShare.note"
-        className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-md bg-zinc-800 px-2 py-1 text-note leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
+        className={`pointer-events-none absolute top-full right-0 z-10 mt-1 w-max max-w-56 rounded-control bg-zinc-800 px-2 py-1 text-note leading-4 text-white shadow-sm transition-opacity dark:bg-zinc-700 ${note ? 'opacity-100' : 'opacity-0'}`}>
         {note ? t(note) : ''}
       </span>
       {choosing && (
@@ -331,7 +329,7 @@ function ShareDialogButton({ subject, size, className }: { subject: ShareSubject
           <div data-ui="SolveShare.choice" className="flex flex-col gap-2">
             {/* A link, not a button: a tap on one is what hands x.com to X's app (a universal / app link). */}
             <a data-ui="SolveShare.x" href={xPostUrl(postText(choosing.short ?? choosing.link))} target="_blank" rel="noopener noreferrer" onClick={post}
-              className={`${buttonClass('secondary', 'lg')} w-full justify-start`}>
+              className={`${buttonClass('secondary', 'row')} w-full justify-start`}>
               <span className="inline-flex size-4 items-center justify-center">{X_LOGO}</span>
               {t('solve.share.x')}
             </a>

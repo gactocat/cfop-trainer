@@ -28,7 +28,7 @@ const tenth = (n: number) => (Number.isInteger(n) ? String(n) : (Math.round(n * 
 function Key({ area, label }: { area: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`h-3 w-3 rounded-sm ${area}`} />
+      <span className={`h-3 w-3 rounded-mark ${area}`} />
       {label}
     </span>
   );
@@ -67,9 +67,9 @@ export function SlotCompare({ attempts, measure }: { attempts: readonly SlotAtte
           return (
             <div key={f.place} data-ui="SlotCompare.row" data-place={f.place} className="contents">
               <span translate="no" className="font-mono text-note font-semibold text-body">{f.place}</span>
-              <div className="h-5 rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+              <div className="h-5 rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                 {v !== null && (
-                  <div className={`h-full rounded-md ${isBackSlot(f.place) ? BACK : FRONT}`} style={{ width: v > 0 ? `${Math.max(2, (v / top) * 100)}%` : '3px' }} />
+                  <div className={`h-full rounded-mark ${isBackSlot(f.place) ? BACK : FRONT}`} style={{ width: v > 0 ? `${Math.max(2, (v / top) * 100)}%` : '3px' }} />
                 )}
               </div>
               <span translate="no" className="text-right font-mono text-note tabular-nums text-body">{v === null ? '–' : text(f, v)}</span>
@@ -126,9 +126,9 @@ export function SlotTrend({ attempts, total }: { attempts: readonly SlotAttempt[
             const a = attempts[i];
             return (
               <div key={i} data-ui="SlotTrend.place" title={a ? `${a.place} ${formatSolveTime(a.ms)}` : undefined} className="mt-5 flex min-w-0 flex-col items-center gap-1">
-                <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+                <div className="flex h-16 w-full items-end rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                   {a && (
-                    <div className={`w-full rounded-md ${!a.correct ? WRONG : isBackSlot(a.place) ? BACK : FRONT}`}
+                    <div className={`w-full rounded-mark ${!a.correct ? WRONG : isBackSlot(a.place) ? BACK : FRONT}`}
                       style={{ height: `${Math.max(6, (seconds(a) / top) * 100)}%` }} />
                   )}
                 </div>

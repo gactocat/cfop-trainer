@@ -16,7 +16,7 @@ import { SessionStats } from './SessionStats';
 import { SolveFrame } from './SolveScreens';
 import { SolveScale } from './SolveScale';
 import { PracticeShareButton } from './SolveShare';
-import { CARD, ChevronIcon, LABEL } from './ui';
+import { CARD, ChevronIcon, LABEL, RECORD_ROW } from './ui';
 import { formatTps } from '@/lib/shown-time';
 
 /** The query key naming the attempt opened from the session (its key in the session's log). */
@@ -44,7 +44,7 @@ function SessionAttempts({ results }: { results: readonly PracticeResult[] }) {
         {results.map((result) => (
           <li key={result.key}>
             <Link href={hrefOf(result.key)} data-ui="SessionAttempts.row"
-              className="press-shrink flex min-h-11 items-center gap-3 rounded-md px-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
+              className={RECORD_ROW}>
               <span className="min-w-0 flex-1 truncate text-body">{result.name}</span>
               <span className="shrink-0 font-mono text-read font-semibold tabular-nums text-body">{formatTimerTime(result.seconds * 1000)}</span>
               <span className="w-[9ch] shrink-0 whitespace-nowrap text-right font-mono text-note tabular-nums text-faint">{result.tps == null ? '-' : `${formatTps(result.tps)} TPS`}</span>
@@ -68,7 +68,7 @@ function SessionAttempt({ page, result }: { page: PracticePage; result: Practice
     <SolveScale value>
       <SolveFrame label={t('practice.screen.result')} className="wide:max-w-6xl" cube={null} cubeSize="hidden"
         head={<PracticeResultView practice={page.practice} holding={holding} result={result}
-          corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" size="sm" />} />} />
+          corner={<PracticeShareButton result={result} practice={page.practice} holding={holding} from="session" />} />} />
     </SolveScale>
   );
 }

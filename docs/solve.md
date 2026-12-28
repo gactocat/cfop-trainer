@@ -420,7 +420,7 @@ a mark beside its row and beside its name under the cube. The table's number col
 widest figure, so a stage over 10 s or a minute keeps the figures apart
 and the names whole on a phone. Stages finished on the same
 turn (an X-cross, an OLL or PLL skip) take no time and no moves; their rows
-show a SKIP chip (`Chip`, a thin frame with no fill, so it does not read as a
+show a SKIP chip (`MarkChip`, a dashed frame with no fill, so it does not read as a
 button; SKIP in both languages, as the figures' names are) where the figures
 start, in place of them. Every turn between two stage ends
 counts for the later one, so turns that break and remake a pair count where they happen; rotations of the

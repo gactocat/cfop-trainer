@@ -11,7 +11,7 @@ import type { F2LId } from '@/types/f2l';
 import type { OLLId } from '@/types/oll';
 import type { PllId } from '@/types/pll';
 import type { Practice } from '@/types/practice';
-import { NeighbourIcon } from './ui';
+import { NEIGHBOUR_LINK, NeighbourIcon } from './ui';
 
 // A case's figure: small, as the row is thin, but big enough to tell one
 // case from another (an F2L case's cube takes less of its box than a last
@@ -47,7 +47,7 @@ export function CaseNeighbours({ practice, caseId, selected, figure }: {
   const link = (id: string, side: 'previous' | 'next') => (
     <Link href={`/${practice}/${id}`} data-nav={side === 'previous' ? 'back' : undefined}
       aria-label={t(side === 'previous' ? 'caseNav.previous' : 'caseNav.next', { name: name(id) })}
-      className={`press-dim inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600 ${side === 'next' ? 'flex-row-reverse' : ''}`}>
+      className={`${NEIGHBOUR_LINK} ${side === 'next' ? 'flex-row-reverse' : ''}`}>
       <NeighbourIcon side={side} />
       <span aria-hidden className={FIGURE[practice]}>{figure(id, FIGURE_PX)}</span>
       <span translate="no">{name(id)}</span>

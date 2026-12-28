@@ -8,16 +8,22 @@ import { InfoTip } from './InfoTip';
 import { selectionHaptic } from '@/lib/haptics';
 
 // The app's controls, one of each kind, so every screen has the same sizes,
-// corners, colours and spacing. Heights: a main action, a choice and a text
-// box are 32 px (md, 13 px text), a small action in a row or toolbar 28 px
-// (sm, 12 px text), with no exceptions for important ones. On a touch screen
-// each reaches past what is drawn (TOUCH), so a finger still finds it.
+// corners, colours and spacing. A button is one of four kinds (BUTTON_KIND).
+// Two heights: 32 px for what stands in a line with other things
+// (h-control), 44 for what takes a line of its own, a row of a list among
+// them (h-row, min-h-row). Two corners and round: rounded-control for what is
+// pressed or typed into, rounded-surface for what holds other things,
+// rounded-full for tags, bars and round buttons (globals.css; the catalog says
+// which to take, and scripts/verify-shapes.mts fails on any other). On a touch
+// screen each reaches past what is drawn (TOUCH), so a finger still finds it.
 //
 // Each part carries `data-ui` with its component's name, as the screens'
 // main blocks do, so developer mode's notes can say what they point at.
 
 /** A card: the top page's groups, a solve's screens, a list's cases. */
-export const CARD = 'rounded-xl border border-zinc-200 bg-surface dark:border-zinc-800';
+export const CARD = 'rounded-surface border border-zinc-200 bg-surface dark:border-zinc-800';
+/** What floats over the page by the button that opens it: a menu, an (i)'s text, a list of choices, the pace's slider. */
+export const FLOATING = 'rounded-surface border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900';
 
 /** The small label above a figure or a block on a card. */
 export const LABEL = 'text-note font-medium uppercase tracking-wider text-faint';
@@ -61,7 +67,7 @@ export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
  * How far a control reaches past what is drawn on a touch screen, so a
  * finger has 44 by 44 pt at least (Apple's least touch target): an
  * invisible ::after over the gap around it, 8 px above and below (more
- * where the control is lower than 28 px) and to the sides only as far as a
+ * where the control is lower than 28 px, a switch) and to the sides only as far as a
  * control narrower than 44 px needs (a 32 px icon button is 44 by 48), so
  * it does not reach over its neighbours in a row. A percentage of the
  * inset is of the control's own size (it is `relative` for it), so 50%
@@ -69,7 +75,7 @@ export const RECOGNITION_TEXT = 'text-sky-700 dark:text-sky-300';
  */
 const TOUCH_REACH = "pointer-coarse:after:absolute pointer-coarse:after:inset-y-[min(-0.5rem,calc(50%_-_1.375rem))] pointer-coarse:after:content-['']";
 const TOUCH = `${TOUCH_REACH} pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))]`;
-/** A segmented choice's options touch each other, so they reach only up and down. */
+/** A segmented choice's options stand 2 px apart (on a touch screen each is 42 px wide at least), so they reach only up and down. */
 const TOUCH_Y = `${TOUCH_REACH} pointer-coarse:after:inset-x-0`;
 /** The touch reach for a control styled in place (an (i)): `relative` and TOUCH. */
 export const TOUCH_TARGET = `relative ${TOUCH}`;
@@ -83,70 +89,85 @@ export const TOUCH_TARGET = `relative ${TOUCH}`;
 export const TOUCH_AFTER_GAP = 'pointer-coarse:after:left-[-0.5rem] pointer-coarse:after:right-[-0.25rem]';
 export const TOUCH_BEFORE_END = 'pointer-coarse:after:left-0 pointer-coarse:after:right-[-0.75rem]';
 
-const FIELD = 'min-w-0 rounded-md border border-zinc-300 bg-white text-body focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950';
-/** A text box or select, as tall as a md button (16 px text on a phone, so it does not zoom). */
-export const INPUT = `${FIELD} h-8 w-full px-2.5 text-lead`;
-/** A select among sm buttons in a toolbar. */
-export const INPUT_SM = `${FIELD} h-7 px-2 text-lead`;
+const FIELD = 'min-w-0 rounded-control border border-zinc-300 bg-white text-body focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950';
+/** A text box, as tall as a button in a line (16 px text on a phone, so it does not zoom). */
+export const INPUT = `${FIELD} h-control w-full px-2.5 text-lead`;
+/** One that takes the whole width of a line, in a form. */
+export const INPUT_ROW = `${FIELD} h-row w-full px-2.5 text-lead`;
 /** A box for a few lines of text, with an input's text and border. */
 export const TEXTAREA = `${FIELD} block w-full resize-none px-2.5 py-1.5 text-lead`;
 
-const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
-/** `lg`: one of a few choices stacked in a dialog (where to share), a finger's 44 px tall. */
-const BUTTON_SIZE = { md: 'h-8 px-3.5 text-read', sm: 'h-7 px-2.5 text-read', lg: 'h-11 px-4 text-read' } as const;
-const BUTTON_VARIANT = {
-  /** The screen's action: Next, Save, Connect. One per place. */
+const BUTTON_BASE = `relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3 text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${TOUCH}`;
+/** In a line with other things, or taking a line of its own (one of a few choices stacked in a dialog: where to share, how to sign in). */
+const BUTTON_HEIGHT = { control: 'h-control', row: 'h-row' } as const;
+/** What a button by which something is on shares, with words or an icon alone: a grey fill and a line twice as thick, no wider. */
+const ON = 'border border-zinc-600 bg-zinc-200 text-body ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:ring-zinc-300 dark:hover:bg-zinc-600/60';
+/**
+ * The four kinds of button. In doubt, ask in this order: does it delete, or
+ * end something for good? danger. Is it the one thing to do here? primary.
+ * Would a frame be noise (among others in a row, at a card's corner)? plain.
+ * None of these? secondary.
+ */
+const BUTTON_KIND = {
+  /** The one thing to do here: Next, Save, Connect. One per place. */
   primary: 'bg-emerald-600 text-white hover:bg-emerald-700 pressed:bg-emerald-700',
   /** Beside the primary, or an action of its own: Retry, Undo, Cancel. */
   secondary: 'border border-zinc-300 bg-white text-body hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800',
-  /** An action among others in a row (a list item's Edit). */
-  ghost: 'text-body hover:bg-zinc-100 dark:hover:bg-zinc-800',
-  /** The row's own action among ghost ones (a list item's Practice). */
-  ghostAccent: 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40',
-  /** Delete among ghost ones. */
-  ghostDanger: 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50',
-  /** A secondary button that stays pressed (a penalty set). */
-  pressed: 'border border-zinc-800 bg-zinc-800 text-white dark:border-zinc-200 dark:bg-zinc-200 dark:text-zinc-900',
-  /** A secondary button by which less than everything is shown (a list's label): a grey fill and a line twice as thick, no wider. */
-  narrowed: 'border border-zinc-600 bg-zinc-200 text-body ring-1 ring-inset ring-zinc-600 hover:bg-zinc-300 dark:border-zinc-300 dark:bg-zinc-700 dark:ring-zinc-300 dark:hover:bg-zinc-600/60',
+  /** An action among others in a row, or at a corner (Skip). */
+  plain: 'text-body hover:bg-zinc-100 dark:hover:bg-zinc-800',
   /** Deletes or ends something for good. */
   danger: 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-zinc-900 dark:text-rose-300 dark:hover:bg-rose-950/50',
+} as const;
+/** Not kinds of their own: how one is drawn while what it turns on is on, and two whose makers say how they look. */
+const BUTTON_STATE = {
+  /** What it turns on is on: a penalty set, a list showing less than every case, sample data shown. */
+  on: ON,
   /** Sign in with Google, in Google's colours for its button (light and dark). */
   google: 'border border-[#747775] bg-white text-[#1f1f1f] hover:bg-[#f2f2f2] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#2a2a2b]',
   /** Sign in with Apple: black on a light page, white on a dark one (Apple's HIG). */
   apple: 'bg-black text-white hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200',
 } as const;
 
-export type ButtonVariant = keyof typeof BUTTON_VARIANT;
+export type ButtonKind = keyof typeof BUTTON_KIND | keyof typeof BUTTON_STATE;
 
 /** A button's (or a link's) classes. */
-export function buttonClass(variant: ButtonVariant, size: keyof typeof BUTTON_SIZE = 'md'): string {
-  return `${BUTTON_BASE} ${BUTTON_SIZE[size]} ${BUTTON_VARIANT[variant]}`;
+export function buttonClass(kind: ButtonKind, height: keyof typeof BUTTON_HEIGHT = 'control'): string {
+  return `${BUTTON_BASE} ${BUTTON_HEIGHT[height]} ${{ ...BUTTON_KIND, ...BUTTON_STATE }[kind]}`;
 }
 
-/** A word that acts, in running text or under a setting. */
-export const LINK = 'press-dim font-medium text-emerald-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:text-emerald-300';
+/** A word that acts, in running text or under a setting: always underlined, so it is told from the words around it without its colour. */
+export const LINK = 'press-dim font-medium text-emerald-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:text-emerald-300';
 
-const ICON_VARIANT = {
-  /** In the app header, as a button among buttons. */
-  outline: 'border border-zinc-300 text-body hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800',
-  /** In a card's corner or a dialog's title bar. */
-  ghost: 'text-faint hover:bg-zinc-100 hover:text-body dark:hover:bg-zinc-800',
-  /** A row's own action among ghost ones (an algorithm's play). */
-  ghostAccent: 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300',
-  /** A ghost one that is on, in the star's colour (a favourite solve's star). */
-  ghostStarred: 'text-amber-500 hover:bg-zinc-100 hover:text-amber-600 dark:text-amber-400 dark:hover:bg-zinc-800 dark:hover:text-amber-300',
+const ICON_KIND = {
+  /** In the app header, or alone beside other buttons: a frame. */
+  secondary: BUTTON_KIND.secondary,
+  /** In a card's corner, a dialog's title bar or a list's row: none. */
+  plain: 'text-faint hover:bg-zinc-100 hover:text-body dark:hover:bg-zinc-800',
+  /** A plain one that is on, in the star's own colour (a favourite solve's star). */
+  starred: 'text-amber-500 hover:bg-zinc-100 hover:text-amber-600 dark:text-amber-400 dark:hover:bg-zinc-800 dark:hover:text-amber-300',
 } as const;
-
-const ICON_PRESSED = 'border border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-300';
 
 /**
  * A button that is only an icon (its name in aria-label and title), square
- * at a button's height; `pressed` while what it turns on is on; `sm` inside
- * a list's row.
+ * at a button's height; `on` while what it turns on is on.
  */
-export function iconButtonClass(variant: keyof typeof ICON_VARIANT = 'ghost', pressed = false, size: 'md' | 'sm' = 'md'): string {
-  return `relative ${TOUCH} inline-flex ${size === 'sm' ? 'size-7' : 'size-8'} shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? ICON_PRESSED : ICON_VARIANT[variant]}`;
+export function iconButtonClass(kind: keyof typeof ICON_KIND = 'plain', on = false): string {
+  return `relative ${TOUCH} inline-flex size-control shrink-0 items-center justify-center rounded-control transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${on ? ON : ICON_KIND[kind]}`;
+}
+
+/** The round button that plays a result: as tall as what takes a line of its own. */
+export const PLAY_BUTTON = `relative inline-flex size-row shrink-0 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${BUTTON_KIND.primary}`;
+
+/** A row of a list that leads to the record it is about, the whole of it pressed. */
+export const RECORD_ROW = 'press-shrink flex min-h-row items-center gap-3 rounded-control px-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60';
+/** A link to the item before or after this one, beside its NeighbourIcon: words, not a button, a finger's height. */
+export const NEIGHBOUR_LINK = 'press-dim inline-flex min-h-row min-w-0 items-center gap-1.5 rounded-control px-1.5 text-faint hover:text-body focus-visible:outline-2 focus-visible:outline-emerald-600';
+/** One of a quiz's answers: as tall as what takes a line of its own, green when it was right, red when it was picked and wrong. */
+export function answerClass(look: 'right' | 'wrong' | null): string {
+  return `h-row rounded-control border text-read font-semibold transition-colors disabled:cursor-default ${look === 'right'
+    ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
+    : look === 'wrong' ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
+      : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`;
 }
 
 /**
@@ -164,11 +185,11 @@ export const ICON_GROUP = 'flex flex-col rounded-full bg-black/5 py-px has-[>:on
 const STRIP_BUTTON = 'size-[46px] rounded-full transition-[color,background-color,opacity,scale] duration-150 ease-[cubic-bezier(0.2,0,0,1)] pressed:scale-[0.92] motion-reduce:pressed:scale-100';
 /** A screen's primary button as an icon alone (its words in aria-label and title): a STRIP_BUTTON circle in the primary green (the side strip's foot). */
 export function primaryIconButtonClass(): string {
-  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_VARIANT.primary}`;
+  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-50 ${BUTTON_KIND.primary}`;
 }
-/** A button in an ICON_GROUP; `pressed` while what it turns on is on. */
-export function groupedIconButtonClass(pressed = false): string {
-  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-body hover:bg-black/5 dark:hover:bg-white/8'}`;
+/** A button in an ICON_GROUP; `on` while what it turns on is on. */
+export function groupedIconButtonClass(on = false): string {
+  return `relative inline-flex ${STRIP_BUTTON} shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 disabled:pointer-events-none disabled:opacity-40 ${on ? ON : 'text-body hover:bg-black/5 dark:hover:bg-white/8'}`;
 }
 
 /** The icons' common frame: 24 px drawing, 2 px strokes, drawn at 16 px unless told. */
@@ -194,8 +215,6 @@ export const StarIcon = ({ filled, className = 'size-4' }: { filled: boolean; cl
   </Icon>
 );
 
-/** Save, as a bookmark: a list's set of cases kept under a name. */
-export const SaveIcon = () => <Icon><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></Icon>;
 /** A stopwatch: solves, and a time shown (a case's best on its card, a solve timed by hand). */
 export const StopwatchIcon = ({ className }: { className?: string }) => (
   <Icon className={className}><circle cx="12" cy="13.5" r="7.5" /><path d="M12 13.5V10M10 2.5h4M18.5 6.5l1.5-1.5" /></Icon>
@@ -288,43 +307,22 @@ export function BusyLabel({ busy, children }: { busy: boolean; children: ReactNo
   );
 }
 
-/**
- * A fact shown, not a control: small muted text, its icon before it, with
- * no fill or frame so it does not read as a button (a case's best on its
- * card, how a solve was timed).
- */
-export function Note({ icon, children, className = '', title }: { icon?: ReactNode; children: ReactNode; className?: string; title?: string }) {
-  return (
-    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap text-note text-faint ${className}`}>
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-/**
- * A short status word in a thin frame (a stage's SKIP): a fact, not a
- * control, so no fill, smaller and lighter than a button, in capitals like
- * the labels above figures. 18 px tall, so it sits in a row of figures.
- */
-export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <span data-ui="Chip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-zinc-300 px-1.5 text-note font-semibold uppercase leading-none tracking-wider text-faint dark:border-zinc-700 ${className}`}>
-      {children}
-    </span>
-  );
-}
+/** A tag beside words or figures: 18 px tall, its ends round. */
+const TAG = 'inline-flex h-[18px] items-center whitespace-nowrap rounded-full px-1.5 text-note font-medium leading-none';
+/** A tag on a tinted fill that says a state (a report's): `className` has its colours. */
+export const STATUS_TAG = `${TAG} shrink-0`;
 
 /**
  * The app's rule for what can be pressed (shape, not colour): a short name
  * that leads to another page (a case met in a solve's stages, a slow case in
  * Stats, a missed case in a drill) is an outline with no fill and a small
- * chevron at its end.
+ * chevron at its end. Too low for a finger, it is taken over 44 px of height
+ * on a touch screen: the lines or rows it stands in are as far apart there.
  */
 export function LinkChip({ children, href, className = '' }: { children: ReactNode; href: string; className?: string }) {
   return (
     <Link data-ui="LinkChip" href={href}
-      className={`inline-flex h-[18px] items-center gap-px whitespace-nowrap rounded border border-zinc-300 bg-transparent px-1.5 text-note font-medium leading-none text-body transition-colors hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
+      className={`relative ${TAG} gap-px border border-zinc-300 bg-transparent text-body transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-[min(0px,calc(50%_-_1.375rem))] pointer-coarse:after:-inset-y-[13px] pointer-coarse:after:content-[''] hover:border-zinc-500 dark:border-zinc-600 dark:hover:border-zinc-400 ${className}`}>
       {children}
       <ChevronIcon className="-mr-0.5 size-2.5 shrink-0 text-faint" />
     </Link>
@@ -338,7 +336,7 @@ export function LinkChip({ children, href, className = '' }: { children: ReactNo
  */
 export function MarkChip({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span data-ui="MarkChip" className={`inline-flex h-[18px] items-center whitespace-nowrap rounded border border-dashed border-zinc-300 px-1.5 text-note font-medium leading-none text-faint dark:border-zinc-600 ${className}`}>
+    <span data-ui="MarkChip" className={`${TAG} border border-dashed border-zinc-300 text-faint dark:border-zinc-600 ${className}`}>
       {children}
     </span>
   );
@@ -398,7 +396,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
   }, [copied]);
   const name = copied ? t('common.copied') : label ?? t('common.copy');
   return (
-    <button type="button" data-ui="CopyButton" aria-label={name} title={name} className={iconButtonClass('ghost', false, 'sm')}
+    <button type="button" data-ui="CopyButton" aria-label={name} title={name} className={iconButtonClass()}
       onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), (error) => console.warn('Could not copy', error))}>
       {copied ? <CheckIcon className="size-4 text-[#43bd89]" /> : <CopyIcon />}
       <span role="status" className="sr-only">{copied ? t('common.copied') : ''}</span>
@@ -413,7 +411,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
  */
 export function CopyText({ text, className = '' }: { text: string; className?: string }) {
   return (
-    <div data-ui="CopyText" className={`flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
+    <div data-ui="CopyText" className={`flex min-h-control items-center gap-1 rounded-control border border-zinc-200 bg-white py-0.5 pr-0.5 pl-2.5 dark:border-zinc-800 dark:bg-zinc-950 ${className}`}>
       <code className="min-w-0 flex-1 select-all break-all font-mono text-note text-body">{text}</code>
       <CopyButton text={text} />
     </div>
@@ -439,7 +437,8 @@ export interface SegmentedOption<T extends string> {
  * something. `swatches` (options that are colours) rings the chosen colour
  * instead, as the solve settings' `Swatches` do. `value` null shows none
  * chosen (before the stored choice is known in the browser). `vertical`
- * stacks long options.
+ * stacks long options. The track is as tall as a button, an option what it
+ * leaves inside its 2 px, its corner as far inside the track's.
  */
 export function Segmented<T extends string>({ label, value, options, onChange, vertical = false, mono = false, swatches = false, className = '' }: {
   /** The choice's name, for screen readers. */
@@ -454,7 +453,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
 }) {
   return (
     <div role="radiogroup" aria-label={label} data-ui="Segmented"
-      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800 ${className}`}>
+      className={`${vertical ? 'flex w-full flex-col' : 'inline-flex max-w-full flex-wrap'} gap-0.5 rounded-control bg-zinc-100 p-0.5 dark:bg-zinc-800 ${className}`}>
       {options.map((option) => {
         const active = option.value === value;
         const iconOnly = option.icon && option.label === undefined;
@@ -472,14 +471,14 @@ export function Segmented<T extends string>({ label, value, options, onChange, v
               if (option.value !== value) selectionHaptic();
               onChange(option.value);
             }}
-            className={`relative ${TOUCH_Y} inline-flex h-7 items-center gap-1.5 rounded-md text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
-              iconOnly ? 'w-9 justify-center' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5'
+            className={`relative ${TOUCH_Y} inline-flex h-[calc(var(--spacing-control)-4px)] items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] text-read font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 ${
+              iconOnly ? 'w-9 justify-center pointer-coarse:w-10 pointer-coarse:min-[340px]:w-[2.625rem]' : vertical ? 'justify-start px-2.5' : 'justify-center px-2.5 pointer-coarse:min-w-[2.625rem]'
             } ${mono ? 'font-mono' : ''} ${active && !swatches
               ? 'bg-white text-body shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-600 dark:ring-white/10'
               : 'text-secondary hover:bg-white/70 hover:text-body dark:hover:bg-zinc-700/60'}`}
           >
             {swatches && active
-              ? <span className="flex rounded-[3px] ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-800">{option.icon}</span>
+              ? <span className="flex rounded-mark ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-800">{option.icon}</span>
               : option.icon}
             {option.label}
           </button>
@@ -497,8 +496,9 @@ export interface SelectOption<T extends string> {
 
 /**
  * One value among a list too long to show side by side (language): the
- * chosen one's name and a chevron, as tall as a md button; a tap opens the
- * system's list (a menu on iOS). The width is fixed, so a choice, or the
+ * chosen one's name and a chevron, as tall as a button; a tap opens the
+ * system's list (a menu on iOS). The box is drawn by the span, so on a touch
+ * screen the select in it can reach past it, 44 px tall. The width is fixed, so a choice, or the
  * stored choice arriving after hydration, never moves the row. `value` null
  * shows no name until the stored choice is known in the browser.
  */
@@ -517,21 +517,21 @@ export function Select<T extends string>({ label, value, options, onChange, plac
   const chosen = options.find((option) => option.value === value);
   const empty = placeholder ? 'text-faint' : 'text-transparent dark:text-transparent';
   return (
-    <span data-ui="Select" className={`relative inline-flex shrink-0 ${className}`}>
+    <span data-ui="Select" className={`${FIELD} relative inline-flex h-control shrink-0 has-focus:ring-2 has-focus:ring-emerald-500 ${disabled ? 'opacity-50' : ''} ${className}`}>
       <select
         aria-label={label}
         value={chosen ? chosen.value : ''}
         lang={chosen?.lang}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className={`${FIELD} h-8 w-full cursor-pointer appearance-none truncate pr-8 pl-2.5 text-lead font-medium disabled:cursor-default ${chosen ? '' : empty}`}
+        className={`absolute inset-x-0 inset-y-0 w-full cursor-pointer appearance-none truncate bg-transparent pr-8 pl-2.5 text-lead font-medium outline-none disabled:cursor-default pointer-coarse:-inset-y-[7px] ${chosen ? '' : empty}`}
       >
         {!chosen && <option value="" disabled hidden>{placeholder}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value} lang={option.lang}>{option.label}</option>
         ))}
       </select>
-      <Icon className={`pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-faint ${disabled ? 'opacity-50' : ''}`}><path d="m6 9 6 6 6-6" /></Icon>
+      <Icon className={`pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-faint`}><path d="m6 9 6 6 6-6" /></Icon>
     </span>
   );
 }
@@ -548,7 +548,7 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false 
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-labelledby={labelledBy} data-ui="Switch"
       disabled={disabled} onClick={() => { selectionHaptic(); onChange(!checked); }}
-      className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-600'}`}>
+      className={`${TOUCH_TARGET} flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-600'}`}>
       <span className={`size-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : ''}`} />
     </button>
   );
@@ -602,7 +602,7 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
         }}
         onPointerDown={(event) => { if (disabled) return; event.currentTarget.setPointerCapture(event.pointerId); pickAt(event); }}
         onPointerMove={(event) => { if (!disabled && event.currentTarget.hasPointerCapture(event.pointerId)) pickAt(event); }}
-        className={`relative h-8 w-36 touch-none select-none rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+        className={`relative ${TOUCH_Y} h-control w-36 touch-none select-none rounded-control focus-visible:outline-2 focus-visible:outline-emerald-600 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
         <span aria-hidden className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-zinc-200 dark:bg-zinc-700" style={{ left: at(0), right: 10 }} />
         <span aria-hidden className={`absolute top-1/2 h-1 -translate-y-1/2 rounded-full ${fill}`} style={{ left: at(0), width: `calc((100% - 20px) * ${top ? index / top : 0})` }} />
         {/* A dot at each stop while they are apart; many stops (a percentage's) would run into a bead chain. */}
@@ -652,8 +652,8 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   );
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
-      className={`rounded-2xl border border-zinc-200 bg-surface-inset p-3 sm:p-4 dark:border-zinc-800 ${className}`}>
-      {action ? <div className="mb-2.5 flex min-h-7 items-center justify-between gap-2 sm:mb-3">{name}{action}</div>
+      className={`rounded-surface border border-zinc-200 bg-surface-inset p-3 sm:p-4 dark:border-zinc-800 ${className}`}>
+      {action ? <div className="mb-2.5 flex min-h-control items-center justify-between gap-2 sm:mb-3">{name}{action}</div>
         : aside ? <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">{name}{aside}</div> : name}
       {children}
     </Tag>
@@ -685,7 +685,7 @@ export function SettingRow({ icon, label, info, infoParams, detail, wrapDetail =
 }) {
   const id = useId();
   return (
-    <div data-ui="SettingRow" className={`flex min-h-14 gap-x-4 gap-y-2 px-4 py-3 ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
+    <div data-ui="SettingRow" className={`flex min-h-row gap-x-4 gap-y-2 px-4 py-3 ${stacked ? 'flex-col' : 'flex-wrap items-center justify-between'}`}>
       <div className="flex min-w-0 items-center gap-3">
         {icon && <span className="shrink-0 text-faint">{icon}</span>}
         <div className="min-w-0">

@@ -130,7 +130,6 @@ export function CubeStatusText({ cube, dialog = false }: {
 }
 
 
-const sm = (variant: Parameters<typeof buttonClass>[0]) => buttonClass(variant, 'sm');
 const CHECK = <Icon className="size-3.5"><path d="M20 6 9 17l-5-5" /></Icon>;
 
 /** The brands to pick from before the browser's chooser, with the models people know them by (names, not translated). */
@@ -215,7 +214,7 @@ function BluetoothOffGuide() {
     }
   };
   return (
-    <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-xl bg-surface-inset px-4 py-4 text-center">
+    <div data-ui="SmartCubePanel.bluetoothOff" className="space-y-3 rounded-surface bg-surface-inset px-4 py-4 text-center">
       <p className={`font-medium ${NOTICE_TEXT}`}>
         {t(noAdapter ? 'smartCube.bluetoothOff.notFound' : 'smartCube.problem.bluetoothOffWeb')}
       </p>
@@ -259,7 +258,7 @@ function BluetoothOffGuide() {
 function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
   const { t } = useT();
   const busy = cube.status === 'choosing' || cube.status === 'reading-mac' || cube.status === 'connecting';
-  const row = 'press-shrink flex min-h-12 w-full items-center gap-3 rounded-xl border border-zinc-200 bg-surface px-4 py-2 text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
+  const row = 'press-shrink flex min-h-row w-full items-center gap-3 rounded-surface border border-zinc-200 bg-surface px-4 py-2 text-left transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-800 dark:hover:border-zinc-600';
   // With Bluetooth off the brands would lead nowhere: the steps to turn it on take their place.
   if (cube.problem === 'bluetooth-off') {
     return (
@@ -362,7 +361,7 @@ function MacStep({ cube }: { cube: SmartCubeSnapshot }) {
       </SettingsGroup>
       <SmartCubeMacGuide name={name} />
       <div className="flex">
-        <button type="button" data-ui="SmartCubePanel.macBack" className={sm('secondary')} disabled={busy} onClick={leaveMacStep}>
+        <button type="button" data-ui="SmartCubePanel.macBack" className={buttonClass('secondary')} disabled={busy} onClick={leaveMacStep}>
           <ChevronIcon className="-ml-1 size-4 rotate-180" />{t('smartCube.steps.back')}
         </button>
       </div>
@@ -503,28 +502,28 @@ function SettingsView() {
             wrapDetail={cube.problem !== null && !connected}
           >
             <div className="flex flex-wrap gap-2">
-              {connected && <button type="button" className={sm('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}
+              {connected && <button type="button" className={buttonClass('secondary')} onClick={disconnect}>{t('smartCube.disconnect')}</button>}
               {/* A real cube can be connected in place of the developer cube. */}
               {unsupported || (connected && !cube.virtual) ? null : native ? (
                 <>
                   {lastCube && (
-                    <button type="button" className={sm('primary')} disabled={busy} onClick={() => void connectLast(mac)}>
+                    <button type="button" className={buttonClass('primary')} disabled={busy} onClick={() => void connectLast(mac)}>
                       {t('smartCube.connectLast', { name: lastCube.name })}
                     </button>
                   )}
                   {scanning ? (
-                    <button type="button" className={sm('secondary')} onClick={() => void stopScan()}>{t('smartCube.stopScan')}</button>
+                    <button type="button" className={buttonClass('secondary')} onClick={() => void stopScan()}>{t('smartCube.stopScan')}</button>
                   ) : (
-                    <button type="button" className={sm(lastCube ? 'secondary' : 'primary')} disabled={busy} onClick={() => void startScan()}>
+                    <button type="button" className={buttonClass(lastCube ? 'secondary' : 'primary')} disabled={busy} onClick={() => void startScan()}>
                       {t('smartCube.scan')}
                     </button>
                   )}
                 </>
               ) : (
-                <button type="button" className={sm('primary')} disabled={busy} onClick={() => void connect()}>{t('smartCube.connect')}</button>
+                <button type="button" className={buttonClass('primary')} disabled={busy} onClick={() => void connect()}>{t('smartCube.connect')}</button>
               )}
               {canReconnect && (
-                <button type="button" className={sm('secondary')} onClick={() => void connectChosen()}>{t('smartCube.reconnect')}</button>
+                <button type="button" className={buttonClass('secondary')} onClick={() => void connectChosen()}>{t('smartCube.reconnect')}</button>
               )}
             </div>
           </SettingRow>
@@ -533,7 +532,7 @@ function SettingsView() {
               {cube.found.map((found) => (
                 <li key={found.deviceId}>
                   <SettingRow label={found.name}>
-                    <button type="button" className={sm('secondary')} disabled={cube.status === 'connecting'}
+                    <button type="button" className={buttonClass('secondary')} disabled={cube.status === 'connecting'}
                       onClick={() => void connectFound(found.deviceId, mac)}>
                       {t('smartCube.connectFound')}
                     </button>
@@ -599,7 +598,7 @@ function SettingsView() {
                   </div>
                 )}
                 {Object.keys(macs).length > 0 && (
-                  <button type="button" className={buttonClass('secondary', 'sm')} onClick={() => { forgetMac(); setForgot(true); }}>
+                  <button type="button" className={buttonClass('secondary')} onClick={() => { forgetMac(); setForgot(true); }}>
                     {t('smartCube.forgetMacs')}
                   </button>
                 )}
@@ -615,7 +614,7 @@ function SettingsView() {
           <SettingRow label={t('smartCube.records.title')} info="smartCube.records" infoParams={{ max: MAX_SMART_SOLVES }}
             detail={solveCount === null ? '-' : tn('smartCube.records.count', solveCount)}>
             {(solveCount ?? 0) > 0 && (
-              <button type="button" className={sm('danger')}
+              <button type="button" className={buttonClass('danger')}
                 onClick={() => { if (window.confirm(t('smartCube.records.confirmClear'))) void clearSmartSolves(); }}>
                 {t('smartCube.records.clear')}
               </button>

@@ -43,7 +43,7 @@ function UpdateRequired() {
           <h1 id="app-update-title" className="text-lead font-semibold">{t('update.required.title')}</h1>
           <p className="text-read text-secondary">{t('update.required.body')}</p>
         </div>
-        <button type="button" data-ui="AppUpdate.openStore" className={buttonClass('primary', 'lg')} onClick={openAppStore}>
+        <button type="button" data-ui="AppUpdate.openStore" className={buttonClass('primary', 'row')} onClick={openAppStore}>
           {t('update.openStore')}
         </button>
       </div>

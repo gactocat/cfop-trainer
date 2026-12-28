@@ -61,7 +61,7 @@ export function DrillMoves({ parts, colours, sceneOf }: {
       {/* Under all the rows, not between them, so no stop moves as one is opened, changed or closed. */}
       <div id={id} role="region" aria-live="polite" aria-label={t('drills.lookahead.stop.cube')} hidden={!shown}>
         {scene && part && stop?.kind === 'stop' && (
-          <div ref={box} data-ui="DrillMoves.scene" className="mt-4 scroll-my-4 rounded-xl bg-surface-inset p-3 sm:p-4">
+          <div ref={box} data-ui="DrillMoves.scene" className="mt-4 scroll-my-4 rounded-surface bg-surface-inset p-3 sm:p-4">
             <p translate="no" className="mb-2 flex items-center justify-center gap-2.5">
               <PairName part={part} colours={colours} />
               <span className={STOP}>{formatSolveTime(stop.ms)}s</span>
@@ -86,7 +86,7 @@ function PairName({ part, colours }: { part: DrillPart; colours: StageColours })
 }
 
 /** A stop's seconds on the line's shade. */
-const STOP = `inline-flex h-5 items-center rounded-sm bg-rose-500/15 px-1 font-mono text-note font-semibold tabular-nums dark:bg-rose-400/20 ${ERROR_TEXT}`;
+const STOP = `inline-flex h-[18px] items-center rounded-full bg-rose-500/15 px-1.5 font-mono text-note font-semibold tabular-nums dark:bg-rose-400/20 ${ERROR_TEXT}`;
 
 /** A stop among the moves: a button that shows its cube, told by its chevron, turned up while it does. */
 function Stop({ ms, open, controls, onPress }: { ms: number; open: boolean; controls: string; onPress: (() => void) | null }) {

@@ -34,7 +34,7 @@ import { cubeSolveStatus, ScrambleHead, SolveFrame } from '../SolveScreens';
 import { SolveScale } from '../SolveScale';
 import { CubeConnection } from '../SolveToolbar';
 import { StripPortal, useSideStrip } from '../SideStrip';
-import { buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
+import { answerClass, buttonClass, CARD, DONE_TEXT, ERROR_TEXT, GUIDE, Icon, LinkChip, Loader, NextIcon, Panel, primaryIconButtonClass, Segmented } from '../ui';
 import { VirtualCube } from '../VirtualCube';
 import { DrillBars, Swatch } from './DrillBars';
 import { DrillResultGuide, DrillUseGuide, USE_GUIDES } from './DrillGuide';
@@ -210,7 +210,7 @@ function AufScreens() {
       <button type="button" onClick={goOn} aria-label={nextLabel} title={nextLabel} className={primaryIconButtonClass()}><NextIcon /></button>
     </StripPortal>
   ) : (
-    <button data-ui="AufDrill.next" type="button" onClick={goOn} className={buttonClass('primary', 'sm')}>{nextLabel}</button>
+    <button data-ui="AufDrill.next" type="button" onClick={goOn} className={buttonClass('primary')}>{nextLabel}</button>
   ));
 
   if (session.way === 'cube') {
@@ -230,7 +230,7 @@ function AufScreens() {
       <div className="flex w-full items-center justify-between">
         {progress}
         <button type="button" disabled={phase !== 'question'} onClick={(event) => quizAnswer(null, pressMoment(event.nativeEvent))}
-          className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>
+          className={buttonClass('plain')}>{t('drills.twoSide.skip')}</button>
       </div>
       <div data-ui="AufDrill.cube" className="size-56 sm:size-64">
         {question && <VirtualCube practice={null} holding={null} still className="h-full w-full" guide={guideFor(question)} />}
@@ -275,10 +275,7 @@ function AufAnswers({ question, answer, disabled, onAnswer }: {
         return (
           <button key={turn} type="button" translate={turn === 0 ? undefined : 'no'} disabled={disabled}
             onClick={(event) => { selectionHaptic(); onAnswer(turn, pressMoment(event.nativeEvent)); }}
-            className={`h-11 rounded-lg border text-read font-semibold transition-colors disabled:cursor-default ${turn === 0 ? '' : 'font-mono'} ${right
-              ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-600'
-              : picked ? 'border-rose-600 bg-rose-600 text-white dark:border-rose-500 dark:bg-rose-600'
-                : 'border-zinc-200 bg-white text-body hover:border-emerald-600 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500'}`}>
+            className={`${answerClass(right ? 'right' : picked ? 'wrong' : null)} ${turn === 0 ? '' : 'font-mono'}`}>
             {aufName(turn, t('drills.auf.none'))}
           </button>
         );
@@ -390,7 +387,7 @@ function CubeAttempt({ question, active, progress, starred, onSkip, onDone }: {
       className="large:[--solve-room:13rem] large:[--solve-tail:2.25rem]"
       head={(
         <ScrambleHead
-          toolbar={<button type="button" onClick={onSkip} className={buttonClass('ghost', 'sm')}>{t('drills.twoSide.skip')}</button>}
+          toolbar={<button type="button" onClick={onSkip} className={buttonClass('plain')}>{t('drills.twoSide.skip')}</button>}
           lead={progress}
           action={<CubeConnection />}
           scramble={setup}
@@ -485,7 +482,7 @@ function AufTimeline({ quarters, reading }: { quarters: readonly AufQuarter[]; r
     <figure data-ui="AufDrill.timeline" className="w-full">
       <div className="relative h-14 w-full" aria-hidden>
         {gap && (
-          <span className={`absolute top-1 bottom-1 rounded-sm ${reading.gapLong ? 'bg-rose-500/15 dark:bg-rose-400/20' : 'bg-zinc-400/15 dark:bg-zinc-500/20'}`}
+          <span className={`absolute top-1 bottom-1 rounded-mark ${reading.gapLong ? 'bg-rose-500/15 dark:bg-rose-400/20' : 'bg-zinc-400/15 dark:bg-zinc-500/20'}`}
             style={{ left: `${x(gap.from)}%`, width: `${Math.max(0.5, x(gap.to) - x(gap.from))}%` }} />
         )}
         <span className="absolute top-1/2 right-0 left-0 h-px bg-zinc-300 dark:bg-zinc-700" />

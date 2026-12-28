@@ -16,7 +16,7 @@ import { applyPacePreset, PACE_PRESETS, presetOf, RECOG_RANGE_MS, setHumanLevel,
 import { HUMAN_LEVELS, PACE_STAGES, type HumanLevel, type PaceStage } from '@/lib/solver/cfop-solver';
 import { InfoTip } from './InfoTip';
 import { MarkSolvedButton } from './MarkSolvedButton';
-import { INPUT_SM, Segmented, NOTICE_TEXT } from './ui';
+import { buttonClass, INPUT, NOTICE_TEXT, Segmented } from './ui';
 
 const FACE_MOVES = ['U', "U'", 'D', "D'", 'R', "R'", 'L', "L'", 'F', "F'", 'B', "B'"];
 const OTHER_MOVES = ['M', "M'", 'x', "x'", 'y', "y'", 'z', "z'"];
@@ -103,10 +103,10 @@ export function TestCubePanel() {
   if (!on) return null;
 
   const play = (moves: string) => setInvalid(!runTestCube(moves, gap));
-  const button = 'rounded-md border border-zinc-300 bg-white px-1 py-1 font-mono text-read font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
-  const small = 'rounded-md border border-zinc-300 px-2 py-1 text-read font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800';
-  const select = 'rounded-md border border-zinc-300 bg-white px-1 py-0.5 text-lead dark:border-zinc-700 dark:bg-zinc-950';
-  const offered = 'rounded-md bg-emerald-600 px-2.5 py-1 text-read font-semibold text-white hover:bg-emerald-700 disabled:opacity-50';
+  const button = 'h-control rounded-control border border-zinc-300 bg-white px-1 font-mono text-read font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
+  const small = buttonClass('secondary');
+  const select = 'h-control rounded-control border border-zinc-300 bg-white px-1 text-lead dark:border-zinc-700 dark:bg-zinc-950';
+  const offered = buttonClass('primary');
 
   if (!open) {
     return (
@@ -123,14 +123,14 @@ export function TestCubePanel() {
   // (i)'s fixed bubble, which the panel's scrolling would then cut off.
   return (
     <section data-ui="TestCubePanel" ref={(element) => { box.current = element; }} aria-label={t('smartCube.test.title')}
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-amber-400 bg-amber-50/95 p-3 text-read text-body shadow-xl dark:border-amber-600 dark:bg-zinc-900/95">
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-[55] max-h-[70vh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-surface border border-amber-400 bg-amber-50/95 p-3 text-read text-body shadow-xl dark:border-amber-600 dark:bg-zinc-900/95">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-read font-semibold text-amber-900 dark:text-amber-200">
           <span aria-hidden className="size-2 rounded-full bg-amber-500" />
           {t('smartCube.test.title')}
         </h2>
         <button type="button" onClick={() => setOpen(false)} aria-label={t('smartCube.test.hide')}
-          className="rounded px-1.5 text-faint hover:bg-amber-100 hover:text-body dark:hover:bg-zinc-800">▾</button>
+          className="rounded-mark px-1.5 text-faint hover:bg-amber-100 hover:text-body dark:hover:bg-zinc-800">▾</button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 sm:grid-cols-10">
@@ -158,7 +158,7 @@ export function TestCubePanel() {
           </button>
           <InfoTip help="dev.testCubeCfop" className="ml-1" />
           {unsolvable && (
-            <span role="status" className="absolute bottom-full left-0 z-10 mb-1 whitespace-nowrap rounded-md border border-amber-400 bg-amber-100 px-2 py-1 text-note font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
+            <span role="status" className="absolute bottom-full left-0 z-10 mb-1 whitespace-nowrap rounded-control border border-amber-400 bg-amber-100 px-2 py-1 text-note font-medium text-amber-900 shadow dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
               {t('smartCube.test.cfop.unsolvable')}
             </span>
           )}
@@ -215,12 +215,12 @@ export function TestCubePanel() {
         <textarea id="test-cube-alg" rows={2} value={alg} spellCheck={false} autoCapitalize="none"
           onChange={(event) => { setAlg(event.target.value); setInvalid(false); }}
           placeholder="R U R' U'"
-          className="w-full rounded-md border border-zinc-300 bg-white px-2 py-1 font-mono text-lead dark:border-zinc-700 dark:bg-zinc-950" />
+          className="w-full rounded-control border border-zinc-300 bg-white px-2 py-1 font-mono text-lead dark:border-zinc-700 dark:bg-zinc-950" />
         <div className="flex flex-wrap items-center gap-2 text-note">
           <label className="flex items-center gap-1">
             {t('smartCube.test.gap')}
             <select value={gap} onChange={(event) => setGap(Number(event.target.value))}
-              className="rounded-md border border-zinc-300 bg-white px-1 py-0.5 text-lead dark:border-zinc-700 dark:bg-zinc-950">
+              className="rounded-control border border-zinc-300 bg-white px-1 py-0.5 text-lead dark:border-zinc-700 dark:bg-zinc-950">
               {GAPS.map((ms) => <option key={ms} value={ms}>{t('smartCube.test.ms', { ms })}</option>)}
             </select>
           </label>
@@ -269,6 +269,6 @@ function PaceField({ label, value, min, max, onCommit }: {
     <input type="text" inputMode="decimal" aria-label={label} title={label} value={draft ?? String(value)}
       onChange={(event) => setDraft(event.target.value)} onBlur={commit}
       onKeyDown={(event) => { if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }}
-      className={`${INPUT_SM} w-full min-w-0 text-center tabular-nums`} />
+      className={`${INPUT} w-full min-w-0 text-center tabular-nums`} />
   );
 }

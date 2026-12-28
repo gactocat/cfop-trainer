@@ -45,13 +45,13 @@ export function ListTools({ practice, total, picking }: { practice: Practice; to
         <div className="flex min-w-0 items-center gap-2">
           <ShowLabelMenu practice={practice} total={total} picking={picking} />
           {changes && choose && (
-            <button type="button" data-ui="ListTools.choose" aria-label={choose} title={choose} onClick={() => { selectionHaptic(); picking.start(changes.id, 'menu'); }} className={iconButtonClass('outline')}>
+            <button type="button" data-ui="ListTools.choose" aria-label={choose} title={choose} onClick={() => { selectionHaptic(); picking.start(changes.id, 'menu'); }} className={iconButtonClass('secondary')}>
               <SelectIcon className="size-4" />
             </button>
           )}
         </div>
         <button type="button" data-ui="ListTools.display" aria-expanded={display} aria-label={label} title={label}
-          onClick={() => { selectionHaptic(); setDisplay(!display); }} className={iconButtonClass('ghost', display)}>
+          onClick={() => { selectionHaptic(); setDisplay(!display); }} className={iconButtonClass('plain', display)}>
           <GearIcon />
         </button>
       </div>

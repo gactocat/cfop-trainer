@@ -40,7 +40,7 @@ export function OAuthButtons({ providers, busy, pending, disabled, onSelect }: {
   return <div data-ui="OAuthButtons" className="flex flex-col gap-2">
     {providers.map((provider) => <button key={provider} type="button" data-provider={provider}
       disabled={busy || disabled} onClick={() => onSelect(provider)}
-      className={`${buttonClass(provider, 'lg')} w-full gap-2.5 ${provider === 'google' ? roboto.className : 'font-[system-ui,-apple-system,sans-serif]'}`}>
+      className={`${buttonClass(provider, 'row')} w-full gap-2.5 ${provider === 'google' ? roboto.className : 'font-[system-ui,-apple-system,sans-serif]'}`}>
       {pending === provider ? <Loader className="size-[18px]" /> : provider === 'google' ? <GoogleMark /> : <AppleMark />}
       {t(provider === 'google' ? 'account.withGoogle' : 'account.withApple')}
     </button>)}

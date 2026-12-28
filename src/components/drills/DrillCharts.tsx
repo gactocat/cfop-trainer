@@ -108,7 +108,7 @@ function Key({ dot, bar, area, label }: { dot?: 'on' | 'off'; bar?: string; area
     <span className="inline-flex items-center gap-1.5">
       {dot && <BeatDot on={dot === 'on'} className="size-2" />}
       {bar && <span className={`h-3 w-0.5 ${bar}`} />}
-      {area && <span className={`h-3 w-3 rounded-sm ${area}`} />}
+      {area && <span className={`h-3 w-3 rounded-mark ${area}`} />}
       {label}
     </span>
   );
@@ -149,9 +149,9 @@ export function DrillTrend({ attempts, total }: { attempts: readonly LookaheadAt
               <span className="h-4 font-mono text-note tabular-nums text-body">
                 {a ? (metronome ? `${Math.round((a.onBeatShare ?? 0) * 100)}%` : a.stops) : ''}
               </span>
-              <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+              <div className="flex h-16 w-full items-end rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                 {a && (
-                  <div className={`w-full rounded-md ${good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
+                  <div className={`w-full rounded-mark ${good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
                     style={{ height: height > 0 ? `${Math.max(6, height * 100)}%` : '4px' }} />
                 )}
               </div>

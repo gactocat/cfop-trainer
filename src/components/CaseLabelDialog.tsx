@@ -8,7 +8,7 @@ import { LABEL_COLORS, LABEL_ICONS, randomLook, type CaseLabel, type LabelColor,
 import type { Practice } from '@/types/practice';
 import { AppModal } from './AppModal';
 import { LABEL_FILL, LabelMark, privately } from './CaseLabelMarks';
-import { buttonClass, INPUT, Segmented } from './ui';
+import { buttonClass, INPUT_ROW, Segmented } from './ui';
 
 /**
  * An own label's name, colour and icon: a new one's, given to `cases`
@@ -63,7 +63,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
         <label className="block text-read font-medium">
           {t('labels.name')}
           <input type="text" data-dialog-focus required maxLength={60} autoComplete="off" enterKeyHint="done"
-            value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT} mt-1 font-normal`} />
+            value={name} onChange={(event) => setName(event.target.value)} className={`${INPUT_ROW} mt-1 font-normal`} />
         </label>
         <p role="status" className="mt-1.5 min-h-5 text-read text-secondary">{taken ? t('labels.nameTaken') : getsIt}</p>
         <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
@@ -75,7 +75,7 @@ export function CaseLabelDialog({ labels, label, cases, getsIt = '', practice, o
           <div>
             <div className="mb-1 text-read font-medium">{t('labels.icon')}</div>
             {/* Two rows of six at every width, as wide as the colours' one. */}
-            <Segmented label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px]"
+            <Segmented label={t('labels.icon')} value={look.icon} onChange={(icon) => setLook({ ...look, icon })} className="w-[230px] pointer-coarse:w-[254px] pointer-coarse:gap-y-4 pointer-coarse:min-[340px]:w-[266px]"
               options={LABEL_ICONS.map((icon) => ({ value: icon, name: t(`labels.icon.${icon}`), icon: <LabelMark look={{ color: look.color, icon }} /> }))} />
           </div>
         </div>

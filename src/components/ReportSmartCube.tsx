@@ -6,7 +6,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { CONNECT_STEPS, type AttemptResult, type SmartCubeAttempt, type SmartCubeReport } from '@/lib/reports/report-content';
 import { ACCENT_BG, BreakdownBars, FunnelBands } from './ReportCharts';
 import { Tiles } from './ReportContent';
-import { CARD, ChevronIcon, Panel, SmartCubeIcon } from './ui';
+import { CARD, ChevronIcon, Panel, SmartCubeIcon, STATUS_TAG } from './ui';
 
 // A day's smart cube section (docs/reports.md, `smart_cube`): its own tiles,
 // the path through connecting a cube, breakdowns (brand, OS and browser, the
@@ -29,7 +29,7 @@ const RESULT_LOOK: Record<AttemptResult, string> = {
 function ResultLabel({ result }: { result: AttemptResult }) {
   const { t } = useT();
   return (
-    <span className={`inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded px-1.5 text-note font-medium leading-none ${RESULT_LOOK[result]}`}>
+    <span className={`${STATUS_TAG} ${RESULT_LOOK[result]}`}>
       {t(`reports.cube.result.${result}` as MessageKey)}
     </span>
   );
@@ -56,7 +56,7 @@ function StepTrack({ attempt }: { attempt: SmartCubeAttempt }) {
               // The iOS app sends no steps before connecting: nothing skipped there, only not known.
               : i < last && attempt.platform !== 'ios' ? 'border border-zinc-300 dark:border-zinc-600'
                 : 'bg-zinc-200 dark:bg-zinc-800';
-          return <li key={step} title={name(i)} className={`h-2 w-3 rounded-sm sm:w-3.5 ${look}`} />;
+          return <li key={step} title={name(i)} className={`h-2 w-3 rounded-mark sm:w-3.5 ${look}`} />;
         })}
       </ol>
       <span className={`min-w-0 truncate text-note ${MUTED}`}>
@@ -83,7 +83,7 @@ function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
       <span translate="no" className="font-mono text-note tabular-nums text-faint">{clock(attempt.time)}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-read">
         {attempt.platform && (
-          <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-zinc-300 px-1 text-note font-medium leading-none text-faint dark:border-zinc-600">
+          <span className={`${STATUS_TAG} border border-zinc-300 text-faint dark:border-zinc-600`}>
             {attempt.platform === 'ios' ? 'iOS app' : 'Web'}
           </span>
         )}
@@ -133,7 +133,7 @@ function Attempts({ section }: { section: SmartCubeReport }) {
       </ol>
       {rest.length > 0 && (
         <details data-ui="Reports.cubeAttemptsMore" className="group border-t border-zinc-200/70 dark:border-zinc-800/70">
-          <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 pt-2 text-read font-medium ${MUTED}`}>
+          <summary className={`press-dim inline-flex cursor-pointer list-none items-center gap-1 pt-2 pointer-coarse:min-h-row text-read font-medium ${MUTED}`}>
             <ChevronIcon className="size-3.5 transition-transform group-open:rotate-90" />
             {t('reports.cube.more', { count: rest.length })}
           </summary>

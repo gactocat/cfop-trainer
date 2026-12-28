@@ -185,7 +185,7 @@ export function OptimalCrossPanel({ crosses, play, onPlay = play.toggle, classNa
                       <button type="button" data-ui="OptimalCross.play" onClick={() => onPlay(i)} aria-pressed={play.playing === i}
                         aria-label={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')}
                         title={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')}
-                        className={`${iconButtonClass('ghostAccent', false, 'sm')} -ml-1.5`}>
+                        className={`${iconButtonClass()} -ml-1.5`}>
                         {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
                       </button>
                     </span>

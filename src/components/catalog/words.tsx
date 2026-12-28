@@ -10,7 +10,7 @@ import { InfoTip } from '../InfoTip';
 import { BestTag, StageTag, ValueTag } from '../SolveEvaluation';
 import { TimerBadge } from '../SolveRecords';
 import { StatusLine } from '../SolveScreens';
-import { Chip, ERROR_TEXT, GUIDE, LABEL, LinkChip, MarkChip, NOTICE_TEXT } from '../ui';
+import { ERROR_TEXT, FLOATING, GUIDE, LABEL, LinkChip, MarkChip, NOTICE_TEXT, STATUS_TAG } from '../ui';
 import { Still, useSay } from './frame';
 import type { Say, Specimens } from './parts';
 import { usePickingSample } from './picking';
@@ -22,7 +22,7 @@ const mark = (id: string) => <LabelMark look={LABELS.find((label) => label.id ==
 
 function Bubble() {
   const { t } = useT();
-  return <div className={`${HELP_BUBBLE} max-w-[22rem]`}><HelpBody text={helpText(t, 'list.pll')} /></div>;
+  return <div className={`${FLOATING} ${HELP_BUBBLE} max-w-[22rem]`}><HelpBody text={helpText(t, 'list.pll')} /></div>;
 }
 const Empty = () => <NoCases picking={usePickingSample('empty')} />;
 
@@ -42,7 +42,7 @@ export const WORDS: Specimens<'words', ReactNode> = {
     error: <p className={`text-read ${ERROR_TEXT}`}><Said words={['保存できませんでした。もう一度お試しください。', 'Could not save. Try again.']} /></p>,
     warning: <p className={`text-read ${NOTICE_TEXT}`}><Said words={['キューブが見つかりません。近くに置いてください。', 'No cube found. Bring it closer.']} /></p>,
   },
-  chip: { link: <Still><LinkChip href="/oll/OLL-21">OLL 21</LinkChip></Still>, mark: <MarkChip>Stuck</MarkChip>, status: <Chip>Beta</Chip> },
+  chip: { link: <Still><LinkChip href="/oll/OLL-21">OLL 21</LinkChip></Still>, mark: <MarkChip>Stuck</MarkChip>, status: <span className={`${STATUS_TAG} bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200`}>Beta</span> },
   // A tag stands on its figure's corner, so each has one here.
   'value-tag': {
     best: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="best" index={0} /></span>, fast: <span className="relative inline-flex pr-8 pt-2 font-mono text-read">1.92<StageTag kind="fast" index={0} /></span>,

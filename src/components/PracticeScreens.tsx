@@ -155,7 +155,7 @@ function ResultCorner({ result, practice, holding, pb }: {
 }) {
   return (
     <div data-ui="PracticeResult.corner" className="flex items-center">
-      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" size="sm" pb={pb} />
+      <PracticeShareButton result={result} practice={practice} holding={holding} from="result" pb={pb} />
     </div>
   );
 }
@@ -474,7 +474,7 @@ function PracticeScreensIn(props: PracticeScreensProps) {
             </DigitsArea>
           )}
           tail={flavor === 'no-scramble' && state === 'running' && (
-            <button type="button" onClick={onReset} className={buttonClass('secondary', 'sm')}>{t('trainer.noScramble.reset')}</button>
+            <button type="button" onClick={onReset} className={buttonClass('secondary')}>{t('trainer.noScramble.reset')}</button>
           )}
         />
       </>

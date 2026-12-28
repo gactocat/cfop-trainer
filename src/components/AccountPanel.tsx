@@ -18,13 +18,13 @@ import { AccountDeletionError, deleteCurrentAccount } from '@/lib/delete-account
 import { track } from '@/lib/analytics';
 import { PublicLinks } from './PublicLinks';
 import { closeAppDialog } from '@/lib/app-dialog';
-import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT, LoaderArea } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, GOOD_TEXT, GUIDE, INPUT_ROW, LoaderArea, TOUCH_TARGET } from './ui';
 
 type Mode = 'signIn' | 'signUp' | 'reset';
-const button = buttonClass('secondary', 'sm');
-const input = `${INPUT} mt-1 font-normal`;
+const button = buttonClass('secondary');
+const input = `${INPUT_ROW} mt-1 font-normal`;
 /** Words for an action that should not draw the eye (Delete account). */
-const quietAction = 'press-dim text-read text-faint underline underline-offset-4 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50';
+const quietAction = `${TOUCH_TARGET} press-dim text-read text-faint underline underline-offset-4 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50`;
 function authError(error: unknown): MessageKey {
   // A paused or failing server, a timeout or no network: say so, not "try again".
   if (isAuthRetryableFetchError(error)) return 'account.serverUnavailable';
@@ -190,13 +190,13 @@ export function AccountPanel() {
         {state.mode === 'choice' && <section className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <h3 className="text-read font-medium">{t('account.firstLogin')}</h3>
           <p className={GUIDE}>{t('account.importDescription')}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(true); }}>{t('account.importGuest')}</button>
             <button className={button} disabled={busy || state.saving || state.dirty || !state.online} onClick={() => { void initializeAccount(false); }}>{t('account.startFresh')}</button>
           </div>
         </section>}
         {/* Kept while the account loads, its words giving way to the Loader. */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
         {(state.mode === 'account' || state.mode === 'loading') && <button className={button} disabled={busy || !state.online || state.saving || state.refreshing || (state.mode === 'loading' && !state.error)} onClick={() => { void reloadAccount(); }}><BusyLabel busy={state.refreshing || (state.mode === 'loading' && !state.error)}>{t('account.reload')}</BusyLabel></button>}
         <button className={button} disabled={busy || state.saving} onClick={() => { void signOut(); }}>{t('account.signOut')}</button>
         </div>
@@ -215,7 +215,7 @@ export function AccountPanel() {
               <OAuthButtons providers={[deleteWith]} busy={busy} pending={pending} disabled={!state.online} onSelect={(provider) => { void withProvider(provider, 'delete'); }} />
             </>}
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger', 'sm')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
+              <button type="submit" disabled={busy || !state.online || (deleteWith === 'password' ? !deletePassword : !reauth)} className={buttonClass('danger')}><BusyLabel busy={busy && !pending}>{t('account.deleteConfirm')}</BusyLabel></button>
               <button type="button" className={button} disabled={busy} onClick={cancelDelete}>{t('common.cancel')}</button>
             </div>
           </form> : <button type="button" disabled={busy || !state.online} className={quietAction} onClick={() => { setDeleting(true); setError(null); setNotice(null); }}>{t('account.delete')}</button>}
@@ -226,7 +226,7 @@ export function AccountPanel() {
         <p className={GUIDE}>{t('account.checkEmail.open')}</p>
         <p className={GUIDE}>{t('account.checkEmail.missing')}</p>
         <button type="button" className={button} disabled={busy || !state.online} onClick={() => { void resend(); }}><BusyLabel busy={busy}>{t('account.checkEmail.resend')}</BusyLabel></button>
-        <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signIn')}>{t('account.signIn')}</button>
           <button type="button" disabled={busy} className={button} onClick={() => leaveSent('signUp')}>{t('account.checkEmail.otherAddress')}</button>
         </div>
@@ -260,7 +260,7 @@ export function AccountPanel() {
           </>}
           <button className={buttonClass('primary')} disabled={busy || (state.mode === 'boot' && !state.error)}><BusyLabel busy={busy && !pending}>{t(recovery ? 'account.updatePassword' : `account.${mode}`)}</BusyLabel></button>
         </form>
-        {!recovery && <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+        {!recovery && <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           {(['signIn', 'signUp', 'reset'] as const).filter((item) => item !== mode).map((item) => <button key={item} disabled={busy} className={button} onClick={() => {
             setMode(item); setError(null); setNotice(null);
           }}>{t(`account.${item}`)}</button>)}

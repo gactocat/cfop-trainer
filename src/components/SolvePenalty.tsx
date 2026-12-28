@@ -24,7 +24,7 @@ export function PenaltyButtons({ record }: { record: SolveRecord }) {
         aria-label={aria}
         title={aria}
         onClick={() => { selectionHaptic(); toggle(penalty); }}
-        className={`${buttonClass(on ? 'pressed' : 'secondary', 'sm')} font-mono tabular-nums`}
+        className={`${buttonClass(on ? 'on' : 'secondary')} font-mono tabular-nums`}
       >
         {label}
       </button>
@@ -58,7 +58,7 @@ export function FavoriteButton({ record }: { record: SolveRecord }) {
       aria-label={label}
       title={label}
       onClick={() => { selectionHaptic(); void saveSolve(withFavorite(record, !on)).catch(() => {}); }}
-      className={iconButtonClass(on ? 'ghostStarred' : 'ghost', false, 'sm')}
+      className={iconButtonClass(on ? 'starred' : 'plain')}
     >
       <StarIcon filled={on} />
     </button>

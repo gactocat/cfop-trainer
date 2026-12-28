@@ -18,13 +18,13 @@ import {
 import type { Specimens } from './parts';
 
 const Words = ({ className }: { className: string }) => <span className={`text-read font-medium ${className}`}>あア Aa 12.34</span>;
-const Face = ({ className }: { className: string }) => <span className={`h-10 w-20 rounded-md border border-zinc-300 dark:border-zinc-700 ${className}`} />;
-const Sticker = ({ colour }: { colour: StickerColour }) => <span className="size-9 rounded-md border border-zinc-300 dark:border-zinc-700" style={{ backgroundColor: STICKER_COLOURS[colour] }} />;
+const Face = ({ className }: { className: string }) => <span className={`h-10 w-20 rounded-control border border-zinc-300 dark:border-zinc-700 ${className}`} />;
+const Sticker = ({ colour }: { colour: StickerColour }) => <span className="size-9 rounded-control border border-zinc-300 dark:border-zinc-700" style={{ backgroundColor: STICKER_COLOURS[colour] }} />;
 const Size = ({ className }: { className: string }) => <span className={className}>あア Aa 12.34</span>;
 const Corner = ({ className }: { className: string }) => <span className={`h-12 w-20 border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
-const Height = ({ px }: { px: number }) => <span className="rounded-sm bg-zinc-300 dark:bg-zinc-700" style={{ width: 64, height: px }} />;
-const Gap = ({ px }: { px: number }) => <span className="h-7 rounded-[3px] bg-zinc-300 dark:bg-zinc-600" style={{ width: px }} />;
-const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-md border border-zinc-200 text-body dark:border-zinc-800">{children}</span>;
+const Height = ({ className }: { className: string }) => <span className={`w-16 rounded-control border border-zinc-400 bg-surface dark:border-zinc-600 ${className}`} />;
+const Gap = ({ px }: { px: number }) => <span className="h-7 rounded-mark bg-zinc-300 dark:bg-zinc-600" style={{ width: px }} />;
+const Drawn = ({ children }: { children: ReactNode }) => <span className="flex size-9 items-center justify-center rounded-control border border-zinc-200 text-body dark:border-zinc-800">{children}</span>;
 
 /** The mark's height, which the name beside it follows. */
 const height = (px: number) => ({ '--h': `${px}px` }) as CSSProperties;
@@ -50,10 +50,9 @@ export const BASICS: Specimens<'basics', ReactNode> = {
     note: <Size className="text-note" />, read: <Size className="text-read" />, lead: <Size className="text-lead" />, hero: <Size className="text-hero" />,
   },
   corner: {
-    rounded: <Corner className="rounded" />, 'rounded-md': <Corner className="rounded-md" />, 'rounded-lg': <Corner className="rounded-lg" />, 'rounded-xl': <Corner className="rounded-xl" />,
-    'rounded-2xl': <Corner className="rounded-2xl" />, 'rounded-full': <Corner className="rounded-full" />,
+    mark: <Corner className="rounded-mark" />, control: <Corner className="rounded-control" />, surface: <Corner className="rounded-surface" />, full: <Corner className="rounded-full" />,
   },
-  height: { '18px': <Height px={18} />, '28px': <Height px={28} />, '32px': <Height px={32} />, '44px': <Height px={44} />, '56px': <Height px={56} /> },
+  height: { control: <Height className="h-control" />, row: <Height className="h-row" /> },
   spacing: { '6px': <Gap px={6} />, '8px': <Gap px={8} />, '12px': <Gap px={12} />, '16px': <Gap px={16} />, '24px': <Gap px={24} />, '32px': <Gap px={32} /> },
   icon: {
     close: <Drawn><CloseIcon /></Drawn>, edit: <Drawn><EditIcon /></Drawn>, delete: <Drawn><DeleteIcon /></Drawn>, 'star-off': <Drawn><StarIcon filled={false} /></Drawn>, 'star-on': <Drawn><StarIcon filled /></Drawn>,
@@ -67,7 +66,7 @@ export const BASICS: Specimens<'basics', ReactNode> = {
     home: <span className="flex items-center gap-4" style={height(68)}><Logo /><BrandStack label="CFOP Trainer" /></span>,
   },
   loader: {
-    small: <Loader className="size-4" />, normal: <Loader />, area: <div className="w-full rounded-md border border-dashed border-zinc-300 dark:border-zinc-700"><LoaderArea className="h-20" /></div>,
+    small: <Loader className="size-4" />, normal: <Loader />, area: <div className="w-full rounded-surface border border-dashed border-zinc-300 dark:border-zinc-700"><LoaderArea className="h-20" /></div>,
     busy: <button type="button" className={buttonClass('primary')} aria-busy><BusyLabel busy>保存</BusyLabel></button>,
   },
 };

@@ -365,7 +365,7 @@ function CrossScreens({ drill }: { drill: Drill }) {
           </DigitsArea>
         )}
         tail={cubeRunning ? (
-          <button type="button" onClick={() => finish.current()} className={buttonClass('secondary', 'sm')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>
+          <button type="button" onClick={() => finish.current()} className={buttonClass('secondary')}>{t(plan ? 'drills.cross.end' : 'drills.cross.giveUp')}</button>
         ) : null}
       />
     );
@@ -445,7 +445,7 @@ function ColourBadge({ drill, shape, way, colours }: { drill: Drill; shape: Cros
 function Blindfold({ open = false }: { open?: boolean }) {
   const { t } = useT();
   return (
-    <div data-ui="CrossDrill.blind" className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-2xl bg-zinc-100 text-faint dark:bg-zinc-800/70">
+    <div data-ui="CrossDrill.blind" className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-surface bg-zinc-100 text-faint dark:bg-zinc-800/70">
       <Icon className="size-10">
         {open ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>
           : <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /></>}
@@ -476,14 +476,14 @@ function Report({ way, colours, onSay }: { way: NeutralWay; colours: readonly Cu
     <div data-ui="CrossDrill.report" className="flex flex-wrap items-center justify-center gap-2">
       {way === 'choose' && colours.length > 1 ? colours.map((c) => (
         <button key={c} type="button" onClick={() => say(c, true)} aria-label={t('drills.cross.solvedIn', { colour: t(COLOUR_LABEL[c]) })}
-          title={t('drills.cross.solvedIn', { colour: t(COLOUR_LABEL[c]) })} className={iconButtonClass('ghost', false, 'sm')}>
-          <CubeColourMark colour={c} className="size-5 rounded" />
+          title={t('drills.cross.solvedIn', { colour: t(COLOUR_LABEL[c]) })} className={iconButtonClass()}>
+          <CubeColourMark colour={c} className="size-5 rounded-mark" />
         </button>
       )) : (
-        <button data-ui="CrossDrill.solved" type="button" onClick={() => say(colours[0], true)} className={buttonClass('primary', 'sm')}>{t('drills.cross.solved')}</button>
+        <button data-ui="CrossDrill.solved" type="button" onClick={() => say(colours[0], true)} className={buttonClass('primary')}>{t('drills.cross.solved')}</button>
       )}
       <button data-ui="CrossDrill.notSolved" type="button" onClick={() => say(way === 'choose' && colours.length > 1 ? null : colours[0], false)}
-        className={buttonClass('secondary', 'sm')}>{t('drills.cross.notSolved')}</button>
+        className={buttonClass('secondary')}>{t('drills.cross.notSolved')}</button>
     </div>
   );
 }
@@ -606,7 +606,7 @@ function Ways({ result }: { result: Result }) {
           <div key={way.key} data-ui="CrossDrill.way" className={`grid grid-cols-[auto_5.5rem_minmax(0,1fr)_auto] items-center gap-x-2 py-1.5 ${play.index === i ? 'bg-zinc-50 dark:bg-zinc-800/50' : ''}`}>
             <button type="button" onClick={() => play.toggle(i)} aria-pressed={play.playing === i}
               aria-label={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')} title={t(play.playing === i ? 'solve.stage.stop' : 'solve.optimalCross.play')}
-              className={iconButtonClass('ghostAccent', false, 'sm')}>
+              className={iconButtonClass()}>
               {play.playing === i ? <StopIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
             </button>
             <span className="flex items-center gap-1.5 text-note font-medium text-body">{way.label}</span>

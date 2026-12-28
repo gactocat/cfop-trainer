@@ -300,7 +300,7 @@ export function SolveFrame({ label, guide, head, cube, cubeSize, tail, onPress, 
         {head}
       </div>
       <div className={`${CUBE_PLACE[cubeSize]} ${aroundCube ? `${scaled ? STACKED.place : ''} ${BESIDE.place}` : ''}`}>
-        <div data-press-near="cube" className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-xl'}`}>{cube}</div>
+        <div data-press-near="cube" className={`shrink-0 ${CUBE_SIZE[cubeSize]} ${aroundCube ? `${FILLED.cube} ${scaled ? STACKED.cube : ''} ${BESIDE.cube}` : 'overflow-hidden rounded-surface'}`}>{cube}</div>
       </div>
       {aroundCube ? <div className={`flex h-12 w-full shrink-0 items-center justify-center ${FILLED.over} ${scaled ? STACKED.tail : ''} ${BESIDE.tail}`}>{tail}</div> : tail}
     </section>
@@ -536,7 +536,7 @@ export function DnfButton({ onDnf }: { onDnf: (at: number) => void }) {
   const { t } = useT();
   return (
     <button data-ui="DnfButton" type="button" onClick={(event) => onDnf(pressMoment(event.nativeEvent))} aria-label={t('solve.penalty.dnfAria')} title={t('solve.penalty.dnfAria')}
-      className={`${buttonClass('secondary', 'sm')} font-mono`}>
+      className={`${buttonClass('secondary')} font-mono`}>
       DNF
     </button>
   );
@@ -596,7 +596,7 @@ function ResultCube({ guide, className = '', ref, onTap }: {
 }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div data-ui="ResultCube" ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-xl ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
+    <div data-ui="ResultCube" ref={ref} className={`${RESULT_CUBE} relative shrink-0 overflow-hidden rounded-surface ${WIDE.cubeSize} ${onTap ? 'cursor-pointer' : ''} ${className}`}
       onPointerDown={onTap && ((event) => { down.current = { x: event.clientX, y: event.clientY }; })}
       onClick={onTap && ((event) => {
         const from = down.current;
@@ -1152,7 +1152,7 @@ export function SolveResult({ record: measured, label, cube = null, lead, corner
           {head && (
             <div className={`-mx-1 -mt-1 -mb-1 flex flex-col gap-3 self-stretch sm:-mx-2 sm:-mt-2 ${WIDE.head}`}>
               {nav && <div className="-mx-1.5 -mt-1">{nav}</div>}
-              <div data-ui="ResultHead" className="flex min-h-7 items-start justify-between gap-3">
+              <div data-ui="ResultHead" className="flex min-h-control items-start justify-between gap-2">
                 {lead ?? <span />}
                 {corner}
               </div>

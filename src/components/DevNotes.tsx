@@ -64,7 +64,7 @@ function NoteShot({ id }: { id: string }) {
           {/* A data URL from the database; there is nothing for next/image to optimise. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt={t('devNotes.screenshot')}
-            className={`h-auto w-auto max-w-full rounded-md border border-zinc-200 dark:border-zinc-800 ${large ? '' : 'max-h-32'}`} />
+            className={`h-auto w-auto max-w-full rounded-surface border border-zinc-200 dark:border-zinc-800 ${large ? '' : 'max-h-32'}`} />
         </button>
       )}
     </div>
@@ -128,7 +128,7 @@ function NoteRow({ note, replies, people, status, onMoved }: {
                 : t('devNotes.doneAt', { when: format.format(new Date(note.resolved_at)) }))
               : ''}
         </span>
-        <button type="button" disabled={busy} onClick={() => void change()} className={buttonClass(status === 'open' ? 'ghostAccent' : 'ghost', 'sm')}>
+        <button type="button" disabled={busy} onClick={() => void change()} className={buttonClass('plain')}>
           {t(status === 'open' ? 'devNotes.markDone' : 'devNotes.reopen')}
         </button>
       </div>
@@ -193,7 +193,7 @@ export function DevNotes() {
       ) : loaded.notes === null ? (
         <div role="alert">
           <p className="text-read text-secondary">{t('devNotes.loadFailed')}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('devNotes.retry')}</button>
+          <button type="button" onClick={() => setAttempt(attempt + 1)} className={`${buttonClass('secondary')} mt-2`}>{t('devNotes.retry')}</button>
         </div>
       ) : notes.length === 0 ? (
         <p className="text-read text-secondary">{t('devNotes.empty')}</p>

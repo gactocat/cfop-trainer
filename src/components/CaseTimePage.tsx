@@ -38,7 +38,7 @@ function DeleteTime({ practice, attempt, onDelete }: { practice: Practice; attem
   return (
     <>
       <button data-ui="CaseTimePage.delete" type="button" onClick={() => setAsking(true)}
-        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass('ghost', false, 'sm')}>
+        aria-label={t('common.delete')} title={t('common.delete')} className={iconButtonClass()}>
         <DeleteIcon />
       </button>
       {asking && (
@@ -93,7 +93,7 @@ function TimeView({ practice, caseId, name, attempt, onDelete, nav }: { practice
         head={<PracticeResultView nav={nav} practice={practice} holding={holding} result={result}
           corner={(
             <div className="flex items-center gap-1">
-              <PracticeShareButton result={result} practice={practice} holding={holding} from="record" size="sm" />
+              <PracticeShareButton result={result} practice={practice} holding={holding} from="record" />
               <DeleteTime practice={practice} attempt={attempt} onDelete={onDelete} />
             </div>
           )}

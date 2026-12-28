@@ -33,7 +33,7 @@ export function AccountChoice() {
         openAccountDialog();
       }}
         // Chosen, and on its way to the server: nothing to press any more.
-        className={`${CARD} press-shrink flex min-h-15 w-full items-center gap-3 px-3 py-2 text-left text-read text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:min-h-11 sm:w-fit ${open && !dirty ? '' : 'invisible'}`}>
+        className={`${CARD} press-shrink flex min-h-15 w-full items-center gap-3 px-3 py-2 text-left text-read text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:min-h-row sm:w-fit ${open && !dirty ? '' : 'invisible'}`}>
         <span className="shrink-0 text-faint">{ACCOUNT_ICON}</span>
         <span className="min-w-0 flex-1">{mounted && t('account.choose')}</span>
         <ChevronIcon className="size-4 shrink-0 text-faint" />

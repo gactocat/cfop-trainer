@@ -34,7 +34,7 @@ function playedTokens(moves: string, count: number): string[] | null {
  * One algorithm of a case, a row of the case page's list: the star, its
  * moves (with its AUF as the list shows it) and its best time when it has
  * times, then what can be done with it, icons only: play it on the case's
- * cube (`onPlay`, in green; a stop while it is `playing`), edit and delete
+ * cube (`onPlay`; a stop while it is `playing`), edit and delete
  * (its times are the case's, on a page of their own). While it is on the cube,
  * `progress` (the moves made of how many) dims the moves made and
  * underlines the next, where they can be read one a word. The star is a button
@@ -66,12 +66,12 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
       <div className="flex items-start gap-2">
         {record.isStarred ? (
           <span role="img" aria-label={t(STARRED[practice])} title={t(STARRED[practice])}
-            className="inline-flex size-7 shrink-0 items-center justify-center text-amber-500 dark:text-amber-400">
+            className="inline-flex size-control shrink-0 items-center justify-center text-amber-500 dark:text-amber-400">
             <StarIcon filled />
           </span>
         ) : (
           <button type="button" onClick={() => { selectionHaptic(); onSetStar(record.id); }} aria-label={t('algRow.setAsStarred')} title={t('algRow.setAsStarred')}
-            className={iconButtonClass('ghost', false, 'sm')}>
+            className={iconButtonClass()}>
             <StarIcon filled={false} />
           </button>
         )}
@@ -81,7 +81,7 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
             <div className="py-0.5">{editForm(record, () => setEditing(false))}</div>
           ) : (
             <>
-              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-read leading-7 break-words text-body">
+              <p data-ui="AlgorithmRow.moves" translate="no" className="font-mono text-read leading-8 break-words text-body">
                 {aufDisplay === 'cube' ? (
                   <>
                     {record.auf !== 'U0' && <MarkChip className="mr-2 align-[1px]">{record.auf}</MarkChip>}
@@ -107,16 +107,16 @@ export function AlgorithmRow<R extends CaseAlgorithm>({ record, practice, playin
               // Play shows the 3D cube: its code starts loading as the press begins.
               onPointerDown={playing ? undefined : warmCube3D}
               aria-label={t(playing ? 'algRow.stop' : 'algRow.play')} title={t(playing ? 'algRow.stop' : 'algRow.play')}
-              className={iconButtonClass('ghostAccent', playing, 'sm')}>
+              className={iconButtonClass('plain', playing)}>
               {playing ? <StopIcon /> : <PlayIcon />}
             </button>
             <button type="button" onClick={() => setEditing(true)} aria-label={t('common.edit')} title={t('common.edit')}
-              className={iconButtonClass('ghost', false, 'sm')}>
+              className={iconButtonClass()}>
               <EditIcon />
             </button>
             <button type="button" onClick={() => { if (confirm(t('algRow.confirmDelete'))) onRemove(record.id); }}
               aria-label={t('common.delete')} title={t('common.delete')}
-              className={iconButtonClass('ghost', false, 'sm')}>
+              className={iconButtonClass()}>
               <DeleteIcon />
             </button>
           </div>

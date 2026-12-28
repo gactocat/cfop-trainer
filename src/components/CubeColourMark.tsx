@@ -39,7 +39,7 @@ export function CubeColourMark({ colour, bare = false, className = 'size-2.5' }:
       role="img"
       aria-label={t(COLOUR_NAME[colour])}
       title={t(COLOUR_NAME[colour])}
-      className={`inline-block shrink-0 ${bare ? '' : 'rounded-sm ring-1 ring-zinc-300 dark:ring-zinc-600'} ${className}`}
+      className={`inline-block shrink-0 ${bare ? '' : 'rounded-mark ring-1 ring-zinc-300 dark:ring-zinc-600'} ${className}`}
       style={{ backgroundColor: STICKER_COLOURS[colour] }}
     />
   );
@@ -68,7 +68,7 @@ export function CrossColourMark({ colour, className = 'size-2.5' }: { colour: Cu
  */
 export function JoinedColours({ colours, ui, className = '' }: { colours: readonly CubeColour[]; ui?: string; className?: string }) {
   return (
-    <span data-ui={ui} className={`flex w-fit overflow-hidden rounded-[3px] ring-1 ring-zinc-300 dark:ring-zinc-600 ${className}`}>
+    <span data-ui={ui} className={`flex w-fit overflow-hidden rounded-mark ring-1 ring-zinc-300 dark:ring-zinc-600 ${className}`}>
       {colours.map((colour, i) => <CubeColourMark key={i} colour={colour} bare className="size-3.5" />)}
     </span>
   );
@@ -85,7 +85,7 @@ export function ColourUnderline({ colours, ui }: { colours: readonly CubeColour[
   const label = colours.map((colour) => t(COLOUR_NAME[colour])).join(', ');
   return (
     <span data-ui={ui} role="img" aria-label={label} title={label}
-      className="pointer-events-none absolute inset-x-0 -bottom-px flex h-[3px] overflow-hidden rounded-[1px] ring-1 ring-zinc-300 dark:ring-zinc-600">
+      className="pointer-events-none absolute inset-x-0 -bottom-px flex h-[3px] overflow-hidden rounded-mark ring-1 ring-zinc-300 dark:ring-zinc-600">
       {colours.map((colour, i) => <span key={i} className="flex-1" style={{ backgroundColor: STICKER_COLOURS[colour] }} />)}
     </span>
   );

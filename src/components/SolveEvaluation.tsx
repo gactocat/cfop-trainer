@@ -122,7 +122,7 @@ function Confetti() {
   return (
     <span data-ui="ResultTime.confetti" className="absolute top-1/2 left-1/2 z-10">
       {CONFETTI.map((c, i) => (
-        <span key={i} className="eval-confetti absolute rounded-[2px]" style={{
+        <span key={i} className="eval-confetti absolute rounded-mark" style={{
           width: c.w, height: c.h, margin: `${-c.h / 2}px 0 0 ${-c.w / 2}px`, background: c.colour,
           boxShadow: c.colour === '#ffffff' ? 'inset 0 0 0 1px rgb(161 161 170)' : undefined,
           '--dx': `calc(${c.fx.toFixed(3)} * min(${EVALUATION_LOOK.confettiSpreadPx}px, 46vw))`,
@@ -176,10 +176,10 @@ const MARK = 'text-[9px] tracking-wide';
  */
 export function ValueTag({ kind, size, pop, delay = 0 }: { kind: ValueTagKind; size: 'lg' | 'sm' | 'xs'; pop: boolean; delay?: number }) {
   const shape = size === 'lg'
-    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-md px-1.5 py-[3px] text-note leading-none tracking-wide'
+    ? 'top-0 right-0 translate-x-[42%] -translate-y-[58%] rounded-full px-1.5 py-[3px] text-note leading-none tracking-wide'
     : size === 'sm'
-      ? `top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded px-1 py-px leading-none ${MARK}`
-      : `right-0 bottom-0 translate-x-[30%] rounded-[3px] px-1 h-[9px] leading-[9px] ${MARK}`;
+      ? `top-0 right-0 translate-x-[40%] -translate-y-[85%] rounded-full px-1 py-px leading-none ${MARK}`
+      : `right-0 bottom-0 translate-x-[30%] rounded-full px-1 h-[9px] leading-[9px] ${MARK}`;
   const tag = (
     <span translate="no" data-ui={TAG_UI[kind]}
       className={`pointer-events-none absolute z-10 font-sans font-bold whitespace-nowrap ${TAG_FILL[kind]} ${shape} ${pop ? 'eval-pop' : ''}`}

@@ -9,7 +9,7 @@ import type { ReplaySpeed } from '@/lib/replay-speed-store';
 import { REPLAY_STEP_GAP, StepButtons, timelineSlider } from './CubeSteps';
 import { ReplaySpeedControl } from './ReplaySpeed';
 import { STAGE_COLOUR, STAGE_LABEL } from './SolveStages';
-import { iconButtonClass, PauseIcon, PlayIcon, ReplayIcon, SkipIcon } from './ui';
+import { iconButtonClass, PauseIcon, PLAY_BUTTON, PlayIcon, ReplayIcon, SkipIcon } from './ui';
 
 /** Where the replay is, and what its play button does. */
 export interface ReplayState {
@@ -161,7 +161,7 @@ function ReplayLine({ state, replay, leadMs }: { state: ReplayState; replay: Sol
   return (
     <div data-ui="ReplayControls.timeline" ref={track}
       {...timelineSlider({ label: t('solve.steps.timeline'), at: state.timed ? held ?? clockAt(replay, step) : 0, from: 0, to: total, step, last, go: state.go, stage: state.stage ? t(STAGE_LABEL[state.stage]) : '' })}
-      className="relative col-span-full h-11 min-w-0 cursor-pointer touch-pan-y rounded-md select-none *:pointer-events-none focus-visible:outline-2 focus-visible:outline-emerald-600">
+      className="relative col-span-full h-row min-w-0 cursor-pointer touch-pan-y rounded-control select-none *:pointer-events-none focus-visible:outline-2 focus-visible:outline-emerald-600">
       <div ref={labels} aria-hidden data-ui="ReplayControls.names" className="absolute inset-x-0 top-[7px] h-3.5 text-note font-medium leading-3.5">
         {state.over ?? names.map((name) => (
           <span key={name.text} style={{ left: name.left }}
@@ -195,7 +195,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
   const phase = live ? 'playing' : step >= last ? 'ended' : 'paused';
   const label = t(phase === 'playing' ? 'solve.steps.pause' : 'solve.steps.play');
   const stageButton = (to: (() => void) | undefined, disabled: boolean, name: string, icon: ReactNode) => (
-    <button type="button" data-ui="ReplayControls.stage" onClick={to} disabled={!to || disabled} aria-label={name} title={name} className={iconButtonClass('ghost')}>
+    <button type="button" data-ui="ReplayControls.stage" onClick={to} disabled={!to || disabled} aria-label={name} title={name} className={iconButtonClass()}>
       {icon}
     </button>
   );
@@ -207,7 +207,7 @@ export function ReplayControls({ state, replay, leadMs }: { state: ReplayState; 
         before={stageButton(state.prevStage, step === 0, t('solve.steps.prevStage'), <SkipIcon className="size-4 rotate-180" />)}
         after={stageButton(state.nextStage, step >= last, t('solve.steps.nextStage'), <SkipIcon />)}>
         <button type="button" data-ui="ReplayControls.play" onClick={state.toggle} aria-label={label} title={label}
-          className={`relative inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${state.invite ? 'replay-invite' : ''}`}>
+          className={`${PLAY_BUTTON} ${state.invite ? 'replay-invite' : ''}`}>
           {phase === 'playing' ? <PauseIcon className="size-5" /> : phase === 'ended' ? <ReplayIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
         </button>
       </StepButtons>

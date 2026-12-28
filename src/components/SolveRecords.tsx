@@ -24,7 +24,7 @@ import { SampleSwitch } from './SampleSwitch';
 import { StatsIcon } from './StatsIcon';
 import { FavoriteButton } from './SolvePenalty';
 import { RecogShare, StageBar } from './SolveStages';
-import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon, NOTICE_TEXT } from './ui';
+import { buttonClass, CARD, ChevronIcon, GUIDE, iconButtonClass, LoaderArea, NOTICE_TEXT, RECORD_ROW, Segmented, SmartCubeIcon, StarIcon, StopwatchIcon } from './ui';
 import { formatTps } from '@/lib/shown-time';
 import { selectionHaptic } from '@/lib/haptics';
 import { RecordNeighbours, type NeighbourRecord } from './RecordNeighbours';
@@ -72,7 +72,8 @@ export function useRecordedAt(record: SolveRecord, style: 'short' | 'long' = 'sh
 export function RecordLead({ record }: { record: SolveRecord }) {
   const when = useRecordedAt(record, 'long');
   return (
-    <div data-ui="RecordLead" className="flex items-center gap-1.5">
+    // The star's own box is the space before the date, which keeps its one line beside Share on a narrow phone.
+    <div data-ui="RecordLead" className="flex items-center">
       <FavoriteButton record={record} />
       <div className="flex items-center gap-1.5 text-note text-faint">
         <span className="tabular-nums">{when}</span>
@@ -141,7 +142,7 @@ export function SolveRow({ record, href, part }: { record: SolveRecord; href: st
   );
   return (
     <li data-ui="SolveRow">
-      <Link href={href} className="press-shrink -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:bg-zinc-800/60">
+      <Link href={href} className={`${RECORD_ROW} -mx-2 py-2`}>
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
             <span className="flex items-baseline font-mono tabular-nums">
@@ -189,7 +190,7 @@ function LoadFailed({ event }: { event: SolveEvent }) {
   return (
     <div data-ui="LoadFailed" role="alert" className="mt-3">
       <p className={`text-read ${NOTICE_TEXT}`}>{t('solve.records.loadFailed')}</p>
-      <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary', 'sm')} mt-2`}>{t('solve.records.reload')}</button>
+      <button type="button" onClick={() => retrySolveSync(event)} className={`${buttonClass('secondary')} mt-2`}>{t('solve.records.reload')}</button>
     </div>
   );
 }
@@ -197,13 +198,13 @@ function LoadFailed({ event }: { event: SolveEvent }) {
 function ImportOffer({ event, count }: { event: SolveEvent; count: number }) {
   const { t } = useT();
   return (
-    <div data-ui="ImportOffer" className="mt-3 rounded-xl border border-zinc-200 p-3 text-note dark:border-zinc-800">
+    <div data-ui="ImportOffer" className="mt-3 rounded-surface border border-zinc-200 p-3 text-note dark:border-zinc-800">
       <p className="text-secondary">{t('solve.records.offer', { count })}</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary', 'sm')}>
+        <button type="button" onClick={() => void importDeviceSolves(event)} className={buttonClass('primary')}>
           {t('solve.records.import')}
         </button>
-        <button type="button" onClick={() => declineSolveImport(event)} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => declineSolveImport(event)} className={buttonClass('secondary')}>
           {t('solve.records.skipImport')}
         </button>
       </div>
@@ -322,7 +323,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
             <button type="button" data-ui="SolveRecords.favorites" aria-pressed={favoritesOnly}
               aria-label={t('solve.records.favoritesOnly')} title={t('solve.records.favoritesOnly')}
               onClick={() => { selectionHaptic(); setView({ favoritesOnly: !favoritesOnly }); }}
-              className={iconButtonClass(favoritesOnly ? 'ghostStarred' : 'ghost')}>
+              className={iconButtonClass(favoritesOnly ? 'starred' : 'plain')}>
               <StarIcon filled={favoritesOnly} />
             </button>
           </div>
@@ -342,7 +343,7 @@ export function SolveRecords({ mode, className = '' }: { mode: SolveMode; classN
         <button
           type="button"
           onClick={() => setShown((n) => n + PAGE)}
-          className={`${buttonClass('secondary', 'sm')} mt-2`}
+          className={`${buttonClass('secondary')} mt-2`}
         >
           {t('solve.records.more', { count: Math.min(PAGE, listed.length - shown) })}
         </button>

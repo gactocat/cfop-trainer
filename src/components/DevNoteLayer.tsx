@@ -84,10 +84,10 @@ function boxPlace(rect: Rect): CSSProperties {
 
 function Frame({ rect, name, dashed = false }: { rect: Rect; name?: string; dashed?: boolean }) {
   return (
-    <div className={`pointer-events-none absolute rounded-sm border-2 border-sky-500 bg-sky-500/10 dark:border-sky-400 ${dashed ? 'border-dashed' : ''}`}
+    <div className={`pointer-events-none absolute rounded-mark border-2 border-sky-500 bg-sky-500/10 dark:border-sky-400 ${dashed ? 'border-dashed' : ''}`}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
       {name && (
-        <span className={`absolute left-0 max-w-64 truncate rounded bg-sky-600 px-1 font-mono text-note leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
+        <span className={`absolute left-0 max-w-64 truncate rounded-mark bg-sky-600 px-1 font-mono text-note leading-4 text-white ${rect.y >= 20 ? '-top-5' : 'top-0'}`}>
           {name}
         </span>
       )}
@@ -269,8 +269,8 @@ export default function DevNoteLayer() {
                 }} />
               <div className="mt-2 flex items-center justify-end gap-2">
                 <span role="status" className={`mr-auto min-w-0 truncate text-read ${ERROR_TEXT}`}>{failed ? t('devMode.saveFailed') : ''}</span>
-                <button type="button" onClick={stop} className={buttonClass('secondary', 'sm')}>{t('common.cancel')}</button>
-                <button type="submit" disabled={!comment.trim() || saving} className={buttonClass('primary', 'sm')}>{t('common.save')}</button>
+                <button type="button" onClick={stop} className={buttonClass('secondary')}>{t('common.cancel')}</button>
+                <button type="submit" disabled={!comment.trim() || saving} className={buttonClass('primary')}>{t('common.save')}</button>
               </div>
             </form>
           )}
@@ -278,10 +278,10 @@ export default function DevNoteLayer() {
       )}
       {!timerFocus && !draft && (
         // Bottom right, clear of the footer's links, and above the test cube's panel while it is out.
-        <div className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] z-[61] rounded-md bg-white shadow-md dark:bg-zinc-900">
+        <div className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom),var(--test-cube-inset,0px))] z-[61] rounded-control bg-white shadow-md dark:bg-zinc-900">
           <button type="button" aria-label={label} title={label} aria-pressed={choosing}
             onClick={() => { if (choosing) stop(); else { setSaved(false); setChoosing(true); } }}
-            className={iconButtonClass('outline', choosing)}>
+            className={iconButtonClass('secondary', choosing)}>
             {saved ? <CheckIcon /> : <PenIcon />}
           </button>
         </div>

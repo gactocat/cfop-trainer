@@ -7,7 +7,7 @@ import { useT } from '@/hooks/useT';
 import type { HelpId } from '@/i18n/help';
 import { helpHtml } from '@/lib/help-markup';
 import { HELP_BUBBLE, HelpBody, helpText } from './HelpText';
-import { TOUCH_TARGET } from './ui';
+import { FLOATING, TOUCH_TARGET } from './ui';
 
 /**
  * The (i) beside a name, with its help text (i18n/help.ts) in a bubble.
@@ -61,7 +61,7 @@ export function InfoTip({ help, params, className = '' }: {
         onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !open) show('hover'); }}
         onPointerLeave={(event) => { if (event.pointerType === 'mouse' && open?.by === 'hover') hide(); }}
         onClick={() => { if (open?.by === 'pin') hide(); else show('pin'); }}
-        className={`${TOUCH_TARGET} -m-1.5 inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-full text-faint hover:text-body focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 aria-expanded:text-body`}>
+        className={`${TOUCH_TARGET} -m-1.5 inline-flex size-control touch-manipulation items-center justify-center rounded-full text-faint hover:text-body focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 aria-expanded:text-body`}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
@@ -71,7 +71,7 @@ export function InfoTip({ help, params, className = '' }: {
       {open && createPortal(
         <div ref={bubble} id={id} role="tooltip" data-ui="InfoTip.bubble" data-help={help}
           style={{ left: 0, top: 0, visibility: 'hidden' }}
-          className={`fixed z-[70] w-max max-w-[min(22rem,calc(100vw-1rem))] ${HELP_BUBBLE}`}>
+          className={`fixed z-[70] w-max max-w-[min(22rem,calc(100vw-1rem))] ${FLOATING} ${HELP_BUBBLE}`}>
           <HelpBody text={helpText(t, help, params)} />
         </div>,
         open.host,

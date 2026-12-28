@@ -201,7 +201,7 @@ export function F2L3DPlayer({
   return (
     <div
       ref={hostRef}
-      className={`${className ?? ''} ${shown ? '' : 'rounded-md bg-zinc-100 dark:bg-zinc-900 animate-pulse'} ${still ? 'relative' : ''} ${covered ? '[&>twisty-player]:opacity-0' : ''}`.trim()}
+      className={`${className ?? ''} ${shown ? '' : 'rounded-surface bg-zinc-100 dark:bg-zinc-900 animate-pulse'} ${still ? 'relative' : ''} ${covered ? '[&>twisty-player]:opacity-0' : ''}`.trim()}
       aria-label={shown ? t('view.f2l3d') : t('view.f2l3dLoading')}
     >
       {(flat || covered) && hydrated && (

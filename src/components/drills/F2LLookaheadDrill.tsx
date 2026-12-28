@@ -199,10 +199,10 @@ function LookaheadScreens() {
       {mode === 'metronome' && (
         <div className="inline-flex items-center gap-1">
           <button type="button" aria-label={t('drills.lookahead.slower')} title={t('drills.lookahead.slower')}
-            disabled={bpm <= TEMPO_MIN || timing} onClick={() => setTempo(bpm - TEMPO_STEP)} className={iconButtonClass('ghost', false, 'sm')}>{MINUS}</button>
+            disabled={bpm <= TEMPO_MIN || timing} onClick={() => setTempo(bpm - TEMPO_STEP)} className={iconButtonClass()}>{MINUS}</button>
           <span translate="no" className="min-w-[4.5rem] text-center font-mono text-read font-semibold tabular-nums">{bpm} BPM</span>
           <button type="button" aria-label={t('drills.lookahead.faster')} title={t('drills.lookahead.faster')}
-            disabled={bpm >= TEMPO_MAX || timing} onClick={() => setTempo(bpm + TEMPO_STEP)} className={iconButtonClass('ghost', false, 'sm')}>{PLUS}</button>
+            disabled={bpm >= TEMPO_MAX || timing} onClick={() => setTempo(bpm + TEMPO_STEP)} className={iconButtonClass()}>{PLUS}</button>
         </div>
       )}
       {mode === 'metronome' && isNativeApp() && (
@@ -300,7 +300,7 @@ function LookaheadScreens() {
         />
       )}
       tail={mode === 'metronome' && (ready || timing) ? <BeatLights metronome={metronome} /> : timing ? (
-        <button type="button" onClick={cubeSolve.restart} className={buttonClass('secondary', 'sm')}>{t('drills.restart')}</button>
+        <button type="button" onClick={cubeSolve.restart} className={buttonClass('secondary')}>{t('drills.restart')}</button>
       ) : null}
     />
   );
@@ -395,7 +395,7 @@ function Verdict({ reading, onTempo }: { reading: LookaheadReading; onTempo: (bp
           {metro.passed ? t('drills.lookahead.passed', { bpm: up }) : t('drills.lookahead.notPassed', { share: Math.round(PASS_ON_BEAT * 100) })}
         </p>
         {metro.passed && up !== metro.bpm && (
-          <button type="button" onClick={() => onTempo(up)} className={buttonClass('secondary', 'sm')}>{t('drills.lookahead.useTempo', { bpm: up })}</button>
+          <button type="button" onClick={() => onTempo(up)} className={buttonClass('secondary')}>{t('drills.lookahead.useTempo', { bpm: up })}</button>
         )}
       </div>
     );

@@ -354,8 +354,8 @@ function CubeProgress({ track, onGoOn, onRestart }: { track: RepTrack; onGoOn: (
           <>
             <p className={ERROR_TEXT}>{t('drills.reps.mistake', { n: track.done.length + 1 })}</p>
             <div className="flex gap-2">
-              <button data-ui="RepeatDrill.goOn" type="button" onClick={onGoOn} className={buttonClass('primary', 'sm')}>{t('drills.reps.goOn')}</button>
-              <button data-ui="RepeatDrill.restart" type="button" onClick={onRestart} className={buttonClass('secondary', 'sm')}>{t('drills.restart')}</button>
+              <button data-ui="RepeatDrill.goOn" type="button" onClick={onGoOn} className={buttonClass('primary')}>{t('drills.reps.goOn')}</button>
+              <button data-ui="RepeatDrill.restart" type="button" onClick={onRestart} className={buttonClass('secondary')}>{t('drills.restart')}</button>
             </div>
           </>
         ) : (
@@ -414,7 +414,7 @@ function RepRows({ reading, labels }: { reading: RepReading; labels: readonly st
               <span className="w-5 shrink-0 text-right font-mono text-note tabular-nums text-faint">{r + 1}</span>
               <div className="relative h-8 min-w-0 flex-1" aria-hidden>
                 {rep.stops.map((stop) => (
-                  <span key={stop.before} className="absolute inset-y-0.5 flex items-start justify-center rounded-sm bg-rose-500/15 dark:bg-rose-400/20"
+                  <span key={stop.before} className="absolute inset-y-0.5 flex items-start justify-center rounded-mark bg-rose-500/15 dark:bg-rose-400/20"
                     style={{ left: `${x(stop.at)}%`, width: `${Math.max(1, x(stop.at + stop.ms) - x(stop.at))}%` }}>
                     <span translate="no" className={`-mt-0.5 truncate font-mono text-note font-semibold ${ERROR_TEXT}`}>{labels[stop.before]}</span>
                   </span>
@@ -461,7 +461,7 @@ function StopsByMove({ reading, labels }: { reading: RepReading; labels: readonl
         {labels.map((label, i) => {
           const n = reading.stopsBefore[i] ?? 0;
           return (
-            <span key={i} className="flex min-w-8 flex-col items-center rounded-md border border-zinc-200 px-1 py-0.5 dark:border-zinc-700">
+            <span key={i} className="flex min-w-8 flex-col items-center rounded-control border border-zinc-200 px-1 py-0.5 dark:border-zinc-700">
               <span translate="no" className="font-mono text-note font-semibold text-body">{label}</span>
               <span className={`font-mono text-note tabular-nums ${n === 0 ? 'text-zinc-400 dark:text-zinc-500'
                 : n >= Math.max(2, clean / 2) ? `font-semibold ${ERROR_TEXT}` : NOTICE_TEXT}`}>

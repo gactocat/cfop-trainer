@@ -14,7 +14,7 @@ import { INQUIRY_CATEGORIES, INQUIRY_MESSAGE_MAX, isEmail, type InquiryCategory,
 import { INQUIRY_FORM_ON, sendInquiry, type SendResult } from '@/lib/inquiry/send-inquiry';
 import { analyticsModel } from '@/lib/smart-cube/protocols';
 import { SupportEmail, WithSupportEmail } from './SupportEmail';
-import { BusyLabel, buttonClass, CARD, ERROR_TEXT, INPUT, LINK, Select, Switch, TEXTAREA } from './ui';
+import { BusyLabel, buttonClass, CARD, ERROR_TEXT, INPUT_ROW, LINK, Select, Switch, TEXTAREA } from './ui';
 
 // The contact form (/contact): a message, an optional topic and, signed
 // out, an optional address for the reply; signed in, the reply goes to the
@@ -151,7 +151,7 @@ function ContactForm() {
           <input id={`${ids}-email`} type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} disabled={busy}
             onChange={(event) => { setEmail(event.target.value); if (result === 'invalid-email') setResult(null); }}
             aria-describedby={`${ids}-email-hint`} aria-invalid={result === 'invalid-email' || undefined}
-            className={`${INPUT} mt-1.5`} data-private />
+            className={`${INPUT_ROW} mt-1.5`} data-private />
           <p id={`${ids}-email-hint`} className={`mt-1 text-read ${result === 'invalid-email' ? ERROR_TEXT : 'text-secondary'}`}>
             {t(result === 'invalid-email' ? 'contact.emailInvalid' : 'contact.replyEmail.hint')}
           </p>
@@ -163,8 +163,8 @@ function ContactForm() {
         <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
       </div>
 
-      <details data-ui="ContactForm.details" onToggle={(event) => { if (event.currentTarget.open) setReads((count) => count + 1); }} className="group rounded-lg border border-zinc-200 bg-surface-inset dark:border-zinc-800">
-        <summary className="press-dim flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-read font-medium text-body [&::-webkit-details-marker]:hidden">
+      <details data-ui="ContactForm.details" onToggle={(event) => { if (event.currentTarget.open) setReads((count) => count + 1); }} className="group rounded-surface border border-zinc-200 bg-surface-inset dark:border-zinc-800">
+        <summary className="press-dim flex min-h-row cursor-pointer list-none items-center gap-2 px-3 text-read font-medium text-body [&::-webkit-details-marker]:hidden">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-faint transition-transform group-open:rotate-90" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
           {t('contact.details')}
         </summary>
@@ -189,7 +189,7 @@ function ContactForm() {
       </details>
 
       <p className="text-read text-secondary">
-        {t('contact.privacy')} <Link href="/privacy" className={`${LINK} whitespace-nowrap underline`}>{t('privacy.title')}</Link>
+        {t('contact.privacy')} <Link href="/privacy" className={`${LINK} whitespace-nowrap`}>{t('privacy.title')}</Link>
       </p>
 
       {/* The failure goes beside the button, which stays where it is (the row only grows below it). */}

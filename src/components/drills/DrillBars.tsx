@@ -45,9 +45,9 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
           return (
             <div key={i} data-ui="DrillBars.place" className="flex min-w-0 flex-col items-center gap-1">
               <span translate="no" className="h-4 truncate font-mono text-note tabular-nums text-body">{bar ? bar.text : ''}</span>
-              <div className="flex h-16 w-full items-end rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+              <div className="flex h-16 w-full items-end rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                 {bar && bar.value !== null && (
-                  <div className={`w-full rounded-md ${bar.good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
+                  <div className={`w-full rounded-mark ${bar.good ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
                     style={{ height: height > 0 ? `${Math.max(6, height * 100)}%` : '4px' }} />
                 )}
               </div>
@@ -63,7 +63,7 @@ export function DrillBars({ title, bars, total, good, bad, max }: {
 export function Swatch({ className, children }: { className: string; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`h-3 w-3 rounded-sm ${className}`} />
+      <span className={`h-3 w-3 rounded-mark ${className}`} />
       {children}
     </span>
   );

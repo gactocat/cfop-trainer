@@ -31,7 +31,7 @@ function Legend({ items }: { items: readonly KeyItem[] }) {
     <span className={`flex flex-wrap gap-x-3 gap-y-1 ${MUTED}`}>
       {items.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
-          {item.className && <span className={`size-2.5 rounded-sm ${item.className}`} />}
+          {item.className && <span className={`size-2.5 rounded-mark ${item.className}`} />}
           {item.label}
         </span>
       ))}
@@ -82,14 +82,14 @@ export function ColumnChart({ title, legend, places, columns, ui, max = 0 }: {
               return (
                 <div key={i} data-ui={`${ui}.place`} className="flex min-w-0 flex-col items-center gap-1">
                   <span translate="no" className="h-4 truncate font-mono text-note tabular-nums text-body">{column?.text ?? ''}</span>
-                  <div className="relative h-24 w-full overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800/70">
+                  <div className="relative h-24 w-full overflow-hidden rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
                     {ticks.slice(1, -1).map((tick) => (
                       <span key={tick} className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-700/70" style={{ bottom: `${(tick / top) * 100}%` }} />
                     ))}
                     {column && (
                       <div data-ui={`${ui}.bar`} className="absolute inset-x-0 bottom-0 flex flex-col-reverse">
                         {column.segments.map((segment, k) => (
-                          <div key={k} className={`w-full ${segment.className} ${k === column.segments.length - 1 ? 'rounded-t-md' : ''}`}
+                          <div key={k} className={`w-full ${segment.className} ${k === column.segments.length - 1 ? 'rounded-t-mark' : ''}`}
                             style={{ height: `${(segment.value / top) * 6}rem` }} />
                         ))}
                       </div>
@@ -135,13 +135,13 @@ export function RowChart({ title, legend, rows, unit, ui, max }: {
         {rows.map((row) => (
           <div key={row.key} data-ui={`${ui}.row`} className="col-span-full grid grid-cols-subgrid items-center">
             <span className={`flex items-center gap-1.5 text-note text-body ${row.strong ? 'font-semibold' : ''}`}>{row.label}</span>
-            <div className="relative h-4 w-full overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800/70">
+            <div className="relative h-4 w-full overflow-hidden rounded-mark bg-zinc-100 dark:bg-zinc-800/70">
               {ticks.slice(1, -1).map((tick) => (
                 <span key={tick} className="absolute inset-y-0 border-l border-zinc-200 dark:border-zinc-700/70" style={{ left: `${(tick / top) * 100}%` }} />
               ))}
               <div className="absolute inset-y-0 left-0 flex w-full">
                 {row.segments.map((segment, k) => (
-                  <div key={k} className={`h-full ${segment.className} ${k === row.segments.length - 1 ? 'rounded-r' : ''}`} style={{ width: `${(segment.value / top) * 100}%` }} />
+                  <div key={k} className={`h-full ${segment.className} ${k === row.segments.length - 1 ? 'rounded-r-mark' : ''}`} style={{ width: `${(segment.value / top) * 100}%` }} />
                 ))}
               </div>
             </div>

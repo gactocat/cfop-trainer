@@ -28,7 +28,7 @@ export function CubeConnection() {
   const { t } = useT();
   const cube = useSmartCube();
   const { lastCube } = useSmartCubeSettings();
-  const chip = buttonClass('secondary', 'sm');
+  const chip = buttonClass('secondary');
   // A connected cube shows even where Bluetooth cannot connect one (the test cube).
   if (cube.status === 'connected') {
     const name = cube.virtual ? t('smartCube.test.title') : cube.deviceName ?? t('smartCube.title');

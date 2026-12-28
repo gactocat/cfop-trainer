@@ -3,14 +3,18 @@
 import Link from '@/components/LocaleLink';
 import { usePathname } from '@/hooks/useAppNavigation';
 import { useT } from '@/hooks/useT';
+import { TOUCH_TARGET } from '@/components/ui';
 import { INQUIRY_FORM_ON } from '@/lib/inquiry/send-inquiry';
+
+// On a touch screen each is a finger's height, over the room around the line.
+const PUBLIC_LINK = `${TOUCH_TARGET} press-dim inline-flex items-center underline underline-offset-4 hover:text-body pointer-coarse:min-h-row pointer-coarse:after:inset-y-0!`;
 
 export function PublicLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useT();
-  return <nav data-ui="PublicLinks" aria-label={t('legal.links')} className="flex flex-wrap gap-x-4 gap-y-2 text-read text-faint">
-    <Link href="/privacy" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-body">{t('privacy.title')}</Link>
-    <Link href="/support" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-body">{t('support.title')}</Link>
-    {INQUIRY_FORM_ON && <Link href="/contact" onClick={onNavigate} className="press-dim underline underline-offset-4 hover:text-body">{t('legal.contact')}</Link>}
+  return <nav data-ui="PublicLinks" aria-label={t('legal.links')} className="flex flex-wrap gap-x-4 gap-y-2 text-read text-faint pointer-coarse:-my-3 pointer-coarse:gap-y-0">
+    <Link href="/privacy" onClick={onNavigate} className={PUBLIC_LINK}>{t('privacy.title')}</Link>
+    <Link href="/support" onClick={onNavigate} className={PUBLIC_LINK}>{t('support.title')}</Link>
+    {INQUIRY_FORM_ON && <Link href="/contact" onClick={onNavigate} className={PUBLIC_LINK}>{t('legal.contact')}</Link>}
   </nav>;
 }
 

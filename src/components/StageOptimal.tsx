@@ -120,7 +120,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
       event.preventDefault();
       play.pick(index);
     },
-    className: `${ROW} min-h-11 cursor-pointer px-2 py-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:px-3 ${
+    className: `${ROW} min-h-row cursor-pointer px-2 py-2 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:px-3 ${
       play.index === index ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40'}`,
   });
   // The moves of a row, the one picked with its move at hand underlined.
@@ -148,7 +148,7 @@ export function StageOptimalDialog({ stage, request, optimal, replay, colours, r
       <div data-ui="StageOptimal" className="space-y-4">
         <Panel title={t('solve.stageOptimal.cube')} icon={<CubeIcon />}>
           <div data-ui="StageOptimal.cube" className="flex flex-col items-center gap-3 pb-1">
-            <div className={`${CUBE} shrink-0 overflow-hidden rounded-xl`}>
+            <div className={`${CUBE} shrink-0 overflow-hidden rounded-surface`}>
               <VirtualCube practice={null} holding={null} guide={guide} focus={focus} className="h-full w-full" />
             </div>
             <StepButtons step={play.step} last={play.last} go={play.go} ends>

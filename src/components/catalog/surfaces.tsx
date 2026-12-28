@@ -44,13 +44,13 @@ function DialogSample({ kind }: { kind: 'normal' | 'roomy' | 'wide' }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass('secondary', 'sm')}>{say(['開く', 'Open'])}</button>
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass('secondary')}>{say(['開く', 'Open'])}</button>
       {open && (
         <AppModal title={say(['設定', 'Settings'])} wide={kind === 'wide'} roomy={kind === 'roomy'} onClose={() => setOpen(false)}>
           <div className="space-y-4">
             <SettingsGroup><SwitchRow /><ChoiceRow /></SettingsGroup>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className={buttonClass('ghost')}>{say(['キャンセル', 'Cancel'])}</button>
+              <button type="button" onClick={() => setOpen(false)} className={buttonClass('plain')}>{say(['キャンセル', 'Cancel'])}</button>
               <button type="button" onClick={() => setOpen(false)} className={buttonClass('primary')}>{say(['保存', 'Save'])}</button>
             </div>
           </div>
@@ -73,7 +73,7 @@ export const SURFACES: Specimens<'surfaces', ReactNode> = {
   panel: {
     normal: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} className="w-full max-w-md"><Content /></Panel>,
     info: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} info="solve.settings.inspection" className="w-full max-w-md"><Content /></Panel>,
-    action: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} action={<button type="button" className={buttonClass('secondary', 'sm')}><Said words={['追加', 'Add']} /></button>} className="w-full max-w-md"><Content /></Panel>,
+    action: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} action={<button type="button" className={buttonClass('secondary')}><Said words={['追加', 'Add']} /></button>} className="w-full max-w-md"><Content /></Panel>,
     aside: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} aside={<span className={LABEL}>12 / 50</span>} className="w-full max-w-md"><Content /></Panel>,
   },
   card: {

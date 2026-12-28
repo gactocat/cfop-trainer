@@ -7,7 +7,7 @@ import { placeFloating, useDismiss } from '@/hooks/useFloating';
 import { useSampleChoice } from '@/hooks/useSampleChoice';
 import { useT } from '@/hooks/useT';
 import type { SampleData } from '@/lib/dev-mode/dev-mode-settings';
-import { buttonClass, Icon, LABEL, Segmented } from './ui';
+import { buttonClass, FLOATING, Icon, LABEL, Segmented } from './ui';
 
 /** A stack of records: the sample data. */
 export const SampleIcon = ({ className }: { className?: string }) => (
@@ -62,7 +62,7 @@ function Switcher({ onChoose }: { onChoose?: (sample: SampleData) => void }) {
   return (
     <span data-ui="SampleSwitch" data-sample={sample} className="inline-flex shrink-0">
       <button ref={button} type="button" title={t('sampleData.title')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)} className={buttonClass(on ? 'pressed' : 'secondary', 'sm')}>
+        onClick={() => setOpen(!open)} className={buttonClass(on ? 'on' : 'secondary')}>
         <span className="sr-only">{t('sampleData.title')}, {options.find((option) => option.value === sample)?.label}</span>
         <SampleIcon className="size-3.5" />
         {on && <span aria-hidden>{t('sampleData.mark')}</span>}
@@ -71,7 +71,7 @@ function Switcher({ onChoose }: { onChoose?: (sample: SampleData) => void }) {
       {open && createPortal(
         <div ref={list} id={id} role="dialog" aria-label={t('sampleData.title')} data-ui="SampleSwitch.list" onKeyDown={onKeyDown}
           style={{ left: 0, top: 0, visibility: 'hidden' }}
-          className="fixed z-[70] w-max max-w-[calc(100vw-1rem)] rounded-xl border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+          className={`${FLOATING} fixed z-[70] w-max max-w-[calc(100vw-1rem)] p-2`}>
           <p aria-hidden className={`${LABEL} px-1 pb-1.5`}>{t('sampleData.title')}</p>
           <Segmented label={t('sampleData.title')} value={sample} options={options} vertical
             onChange={(next) => {

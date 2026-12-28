@@ -52,7 +52,7 @@ function SlowestCases({ kind, cases, range }: { kind: CaseKind; cases: readonly 
     <div data-ui="StatsStages.cases">
       <CaseRows kind={kind} cases={cases.slice(0, LISTED)} slowest={cases[0].ms} label={t('stats.slowest')} hrefOf={(id) => caseSolvesPath({ kind, id, range, fromCases: false })} />
       {cases.length > LISTED && (
-        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'sm')} mt-2 w-full`}>
+        <Link data-ui="StatsStages.allCases" href={statsCasesPath(kind, range)} className={`${buttonClass('secondary', 'row')} mt-2 w-full`}>
           {t('stats.cases.all', { count: cases.length })}
         </Link>
       )}

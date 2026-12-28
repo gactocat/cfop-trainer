@@ -434,6 +434,29 @@ nothing on this machine from a fault of the app.
   on a small figure (9 px: a mark, not words to read), and the stages table
   and a practice's timeline on a phone too narrow for them, listed with their
   reasons in `scripts/verify-text-sizes.mts`, which fails on any other.
+- Buttons have four kinds (`buttonClass(kind)`, `iconButtonClass(kind)`). In
+  doubt, ask in this order: does it delete, or end something for good?
+  `danger`. Is it the one thing to do here (one per place, the only green
+  fill)? `primary`. Would a frame be noise (among others in a row, at a card's
+  corner)? `plain`. None of these? `secondary`. While what one turned on is on
+  (a penalty, a filter) it is drawn `on`, the same for every button. Google's
+  and Apple's look as they ask.
+- What is pressed or typed into has two heights, theme tokens. Does it take the
+  whole width of a line (a list's row, choices stacked, a form's box, a quiz's
+  answers; a result's round play too)? `h-row` (44 px; `min-h-row` where what is
+  in it may need more, `buttonClass(kind, 'row')`, `INPUT_ROW`). Else, in a line
+  with other things? `h-control` (32 px; `min-h-control`, `size-control`). A
+  finger's press is taken over 44 px however low it is drawn (`TOUCH_TARGET`),
+  and neighbours' areas do not overlap: where they stand too close, spread them
+  with `pointer-coarse:`.
+- Corners have three sizes by what they are on, theme tokens too, and round. In
+  doubt, ask in this order: a tag, a bar or a round button? `rounded-full`.
+  Drawn smaller than a finger (a chart's bar, a tick box, a colour beside
+  words)? `rounded-mark` (3 px). Does it hold other things (also a card pressed
+  as a whole, a panel, a dialog, a menu, a picture)? `rounded-surface` (12 px).
+  None of these, pressed or typed into? `rounded-control` (8 px). What opens over
+  the page (a menu, a bubble) is `FLOATING`. `scripts/verify-shapes.mts` fails
+  on another corner, height or kind but those it lists with a reason.
 - A press is drawn for every control by `lib/press-feedback.ts` (mounted
   as `PressFeedback`): `data-pressed` while held, a touch only after a
   moment so a scroll does not light rows, drawn in `globals.css` as a tint
@@ -446,7 +469,7 @@ nothing on this machine from a fault of the app.
   carries meaning (Coloured words, above). A short name that
   leads to another page is a `LinkChip` (an outline, no fill, a small
   chevron: a case in a result's stages, in Stats, a drill's missed case);
-  something that opens in place a small tinted box (the hint mark); a mark
+  something that opens in place a small tinted tag (the hint mark); a mark
   that is not pressed a `MarkChip` (a dashed outline: Stuck, a skip, an
   algorithm's AUF). Numbers and values are never pressed. Green fill means
   a primary button only: a chosen option is a raised white pill
@@ -455,7 +478,7 @@ nothing on this machine from a fault of the app.
   a meaning colour). A link to another page at a page's foot or in running
   text is underlined (`PublicLinks`, `LINK` with `underline`). An action
   outside running text is never coloured words alone: it is a button
-  (`buttonClass('secondary', 'sm')` for a quiet one).
+  (`buttonClass('secondary')` for a quiet one).
 - The header says where you are and where you can go: back, the screen's name
   and its (i), the logo, and links to other screens (times, session, stats,
   Random, Timer). What changes the screen's own content, such as a filter, a

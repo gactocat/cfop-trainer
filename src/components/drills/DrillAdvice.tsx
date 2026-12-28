@@ -38,7 +38,7 @@ function timesByCase<R extends { times: readonly { seconds: number; recordedAt: 
   return out;
 }
 
-/** A mean, rounded to the millisecond as the app writes averages. */
+/** A mean, rounded-surface to the millisecond as the app writes averages. */
 const seconds = (ms: number) => formatSolveTime(ms, { average: true });
 const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -109,7 +109,7 @@ export function DrillAdvice({ drills }: { drills: readonly { id: string; href: s
     <div data-ui="DrillAdvice" className="space-y-2">
       {result.kind === 'advice' && result.advice.map((advice) => (
         <Link key={`${advice.drill}-${advice.from}`} data-ui="DrillAdvice.item" data-drill={advice.drill} href={adviceHref(advice, hrefOf)}
-          className="press-shrink flex items-center gap-3 rounded-xl border border-emerald-600/30 bg-emerald-50/60 px-3 py-2.5 transition-colors hover:border-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-950/30 dark:hover:border-emerald-500">
+          className="press-shrink flex min-h-row items-center gap-3 rounded-surface border border-emerald-600/30 bg-emerald-50/60 px-3 py-2.5 transition-colors hover:border-emerald-600 dark:border-emerald-400/25 dark:bg-emerald-950/30 dark:hover:border-emerald-500">
           <span className="text-emerald-700 dark:text-emerald-300"><Icon className="size-5"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" /></Icon></span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-read font-semibold text-body">{t(TITLE[advice.drill])}</span>

@@ -8,7 +8,7 @@ import { CUBE_COLOURS, fitsTop, type CubeColour } from '@/lib/smart-cube/holding
 import { AppModal } from './AppModal';
 import { COLOUR_LABEL } from './CubeColourMark';
 import { INSPECTION_SECONDS, type InspectionSeconds } from '@/lib/solve/inspection';
-import { GearIcon, Segmented, SettingRow, SettingsGroup, NOTICE_TEXT } from './ui';
+import { GearIcon, NOTICE_TEXT, Segmented, SettingRow, SettingsGroup, TOUCH_TARGET } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
 type Settings = ReturnType<typeof useSolveSettings>;
@@ -30,7 +30,7 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
   return (
     <div data-ui="Swatches" role="radiogroup" aria-label={label} className="flex items-center gap-3">
       <span className="w-10 shrink-0 text-note font-medium text-faint">{label}</span>
-      <span className="flex flex-wrap gap-1.5">
+      <span className="flex flex-wrap gap-1.5 pointer-coarse:gap-3">
         {CUBE_COLOURS.map((colour) => {
           const on = colour === value;
           const ok = allowed(colour);
@@ -47,7 +47,7 @@ export function Swatches({ label, value, allowed, onPick, disabled = false }: {
                 if (!on) selectionHaptic();
                 onPick(colour);
               }}
-              className={`size-8 rounded-md border transition disabled:cursor-not-allowed disabled:opacity-25 ${on
+              className={`${TOUCH_TARGET} size-control rounded-control border transition disabled:cursor-not-allowed disabled:opacity-25 ${on
                 ? 'border-zinc-900 ring-2 ring-zinc-900 ring-offset-2 ring-offset-white dark:border-zinc-100 dark:ring-zinc-100 dark:ring-offset-zinc-900'
                 : 'border-zinc-300 dark:border-zinc-600'}`}
               style={{ backgroundColor: STICKER_COLOURS[colour] }}

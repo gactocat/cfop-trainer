@@ -31,7 +31,7 @@ function Slip({ quarters }: { quarters: readonly string[] }) {
     <span data-ui="Tokens.slip">
       <span className={SLIP_TEXT}>{quarters.join(' ')}</span>
       {' '}
-      <span className="rounded-sm bg-rose-600/10 px-1 py-px align-[1px] font-sans text-note font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
+      <span className="rounded-full bg-rose-600/10 px-1 py-px align-[1px] font-sans text-note font-semibold not-italic leading-none text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">{WASTED}</span>
     </span>
   );
 }
@@ -219,7 +219,7 @@ export function StepButtons({ step, last, go, ends = false, play, quiet = false,
   }, []);
   const button = (to: number, disabled: boolean, label: string, key: string, icon: ReactNode) => (
     <button type="button" onClick={() => go(to)} disabled={disabled}
-      aria-label={label} title={`${label} (${key})`} className={iconButtonClass(quiet ? 'ghost' : 'outline')}>
+      aria-label={label} title={`${label} (${key})`} className={iconButtonClass(quiet ? 'plain' : 'secondary')}>
       {icon}
     </button>
   );
@@ -232,7 +232,7 @@ export function StepButtons({ step, last, go, ends = false, play, quiet = false,
       {play && (
         <button type="button" data-ui="StepButtons.play" onClick={play.toggle} disabled={play.disabled}
           aria-label={t(play.playing ? 'solve.steps.pause' : 'solve.steps.play')} title={t(play.playing ? 'solve.steps.pause' : 'solve.steps.play')}
-          className={iconButtonClass('outline')}>
+          className={iconButtonClass('secondary')}>
           {play.playing ? <PauseIcon /> : <PlayIcon />}
         </button>
       )}

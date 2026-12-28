@@ -22,7 +22,7 @@ const C = 'src/components/';
 const SIZES = { note: 11, read: 14, lead: 16, hero: 20 } as const;
 const NOTE_WIDE = 12;
 /** The boxes to type in and the menus (ui.tsx): text-lead, each. */
-const BOXES = ['INPUT', 'INPUT_SM', 'TEXTAREA'];
+const BOXES = ['INPUT', 'INPUT_ROW', 'TEXTAREA'];
 /** Other sizes, a line of source each: the file, that line's sizes as written, and why. */
 const KEPT: readonly (readonly [file: string, sizes: readonly string[], why: string])[] = [
   // The big times
