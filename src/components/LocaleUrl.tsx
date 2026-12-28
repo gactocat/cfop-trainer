@@ -9,18 +9,12 @@ import { usePersistence } from '@/hooks/usePersistence';
 import { isDataLoaded } from '@/lib/persistence';
 import { appPath, hasLocalePages, localePath, pathLocale, UNLISTED_LOCALE_PATHS } from '@/lib/locale-path';
 import { getChosenSnapshot, getServerChosenSnapshot, noteLinkLocale, notePublicPage, subscribe } from '@/lib/locale-store';
-import { pageRenamed } from '@/lib/page-motion';
+import { pageRenamed, renamePage as rename } from '@/lib/page-motion';
 import { getTimerFocus, subscribeTimerFocus } from '@/lib/timer-focus';
 
 const native = process.env.NEXT_PUBLIC_NATIVE_APP === '1';
 /** The longest the copy may take to answer; the page then stays at its URL. */
 const ANSWER_MS = 3000;
-
-/** Gives the page another URL in place, without mounting it again (Next.js takes it on: its docs, Native History API). */
-function rename(to: string) {
-  pageRenamed(new URL(to, location.href).href);
-  window.history.replaceState(null, '', to);
-}
 
 /**
  * Keeps a public page's URL in the language shown (lib/locale-path.ts): once

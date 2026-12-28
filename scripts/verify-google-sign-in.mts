@@ -24,6 +24,8 @@
 //   Google nor Supabase is asked: Google refuses the way through Supabase.
 // - Otherwise (no client ID, another origin; Apple) the sign-in goes through
 //   Supabase's redirect.
+// - Once the account dialog has closed, by hand or by itself, /account becomes
+//   the top page's own address in place, so a reload does not open it again.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -335,7 +337,128 @@ const inLanguage = (locale: Locale): Case => async (browser) => {
   }
 };
 
+/** The top page with no dialog over it, also once the account is known and a dialog has had its time to open. */
+async function noDialog(page: Page) {
+  await page.locator('[data-ui="LandingPage"]').waitFor();
+  await page.waitForTimeout(1200);
+  assert.equal(await shown(page).count(), 0, `the dialog is there at ${page.url().split('#')[0]}`);
+}
+/** Until the move to this page has been drawn: "back" during it is another matter. */
+const moved = (page: Page) => page.evaluate(async () => { await (document as { __reactViewTransition?: ViewTransition | null }).__reactViewTransition?.finished; });
+/** Once the dialog has closed: the top page's own address, and no dialog at a reload, nor away and back. */
+async function staysClosed({ page, errors }: Device, home = '/') {
+  await shown(page).waitFor({ state: 'detached' });
+  await page.waitForURL(`${BASE}${home}`);
+  await page.reload();
+  await noDialog(page);
+  await page.locator(`main a[href="${home === '/' ? '' : home}/pll"]`).first().click();
+  await page.waitForURL(`${BASE}${home === '/' ? '' : home}/pll`);
+  await moved(page);
+  await page.goBack();
+  await page.waitForURL(`${BASE}${home}`);
+  await noDialog(page);
+  assert.deepEqual(errors, []);
+}
+/** The address an email's link, or a sign-in through Supabase, comes back to. */
+const sessionAddress = (who: Person, type = '') => {
+  const { access_token, refresh_token, expires_in, expires_at } = session(who);
+  return `${BASE}/account#access_token=${access_token}&refresh_token=${refresh_token}&expires_in=${expires_in}&expires_at=${expires_at}&token_type=bearer${type && `&type=${type}`}`;
+};
+
+/** /account is the top page's address once its dialog has closed (docs/accounts.md). */
+const addressCases: Record<string, Case> = {
+  async 'the address: closed by hand'(browser) {
+    for (const [who, locale, home] of [[null, 'en-US', '/'], [ALONE, 'en-US', '/'], [null, 'ja-JP', '/ja']] as const) {
+      const d = await device(browser, { signedInAs: who, locale });
+      await d.page.goto(`${BASE}/account`);
+      await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
+      // Loaded again with the dialog open, it is kept.
+      await d.page.reload();
+      await shown(d.page).locator(who ? `text=${who.user.email}` : '#account-email').waitFor();
+      await d.page.waitForLoadState('networkidle');
+      const before = await d.page.evaluate(() => { Object.assign(document.querySelector('[data-ui="LandingPage"]')!, { same: true }); scrollTo(0, 120); return [history.length, scrollY]; });
+      const asked = d.sent.length;
+      await d.page.keyboard.press('Escape');
+      await d.page.waitForURL(`${BASE}${home}`);
+      await d.page.waitForTimeout(500);
+      assert.deepEqual(await d.page.evaluate(() => ['same' in document.querySelector('[data-ui="LandingPage"]')!, history.length, scrollY]), [true, ...before], 'the same page, entry and place');
+      assert.deepEqual(d.sent.slice(asked).map(({ url }) => url).filter((url) => url.startsWith(BASE)), [], 'nothing is asked for');
+      await staysClosed(d, home);
+      // Asked for again, it opens again.
+      await d.page.goto(`${BASE}/account`);
+      await shown(d.page).waitFor();
+      await d.context.close();
+    }
+  },
+  async 'the address: after a sign-in through Supabase, and an email\'s link'(browser) {
+    for (const type of ['', 'signup']) {
+      const d = await device(browser);
+      await d.page.goto(`${BASE}/pll`);
+      const before = await d.page.evaluate(() => history.length);
+      await d.page.goto(sessionAddress(OLD, type));
+      await signedIn(d, OLD);
+      await shown(d.page).waitFor({ state: 'detached' });
+      await d.page.waitForURL(`${BASE}/`);
+      // Supabase takes the session out of the address in an entry of its own, and back is the one before it; WebKit makes none while the page still loads, and back is /pll.
+      const own = await d.page.evaluate(() => history.length) > before + 1;
+      await d.page.goBack();
+      if (own) await noDialog(d.page);
+      assert.equal(d.page.url(), `${BASE}${own ? '/' : '/pll'}`);
+      if (!own) await d.page.goForward();
+      await staysClosed(d);
+      await d.context.close();
+    }
+  },
+  async 'the address: a password recovery'(browser) {
+    const d = await device(browser);
+    await d.page.goto(sessionAddress(OLD, 'recovery'));
+    await shown(d.page).getByText(MESSAGES.en['account.newPassword']).waitFor();
+    await d.page.waitForTimeout(1000);
+    assert.equal(d.page.url().split('#')[0], `${BASE}/account`);
+    await d.page.locator('#account-password').fill('password-2');
+    await d.page.locator('#account-confirm-password').fill('password-2');
+    await d.page.locator('#account-recovery button').click();
+    await shown(d.page).getByText(MESSAGES.en['account.passwordUpdated']).waitFor();
+    await d.page.keyboard.press('Escape');
+    await staysClosed(d);
+    await d.context.close();
+  },
+  async 'the address: a failed return'(browser) {
+    const d = await device(browser);
+    const asked = await leave(d.page);
+    await back(d.page, `#error=access_denied&state=${asked.get('state')}`);
+    await failed(d);
+    await d.page.keyboard.press('Escape');
+    await staysClosed(d);
+    await d.context.close();
+  },
+  async 'the address: a start still to be chosen'(browser) {
+    const d = await device(browser, { own: true });
+    await back(d.page, answerTo(await leave(d.page), NEW));
+    const choice = d.page.getByRole('button', { name: MESSAGES.en['account.importGuest'] });
+    await choice.waitFor();
+    assert.equal(d.page.url(), `${BASE}/account`);
+    await d.page.reload();
+    await choice.click();
+    await staysClosed(d);
+    await d.context.close();
+  },
+  async 'the address: a link in the dialog'(browser) {
+    const d = await device(browser);
+    await d.page.goto(`${BASE}/account`);
+    await shown(d.page).locator('a[href="/privacy"]').click();
+    await d.page.waitForURL(`${BASE}/privacy`);
+    await d.page.locator('[data-ui="AppHeader"]').waitFor();
+    await moved(d.page);
+    await d.page.goBack();
+    await d.page.waitForURL(`${BASE}/`);
+    await staysClosed(d);
+    await d.context.close();
+  },
+};
+
 const cases: Record<string, Case> = {
+  ...addressCases,
   async 'an existing account'(browser) {
     const d = await device(browser);
     const asked = await leave(d.page);
@@ -352,9 +475,9 @@ const cases: Record<string, Case> = {
     assert.equal(d.page.url(), `${BASE}/auth/google`);
     assert.equal(await d.page.locator('[data-ui="AppHeader"], [data-ui="AppFooter"]').count(), 0);
     await signedIn(d, OLD);
-    await d.page.waitForURL(`${BASE}/account`);
     // The dialog closes by itself, as after every sign-in.
     await shown(d.page).waitFor({ state: 'detached' });
+    await d.page.waitForURL(`${BASE}/`);
     await d.page.locator('[data-ui="LandingPage"]').waitFor();
     assert.equal(d.supabase.idTokens.length, 1);
     const [{ provider, nonce }] = d.supabase.idTokens;
@@ -381,9 +504,9 @@ const cases: Record<string, Case> = {
     await d.page.waitForURL(`${BASE}/pll`);
     await d.page.goBack();
     await d.page.locator('[data-ui="LandingPage"]').waitFor();
-    assert.equal(d.page.url(), `${BASE}/account`);
+    assert.equal(d.page.url(), `${BASE}/`);
     await d.page.reload();
-    await shown(d.page).getByText(OLD.user.email).waitFor();
+    await noDialog(d.page);
     assert.equal(await d.page.getByText(FAILED).count(), 0);
     const visited: string[] = [];
     d.page.on('framenavigated', (frame) => visited.push(frame.url()));
@@ -394,7 +517,7 @@ const cases: Record<string, Case> = {
     await d.page.goForward();
     await d.page.waitForURL((url) => url.origin === GOOGLE);
     await d.page.goForward();
-    await d.page.waitForURL(`${BASE}/account`);
+    await d.page.waitForURL(`${BASE}/`);
     assert.ok(!visited.some((url) => url.includes('/auth/google')), `never /auth/google: ${visited}`);
     assert.equal(d.supabase.idTokens.length, 1);
     await d.context.close();
@@ -575,7 +698,7 @@ const cases: Record<string, Case> = {
     });
     await back(d.page, answerTo(asked, OLD), LIVE);
     await signedIn(d, OLD);
-    await d.page.waitForURL(`${LIVE}/account`);
+    await d.page.waitForURL(`${LIVE}/`);
     // Session replay begins some seconds later, once the page is idle.
     const reached = (test: (one: { url: string; body: Buffer }) => boolean) => [...d.sent, ...bodies.map(({ url, body }) => ({ url, body: Buffer.from(body, 'base64') }))].some(test);
     const says = (words: string) => reached(({ url, body }) => url.includes('posthog.com') && readings(body).some((text) => text.includes(words)));
@@ -591,7 +714,7 @@ const cases: Record<string, Case> = {
     await d.page.locator('footer a[href="/contact"]').click();
     await d.page.waitForURL(`${LIVE}/contact`);
     // Not into a page that is not drawn yet: its move waits for a font, and as that comes React draws the form anew, over a text it has not heard of.
-    await d.page.evaluate(async () => { await (document as { __reactViewTransition?: ViewTransition | null }).__reactViewTransition?.finished; });
+    await moved(d.page);
     await d.page.locator('textarea').fill('Hello');
     await d.page.locator('form button[type="submit"]').click();
     await d.page.locator('[data-ui="ContactForm.sent"]').waitFor();
@@ -616,9 +739,9 @@ const cases: Record<string, Case> = {
     assert.ok(!asked.get('state') || !all.some((one) => !one.url.startsWith(GOOGLE) && one.url.split('#')[0] !== `${LIVE}/auth/google` && !one.headers.includes(GOOGLE) && carries({ ...one, headers: '' }, asked.get('state')!)), 'state went elsewhere');
     assert.ok(!d.said.some((line) => line.includes(SIGNATURE) || line.includes(secret)), 'something of it was logged');
     assert.deepEqual(d.elsewhere, []);
-    // One view for the return and /account together, as before.
+    // One view for the return and /account together, and one for the top page, whose address it has once the dialog has closed.
     const views = d.sent.filter(({ url }) => url.endsWith('/_vercel/insights/view')).flatMap(({ body }) => (JSON.parse(body.toString()) as { view?: string }).view ?? []);
-    assert.deepEqual(views, [`${LIVE}/account`, `${LIVE}/account`, `${LIVE}/contact`]);
+    assert.deepEqual(views, [`${LIVE}/account`, `${LIVE}/account`, `${LIVE}/`, `${LIVE}/contact`]);
     await d.context.close();
   },
   async 'the page is listed nowhere'() {

@@ -27,8 +27,8 @@ export function AppFooter() {
   const path = (usePathname() ?? '/').replace(/\/+$/, '') || '/';
   if (!TOP_PAGES.has(path)) return null;
   return (
-    // On the top page its left edge is the panels' (LandingPage's narrower column).
-    <footer data-ui="AppFooter" className={`mx-auto w-full ${path === '/' ? 'max-w-[calc(56rem+2rem)]' : 'max-w-6xl'} px-area pt-part pb-[max(var(--spacing-area),env(safe-area-inset-bottom))]`}>
+    // Its left edge is the panels' (LandingPage's narrower column).
+    <footer data-ui="AppFooter" className="mx-auto w-full max-w-[calc(56rem+2rem)] px-area pt-part pb-[max(var(--spacing-area),env(safe-area-inset-bottom))]">
       <PublicLinks />
     </footer>
   );

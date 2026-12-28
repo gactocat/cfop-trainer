@@ -127,6 +127,12 @@ export function pageRenamed(href: string) {
   if (entries[index]) entries[index].href = href;
 }
 
+/** Gives the page another URL in place: the same history entry, no request, and nothing mounted again (Next.js takes it on: its docs, Native History API). */
+export function renamePage(to: string) {
+  pageRenamed(new URL(to, location.href).href);
+  window.history.replaceState(null, '', to);
+}
+
 function onClick(event: MouseEvent) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.('a[href]');
