@@ -93,7 +93,7 @@ async function verify(name: string, browser: Browser) {
 
   // Each kind's rows here and on its page, in each range.
   for (const asked of ['all', '12', '100'] as const) {
-    if (asked !== 'all') await range(page).getByText(asked, { exact: true }).click();
+    if (asked !== 'all') await range(page).getByText(`Latest ${asked}`, { exact: true }).click();
     const query = asked === 'all' ? '' : `?range=${asked}`;
     await page.waitForFunction((search) => location.search === search, query);
     for (const kind of ['f2l', 'oll', 'pll']) {
@@ -142,7 +142,7 @@ async function verify(name: string, browser: Browser) {
     const back = () => (by === 'header' ? page.locator('[data-ui="AppHeader"] a[data-nav="back"]').first().click() : page.goBack());
     await page.goto(`${BASE}/stats`);
     await page.waitForSelector(READY);
-    await range(page).getByText('100', { exact: true }).click();
+    await range(page).getByText('Latest 100', { exact: true }).click();
     const row = page.locator('[data-ui="StatsStages.pll"] [data-ui="CaseRows.case"] a').nth(2);
     await row.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);

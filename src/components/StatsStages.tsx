@@ -164,7 +164,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   const fewest = level >= 2;
   // A bar for each method's mean solve: CFOP's (with the layers), then Roux's.
   const bars = [false, true].map((roux) => stats.stages.filter((s) => isRouxStage(s.stage) === roux).map((s): StageResult => ({ stage: s.stage, ms: s.share, recognitionMs: 0, executionMs: 0, moves: 0, tps: null, skipped: false, notation: '' }))).filter((bar) => bar.length > 0);
-  const ranges = stageRanges(staged.length).map((value) => (value === 'all' ? { value, label: t('stats.all') } : { value, label: value, name: t('stats.lastN', { count: value }) }));
+  const ranges = stageRanges(staged.length).map((value) => (value === 'all' ? { value, label: t('stats.all') } : { value, label: t('stats.lastN', { count: value }) }));
   const figures = [
     <Figure key="solves" label={t('stats.solves')} value={String(stats.solves)} />,
     stats.stages.length > 1 && <Figure key="mean" label={t('stats.meanTime')} value={formatSolveTime(stats.totalMs, { average: true })} />,
@@ -172,7 +172,7 @@ export function StatsStages({ solves, level, className = '' }: { solves: readonl
   ].filter(Boolean);
 
   return (
-    <Panel title={t('solve.stage.section')} info="stats.stages" icon={STAGES_ICON} className={`min-w-0 ${className}`}
+    <Panel title={t('solve.stage.section')} info="stats.stages" icon={STAGES_ICON} className={`min-w-0 ${className}`} wrapAction
       action={ranges.length > 1 && <Segmented label={t('stats.range')} value={range} onChange={setRange} options={ranges} />}>
       <div data-ui="StatsStages" className="grid gap-area lg:grid-cols-2">
         <div className="min-w-0 space-y-area">

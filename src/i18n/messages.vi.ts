@@ -824,7 +824,7 @@ export const vi: TranslatedMessages = {
   "stats.better": "Tốt hơn",
   "stats.progress.none": "Chưa có gì trong khoảng thời gian này.",
   "stats.all": "Tất cả",
-  "stats.lastN": "{count} lượt gần nhất",
+  "stats.lastN": "{count} lượt gần đây",
   "stats.slowest": "Chậm nhất",
   "stats.slowestFirst": "Chậm nhất trước",
   "stats.cases.all": "Xem tất cả {count}",

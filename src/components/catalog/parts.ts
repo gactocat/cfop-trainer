@@ -338,7 +338,7 @@ export const PARTS = {
     code: ['Panel'], ui: ['Panel'], file: UI,
     use: ['名前のある区画。中にカードや行を置く。名前がいらなければカード。', 'A named section holding cards or rows; without a name, a card.'],
     where: ['home', 'solve', 'stats'],
-    variants: { normal: '標準', info: '(i) 付き', action: '右にボタン', aside: '右に補足' },
+    variants: { normal: '標準', info: '(i) 付き', action: '右にボタン', 'wrap-action': '右に入らない切り替えは下の行', aside: '右に補足' },
     pairs: true,
     wide: true,
   },

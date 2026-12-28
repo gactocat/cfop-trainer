@@ -36,6 +36,15 @@ function ChoiceRow({ stacked = false, detail = false }: { stacked?: boolean; det
     </SettingRow>
   );
 }
+/** Narrow, so its choice takes the line under the name. */
+function RangesPanel() {
+  const say = useSay();
+  const [value, setValue] = useState('all');
+  const options = [{ value: 'all', label: say(['すべて', 'All']) }, { value: '100', label: say(['直近 100 回', 'Latest 100']) }, { value: '12', label: say(['直近 12 回', 'Latest 12']) }];
+  return (
+    <Panel title={say(['段階', 'Stages'])} icon={<StopwatchIcon />} wrapAction action={<Segmented label="Range" value={value} options={options} onChange={setValue} />} className="w-full max-w-xs"><Content /></Panel>
+  );
+}
 const OpenRow = () => <DialogRow icon={<GearIcon />} label="account.title" detail="you@example.com" onClick={() => {}} />;
 const Rows = ({ children }: { children: ReactNode }) => <div className="w-full max-w-md"><SettingsGroup className="overflow-hidden">{children}</SettingsGroup></div>;
 
@@ -74,6 +83,7 @@ export const SURFACES: Specimens<'surfaces', ReactNode> = {
     normal: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} className="w-full max-w-md"><Content /></Panel>,
     info: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} info="solve.settings.inspection" className="w-full max-w-md"><Content /></Panel>,
     action: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} action={<button type="button" className={buttonClass('secondary')}><Said words={['追加', 'Add']} /></button>} className="w-full max-w-md"><Content /></Panel>,
+    'wrap-action': <RangesPanel />,
     aside: <Panel title={<Said words={TIMER} />} icon={<StopwatchIcon />} aside={<span className={LABEL}>12 / 50</span>} className="w-full max-w-md"><Content /></Panel>,
   },
   card: {

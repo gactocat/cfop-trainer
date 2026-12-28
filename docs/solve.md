@@ -839,7 +839,8 @@ Progress and Top 5, Stages across):
   days (`firstPeriod`); a choice made by hand stays while the page is open and
   is not kept.
 - **Top 5**: the five best by Time, Moves or TPS as records rows.
-- **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12):
+- **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12,
+  a switch in words that takes the line under the title where it does not fit beside it):
   the mean solve as a stage bar and the stages table's columns as means
   of the stages that were no skip (`stage-skips.ts`), Time so Recog plus
   Exec, a row of skips alone `-`; each stage's share beside its name and

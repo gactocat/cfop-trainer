@@ -640,10 +640,11 @@ export function Slider<T extends number>({ values, value, onChange, format, labe
  * the solves, the settings) and a solve's stages. What is inside keeps its
  * own cards or rows. The names are translated, as every header is (the
  * rule at the top of messages.ts). `action` sits at
- * the right of the name (a case's 2D / 3D, Add); `aside`, something quiet
- * there that keeps the head's height.
+ * the right of the name (a case's 2D / 3D, Add), or with `wrapAction` on a
+ * line of its own under it where both do not fit on one; `aside`, something
+ * quiet there that keeps the head's height.
  */
-export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section', className = '', children }: {
+export function Panel({ id, title, info, icon, action, wrapAction = false, aside, as: Tag = 'section', className = '', children }: {
   /** The panel's id, for a link to it (the top page's sections); a screen kept behind another may show the same panel twice, so it is optional. */
   id?: string;
   title: ReactNode;
@@ -651,6 +652,8 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   info?: HelpId;
   icon: ReactNode;
   action?: ReactNode;
+  /** For a choice named in words, whose width goes with the language (Stats' ranges). */
+  wrapAction?: boolean;
   /** Quiet at the head's right, no taller than its line (unlike `action`, a control's height): the stages' Recog share. */
   aside?: ReactNode;
   as?: 'section' | 'nav';
@@ -660,7 +663,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   const own = useId();
   const heading = `${id ?? own}-heading`;
   const name = (
-    <h2 id={heading} className={`flex items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'}`}>
+    <h2 id={heading} className={`flex items-center gap-pair px-pair text-read font-semibold text-body ${action || aside ? '' : 'mb-part'} ${action && wrapAction ? 'min-h-control' : ''}`}>
       <span className="text-faint">{icon}</span>
       {title}
       {info && <InfoTip help={info} />}
@@ -669,7 +672,7 @@ export function Panel({ id, title, info, icon, action, aside, as: Tag = 'section
   return (
     <Tag id={id} aria-labelledby={heading} data-ui="Panel"
       className={`rounded-surface border border-zinc-200 bg-surface-inset p-surface dark:border-zinc-800 ${className}`}>
-      {action ? <div className="mb-part flex min-h-control items-center justify-between gap-item">{name}{action}</div>
+      {action ? <div className={`mb-part flex min-h-control items-center justify-between ${wrapAction ? 'flex-wrap gap-x-item gap-y-part' : 'gap-item'}`}>{name}{action}</div>
         : aside ? <div className="mb-part flex items-center justify-between gap-item">{name}{aside}</div> : name}
       {children}
     </Tag>

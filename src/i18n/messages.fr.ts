@@ -828,7 +828,7 @@ export const fr: TranslatedMessages = {
   "stats.better": "Mieux",
   "stats.progress.none": "Rien sur cette période pour l’instant.",
   "stats.all": "Toutes",
-  "stats.lastN": "Les {count} dernières",
+  "stats.lastN": "{count} dernières",
   "stats.slowest": "Plus lents",
   "stats.slowestFirst": "Les plus lents d’abord",
   "stats.cases.all": "Voir les {count}",
