@@ -18,7 +18,7 @@
 //   --app <App.app>   a Release build for the simulator made before; else one is built (npm run ios:sync, xcodebuild)
 //   --locale <l,...>  some of LOCALES, or all (the default: those kept in the repository, en-US and ja)
 //   --device <d>      one folder of DEVICES
-//   --theme <t>       light (the default) or dark, by the app's own setting
+//   --theme <t>       dark (the default) or light, by the app's own setting
 //   --only <text,...> the shots whose name has one of these   --out <folder>   instead of docs/app-store/screenshots
 //   --sheets <folder> a contact sheet per device and language there
 //   --wait <command>  run before each heavy step (the build, each simulator), to wait for a free machine
@@ -36,14 +36,14 @@ import type { SolveRecord } from '@/lib/solve/solve-record';
 import { averageOf, countedMs, formatSolveTime } from '@/lib/solve/solve-stats';
 import { PLL_IDS, type AlgorithmRecord, type PllId } from '@/types/pll';
 import { seeded, solveMaker } from './invented-solves.mts';
+import { readLook } from './store-promo-layout.mts';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const APP_ID = 'com.gactocat.cfoptrainer';
 const OUT = resolve(option('--out') ?? 'docs/app-store/screenshots');
 const SHEETS = option('--sheets');
-const THEME = option('--theme') ?? 'light';
-assert.ok(['light', 'dark'].includes(THEME), `--theme ${THEME}`);
+const THEME = readLook(option).theme;
 const BUILT = 'ios/DerivedData/store-screenshots';
 
 // --- The devices App Store Connect has a place for, and the languages with images of their own

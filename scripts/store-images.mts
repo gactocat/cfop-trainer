@@ -13,8 +13,8 @@
 //   --out <folder>    instead of ios/App/output/store-images (not in Git)
 //   --app <App.app>   a Release build for the simulator made before; else one is built
 //   --keep-shots      only the words or the layout changed: the screenshots there are used again
-//   --theme <t>       the app's theme in the screenshots, light (the default) or dark
-//   --backdrop <name> what the frames stand on, one of LOOKS in store-promo-layout.mts
+//   --theme <t>       the app's theme in the screenshots, dark (the default) or light
+//   --backdrop <name> what the frames stand on, one of LOOKS in store-promo-layout.mts (the default: halo)
 //   --wait <command>  run before each heavy step, to wait for a free machine
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';

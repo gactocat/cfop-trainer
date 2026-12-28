@@ -1,10 +1,11 @@
 # App Store promotional images
 
-A headline, an explanation and the app's screen in a drawn frame, on the dark
-share image's backdrop: its colour and the cube's colours washed into it, read
-from `src/lib/share-image/backdrop.ts` by both. The washes are centred on the
-edges between the images and go on from one to the next, so side by side the
-six are one picture. Six images, three devices, nine languages: 162. Which
+A headline, an explanation and the app's screen, in its dark appearance, in a
+drawn frame. Behind it is the dark share image's colour, read from
+`src/lib/share-image/backdrop.ts` by both, and the cube's colours as a light
+round the frame, which draws the outline of a dark device; behind the words only
+a trace of them is left. Two images that meet have the same colour at their
+common edge, so side by side the six are one picture. Six images, three devices, nine languages: 162. Which
 folder goes where in App Store Connect is in
 [README.md](README.md#screenshots); `npm run store:connect` puts them there
 ([app-store-connect.md](app-store-connect.md)).
@@ -33,15 +34,12 @@ minutes; each language after it starts in 4 seconds, on the iPad in 14. With
   once, to the exact size, so its text stays sharp. Its width in the frame also
   says where the bottom edge cuts it. When the app's spacing changed and the
   check finds a line of words cut there, change that width a little.
-- Glows: `GLOW` is how much stronger they are than the share image's. The
-  explanation is light enough to read over the brightest of them; the check
-  measures its contrast.
-- Theme and backdrop: `--theme dark` takes the screens in the app's dark theme,
-  by its own setting, and `--backdrop <name>` chooses what the frames stand on
-  (`LOOKS` in the layout): `glow` (the default), `halo` (the colours as a light
-  behind the device, calm behind the words) or `bright` (light, with dark
-  words). Each says how the frame's edge is drawn round a light and a dark
-  screen. Give the check the same two options.
+- Theme and backdrop: without options the screens are dark, by the app's own
+  setting, and the backdrop is `halo`, which the owner chose. `--theme light`
+  and `--backdrop <name>` give others (`LOOKS` in the layout): `glow`, the share
+  image's washes 2.5 times as strong, or `bright`, a light one with dark words.
+  Each says how the frame's edge is drawn round a light and a dark screen. Give
+  the check the same options; it measures the words' contrast.
 - The images are not in Git: they are 249 MB, and en-US and ja alone 57 MB.
 
 ## Fonts

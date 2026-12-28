@@ -91,7 +91,7 @@ Organizer の「Archives」で、CFOP Trainer 1.1 (8) を選ぶ。
    mise exec node@24 -- npm run store:connect
    ```
 
-   画像の作られた日時も出るので、使いたい画像かどうかを確かめる。
+   画像の作られた日時も出るので、使いたい画像かどうかを確かめる。入れるのは `~/Library/Caches/cfop-trainer-private/store-promo/final` の、アプリの画面がダークの 162 枚。隣の `light` は画面がライトの前の版で、使わない。
 
 3. 入れる。途中で止まったら、同じコマンドをもう一度実行する。残りだけをする。
 

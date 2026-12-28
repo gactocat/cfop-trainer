@@ -150,10 +150,10 @@ export const LOOKS = {
 } as const satisfies Record<string, Backdrop>;
 /** How a set is drawn. */
 export interface Look { backdrop: keyof typeof LOOKS; theme: Theme }
-/** From a command's options: --backdrop <name> and --theme <theme>. */
+/** From a command's options, --backdrop <name> and --theme <theme>, else the look the owner chose for 1.1. */
 export function readLook(option: (name: string) => string | undefined): Look {
-  const backdrop = option('--backdrop') ?? 'glow';
-  const theme = option('--theme') ?? 'light';
+  const backdrop = option('--backdrop') ?? 'halo';
+  const theme = option('--theme') ?? 'dark';
   assert.ok(Object.hasOwn(LOOKS, backdrop), `--backdrop ${backdrop}: not one of ${Object.keys(LOOKS)}`);
   assert.ok(THEMES.includes(theme as Theme), `--theme ${theme}: not one of ${THEMES}`);
   return { backdrop, theme } as Look;

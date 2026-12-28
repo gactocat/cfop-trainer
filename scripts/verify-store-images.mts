@@ -11,7 +11,8 @@
 // the place under each line that is most like them), and every letter is drawn by our own
 // fonts (a missing one would come from the Mac's, and in Chinese as another
 // country's form). --words looks at the texts alone, without a browser or the
-// images; --theme and --backdrop are those the images were made with.
+// images; --theme and --backdrop are those the images were made with
+// (without them the defaults: dark, halo).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readdirSync, readSync } from 'node:fs';

@@ -174,9 +174,10 @@ with the iOS 27.1 SDK or later. The inner display's set is kept, which shows
 the app larger; 1.0 had one of the outer display too.
 
 From 1.1 the store gets promotional images: a headline and an explanation over
-the app's screen in a frame, in nine languages, 162 images. They are not in
-Git (their size is in [promo.md](promo.md)); on the owner's Mac they are in
-`~/Library/Caches/cfop-trainer-private/store-promo/final/`:
+the app's screen in a frame, in the dark appearance, in nine languages, 162
+images. They are not in Git (their size is in [promo.md](promo.md)); on the owner's Mac they are in
+`~/Library/Caches/cfop-trainer-private/store-promo/final/` (an earlier set, with
+the light appearance, is beside it in `light/`):
 
 | Folder | Slot in App Store Connect | Pixels |
 | --- | --- | --- |
@@ -223,12 +224,12 @@ scrolled so that no line of words is cut at the bottom, so new spacing needs
 no change there; look at every image at full size all the same.
 
 `store-screenshots.mts` alone, without options, takes the plain ones of
-`screenshots/` again (en-US and ja).
+`screenshots/` again (en-US and ja). Those in Git are older than the store's
+set: in the light appearance, and before the app's last change of spacing.
 
-They are in the light appearance: the sticker colours and the green controls
-read best on white, the cards and their outlines stay distinct at thumbnail
-size, and the App Store page around them is light for most people. They show
-guest use with developer mode off, 9:41 and a full battery. The solves and
+The store's set is in the dark appearance, the owner's choice, by the app's own
+setting (`--theme light` for the light one). What stands behind the frames goes
+with it ([promo.md](promo.md)). The screens show guest use with developer mode off, 9:41 and a full battery. The solves and
 practice times are fictional, with no real person's records or names: half a
 year of solves made with the app's own scramble and CFOP solver code
 (`scripts/invented-solves.mts`), from about 17 to 12 seconds, always the same
