@@ -27,6 +27,7 @@ import {
   type AnySharePayload, type PracticeSharePayload, type SharePayload, type ShareStage,
 } from './payload';
 import { movesInRuns, paceLine, placeRuns, runScale, smoothPath, type Run, type RunMove, type RunText } from '@/lib/practice-runs';
+import { BACKDROPS, backdropWash } from './backdrop';
 import { shareText, type ShareTextKey } from './text';
 
 /**
@@ -814,38 +815,22 @@ function PracticeLinkCard({ payload, text, inner }: { payload: PracticeSharePayl
   );
 }
 
-/** The six sticker colours as rgba at `a`, for the backdrop's faint washes. */
-function sticker(colour: CubeColour, a: number) {
-  const hex = STICKER_COLOURS[colour].replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `rgba(${r},${g},${b},${a})`;
-}
-
 /**
  * The two looks, one design: the card with its corners rounded and a soft
  * shadow, on the cube's
- * colours washed faintly into the backdrop's corners. Dark, a graphite card
+ * colours washed faintly into the backdrop's corners (backdrop.ts). Dark, a graphite card
  * in a room lit by them; light, a white card on paper barely tinted.
  */
 const LOOKS = {
   dark: {
-    palette: DARK, wash: 1, backdrop: '#0d0d10',
+    ...BACKDROPS.dark, palette: DARK,
     border: 'rgba(255,255,255,0.09)', shadow: '0 40px 80px rgba(0,0,0,0.55), 0 10px 24px rgba(0,0,0,0.35)',
   },
   light: {
-    palette: LIGHT, wash: 0.55, backdrop: '#f3f3f5',
+    ...BACKDROPS.light, palette: LIGHT,
     border: 'rgba(24,24,27,0.05)', shadow: '0 36px 72px rgba(24,24,27,0.14), 0 8px 20px rgba(24,24,27,0.07)',
   },
 } as const;
-
-function backdropWash(wash: number, light: boolean) {
-  const at = (colour: CubeColour, where: string, a: number, reach: number) =>
-    `radial-gradient(circle at ${where}, ${sticker(colour, a * wash)} 0%, ${sticker(colour, 0)} ${reach}%)`;
-  return [
-    at('blue', '8% 10%', 0.32, 42), at('red', '92% 8%', 0.26, 40), at('orange', '96% 60%', 0.22, 38),
-    at('yellow', '70% 98%', light ? 0.3 : 0.18, 40), at('green', '10% 92%', 0.3, 42),
-  ].join(', ');
-}
 
 /** The card on its backdrop: the share image's (shareImageSize) or a link's (LINK_IMAGE, `link`). `logo` is public/logo.svg as a data URL. */
 function ShareCard({ payload, logo, link = false }: { payload: AnySharePayload; logo: string; link?: boolean }) {
@@ -855,7 +840,7 @@ function ShareCard({ payload, logo, link = false }: { payload: AnySharePayload; 
   const margin = link ? LINK_CARD_MARGIN : CARD_MARGIN;
   const text = shareText(payload.locale);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', backgroundColor: look.backdrop, backgroundImage: backdropWash(look.wash, payload.theme === 'light') }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', backgroundColor: look.backdrop, backgroundImage: backdropWash(payload.theme) }}>
       <div style={{
         display: 'flex', flexDirection: 'column', position: 'relative', width: size.width - margin * 2, height: size.height - margin * 2,
         gap: u(12), padding: u(PAD), borderRadius: 44, border: `1.5px solid ${look.border}`, boxShadow: look.shadow,

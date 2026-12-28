@@ -969,7 +969,8 @@ colour letters, the language and theme, and the local time and timer, which are
 not drawn now); the server reads no
 database, so a guest's solve is drawn too, uses no secret, and keeps
 nothing. It checks every field's shape and size (`payload.ts`, 16 KB at
-most) and draws with Satori (`next/og`, `card.tsx`) in flexbox, the
+most) and draws with Satori (`next/og`, `card.tsx`, its backdrop in
+`backdrop.ts`, which the App Store's images share) in flexbox, the
 stages' columns as wide as their widest figure, and the moves' lines
 counted so seven stages fit (a smaller size for very long moves). The
 cube is the page's own 3D cube, its light and rims, seen as the app's icon
