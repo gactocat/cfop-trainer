@@ -13,13 +13,33 @@
 // fails too, and so does a name nothing uses. Reads the sources alone, no
 // build. Which grey or name a place takes is not checked, nor words inside
 // drawn guides.
+//
+// Recognition and execution have no colour of their own, only two greys where
+// they are drawn (globals.css), by their names in components/ui.tsx
+// (RECOGNITION_FILL, EXECUTION_FILL, RECOGNITION_ARC, EXECUTION_ARC). Those
+// tokens anywhere else fail, and so does a line about either that fills or
+// strokes with a colour of its own (any line of the bar's and the ring's
+// components), and any sky but those in SKY, which mean
+// something else.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const C = 'src/components/';
 const PLACEHOLDER = ['placeholder:text-zinc-400', 'dark:placeholder:text-zinc-600'];
 /** Coloured words by what the colour means, each defined in components/ui.tsx for both themes. */
-const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT', 'RECOGNITION_TEXT']; // green twice, amber, red twice, sky
+const NAMES = ['GOOD_TEXT', 'DONE_TEXT', 'NOTICE_TEXT', 'ERROR_TEXT', 'SLIP_TEXT']; // green twice, amber, red twice
+/** Recognition's and execution's shades by their names, as ui.tsx has them. */
+const PARTS: Readonly<Record<string, string>> = { RECOGNITION_FILL: 'bg-recog', EXECUTION_FILL: 'bg-exec', RECOGNITION_ARC: 'stroke-recog', EXECUTION_ARC: 'stroke-exec' };
+/** Sky with a meaning of its own, by file: a drawing's or a chart's, never recognition's. */
+const SKY: Readonly<Record<string, string>> = {
+  [`${C}BluetoothFigures.tsx`]: 'the connect guide: where to look in a drawing',
+  [`${C}MacGuideFigures.tsx`]: 'the MAC guide: what to press in a drawing',
+  [`${C}DevNoteLayer.tsx`]: 'developer notes: the part picked',
+  [`${C}ReportContent.tsx`]: 'reports: a verdict still measuring',
+  [`${C}drills/AufDrill.tsx`]: 'the AUF drill: the gap before the AUF, with its key',
+  [`${C}drills/CrossDrill.tsx`]: 'the cross drill: made in the fewest moves, with its key',
+  [`${C}drills/SlotCharts.tsx`]: 'the slots drill: the front slots, with its key',
+};
 /** The loaders' green, the logo's: an icon's, never words'. */
 const LOADER = 'text-[#43bd89]';
 /** Greys outside the three and colours without a name, a line of source each: the file, that line's classes as written, and why. */
@@ -102,16 +122,41 @@ function isGrey(name: string): boolean {
   return Math.max(...channels) - Math.min(...channels) <= 16;
 }
 
+/** Recognition's and execution's own tokens, however they are used. */
+const PART = /(?<![\w-])(?:[a-z-]+:)*(?:bg|fill|stroke|text|border|ring|outline|from|via|to)-(?:recog|exec)(?![\w-])/g;
+/** A fill or stroke in a palette colour or a hex, and one in sky. */
+const FILLED = /(?<![\w-])(?:bg|fill|stroke|from|via|to)-(?:[a-z]+-\d+|\[#[0-9a-f]{3,8}\])(?![\w-])/gi;
+const SKY_FILL = /(?<![\w-])(?:bg|fill|stroke|from|via|to)-sky-\d+/;
+/** A line of code about recognition or execution (not recognising a cube, nor a RegExp's exec), not a comment. */
+const ABOUT = /recog(?!nis|niz)|execution|(?<!\.)\bexec(?:Ms|Pct)?\b(?!\()/i;
+/** The components that draw them: every line of theirs is about them. */
+const DRAWER = /^(?:Recog\w*|SplitBar)$/;
+const COMMENT = /^\s*(?:\/\/|\*|\/\*)/;
+
 const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((name) => /\.(?:tsx?|css)$/.test(name)).map((name) => join('src', name)).sort();
 const wrong: string[] = [];
 const seen = new Set<number>();
+const skies = new Set<string>();
 const defined = new Set<string>();
 const named = new Map<string, number>();
 let used = 0;
 for (const file of files) {
+  let inside = '';
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+    inside = /^(?:export )?function (\w+)/.exec(line)?.[1] ?? (line === '}' ? '' : inside);
     const at = `${file}:${i + 1}`;
     used += line.match(/(?<![\w-])text-(?:body|secondary|faint)(?![\w-])/g)?.length ?? 0;
+    if (SKY_FILL.test(line)) {
+      skies.add(file);
+      if (!(file in SKY)) wrong.push(`${at}: ${SKY_FILL.exec(line)![0]}: sky means nothing on the app's screens; recognition is RECOGNITION_FILL (ui.tsx), another meaning goes in SKY here with its reason`);
+    }
+    if (/\.tsx?$/.test(file) && !COMMENT.test(line)) {
+      const part = file === join(C, 'ui.tsx') ? Object.entries(PARTS).find(([name, token]) => line === `export const ${name} = '${token}';`)?.[0] : undefined;
+      if (part) { defined.add(part); return; }
+      for (const [name] of line.matchAll(PART)) wrong.push(`${at}: ${name}, only by its name in ui.tsx (${Object.keys(PARTS).join(', ')})`);
+      if (ABOUT.test(line) || DRAWER.test(inside)) for (const [name] of line.matchAll(FILLED)) wrong.push(`${at}: ${name}, on a line about recognition or execution: ${Object.keys(PARTS).join(', ')} (ui.tsx)`);
+      if (!/^\s*import /.test(line)) for (const name of Object.keys(PARTS)) if (line.includes(name)) named.set(name, (named.get(name) ?? 0) + 1);
+    }
     const name = file === join(C, 'ui.tsx') ? DEFINED.exec(line)?.[1] : undefined;
     if (name && NAMES.includes(name)) { defined.add(name); return; }
     if (!/^\s*import /.test(line)) for (const [word] of line.matchAll(/\b[A-Z]+_TEXT\b/g)) named.set(word, (named.get(word) ?? 0) + 1);
@@ -126,6 +171,11 @@ for (const file of files) {
   });
 }
 KEPT.forEach(([file, classes, why], k) => { if (!seen.has(k)) wrong.push(`KEPT has ${classes.join(' ')} in ${file} (${why}), which is not there any more: take it out`); });
+for (const file of Object.keys(SKY)) if (!skies.has(file)) wrong.push(`SKY has ${file} (${SKY[file]}), which has no sky any more: take it out`);
+for (const [name, token] of Object.entries(PARTS)) {
+  if (!defined.has(name)) wrong.push(`${name} is not defined in ${C}ui.tsx as '${token}'`);
+  else if (!named.has(name)) wrong.push(`${name} draws nothing any more: take it out`);
+}
 for (const name of NAMES) {
   if (!defined.has(name)) wrong.push(`${name} is not defined in ${C}ui.tsx as a colour for each theme`);
   else if (!named.has(name)) wrong.push(`${name} colours no words any more: take it out`);
@@ -135,4 +185,4 @@ if (wrong.length > 0) {
   console.error(`${wrong.join('\n')}\n\n${wrong.length} to put right. Words are text-body, text-secondary or text-faint (globals.css), or a colour by its meaning (${NAMES.join(', ')} in ui.tsx; the catalog's Text colour says which); anything else goes in KEPT in scripts/verify-text-colours.mts with its reason.`);
   process.exit(1);
 }
-console.log(`Words take one of three greys in ${used} places and a colour by its name in ${[...named.values()].reduce((a, b) => a + b, 0)}; ${KEPT.length} others are kept, each with a reason.`);
+console.log(`Words take one of three greys in ${used} places and a colour by its name in ${NAMES.reduce((sum, name) => sum + named.get(name)!, 0)}; ${KEPT.length} others are kept, each with a reason.`);

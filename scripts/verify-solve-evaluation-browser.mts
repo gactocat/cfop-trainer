@@ -16,7 +16,7 @@
 // a best's Best tag, still; a personal best preview tags the
 // time, ao5, ao12, Moves and TPS, inside a 320 px window in every language
 // and over no other value; the stages two green and two amber figures and
-// a green recognition ring; nothing is
+// a green recognition share; nothing is
 // judged with fewer than 20 solves; Reduce Motion has no moment; and the
 // time stays where it was throughout. The stages' stickers: a stage's best
 // so far tagged Best, Fast and Slow on the others, Fast on a low
@@ -429,11 +429,11 @@ for (const width of [390, 1440]) {
       await toTime(page);
       await shot(page, `record-${look}-${width}-${scheme}`);
     }
-    // The stages: two green, two amber and the green ring.
+    // The stages: two green, two amber and the green share.
     await record(page, 'cfop', ids.stages);
     const marks = page.locator('[data-ui="SolveStages.judged"]');
     assert.equal(await marks.count(), 4, 'four stage figures marked');
-    assert.equal(await page.locator('[data-ui="RecogShare.judged"]').count(), 1, 'the ring judged');
+    assert.equal(await page.locator('[data-ui="RecogShare.judged"]').count(), 1, 'the share judged');
     await page.locator('[data-ui="SolveStages"]').scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollBy(0, 200));
     await page.waitForTimeout(200);
