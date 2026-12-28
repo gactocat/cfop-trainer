@@ -162,6 +162,30 @@ export function progressOf(solves: readonly Solve[], metric: Metric, period: Per
   return periodSeries(values, period, BETTER[metric]);
 }
 
+/** How many days back from today, today among them, the figures by day go. */
+export const DAYS_SHOWN = 30;
+/** From this many days between the oldest solve and today (8 weeks), the figures open by week. */
+export const WEEKS_FROM_DAYS = 56;
+
+/**
+ * The period Progress opens with: days while the solves with a time go back
+ * less than 8 weeks, then weeks. Weeks too when none of them is recent
+ * enough for the figures by day, which would be empty.
+ */
+export function firstPeriod(solves: readonly Solve[], today: Date): Period {
+  let oldest = Infinity;
+  let newest = -Infinity;
+  for (const solve of solves) {
+    const at = Date.parse(solve.record.recordedAt);
+    if (metricOf(solve, 'time') === null || Number.isNaN(at)) continue;
+    oldest = Math.min(oldest, at);
+    newest = Math.max(newest, at);
+  }
+  if (oldest === Infinity) return 'day';
+  const daysAgo = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days).getTime();
+  return oldest >= daysAgo(WEEKS_FROM_DAYS - 1) && newest >= daysAgo(DAYS_SHOWN - 1) ? 'day' : 'week';
+}
+
 // --- The five best
 
 /** The `limit` best solves by `metric`, best first (the newer first among equals). */

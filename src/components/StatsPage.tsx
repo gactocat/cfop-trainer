@@ -10,7 +10,7 @@ import * as f2lStore from '@/lib/f2l-storage';
 import * as ollStore from '@/lib/oll-storage';
 import * as pllStore from '@/lib/storage';
 import {
-  activityByDay, BETTER, progressOf, recordRows, streaks, summaryOf, topSolves,
+  activityByDay, BETTER, firstPeriod, progressOf, recordRows, streaks, summaryOf, topSolves,
   type Metric, type Period, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { solveRecordPath } from '@/lib/solve/solve-pages';
@@ -217,14 +217,17 @@ function useMetrics(solves: readonly Solve[]) {
   ];
 }
 
-function Progress({ solves }: { solves: readonly Solve[] }) {
+/** `chosen`: the period chosen by hand, null until one is. */
+function Progress({ solves, chosen: chosenPeriod, onChoose: setPeriod }: { solves: readonly Solve[]; chosen: Period | null; onChoose: (period: Period) => void }) {
   const { t } = useT();
   const metrics = useMetrics(solves);
   const periods = usePeriodOptions();
   const [chosen, setMetric] = useState<Metric>('time');
   const metric = metrics.some((m) => m.value === chosen) ? chosen : 'time';
-  const [period, setPeriod] = useState<Period>('week');
   const [today] = useState(() => new Date());
+  // By how far the solves go back, until one is chosen.
+  const first = useMemo(() => firstPeriod(solves, today), [solves, today]);
+  const period = chosenPeriod ?? first;
   const measured = useMemo(() => windowed(progressOf(solves, metric, period), period, today), [solves, metric, period, today]);
   // Drawn as shown, so its ticks are round in the times shown.
   const points = measured.map((p) => ({ ...p, mean: shownMetric(metric, p.mean), best: shownMetric(metric, p.best) }));
@@ -282,6 +285,8 @@ function Empty() {
 // and its parts for the cases and the fewest moves.
 export function StatsPage() {
   const { records, solves, level, loading } = useStatsSolves();
+  // Kept here, as the panels are put away for the loader while solves that come in are read.
+  const [period, setPeriod] = useState<Period | null>(null);
   useEffect(() => { track('stats_opened', {}); }, []);
 
   let body: ReactNode;
@@ -293,7 +298,7 @@ export function StatsPage() {
         <Summary solves={solves} />
         <Activity />
         <Records records={records} />
-        <Progress solves={solves} />
+        <Progress solves={solves} chosen={period} onChoose={setPeriod} />
         <Top solves={solves} />
         <StatsStages solves={solves} level={level} className="lg:[grid-area:stages]" />
       </div>

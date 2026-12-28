@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import type { DayCount, Period, PeriodPoint } from '@/lib/solve/solve-analysis';
-import { activityLevels, activityWeeks, dayKey } from '@/lib/solve/solve-analysis';
+import { activityLevels, activityWeeks, dayKey, DAYS_SHOWN } from '@/lib/solve/solve-analysis';
 import { Loader } from './ui';
 import { selectionHaptic } from '@/lib/haptics';
 
@@ -29,7 +29,7 @@ export function useWidth<T extends HTMLElement>() {
 }
 
 /** How far back each period's chart goes: a month of days, a year of weeks, every month. */
-const WINDOW: Record<Period, number | null> = { day: 30, week: 52, month: null };
+const WINDOW: Record<Period, number | null> = { day: DAYS_SHOWN, week: 52, month: null };
 
 export function usePeriodOptions() {
   const { t } = useT();

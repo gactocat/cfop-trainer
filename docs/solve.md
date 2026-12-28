@@ -833,7 +833,11 @@ Progress and Top 5, Stages across):
 - **Progress**: Time, Moves or TPS by Day (the last 30 days), Week (from
   Sunday, the last 52) or Month (all): each period's mean as a line, its
   best as dots and its count as bars along the foot. Better is up (time and
-  moves run downwards). A press picks a period for the line above.
+  moves run downwards). A press picks a period for the line above. It opens
+  by Day while the oldest solve with a time is less than 8 weeks (56 days, on
+  the device's clock) back, else by Week, as when none is within the last 30
+  days (`firstPeriod`); a choice made by hand stays while the page is open and
+  is not kept.
 - **Top 5**: the five best by Time, Moves or TPS as records rows.
 - **Stages** (cube solves, DNFs left out; all, or the latest 100 or 12):
   the mean solve as a stage bar and the stages table's columns as means

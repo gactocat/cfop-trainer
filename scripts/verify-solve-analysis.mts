@@ -16,7 +16,7 @@ import { modeCubeSolve, modeHandSolve, modeMoveCount, modeRecordStages } from '@
 import { recordFacts, type RecordFacts } from '@/lib/solve/record-facts';
 import { generateScramble, scrambleState } from '@/lib/solve/scramble';
 import {
-  activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, metricOf, periodSeries, periodStart, progressOf, recordRows,
+  activityByDay, activityLevels, activityWeeks, AVERAGES, dayKey, firstPeriod, metricOf, periodSeries, periodStart, progressOf, recordRows,
   stageStatsOf, streaks, summaryOf, topSolves, type Solve,
 } from '@/lib/solve/solve-analysis';
 import { modeGoal } from '@/lib/solve/solve-goal';
@@ -172,6 +172,30 @@ const series = periodSeries([
 eq(series.map((p) => [dayKey(p.start), p.count, p.mean, p.best]), [['2026-12-04', 1, 20, 20], ['2026-12-06', 2, 12, 10]], 'each day\'s mean, best and count, oldest first');
 const solves: Solve[] = recent.map((record) => ({ record }));
 eq(progressOf(solves, 'time', 'month').reduce((s, p) => s + p.count, 0), 12, 'DNFs have no time to plot');
+
+// The period Progress opens with: by the days between the oldest solve with a time and today, on the device's clock.
+{
+  const now = new Date(2026, 11, 6, 12);
+  const ago = (days: number, hour = 12, penalty?: Penalty): Solve => ({ record: hand(10_000, new Date(2026, 11, 6 - days, hour).toISOString(), penalty) });
+  const daily = (days: number) => Array.from({ length: days + 1 }, (_, i) => ago(i));
+  eq(firstPeriod([], now), 'day', 'no solves: days');
+  eq(firstPeriod([ago(0)], now), 'day', 'one day of solves: days');
+  eq(firstPeriod(daily(35), now), 'day', '5 weeks: days');
+  eq(firstPeriod(daily(55), now), 'day', 'the day before 8 weeks: days');
+  eq(firstPeriod(daily(56), now), 'week', '8 weeks: weeks');
+  eq(firstPeriod(daily(212), now), 'week', '7 months: weeks');
+  eq(firstPeriod([ago(0), ago(55, 0)], new Date(2026, 11, 6, 23, 59)), 'day', 'whole days, not hours: the start of the 55th day back');
+  eq(firstPeriod([ago(0, 0), ago(56, 23)], new Date(2026, 11, 6, 0, 1)), 'week', 'and the end of the 56th');
+  eq(firstPeriod([ago(0), ago(100, 12, 'dnf')], now), 'day', 'an old DNF has no time to plot');
+  eq(firstPeriod([ago(29), ago(40)], now), 'day', 'the latest 29 days back: the first of the days shown');
+  eq(firstPeriod([ago(30), ago(40)], now), 'week', 'none within the 30 days: weeks, as days would be empty');
+  // The same instants on another clock: 15:30 UTC is the next day in Tokyo.
+  const edge: Solve[] = [ago(0), { record: hand(10_000, '2026-10-11T15:30:00Z') }];
+  eq(firstPeriod(edge, new Date('2026-12-06T03:00:00Z')), 'day', 'in Tokyo, October 12: 55 days');
+  process.env.TZ = 'America/Los_Angeles';
+  eq(firstPeriod(edge, new Date('2026-12-06T20:00:00Z')), 'week', 'in Los Angeles, October 11: 56 days, the clocks set back between');
+  process.env.TZ = 'Asia/Tokyo';
+}
 eq(topSolves(solves, 'time').map((s) => countedMs(s.record)), [10_000, 12_000, 13_000, 14_000, 15_000], 'the five fastest, a +2 counted');
 eq(topSolves(solves, 'moves').length, 0, 'no moves, no five best by moves');
 
