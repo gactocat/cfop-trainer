@@ -22,7 +22,10 @@
 // so far tagged Best, Fast and Slow on the others, Fast on a low
 // recognition share, still on a record reopened and popping in after the
 // time's moment while previewed, each within its row and over no other
-// text, the table no wider, in every language at 320 px.
+// text, the table no wider, in every language at 320 px. No tag touches the
+// digits it is on, as they are drawn, at 320, 390, 768 and 1280: in the
+// table, the panel's head, on the time and the small values, and on a
+// practice result's time.
 // `--only stages` checks the stickers alone. `--shots` saves the screens for the
 // owner at 390 and 1440 px, light and dark, the moments frame by frame and
 // as a video.
@@ -204,6 +207,64 @@ const stageClash = (page: Page) => page.evaluate(() => {
   }
   return problems;
 });
+
+/**
+ * Tags on their own figure's digits: each has 1 px or more over the ink of every character under it (a character's
+ * box is taller than what is drawn in it), or is beside it.
+ */
+const onDigits = (page: Page) => page.evaluate(() => {
+  const problems: string[] = [];
+  const context = document.createElement('canvas').getContext('2d')!;
+  const tags = [...document.querySelectorAll('[data-ui="BestTag"], [data-ui="FastTag"], [data-ui="SlowTag"]')];
+  for (const tag of tags) {
+    const t = tag.getBoundingClientRect();
+    const own = tag.closest('[data-ui="SolveStages.judged"], [data-ui="ResultTime.judged"], [data-ui$="Best"], [data-ui="RecogShare"] .font-mono')!;
+    const walker = document.createTreeWalker(own, NodeFilter.SHOW_TEXT);
+    let room = Infinity;
+    let read = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const style = getComputedStyle(node.parentElement!);
+      if (tag.contains(node) || style.visibility !== 'visible') continue;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      for (let i = 0; i < node.textContent!.length; i++) {
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getBoundingClientRect();
+        const ink = context.measureText(node.textContent![i]);
+        if (!/\d/.test(node.textContent![i]) || box.width === 0) continue;
+        read++;
+        // The box is the font's ascent and descent, in screen pixels (the screen may be zoomed).
+        const scale = box.height / (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent);
+        const top = box.top + (ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent) * scale;
+        const left = box.left - ink.actualBoundingBoxLeft * scale;
+        const right = box.left + ink.actualBoundingBoxRight * scale;
+        if (Math.min(t.right, right) - Math.max(t.left, left) > 0) room = Math.min(room, top - t.bottom);
+      }
+    }
+    if (read === 0) problems.push(`${tag.textContent}: no digits read`);
+    if (room < 1) problems.push(`${tag.textContent} on ${own.textContent}: ${room.toFixed(2)} px over its digits`);
+  }
+  return { tags: tags.length, problems };
+});
+
+// No tag touches its figure's digits: the stages' and the head's, then a personal best's on the time and the small values.
+for (const width of [320, 390, 768, 1280]) {
+  const context = await open({ width, height: width === 768 ? 1024 : undefined });
+  const page = await context.newPage();
+  await record(page, 'cfop', ids.stages);
+  assert.deepEqual(await onDigits(page), { tags: 5, problems: [] }, `${width}: no sticker on its digits`);
+  assert.deepEqual(await stageClash(page), [], `${width}: the stickers clear`);
+  await context.close();
+  const best = await open({ width, height: width === 768 ? 1024 : undefined, preview: 'best' });
+  const time = await best.newPage();
+  await record(time, 'cfop', ids.slow);
+  await time.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  const { tags, problems } = await onDigits(time);
+  assert.ok(tags >= 5, `${width}: the time, ao5, ao12, Moves and TPS tagged (${tags})`);
+  assert.deepEqual(problems, [], `${width}: no Best on its digits`);
+  await best.close();
+}
 
 // A record reopened (no preview): its own marks, still, not pressed.
 for (const width of [390, 1440]) {
@@ -591,6 +652,12 @@ for (const scheme of ['light', 'dark'] as const) {
   assert.equal(await page.locator('[data-ui="PbChip"]').count(), 0, 'no PB chip on a practice');
   await notPressed(page);
   await shot(page, `practice-pb-after-390-${scheme}`);
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: width === 768 ? 1024 : 844 });
+    await page.waitForTimeout(150);
+    assert.deepEqual(await onDigits(page), { tags: 1, problems: [] }, `practice ${width}: Best not on its digits`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   // Next, and an attempt slower than the best: nothing.
   await page.keyboard.press('Space');
   await attempt(1800);

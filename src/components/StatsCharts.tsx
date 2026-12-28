@@ -70,7 +70,8 @@ export function niceTicks(lo: number, hi: number): { ticks: number[]; step: numb
 }
 
 const COUNT_H = 22;
-const PAD = { top: 10, right: 10, bottom: 18, left: 44 };
+/** Over the plot, room for the line that says which way is better. */
+const PAD = { top: 16, right: 10, bottom: 18, left: 44 };
 /** The mean's line and the best's dots: the app's green and the ink, each in its theme. */
 const MEAN = 'stroke-emerald-600 dark:stroke-[#43bd89]';
 const BEST = 'fill-zinc-700 dark:fill-zinc-200';

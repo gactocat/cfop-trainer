@@ -48,7 +48,7 @@ function CaseList({ cases, caseOf, limit = 5 }: { cases: readonly CaseSummary[];
   if (shown.length === 0) return null;
   const head = `${FIGURE_LABEL} px-0 text-right`;
   return (
-    <div data-ui="StatsStages.cases" role="table" aria-label={t('stats.slowest')} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-3">
+    <div data-ui="StatsStages.cases" role="table" aria-label={t('stats.slowest')} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-2">
       <div role="row" className="col-span-full grid grid-cols-subgrid">
         <span role="columnheader" className={`${FIGURE_LABEL} px-0 text-left`}>{t('stats.slowest')}</span>
         <span role="columnheader" className={head}>{t('stats.count')}</span>

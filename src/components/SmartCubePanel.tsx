@@ -268,7 +268,7 @@ function CubeStep({ cube }: { cube: SmartCubeSnapshot }) {
         <button type="button" data-ui="SmartCubePanel.brand" disabled={busy} onClick={() => void connectBrand(null)} className={row}>
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{t('smartCube.pick.unknown')}</span>
-            <span className="block text-read text-secondary">{t('smartCube.pick.unknownDetail')}</span>
+            <span className="block text-note text-faint">{t('smartCube.pick.unknownDetail')}</span>
           </span>
           <ChevronIcon className="size-4 shrink-0 text-faint" />
         </button>

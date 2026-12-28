@@ -74,7 +74,7 @@ const clock = (time: string) => time.slice(11, 16);
 const deviceOf = (attempt: SmartCubeAttempt) => [attempt.os, attempt.browser].filter(Boolean).join(' · ') || '–';
 const cubeOf = (attempt: SmartCubeAttempt) => [BRAND_NAMES[attempt.brand] ?? attempt.brand, attempt.model].filter(Boolean).join(' ') || '–';
 
-const ROW = 'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[3rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_8.5rem]';
+const ROW = 'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[3rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.3fr)_9.5rem]';
 
 function AttemptRow({ attempt }: { attempt: SmartCubeAttempt }) {
   const { t } = useT();

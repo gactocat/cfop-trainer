@@ -187,7 +187,7 @@ function CaseFigure({ practice, holding, solution, className = 'size-16' }: { pr
 }
 
 /**
- * The algorithm as written, quiet. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
+ * The algorithm as written, quiet, its moves a little closer (a PLL's fourteen in a line on a phone) and none left alone on a second line. Without a smart cube's moves on the timeline, the one the cube is at is lit when `follow`.
  */
 function AlgorithmMoves({ player, follow = false, className = '' }: { player: Player; follow?: boolean; className?: string }) {
   const { replay, step } = player;
@@ -195,7 +195,7 @@ function AlgorithmMoves({ player, follow = false, className = '' }: { player: Pl
   let made = 0;
   for (let i = 0; i < step; i++) if (!replay.moves[i].extra) made++;
   return (
-    <p translate="no" className={`font-mono text-note leading-5 break-words text-faint ${className}`}>
+    <p translate="no" className={`font-mono text-note leading-5 text-pretty break-words [word-spacing:-0.1em] text-faint ${className}`}>
       {replay.expected.map((move, i) => (
         <span key={i}>
           {i > 0 && ' '}
